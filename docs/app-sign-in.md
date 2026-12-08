@@ -255,6 +255,87 @@ when needed. The command prints the link and draws a QR code when output is a te
 `neopbx account cancel-app-enrolment` cancels a pending setup link.
 `neopbx account app-sessions` and `neopbx account remove-app-session` manage installs.
 
+## Invitation
+
+An invitation sets up a new person's phone app from one code an admin hands them. It is meant
+for the first day: the account exists, and the person has never signed in.
+
+1. An admin with `account.edit` on the account and a rank above it, after a step-up (an API
+   token with `account.edit`, which the command line uses, needs none), chooses how long it works
+   (1 hour, 24 hours, 3 days or 7 days; 24 hours by default) and sends
+   `POST /api/users/{id}/app-invitations` with `hours` and optionally `send_mail`. On the console
+   this is **Invite to the app** on the person's page and at the end of **Add a person**; on the
+   command line `neopbx users app-invite <id>`, which draws the QR code on a terminal. The answer
+   carries the link `https://<server>/invite#v=1&secret=<secret>` once, with `server` and the
+   invitation. The server keeps the SHA-256 of the secret (256 bits from the system's random
+   source) and never writes the secret to its log, the audit log or the page's address.
+2. The same link is the QR code, the link to tap and the `.enrolment` file (the link as one
+   UTF-8 line). The admin can print a page with the person's name, the server, the code and three
+   steps, or choose **Send by mail**, which puts the link into the product's mail queue to the
+   account's address and says so.
+3. The app's start screen accepts it from **Scan QR code**, from a link and from a file. The
+   browser page offers `neopbx://invite#v=1&server=<origin>&secret=<secret>` to open the app.
+   The app asks `POST /api/app/invitation` with `secret` whose account it is and shows the
+   person's name, username and the server address with **Continue** before it makes a key.
+4. `POST /api/app/sign-in/invitation` with `secret`, `install` and a proof from the install key
+   uses the invitation and answers a token pair. The session lasts one hour, a refresh does not
+   stretch it, and until the person has their own sign-in every route but `GET /api/app/setup`,
+   `POST /api/app/setup/password`, `POST /api/app/setup/passkey/options`,
+   `POST /api/app/setup/passkey` and `DELETE /api/me/app-sessions/{session_id}` answers
+   `403 sign_in_setup_required`, and both sockets refuse it. The app shows only the choice of a
+   password or a passkey. `password` in the answers is false while the server requires a second
+   factor; the person then makes a passkey in the app or opens the link in a browser.
+5. Setting the password or making the passkey ends the setup: the session counts as the
+   account's first sign-in, lasts like any other, and the app refreshes it for the long-lived
+   pair. A passkey must name the account and verify the person, and the answer carries the
+   account's recovery codes once.
+
+Opened in a browser, `/invite` reads the secret from the fragment, takes it out of the address
+bar, asks `POST /api/auth/invitation` whose account it is and sets the password with
+`POST /api/auth/invitation/password`. Using it in the browser ends it for the app and the other
+way round.
+
+Rules the server holds:
+
+- An invitation is for one local, active account that has never signed in and has neither a
+  password nor a passkey. Every use checks that again, so it stops working when the account gets
+  a password through a password link, is disabled, or signs in.
+- Every use also checks that the admin who made it may still manage the account (`account.edit`
+  and a rank above it). It stops working when the account got a higher role since, such as a
+  system role, or when that admin lost the role, was disabled or deleted. Whoever holds the code
+  becomes the account, so a code never reaches further than its maker.
+- It works once. A new invitation for the account ends the open one (`replaced`) and ends a setup
+  session an earlier invitation left unfinished. An admin can withdraw an open one with
+  `DELETE /api/users/{id}/app-invitations/{invitation_id}`.
+- `GET /api/users/{id}/app-invitations` lists the newest 20 with their state (`open`, `used`,
+  `withdrawn`, `replaced`, `expired`), who made each, and for a used one where (`app` or
+  `browser`), from which address and which install. `possible` says whether the account can get
+  one now. The audit log has `app_invitation.created`, `.withdrawn`, `.expired`, `.used` (with
+  the person as actor and their address) and `.setup_finished`.
+- An invitation that is unknown, used, withdrawn, replaced, expired or whose account cannot take
+  it any more answers `404 invitation_invalid` with the same sentence. Every request counts
+  against the sign-in limit of its address, and the uses of one account's invitation count
+  against 10 per 15 minutes from all addresses together.
+- When it is used the person gets a mail at the account's address, if there is one: the account
+  was set up in the app named so-and-so, or a password was chosen in a browser, with the time and
+  the address.
+
+How it differs from what an admin could already do:
+
+- **Password link.** The link sets a password in a browser and works for any local account; an
+  invitation also signs the phone app in, and only for an account that never signed in.
+- **Sign in as.** An admin who signs in as someone acts in the console under their own name,
+  recorded in the audit log, and gets no session of the person's own. An invitation hands a
+  session to whoever uses the code, and that holder chooses the password or passkey. The admin
+  never learns the person's password, but the admin holds the code until it is used, as with a
+  password link: an admin who uses it themselves becomes the account. The use is in the audit
+  log with its address and install, the account's address gets a mail, and the person finds
+  their code already used.
+- **Enrolling someone else's app.** Admins still cannot enrol another person's app: an enrolment
+  turns a signed-in person's code into a long-lived session with their rights. An invitation is
+  limited to an account with no sign-in of its own, so there is nothing yet to take over, and
+  the first use replaces the admin's code with the person's own sign-in.
+
 ## Threats
 
 - **Stolen phone.** The operating system protects the key and token storage. A thief who
@@ -269,6 +350,17 @@ when needed. The command prints the link and draws a QR code when output is a te
 - **Photographed QR code.** The first person to use the code can sign in. The short expiry,
   single use and ability to replace the link limit that window. Show the code only while
   setting up a phone and remove an unexpected install from Sessions.
+- **Photographed invitation.** Whoever uses the code first gets the account: they choose its
+  password or passkey and the session is theirs. The window is the invitation's lifetime and ends
+  at the first use, in the app or a browser. The person notices when their scan or link answers
+  that the code does not work; the admin's page then shows the invitation as used, with the
+  time, the address and the install's name, the install appears under the person's sessions, and
+  the account's address gets a mail about the setup. The admin ends that session, disables the
+  account or sends a password link. Invitations are limited to accounts that never signed in
+  and have no password or passkey so that a code can never take over a sign-in someone already
+  has, and an unfinished setup session lasts one hour and can do nothing but finish the setup.
+  Hand the code over in person or choose a short lifetime, and use **Send by mail** only to an
+  address only the person reads.
 - **Malicious app claiming a return link.** Both iOS and Android default to the custom
   scheme so provider sign-in works on every supported OS version. Builds that claim the
   server's host can use `https://<server>/app/return` on iOS 17.4+ via

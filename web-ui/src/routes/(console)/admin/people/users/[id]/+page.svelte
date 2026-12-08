@@ -1,104 +1,133 @@
 <!--
-  One account (/users/<id>, account.view): its facts, the departments it
-  belongs to with its role in each, its system role, its panel access and
-  its sessions, and what can be done to it.
+  One person (/admin/people/users/<id>, account.view): what were four pages
+  before (the account, the extension, its devices, the voicemail box) on
+  one page (docs/people.md).
 
-  - Edit (account.edit): name, contact, language, time zone (UserSheet).
-  - Extension (extension.view): the person's extension, or Add extension
-    (extension.edit) with the account filled in (ExtensionSection).
-  - Departments (department.members): add to a department, change the
-    role, remove; the server allows a role below one's own rank only, and
-    nobody changes their own memberships.
-  - System role: only the owner gives and takes it (PUT .../system-role).
-  - Panel access (role.view to see, role.edit to change).
-  - Sessions (account.sessions): see them, end one or all.
-  - Sign-in (account.edit): a one-time password link, removing the second
-    factor (step-up first).
-  - Sign in as (account.impersonate): a reason and the admin's password.
-  - Disable, enable (account.edit) and delete (account.delete), apart at
-    the end.
+  - At the top whether a call reaches them now and what happens to it
+    (GET /api/people/{id}), kept current by the console events.
+  - One form with one Save: name and address (account.edit, PATCH
+    /api/users/{id}), the extension's number, department and outbound caller
+    ID (extension.edit, PATCH /api/extensions/{id}), where calls go when
+    nobody answers, the line is busy or no device is online (the rules of
+    the status Available; status.edit or extension.edit, PATCH
+    .../forwarding), and the voicemail box on or off with its mail
+    (voicemail.edit, PATCH /api/voicemail/boxes/{id}). Each part is sent only
+    when it changed, through the route the old page used, so the server
+    checks it as before. A person without an extension gets Add extension.
+  - Devices (DevicesSection): state, add, passwords, on and off, delete.
+  - Sign-in and access (AccessSection): departments and roles, system role,
+    panel access, sessions.
+  - App invitations (InvitationsSection): Invite to the app for an account
+    that never signed in, the invitations with where each stands, withdraw.
+  - The menu: a password link, Invite to the app, removing the second factor, Sign in as, the
+    audit log, all rules and statuses, the extension's other settings.
+  - Disable, enable and delete the account, switch off and delete the
+    extension, apart at the end.
 
-  The server checks each request and answers 404 for an account the
-  permission does not reach; the page then says so.
+  A part the caller may not see is not shown: the server leaves it out of
+  the answer, and the page says nothing about it.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
-	import { allDepartments, removeMember, type Department } from '#lib/api/departments.ts';
+	import { allDepartments, type Department } from '#lib/api/departments.ts';
+	import { deleteExtension, updateExtension } from '#lib/api/extensions.ts';
+	import { listDIDs, type DID } from '#lib/api/trunks.ts';
+	import { getForwarding, listStatuses, updateForwarding, type Forwarding } from '#lib/api/forwarding.ts';
+	import { getPerson, type Engine, type Person } from '#lib/api/people.ts';
 	import {
 		createPasswordLink,
 		deleteUser,
 		disableUser,
 		enableUser,
-		endUserSession,
-		endUserSessions,
-		getUser,
-		getUserPanelAccess,
-		listUserSessions,
 		removeSecondFactor,
-		setSystemRole,
-		setUserPanelAccess,
-		type Membership,
-		type PasswordLink,
-		type User
+		updateUser,
+		type PasswordLink
 	} from '#lib/api/users.ts';
-	import { formatDateTime } from '#lib/i18n/format.ts';
-	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { getBox, listBoxes, updateBox, type Box } from '#lib/api/voicemail.ts';
+	import ExtensionSheet from '#lib/extensions/ExtensionSheet.svelte';
+	import { profileForm, profileOf, firstIncomplete, type ProfileForm } from '#lib/forwarding/forwarding.ts';
+	import TargetPicker, { type BoxChoice, type ExtensionChoice } from '#lib/forwarding/TargetPicker.svelte';
+	import { formatPhone, timeZones } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
-	import { accountStatus, roleName, systemRoleChoices } from '#lib/people/people.ts';
-	import PanelAccessEditor from '#lib/people/PanelAccessEditor.svelte';
 	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
+	import PersonMark from '#lib/people/PersonMark.svelte';
+	import { applyEvent, deviceWords, markOf, personState } from '#lib/people/reach.ts';
 	import { roleList } from '#lib/people/roles-cache.svelte.ts';
-	import AppSessions from '#lib/app-sign-in/AppSessions.svelte';
-	import SessionsList from '#lib/people/SessionsList.svelte';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DangerZone from '#lib/ui/DangerZone.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
-	import Facts from '#lib/ui/Facts.svelte';
-	import { signInMethod } from '#lib/identity/identity.ts';
-	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Input from '#lib/ui/Input.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import Select from '#lib/ui/Select.svelte';
-	import Sheet from '#lib/ui/Sheet.svelte';
 	import States from '#lib/ui/States.svelte';
-	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
-	import Time from '#lib/ui/Time.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
+	import type { FormStatus } from '#lib/ui/form.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
-	import UserSheet from '../../UserSheet.svelte';
-	import ExtensionSection from './ExtensionSection.svelte';
-	import MembershipDialog from './MembershipDialog.svelte';
+	import AccessSection from './AccessSection.svelte';
+	import DevicesSection from './DevicesSection.svelte';
+	import InvitationsSection from './InvitationsSection.svelte';
 	import SignInAsDialog from './SignInAsDialog.svelte';
 
 	const allowed = can('account.view');
 	const id = $derived(page.params.id ?? '');
-	const meId = session.user?.id ?? '';
-	const self = $derived(id === meId);
+	const self = $derived(id === (session.user?.id ?? ''));
 
-	let user = $state.raw<User | null>(null);
+	/* ── Data: the person once, the parts the caller may see once, then the events ── */
+
+	let person = $state.raw<Person | null>(null);
+	let engine = $state<Engine>('off');
 	let loadError = $state<string | null>(null);
 	let notFound = $state(false);
-	let appSessionsRevision = $state(0);
+	let forwarding = $state.raw<Forwarding | null>(null);
+	let box = $state.raw<Box | null>(null);
 
 	async function load() {
 		try {
-			user = await getUser(id);
+			const p = await getPerson(id);
+			person = p;
 			loadError = null;
 			notFound = false;
+			engine = p.reach === 'unknown' && p.devices?.some((d) => d.state !== 'unknown') ? 'connected' : engine;
+			if (p.devices?.some((d) => d.state !== 'unknown')) engine = 'connected';
+			await Promise.all([loadForwarding(p), loadBox(p)]);
+			reset();
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 404) notFound = true;
 			else loadError = err instanceof Error && err.message ? err.message : t('users.load_failed');
+		}
+	}
+
+	async function loadForwarding(p: Person) {
+		forwarding = null;
+		if (!p.extension || !(can('status.edit') || can('extension.view') || self)) return;
+		try {
+			forwarding = await getForwarding(p.extension.id);
+		} catch {
+			forwarding = null;
+		}
+	}
+
+	async function loadBox(p: Person) {
+		box = null;
+		if (!p.voicemail_box_id) return;
+		try {
+			box = await getBox(p.voicemail_box_id);
+		} catch {
+			box = null;
 		}
 	}
 
@@ -106,516 +135,820 @@
 		if (!allowed) return;
 		void id;
 		untrack(() => {
-			user = null;
+			person = null;
 			void load();
 			void roleList.load();
 		});
 	});
 
-	$effect(() => setPageTitle(user?.display_name ?? null));
+	$effect(() => setPageTitle(person?.user.display_name ?? null));
+
+	$effect(() => {
+		if (!allowed) return;
+		return onConsoleEvents((event) => {
+			if (!person) return;
+			if (event.type === 'resync') return void load();
+			if (event.type === 'pbx.link') {
+				engine = (event.link as { connected?: boolean } | undefined)?.connected
+					? 'connected'
+					: 'disconnected';
+				return void load();
+			}
+			const next = applyEvent(person, event, engine);
+			if (next) person = next;
+		});
+	});
 
 	let departments = $state.raw<Department[]>([]);
+	let dids = $state.raw<DID[]>([]);
+	let extensions = $state.raw<ExtensionChoice[]>([]);
+	let boxes = $state.raw<BoxChoice[]>([]);
 	$effect(() => {
-		if (!allowed || !can('department.view')) return;
+		if (!allowed) return;
 		const ctrl = new AbortController();
-		allDepartments(ctrl.signal).then(
-			(list) => (departments = list),
-			() => (departments = [])
-		);
+		untrack(() => {
+			if (can('department.view'))
+				allDepartments(ctrl.signal).then(
+					(list) => (departments = list),
+					() => (departments = [])
+				);
+			if (can('number.view'))
+				listDIDs({ limit: 500, offset: 0 }, ctrl.signal).then(
+					(p) => (dids = p.items),
+					() => (dids = [])
+				);
+			// The targets a rule may name, as the status page offers them
+			listStatuses({ limit: 500, offset: 0 }).then(
+				(p) => (extensions = p.items.map((x) => ({ id: x.extension_id, number: x.number, name: x.name }))),
+				() => (extensions = [])
+			);
+			if (can('voicemail.view'))
+				listBoxes({ limit: 500, offset: 0 }).then(
+					(p) => (boxes = p.items.map((b) => ({ id: b.id, number: b.number, name: b.name }))),
+					() => (boxes = [])
+				);
+		});
 		return () => ctrl.abort();
 	});
 
-	/* ── What the person may do here; the server decides per account ── */
+	/* ── What the person may do here; the server decides each request ── */
 
-	const canEdit = $derived(canWrite('account.edit') && !self);
-	const canDelete = $derived(canWrite('account.delete') && !self);
-	const canMembers = $derived(canWrite('department.members') && !self);
-	const canSessions = $derived(can('account.sessions') && !self);
-	const canImpersonate = $derived(canWrite('account.impersonate') && !self && user?.status === 'active');
-	const canSystemRole = $derived(session.isOwner && !session.impersonation);
-	const canSeeAccess = $derived(can('role.view'));
-	const canEditAccess = $derived(canWrite('role.edit') && !self);
+	const canEditAccount = $derived(canWrite('account.edit') && !self);
+	const canEditExtension = canWrite('extension.edit');
+	const canDeleteExtension = canWrite('extension.delete');
+	const canDeleteAccount = $derived(canWrite('account.delete') && !self);
+	const canImpersonate = $derived(
+		canWrite('account.impersonate') && !self && person?.user.status === 'active'
+	);
+	const canEditForwarding = $derived(self || canWrite('status.edit') || canWrite('extension.edit'));
+	const canEditBox = canWrite('voicemail.edit');
 	const canAudit = can('audit.view');
 
-	/* ── Sheets, dialogs and the lines that say what happened ── */
+	/* ── The one form ── */
 
-	let editing = $state(false);
-	let accessOpen = $state(false);
-	/** How many sections the account's own rows cap; null while not known */
-	let accessCapped = $state<number | null>(null);
-
-	async function loadAccess() {
-		try {
-			accessCapped = Object.keys((await getUserPanelAccess(id)).sections).length;
-		} catch {
-			accessCapped = null;
-		}
+	interface Values {
+		first_name: string;
+		last_name: string;
+		email: string;
+		language: string;
+		time_zone: string;
+		number: string;
+		department_id: string;
+		caller_id: string;
+		profile: ProfileForm | null;
+		box_enabled: boolean;
+		box_mail: boolean;
 	}
 
-	$effect(() => {
-		if (!allowed || !can('role.view')) return;
-		void id;
-		untrack(() => void loadAccess());
-	});
-	let membership = $state<{ departments: Pick<Department, 'id' | 'name'>[]; role?: string } | null>(null);
-	let signInAs = $state(false);
+	let values = $state<Values>(empty());
+	let initial = $state.raw<string>('');
+	let status = $state<FormStatus>({ state: 'idle', message: '' });
+	let busy = $state(false);
+
+	function empty(): Values {
+		return {
+			first_name: '',
+			last_name: '',
+			email: '',
+			language: '',
+			time_zone: '',
+			number: '',
+			department_id: '',
+			caller_id: '',
+			profile: null,
+			box_enabled: false,
+			box_mail: false
+		};
+	}
+
+	function current(): Values {
+		const p = person;
+		if (!p) return empty();
+		const available = forwarding?.profiles.find((f) => f.status === 'available');
+		return {
+			first_name: p.user.first_name,
+			last_name: p.user.last_name,
+			email: p.user.email,
+			language: p.user.language,
+			time_zone: p.user.time_zone,
+			number: p.extension?.number ?? '',
+			department_id: p.extension?.department_id ?? '',
+			caller_id: p.extension?.outbound_caller_id ?? '',
+			profile: available ? profileForm(available) : null,
+			box_enabled: box?.enabled ?? false,
+			box_mail: box ? box.delivery !== 'none' : false
+		};
+	}
+
+	function reset() {
+		values = current();
+		initial = JSON.stringify(values);
+	}
+
+	const dirty = $derived(!!person && JSON.stringify(values) !== initial);
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
+		if (!person || busy) return;
+		const before = JSON.parse(initial) as Values;
+		const v = $state.snapshot(values) as Values;
+		if (v.email && !v.email.includes('@')) {
+			status = { state: 'error', message: t('users.email_invalid') };
+			return;
+		}
+		if (v.profile && firstIncomplete(v.profile)) {
+			status = { state: 'error', message: t('people.forwarding_incomplete') };
+			return;
+		}
+		busy = true;
+		status = { state: 'saving', message: '' };
+		const problems: string[] = [];
+		const p = person;
+		// The values the server holds now: a part that saved moves here, so
+		// after a refused part a second Save sends only what is still unsaved
+		const saved: Values = { ...before };
+		const step = async (fields: (keyof Values)[], fn: () => Promise<unknown>) => {
+			try {
+				await fn();
+				for (const f of fields) (saved as unknown as Record<string, unknown>)[f] = v[f];
+			} catch (err) {
+				problems.push(failureText(err, t('users.action_failed')) ?? t('users.action_failed'));
+			}
+		};
+		if (
+			v.first_name !== before.first_name ||
+			v.last_name !== before.last_name ||
+			v.email !== before.email ||
+			v.language !== before.language ||
+			v.time_zone !== before.time_zone
+		)
+			await step(['first_name', 'last_name', 'email', 'language', 'time_zone'], () =>
+				updateUser(p.user.id, {
+					first_name: v.first_name.trim(),
+					last_name: v.last_name.trim(),
+					email: v.email.trim(),
+					language: v.language,
+					time_zone: v.time_zone
+				})
+			);
+		if (
+			p.extension &&
+			(v.number !== before.number ||
+				v.department_id !== before.department_id ||
+				v.caller_id !== before.caller_id)
+		) {
+			const x = p.extension;
+			await step(['number', 'department_id', 'caller_id'], () =>
+				updateExtension(x.id, {
+					number: v.number.trim(),
+					department_id: v.department_id,
+					outbound_caller_id: v.caller_id
+				})
+			);
+		}
+		if (
+			p.extension &&
+			forwarding &&
+			v.profile &&
+			JSON.stringify(v.profile) !== JSON.stringify(before.profile)
+		) {
+			const x = p.extension;
+			const profile = v.profile;
+			const profiles = forwarding.profiles.map((f) => (f.status === 'available' ? profileOf(profile) : f));
+			await step(['profile'], () => updateForwarding(x.id, { profiles }));
+		}
+		if (box && (v.box_enabled !== before.box_enabled || v.box_mail !== before.box_mail)) {
+			const b = box;
+			await step(['box_enabled', 'box_mail'], () =>
+				updateBox(b.id, {
+					enabled: v.box_enabled,
+					...(v.box_mail !== before.box_mail ? { delivery: v.box_mail ? 'attach' : 'none' } : {})
+				})
+			);
+		}
+		busy = false;
+		if (problems.length) {
+			initial = JSON.stringify(saved);
+			status = { state: 'error', message: problems.join(' ') };
+			return;
+		}
+		await load();
+		status = { state: 'saved', message: t('users.saved_done', { name: person?.user.display_name ?? '' }) };
+	}
+
+	/* ── Actions that take effect at once ── */
+
 	let passwordLink = $state.raw<PasswordLink | null>(null);
-	let systemRole = $state('');
-	let systemLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
-		message: '',
-		tone: 'neutral'
-	});
-	let membersLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
-		message: '',
-		tone: 'neutral'
-	});
-	let busy = $state('');
+	/** Bumped by the menu's Invite to the app; the invitations section opens its dialog */
+	let inviteRequest = $state(0);
+	let signInAs = $state(false);
+	let extensionSheet = $state(false);
+	let actionBusy = $state('');
 
-	$effect(() => {
-		const role = user?.system_role ?? '';
-		untrack(() => (systemRole = role));
-	});
-
-	const freeDepartments = $derived(
-		departments.filter((d) => !user?.memberships.some((m) => m.department_id === d.id))
-	);
-
-	const failed = (err: unknown, fallback: string) => {
-		const text = failureText(err, fallback);
+	const failed = (err: unknown) => {
+		const text = failureText(err, t('users.action_failed'));
 		if (text) toast.error(text);
 	};
 
 	async function makeLink() {
-		if (!user) return;
-		busy = 'link';
+		if (!person) return;
+		actionBusy = 'link';
 		try {
-			// An account with an address gets the link by mail too, when the server can send mail
-			passwordLink = await createPasswordLink(user.id, !!user.email);
+			const u = person.user;
+			passwordLink = await withStepUp(() => createPasswordLink(u.id, !!u.email));
 		} catch (err) {
-			failed(err, t('users.action_failed'));
+			failed(err);
 		} finally {
-			busy = '';
+			actionBusy = '';
 		}
 	}
 
 	async function dropFactor() {
-		if (!user) return;
+		if (!person) return;
+		const u = person.user;
 		const ok = await confirm({
 			title: t('users.remove_factor_title'),
-			message: t('users.remove_factor_confirm', { name: user.display_name }),
+			message: t('users.remove_factor_confirm', { name: u.display_name }),
 			confirmLabel: t('users.remove_factor'),
 			danger: true
 		});
 		if (!ok) return;
-		busy = 'factor';
 		try {
-			const target = user.id;
-			user = await withStepUp(() => removeSecondFactor(target));
-			toast.success(t('users.factor_removed', { name: user.display_name }));
-		} catch (err) {
-			failed(err, t('users.action_failed'));
-		} finally {
-			busy = '';
-		}
-	}
-
-	async function saveSystemRole() {
-		if (!user) return;
-		busy = 'system';
-		try {
-			user = await setSystemRole(user.id, systemRole);
-			systemLine = { message: t('users.system_role_saved'), tone: 'ok' };
-		} catch (err) {
-			systemLine = { message: failureText(err, t('users.action_failed')) ?? '', tone: 'error' };
-		} finally {
-			busy = '';
-		}
-	}
-
-	async function leave(m: Membership) {
-		if (!user) return;
-		const ok = await confirm({
-			title: t('users.remove_membership_title'),
-			message: t('users.remove_membership_confirm', {
-				name: user.display_name,
-				department: m.department_name
-			}),
-			confirmLabel: t('users.remove_membership'),
-			danger: true
-		});
-		if (!ok) return;
-		try {
-			await removeMember(m.department_id, user.id);
-			membersLine = {
-				message: t('users.membership_removed', { name: user.display_name, department: m.department_name }),
-				tone: 'ok'
-			};
+			await withStepUp(() => removeSecondFactor(u.id));
+			toast.success(t('users.factor_removed', { name: u.display_name }));
 			void load();
 		} catch (err) {
-			membersLine = { message: failureText(err, t('users.action_failed')) ?? '', tone: 'error' };
+			failed(err);
 		}
 	}
 
 	async function setDisabled(disable: boolean) {
-		if (!user) return;
+		if (!person) return;
+		const u = person.user;
 		if (disable) {
 			const ok = await confirm({
 				title: t('users.disable_title'),
-				message: t('users.disable_confirm', { name: user.display_name }),
+				message: t('users.disable_confirm', { name: u.display_name }),
 				confirmLabel: t('users.disable'),
 				confirmIcon: ICONS.disable,
 				danger: true
 			});
 			if (!ok) return;
 		}
-		busy = 'status';
+		actionBusy = 'status';
 		try {
-			user = await (disable ? disableUser(user.id) : enableUser(user.id));
-			toast.success(t(disable ? 'users.disabled_done' : 'users.enabled_done', { name: user.display_name }));
+			await (disable ? disableUser(u.id) : enableUser(u.id));
+			toast.success(t(disable ? 'users.disabled_done' : 'users.enabled_done', { name: u.display_name }));
+			void load();
 		} catch (err) {
-			failed(err, t('users.action_failed'));
+			failed(err);
 		} finally {
-			busy = '';
+			actionBusy = '';
 		}
 	}
 
-	async function remove() {
-		if (!user) return;
+	async function removeAccount() {
+		if (!person) return;
+		const u = person.user;
 		const ok = await confirm({
 			title: t('users.delete_title'),
-			message: t('users.delete_confirm', { name: user.display_name }),
+			message: t('users.delete_confirm', { name: u.display_name }),
 			confirmLabel: t('users.delete'),
 			confirmIcon: ICONS.delete,
 			danger: true
 		});
 		if (!ok) return;
-		busy = 'delete';
+		actionBusy = 'delete';
 		try {
-			await deleteUser(user.id);
-			toast.success(t('users.deleted_done', { name: user.display_name }));
+			await deleteUser(u.id);
+			toast.success(t('users.deleted_done', { name: u.display_name }));
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			void goto(link('/admin/people'));
 		} catch (err) {
-			failed(err, t('users.action_failed'));
+			failed(err);
 		} finally {
-			busy = '';
+			actionBusy = '';
+		}
+	}
+
+	async function setExtensionEnabled(enabled: boolean) {
+		const x = person?.extension;
+		if (!x) return;
+		if (!enabled) {
+			const ok = await confirm({
+				title: t('extensions.disable_title'),
+				message: t('extensions.disable_confirm', { number: x.number, name: x.name }),
+				confirmLabel: t('extensions.disable'),
+				confirmIcon: ICONS.disable,
+				danger: true
+			});
+			if (!ok) return;
+		}
+		actionBusy = 'extension';
+		try {
+			await updateExtension(x.id, { enabled });
+			toast.success(
+				t(enabled ? 'extensions.enabled_done' : 'extensions.disabled_done', { number: x.number })
+			);
+			void load();
+		} catch (err) {
+			failed(err);
+		} finally {
+			actionBusy = '';
+		}
+	}
+
+	async function removeExtension() {
+		const x = person?.extension;
+		if (!x) return;
+		const ok = await confirm({
+			title: t('extensions.delete_title'),
+			message: t('extensions.delete_confirm', { number: x.number, name: x.name }),
+			confirmLabel: t('extensions.delete'),
+			confirmIcon: ICONS.delete,
+			danger: true
+		});
+		if (!ok) return;
+		actionBusy = 'delete-extension';
+		try {
+			await deleteExtension(x.id);
+			toast.success(t('extensions.deleted_done', { number: x.number }));
+			void load();
+		} catch (err) {
+			failed(err);
+		} finally {
+			actionBusy = '';
 		}
 	}
 
 	/* ── Parts ── */
 
-	const facts = $derived(
-		user
-			? [
-					{ label: t('users.username'), value: user.username },
-					{ label: t('users.email'), value: user.email },
-					{ label: t('users.col_status'), value: statusFact },
-					{
-						label: t('identity.signs_in_with'),
-						value: t(signInMethod(user).key, signInMethod(user).values)
-					},
-					{ label: t('users.col_second_factor'), value: factorFact },
-					{
-						label: t('users.password'),
-						value: user.has_password
-							? t('users.password_set', { date: formatDateTime(user.password_changed_at, { empty: '' }) })
-							: t('users.password_none')
-					},
-					{ label: t('users.language'), value: user.language, empty: t('users.language_default') },
-					{ label: t('users.time_zone'), value: user.time_zone, empty: t('users.zone_default') },
-					{ label: t('users.col_last_sign_in'), value: lastFact },
-					{ label: t('users.created'), value: createdFact }
-				]
-			: []
-	);
+	const personNow = $derived(person ? personState(person) : null);
+	const band = $derived.by(() => {
+		const p = person;
+		if (!p) return null;
+		const onDevices = (p.devices ?? []).filter((d) => d.enabled && d.state === 'online');
+		const words = deviceWords(onDevices).map((k) => t(k));
+		const list = words.join(', ');
+		switch (p.reach) {
+			case 'reachable':
+				return personNow?.key === 'people.state_on_call'
+					? {
+							tone: 'good',
+							title: t('people.band_on_call'),
+							text: t('people.band_on_call_text', { devices: list })
+						}
+					: {
+							tone: 'good',
+							// Another status than Available is what a caller meets first
+							title: personNow?.key.startsWith('forwarding.') ? t(personNow.key) : t('people.band_reachable'),
+							text: t('people.band_reachable_text', { devices: list })
+						};
+			case 'unreachable':
+				return { tone: 'warn', title: t('people.band_unreachable'), text: t('people.band_unreachable_text') };
+			case 'no_device':
+				return { tone: 'warn', title: t('people.band_no_device'), text: t('people.band_no_device_text') };
+			case 'extension_off':
+				return {
+					tone: 'warn',
+					title: t('people.band_extension_off'),
+					text: t('people.band_extension_off_text')
+				};
+			case 'no_extension':
+				return {
+					tone: 'neutral',
+					title: t('people.band_no_extension'),
+					text: t('people.band_no_extension_text')
+				};
+			case 'disabled':
+				return { tone: 'neutral', title: t('people.band_disabled'), text: t('people.band_disabled_text') };
+			default:
+				return { tone: 'neutral', title: t('people.band_unknown'), text: t('people.band_unknown_text') };
+		}
+	});
 
-	const systemOptions = $derived(
-		systemRoleChoices(roleList.list).map((r) => ({
-			value: r,
-			label: r ? roleName(r, roleList.list, t) : t('users.system_role_none')
-		}))
-	);
-
-	const membershipColumns = $derived<Column<Membership>[]>([
-		{ id: 'department', label: t('users.department'), cell: deptCell, primary: true },
-		{ id: 'role', label: t('users.role'), cell: roleCell },
-		...(canMembers
-			? [
-					{
-						id: 'actions',
-						label: t('users.actions'),
-						labelHidden: true,
-						cell: memberActions,
-						align: 'actions' as const
-					}
-				]
-			: [])
+	const departmentOptions = $derived(departments.map((d) => ({ value: d.id, label: d.name })));
+	const languageOptions = $derived([
+		{ value: '', label: t('users.language_default') },
+		...(session.raw?.lang.available ?? []).map((l) => ({ value: l.code, label: l.native }))
 	]);
+	const zoneOptions = $derived(timeZones({ none: t('users.zone_default'), current: person?.user.time_zone }));
+	const callerOptions = $derived.by(() => {
+		const own = dids.filter((d) => d.department_id === values.department_id);
+		return [
+			{ value: '', label: t('extensions.caller_id_main') },
+			...own.map((d) => ({ value: d.number, label: formatPhone(d.number) })),
+			...(values.caller_id && !own.some((d) => d.number === values.caller_id)
+				? [{ value: values.caller_id, label: formatPhone(values.caller_id) }]
+				: [])
+		];
+	});
+	const roleLine = $derived(
+		person ? person.user.system_role_label || person.user.memberships[0]?.role_label || '' : ''
+	);
+	const directLine = $derived(
+		person?.direct_numbers?.length ? person.direct_numbers.map((n) => formatPhone(n)).join(', ') : ''
+	);
 </script>
-
-{#snippet statusFact()}{#if user}{@const s = accountStatus(user)}<Status
-			tone={s.tone}
-			label={t(s.key)}
-		/>{/if}{/snippet}
-{#snippet factorFact()}<Status
-		tone={user?.second_factor ? 'good' : 'neutral'}
-		label={user?.second_factor ? t('users.factor_on') : t('users.factor_off')}
-	/>{/snippet}
-{#snippet lastFact()}<Time value={user?.last_sign_in_at} empty={t('users.never')} />{/snippet}
-{#snippet createdFact()}<Time value={user?.created_at} relative={false} kind="date" />{/snippet}
-
-{#snippet deptCell(m: Membership)}{m.department_name}{/snippet}
-{#snippet roleCell(m: Membership)}{m.role_label}{/snippet}
-{#snippet memberActions(m: Membership)}
-	<MenuButton kebab label={t('users.membership_actions', { department: m.department_name })}>
-		<MenuItem
-			icon={ICONS.edit}
-			onselect={() =>
-				(membership = { departments: [{ id: m.department_id, name: m.department_name }], role: m.role })}
-			>{t('users.change_role_menu')}</MenuItem
-		>
-		<MenuItem icon={ICONS.unlink} danger onselect={() => void leave(m)}
-			>{t('users.remove_membership_menu')}</MenuItem
-		>
-	</MenuButton>
-{/snippet}
 
 {#if !allowed}
 	<NoAccess />
 {:else if notFound}
-	<div class="page">
+	<div class="page page-reading">
 		<div class="page-head"><h1>{t('users.not_found_title')}</h1></div>
 		<p>{t('users.not_found')}</p>
 		<p><Button href={link('/admin/people')} icon={ICONS.open}>{t('users.back_to_list')}</Button></p>
 	</div>
 {:else if loadError}
-	<div class="page"><States kind="error" message={loadError} onretry={() => void load()} /></div>
-{:else if !user}
-	<div class="page"><States kind="loading" message={t('users.loading_one')} /></div>
+	<div class="page page-reading"><States kind="error" message={loadError} onretry={() => void load()} /></div>
+{:else if !person}
+	<div class="page page-reading"><States kind="loading" message={t('users.loading_one')} /></div>
 {:else}
-	<div class="page user-page">
-		<div class="page-head">
-			<h1>{user.display_name}</h1>
-			<div class="page-actions">
-				{#if canEdit}
-					<Button class="edit-user" variant="primary" icon={ICONS.edit} onclick={() => (editing = true)}
-						>{t('users.edit')}</Button
+	{@const p = person}
+	<div class="page page-reading person-page">
+		<a class="back" href={link('/admin/people')}>
+			<span aria-hidden="true">←</span>
+			{t('server.nav.entry_people')}
+		</a>
+		<div class="head">
+			<PersonMark name={p.user.display_name} size="lg" mark={markOf(p)} />
+			<div class="head-copy">
+				<h1>{p.user.display_name}</h1>
+				<p class="meta">
+					{#if p.extension}<span>{t('people.extension_number', { number: p.extension.number })}</span>{/if}
+					{#if p.extension?.department_name || p.user.memberships[0]}<span
+							>{p.extension?.department_name || p.user.memberships[0]?.department_name}</span
+						>{/if}
+					{#if roleLine}<span>{roleLine}</span>{/if}
+					{#if directLine}<span>{directLine}</span>{/if}
+					{#if self}<span>{t('users.this_is_you')}</span>{/if}
+				</p>
+			</div>
+			<MenuButton class="more-actions" label={t('users.more')}>
+				{#if canEditAccount && p.user.identity_source === 'local'}
+					<MenuItem class="act-link" icon={ICONS.link} haspopup="dialog" onselect={() => void makeLink()}
+						>{t('users.password_link_menu')}</MenuItem
 					>
 				{/if}
-				{#if canEdit || canImpersonate || canAudit}
-					<MenuButton class="more-actions" label={t('users.more')}>
-						{#if canEdit && user.identity_source === 'local'}
-							<MenuItem class="act-link" icon={ICONS.link} haspopup="dialog" onselect={() => void makeLink()}
-								>{t('users.password_link_menu')}</MenuItem
-							>
-						{/if}
-						{#if canEdit && user.second_factor}
-							<MenuItem class="act-factor" icon={ICONS.password} onselect={() => void dropFactor()}
-								>{t('users.remove_factor_menu')}</MenuItem
-							>
-						{/if}
-						{#if canImpersonate}
-							<MenuItem
-								class="act-sign-in-as"
-								icon={ICONS.user}
-								haspopup="dialog"
-								onselect={() => (signInAs = true)}>{t('users.sign_in_as_menu')}</MenuItem
-							>
-						{/if}
-						{#if canAudit}
-							<MenuItem
-								class="act-audit"
-								icon={ICONS.history}
-								href={link(
-									`/admin/settings/logs?target_type=account&target_id=${encodeURIComponent(user.id)}`
-								)}>{t('users.audit_menu')}</MenuItem
-							>
-						{/if}
-					</MenuButton>
+				{#if canEditAccount && p.user.identity_source === 'local' && !p.user.last_sign_in_at && !p.user.has_password}
+					<MenuItem class="act-invite" icon={ICONS.add} haspopup="dialog" onselect={() => inviteRequest++}
+						>{t('people.invite_menu')}</MenuItem
+					>
 				{/if}
-			</div>
-			<p class="page-description">
-				{self ? t('users.this_is_you') : t('users.detail_description', { username: user.username })}
-			</p>
+				{#if canEditAccount && p.user.second_factor}
+					<MenuItem class="act-factor" icon={ICONS.password} onselect={() => void dropFactor()}
+						>{t('users.remove_factor_menu')}</MenuItem
+					>
+				{/if}
+				{#if canImpersonate}
+					<MenuItem
+						class="act-sign-in-as"
+						icon={ICONS.user}
+						haspopup="dialog"
+						onselect={() => (signInAs = true)}>{t('users.sign_in_as_menu')}</MenuItem
+					>
+				{/if}
+				{#if p.extension && (can('status.edit') || can('extension.view'))}
+					<MenuItem
+						class="act-statuses"
+						icon={ICONS.settings}
+						href={link(`/supervisor/live/statuses/${encodeURIComponent(p.extension.id)}`)}
+						>{t('people.all_forwarding_menu')}</MenuItem
+					>
+				{/if}
+				{#if p.extension && canEditExtension}
+					<MenuItem
+						class="act-extension"
+						icon={ICONS.edit}
+						haspopup="dialog"
+						onselect={() => (extensionSheet = true)}>{t('people.extension_more_menu')}</MenuItem
+					>
+				{/if}
+				{#if canAudit}
+					<MenuItem
+						class="act-audit"
+						icon={ICONS.history}
+						href={link(`/admin/settings/logs?target_type=account&target_id=${encodeURIComponent(p.user.id)}`)}
+						>{t('users.audit_menu')}</MenuItem
+					>
+				{/if}
+			</MenuButton>
 		</div>
 
-		<div class="page-cols">
-			<div class="page-main">
-				<section class="section" aria-labelledby="user-facts-title">
-					<h2 id="user-facts-title">{t('users.facts_title')}</h2>
-					<Facts items={facts} />
-				</section>
-
-				{#if can('extension.view')}
-					<ExtensionSection {user} {departments} />
+		{#if band}
+			<div class={['band', `is-${band.tone}`]} role="status">
+				<div class="band-copy">
+					<span class="band-title">{band.title}</span>
+					<p>{band.text}</p>
+				</div>
+				{#if (p.reach === 'unreachable' || p.reach === 'no_device') && canEditAccount && p.user.identity_source === 'local'}
+					<Button size="sm" busy={actionBusy === 'link'} onclick={() => void makeLink()}
+						>{t('people.send_link')}</Button
+					>
+				{:else if p.reach === 'no_extension' && canEditExtension}
+					<Button size="sm" variant="primary" onclick={() => (extensionSheet = true)}
+						>{t('extensions.add')}</Button
+					>
 				{/if}
+			</div>
+		{/if}
 
-				<section class="section" id="departments" aria-labelledby="user-departments-title">
-					<div class="section-head">
-						<h2 id="user-departments-title">{t('users.departments_title')}</h2>
-						{#if canMembers && freeDepartments.length}
-							<Button
-								class="add-membership"
-								size="sm"
-								icon={ICONS.add}
-								onclick={() => (membership = { departments: freeDepartments })}
-								>{t('users.add_membership_menu')}</Button
-							>
-						{/if}
+		<form id="person-form" onsubmit={save} novalidate>
+			<section class="section" aria-labelledby="person-account-title">
+				<h2 id="person-account-title" class="section-title">{t('people.section_account')}</h2>
+				<div class="rows">
+					<div class="row">
+						<label for="p-first">{t('users.first_name')}</label>
+						<Input
+							id="p-first"
+							autocomplete="off"
+							readonly={!canEditAccount}
+							bind:value={values.first_name}
+						/>
 					</div>
-					<p class="section-note">{t('users.departments_note')}</p>
-					<Table
-						rows={user.memberships}
-						columns={membershipColumns}
-						key={(m) => m.department_id}
-						label={t('users.departments_title')}
-						emptyText={t('users.no_department')}
-					/>
-					<FormStatus message={membersLine.message} tone={membersLine.tone} />
-				</section>
-
-				<section class="section" id="system-role" aria-labelledby="user-system-title">
-					<h2 id="user-system-title">{t('users.system_role')}</h2>
-					<p class="section-note">{t('users.system_role_note')}</p>
-					{#if canSystemRole && !self}
-						<div class="inline-controls">
+					<div class="row">
+						<label for="p-last">{t('users.last_name')}</label>
+						<Input id="p-last" autocomplete="off" readonly={!canEditAccount} bind:value={values.last_name} />
+					</div>
+					<div class="row">
+						<label for="p-email">{t('users.email')}</label>
+						<Input
+							id="p-email"
+							type="email"
+							autocomplete="off"
+							readonly={!canEditAccount}
+							bind:value={values.email}
+						/>
+					</div>
+					<div class="row">
+						<label for="p-language">{t('users.language')}</label>
+						<Select
+							id="p-language"
+							width="medium"
+							disabled={!canEditAccount}
+							options={languageOptions}
+							bind:value={values.language}
+						/>
+					</div>
+					<div class="row">
+						<label for="p-zone">{t('users.time_zone')}</label>
+						<Select
+							id="p-zone"
+							width="host"
+							disabled={!canEditAccount}
+							options={zoneOptions}
+							bind:value={values.time_zone}
+						/>
+					</div>
+					{#if p.extension}
+						<div class="row">
+							<label for="p-number">{t('people.extension')}</label>
+							<span class="inline">
+								<Input
+									id="p-number"
+									class="short"
+									inputmode="numeric"
+									autocomplete="off"
+									readonly={!canEditExtension}
+									bind:value={values.number}
+								/>
+								<span class="muted"
+									>{directLine ? t('people.direct', { number: directLine }) : t('people.no_direct')}</span
+								>
+							</span>
+						</div>
+						{#if departmentOptions.length > 1}
+							<div class="row">
+								<label for="p-dept">{t('users.department')}</label>
+								<Select
+									id="p-dept"
+									width="medium"
+									disabled={!canEditExtension}
+									options={departmentOptions}
+									bind:value={values.department_id}
+								/>
+							</div>
+						{/if}
+						<div class="row">
+							<label for="p-caller">{t('extensions.caller_id')}</label>
 							<Select
-								class="system-role-select"
+								id="p-caller"
 								width="medium"
-								aria-label={t('users.system_role')}
-								options={systemOptions}
-								bind:value={systemRole}
+								disabled={!canEditExtension}
+								options={callerOptions}
+								bind:value={values.caller_id}
 							/>
-							<Button
-								class="save-system-role"
-								busy={busy === 'system'}
-								disabled={systemRole === user.system_role}
-								onclick={() => void saveSystemRole()}>{t('users.system_role_save')}</Button
-							>
-							<FormStatus message={systemLine.message} tone={systemLine.tone} />
 						</div>
-					{:else}
-						<p>{user.system_role ? user.system_role_label : t('users.system_role_none')}</p>
 					{/if}
-				</section>
+				</div>
+			</section>
 
-				{#if canSeeAccess}
-					<section class="section" id="panel-access" aria-labelledby="user-access-title">
-						<div class="section-head">
-							<h2 id="user-access-title">{t('access.title')}</h2>
-							<Button class="open-access" size="sm" icon={ICONS.settings} onclick={() => (accessOpen = true)}
-								>{canEditAccess ? t('access.change_menu') : t('access.show_menu')}</Button
-							>
+			{#if p.extension && p.devices}
+				<DevicesSection extensionId={p.extension.id} devices={p.devices} onchanged={() => void load()} />
+			{/if}
+
+			{#if values.profile}
+				<section class="section" aria-labelledby="person-forwarding-title">
+					<h2 id="person-forwarding-title" class="section-title">{t('people.section_forwarding')}</h2>
+					<div class="rows">
+						<div class="row">
+							<label for="p-ring">{t('people.ring_seconds')}</label>
+							<span class="inline">
+								<Input
+									id="p-ring"
+									class="short"
+									type="number"
+									min="0"
+									max="600"
+									readonly={!canEditForwarding}
+									bind:value={values.profile.no_answer_seconds}
+								/>
+								<span class="muted">{t('people.ring_seconds_hint')}</span>
+							</span>
 						</div>
-						<p class="section-note">{t('access.account_note')}</p>
-						<p class="access-summary">
-							{accessCapped === null
-								? t('common.loading')
-								: accessCapped
-									? tn('access.capped_one', 'access.capped_other', accessCapped)
-									: t('access.none_capped')}
-						</p>
-					</section>
-				{/if}
+						{#each [['no_answer', 'forwarding.when_no_answer'], ['busy', 'forwarding.when_busy'], ['unregistered', 'forwarding.when_unregistered']] as const as [c, key] (c)}
+							<div class="row">
+								<span class="label">{t(key)}</span>
+								{#if canEditForwarding}
+									<TargetPicker
+										label={values.profile.same[c] ? t(key) : t('people.inside_callers', { what: t(key) })}
+										bind:value={values.profile.rules[c].internal}
+										{extensions}
+										{boxes}
+										selfId={p.extension?.id ?? ''}
+										class="picker no-legend"
+									/>
+								{:else}
+									<span>{t('people.forwarding_read_only')}</span>
+								{/if}
+							</div>
+							{#if !values.profile.same[c] && canEditForwarding}
+								<div class="row">
+									<span class="label"></span>
+									<TargetPicker
+										label={t('people.outside_callers', { what: t(key) })}
+										bind:value={values.profile.rules[c].external}
+										{extensions}
+										{boxes}
+										selfId={p.extension?.id ?? ''}
+										class="picker no-legend"
+									/>
+								</div>
+							{/if}
+						{/each}
+					</div>
+				</section>
+			{/if}
 
-				{#if canSessions}
-					<section class="section" id="sessions" aria-labelledby="user-sessions-title">
-						<h2 id="user-sessions-title">{t('sessions.title')}</h2>
-						<SessionsList
-							label={t('sessions.title')}
-							load={() => listUserSessions(id)}
-							end={canWrite('account.sessions') ? (sid) => endUserSession(id, sid) : undefined}
-							endAll={canWrite('account.sessions')
-								? async () => {
-										const n = await endUserSessions(id);
-										appSessionsRevision++;
-										return n;
-									}
-								: undefined}
-							endAllConfirm={t('sessions.end_all_confirm_other', { name: user.display_name })}
-						/>
-						<AppSessions
-							account={id}
-							canRemove={canWrite('account.sessions')}
-							revision={appSessionsRevision}
-						/>
-					</section>
-				{/if}
+			{#if box}
+				<section class="section" aria-labelledby="person-voicemail-title">
+					<h2 id="person-voicemail-title" class="section-title">{t('people.section_voicemail')}</h2>
+					<div class="rows">
+						<div class="row">
+							<span class="label">
+								{t('people.voicemail_box')}
+								<span class="muted"
+									>{t('people.voicemail_counts', {
+										new: String(box.new_messages),
+										total: String(box.total_messages)
+									})}</span
+								>
+							</span>
+							<Switch
+								label={values.box_enabled ? t('common.on') : t('common.off')}
+								disabled={!canEditBox}
+								bind:checked={values.box_enabled}
+							/>
+						</div>
+						<div class="row">
+							<span class="label">
+								{t('people.voicemail_mail')}
+								<span class="muted">{box.mail_address || p.user.email || t('people.no_address')}</span>
+							</span>
+							<Switch
+								label={values.box_mail ? t('common.on') : t('common.off')}
+								disabled={!canEditBox}
+								bind:checked={values.box_mail}
+							/>
+						</div>
+					</div>
+					<a class="quiet-link" href={link(`/phone/voicemail/manage?box=${encodeURIComponent(box.id)}`)}
+						>{t('people.voicemail_open')}</a
+					>
+				</section>
+			{/if}
 
-				{#if canEdit || canDelete}
-					<DangerZone
-						title={t('users.danger_title')}
-						rows={[
-							...(canEdit
-								? [
-										user.status === 'active'
-											? {
-													title: t('users.disable'),
-													consequence: t('users.disable_consequence'),
-													action: t('users.disable_menu'),
-													busy: busy === 'status',
-													onclick: () => void setDisabled(true)
-												}
-											: {
-													title: t('users.enable'),
-													consequence: t('users.enable_consequence'),
-													action: t('users.enable'),
-													busy: busy === 'status',
-													onclick: () => void setDisabled(false)
-												}
-									]
-								: []),
-							...(canDelete
-								? [
-										{
-											title: t('users.delete'),
-											consequence: t('users.delete_consequence'),
-											action: t('users.delete_menu'),
-											busy: busy === 'delete',
-											onclick: () => void remove()
+			{#if canEditAccount || canEditExtension || canEditForwarding || canEditBox}
+				<SaveBar label={t('users.save')} {dirty} {busy} {status} />
+			{/if}
+		</form>
+
+		{#if !self}
+			<InvitationsSection user={p.user} canEdit={canEditAccount} {inviteRequest} />
+		{/if}
+
+		<AccessSection user={p.user} {departments} {self} onchanged={() => void load()} />
+
+		{#if canEditAccount || canDeleteAccount || (p.extension && (canEditExtension || canDeleteExtension))}
+			<DangerZone
+				title={t('users.danger_title')}
+				rows={[
+					...(p.extension && canEditExtension
+						? [
+								p.extension.enabled
+									? {
+											title: t('extensions.disable'),
+											consequence: t('people.extension_off_consequence'),
+											action: t('extensions.disable'),
+											busy: actionBusy === 'extension',
+											onclick: () => void setExtensionEnabled(false)
 										}
-									]
-								: [])
-						]}
-					/>
-				{/if}
-			</div>
-		</div>
+									: {
+											title: t('extensions.enable'),
+											consequence: t('people.extension_on_consequence'),
+											action: t('extensions.enable'),
+											busy: actionBusy === 'extension',
+											onclick: () => void setExtensionEnabled(true)
+										}
+							]
+						: []),
+					...(p.extension && canDeleteExtension
+						? [
+								{
+									title: t('extensions.delete'),
+									consequence: t('people.extension_delete_consequence'),
+									action: t('extensions.delete'),
+									busy: actionBusy === 'delete-extension',
+									onclick: () => void removeExtension()
+								}
+							]
+						: []),
+					...(canEditAccount
+						? [
+								p.user.status === 'active'
+									? {
+											title: t('users.disable'),
+											consequence: t('users.disable_consequence'),
+											action: t('users.disable_menu'),
+											busy: actionBusy === 'status',
+											onclick: () => void setDisabled(true)
+										}
+									: {
+											title: t('users.enable'),
+											consequence: t('users.enable_consequence'),
+											action: t('users.enable'),
+											busy: actionBusy === 'status',
+											onclick: () => void setDisabled(false)
+										}
+							]
+						: []),
+					...(canDeleteAccount
+						? [
+								{
+									title: t('users.delete'),
+									consequence: t('users.delete_consequence'),
+									action: t('users.delete_menu'),
+									busy: actionBusy === 'delete',
+									onclick: () => void removeAccount()
+								}
+							]
+						: [])
+				]}
+			/>
+		{/if}
 	</div>
 
-	{#if editing}
-		<UserSheet {user} {departments} onclose={() => (editing = false)} onsaved={(u) => (user = u)} />
-	{/if}
-	{#if membership}
-		<MembershipDialog
-			name={user.display_name}
-			userId={user.id}
-			departments={membership.departments}
-			role={membership.role}
-			onclose={() => (membership = null)}
+	{#if extensionSheet}
+		<ExtensionSheet
+			extension={null}
+			{departments}
+			account={{ id: p.user.id, display_name: p.user.display_name }}
+			onclose={() => (extensionSheet = false)}
 			onsaved={() => void load()}
 		/>
 	{/if}
-	{#if accessOpen}
-		<Sheet
-			class="access-sheet"
-			title={t('access.title')}
-			subtitle={user.display_name}
-			onclose={() => {
-				accessOpen = false;
-				void loadAccess();
-			}}
-		>
-			<p class="section-note">{t('access.account_note')}</p>
-			<PanelAccessEditor
-				id="user-access"
-				load={() => getUserPanelAccess(id)}
-				save={canEditAccess ? (rows) => setUserPanelAccess(id, rows) : undefined}
-			/>
-		</Sheet>
-	{/if}
 	{#if signInAs}
-		<SignInAsDialog {user} onclose={() => (signInAs = false)} />
+		<SignInAsDialog user={p.user} onclose={() => (signInAs = false)} />
 	{/if}
 	{#if passwordLink}
 		<Dialog
@@ -623,7 +956,7 @@
 			title={t('users.password_link_title')}
 			onclose={() => (passwordLink = null)}
 		>
-			<PasswordLinkView link={passwordLink} name={user.display_name} email={user.email} />
+			<PasswordLinkView link={passwordLink} name={p.user.display_name} email={p.user.email} />
 			{#snippet footer()}
 				<Button variant="primary" onclick={() => (passwordLink = null)}>{t('users.done')}</Button>
 			{/snippet}
@@ -633,16 +966,165 @@
 {/if}
 
 <style>
-	.inline-controls {
+	.person-page {
+		max-width: 720px;
+	}
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 16px;
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.back:hover {
+		color: var(--np-ink);
+	}
+	.head {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 14px;
+		margin-bottom: 16px;
+	}
+	.head h1 {
+		margin: 0;
+	}
+	.meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 4px 12px;
+		margin: 4px 0 0;
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.band {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 16px;
+		margin-bottom: 22px;
+		padding: 14px 18px 14px 20px;
+		overflow: hidden;
+		border: 1px solid var(--np-line);
+		border-radius: 10px;
+		background: var(--np-tint);
+	}
+	.band::before {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 3px;
+		background: var(--np-lime);
+		content: '';
+	}
+	.band.is-warn {
+		background: var(--np-amber-tint);
+	}
+	.band.is-warn::before {
+		background: var(--np-amber);
+	}
+	.band.is-neutral {
+		background: transparent;
+	}
+	.band.is-neutral::before {
+		background: var(--np-line-strong);
+	}
+	.band-copy {
+		display: grid;
+		gap: 4px;
+	}
+	.band-title {
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.band p {
+		margin: 0;
+		color: var(--np-ink-2);
+		font-size: 13px;
+	}
+	.person-page :global(.section-title) {
+		margin: 0;
+		padding-bottom: 8px;
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.rows {
+		border-top: 1px solid var(--np-line);
+	}
+	.person-page :global(.section) {
+		margin-top: 28px;
+	}
+	.person-page :global(.section-head) {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: var(--space-2) var(--space-3);
+		justify-content: space-between;
+		gap: 8px 16px;
+		border-bottom: 1px solid var(--np-line);
 	}
-	.section p {
-		margin: 0;
+	.person-page :global(.section-head .section-title) {
+		padding: 8px 0;
 	}
-	.section-note {
-		margin-block-end: var(--space-3);
+	/* The row names the rule; the picker's own legend stays for screen readers */
+	.row :global(.no-legend .target-label) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+		align-items: center;
+		gap: 8px 24px;
+		min-height: 50px;
+		padding: 7px 0;
+		border-bottom: 1px solid var(--np-line);
+	}
+	.row > label,
+	.row > .label {
+		display: grid;
+		gap: 2px;
+		font-size: 14px;
+		font-weight: 500;
+	}
+	.inline {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 12px;
+	}
+	.inline :global(.short) {
+		width: 8.5rem;
+	}
+	.muted {
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-weight: 400;
+	}
+	.quiet-link {
+		display: inline-block;
+		margin-top: 10px;
+		color: var(--np-blue-ink);
+		font-size: 13px;
+	}
+	@media (max-width: 640px) {
+		.row {
+			grid-template-columns: 1fr;
+		}
+		.head {
+			grid-template-columns: auto minmax(0, 1fr);
+		}
+		.head :global(.more-actions) {
+			grid-column: 1 / -1;
+			justify-self: start;
+		}
 	}
 </style>

@@ -1,0 +1,364 @@
+{
+ "id": "people/list-filtered",
+ "request": {
+  "method": "GET",
+  "path": "/api/people?q=schulz"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission account.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "receptionist",
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "counts": {
+       "everyone": 0,
+       "no_device": 0,
+       "reachable": 0,
+       "unreachable": 0
+      },
+      "engine": "off",
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "counts": {
+       "everyone": 1,
+       "no_device": 0,
+       "reachable": 0,
+       "unreachable": 0
+      },
+      "engine": "off",
+      "items": [
+       {
+        "devices": [
+         {
+          "client_kind": "",
+          "enabled": true,
+          "id": "<id>",
+          "kind": "desk_phone",
+          "last_seen_at": null,
+          "name": "Desk phone",
+          "state": "unknown"
+         },
+         {
+          "client_kind": "web",
+          "enabled": true,
+          "id": "<id>",
+          "kind": "web",
+          "last_seen_at": "<time>",
+          "name": "Firefox on Linux",
+          "state": "unknown"
+         },
+         {
+          "client_kind": "desktop",
+          "enabled": true,
+          "id": "<id>",
+          "kind": "web",
+          "last_seen_at": "<time>",
+          "name": "Desktop app on fernhill-ben",
+          "state": "unknown"
+         }
+        ],
+        "direct_numbers": [],
+        "extension": {
+         "department_id": "<id>",
+         "department_name": "Support",
+         "enabled": true,
+         "id": "{person}",
+         "name": "Ben Schulz",
+         "number": "301",
+         "outbound_caller_id": ""
+        },
+        "presence": {
+         "line": "offline",
+         "status": "custom_1",
+         "status_message": "Back at 1 pm"
+        },
+        "reach": "unknown",
+        "user": {
+         "clock": "",
+         "created_at": "<time>",
+         "disabled_at": null,
+         "display_name": "Ben Schulz",
+         "email": "ben.schulz@fernhill.example",
+         "first_name": "Ben",
+         "formats": "",
+         "has_password": true,
+         "id": "{person}",
+         "identity_provider_id": "",
+         "identity_provider_name": "",
+         "identity_source": "local",
+         "language": "en",
+         "last_name": "Schulz",
+         "last_sign_in_at": "<time>",
+         "memberships": [
+          {
+           "department_id": "<id>",
+           "department_name": "Support",
+           "role": "user",
+           "role_label": "User"
+          }
+         ],
+         "password_changed_at": "<time>",
+         "second_factor": "",
+         "status": "active",
+         "system_role": "",
+         "system_role_label": "",
+         "time_zone": "",
+         "updated_at": "<time>",
+         "username": "e2e_user"
+        },
+        "voicemail_box_id": "{person}"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "counts": {
+       "everyone": 1,
+       "no_device": 0,
+       "reachable": 0,
+       "unreachable": 0
+      },
+      "engine": "off",
+      "items": [
+       {
+        "devices": [
+         {
+          "client_kind": "",
+          "enabled": true,
+          "id": "<id>",
+          "kind": "desk_phone",
+          "last_seen_at": null,
+          "name": "Desk phone",
+          "state": "unknown"
+         },
+         {
+          "client_kind": "web",
+          "enabled": true,
+          "id": "<id>",
+          "kind": "web",
+          "last_seen_at": "<time>",
+          "name": "Firefox on Linux",
+          "state": "unknown"
+         },
+         {
+          "client_kind": "desktop",
+          "enabled": true,
+          "id": "<id>",
+          "kind": "web",
+          "last_seen_at": "<time>",
+          "name": "Desktop app on fernhill-ben",
+          "state": "unknown"
+         }
+        ],
+        "direct_numbers": [
+         "+493023125004"
+        ],
+        "extension": {
+         "department_id": "<id>",
+         "department_name": "Support",
+         "enabled": true,
+         "id": "{person}",
+         "name": "Ben Schulz",
+         "number": "301",
+         "outbound_caller_id": ""
+        },
+        "presence": {
+         "line": "offline",
+         "status": "custom_1",
+         "status_message": "Back at 1 pm"
+        },
+        "reach": "unknown",
+        "user": {
+         "clock": "",
+         "created_at": "<time>",
+         "disabled_at": null,
+         "display_name": "Ben Schulz",
+         "email": "ben.schulz@fernhill.example",
+         "first_name": "Ben",
+         "formats": "",
+         "has_password": true,
+         "id": "{person}",
+         "identity_provider_id": "",
+         "identity_provider_name": "",
+         "identity_source": "local",
+         "language": "en",
+         "last_name": "Schulz",
+         "last_sign_in_at": "<time>",
+         "memberships": [
+          {
+           "department_id": "<id>",
+           "department_name": "Support",
+           "role": "user",
+           "role_label": "User"
+          }
+         ],
+         "password_changed_at": "<time>",
+         "second_factor": "",
+         "status": "active",
+         "system_role": "",
+         "system_role_label": "",
+         "time_zone": "",
+         "updated_at": "<time>",
+         "username": "e2e_user"
+        },
+        "voicemail_box_id": "{person}"
+       }
+      ],
+      "limit": 50,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -2,6 +2,46 @@
 
 Accounts: create, change, disable, delete, and their system role.
 
+### neopbx users app-invitations
+
+List an account's app invitations, open ones first.
+
+```sh
+neopbx users app-invitations <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id |
+
+Needs the permission account.view; only reads. Calls `GET /api/users/{id}/app-invitations`.
+
+### neopbx users app-invite
+
+Invite a person to set up the phone app.
+
+Only for an account that never signed in and has no password or passkey. The link works once, in the phone app's scanner or in a browser to choose the password, for 24 hours or the --hours you choose (1, 24, 72 or 168); the account's open invitation ends. On a terminal the command also draws the QR code. With --send-mail the link also goes to the account's address.
+
+```sh
+neopbx users app-invite <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id, from neopbx users list |
+
+| Flag | What it is |
+|---|---|
+| `--hours N` | how long it works: 1, 24, 72 or 168 hours |
+| `--send-mail` | mail the link to the account's address |
+
+Needs the permission account.edit; changes something, so the token needs read and write access; changes who may do what; the answer holds secrets. Calls `POST /api/users/{id}/app-invitations`.
+
+```sh
+neopbx users app-invite 15
+neopbx users app-invite 15 --hours 72 --send-mail
+```
+
 ### neopbx users app-sessions
 
 List an account’s app sessions.
@@ -191,6 +231,51 @@ neopbx users password-link 15 --value url
 neopbx users password-link 15 --send-mail
 ```
 
+### neopbx users reach
+
+List the people you may see with their extension and whether calls reach them now.
+
+reach is reachable (a device is registered), unreachable (none is), no_device, no_extension, extension_off, disabled or unknown (you may not see the devices, or the server has no connection to Asterisk). Each part shows only what the separate commands would show you.
+
+```sh
+neopbx users reach [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--search SEARCH` | only people whose name, username, mail address, extension or direct number holds this |
+| `--department-id DEPARTMENT_ID` | only members of this department |
+| `--status active\|disabled` | only active or disabled accounts |
+| `--reach reachable\|unreachable\|no_device` | only people with this reach |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission account.view; only reads. Calls `GET /api/people`.
+
+```sh
+neopbx users reach --reach unreachable
+neopbx users reach --reach no_device --all --value user.username
+```
+
+### neopbx users reach-show
+
+Show one person with their extension, devices and whether calls reach them now.
+
+```sh
+neopbx users reach-show <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id, from neopbx users list |
+
+Needs the permission account.view; only reads. Calls `GET /api/people/{id}`.
+
+```sh
+neopbx users reach-show 15
+```
+
 ### neopbx users remove-app-session
 
 Remove one of an account's app sessions.
@@ -279,3 +364,18 @@ Needs the permission account.edit; changes something, so the token needs read an
 neopbx users update 15 --last-name Meyer
 neopbx users update 15 --language de --time-zone Europe/Berlin
 ```
+
+### neopbx users withdraw-app-invitation
+
+Withdraw an open app invitation so its code stops working.
+
+```sh
+neopbx users withdraw-app-invitation <id> <invitation_id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id |
+| `<invitation_id>` | the invitation's id, from neopbx users app-invitations |
+
+Needs the permission account.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; changes who may do what. Calls `DELETE /api/users/{id}/app-invitations/{invitation_id}`.

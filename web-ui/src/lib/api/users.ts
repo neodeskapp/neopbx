@@ -1,6 +1,6 @@
 /**
  * /api/users: accounts, their memberships, system role, password links,
- * second factor, sessions and panel access. The shapes are those of
+ * app invitations, second factor, sessions and panel access. The shapes are those of
  * neopbx-server/openapi/openapi.json (User, UserPage, UserCreated,
  * PasswordLink, SessionPage, PanelAccess); docs/accounts.md describes the
  * model. The server checks every permission and answers 404 for an account
@@ -201,6 +201,68 @@ export function createPasswordLink(id: string, sendMail = false): Promise<Passwo
 	return api(wrapped(PasswordLink), `/api/users/${encodeURIComponent(id)}/password-link`, {
 		method: 'POST',
 		...(sendMail ? { body: { send_mail: true } } : {})
+	});
+}
+
+/** The hours an app invitation can work, the default first (docs/app-sign-in.md, Invitation) */
+export const INVITATION_HOURS = [24, 1, 72, 168] as const;
+export type InvitationHours = (typeof INVITATION_HOURS)[number];
+
+export const AppInvitation = v.object({
+	id: v.string(),
+	state: v.picklist(['open', 'used', 'withdrawn', 'replaced', 'expired']),
+	created_at: Time,
+	expires_at: Time,
+	/** The username of the admin who made it */
+	created_by: v.string(),
+	mailed: v.boolean(),
+	ended_at: TimeOrNull,
+	used_via: v.picklist(['', 'app', 'browser']),
+	used_ip: v.string(),
+	used_install: v.string()
+});
+export type AppInvitation = v.InferOutput<typeof AppInvitation>;
+
+export const AppInvitationPage = v.object({
+	items: v.array(AppInvitation),
+	total: v.number(),
+	limit: v.number(),
+	offset: v.number(),
+	/** The account can get an invitation now: never signed in, no password or passkey */
+	possible: v.boolean()
+});
+export type AppInvitationPage = v.InferOutput<typeof AppInvitationPage>;
+
+export const AppInvitationCreated = v.object({
+	invitation: AppInvitation,
+	/** https://<server>/invite#v=1&secret=...: in this answer only */
+	link: v.string(),
+	server: v.string(),
+	mail_queued: v.boolean()
+});
+export type AppInvitationCreated = v.InferOutput<typeof AppInvitationCreated>;
+
+/** GET /api/users/{id}/app-invitations: the newest invitations, open ones first */
+export function listAppInvitations(id: string, signal?: AbortSignal): Promise<AppInvitationPage> {
+	return api(wrapped(AppInvitationPage), `/api/users/${encodeURIComponent(id)}/app-invitations`, { signal });
+}
+
+/** POST /api/users/{id}/app-invitations: needs a step-up; ends the account's open invitation */
+export function createAppInvitation(
+	id: string,
+	hours: InvitationHours,
+	sendMail = false
+): Promise<AppInvitationCreated> {
+	return api(wrapped(AppInvitationCreated), `/api/users/${encodeURIComponent(id)}/app-invitations`, {
+		method: 'POST',
+		body: { hours, ...(sendMail ? { send_mail: true } : {}) }
+	});
+}
+
+/** DELETE /api/users/{id}/app-invitations/{invitation_id}: the code stops working at once */
+export function withdrawAppInvitation(id: string, invitationId: string): Promise<unknown> {
+	return api(Ok, `/api/users/${encodeURIComponent(id)}/app-invitations/${encodeURIComponent(invitationId)}`, {
+		method: 'DELETE'
 	});
 }
 

@@ -1,0 +1,440 @@
+/**
+ * People and one person, as an owner, against the fixture server
+ * (NEOPBX_FIXTURES=1): the list says who can be reached, the filters go to
+ * the server and into the address, Add a person makes the account and the
+ * extension in one sheet and ends with the sign-in link, the person's page
+ * saves only what changed through the old routes, and the abilities of the
+ * old account page are still there. The data is tests/fixtures/accounts
+ * (people.json, person.json); the steps are in actions.ts.
+ */
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import fs from 'node:fs';
+import {
+	addPerson,
+	bodyOf,
+	confirm,
+	dialog,
+	moreAction,
+	nextRequest,
+	open,
+	openPerson,
+	rowMenu,
+	searchPeople,
+	stepUp
+} from './actions.ts';
+
+const person = JSON.parse(fs.readFileSync('tests/fixtures/accounts/person.json', 'utf8')) as {
+	data: { user: Record<string, unknown> } & Record<string, unknown>;
+};
+const extension = (
+	JSON.parse(fs.readFileSync('tests/fixtures/extensions/extension-of-account.json', 'utf8')) as {
+		data: { items: Record<string, unknown>[] };
+	}
+).data.items[0];
+
+test.skip(process.env.NEOPBX_FIXTURES !== '1', 'the sample data is the fixture server’s');
+
+test.describe('People', () => {
+	test('says for each person whether calls reach them, and axe finds nothing', async ({ page }) => {
+		await open(page, '/admin/people', 'People');
+		const rows = page.getByRole('list', { name: 'People' });
+		await expect(rows.getByRole('link', { name: /^Lena Hoffmann 400/ })).toContainText('Cannot be reached');
+		await expect(rows.getByRole('link', { name: /^Lena Hoffmann/ })).toContainText('Desk phone offline');
+		await expect(rows.getByRole('link', { name: /^Noah Wolf/ })).toContainText('No device set up');
+		await expect(rows.getByRole('link', { name: /^Jonas Becker 201/ })).toContainText('On a call');
+		await expect(rows.getByRole('link', { name: /^Mia Wagner/ })).toContainText('Away');
+		await expect(rows.getByRole('link', { name: /^Sara Klein/ })).toContainText('Disabled');
+		await expect(page.getByRole('button', { name: 'Cannot be reached (1)' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'No device (1)' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('search and the reach filter go to the server and into the address', async ({ page }) => {
+		await open(page, '/admin/people', 'People');
+		const searched = nextRequest(page, 'GET', /^\/api\/people$/);
+		await searchPeople(page, '400');
+		expect(new URL((await searched).url()).searchParams.get('q')).toBe('400');
+		await expect(page).toHaveURL(/\/admin\/people\?q=400$/);
+		const filtered = nextRequest(page, 'GET', /^\/api\/people$/);
+		await page.getByRole('button', { name: /^Cannot be reached/ }).click();
+		const query = new URL((await filtered).url()).searchParams;
+		expect(query.get('reach')).toBe('unreachable');
+		expect(query.get('q')).toBe('400');
+		await expect(page).toHaveURL(/reach=unreachable/);
+		await expect(page.getByRole('button', { name: /^Cannot be reached/ })).toHaveAttribute(
+			'aria-pressed',
+			'true'
+		);
+	});
+
+	test('a page that sits idle does not ask the server again and again', async ({ page }) => {
+		const asked = new Map<string, number>();
+		page.on('request', (r) => {
+			const path = new URL(r.url()).pathname;
+			if (path.startsWith('/api/')) asked.set(path, (asked.get(path) ?? 0) + 1);
+		});
+		await open(page, '/admin/people', 'People');
+		await expect(page.getByRole('link', { name: /^Jonas Becker/ })).toBeVisible();
+		const settled = new Map(asked);
+		await page.waitForTimeout(4000);
+		for (const [path, n] of asked) expect(n - (settled.get(path) ?? 0), path).toBe(0);
+		expect(asked.get('/api/people')).toBe(1);
+	});
+
+	test("a person's page sits idle without asking the server again and again", async ({ page }) => {
+		const asked = new Map<string, number>();
+		page.on('request', (r) => {
+			const path = new URL(r.url()).pathname;
+			if (path.startsWith('/api/')) asked.set(path, (asked.get(path) ?? 0) + 1);
+		});
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		const settled = new Map(asked);
+		await page.waitForTimeout(4000);
+		for (const [path, n] of asked) expect(n - (settled.get(path) ?? 0), path).toBe(0);
+		expect(asked.get('/api/people/2')).toBe(1);
+	});
+});
+
+test.describe('Add a person', () => {
+	test.beforeEach(async ({ page }) => {
+		await page.route('**/api/numbers/free?*', (route) =>
+			route.fulfill({ json: { success: true, data: { department_id: '1', numbers: ['204'] } } })
+		);
+		await page.route('**/api/extensions/bulk/check', (route) =>
+			route.fulfill({
+				json: {
+					success: true,
+					data: { items: [{ index: 0, number: '204', ok: true, code: '', error: '' }], valid: 1 }
+				}
+			})
+		);
+		await page.route('**/api/extensions', (route) =>
+			route.request().method() === 'POST'
+				? route.fulfill({
+						status: 201,
+						json: { success: true, data: { ...extension, number: '204', account_id: '10' } }
+					})
+				: route.fallback()
+		);
+	});
+
+	test('makes the account and the extension in one sheet and ends with the sign-in link', async ({
+		page
+	}) => {
+		await open(page, '/admin/people', 'People');
+		const user = nextRequest(page, 'POST', /^\/api\/users$/);
+		const ext = nextRequest(page, 'POST', /^\/api\/extensions$/);
+		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
+		const account = bodyOf(await user);
+		expect(account).toMatchObject({ username: 'ida', first_name: 'Ida', last_name: 'Krause', role: 'user' });
+		expect(account).not.toHaveProperty('password');
+		expect(bodyOf(await ext)).toMatchObject({ number: '204', name: 'Ida Krause', account_id: '10' });
+		const sheet = dialog(page, 'Ready for Ida Krause');
+		await expect(sheet.getByText('Extension 204 created')).toBeVisible();
+		// The apps get an invitation; the password link stays for a browser
+		await expect(sheet.getByRole('button', { name: 'Invite to the app' })).toBeVisible();
+		await expect(
+			sheet.getByText('http://localhost:3376/set-password#example-link-token').first()
+		).toBeVisible();
+		await expect(sheet.getByText(/It works once, until /)).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		const invite = nextRequest(page, 'POST', /^\/api\/users\/10\/app-invitations$/);
+		await sheet.getByRole('button', { name: 'Invite to the app' }).click();
+		expect(bodyOf(await invite)).toEqual({ hours: 24 });
+		await expect(
+			sheet.getByRole('img', { name: 'QR code of the app invitation for Ida Krause' })
+		).toBeVisible();
+		await expect(
+			sheet.getByText('http://localhost:3376/invite#secret=example-invitation-secret&v=1').first()
+		).toBeVisible();
+		await expect(sheet.getByText('Install the NeoPBX app on your phone.').first()).toBeVisible();
+		await expect(sheet.getByRole('button', { name: 'Print' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await sheet.getByRole('button', { name: 'Done' }).click();
+		await expect(sheet).toBeHidden();
+	});
+
+	test('a number the server refuses keeps the sheet open and makes no account', async ({ page }) => {
+		await page.route('**/api/extensions/bulk/check', (route) =>
+			route.fulfill({
+				json: {
+					success: true,
+					data: {
+						items: [
+							{ index: 0, number: '204', ok: false, code: 'number_taken', error: 'This number is taken.' }
+						],
+						valid: 0
+					}
+				}
+			})
+		);
+		await open(page, '/admin/people', 'People');
+		let posted = false;
+		page.on('request', (r) => {
+			if (r.method() === 'POST' && /\/api\/(users|extensions)$/.test(r.url())) posted = true;
+		});
+		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
+		const sheet = dialog(page, 'Add a person');
+		await expect(sheet.getByText('This number is taken.')).toBeVisible();
+		expect(posted).toBe(false);
+	});
+
+	test('without a name nothing is sent', async ({ page }) => {
+		await open(page, '/admin/people', 'People');
+		let posted = false;
+		page.on('request', (r) => {
+			if (r.method() === 'POST' && r.url().endsWith('/api/users')) posted = true;
+		});
+		await page.getByRole('button', { name: 'Add a person' }).first().click();
+		const sheet = dialog(page, 'Add a person');
+		await sheet.getByRole('button', { name: 'Create person' }).click();
+		await expect(sheet.getByText('Enter a first or last name.')).toBeVisible();
+		expect(posted).toBe(false);
+	});
+});
+
+test.describe('One person', () => {
+	test('shows whether calls reach them, their devices and departments, and axe finds nothing', async ({
+		page
+	}) => {
+		await open(page, '/admin/people', 'People');
+		await openPerson(page, 'Jonas Becker');
+		await expect(page.getByText('Extension 201', { exact: true })).toBeVisible();
+		await expect(page.getByRole('status').filter({ hasText: 'On a call' })).toBeVisible();
+		const devices = page.getByRole('list', { name: 'Devices' });
+		await expect(devices.getByRole('listitem')).toHaveCount(2);
+		await expect(devices.getByText('Online')).toHaveCount(2);
+		await expect(page.getByRole('row', { name: /Vertrieb/ })).toContainText('Manager');
+		await expectNoAxeViolations(page);
+	});
+
+	test('one save sends only what changed, through the account route', async ({ page }) => {
+		let extensionPatched = false;
+		page.on('request', (r) => {
+			if (r.method() === 'PATCH' && /\/api\/extensions\/\d+$/.test(r.url())) extensionPatched = true;
+		});
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
+		const sent = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		expect(bodyOf(await sent)).toMatchObject({
+			email: 'jonas.becker@fernhill-it.example',
+			first_name: 'Jonas'
+		});
+		expect(extensionPatched).toBe(false);
+	});
+
+	test('a new extension number is saved through the extension route', async ({ page }) => {
+		await page.route('**/api/extensions/102', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({ json: { success: true, data: { ...extension, id: '102', number: '209' } } })
+				: route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		const sent = nextRequest(page, 'PATCH', /^\/api\/extensions\/102$/);
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		expect(bodyOf(await sent)).toMatchObject({ number: '209' });
+	});
+
+	test('changes a role in a department', async ({ page }) => {
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await rowMenu(page, 'Actions for Support', 'Change role…');
+		const d = dialog(page, 'Role in Support');
+		await d.getByLabel('Role', { exact: true }).selectOption({ label: 'Receptionist' });
+		const sent = nextRequest(page, 'PUT', /^\/api\/departments\/\d+\/members\/2$/);
+		await d.getByRole('button', { name: 'Change role' }).click();
+		expect(bodyOf(await sent)).toEqual({ role: 'receptionist' });
+		await expect(page.getByText(/is now Receptionist in Support\./).first()).toBeVisible();
+	});
+
+	test('lists the app invitations, makes one with a lifetime and withdraws an open one', async ({ page }) => {
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		const section = page.getByRole('region', { name: 'App invitations' });
+		await expect(section.getByText(/^Open until /)).toBeVisible();
+		await expect(section.getByText(/in the app NeoPBX on Pixel 9 from 198\.51\.100\.74$/)).toBeVisible();
+		await expectNoAxeViolations(page);
+
+		await section.getByRole('button', { name: 'Invite to the app' }).click();
+		const d = dialog(page, 'Invite to the app');
+		await d.getByLabel('Works for').selectOption({ label: '3 days' });
+		const made = nextRequest(page, 'POST', /^\/api\/users\/2\/app-invitations$/);
+		await d.getByRole('button', { name: 'Make invitation' }).click();
+		expect(bodyOf(await made)).toEqual({ hours: 72 });
+		await expect(
+			d.getByRole('img', { name: 'QR code of the app invitation for Jonas Becker' })
+		).toBeVisible();
+		await expect(d.getByRole('button', { name: 'Print' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await d.getByRole('button', { name: 'Done' }).click();
+
+		const gone = nextRequest(page, 'DELETE', /^\/api\/users\/2\/app-invitations\/8$/);
+		await section.getByRole('button', { name: 'Withdraw' }).click();
+		await confirm(page, 'Withdraw the invitation?', 'Withdraw');
+		await gone;
+		await expect(page.getByText('The invitation was withdrawn.').first()).toBeVisible();
+	});
+
+	test.describe('a password link', () => {
+		// The link is refused until the password was proven again, and the wrong password on purpose
+		test.use({
+			allowProblems: [/http 403: POST .*\/(password-link|auth\/step-up)$|status of 403/]
+		});
+
+		test('asks for the password again, then shows the link in a dialog', async ({ page }) => {
+			await open(page, '/users/2', 'Jonas Becker');
+			let links = 0;
+			page.on('request', (r) => {
+				if (r.method() === 'POST' && r.url().endsWith('/api/users/2/password-link')) links++;
+			});
+			await moreAction(page, 'Password link…');
+			const ask = dialog(page, 'Confirm it is you');
+			await expect(ask).toBeVisible();
+			await expectNoAxeViolations(page);
+			// Cancelled: no link and no word about it
+			await ask.getByRole('button', { name: 'Cancel' }).click();
+			await expect(ask).toBeHidden();
+			await expect(dialog(page, 'Password link')).toBeHidden();
+			expect(links).toBe(1);
+
+			await moreAction(page, 'Password link…');
+			await stepUp(page, 'wrong one');
+			await expect(ask.getByText('The password or code is wrong.')).toBeVisible();
+			const made = page.waitForResponse(
+				(r) =>
+					r.request().method() === 'POST' &&
+					r.url().endsWith('/api/users/2/password-link') &&
+					r.status() === 201
+			);
+			await stepUp(page, 'correct horse');
+			await made;
+			const d = dialog(page, 'Password link');
+			await expect(d.getByText('http://localhost:3376/set-password#example-link-token')).toBeVisible();
+			await expectNoAxeViolations(page);
+			expect(links).toBe(3);
+		});
+	});
+
+	test('disable asks first and says it worked', async ({ page }) => {
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		const sent = nextRequest(page, 'POST', /^\/api\/users\/2\/disable$/);
+		await page.getByRole('button', { name: /^Disable/ }).click();
+		await confirm(page, 'Disable this account?', 'Disable account');
+		await sent;
+		await expect(page.getByText(/disabled\.$/).first()).toBeVisible();
+	});
+
+	test.describe('with a second factor', () => {
+		// The first DELETE and the wrong password are refused on purpose
+		test.use({
+			allowProblems: [/http 403: (DELETE .*\/second-factor|POST .*\/auth\/step-up)|status of 403/]
+		});
+
+		test('removing it asks for the password again first', async ({ page }) => {
+			await page.route('**/api/people/2', (route) =>
+				route.fulfill({
+					json: { ...person, data: { ...person.data, user: { ...person.data.user, second_factor: 'totp' } } }
+				})
+			);
+			await page.route('**/api/me', (route) => route.fulfill({ path: 'tests/fixtures/accounts/me.json' }));
+			await open(page, '/users/2', 'Jonas Becker');
+			await moreAction(page, 'Remove second factor…');
+			await confirm(page, 'Remove the second factor?', 'Remove');
+			await stepUp(page, 'wrong one');
+			await expect(
+				dialog(page, 'Confirm it is you').getByText('The password or code is wrong.')
+			).toBeVisible();
+			const removed = nextRequest(page, 'DELETE', /^\/api\/users\/2\/second-factor$/);
+			await stepUp(page, 'correct horse');
+			await removed;
+			await expect(page.getByText(/Second factor of .* removed\./).first()).toBeVisible();
+		});
+	});
+
+	test('sign in as asks for the password and a reason, then loads the console as the account', async ({
+		page
+	}) => {
+		await page.route('**/api/impersonation/start', (route) =>
+			route.fulfill({
+				json: {
+					success: true,
+					data: {
+						active: true,
+						username: 'jonas',
+						admin_username: 'erika',
+						reason: 'Ticket 4711',
+						started_at: '2026-12-05T10:00:00.000Z',
+						expires_at: '2026-12-05T10:30:00.000Z',
+						can_extend: true
+					}
+				}
+			})
+		);
+		await open(page, '/users/2', 'Jonas Becker');
+		await moreAction(page, 'Sign in as…');
+		const d = dialog(page, 'Sign in as Jonas Becker');
+		await d.getByLabel('Your password').fill('correct horse');
+		await d.getByLabel(/^Reason/).fill('Ticket 4711');
+		const started = nextRequest(page, 'POST', /^\/api\/impersonation\/start$/);
+		await d.getByRole('button', { name: 'Start' }).click();
+		expect(bodyOf(await started)).toEqual({ user_id: '2', reason: 'Ticket 4711' });
+		await expect(page).toHaveURL(/\/admin$/);
+	});
+
+	test('sign in as asks for the code when the admin has a second factor', async ({ page }) => {
+		const me = JSON.parse(fs.readFileSync('tests/fixtures/accounts/me.json', 'utf8')) as {
+			data: Record<string, unknown>;
+		};
+		await page.route('**/api/me', (route) =>
+			route.fulfill({ json: { ...me, data: { ...me.data, second_factor: 'totp' } } })
+		);
+		let steppedUp = false;
+		page.on('request', (r) => {
+			if (r.url().endsWith('/api/auth/step-up')) steppedUp = true;
+		});
+		await open(page, '/users/2', 'Jonas Becker');
+		await moreAction(page, 'Sign in as…');
+		const d = dialog(page, 'Sign in as Jonas Becker');
+		await d.getByLabel('Your password').fill('correct horse');
+		await d.getByLabel(/^Reason/).fill('Ticket 4711');
+		await d.getByRole('button', { name: 'Start' }).click();
+		await expect(d.getByText('Enter the code.')).toBeVisible();
+		expect(steppedUp).toBe(false);
+	});
+});
+
+test.describe('One person, a part the server refuses', () => {
+	test.use({ allowProblems: /http 409: PATCH .*\/api\/extensions\/102|status of 409/ });
+
+	test('after a refused part a second save sends only what is still unsaved', async ({ page }) => {
+		let refuse = true;
+		await page.route('**/api/extensions/102', (route) => {
+			if (route.request().method() !== 'PATCH') return route.fallback();
+			if (refuse)
+				return route.fulfill({
+					status: 409,
+					json: { success: false, error: 'This number is taken.', code: 'number_taken' }
+				});
+			return route.fulfill({ json: { success: true, data: { ...extension, id: '102', number: '209' } } });
+		});
+		const sent: string[] = [];
+		page.on('request', (r) => {
+			if (r.method() === 'PATCH') sent.push(new URL(r.url()).pathname);
+		});
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		const save = page.locator('#person-form').getByRole('button', { name: 'Save' });
+		await save.click();
+		await expect(page.getByText('This number is taken.')).toBeVisible();
+		expect(sent).toEqual(['/api/users/2', '/api/extensions/102']);
+		refuse = false;
+		sent.length = 0;
+		const again = nextRequest(page, 'PATCH', /^\/api\/extensions\/102$/);
+		await save.click();
+		expect(bodyOf(await again)).toMatchObject({ number: '209' });
+		await expect(page.getByText('This number is taken.')).toBeHidden();
+		expect(sent).toEqual(['/api/extensions/102']);
+	});
+});

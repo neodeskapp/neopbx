@@ -76,6 +76,7 @@ final browserSignInProvider = Provider<BrowserSignIn>((ref) => const PlatformBro
 /// Native passkey assertions through iOS AuthenticationServices or Android
 /// Credential Manager.
 final passkeySignInProvider = Provider<PasskeySignIn>((ref) => const PlatformPasskeySignIn());
+final passkeyCreatorProvider = Provider<PasskeyCreator>((ref) => const PlatformPasskeyCreator());
 
 /// Platform QR scanner, `.enrolment` file picker and `neopbx://enrol#...` deep links.
 final enrolmentPlatformProvider = Provider<EnrolmentPlatform>((ref) {

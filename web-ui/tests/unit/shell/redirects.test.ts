@@ -18,11 +18,15 @@ describe('resolveLegacyRedirect', () => {
 
 	test.each([
 		['/users', '/admin/people'],
-		['/extensions', '/admin/people/extensions'],
-		['/extensions/plan', '/admin/people/extensions/plan'],
+		['/extensions', '/admin/devices/rooms?link=all'],
+		['/extensions/plan', '/admin/devices/rooms/plan'],
+		['/admin/people/extensions', '/admin/devices/rooms?link=all'],
+		['/admin/people/extensions/plan', '/admin/devices/rooms/plan'],
+		['/admin/people/extensions/201', '/admin/devices/rooms/201'],
 		['/departments', '/admin/people/departments'],
 		['/roles', '/admin/people/roles'],
 		['/numbers', '/admin/incoming-calls'],
+		['/admin/incoming-calls/numbers', '/admin/incoming-calls'],
 		['/office-hours', '/admin/incoming-calls/office-hours'],
 		['/receptionists', '/admin/incoming-calls/menus'],
 		['/ring-groups', '/admin/incoming-calls/ring-groups'],
@@ -163,17 +167,18 @@ describe('resolveLegacyRedirect', () => {
 			'/admin/devices?tab=supported'
 		);
 		expect(resolveLegacyRedirect('/extensions/plan', '?department=2', '', owner)).toBe(
-			'/admin/people/extensions/plan?department=2'
+			'/admin/devices/rooms/plan?department=2'
 		);
 	});
 
 	test('parameterised detail deep links preserve their ids, query params and hashes', () => {
 		expect(resolveLegacyRedirect('/users/42', '', '', owner)).toBe('/admin/people/users/42');
 		expect(resolveLegacyRedirect('/extensions/201', '?tab=devices', '#creds', owner)).toBe(
-			'/admin/people/extensions/201?tab=devices#creds'
+			'/admin/devices/rooms/201?tab=devices#creds'
 		);
 		expect(resolveLegacyRedirect('/departments/3', '', '', owner)).toBe('/admin/people/departments/3');
 		expect(resolveLegacyRedirect('/roles/supervisor', '', '', owner)).toBe('/admin/people/roles/supervisor');
+		expect(resolveLegacyRedirect('/numbers/12', '', '', owner)).toBe('/admin/incoming-calls/numbers/12');
 		expect(resolveLegacyRedirect('/office-hours/5', '', '', owner)).toBe(
 			'/admin/incoming-calls/office-hours/5'
 		);

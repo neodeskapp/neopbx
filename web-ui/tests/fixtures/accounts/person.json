@@ -1,0 +1,81 @@
+{
+	"success": true,
+	"data": {
+		"user": {
+			"id": "2",
+			"username": "jonas",
+			"display_name": "Jonas Becker",
+			"email": "jonas@fernhill-it.example",
+			"first_name": "Jonas",
+			"last_name": "Becker",
+			"language": "",
+			"time_zone": "",
+			"formats": "",
+			"clock": "",
+			"status": "active",
+			"identity_source": "local",
+			"identity_provider_id": "",
+			"identity_provider_name": "",
+			"system_role": "",
+			"system_role_label": "",
+			"second_factor": "",
+			"has_password": true,
+			"memberships": [
+				{
+					"department_id": "3",
+					"department_name": "Support",
+					"role": "user",
+					"role_label": "User"
+				},
+				{
+					"department_id": "2",
+					"department_name": "Vertrieb",
+					"role": "manager",
+					"role_label": "Manager"
+				}
+			],
+			"last_sign_in_at": null,
+			"password_changed_at": "2026-12-05T02:47:26.251Z",
+			"disabled_at": null,
+			"created_at": "2026-12-05T02:47:26.251Z",
+			"updated_at": "2026-12-05T02:47:26.251Z"
+		},
+		"extension": {
+			"id": "102",
+			"number": "201",
+			"name": "Jonas Becker",
+			"department_id": "3",
+			"department_name": "Vertrieb",
+			"enabled": true,
+			"outbound_caller_id": ""
+		},
+		"devices": [
+			{
+				"id": "23",
+				"name": "Desk phone",
+				"kind": "desk_phone",
+				"client_kind": "",
+				"enabled": true,
+				"state": "online",
+				"last_seen_at": null
+			},
+			{
+				"id": "24",
+				"name": "Phone app",
+				"kind": "app",
+				"client_kind": "mobile",
+				"enabled": true,
+				"state": "online",
+				"last_seen_at": "2026-12-05T08:14:00.000Z"
+			}
+		],
+		"direct_numbers": ["+493023125201"],
+		"presence": {
+			"status": "available",
+			"status_message": "",
+			"line": "on_call"
+		},
+		"voicemail_box_id": "202",
+		"reach": "reachable"
+	}
+}

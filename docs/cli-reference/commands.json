@@ -4483,6 +4483,74 @@
       "summary": "Accounts: create, change, disable, delete, and their system role.",
       "commands": [
         {
+          "name": "users app-invitations",
+          "action": "app-invitations",
+          "summary": "List an account's app invitations, open ones first.",
+          "usage": "neopbx users app-invitations \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/users/{id}/app-invitations",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id"
+            }
+          ],
+          "flags": [],
+          "permission": "account.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "users app-invite",
+          "action": "app-invite",
+          "summary": "Invite a person to set up the phone app.",
+          "description": "Only for an account that never signed in and has no password or passkey. The link works once, in the phone app's scanner or in a browser to choose the password, for 24 hours or the --hours you choose (1, 24, 72 or 168); the account's open invitation ends. On a terminal the command also draws the QR code. With --send-mail the link also goes to the account's address.",
+          "usage": "neopbx users app-invite \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/users/{id}/app-invitations",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id, from neopbx users list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "int",
+              "help": "how long it works: 1, 24, 72 or 168 hours"
+            },
+            {
+              "name": "send-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the link to the account's address",
+              "field": "send_mail"
+            }
+          ],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx users app-invite 15",
+            "neopbx users app-invite 15 --hours 72 --send-mail"
+          ]
+        },
+        {
           "name": "users app-sessions",
           "action": "app-sessions",
           "summary": "List an account’s app sessions.",
@@ -4816,6 +4884,93 @@
           ]
         },
         {
+          "name": "users reach",
+          "action": "reach",
+          "summary": "List the people you may see with their extension and whether calls reach them now.",
+          "description": "reach is reachable (a device is registered), unreachable (none is), no_device, no_extension, extension_off, disabled or unknown (you may not see the devices, or the server has no connection to Asterisk). Each part shows only what the separate commands would show you.",
+          "usage": "neopbx users reach [flags]",
+          "method": "GET",
+          "path": "/api/people",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only people whose name, username, mail address, extension or direct number holds this",
+              "field": "q"
+            },
+            {
+              "name": "department-id",
+              "in": "query",
+              "type": "string",
+              "help": "only members of this department",
+              "field": "department_id"
+            },
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only active or disabled accounts",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            },
+            {
+              "name": "reach",
+              "in": "query",
+              "type": "string",
+              "help": "only people with this reach",
+              "enum": [
+                "reachable",
+                "unreachable",
+                "no_device"
+              ]
+            }
+          ],
+          "permission": "account.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx users reach --reach unreachable",
+            "neopbx users reach --reach no_device --all --value user.username"
+          ]
+        },
+        {
+          "name": "users reach-show",
+          "action": "reach-show",
+          "summary": "Show one person with their extension, devices and whether calls reach them now.",
+          "usage": "neopbx users reach-show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/people/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id, from neopbx users list"
+            }
+          ],
+          "flags": [],
+          "permission": "account.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx users reach-show 15"
+          ]
+        },
+        {
           "name": "users remove-app-session",
           "action": "remove-app-session",
           "summary": "Remove one of an account's app sessions.",
@@ -4986,6 +5141,35 @@
             "neopbx users update 15 --last-name Meyer",
             "neopbx users update 15 --language de --time-zone Europe/Berlin"
           ]
+        },
+        {
+          "name": "users withdraw-app-invitation",
+          "action": "withdraw-app-invitation",
+          "summary": "Withdraw an open app invitation so its code stops working.",
+          "usage": "neopbx users withdraw-app-invitation \u003cid\u003e \u003cinvitation_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/users/{id}/app-invitations/{invitation_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id"
+            },
+            {
+              "name": "invitation_id",
+              "help": "the invitation's id, from neopbx users app-invitations"
+            }
+          ],
+          "flags": [],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
         }
       ]
     },
@@ -8560,6 +8744,79 @@
           "examples": [
             "neopbx dids list --trunk 2",
             "neopbx dids list --destination-kind extension --destination-id 5"
+          ]
+        },
+        {
+          "name": "dids path",
+          "action": "path",
+          "summary": "Show what happens when someone calls one DID.",
+          "usage": "neopbx dids path \u003cdid_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/incoming-paths/{did_id}",
+          "args": [
+            {
+              "name": "did_id",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [],
+          "permission": "number.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids path 4"
+          ]
+        },
+        {
+          "name": "dids paths",
+          "action": "paths",
+          "summary": "List what happens when someone calls each DID.",
+          "description": "Each DID's path for a caller no caller rule picks out, while office hours are open and outside them, as the engine routes the call.",
+          "usage": "neopbx dids paths [flags]",
+          "method": "GET",
+          "path": "/api/incoming-paths",
+          "args": [],
+          "flags": [
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "only this trunk's",
+              "field": "trunk_id"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "digits of the number or part of the name",
+              "field": "q"
+            }
+          ],
+          "permission": "number.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids paths",
+            "neopbx dids paths --search 23125100 --json"
           ]
         },
         {
@@ -28089,6 +28346,42 @@
   ],
   "excluded": [
     {
+      "route": "POST /api/app/invitation",
+      "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
+    },
+    {
+      "route": "POST /api/app/sign-in/invitation",
+      "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
+    },
+    {
+      "route": "GET /api/app/setup",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/password",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/passkey/options",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/passkey",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/auth/invitation",
+      "reason": "Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation."
+    },
+    {
+      "route": "POST /api/auth/invitation/password",
+      "reason": "Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation."
+    },
+    {
+      "route": "POST /api/incoming-paths/{did_id}/preview",
+      "reason": "The console's editor shows a path with settings that are not saved yet; neopbx dids path shows the saved one."
+    },
+    {
       "route": "GET /api/app/discovery",
       "reason": "The app calls it before choosing a sign-in method."
     },
@@ -28570,8 +28863,8 @@
     }
   ],
   "counts": {
-    "commands": 667,
-    "excluded": 120,
+    "commands": 674,
+    "excluded": 129,
     "groups": 74
   }
 }

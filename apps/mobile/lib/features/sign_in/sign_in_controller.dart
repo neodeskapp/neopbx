@@ -46,7 +46,15 @@ enum SignInStep {
 
   /// Confirming the server (and account, when present) from a QR code, deep
   /// link, or `.enrolment` file before sending anything over the network.
+  /// For an invitation it also names whose account it is.
   enrolConfirm,
+
+  /// An invitation signed in: the person chooses their own password or
+  /// passkey before anything else.
+  setupSignIn,
+
+  /// The recovery codes after a passkey was the first sign-in.
+  setupRecovery,
 
   /// Signed in; the screen leaves.
   done,
@@ -78,9 +86,42 @@ enum SignInProblem {
   providerFailed,
   enrolInvalid,
   enrolExpired,
+
+  /// The invitation does not work (the server says no more).
+  inviteInvalid,
+
+  /// The invitation needs a browser: no password while the server requires
+  /// a second factor, and no passkey on this phone.
+  inviteNeedsBrowser,
+
+  /// The two new passwords differ.
+  passwordMismatch,
   cameraDenied,
   cameraUnavailable,
   unknown,
+}
+
+/// Whose account an invitation is for, and how the person can set up their
+/// sign-in in the app.
+@immutable
+class InvitationDetails {
+  const InvitationDetails({
+    required this.username,
+    required this.displayName,
+    required this.password,
+    required this.passkey,
+  });
+
+  final String username;
+  final String displayName;
+
+  /// A password can be chosen in the app.
+  final bool password;
+
+  /// A passkey can be made on this phone.
+  final bool passkey;
+
+  bool get anyMethod => password || passkey;
 }
 
 /// An identity provider the sign-in page offers.
@@ -112,6 +153,8 @@ class SignInState {
     this.signedOutReason = AppSignOutReason.none,
     this.pendingEnrolment,
     this.existingEnrolAccount = '',
+    this.invitation,
+    this.recoveryCodes = const [],
   });
 
   final SignInStep step;
@@ -149,6 +192,12 @@ class SignInState {
   /// Existing account label on this phone for [pendingEnrolment]'s server, if any.
   final String existingEnrolAccount;
 
+  /// Whose account a pending or used invitation is for.
+  final InvitationDetails? invitation;
+
+  /// Recovery codes to show once after a passkey setup.
+  final List<String> recoveryCodes;
+
   /// Whether discovery offered at least one sign-in method this app can use.
   bool get hasAnyMethod => passwordEnabled || passkeyEnabled || providers.isNotEmpty;
 
@@ -172,6 +221,8 @@ class SignInState {
     EnrolmentLink? pendingEnrolment,
     bool clearPendingEnrolment = false,
     String? existingEnrolAccount,
+    InvitationDetails? invitation,
+    List<String>? recoveryCodes,
   }) => SignInState(
     step: step ?? this.step,
     address: address ?? this.address,
@@ -190,6 +241,10 @@ class SignInState {
     signedOutReason: signedOutReason ?? this.signedOutReason,
     pendingEnrolment: clearPendingEnrolment ? null : (pendingEnrolment ?? this.pendingEnrolment),
     existingEnrolAccount: clearPendingEnrolment ? '' : (existingEnrolAccount ?? this.existingEnrolAccount),
+    invitation: clearPendingEnrolment && step != SignInStep.setupSignIn && step != SignInStep.setupRecovery
+        ? null
+        : (invitation ?? this.invitation),
+    recoveryCodes: recoveryCodes ?? this.recoveryCodes,
   );
 }
 
@@ -225,6 +280,10 @@ class SignInFlow extends Notifier<SignInState> {
   String _challenge = '';
   String? _systemId;
 
+  /// The session an invitation made, until the person set their sign-in.
+  ServerConnection? _setupConnection;
+  AppSessionCredentials? _setupSession;
+
   @override
   SignInState build() {
     ref.onDispose(_disposeResources);
@@ -233,6 +292,7 @@ class SignInFlow extends Notifier<SignInState> {
 
   void _disposeResources() {
     _closeConnection();
+    _closeSetup();
     final keyId = _pendingKeyId;
     _pendingKeyId = null;
     _pendingInstall = null;
@@ -244,6 +304,12 @@ class SignInFlow extends Notifier<SignInState> {
   void _closeConnection() {
     _publicConnection?.close();
     _publicConnection = null;
+  }
+
+  void _closeSetup() {
+    _setupConnection?.close();
+    _setupConnection = null;
+    _setupSession = null;
   }
 
   Future<void> _discardPendingKey() async {
@@ -640,11 +706,12 @@ class SignInFlow extends Notifier<SignInState> {
     }
   }
 
-  /// Validates a `neopbx://enrol#...` URI locally and shows the confirmation
-  /// step before any network call or install key creation.
+  /// Validates a `neopbx://enrol#...` URI or an invitation locally and shows
+  /// the confirmation step. An enrolment sends nothing before the person
+  /// confirms; an invitation asks the server it names whose account it is.
   Future<void> offerEnrolmentLink(String raw) async {
     final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
-    final (link, problem) = parseEnrolmentUri(raw, allowPlainHttp: allowHttp);
+    final (link, problem) = parseSetupUri(raw, allowPlainHttp: allowHttp);
     await _presentParsedEnrolment(link, problem);
   }
 
@@ -695,16 +762,62 @@ class SignInFlow extends Notifier<SignInState> {
     }
     if (!ref.mounted) return;
     _closeConnection();
+    _closeSetup();
     await _discardPendingKey();
     if (!ref.mounted) return;
+    InvitationDetails? invitation;
+    if (link.isInvitation) {
+      state = state.copyWith(busy: true, clearProblem: true);
+      invitation = await _peekInvitation(link);
+      if (invitation == null || !ref.mounted) return;
+    }
     state = state.copyWith(
       step: SignInStep.enrolConfirm,
       address: link.server,
       pendingEnrolment: link,
       existingEnrolAccount: existingAccount,
+      invitation: invitation,
       busy: false,
       clearProblem: true,
     );
+  }
+
+  /// `POST /api/app/invitation`: whose account the invitation is for. Sets
+  /// the problem and answers null when it does not work.
+  Future<InvitationDetails?> _peekInvitation(EnrolmentLink link) async {
+    final connection = _factory.connectPublic(address: link.server);
+    try {
+      final info = await connection.api.peekAppInvitation(body: PeekAppInvitationBody(secret: link.secret));
+      final platform = _currentPasskeyPlatform();
+      return InvitationDetails(
+        username: info.username,
+        displayName: info.displayName,
+        password: info.password,
+        passkey: info.passkeyPlatforms.contains(platform) && platform != 'desktop',
+      );
+    } on ApiException catch (e) {
+      if (!ref.mounted) return null;
+      state = e.status == 404 && e.code == 'invitation_invalid'
+          ? state.copyWith(
+              step: SignInStep.address,
+              busy: false,
+              clearPendingEnrolment: true,
+              problem: SignInProblem.inviteInvalid,
+            )
+          : _failed(e).copyWith(step: SignInStep.address, clearPendingEnrolment: true);
+      return null;
+    } on Object {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: SignInProblem.notNeoPbx,
+      );
+      return null;
+    } finally {
+      connection.close();
+    }
   }
 
   /// Cancels an unconfirmed enrolment and discards the secret from memory.
@@ -715,10 +828,12 @@ class SignInFlow extends Notifier<SignInState> {
   }
 
   /// Redeems the confirmed one-time enrolment code via
-  /// `POST /api/app/sign-in/enrolment`.
+  /// `POST /api/app/sign-in/enrolment`, or an invitation via
+  /// `POST /api/app/sign-in/invitation`.
   Future<void> confirmEnrolment() async {
     final enrol = state.pendingEnrolment;
     if (enrol == null) return;
+    if (enrol.isInvitation) return _redeemInvitation(enrol);
     state = state.copyWith(busy: true, clearProblem: true, address: enrol.server);
     _closeConnection();
     final connection = _factory.connectPublic(address: enrol.server);
@@ -772,15 +887,214 @@ class SignInFlow extends Notifier<SignInState> {
     }
   }
 
+  /// Signs in with a confirmed invitation. The session it gives can only set
+  /// the person's own password or passkey, so the next step is that choice;
+  /// nothing is stored on the phone until it is done.
+  Future<void> _redeemInvitation(EnrolmentLink invite) async {
+    final details = state.invitation;
+    if (details == null || !details.anyMethod) {
+      state = state.copyWith(problem: SignInProblem.inviteNeedsBrowser);
+      return;
+    }
+    state = state.copyWith(busy: true, clearProblem: true, address: invite.server);
+    _closeConnection();
+    final connection = _factory.connectPublic(address: invite.server);
+    _publicConnection = connection;
+    try {
+      final (keyId, install) = await _ensureSigningReady(connection);
+      final pair = await connection.api.redeemAppInvitation(
+        body: RedeemAppInvitationBody(secret: invite.secret, install: install),
+      );
+      if (!ref.mounted) return;
+      _closeConnection();
+      var current = AppSessionCredentials.fromPair(pair, keyId: keyId);
+      _setupSession = current;
+      _setupConnection = _factory.connectApp(
+        systemId: 'setup_$keyId',
+        address: invite.server,
+        session: current,
+        keyStore: ref.read(installKeyStoreProvider),
+        readStored: () async => _setupSession ?? current,
+        writeStored: (next) async => _setupSession = current = next,
+        onRevoked: (_, _) async {},
+        lock: ref.read(sessionRefreshLockProvider),
+      );
+      state = state.copyWith(
+        step: SignInStep.setupSignIn,
+        busy: false,
+        clearPendingEnrolment: true,
+        username: details.username,
+      );
+    } on ApiException catch (e) {
+      _closeConnection();
+      await _discardPendingKey();
+      if (!ref.mounted) return;
+      state = e.status == 404 && e.code == 'invitation_invalid'
+          ? state.copyWith(
+              step: SignInStep.address,
+              busy: false,
+              clearPendingEnrolment: true,
+              problem: SignInProblem.inviteInvalid,
+            )
+          : _failed(e).copyWith(step: SignInStep.address, clearPendingEnrolment: true);
+    } on Object {
+      _closeConnection();
+      await _discardPendingKey();
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: SignInProblem.unknown,
+      );
+    }
+  }
+
+  /// Chooses the invited person's own password via
+  /// `POST /api/app/setup/password`, then stores the phone system.
+  Future<void> setupPassword(String password, String repeat) async {
+    final connection = _setupConnection;
+    if (connection == null) return;
+    if (password != repeat) {
+      state = state.copyWith(problem: SignInProblem.passwordMismatch);
+      return;
+    }
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      await connection.api.setAppSetupPassword(body: SetAppSetupPasswordBody(password: password));
+      if (!ref.mounted) return;
+      await _finishSetup();
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      state = _setupFailed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.unknown);
+    }
+  }
+
+  /// Makes the invited person's passkey on this phone via
+  /// `POST /api/app/setup/passkey/options`, the platform and
+  /// `POST /api/app/setup/passkey`, then shows the recovery codes once.
+  Future<void> setupPasskey() async {
+    final connection = _setupConnection;
+    final address = state.address;
+    if (connection == null || address == null) return;
+    state = state.copyWith(busy: true, clearProblem: true);
+    try {
+      final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
+      final options = await connection.api.getAppSetupPasskeyOptions();
+      if (!ref.mounted) return;
+      final creation = extractPublicKeyCreationOptions(
+        options.options,
+        expectedHost: address.uri.host,
+        allowPlainHttp: allowHttp,
+      );
+      if (creation == null) {
+        state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+        return;
+      }
+      final credential = await ref.read(passkeyCreatorProvider).createCredential(creation);
+      if (!ref.mounted) return;
+      if (credential == null) {
+        state = state.copyWith(busy: false);
+        return;
+      }
+      final install = _pendingInstall;
+      final done = await connection.api.setAppSetupPasskey(
+        body: SetAppSetupPasskeyBody(
+          ceremony: options.ceremony,
+          credential: credential,
+          name: install?.name ?? 'NeoPBX',
+        ),
+      );
+      if (!ref.mounted) return;
+      if (done.recoveryCodes.isEmpty) {
+        await _finishSetup();
+        return;
+      }
+      state = state.copyWith(
+        step: SignInStep.setupRecovery,
+        busy: false,
+        recoveryCodes: List.unmodifiable(done.recoveryCodes),
+      );
+    } on PasskeyException {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+    } on ApiException catch (e) {
+      if (!ref.mounted) return;
+      state = _setupFailed(e);
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.passkeyFailed);
+    }
+  }
+
+  /// The person saved the recovery codes: store the phone system.
+  Future<void> recoveryCodesSaved() async {
+    state = state.copyWith(busy: true, recoveryCodes: const []);
+    try {
+      await _finishSetup();
+    } on Object {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.unknown);
+    }
+  }
+
+  SignInState _setupFailed(ApiException e) {
+    if (e.status == 401 || e.code == 'setup_not_required') {
+      // The setup session ended (an hour passed or the admin ended it).
+      _closeSetup();
+      unawaited(_discardPendingKey());
+      return const SignInState(problem: SignInProblem.inviteInvalid);
+    }
+    if (e.code == 'second_factor_enrolment_required') {
+      return state.copyWith(busy: false, problem: SignInProblem.inviteNeedsBrowser);
+    }
+    return _failed(e);
+  }
+
+  /// Leaves the setup: signs the install out on the server and forgets it.
+  Future<void> cancelSetup() async {
+    final connection = _setupConnection;
+    final session = _setupSession;
+    if (connection != null && session != null) {
+      try {
+        await connection.api.removeMyAppSession(sessionId: session.sessionId);
+      } on Object {
+        // The session ends by itself after an hour.
+      }
+    }
+    _closeSetup();
+    await _discardPendingKey();
+    if (!ref.mounted) return;
+    state = const SignInState();
+  }
+
+  /// The sign-in is set: rotate to the full session and store the phone
+  /// system like any other sign-in.
+  Future<void> _finishSetup() async {
+    final connection = _setupConnection!;
+    await connection.refreshAppSession();
+    final session = _setupSession!;
+    _setupConnection = null;
+    connection.close();
+    _setupSession = null;
+    await _finishWith(session, username: state.invitation?.username ?? state.username);
+  }
+
   /// Learns the server's name, the person's name and extension using the new
   /// DPoP app session, and stores the phone system and token pair.
-  Future<void> _finish(AppTokenPair pair, {required String username}) async {
+  Future<void> _finish(AppTokenPair pair, {required String username}) =>
+      _finishWith(AppSessionCredentials.fromPair(pair, keyId: _pendingKeyId!), username: username);
+
+  Future<void> _finishWith(AppSessionCredentials session, {required String username}) async {
     final address = state.address!;
     final keyId = _pendingKeyId!;
     final existing = (await ref.read(phoneSystemsProvider.future)).byAddress(address);
     final id = _systemId ?? existing?.id ?? _newId();
 
-    var current = AppSessionCredentials.fromPair(pair, keyId: keyId);
+    var current = session;
     final temp = _factory.connectApp(
       systemId: id,
       address: address,

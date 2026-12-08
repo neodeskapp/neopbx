@@ -93,6 +93,8 @@ var matrixVolatile = map[string][]string{
 	// Whether a seeded schedule is open, closed or on a holiday depends on
 	// the day and the time the contract runs (#697)
 	"GET /api/schedules": {"data.items[*].state.state", "data.items[*].state.reason", "data.items[*].state.holiday"},
+	// The same for the office hours a number's path follows
+	"GET /api/incoming-paths": {"?data.items[*].schedule.state"},
 	// The speech status names the server's CPU: whether it can run the
 	// local engine and how many threads a job takes
 	"GET /api/speech/status": {"data.default_threads", "data.local.cpu_supported", "data.local.arch"},

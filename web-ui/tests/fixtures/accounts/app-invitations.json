@@ -1,0 +1,35 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "8",
+				"state": "open",
+				"created_at": "2026-12-08T09:00:00.000Z",
+				"expires_at": "2026-12-09T09:00:00.000Z",
+				"created_by": "e2e_owner",
+				"mailed": false,
+				"ended_at": null,
+				"used_via": "",
+				"used_ip": "",
+				"used_install": ""
+			},
+			{
+				"id": "5",
+				"state": "used",
+				"created_at": "2026-12-01T09:00:00.000Z",
+				"expires_at": "2026-12-02T09:00:00.000Z",
+				"created_by": "e2e_owner",
+				"mailed": true,
+				"ended_at": "2026-12-01T10:12:00.000Z",
+				"used_via": "app",
+				"used_ip": "198.51.100.74",
+				"used_install": "NeoPBX on Pixel 9"
+			}
+		],
+		"total": 2,
+		"limit": 20,
+		"offset": 0,
+		"possible": true
+	}
+}

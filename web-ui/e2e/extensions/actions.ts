@@ -9,9 +9,12 @@ import { expect, type Page } from '@playwright/test';
 import { UI, authFile } from '../roles.ts';
 import { keptSession, write, type ApiSession } from '../stack.ts';
 
+/** Devices > Rooms and doors with every extension (link=all), people's too */
 export async function openExtensions(page: Page, search = ''): Promise<void> {
-	await page.goto(`${UI}/admin/people/extensions${search}`);
-	await expect(page.getByRole('heading', { level: 1, name: /^(People|Extensions)$/ })).toBeVisible();
+	const params = new URLSearchParams(search.replace(/^\?/, ''));
+	if (!params.has('link')) params.set('link', 'all');
+	await page.goto(`${UI}/admin/devices/rooms?${params}`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Devices' })).toBeVisible();
 }
 
 /** The page's More menu */

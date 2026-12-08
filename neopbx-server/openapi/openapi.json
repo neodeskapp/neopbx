@@ -46,6 +46,11 @@
       "description": "What the console's shell asks before and around every page."
     },
     {
+      "name": "people",
+      "x-displayName": "People",
+      "description": "Accounts with their extension, devices and whether calls reach them, for the People page."
+    },
+    {
       "name": "users",
       "x-displayName": "Accounts",
       "description": "Accounts, their sessions, second factor and panel access."
@@ -196,6 +201,869 @@
     {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
   ],
   "paths": {
+    "/api/users/{id}/app-invitations": {
+      "get": {
+        "operationId": "listAppInvitations",
+        "tags": [
+          "users"
+        ],
+        "summary": "List an account's app invitations",
+        "description": "The newest 20, open ones first. Says whether the account can get one now.",
+        "x-permission": "account.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppInvitationPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAppInvitation",
+        "tags": [
+          "users"
+        ],
+        "summary": "Invite a person to set up the phone app",
+        "description": "Only for a local account that never signed in and has no password or passkey (409 `invitation_not_possible`). Needs a step-up in a browser. hours is 1, 24 (the default), 72 or 168. The account's open invitation ends. With send_mail the link also goes to the account's address.",
+        "x-permission": "account.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "hours": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      24,
+                      72,
+                      168
+                    ]
+                  },
+                  "send_mail": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppInvitationCreated"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/app-invitations/{invitation_id}": {
+      "delete": {
+        "operationId": "withdrawAppInvitation",
+        "tags": [
+          "users"
+        ],
+        "summary": "Withdraw an open app invitation",
+        "description": "404 `invitation_not_found` when it is not open any more.",
+        "x-permission": "account.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          },
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The invitation's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/invitation": {
+      "post": {
+        "operationId": "peekAppInvitation",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whose account an invitation is for",
+        "description": "Needs no sign-in and does not use the invitation. 404 `invitation_invalid` for every invitation that does not work, whatever the reason.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppInvitationInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/invitation": {
+      "post": {
+        "operationId": "redeemAppInvitation",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Sign the app in with an invitation",
+        "description": "The invitation works once. The session it makes can only set the person's own password or passkey (/api/app/setup) for one hour; every other route answers 403 `sign_in_setup_required`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret",
+                  "install"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup": {
+      "get": {
+        "operationId": "getAppSetup",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whether the app session waits for its setup",
+        "description": "With the ways the person can set up their own sign-in.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSetup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup/password": {
+      "post": {
+        "operationId": "setAppSetupPassword",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Choose the own password in an invited app",
+        "description": "Ends the setup: the session lasts like any other from now on; refresh it to get the long-lived pair. 409 `setup_not_required` once done.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSetupDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup/passkey/options": {
+      "post": {
+        "operationId": "getAppSetupPasskeyOptions",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start making a passkey in an invited app",
+        "description": "Returns a WebAuthn creation request for the session's account.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PasskeyOptions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup/passkey": {
+      "post": {
+        "operationId": "setAppSetupPasskey",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Finish the setup of an invited app with a passkey",
+        "description": "The passkey must name the account and verify the person. Ends the setup like a password does and answers the account's recovery codes once.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ceremony",
+                  "credential",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ceremony": {
+                    "type": "string"
+                  },
+                  "credential": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSetupDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/auth/invitation": {
+      "post": {
+        "operationId": "peekInvitationInBrowser",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Whose password an invitation sets",
+        "description": "For the browser page /invite. Needs no sign-in and does not use the invitation. 404 `invitation_invalid` for every invitation that does not work.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LinkInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/auth/invitation/password": {
+      "post": {
+        "operationId": "useInvitationInBrowser",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set the password with an invitation",
+        "description": "The invitation works once, here or in the app.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret",
+                  "password"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/app/discovery": {
       "get": {
         "operationId": "discoverAppSignIn",
@@ -6098,7 +6966,7 @@
         "operationId": "peekPasswordLink",
         "tags": ["auth"],
         "summary": "Whose password a link sets",
-        "description": "Needs no sign-in. 404 `link_invalid` for an unknown, used or expired link.",
+        "description": "Needs no sign-in. 404 `link_invalid` for an unknown, used or expired link, and for a link whose maker may no longer manage the account.",
         "security": [],
         "parameters": [
           {
@@ -6134,7 +7002,7 @@
         "operationId": "usePasswordLink",
         "tags": ["auth"],
         "summary": "Set the password with a one-time link",
-        "description": "The link works once. The account's sessions end.",
+        "description": "The link works once, and only while its maker may still manage the account (404 `link_invalid`). The account's sessions end.",
         "security": [],
         "parameters": [
           {
@@ -9372,6 +10240,185 @@
         }
       }
     },
+    "/api/people": {
+      "get": {
+        "operationId": "listPeople",
+        "tags": [
+          "people"
+        ],
+        "summary": "List people with their reach",
+        "description": "The accounts of the departments account.view reaches, each with what the separate routes would show the caller: the extension under extension.view in its department, its devices and their registration under device.view, its direct numbers under number.view, its status inside the presence directory and its voicemail box under voicemail.view. The reach says whether a call rings somewhere now; it is unknown when it would need a part the caller may not see. counts are the people per reach before the reach filter.",
+        "x-permission": "account.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words in the name, username or email, or digits of the extension or a direct number."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only members of this department."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "active or disabled."
+          },
+          {
+            "name": "reach",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "reachable, unreachable or no_device."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/people/{id}": {
+      "get": {
+        "operationId": "getPerson",
+        "tags": [
+          "people"
+        ],
+        "summary": "Read a person with their reach",
+        "description": "One account as GET /api/people shows it. 404 for an account the caller may not see.",
+        "x-permission": "account.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Person"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/users": {
       "get": {
         "operationId": "listUsers",
@@ -9927,7 +10974,7 @@
         "operationId": "createPasswordLink",
         "tags": ["users"],
         "summary": "Make a one-time password link",
-        "description": "Older links of the account end. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
+        "description": "Older links of the account end. Needs a step-up in a browser. The link works only while the account making it may still manage the account. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -18674,6 +19721,390 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/incoming-paths": {
+      "get": {
+        "operationId": "listIncomingPaths",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "List what happens when someone calls each number",
+        "description": "For each DID the permission reaches, by number: its path for a caller no caller rule picks out, while office hours are open and outside them. The first step is the engine's own choice over its routing data; the step after it is what that destination does when nobody answers. A destination outside the departments the destination pickers show is told by its kind only, and what a menu, ring group, queue or extension does next only with the view permission of its page in its department.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this trunk's."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Digits of the number, or part of the name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomingPathPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/incoming-paths/{did_id}": {
+      "get": {
+        "operationId": "getIncomingPath",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Read what happens when someone calls one number",
+        "description": "The path of one DID, as in the list. A DID outside the departments the permission reaches answers 404.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The DID's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomingPath"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/incoming-paths/{did_id}/preview": {
+      "post": {
+        "operationId": "previewIncomingPath",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Show a number's path with settings that are not saved yet",
+        "description": "The path one DID would have with the destination, office hours and the menu's, ring group's or queue's settings sent, as an editor shows it before saving. Nothing is saved. A member that is missing keeps what is saved; null clears a destination. A menu, ring group or queue the person may not see answers 404.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The DID's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "schedule_id": {
+                    "type": "string",
+                    "description": "The office hours the number follows; empty for none, which clears the destinations below."
+                  },
+                  "closed_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "break_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "holiday_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "menu": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/IVROption"
+                        }
+                      },
+                      "timeout_seconds": {
+                        "type": "integer"
+                      },
+                      "timeout_destination": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Destination"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "ring_group": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "ring_seconds": {
+                        "type": "integer"
+                      },
+                      "no_answer_destination": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Destination"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "queue": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "max_wait_seconds": {
+                        "type": "integer"
+                      },
+                      "timeout_destination": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Destination"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomingPath"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
             "$ref": "#/components/responses/Error"
           },
           "413": {
@@ -58020,6 +59451,219 @@
       }
     },
     "schemas": {
+      "AppInvitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "An invitation to set up the phone app (docs/app-sign-in.md, Invitation). The secret is never in it.",
+        "required": [
+          "id",
+          "state",
+          "created_at",
+          "expires_at",
+          "created_by",
+          "mailed",
+          "ended_at",
+          "used_via",
+          "used_ip",
+          "used_install"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "used",
+              "withdrawn",
+              "replaced",
+              "expired"
+            ],
+            "description": "open until used, withdrawn, replaced by a newer invitation or expired."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "created_by": {
+            "type": "string",
+            "description": "The username of the admin who made it."
+          },
+          "mailed": {
+            "type": "boolean",
+            "description": "The link went to the account's address."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it stopped being open, null while open. RFC 3339 in UTC with milliseconds."
+          },
+          "used_via": {
+            "type": "string",
+            "enum": [
+              "",
+              "app",
+              "browser"
+            ],
+            "description": "Where it was used, empty when not."
+          },
+          "used_ip": {
+            "type": "string",
+            "description": "The address it was used from, empty when not."
+          },
+          "used_install": {
+            "type": "string",
+            "description": "The name of the app install it set up, empty when not."
+          }
+        }
+      },
+      "AppInvitationPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppInvitation"
+            }
+          },
+          "possible": {
+            "type": "boolean",
+            "description": "The account can get an invitation now: local, active, never signed in, without a password or passkey."
+          }
+        },
+        "required": [
+          "possible"
+        ],
+        "unevaluatedProperties": false
+      },
+      "AppInvitationCreated": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invitation",
+          "link",
+          "server",
+          "mail_queued"
+        ],
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/AppInvitation"
+          },
+          "link": {
+            "type": "string",
+            "description": "https://<server>/invite#v=1&secret=<secret>. In this answer only: the server keeps the secret's hash."
+          },
+          "server": {
+            "type": "string",
+            "description": "The server's address the link names."
+          },
+          "mail_queued": {
+            "type": "boolean",
+            "description": "The link went into the mail queue, to the account's address."
+          }
+        }
+      },
+      "AppInvitationInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "display_name",
+          "expires_at",
+          "password",
+          "passkey_platforms"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "password": {
+            "type": "boolean",
+            "description": "The person can choose a password in the app. False while the server requires a second factor: the browser sets that up."
+          },
+          "passkey_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The platforms on which the person can make a passkey in the app."
+          }
+        }
+      },
+      "AppSetup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "required",
+          "username",
+          "display_name",
+          "password",
+          "passkey_platforms"
+        ],
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "The session waits for the person's own password or passkey."
+          },
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "boolean"
+          },
+          "passkey_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AppSetupDone": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "required",
+          "recovery_codes"
+        ],
+        "properties": {
+          "required": {
+            "const": false
+          },
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "New recovery codes when a passkey was the first sign-in, shown this once; else empty."
+          }
+        }
+      },
       "AppInstall": {
         "type": "object",
         "additionalProperties": false,
@@ -59761,6 +61405,248 @@
             "description": "RFC 3339 in UTC with milliseconds."
           }
         }
+      },
+      "Person": {
+        "type": "object",
+        "description": "A person of the People page: the account and the parts of its extension the caller may see.",
+        "required": [
+          "user",
+          "extension",
+          "devices",
+          "direct_numbers",
+          "presence",
+          "voicemail_box_id",
+          "reach"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "extension": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonExtension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the person has no extension the caller may see."
+          },
+          "devices": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PersonDevice"
+            },
+            "description": "null when the caller may not see the extension's devices."
+          },
+          "direct_numbers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers (DIDs) that lead to the extension, E.164; null when the caller may not see numbers."
+          },
+          "presence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonPresence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null outside the caller's presence directory."
+          },
+          "voicemail_box_id": {
+            "type": "string",
+            "description": "The extension's voicemail box; empty without one or without voicemail.view."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "reachable",
+              "unreachable",
+              "no_device",
+              "no_extension",
+              "extension_off",
+              "disabled",
+              "unknown"
+            ],
+            "description": "Whether a call rings somewhere now: reachable (a device is registered), unreachable (no device is), no_device (no device is on), no_extension, extension_off, disabled (the account), unknown (the devices are hidden from the caller or the phone engine is not connected)."
+          }
+        }
+      },
+      "PersonExtension": {
+        "type": "object",
+        "description": "The part of a person's extension the People page shows.",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "department_id",
+          "department_name",
+          "enabled",
+          "outbound_caller_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "department_name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "outbound_caller_id": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonDevice": {
+        "type": "object",
+        "description": "A device of a person's extension with its registration.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "client_kind",
+          "enabled",
+          "state",
+          "last_seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "client_kind": {
+            "type": "string",
+            "description": "web, desktop or mobile for a device a client of the person made; empty for one an admin made."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline",
+              "unknown"
+            ],
+            "description": "unknown while the server has no connection to the phone engine."
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PersonPresence": {
+        "type": "object",
+        "description": "The status and the line of a person's extension, as GET /api/presence shows them.",
+        "required": [
+          "status",
+          "status_message",
+          "line"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "counts",
+          "engine"
+        ],
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "everyone",
+              "reachable",
+              "unreachable",
+              "no_device"
+            ],
+            "additionalProperties": false,
+            "description": "The people that match the search and the department, per reach, before the reach filter.",
+            "properties": {
+              "everyone": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reachable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unreachable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_device": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connected",
+              "disconnected"
+            ],
+            "description": "Whether the server knows the registrations: off without a phone engine."
+          }
+        },
+        "unevaluatedProperties": false
       },
       "User": {
         "allOf": [{ "$ref": "#/components/schemas/UserFields" }],
@@ -64789,6 +66675,258 @@
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           }
         }
+      },
+      "IncomingStep": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "name",
+          "hidden",
+          "offline",
+          "when",
+          "after_seconds",
+          "reason",
+          "keys"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "A destination kind (extension, ring_group, queue, ivr_menu, voicemail, external_number, my_mobile, ...), or end (the call ends), refuse (the number refuses the call), hang_up, repeat, back and language (what a menu key does), personal_voicemail (an extension's own box; name is the person's)."
+          },
+          "id": {
+            "type": "string",
+            "description": "The destination's id; empty when hidden or when the kind has none."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number, or the outside number of external_number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The destination lies outside the departments the person sees: only its kind is told."
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "An extension without a device online, when the person sees its presence."
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "",
+              "no_answer",
+              "at_once",
+              "no_key"
+            ],
+            "description": "How the call gets here from the step before: after after_seconds without an answer, at once because nothing rings, or when the caller pressed no key; empty for the first step."
+          },
+          "after_seconds": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "not_set",
+              "line_off"
+            ],
+            "description": "Why a refuse step refuses: nothing is set for the number, or its line is off (told with trunk.view)."
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingKey"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A menu's keys, when the person may see the menu; null otherwise."
+          }
+        },
+        "description": "One place on a call's path."
+      },
+      "IncomingKey": {
+        "type": "object",
+        "required": [
+          "key",
+          "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/IncomingStep"
+          }
+        },
+        "description": "What a key of a menu does."
+      },
+      "IncomingSchedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "hidden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "",
+              "open",
+              "closed",
+              "break",
+              "holiday"
+            ],
+            "description": "The state now; empty when hidden."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The person may not see these office hours (officehours.view): name and state are empty."
+          }
+        },
+        "description": "The office hours a number follows."
+      },
+      "IncomingPath": {
+        "type": "object",
+        "required": [
+          "did_id",
+          "number",
+          "name",
+          "department_id",
+          "trunk_id",
+          "schedule",
+          "open",
+          "closed",
+          "break",
+          "holiday",
+          "caller_rules",
+          "fax_detect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "did_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "E.164."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "trunk_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncomingSchedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomingStep"
+            },
+            "description": "The path while office hours are open, or always when it does not depend on them."
+          },
+          "closed": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingStep"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path outside office hours; null when it is the open path."
+          },
+          "break": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingStep"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path during a break; null when it is the closed path."
+          },
+          "holiday": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingStep"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path on a holiday; null when it is the closed path."
+          },
+          "caller_rules": {
+            "type": "integer",
+            "description": "Inbound rules that send some callers of the number elsewhere."
+          },
+          "fax_detect": {
+            "type": "boolean",
+            "description": "The number listens for fax machines first."
+          }
+        },
+        "description": "What happens when someone calls one number."
+      },
+      "IncomingPathPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncomingPath"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "DID": {
         "type": "object",

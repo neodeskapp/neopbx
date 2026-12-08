@@ -183,6 +183,10 @@ The console's colours and icon, which every page of the web console loads in the
 - `GET /branding/logo-dark`
 - `GET /css/branding.css`
 
+The console's editor shows a path with settings that are not saved yet; neopbx dids path shows the saved one.
+
+- `POST /api/incoming-paths/{did_id}/preview`
+
 The console's idle warning reads its browser session here; a token has no session. neopbx whoami checks the token.
 
 - `GET /api/auth/verify`
@@ -231,6 +235,18 @@ The native app calls it during sign-in with its install key.
 - `POST /api/app/sign-in/second-factor`
 - `POST /api/app/sip-credentials`
 - `POST /api/app/step-up/passkey/options`
+
+The native app calls it while an invited person sets up their own sign-in.
+
+- `GET /api/app/setup`
+- `POST /api/app/setup/passkey`
+- `POST /api/app/setup/passkey/options`
+- `POST /api/app/setup/password`
+
+The native app calls it with an invitation; neopbx users app-invite makes one.
+
+- `POST /api/app/invitation`
+- `POST /api/app/sign-in/invitation`
 
 The operating system reads this association file for passkeys and app links.
 
@@ -288,6 +304,11 @@ Turning another account's second factor off needs a step-up in the browser; API 
 Turning your own second factor off needs a step-up in the browser; API tokens cannot use it.
 
 - `DELETE /api/me/second-factor`
+
+Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation.
+
+- `POST /api/auth/invitation`
+- `POST /api/auth/invitation/password`
 
 Used by the person who got a password link, in the browser, not by an admin. neopbx users password-link makes the link.
 

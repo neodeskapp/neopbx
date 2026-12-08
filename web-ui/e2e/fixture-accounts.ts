@@ -1,14 +1,14 @@
 /**
- * The fixture server's answers for the people pages (Users, Departments,
+ * The fixture server's answers for the people pages (People, Departments,
  * Roles, API tokens, Audit log, Your account, Settings): the answers in
  * tests/fixtures/accounts (and tests/fixtures/settings for the settings
  * tabs and the Asterisk page), recorded from a real server with invented
  * people and checked against openapi.json by the api-fixtures tests.
  *
  * Reads answer their fixture. Writes answer the fixture of what the server
- * sends back and change nothing. Two writes need a step-up, as on the
- * server: removing a second factor and saving the sign-in settings answer
- * 403 step_up_required until POST /api/auth/step-up took the password
+ * sends back and change nothing. Three writes need a step-up, as on the
+ * server: removing a second factor, a password link for someone and saving
+ * the sign-in settings answer 403 step_up_required until POST /api/auth/step-up took the password
  * "correct horse"; the step-up is kept in a cookie, so each browser
  * context starts without one.
  */
@@ -28,6 +28,16 @@ type Route = [method: string, pattern: RegExp, answer: string | null, status?: n
 
 /** method, path, fixture (null: { success: true }), status */
 const ROUTES: Route[] = [
+	['GET', /^\/api\/people$/, 'people'],
+	['GET', /^\/api\/people\/\d+$/, 'person'],
+	// What a person's page loads beside the person (the forwarding and statuses here, voicemail and calling)
+	['GET', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
+	['PATCH', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
+	['GET', /^\/api\/statuses$/, 'statuses'],
+	['GET', /^\/api\/voicemail\/boxes$/, '../voicemail/boxes'],
+	['GET', /^\/api\/voicemail\/boxes\/\d+$/, '../voicemail/box'],
+	['PATCH', /^\/api\/voicemail\/boxes\/\d+$/, '../voicemail/box'],
+	['GET', /^\/api\/dids$/, '../calling/dids'],
 	['GET', /^\/api\/users$/, 'users'],
 	['POST', /^\/api\/users$/, 'user-created', 201],
 	['GET', /^\/api\/users\/\d+$/, 'user'],
@@ -36,6 +46,9 @@ const ROUTES: Route[] = [
 	['POST', /^\/api\/users\/\d+\/(disable|enable)$/, 'user'],
 	['PUT', /^\/api\/users\/\d+\/system-role$/, 'user'],
 	['POST', /^\/api\/users\/\d+\/password-link$/, 'password-link', 201],
+	['GET', /^\/api\/users\/\d+\/app-invitations$/, 'app-invitations'],
+	['POST', /^\/api\/users\/\d+\/app-invitations$/, 'app-invitation-created', 201],
+	['DELETE', /^\/api\/users\/\d+\/app-invitations\/\d+$/, null],
 	['GET', /^\/api\/users\/\d+\/sessions$/, 'user-sessions'],
 	['DELETE', /^\/api\/users\/\d+\/sessions$/, 'ended'],
 	['DELETE', /^\/api\/users\/\d+\/sessions\/\d+$/, null],
@@ -101,6 +114,7 @@ const ROUTES: Route[] = [
 /** Writes the server answers with step_up_required without a recent step-up */
 const NEEDS_STEP_UP: [string, RegExp][] = [
 	['DELETE', /^\/api\/users\/\d+\/second-factor$/],
+	['POST', /^\/api\/users\/\d+\/password-link$/],
 	['PATCH', /^\/api\/settings\/accounts$/]
 ];
 

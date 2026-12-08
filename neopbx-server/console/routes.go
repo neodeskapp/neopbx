@@ -23,6 +23,7 @@ import (
 	faxroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/incoming"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/logs"
@@ -35,6 +36,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/overview"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/people"
 	phonebookroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/phonebook"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
@@ -80,6 +82,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	shell.Register(d, a, brand)
 	settings.Register(d, a, brand)
 	users.Register(d, a)
+	people.Register(d)
 	departments.Register(d, a)
 	calling.Register(d, a)
 	bridgeroutes.Register(d, a)
@@ -89,6 +92,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
+	incoming.Register(d, a, mobile)
 	callflowroutes.Register(d, a, flows)
 	callfeatures.Register(d, a)
 	presence.Register(d, a)

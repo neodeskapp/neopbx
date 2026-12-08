@@ -48,11 +48,14 @@ const SYSTEM_TAB_HASH: Readonly<Record<string, string>> = {
 /** Exact legacy path -> new path mappings */
 export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
 	'/users': '/admin/people',
-	'/extensions': '/admin/people/extensions',
-	'/extensions/plan': '/admin/people/extensions/plan',
+	'/extensions': '/admin/devices/rooms?link=all',
+	'/extensions/plan': '/admin/devices/rooms/plan',
+	'/admin/people/extensions': '/admin/devices/rooms?link=all',
+	'/admin/people/extensions/plan': '/admin/devices/rooms/plan',
 	'/departments': '/admin/people/departments',
 	'/roles': '/admin/people/roles',
 	'/numbers': '/admin/incoming-calls',
+	'/admin/incoming-calls/numbers': '/admin/incoming-calls',
 	'/office-hours': '/admin/incoming-calls/office-hours',
 	'/receptionists': '/admin/incoming-calls/menus',
 	'/ring-groups': '/admin/incoming-calls/ring-groups',
@@ -103,9 +106,11 @@ export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
 /** Parameterised prefix redirects: old prefix -> new prefix (preserving the trailing segment) */
 const PREFIX_MAP: ReadonlyArray<readonly [string, string]> = [
 	['/users/', '/admin/people/users/'],
-	['/extensions/', '/admin/people/extensions/'],
+	['/extensions/', '/admin/devices/rooms/'],
+	['/admin/people/extensions/', '/admin/devices/rooms/'],
 	['/departments/', '/admin/people/departments/'],
 	['/roles/', '/admin/people/roles/'],
+	['/numbers/', '/admin/incoming-calls/numbers/'],
 	['/office-hours/', '/admin/incoming-calls/office-hours/'],
 	['/receptionists/', '/admin/incoming-calls/menus/'],
 	['/call-flows/', '/admin/incoming-calls/call-flows/'],

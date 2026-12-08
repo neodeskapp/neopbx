@@ -85,3 +85,26 @@ export function planViewSearch(v: PlanView): string {
 	const s = p.toString();
 	return s ? `?${s}` : '';
 }
+
+/**
+ * Rooms and doors (/admin/devices/rooms) lists the extensions of no person
+ * unless the address says otherwise: no link is "none", link=all is every
+ * extension.
+ */
+export function roomsViewFromParams(p: Pick<URLSearchParams, 'get'>): ExtensionListView {
+	const v = extensionViewFromParams(p);
+	const raw = p.get('link');
+	return { ...v, link: raw === null ? 'none' : raw === 'all' ? '' : v.link };
+}
+
+/** The address part of a Rooms and doors view: "none" is the default, every extension is link=all */
+export function roomsViewSearch(v: ExtensionListView): string {
+	const p = new URLSearchParams(
+		extensionViewSearch({ ...v, link: v.link === 'none' ? '' : v.link }).slice(1)
+	);
+	if (v.link === '') p.set('link', 'all');
+	const order = ['q', 'department', 'status', 'link', 'page'];
+	const sorted = new URLSearchParams([...p].sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])));
+	const s = sorted.toString();
+	return s ? `?${s}` : '';
+}
