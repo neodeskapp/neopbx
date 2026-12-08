@@ -294,6 +294,7 @@ internal class FakeTones : CallTonePort {
     var playing: CallTone? = null
     val played = mutableListOf<CallTone>()
     val dtmf = mutableListOf<Char>()
+    var routeChanges: Int = 0
     override fun playDtmf(key: Char) {
         dtmf.add(key)
     }
@@ -303,6 +304,9 @@ internal class FakeTones : CallTonePort {
     }
     override fun stop() {
         playing = null
+    }
+    override fun onRouteChanged() {
+        routeChanges++
     }
 }
 
@@ -1126,5 +1130,154 @@ class TelecomCoordinatorTest {
         assertTrue(scheduled.isEmpty())
         coordinator.endCall("connected-out", WireEndReason.LOCAL_ENDED)
         assertFalse(locks.held)
+    }
+
+    @Test
+    fun telecomRouteActivationNotifiesTonePlayerOncePerDistinctActiveRoute() {
+        val h = createSoundHarness()
+        val speaker = WireAudioRoute("ep-spk", "Speaker", WireAudioRouteType.SPEAKER, true)
+        val bluetooth = WireAudioRoute("ep-bt", "Headset", WireAudioRouteType.BLUETOOTH, true)
+
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("out-route", "201", WireHandleType.GENERIC, "201", false, null),
+        )
+        h.coordinator.playTone(CallTone.RINGBACK)
+
+        // Endpoints list without an active endpoint yet does not trigger a reopen.
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker.copy(isCurrent = false)) to null)
+        assertEquals(0, h.tones.routeChanges)
+
+        // First active endpoint triggers one reopen; duplicate callbacks for the same route do not.
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker) to speaker)
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker) to speaker)
+        assertEquals(1, h.tones.routeChanges)
+
+        // Switching to Bluetooth triggers a second reopen.
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker.copy(isCurrent = false), bluetooth) to bluetooth)
+        assertEquals(2, h.tones.routeChanges)
+
+        // Ending all calls resets the route key for the next call.
+        h.coordinator.endCall("out-route", WireEndReason.LOCAL_ENDED)
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("out-route-2", "201", WireHandleType.GENERIC, "201", false, null),
+        )
+        h.coordinator.onTelecomAudioRoutesChanged(listOf(speaker) to speaker)
+        assertEquals(3, h.tones.routeChanges)
+    }
+
+    private class FakeToneTrack(
+        private val capacitySamples: Int = 24_000,
+    ) : ToneAudioTrack {
+        private val lock = Any()
+        private var buffered = 0
+        private var writtenSamples = 0L
+
+        @Volatile
+        var stalled = false
+
+        @Volatile
+        var started = false
+
+        @Volatile
+        var aborted = false
+
+        @Volatile
+        var released = false
+
+        fun totalWritten(): Long = synchronized(lock) { writtenSamples }
+
+        fun drainAll() {
+            synchronized(lock) { buffered = 0 }
+        }
+
+        override fun writeNonBlocking(samples: ShortArray, offset: Int, count: Int): Int {
+            synchronized(lock) {
+                if (stalled) return 0
+                val space = (capacitySamples - buffered).coerceAtLeast(0)
+                val accepted = minOf(count, space)
+                writtenSamples += accepted
+                buffered += accepted
+                return accepted
+            }
+        }
+
+        override fun start() {
+            started = true
+        }
+
+        override fun abort() {
+            aborted = true
+        }
+
+        override fun release() {
+            released = true
+        }
+    }
+
+    @Test
+    fun streamingTonePlayerLoopsAcrossRouteSwitchAndStallAndDrainsOneShot() {
+        val created = java.util.concurrent.CopyOnWriteArrayList<FakeToneTrack>()
+        val player = AndroidCallTonePlayer(
+            context = null,
+            trackFactory = { FakeToneTrack().also { created.add(it) } },
+            pollMs = 2L,
+            stallReopenMs = 30L,
+            oneShotDrainMs = 10L,
+        )
+
+        val ringbackSamples = CallTone.pcm(CallTone.RINGBACK).size.toLong()
+        player.play(CallTone.RINGBACK)
+        assertEquals(1, created.size)
+        assertTrue(created[0].started)
+
+        // Wait until the streaming loop wraps past one full 5-second period.
+        val wrapDeadline = System.currentTimeMillis() + 2_000L
+        while (created[0].totalWritten() <= ringbackSamples + 10_000L && System.currentTimeMillis() < wrapDeadline) {
+            created[0].drainAll()
+            Thread.sleep(2L)
+        }
+        assertTrue("Expected ring-back stream to loop past one period", created[0].totalWritten() > ringbackSamples)
+
+        // Route change reopens a second track and releases the first.
+        player.onRouteChanged()
+        val routeDeadline = System.currentTimeMillis() + 2_000L
+        while (created.size < 2 && System.currentTimeMillis() < routeDeadline) {
+            created[0].drainAll()
+            Thread.sleep(2L)
+        }
+        assertEquals(2, created.size)
+        assertTrue(created[0].released)
+        assertTrue(created[1].started)
+
+        // Stalling the active track past stallReopenMs reopens a third track automatically.
+        created[1].stalled = true
+        val stallDeadline = System.currentTimeMillis() + 2_000L
+        while (created.size < 3 && System.currentTimeMillis() < stallDeadline) {
+            Thread.sleep(5L)
+        }
+        assertEquals(3, created.size)
+        assertTrue(created[1].released)
+        assertTrue(created[2].started)
+
+        player.stop()
+        val releaseDeadline = System.currentTimeMillis() + 1_000L
+        while (!created[2].released && System.currentTimeMillis() < releaseDeadline) {
+            Thread.sleep(5L)
+        }
+        assertTrue(created[2].aborted)
+        assertTrue(created[2].released)
+
+        // Non-looping ENDED writes one period and finishes without looping.
+        val endedSamples = CallTone.pcm(CallTone.ENDED).size.toLong()
+        player.play(CallTone.ENDED)
+        assertEquals(4, created.size)
+        val oneShotTrack = created[3]
+        val endDeadline = System.currentTimeMillis() + 2_000L
+        while (!oneShotTrack.released && System.currentTimeMillis() < endDeadline) {
+            oneShotTrack.drainAll()
+            Thread.sleep(2L)
+        }
+        assertTrue(oneShotTrack.released)
+        assertEquals(endedSamples, oneShotTrack.totalWritten())
     }
 }

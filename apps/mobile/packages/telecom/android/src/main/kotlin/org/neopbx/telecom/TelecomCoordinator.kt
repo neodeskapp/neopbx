@@ -63,6 +63,7 @@ class TelecomCoordinator(
     private val telecomBacked = HashSet<String>()
     private var hadTelecomBackedCalls = false
     private var pendingTelecomRouteId: String? = null
+    private var lastTelecomRouteKey: String? = null
 
     // Incoming calls whose ring the person silenced with a volume key.
     private val silencedCalls = HashSet<String>()
@@ -566,6 +567,19 @@ class TelecomCoordinator(
     fun onTelecomAudioRoutesChanged(routes: Pair<List<WireAudioRoute>, WireAudioRoute?>?) {
         if (routes == null) return
         emit(TelecomEvent.AudioRoutesChanged(routes.first, routes.second))
+        val current = routes.second
+        val routeChanged = synchronized(lock) {
+            val nextKey = current?.let { "${it.type}:${it.id}" }
+            if (nextKey != null && nextKey != lastTelecomRouteKey) {
+                lastTelecomRouteKey = nextKey
+                true
+            } else {
+                false
+            }
+        }
+        if (routeChanged) {
+            tonePort.onRouteChanged()
+        }
         val pending = synchronized(lock) {
             val id = pendingTelecomRouteId
             pendingTelecomRouteId = null
@@ -957,6 +971,7 @@ class TelecomCoordinator(
                     audioFocusHeld = false
                     hadTelecomBackedCalls = false
                     pendingTelecomRouteId = null
+                    lastTelecomRouteKey = null
                 }
             }
             if (isIdle) {

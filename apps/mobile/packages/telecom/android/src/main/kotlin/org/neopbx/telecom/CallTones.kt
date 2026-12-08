@@ -71,48 +71,118 @@ enum class CallTone {
     }
 }
 
+internal interface ToneAudioTrack {
+    fun writeNonBlocking(samples: ShortArray, offset: Int, count: Int): Int
+    fun start()
+    fun abort()
+    fun release()
+}
+
+private class PlatformToneAudioTrack(private val track: AudioTrack) : ToneAudioTrack {
+    override fun writeNonBlocking(samples: ShortArray, offset: Int, count: Int): Int {
+        return try {
+            track.write(samples, offset, count, AudioTrack.WRITE_NON_BLOCKING)
+        } catch (_: RuntimeException) {
+            AudioTrack.ERROR_INVALID_OPERATION
+        }
+    }
+
+    override fun start() {
+        track.play()
+    }
+
+    override fun abort() {
+        try {
+            track.pause()
+            track.flush()
+            track.stop()
+        } catch (_: IllegalStateException) {
+            // Not playing.
+        }
+    }
+
+    override fun release() {
+        abort()
+        try {
+            track.release()
+        } catch (_: RuntimeException) {
+            // Already released.
+        }
+    }
+}
+
+private fun buildPlatformToneTrack(): ToneAudioTrack {
+    val minBytes = AudioTrack.getMinBufferSize(
+        CallTone.SAMPLE_RATE,
+        AudioFormat.CHANNEL_OUT_MONO,
+        AudioFormat.ENCODING_PCM_16BIT,
+    )
+    val safeMin = if (minBytes > 0) minBytes else STREAM_BUFFER_SAMPLES * 2
+    val bufferBytes = maxOf(safeMin, STREAM_BUFFER_SAMPLES * 2)
+    val audioTrack = AudioTrack.Builder()
+        .setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build(),
+        )
+        .setAudioFormat(
+            AudioFormat.Builder()
+                .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                .setSampleRate(CallTone.SAMPLE_RATE)
+                .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                .build(),
+        )
+        .setTransferMode(AudioTrack.MODE_STREAM)
+        .setBufferSizeInBytes(bufferBytes)
+        .build()
+    return PlatformToneAudioTrack(audioTrack)
+}
+
 /**
  * Plays [CallTone]s on the call's own stream (voice communication), so they come out where the
  * call's audio comes out (earpiece, speaker or headset) at the call's volume. A tone on the media
  * stream during a call goes elsewhere or is held back by the phone.
+ *
+ * Audio is pushed in 20 ms streaming chunks so loop playback keeps going across Telecom audio mode
+ * and route switches, and stops with an immediate buffer flush when the call is answered or ends.
  */
-class AndroidCallTonePlayer(context: Context) : CallTonePort {
-    private val appContext = context.applicationContext
+class AndroidCallTonePlayer internal constructor(
+    context: Context?,
+    private val trackFactory: () -> ToneAudioTrack,
+    private val pollMs: Long = POLL_MS,
+    private val stallReopenMs: Long = STALL_REOPEN_MS,
+    private val oneShotDrainMs: Long = ONE_SHOT_DRAIN_MS,
+) : CallTonePort {
+    constructor(context: Context) : this(
+        context = context.applicationContext,
+        trackFactory = ::buildPlatformToneTrack,
+    )
+
+    private val appContext = context?.applicationContext
     private val lock = Any()
     private var dtmfGenerator: ToneGenerator? = null
-    private var track: AudioTrack? = null
-    private var playing: CallTone? = null
+    private var session: ToneSession? = null
 
     override fun play(tone: CallTone) {
         synchronized(lock) {
-            if (playing == tone && tone.loops) return
+            val current = session
+            if (current != null && current.tone == tone && tone.loops && current.isAlive()) {
+                return
+            }
             stopLocked()
             val samples = CallTone.pcm(tone)
             try {
-                val audioTrack = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build(),
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(CallTone.SAMPLE_RATE)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build(),
-                    )
-                    .setTransferMode(AudioTrack.MODE_STATIC)
-                    .setBufferSizeInBytes(samples.size * 2)
-                    .build()
-                audioTrack.write(samples, 0, samples.size)
-                if (tone.loops) {
-                    audioTrack.setLoopPoints(0, samples.size, -1)
+                val initialTrack = trackFactory()
+                val startOffset = try {
+                    prefillAndStart(initialTrack, samples, 0)
+                } catch (error: RuntimeException) {
+                    initialTrack.release()
+                    throw error
                 }
-                audioTrack.play()
-                track = audioTrack
-                playing = tone
+                val next = ToneSession(tone, samples, initialTrack, startOffset)
+                session = next
+                next.start()
                 CallDiagnostics.record("tone_play", "tone=${tone.name.lowercase()}")
             } catch (error: RuntimeException) {
                 CallDiagnostics.record("tone_failed", "tone=${tone.name.lowercase()} ${error.javaClass.simpleName}")
@@ -124,16 +194,25 @@ class AndroidCallTonePlayer(context: Context) : CallTonePort {
         synchronized(lock) { stopLocked() }
     }
 
+    override fun onRouteChanged() {
+        synchronized(lock) { session }?.requestReopen()
+    }
+
     /**
      * The tone of a key pressed on the in-call keypad, in the call's audio, when the phone's
      * "Dial pad tones" setting is on (as the phone's own dialer does).
      */
     override fun playDtmf(key: Char) {
         val tone = dtmfToneFor(key) ?: return
-        val enabled = try {
-            Settings.System.getInt(appContext.contentResolver, Settings.System.DTMF_TONE_WHEN_DIALING, 1) != 0
-        } catch (_: RuntimeException) {
+        val resolver = appContext?.contentResolver
+        val enabled = if (resolver == null) {
             true
+        } else {
+            try {
+                Settings.System.getInt(resolver, Settings.System.DTMF_TONE_WHEN_DIALING, 1) != 0
+            } catch (_: RuntimeException) {
+                true
+            }
         }
         if (!enabled) return
         synchronized(lock) {
@@ -148,16 +227,193 @@ class AndroidCallTonePlayer(context: Context) : CallTonePort {
     }
 
     private fun stopLocked() {
-        val current = track ?: return
-        try {
-            current.stop()
-        } catch (_: IllegalStateException) {
-            // Not playing.
+        val current = session ?: return
+        session = null
+        current.stop()
+        CallDiagnostics.record("tone_stop", "tone=${current.tone.name.lowercase()}")
+    }
+
+    private fun onSessionFinished(finished: ToneSession) {
+        synchronized(lock) {
+            if (session === finished) {
+                session = null
+            }
         }
-        current.release()
-        CallDiagnostics.record("tone_stop", "tone=${playing?.name?.lowercase()}")
-        track = null
-        playing = null
+    }
+
+    private fun prefillAndStart(track: ToneAudioTrack, samples: ShortArray, startOffset: Int): Int {
+        var offset = startOffset
+        var remainingPrefill = minOf(STREAM_BUFFER_SAMPLES, samples.size - offset)
+        while (remainingPrefill > 0) {
+            val written = track.writeNonBlocking(samples, offset, minOf(CHUNK_SAMPLES, remainingPrefill))
+            if (written <= 0) break
+            offset += written
+            remainingPrefill -= written
+        }
+        track.start()
+        return offset
+    }
+
+    private inner class ToneSession(
+        val tone: CallTone,
+        private val samples: ShortArray,
+        initialTrack: ToneAudioTrack,
+        private val initialOffset: Int,
+    ) {
+        private val trackLock = Any()
+        private var currentTrack: ToneAudioTrack? = initialTrack
+
+        @Volatile
+        var active: Boolean = true
+            private set
+
+        @Volatile
+        private var reopenRequested: Boolean = false
+
+        private val thread = Thread(::runLoop, "neopbx-call-tone").apply {
+            isDaemon = true
+        }
+
+        fun start() {
+            thread.start()
+        }
+
+        fun isAlive(): Boolean = active && thread.isAlive
+
+        fun requestReopen() {
+            if (tone.loops && active) {
+                reopenRequested = true
+            }
+        }
+
+        fun stop() {
+            active = false
+            synchronized(trackLock) {
+                currentTrack?.abort()
+            }
+            thread.interrupt()
+        }
+
+        private fun runLoop() {
+            var offset = if (initialOffset >= samples.size) {
+                if (tone.loops) 0 else samples.size
+            } else {
+                initialOffset
+            }
+            var lastAdvanceMs = monotonicMs()
+            try {
+                if (!tone.loops && offset >= samples.size) {
+                    drainOneShot()
+                    return
+                }
+                while (active) {
+                    if (reopenRequested) {
+                        reopenRequested = false
+                        val reopenedOffset = reopenTrack()
+                        if (reopenedOffset >= 0) {
+                            offset = if (reopenedOffset >= samples.size && tone.loops) 0 else reopenedOffset
+                            lastAdvanceMs = monotonicMs()
+                            CallDiagnostics.record("tone_reopen", "tone=${tone.name.lowercase()} reason=route")
+                        }
+                    }
+                    val count = minOf(CHUNK_SAMPLES, samples.size - offset)
+                    val written = synchronized(trackLock) {
+                        if (!active) return@synchronized 0
+                        val t = currentTrack ?: return@synchronized AudioTrack.ERROR_INVALID_OPERATION
+                        t.writeNonBlocking(samples, offset, count)
+                    }
+                    if (!active) break
+                    val now = monotonicMs()
+                    if (written < 0) {
+                        val reopenedOffset = reopenTrack()
+                        if (reopenedOffset < 0) break
+                        offset = if (reopenedOffset >= samples.size && tone.loops) 0 else reopenedOffset
+                        lastAdvanceMs = monotonicMs()
+                        CallDiagnostics.record("tone_reopen", "tone=${tone.name.lowercase()} reason=error")
+                        continue
+                    }
+                    if (written > 0) {
+                        offset += written
+                        lastAdvanceMs = now
+                        if (offset >= samples.size) {
+                            if (tone.loops) {
+                                offset = 0
+                            } else {
+                                drainOneShot()
+                                break
+                            }
+                        }
+                    } else if (now - lastAdvanceMs >= stallReopenMs) {
+                        val reopenedOffset = reopenTrack()
+                        if (reopenedOffset < 0) break
+                        offset = if (reopenedOffset >= samples.size && tone.loops) 0 else reopenedOffset
+                        lastAdvanceMs = monotonicMs()
+                        CallDiagnostics.record("tone_reopen", "tone=${tone.name.lowercase()} reason=stall")
+                        continue
+                    }
+                    if (written < count) {
+                        try {
+                            Thread.sleep(pollMs)
+                        } catch (_: InterruptedException) {
+                            if (!active) break
+                        }
+                    }
+                }
+            } finally {
+                val toRelease = synchronized(trackLock) {
+                    val t = currentTrack
+                    currentTrack = null
+                    t
+                }
+                toRelease?.release()
+                onSessionFinished(this)
+            }
+        }
+
+        private fun reopenTrack(): Int {
+            if (!active) return -1
+            val replacement = try {
+                trackFactory()
+            } catch (_: RuntimeException) {
+                return -1
+            }
+            val nextOffset = try {
+                prefillAndStart(replacement, samples, 0)
+            } catch (_: RuntimeException) {
+                replacement.release()
+                return -1
+            }
+            var old: ToneAudioTrack? = null
+            var kept = false
+            synchronized(trackLock) {
+                if (active) {
+                    old = currentTrack
+                    currentTrack = replacement
+                    kept = true
+                }
+            }
+            return if (kept) {
+                old?.release()
+                nextOffset
+            } else {
+                replacement.release()
+                -1
+            }
+        }
+
+        private fun drainOneShot() {
+            if (oneShotDrainMs <= 0L) return
+            val deadline = monotonicMs() + oneShotDrainMs
+            while (active) {
+                val remaining = deadline - monotonicMs()
+                if (remaining <= 0L) break
+                try {
+                    Thread.sleep(minOf(pollMs, remaining))
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }
     }
 }
 
@@ -166,10 +422,18 @@ interface CallTonePort {
     fun play(tone: CallTone)
     fun stop()
     fun playDtmf(key: Char) = Unit
+    fun onRouteChanged() = Unit
 }
 
+private const val CHUNK_SAMPLES = CallTone.SAMPLE_RATE / 50 // 20 ms
+private const val STREAM_BUFFER_SAMPLES = CHUNK_SAMPLES * 6 // 120 ms
+private const val POLL_MS = 10L
+private const val STALL_REOPEN_MS = 500L
+private const val ONE_SHOT_DRAIN_MS = 200L
 private const val DTMF_VOLUME = 80
 private const val DTMF_MS = 150
+
+private fun monotonicMs(): Long = System.nanoTime() / 1_000_000L
 
 /** The ToneGenerator tone of a keypad key, null for other characters. */
 fun dtmfToneFor(key: Char): Int? = when (key) {
