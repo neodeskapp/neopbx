@@ -12,6 +12,7 @@
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -189,6 +190,7 @@ test.describe('fax as the owner', () => {
 
 		test('mail to fax saves its own settings and never shows the password', async ({ page }) => {
 			await open(page, '/settings?tab=fax', 'Settings');
+			await openMore(page, 'More fax settings');
 			await expect(page.getByRole('heading', { name: 'Mail to fax' })).toBeVisible();
 			await page.getByLabel('Address of the fax mailbox').fill('fax@fernhill.example.com');
 			await page.getByLabel('IMAP server').fill('imap.fernhill.example.com');

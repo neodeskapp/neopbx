@@ -137,7 +137,7 @@ test.describe('as a system admin', () => {
 
 	test('backs up but neither uploads, restores nor downloads a backup with keys', async ({ page }) => {
 		await openTab(page);
-		await expect(page.getByRole('button', { name: 'Back up now' })).toBeVisible();
+		await expect(page.locator('#backups-list').getByRole('button', { name: 'Back up now' })).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Upload backup…' })).toBeHidden();
 		await page.getByRole('button', { name: 'Actions for Before the phone rollout' }).click();
 		await expect(page.getByRole('menuitem', { name: 'Delete…' })).toBeVisible();

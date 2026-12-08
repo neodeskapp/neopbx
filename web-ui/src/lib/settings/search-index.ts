@@ -21,7 +21,7 @@ export type IndexRow = readonly [
 
 export const SEARCH_INDEX: readonly IndexRow[] = [
 	[
-		'general',
+		'integrations',
 		'mobile-push-mode',
 		'mobile_push.relay',
 		'mobile_push.title',
@@ -1550,21 +1550,26 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
  * headings), by place, space separated: links to them find the place too.
  */
 export const TAB_IDS: Readonly<Record<string, string>> = {
-	appearance: 'themes-group pictures-group',
-	network: 'sip-group rtp-group nat-group',
+	appearance: 'brand-group theme-group themes-group pictures-group appearance-more',
+	network: 'sip-group rtp-group nat-group network-more phone-engine',
 	sso: 'sso-title sso-directory',
 	directory: 'directory-sync ldap-connection ldap-tls-network ldap-search ldap-accounts',
 	security:
 		'signin-methods sessions-group lockout-group network-group active-sessions password-policy password-checks weak-passwords attack-protection addresses-list address-check automatic-blocks sip-protection web-protection security-notices security-feeds security-events call-limits server-limits daily-limits department-limits',
 	system:
 		'system-updates system-storage storage-disks storage-areas storage-thresholds system-alerts alerts-group system-mail-texts system-standby standby-settings system-advanced',
-	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
-	general: 'address-group',
-	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',
-	certificates: 'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order',
+	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group mail-more',
+	general: 'server-group address-group formats-group companies general-more',
+	calling:
+		'calling-numbers-group calling-journal-group calling-failsafe-group calling-monitor-group calling-more',
+	certificates:
+		'certificate-in-use certificate-host certificate-source certificate-use cert-acme-order certificates-more',
 	backups: 'backups-list backup-schedule backup-targets',
-	recordings: 'recording-group recording-storage-group recording-archive-group',
-	fax: 'fax-transfer-group fax-sending-group fax-keeping-group',
+	recordings:
+		'recording-group recording-storage-group recording-archive-group recordings-more recording-rules',
+	fax: 'fax-transfer-group fax-sending-group fax-mail-group fax-keeping-group fax-more',
 	speech:
-		'speech-transcripts-group speech-local-group speech-summaries-group speech-tts-group speech-service-group speech-jobs-group'
+		'speech-transcripts-group speech-local-group speech-summaries-group speech-tts-group speech-service-group speech-jobs-group speech-more',
+	media: 'media-more media-ice media-tones media-overrides',
+	integrations: 'mobile-push click-to-call caller-lookup api-tokens webhooks api-reference api-events'
 };

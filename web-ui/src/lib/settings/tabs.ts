@@ -124,6 +124,12 @@ export const PAGES = {
 		title: 'server.nav.settings_backup',
 		section: 'server.nav.settings',
 		need: 'server.config'
+	},
+	integrations: {
+		href: '/admin/settings/integrations',
+		title: 'server.nav.settings_integrations',
+		section: 'server.nav.settings',
+		need: 'server.config'
 	}
 } as const satisfies Record<string, { href: string; title: string; section: string; need: string }>;
 export type PageId = keyof typeof PAGES;

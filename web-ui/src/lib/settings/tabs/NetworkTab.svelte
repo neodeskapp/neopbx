@@ -174,6 +174,7 @@
 		<SettingsGroup
 			id="rtp-group"
 			title={t('settings.network.rtp_title')}
+			facts
 			description={t('settings.network.rtp_desc', {
 				count: formatNumber(
 					Math.max(0, Number(draft.values.rtp_port_end) - Number(draft.values.rtp_port_start) + 1)

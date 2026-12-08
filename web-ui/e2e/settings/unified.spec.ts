@@ -1,20 +1,16 @@
 /**
- * Unified Settings pages (Admin > Settings/*) against a seeded server
- * (.github/test-stack/up.sh), run in both Chromium and Firefox:
+ * Admin > Settings against a seeded server (.github/test-stack/up.sh), in
+ * Chromium and Firefox:
  *
- * - Single-page sections have zero horizontal sub-tabs and one unified Save bar
- *   that says once when changes apply.
- * - Walking EVERY setting id of the rebuilt sections through global search
- *   (Ctrl+K) lands on the setting, opens any enclosing Disclosure / ShowWhen,
- *   and highlights it (.is-found).
- * - Zero idle request loops after initial load across Settings pages.
- * - Active sessions lists active sessions with "This browser" and signs out
- *   another session via DELETE.
- * - Multi-panel permission isolation: a user with only integration.view sees
- *   SSO & Directory on Sign-in and security without fetching server.config or
- *   account.sessions data; a user with only backup.view sees Backups on Backup
- *   and updates without fetching server.config system routes.
- * - Desktop (1440) and phone (390), light and dark, zero axe WCAG 2.2 AA violations.
+ * - each of the eight sections is one page without sub-tabs; the Save bar
+ *   comes with the first change and says once when changes apply
+ * - every setting id of the settings list is found with Ctrl+K and the jump
+ *   lands on it highlighted, opening a closed More on the way
+ * - an idle section asks the server nothing after it loaded
+ * - Active sessions signs another session out
+ * - accounts that may see only part of a section (integration.view,
+ *   backup.view, a group admin) see that part and ask for nothing else
+ * - phone width, light and dark, axe finds nothing
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,6 +24,16 @@ import { placeHref, type PlaceId } from '../../src/lib/settings/tabs.ts';
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
 const DESKTOP = { width: 1440, height: 900 };
+const SECTIONS = [
+	['/admin/settings/server', 'Server'],
+	['/admin/settings/network', 'Network and certificates'],
+	['/admin/settings/security', 'Sign-in and security'],
+	['/admin/settings/mail', 'Mail and fax'],
+	['/admin/settings/recording', 'Recording and speech'],
+	['/admin/settings/backup', 'Backup and updates'],
+	['/admin/settings/integrations', 'Integrations and API'],
+	['/admin/settings/logs', 'Logs']
+] as const;
 const PHONE = { width: 390, height: 844 };
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -44,18 +50,17 @@ function enText(key: string): string {
 	return typeof cur === 'string' ? cur.replace(/\s+/g, ' ').replace(/:$/, '').trim() : '';
 }
 
-/** Places whose sections are rebuilt as single tidy pages */
-const REBUILT_PLACES = new Set<string>(['signin', 'sso', 'directory', 'security', 'backups', 'system']);
+/** Every setting of the settings list, grouped by the place (old tab) it lived on */
+const SETTINGS = SEARCH_INDEX.map(([place, id, labelKey, sectionKey]) => ({
+	place: place as PlaceId,
+	id,
+	label: enText(labelKey),
+	section: sectionKey ? enText(sectionKey) : '',
+	href: placeHref(place as PlaceId, id)
+}));
+const PLACES = [...new Set(SETTINGS.map((s) => s.place))];
 
-const REBUILT_SETTINGS = SEARCH_INDEX.filter((row) => REBUILT_PLACES.has(row[0])).map(
-	([place, id, labelKey, sectionKey]) => ({
-		place: place as PlaceId,
-		id,
-		label: enText(labelKey),
-		section: sectionKey ? enText(sectionKey) : '',
-		href: placeHref(place as PlaceId, id)
-	})
-);
+const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const LABEL_COUNTS = new Map<string, number>();
 for (const row of SEARCH_INDEX) {
@@ -66,12 +71,14 @@ for (const row of SEARCH_INDEX) {
 test.describe('unified Settings structure, Ctrl+K search and idle network', () => {
 	test.use({ viewport: DESKTOP });
 
-	test('rebuilt sections have no horizontal sub-tabs, one Save bar with applies text, and pass axe in light and dark', async ({
+	test('every section is one page: no sub-tabs, no Save bar until a change, and axe finds nothing', async ({
 		page
 	}) => {
-		for (const route of ['/admin/settings/security', '/admin/settings/backup']) {
+		test.setTimeout(120_000);
+		for (const [route, name] of SECTIONS) {
 			await page.goto(`${UI}${route}`);
 			await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+			await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
 			await expect(page.locator('.settings-subtabs')).toHaveCount(0);
 			await expect(page.getByRole('region', { name: 'Unsaved changes' })).toHaveCount(0);
 			await expectNoAxeViolations(page);
@@ -98,60 +105,61 @@ test.describe('unified Settings structure, Ctrl+K search and idle network', () =
 		await expectNoAxeViolations(page);
 	});
 
-	test('walks every rebuilt setting id through Ctrl+K search and verifies highlight and reveal', async ({
-		page
-	}) => {
-		test.setTimeout(180_000);
-		expect(REBUILT_SETTINGS.length).toBeGreaterThan(40);
-		await page.goto(`${UI}/admin/settings/security`);
-		await expect(page.getByRole('heading', { level: 2, name: 'Sign-in and security' })).toBeVisible();
+	for (const place of PLACES) {
+		test(`every setting of the old ${place} tab is found with Ctrl+K and lands highlighted`, async ({
+			page
+		}) => {
+			const items = SETTINGS.filter((s) => s.place === place);
+			test.setTimeout(30_000 + items.length * 8_000);
+			await page.goto(`${UI}/admin/settings`);
+			await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 
-		for (const item of REBUILT_SETTINGS) {
-			const duplicate = (LABEL_COUNTS.get(item.label.toLowerCase()) ?? 0) > 1;
-			const query = duplicate && item.section ? `${item.label} ${item.section}` : item.label;
+			for (const item of items) {
+				const duplicate = (LABEL_COUNTS.get(item.label.toLowerCase()) ?? 0) > 1;
+				const query = duplicate && item.section ? `${item.label} ${item.section}` : item.label;
 
-			await page.keyboard.press('Control+k');
-			const dlg = page.getByRole('dialog', { name: 'Search' });
-			await expect(dlg, `Ctrl+K dialog for ${item.id}`).toBeVisible();
-			const box = dlg.getByRole('combobox');
-			await box.fill(query);
+				await page.keyboard.press('Control+k');
+				const dlg = page.getByRole('dialog', { name: 'Search' });
+				await expect(dlg, `Ctrl+K dialog for ${item.id}`).toBeVisible();
+				await dlg.getByRole('combobox').fill(query);
 
-			const group = dlg.getByRole('group', { name: /^Settings/ });
-			const matching = group.getByRole('option').filter({ hasText: item.label });
-			const opt =
-				duplicate && item.section ? matching.filter({ hasText: item.section }).first() : matching.first();
-			await expect(opt, `search option for ${item.id} (query "${query}")`).toBeVisible();
-			await opt.click();
+				let opt = dlg
+					.getByRole('group', { name: /^Settings/ })
+					.getByRole('option')
+					.filter({
+						has: page.locator('.search-result-title', { hasText: new RegExp(`^${esc(item.label)}:?$`) })
+					});
+				if (duplicate && item.section) {
+					opt = opt.filter({ has: page.locator('.search-result-sub', { hasText: item.section }) });
+				}
+				await expect(opt.first(), `search option for ${item.id} (query "${query}")`).toBeVisible();
+				await opt.first().click();
 
-			await expect(page, `URL after clicking ${item.id}`).toHaveURL(
-				new RegExp(`${item.href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`)
-			);
+				await expect(page, `address after choosing ${item.id}`).toHaveURL(new RegExp(`${esc(item.href)}$`));
+				const target = page.locator(`[id="${item.id}"]`);
+				await expect(target, `#${item.id} shows after the jump`).toBeVisible({ timeout: 10_000 });
+				await expect
+					.poll(
+						() =>
+							page.evaluate((elId) => {
+								const el = document.getElementById(elId);
+								if (!el) return false;
+								const block =
+									el.closest(
+										'.setting-row, .form-group, .check-field, .choice, .facts, .settings-group, .settings-subgroup, .section, .danger-zone'
+									) ?? el;
+								return block.classList.contains('is-found') || el.classList.contains('is-found');
+							}, item.id),
+						{ message: `#${item.id} is highlighted`, timeout: 5_000 }
+					)
+					.toBe(true);
+			}
+		});
+	}
 
-			const target = page.locator(`[id="${item.id}"]`);
-			await expect(target, `element #${item.id} visible after jump`).toBeVisible({ timeout: 10_000 });
-
-			// Verify highlight (.is-found) lands on the target or its enclosing settings block
-			await expect
-				.poll(
-					() =>
-						page.evaluate((elId) => {
-							const el = document.getElementById(elId);
-							if (!el) return false;
-							const block =
-								el.closest(
-									'.setting-row, .form-group, .check-field, .choice, .facts, .settings-group, .settings-subgroup, .section, .danger-zone'
-								) ?? el;
-							return block.classList.contains('is-found') || el.classList.contains('is-found');
-						}, item.id),
-					{ message: `highlight .is-found for #${item.id}`, timeout: 5_000 }
-				)
-				.toBe(true);
-		}
-	});
-
-	test('idle rebuilt Settings pages make zero background API requests after loading', async ({ page }) => {
-		test.setTimeout(60_000);
-		for (const route of ['/admin/settings/security', '/admin/settings/backup']) {
+	test('an idle Settings section does not ask the server again and again', async ({ page }) => {
+		test.setTimeout(240_000);
+		for (const [route] of SECTIONS) {
 			await page.goto(`${UI}${route}`);
 			await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 			// Wait for initial data fetches to settle cleanly
@@ -166,7 +174,8 @@ test.describe('unified Settings structure, Ctrl+K search and idle network', () =
 				}
 			};
 			page.on('request', listener);
-			await page.waitForTimeout(6000);
+			// Longer than the slowest old timer (10 s), so a poll in a loop shows
+			await page.waitForTimeout(11_000);
 			page.off('request', listener);
 
 			expect(idleRequests, `idle API requests on ${route}`).toEqual([]);
@@ -184,8 +193,10 @@ test.describe('Active sessions on Sign-in and security', () => {
 			const group = page.locator('#active-sessions');
 			await expect(group).toBeVisible();
 			await expect(group.getByText('This browser')).toBeVisible();
-			const otherRow = group.locator('li.calm-row').filter({ hasText: 'e2e_user' }).first();
-			await expect(otherRow).toBeVisible();
+			// Other specs on the same server sign e2e_user in too: one row fewer after Sign out
+			const rows = group.locator('li.calm-row').filter({ hasText: 'e2e_user' });
+			await expect(rows.first()).toBeVisible();
+			const before = await rows.count();
 
 			const del = page.waitForResponse(
 				(r) =>
@@ -193,9 +204,9 @@ test.describe('Active sessions on Sign-in and security', () => {
 					/\/api\/users\/\d+\/sessions\/\d+$/.test(new URL(r.url()).pathname) &&
 					r.ok()
 			);
-			await otherRow.getByRole('button', { name: 'Sign out' }).click();
+			await rows.first().getByRole('button', { name: 'Sign out' }).click();
 			await del;
-			await expect(group.locator('li.calm-row').filter({ hasText: 'e2e_user' })).toHaveCount(0);
+			await expect(rows).toHaveCount(before - 1);
 		} finally {
 			await extra.ctx.dispose();
 		}
@@ -224,7 +235,7 @@ test.describe('Multi-panel permission isolation in rebuilt Settings sections', (
 			await write(owner, 'POST', '/api/roles', {
 				key: roleKey,
 				name: 'Identity viewer',
-				base_role: 'user',
+				base_role: 'system_admin',
 				permissions: ['integration.view']
 			});
 			const created = await write<{ user: { id: string } }>(owner, 'POST', '/api/users', {
@@ -234,9 +245,10 @@ test.describe('Multi-panel permission isolation in rebuilt Settings sections', (
 				email: `${username}@fernhill.example`,
 				password: e2ePassword(),
 				department_id: deptId,
-				role: roleKey
+				role: 'user'
 			});
 			userId = created.user.id;
+			await write(owner, 'PUT', `/api/users/${userId}/system-role`, { role: roleKey });
 
 			const s = await signInApi(baseURL!, username, e2ePassword());
 			await context.addCookies((await s.ctx.storageState()).cookies);
@@ -290,7 +302,7 @@ test.describe('Multi-panel permission isolation in rebuilt Settings sections', (
 			await write(owner, 'POST', '/api/roles', {
 				key: roleKey,
 				name: 'Backup viewer',
-				base_role: 'user',
+				base_role: 'system_admin',
 				permissions: ['backup.view']
 			});
 			const created = await write<{ user: { id: string } }>(owner, 'POST', '/api/users', {
@@ -300,9 +312,10 @@ test.describe('Multi-panel permission isolation in rebuilt Settings sections', (
 				email: `${username}@fernhill.example`,
 				password: e2ePassword(),
 				department_id: deptId,
-				role: roleKey
+				role: 'user'
 			});
 			userId = created.user.id;
+			await write(owner, 'PUT', `/api/users/${userId}/system-role`, { role: roleKey });
 
 			const s = await signInApi(baseURL!, username, e2ePassword());
 			await context.addCookies((await s.ctx.storageState()).cookies);
@@ -330,6 +343,45 @@ test.describe('Multi-panel permission isolation in rebuilt Settings sections', (
 			await write(owner, 'DELETE', `/api/roles/${roleKey}`).catch(() => undefined);
 			await owner.ctx.dispose();
 		}
+	});
+});
+
+test.describe('A group admin on the sections that hold parts of several pages', () => {
+	test.use({ role: 'group_admin', viewport: DESKTOP });
+
+	test('sees only API tokens on Integrations and only the audit log on Logs, and asks for nothing else', async ({
+		page
+	}) => {
+		const asked: string[] = [];
+		page.on('request', (req) => {
+			const p = new URL(req.url()).pathname;
+			if (
+				p.startsWith('/api/webhooks') ||
+				p.startsWith('/api/lookup') ||
+				p.startsWith('/api/settings/') ||
+				p.startsWith('/api/event-log') ||
+				p.startsWith('/api/pbx')
+			)
+				asked.push(`${req.method()} ${p}`);
+		});
+
+		await page.goto(`${UI}/admin/settings/integrations`);
+		await expect(page.getByRole('heading', { level: 2, name: 'Integrations and API' })).toBeVisible();
+		await expect(page.locator('#api-tokens')).toBeVisible();
+		await expect(page.locator('#webhooks')).toHaveCount(0);
+		await expect(page.locator('#caller-lookup')).toHaveCount(0);
+		await expect(page.locator('#mobile-push')).toHaveCount(0);
+		await expect(page.locator('#click-to-call')).toHaveCount(0);
+
+		await page.goto(`${UI}/admin/settings/logs?log=events`);
+		await expect(page.getByRole('heading', { level: 3, name: 'Audit log' })).toBeVisible();
+		await expect(page.locator('#event-log')).toHaveCount(0);
+		await expect(page.getByRole('group', { name: 'Which log' })).toHaveCount(0);
+		await expect(page.locator('#logs-more')).toHaveCount(0);
+
+		const side = page.getByRole('navigation', { name: 'Settings', exact: true });
+		await expect(side.getByRole('link')).toHaveText(['Integrations and API', 'Logs']);
+		expect(asked).toEqual([]);
 	});
 });
 

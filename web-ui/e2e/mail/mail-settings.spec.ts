@@ -8,6 +8,7 @@ import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI, e2ePassword } from '../roles.ts';
 import { addPerson, dialog, open, stepUp } from '../people/actions.ts';
 import { linkIn, mailDir, uniqueName, waitForMail } from '../stack.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1' || !mailDir(), 'needs a seeded server with its mail folder');
 test.use({
@@ -22,6 +23,7 @@ test('shows the seeded mail server and outbox, and a test mail arrives', async (
 	await expect(
 		page.getByText('This server writes its mails into a test folder and sends none.')
 	).toBeVisible();
+	await openMore(page, 'More mail settings');
 	const outbox = page.getByRole('table', { name: 'Outbox' });
 	await expect(outbox.getByRole('row', { name: /lukas\.meyer@fernhill\.example/ })).toContainText('Sent');
 	await expect(outbox.getByRole('row', { name: /it-alt@fernhill\.example/ })).toContainText(

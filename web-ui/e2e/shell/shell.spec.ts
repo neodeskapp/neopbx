@@ -116,17 +116,13 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		]);
 		await expectNoAxeViolations(page);
 
-		// Open Network -> Phone engine (formerly /phone-system)
+		// Each section is one page: no sub-tabs under its title
 		await side.getByRole('link', { name: 'Network and certificates' }).click();
 		await expect(page).toHaveURL(/\/admin\/settings\/network$/);
-		await page
-			.getByRole('navigation', { name: 'Network and certificates', exact: true })
-			.getByRole('link', { name: 'Phone engine' })
-			.click();
-		await expect(page).toHaveURL(/\/admin\/settings\/network\/phone-engine$/);
-		await expect(page.getByRole('heading', { level: 2, name: 'Phone engine' })).toBeVisible();
+		await expect(page.locator('.settings-subtabs')).toHaveCount(0);
+		await expect(page.getByRole('heading', { level: 3, name: 'Phone engine' })).toBeVisible();
 
-		// Open Sign-in and security (merged single page with Attack protection)
+		// Sign-in and security holds attack protection
 		await side.getByRole('link', { name: 'Sign-in and security' }).click();
 		await expect(page).toHaveURL(/\/admin\/settings\/security$/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Sign-in and security' })).toBeVisible();
@@ -134,14 +130,13 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 			page.getByRole('heading', { level: 3, name: 'Blocked and allowed addresses' })
 		).toBeVisible();
 
-		// Open Logs -> Event log (formerly /logs)
+		// Logs: the audit log, and the event log one click away (formerly /logs)
 		await side.getByRole('link', { name: 'Logs' }).click();
 		await expect(page).toHaveURL(/\/admin\/settings\/logs$/);
-		await page
-			.getByRole('navigation', { name: 'Logs', exact: true })
-			.getByRole('link', { name: 'Event log' })
-			.click();
-		await expect(page).toHaveURL(/\/admin\/settings\/logs\/events$/);
+		await expect(page.getByRole('heading', { level: 3, name: 'Audit log' })).toBeVisible();
+		await page.getByRole('group', { name: 'Which log' }).getByRole('button', { name: 'Event log' }).click();
+		await expect(page).toHaveURL(/\/admin\/settings\/logs\?log=events$/);
+		await expect(page.getByRole('heading', { level: 3, name: 'Event log' })).toBeVisible();
 
 		// Dark mode Settings passes axe
 		await page.emulateMedia({ colorScheme: 'dark' });
@@ -239,7 +234,10 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 			['/call-rules?tab=emergency', /\/admin\/lines\/emergency$/],
 			['/chat/settings?tab=sms', /\/admin\/messaging\/sms$/],
 			['/settings?tab=mail#mail-host', /\/admin\/settings\/mail#mail-host$/],
-			['/phone-system', /\/admin\/settings\/network\/phone-engine$/],
+			['/phone-system', /\/admin\/settings\/network#phone-engine$/],
+			['/admin/settings/server/appearance', /\/admin\/settings\/server#brand-group$/],
+			['/tokens?all=1', /\/admin\/settings\/integrations\?tokens=all#api-tokens$/],
+			['/logs?level=error', /\/admin\/settings\/logs\?log=events&level=error$/],
 			['/security', /\/admin\/settings\/security#attack-protection$/],
 			['/system', /\/admin\/settings\/backup#system-updates$/],
 			['/calls/live', /\/supervisor\/live$/],

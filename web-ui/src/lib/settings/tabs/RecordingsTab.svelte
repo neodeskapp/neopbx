@@ -258,6 +258,7 @@
 			<SettingsGroup
 				id="recording-storage-group"
 				title={t('settings.recordings.storage_title')}
+				facts
 				description={storage
 					? t('settings.recordings.storage_desc', {
 							count: String(storage.count),

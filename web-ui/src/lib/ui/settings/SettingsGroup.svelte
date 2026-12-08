@@ -14,7 +14,8 @@
   each row is two columns, name and help left, the control right.
   Inside a Settings section page (lib/settings/section.svelte.ts) the
   heading is an h3 under the section's h2, the sentence about the group is
-  left out, and so is a consequence that the section's Save bar says once.
+  left out unless it holds a fact (`facts`), and so is a consequence that
+  the section's Save bar says once.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -27,6 +28,8 @@
 		description?: string;
 		/** When changes take effect, once for the group */
 		consequence?: string;
+		/** The description holds a fact (a count, a size), so a section page shows it too */
+		facts?: boolean;
 		status?: string;
 		actions?: Snippet;
 		/** A note above the rows that holds for all of them (a notice that the group is not applied) */
@@ -41,6 +44,7 @@
 		title,
 		description,
 		consequence,
+		facts = false,
 		status,
 		actions,
 		note,
@@ -50,7 +54,7 @@
 	}: Props = $props();
 	const section = useSection();
 	const heading = $derived(level ?? (section ? 3 : 2));
-	const about = $derived(section ? '' : description);
+	const about = $derived(section && !facts ? '' : description);
 	const when = $derived(section?.says(consequence) ? '' : consequence);
 
 	const rows = provideGroup(new GroupRows());

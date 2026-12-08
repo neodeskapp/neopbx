@@ -13,7 +13,7 @@ import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI, authFile, e2ePassword } from '../roles.ts';
 import { stepUp } from '../people/actions.ts';
 import { keptSession, write } from '../stack.ts';
-import { keepSettings, openTab, ownerSteppedUp, saveChanges } from './actions.ts';
+import { keepSettings, openMore, openTab, ownerSteppedUp, saveChanges } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // The tests change server-wide settings: one at a time
@@ -36,9 +36,14 @@ test.describe('General', () => {
 				await openTab(page, 'general');
 				await expect(page.getByLabel('Server name')).toHaveValue('Fernhill IT head office');
 				await expect(page.getByLabel('Time zone of the server')).toHaveValue('Europe/Berlin');
-				await expect(page.getByText('Applies within seconds.').first()).toBeVisible();
+				// When changes apply is said once, in the section's Save bar, never under a group
+				await expect(page.getByText('Applies within seconds.')).toHaveCount(0);
 				await expectNoAxeViolations(page);
 				await page.getByLabel('Time zone of the server').selectOption('Europe/Vienna');
+				const bars = page.getByRole('region', { name: 'Unsaved changes' });
+				await expect(bars).toHaveCount(1);
+				await expect(page.getByText('Applies within seconds.')).toHaveCount(1);
+				await expect(bars.getByText('Applies within seconds.')).toBeVisible();
 				await saveChanges(page);
 				// The toast; the screen reader's announcer holds the same sentence
 				await expect(
@@ -99,6 +104,7 @@ test.describe('Network', () => {
 			async () => {
 				await openTab(page, 'network');
 				await expect(page.getByText('This server runs without Asterisk.')).toBeVisible();
+				await openMore(page, 'More network settings');
 				await expect(page.getByLabel('External address')).toHaveValue('203.0.113.10');
 				await expect(page.getByRole('textbox', { name: 'Network 1' })).toHaveValue('192.168.10.0/24');
 				await expect(page.getByText('Takes effect after a restart of Asterisk.').first()).toBeVisible();
@@ -184,6 +190,7 @@ test.describe('Appearance', () => {
 
 	test('a theme of my own: colours checked while I pick, made, renamed, deleted', async ({ page }) => {
 		await openTab(page, 'appearance');
+		await openMore(page, 'More appearance settings');
 		await page.getByRole('button', { name: 'New theme' }).click();
 		const sheet = page.getByRole('dialog', { name: 'New theme' });
 		await sheet.getByLabel('Name', { exact: true }).fill('E2E sand');

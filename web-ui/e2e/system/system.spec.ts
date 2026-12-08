@@ -188,6 +188,8 @@ test('the advanced settings find a setting and say where its value comes from', 
 	await openTab(page, 'advanced', 'Advanced');
 	const table = page.getByRole('table', { name: 'Advanced settings' });
 	await expect(table.getByText('NEOPBX_DATA_DIR')).toBeVisible();
+	// The jump leaves rows under the sticky top bar, which axe counts as covered targets
+	await page.evaluate(() => window.scrollTo(0, 0));
 	await expectNoAxeViolations(page);
 	await page.getByRole('searchbox', { name: 'Search settings' }).fill('NEOPBX_SECRET');
 	const row = table.getByRole('row', { name: /NEOPBX_SECRET\b/ }).first();
