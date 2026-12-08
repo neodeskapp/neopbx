@@ -14,6 +14,7 @@ import '../../core/platform/diagnostics_exporter.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
+import '../push/push_providers.dart';
 import '../shell/home_shell.dart';
 import '../status/status_repository.dart';
 import '../status/status_view.dart';
@@ -519,6 +520,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
         child: Text(l10n.settingsNotifyCallsHint, style: NeoText.caption.copyWith(color: c.ink2)),
       ),
+      // A build without push (Android without Firebase) is not woken for calls.
+      if (ref.watch(pushAvailableProvider).value == false)
+        Padding(
+          padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s2),
+          child: NoticeBox(icon: NeoIcons.call, text: l10n.pushOnlyWhileOpen),
+        ),
       LineRow(
         icon: NeoIcons.chat,
         label: l10n.settingsNotifyMessages,
