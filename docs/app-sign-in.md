@@ -260,7 +260,8 @@ when needed. The command prints the link and draws a QR code when output is a te
 An invitation sets up a new person's phone app from one code an admin hands them. It is meant
 for the first day: the account exists, and the person has never signed in.
 
-1. An admin with `account.edit` on the account, after a step-up, chooses how long it works
+1. An admin with `account.edit` on the account and a rank above it, after a step-up (an API
+   token with `account.edit`, which the command line uses, needs none), chooses how long it works
    (1 hour, 24 hours, 3 days or 7 days; 24 hours by default) and sends
    `POST /api/users/{id}/app-invitations` with `hours` and optionally `send_mail`. On the console
    this is **Invite to the app** on the person's page and at the end of **Add a person**; on the
