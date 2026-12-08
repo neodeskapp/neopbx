@@ -16,6 +16,7 @@ import type {
 	RuleDirection,
 	RuleFields
 } from '#lib/api/recordings.ts';
+import { formatPhone } from '#lib/i18n/format.ts';
 
 // The recordings list.
 
@@ -94,11 +95,12 @@ export const ERROR_KEY: Record<string, string> = {
 	server_stopped: 'recordings.error_server_stopped'
 };
 
-/** How a party reads: "Mira Novak (300)", the number alone, or "" for none */
+/** How a party reads: "Mira Novak (300)", the formatted number alone, or "" for none */
 export function partyText(p: RecordingParty): string {
 	const name = p.name.trim();
-	const number = p.number.trim();
-	if (name && number && name !== number) return `${name} (${number})`;
+	const raw = p.number.trim();
+	const number = formatPhone(raw);
+	if (name && number && name !== raw && name !== number) return `${name} (${number})`;
 	return name || number;
 }
 

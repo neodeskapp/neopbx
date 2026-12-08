@@ -84,6 +84,8 @@ export const CallSegment = v.object({
 	/** What the stretch was about: the IVR menu, the office hours, the queue */
 	target_kind: v.string(),
 	target_id: v.string(),
+	target_name: v.optional(v.string()),
+	target_number: v.optional(v.string()),
 	queue_name: v.optional(v.string()),
 	started_at: v.string(),
 	ended_at: TimeOrNull,
@@ -130,6 +132,13 @@ export const Call = v.object({
 	outcome: v.string(),
 	ended_by: v.string(),
 	cause: v.number(),
+	has_recording: v.optional(v.boolean()),
+	has_transcript: v.optional(v.boolean()),
+	queue_name: v.optional(v.string()),
+	queue_number: v.optional(v.string()),
+	ring_group_name: v.optional(v.string()),
+	ring_group_number: v.optional(v.string()),
+	menu_name: v.optional(v.string()),
 	/** Only in GET /api/calls/{id} */
 	legs: v.optional(v.array(CallLeg)),
 	segments: v.optional(v.array(CallSegment))
@@ -145,6 +154,10 @@ export interface CallQuery {
 	outcome?: string;
 	trunk_id?: string;
 	number?: string;
+	q?: string;
+	missed?: string;
+	recorded?: string;
+	queue_id?: string;
 	department_id?: string;
 	ended_by?: string;
 	/** RFC 3339 */
@@ -169,7 +182,8 @@ export type CallFilterChoice = v.InferOutput<typeof CallFilterChoice>;
 export const CallFilters = v.object({
 	departments: v.array(CallFilterChoice),
 	extensions: v.array(CallFilterChoice),
-	trunks: v.array(CallFilterChoice)
+	trunks: v.array(CallFilterChoice),
+	queues: v.array(CallFilterChoice)
 });
 export type CallFilters = v.InferOutput<typeof CallFilters>;
 

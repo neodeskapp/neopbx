@@ -23,8 +23,7 @@ import {
 	main,
 	makeCall,
 	open,
-	pauseLiveUpdates,
-	rows
+	pauseLiveUpdates
 } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -61,19 +60,22 @@ function loads(page: Page): () => number {
 	return () => n;
 }
 
+/** Live call cards on Supervisor > Live */
+const callCards = (page: Page) => page.locator('.call-card[data-call-id]');
+
 test('a call shows up, rings, is answered and ends without a reload', async ({ page, context }) => {
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
-	await open(page, '/supervisor/live', /^(Live|Calls)$/);
+	await open(page, '/supervisor/live', 'Live');
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 	const loaded = loads(page);
 	await expectNoAxeViolations(page);
 
 	const id = await makeCall(owner, '301');
-	const row = rows(page).filter({ hasText: 'Ben Schulz' });
-	await expect(row).toHaveCount(1, { timeout: 15_000 });
-	await expect(row).toContainText('Clara Fernhill');
-	await expect(row.getByText('Talking')).toBeVisible({ timeout: 20_000 });
+	const card = callCards(page).filter({ hasText: 'Ben Schulz' });
+	await expect(card).toHaveCount(1, { timeout: 15_000 });
+	await expect(card).toContainText('Clara Fernhill');
+	await expect(card).toContainText('Talking', { timeout: 20_000 });
 	await expect(main(page).getByText('1 call up now')).toBeVisible();
 	await expectNoAxeViolations(page);
 
@@ -89,42 +91,40 @@ test('ending a call asks first and says it was ended', async ({ page, context })
 	await expect
 		.poll(async () => (await liveCalls(owner)).some((c) => c.state === 'talking'), { timeout: 20_000 })
 		.toBe(true);
-	await open(page, '/supervisor/live', /^(Live|Calls)$/);
-	const row = rows(page).filter({ hasText: 'Lea Brandt' });
-	await expect(row).toHaveCount(1);
+	await open(page, '/supervisor/live', 'Live');
+	const card = callCards(page).filter({ hasText: 'Lea Brandt' });
+	await expect(card).toHaveCount(1);
 
-	await page.getByRole('button', { name: 'Actions for the call of Clara Fernhill' }).click();
-	await page.getByRole('menuitem', { name: 'End call…' }).click();
+	await card.getByRole('button', { name: 'End' }).click();
 	const ask = page.getByRole('dialog', { name: 'End this call?' });
 	await expect(ask.getByText('Clara Fernhill and Lea Brandt are disconnected at once.')).toBeVisible();
 	await ask.getByRole('button', { name: 'Cancel' }).click();
-	await expect(row).toHaveCount(1);
+	await expect(card).toHaveCount(1);
 
-	await page.getByRole('button', { name: 'Actions for the call of Clara Fernhill' }).click();
-	await page.getByRole('menuitem', { name: 'End call…' }).click();
+	await card.getByRole('button', { name: 'End' }).click();
 	await ask.getByRole('button', { name: 'End call' }).click();
 	await expect(
 		page.locator('.toast-message', { hasText: 'The call of Clara Fernhill and Lea Brandt was ended.' })
 	).toBeVisible();
-	await expect(row).toHaveCount(0, { timeout: 15_000 });
+	await expect(card).toHaveCount(0, { timeout: 15_000 });
 	expect(await liveCalls(owner)).toHaveLength(0);
 });
 
 test('while live updates are paused the list holds still until asked', async ({ page, context }) => {
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
-	await open(page, '/supervisor/live', /^(Live|Calls)$/);
+	await open(page, '/supervisor/live', 'Live');
 	await pauseLiveUpdates(page, 'Clara Fernhill', true);
 	try {
-		await expect(main(page).getByText('Live updates are paused.')).toBeVisible();
+		await expect(main(page).getByText('Live updates are paused.').first()).toBeVisible();
 		await makeCall(owner, '400');
 		const show = page.getByRole('button', { name: 'New entries, show them' });
 		await expect(show).toBeVisible({ timeout: 15_000 });
 		await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 		await show.click();
 		// The list as it is now: the call may still be on its way to 400
-		await expect(rows(page)).toHaveCount(1);
-		await expect(rows(page).first()).toContainText('400');
+		await expect(callCards(page)).toHaveCount(1);
+		await expect(callCards(page).first()).toContainText('400');
 	} finally {
 		await pauseLiveUpdates(page, 'Clara Fernhill', false);
 	}
@@ -132,17 +132,23 @@ test('while live updates are paused the list holds still until asked', async ({ 
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible({ timeout: 15_000 });
 });
 
-test('a group admin sees the calls of the department but cannot end them', async ({ page, context }) => {
+test('a group admin sees only the calls of the department and may end only their own', async ({
+	page,
+	context
+}) => {
 	test.setTimeout(60_000);
-	// A call of Sales (extension 400) and one of Support (301 calls 300)
+	// A call of Sales (the group admin's own extension 400) and one of Support (301 calls 300)
 	await makeCall(owner, '200', await extensionId(owner, '400'));
 	await makeCall(owner, '300', await extensionId(owner, '301'));
 	await expect.poll(async () => (await liveCalls(owner)).length, { timeout: 20_000 }).toBe(2);
 	await signIn(context, 'group_admin');
-	await open(page, '/supervisor/live', /^(Live|Calls)$/);
-	await expect(rows(page)).toHaveCount(1);
-	await expect(rows(page).first()).toContainText('Tobias Lang');
-	await expect(page.getByRole('button', { name: /^Actions for the call/ })).toHaveCount(0);
+	await open(page, '/supervisor/live', 'Live');
+	await expect(callCards(page)).toHaveCount(1);
+	await expect(callCards(page).first()).toContainText('Tobias Lang');
+	await expect(main(page)).not.toContainText('Ben Schulz with');
+	// Their own call: the server lets a person end it without call.control
+	await expect(callCards(page).first().getByRole('button', { name: 'End' })).toHaveCount(1);
+	await expect(callCards(page).first().getByRole('button', { name: 'Listen' })).toHaveCount(0);
 	await endAll(owner);
 });
 
@@ -205,12 +211,12 @@ test('200 calls at once keep the stream bounded and the page responsive', async 
 	// At most one frame per flush of 250 ms, with room for the first and a resync
 	expect(frames.length).toBeLessThanOrEqual(Math.ceil(seconds * 4) + 10);
 
-	// The page answers: a search filters the 200 rows at once
+	// The page answers: a search filters the 200 cards at once
 	const search = page.getByRole('searchbox', { name: 'Search calls' });
 	const t0 = Date.now();
 	await search.fill('Ben Schulz');
 	await expect(main(page).getByText('No call up now matches the search.')).toHaveCount(0);
-	await expect(rows(page).first()).toContainText('Ben Schulz');
+	await expect(callCards(page).first()).toContainText('Ben Schulz');
 	expect(Date.now() - t0).toBeLessThan(3_000);
 	// No task held the page for long while the calls came
 	const longest = await page.evaluate(

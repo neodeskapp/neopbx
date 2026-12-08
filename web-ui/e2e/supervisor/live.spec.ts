@@ -56,52 +56,49 @@ async function talkingCall(): Promise<string> {
 	return id;
 }
 
-test('the owner listens in from the live calls, barges in and stops in the queue monitor', async ({
-	page,
-	context
-}) => {
+test('the owner listens in, switches to Join and stops on the live board', async ({ page, context }) => {
 	await signIn(context, 'owner');
 	await talkingCall();
-	await open(page, '/supervisor/live', /^(Live|Calls)$/);
-	const row = page.getByRole('row', { name: /Jonas Weber/ });
-	await expect(row).toBeVisible();
-	await row.getByRole('button', { name: /^Actions for/ }).click();
-	await page.getByRole('menuitem', { name: 'Listen' }).click();
+	await open(page, '/supervisor/live', 'Live');
+	const card = page.locator('.call-card[data-call-id]', { hasText: 'Jonas Weber' });
+	await expect(card).toBeVisible();
+	await card.getByRole('button', { name: 'Listen' }).click();
 	await expect(page.getByText('Your phone rings. Answer it to listen to Lukas Meyer.').first()).toBeVisible();
 
-	await open(page, '/supervisor/live/queues', /^(Live|Queues)$/);
-	const sessions = page.getByRole('table', { name: 'Listening in now' });
-	await expect(sessions.getByRole('row', { name: /Clara Fernhill/ })).toBeVisible({ timeout: 30_000 });
+	const modes = card.getByRole('group', { name: 'Mode for Lukas Meyer' });
+	await expect(modes).toBeVisible({ timeout: 30_000 });
+	await expect(card.getByText('Listening to Lukas Meyer')).toBeVisible();
 	await expectNoAxeViolations(page);
-	await sessions
-		.getByRole('group', { name: 'Mode for Lukas Meyer' })
-		.getByRole('button', { name: 'Barge in' })
-		.click();
+
+	await modes.getByRole('button', { name: 'Join' }).click();
 	await expect(page.getByText('Barge in for Lukas Meyer now.').first()).toBeVisible();
-	await expect(
-		sessions.getByRole('group', { name: 'Mode for Lukas Meyer' }).getByRole('button', { name: 'Barge in' })
-	).toHaveAttribute('aria-pressed', 'true');
-	await sessions.getByRole('button', { name: 'Stop…' }).click();
+	await expect(modes.getByRole('button', { name: 'Join' })).toHaveAttribute('aria-pressed', 'true');
+
+	await card.getByRole('button', { name: 'Stop' }).click();
 	await confirm(page, 'Stop listening in?', 'Stop');
 	await expect(page.getByText('Stopped listening to Lukas Meyer.').first()).toBeVisible();
-	await expect(sessions).toHaveCount(0);
+	await expect(modes).toHaveCount(0);
 	// The call listened to goes on
 	expect((await liveCalls(owner)).some((c) => c.state === 'talking')).toBe(true);
 	await endAll(owner);
 });
 
-test('the switchboard shows who talks to whom and a waiting call to pick', async ({ page, context }) => {
+test('the live board shows who talks to whom and opens the transfer drawer', async ({ page, context }) => {
 	await signIn(context, 'owner');
 	await talkingCall();
-	await open(page, '/supervisor/live/switchboard', /^(Live|Switchboard)$/);
-	const jonas = page.locator('.sb-ext').filter({ has: page.locator('.sb-name', { hasText: 'Jonas Weber' }) });
+	await open(page, '/supervisor/live', 'Live');
+	const jonas = page.locator('.agent-row', { hasText: 'Jonas Weber' });
 	await expect(jonas.getByText(/^Talking to Lukas Meyer for/)).toBeVisible({ timeout: 30_000 });
-	await jonas.getByRole('button', { name: 'Pick' }).click();
-	await expect(page.getByText(/is picked\. Choose Send to/)).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Send to Lea Brandt' })).toBeVisible();
-	await page.keyboard.press('Escape');
-	await expect(page.getByText(/is picked\. Choose Send to/)).toHaveCount(0);
+
+	const card = page.locator('.call-card[data-call-id]', { hasText: 'Jonas Weber' });
+	await card.getByRole('button', { name: 'Transfer' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Transfer call' });
+	await expect(sheet).toBeVisible();
+	await expect(sheet.getByText('Lea Brandt')).toBeVisible();
 	await expectNoAxeViolations(page);
+	await page.keyboard.press('Escape');
+	await expect(sheet).toHaveCount(0);
+
 	await endAll(owner);
 	await expect(jonas.getByText(/^Talking to/)).toHaveCount(0, { timeout: 30_000 });
 });

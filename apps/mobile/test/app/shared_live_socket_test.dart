@@ -142,7 +142,12 @@ class _FullAppServer {
           'push': {'enabled': false, 'public_key': '', 'show_caller': false},
         });
       case '/api/calls/filters':
-        return _json(req, {'departments': <Object?>[], 'extensions': <Object?>[], 'trunks': <Object?>[]});
+        return _json(req, {
+          'departments': <Object?>[],
+          'extensions': <Object?>[],
+          'trunks': <Object?>[],
+          'queues': <Object?>[],
+        });
       case '/api/overview':
         return _json(req, {'devices': <Object?>[]});
       case '/api/me/status':

@@ -91,7 +91,7 @@ test.describe('my status', () => {
 			.getByRole('dialog', { name: 'Delete exception' })
 			.getByRole('button', { name: 'Delete' })
 			.click();
-		await expect(page.getByText('Exception deleted.')).toBeVisible();
+		await expect(page.getByText('Exception deleted.').first()).toBeVisible();
 		await expect(row).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Add time' }).click();
@@ -99,36 +99,38 @@ test.describe('my status', () => {
 		await dialog.getByLabel('Time').fill('17:30');
 		await dialog.getByRole('combobox', { name: 'Status' }).selectOption('away');
 		await dialog.getByRole('button', { name: 'Add time' }).click();
-		await expect(page.getByText('Time added.')).toBeVisible();
+		await expect(page.getByText('Time added.').first()).toBeVisible();
 		const entry = page.getByRole('row', { name: /17:30/ });
 		await expect(entry.getByText('Monday to Friday')).toBeVisible();
 		await entry.getByRole('button', { name: /Actions for/ }).click();
 		await page.getByRole('menuitem', { name: 'Delete…' }).click();
 		await page.getByRole('dialog', { name: 'Delete time' }).getByRole('button', { name: 'Delete' }).click();
-		await expect(page.getByText('Time deleted.')).toBeVisible();
+		await expect(page.getByText('Time deleted.').first()).toBeVisible();
 		await expect(entry).toHaveCount(0);
 	});
 
-	test('a user sees the statuses but opens no other extension', async ({ page }) => {
+	test('a user has no access to Supervisor Live via /statuses', async ({ page }) => {
 		await page.goto(`${UI}/statuses`);
-		await expect(page.getByRole('heading', { level: 1, name: 'Statuses' })).toBeVisible();
-		await expect(page.getByRole('row', { name: /300 Mira Novak/ }).getByText('Do not disturb')).toBeVisible();
-		await expect(page.getByRole('button', { name: /300 Mira Novak/ })).toHaveCount(0);
+		await expect(page).toHaveURL(/\/supervisor\/live$/);
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 });
 
 test.describe('statuses of others', () => {
-	test('the list filters by status and opens an extension with its rules', async ({ page }) => {
+	test('the live board shows statuses and opens an extension with its rules', async ({ page }) => {
 		await page.goto(`${UI}/statuses`);
-		await expect(page.getByText('In the quarterly review')).toBeVisible();
-		await page.getByRole('combobox', { name: 'Status' }).selectOption('dnd');
-		await expect(page).toHaveURL(/status=dnd/);
-		await expect(page.getByRole('row', { name: /301 Ben Schulz/ })).toHaveCount(0);
-		await expect(page.getByRole('row', { name: /300 Mira Novak/ })).toBeVisible();
-		await page.getByRole('combobox', { name: 'Status' }).selectOption('');
+		await expect(page).toHaveURL(/\/supervisor\/live$/);
+		await expect(page.getByText(/In the quarterly review/)).toBeVisible();
+		await page.getByLabel('Search extensions').fill('Mira');
+		const agents = page.getByRole('region', { name: 'Agents' });
+		await expect(agents.getByText('Ben Schulz')).toHaveCount(0);
+		await expect(agents.getByText('Mira Novak')).toBeVisible();
+		await page.getByLabel('Search extensions').fill('');
 
-		await page.getByRole('button', { name: /200 Clara Fernhill/ }).click();
+		await agents.getByRole('link', { name: 'Clara Fernhill' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Status of 200 Clara Fernhill' })).toBeVisible();
 		const hamburg = page.getByRole('row', { name: /Hamburg office/ });
 		await expect(hamburg.getByText('Monday to Friday, 09:00 to 17:00')).toBeVisible();

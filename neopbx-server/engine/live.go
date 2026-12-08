@@ -57,6 +57,8 @@ type CallSnapshot struct {
 	// Monitor is set for a call that listens to another call (listen,
 	// whisper, barge).
 	Monitor *Monitor
+	// Queues are the ids of the queues the call went through, newest last.
+	Queues []string
 }
 
 // LiveEventType names a live event.
