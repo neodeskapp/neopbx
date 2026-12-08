@@ -50,6 +50,7 @@
 		agentPresenceKind,
 		agentRowAction,
 		applyBoardEvent,
+		boardSync,
 		boardWaitingCount,
 		callCounterparty,
 		callTargetExtension,
@@ -129,7 +130,6 @@
 		| null
 	>(null);
 
-	let syncTimer: ReturnType<typeof setTimeout> | null = null;
 	let inFlight: AbortController | null = null;
 
 	async function loadBoard(silent = false): Promise<void> {
@@ -164,12 +164,10 @@
 		}
 	}
 
+	// At most one reload per 400 ms while changes come in, none while idle
+	const sync = boardSync(() => loadBoard(true));
 	function scheduleSync() {
-		if (syncTimer) clearTimeout(syncTimer);
-		syncTimer = setTimeout(() => {
-			syncTimer = null;
-			void loadBoard(true);
-		}, 400);
+		sync.schedule();
 	}
 
 	const held = new HeldPushes(() => loadBoard(true));
@@ -203,7 +201,7 @@
 				if (shouldRefreshBoard(event, board)) scheduleSync();
 			});
 			return () => {
-				if (syncTimer) clearTimeout(syncTimer);
+				sync.cancel();
 				inFlight?.abort();
 				unreg();
 				unsub();

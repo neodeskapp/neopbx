@@ -93,6 +93,46 @@ export function isLiveBoardEvent(e: ConsoleEvent): boolean {
 	);
 }
 
+/**
+ * Coalesces the board's reloads. The first change starts a wait of delayMs
+ * and every change during it joins that one reload; a change while a
+ * reload runs asks for one more after it. A steady stream of changes so
+ * reloads once per delayMs: never once per event, never not at all, and
+ * never two requests at once.
+ */
+export function boardSync(load: () => Promise<void>, delayMs = 400) {
+	let timer: ReturnType<typeof setTimeout> | null = null;
+	let running = false;
+	let again = false;
+	async function run() {
+		timer = null;
+		if (running) {
+			again = true;
+			return;
+		}
+		running = true;
+		try {
+			await load();
+		} finally {
+			running = false;
+			if (again) {
+				again = false;
+				schedule();
+			}
+		}
+	}
+	function schedule() {
+		if (timer) return;
+		timer = setTimeout(() => void run(), delayMs);
+	}
+	function cancel() {
+		if (timer) clearTimeout(timer);
+		timer = null;
+		again = false;
+	}
+	return { schedule, cancel };
+}
+
 /** The extension an extension.presence or extension.status event is about */
 function eventExtension(e: ConsoleEvent): string | null {
 	if (e.type === 'extension.presence') {

@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import type {
 	SupervisorLiveAgent,
 	SupervisorLiveAgentQueue,
@@ -12,6 +12,7 @@ import {
 	agentPresenceKind,
 	agentRowAction,
 	applyBoardEvent,
+	boardSync,
 	boardWaitingCount,
 	filterActiveCalls,
 	filterBoardAgents,
@@ -334,6 +335,42 @@ describe('live-board helpers', () => {
 		expect(shouldRefreshBoard({ type: 'extension.presence', extension: { id: '11', state: 'idle' } })).toBe(
 			false
 		);
+	});
+
+	test('a steady stream of changes reloads the board once per 400 ms, one request at a time', async () => {
+		vi.useFakeTimers();
+		try {
+			let loads = 0;
+			let running = 0;
+			let most = 0;
+			const sync = boardSync(async () => {
+				loads++;
+				running++;
+				most = Math.max(most, running);
+				// A slow answer: 600 ms, longer than the wait
+				await new Promise((r) => setTimeout(r, 600));
+				running--;
+			});
+			// A change every 100 ms for 4 seconds
+			for (let i = 0; i < 40; i++) {
+				sync.schedule();
+				await vi.advanceTimersByTimeAsync(100);
+			}
+			expect(loads).toBeGreaterThanOrEqual(4);
+			expect(loads).toBeLessThanOrEqual(10);
+			expect(most).toBe(1);
+			// Quiet: one last reload for the changes during the last one, then nothing
+			await vi.advanceTimersByTimeAsync(5_000);
+			const settled = loads;
+			await vi.advanceTimersByTimeAsync(10_000);
+			expect(loads).toBe(settled);
+			sync.schedule();
+			sync.cancel();
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(loads).toBe(settled);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	test("the ribbon, the queue card and the rows count free agents with the server's one test", () => {

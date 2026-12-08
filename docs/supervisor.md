@@ -132,7 +132,8 @@ five seconds; it has no events socket, which takes a session.
 Supervisor > Live (`/supervisor/live`) is one board for the calls up now, the callers waiting in
 queues, the queues and ring groups, the agents and the parked calls. It loads
 `GET /api/supervisor/live` once and then follows the events socket; an event that changes a count
-the server decides loads the answer again, at most once per 400 ms of changes. Each part follows
+the server decides loads the answer again: once per 400 ms while changes come in, one request at
+a time, nothing while idle (`boardSync` in `live-board.ts`). Each part follows
 the permission of the page it replaced: calls with call.view, queues with queue.view in the
 queue's department or as the queue's supervisor, people with presence.view and a supervisor's
 role, parking with parking.view.
