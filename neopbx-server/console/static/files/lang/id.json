@@ -452,6 +452,10 @@
     "invalid_body": "Isi permintaan tidak memuat kolom yang diharapkan.",
     "invalid_credentials": "Nama pengguna atau kata sandi salah.",
     "invalid_page": "limit dan offset harus berupa bilangan bulat dalam rentang yang diizinkan.",
+    "invitation_invalid": "Kode ini tidak berfungsi. Minta kode baru kepada orang yang memberikannya.",
+    "invitation_lifetime_invalid": "Pilih berapa lama undangan berlaku: 1 jam, 24 jam, 3 hari, atau 7 hari.",
+    "invitation_not_found": "Undangan ini sudah tidak terbuka.",
+    "invitation_not_possible": "Hanya akun yang belum pernah masuk dan tidak punya kata sandi atau passkey yang bisa mendapat undangan. Kirim tautan kata sandi sebagai gantinya.",
     "issuer_invalid": "URL penerbit harus https, atau http jika jaringan privat diizinkan.",
     "ivr_greeting_invalid": "Satu sapaan per bahasa; pesan suara adalah nama dari katalog seperti ivr.welcome.",
     "ivr_language_invalid": "Bahasa adalah kode seperti de atau en, dan setiap aturan punya pola penelepon yang valid, paling banyak 20 aturan.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Anda telah dikeluarkan. Masuk lagi.",
     "setting_out_of_range": "Nilai salah satu pengaturan berada di luar rentang yang diizinkan.",
     "setup_done": "Server ini sudah disiapkan. Silakan masuk.",
+    "setup_not_required": "Aplikasi ini sudah disiapkan.",
     "sign_in_required": "Masuk untuk melanjutkan.",
+    "sign_in_setup_required": "Pilih kata sandi atau passkey Anda terlebih dahulu.",
     "site_code_invalid": "Kode pemasangan ini tidak berfungsi. Kode sudah dipakai, kedaluwarsa, atau salah ketik. Buat yang baru di konsol.",
     "site_department_invalid": "Departemen ini tidak ada.",
     "site_department_required": "Dalam mode multiperusahaan setiap kantor cabang milik satu perusahaan. Pilih departemennya.",
@@ -1087,6 +1093,7 @@
     "area_account": "Akun",
     "area_any": "Semua area",
     "area_app_enrolment": "Penyiapan aplikasi",
+    "area_app_invitation": "Undangan aplikasi",
     "area_app_session": "Sesi aplikasi",
     "area_app_settings": "Pengaturan aplikasi",
     "area_auth": "Masuk",
@@ -7674,6 +7681,19 @@
       "cover_template": "Faks\n\nKepada: {to_name} {to_number}\nDari: {from_name} {company}\nFaks: {from_fax}\nTanggal: {date}\nHalaman: {pages}\nPerihal: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Siapkan NeoPBX",
+        "lead": "{admin} mengundang Anda ke sistem telepon. Nama pengguna Anda adalah {username}.",
+        "once": "Tautan ini berfungsi sekali dan hanya untuk Anda. Jangan berikan kepada orang lain.",
+        "steps": "Di ponsel, pasang aplikasi NeoPBX lalu buka tombol di bawah. Di komputer, tombol ini membuat Anda bisa memilih kata sandi.",
+        "subject": "Siapkan NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Akun Anda {username} disiapkan dengan undangan Anda di aplikasi {name}.",
+        "lead_browser": "Kata sandi untuk akun Anda {username} dipilih dengan undangan Anda.",
+        "not_you": "Jika ini bukan Anda, segera beri tahu administrator. Mereka dapat mengakhiri sesi itu dan mengirim tautan baru.",
+        "subject": "Akun Anda sudah disiapkan"
+      },
       "backup_failed": {
         "action": "Buka cadangan",
         "lead_manual": "Cadangan sistem telepon Anda gagal dibuat, atau salinannya tidak sampai ke tujuan.",

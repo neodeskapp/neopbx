@@ -452,6 +452,10 @@
     "invalid_body": "Tělo požadavku neobsahuje očekávaná pole.",
     "invalid_credentials": "Nesprávné uživatelské jméno nebo heslo.",
     "invalid_page": "Parametry limit a offset musí být celá čísla v povoleném rozsahu.",
+    "invitation_invalid": "Tento kód nefunguje. Požádejte toho, kdo vám ho dal, o nový.",
+    "invitation_lifetime_invalid": "Zvolte, jak dlouho pozvánka platí: 1 hodinu, 24 hodin, 3 dny nebo 7 dní.",
+    "invitation_not_found": "Tato pozvánka už není otevřená.",
+    "invitation_not_possible": "Pozvánku může dostat jen účet, který se nikdy nepřihlásil a nemá heslo ani přístupový klíč. Pošlete místo toho odkaz na heslo.",
     "issuer_invalid": "URL vydavatele musí být https, nebo http, když jsou povolené soukromé sítě.",
     "ivr_greeting_invalid": "Jeden pozdrav na jazyk; výzva je název z katalogu, například ivr.welcome.",
     "ivr_language_invalid": "Jazyk je kód jako de nebo en a každé pravidlo má platný vzor volajícího, nejvýše 20 pravidel.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Byli jste odhlášeni. Přihlaste se znovu.",
     "setting_out_of_range": "Jedno z nastavení je mimo povolený rozsah.",
     "setup_done": "Tento server je už nastaven. Přihlaste se.",
+    "setup_not_required": "Tato aplikace je už nastavená.",
     "sign_in_required": "Pro pokračování se přihlaste.",
+    "sign_in_setup_required": "Nejdřív si zvolte heslo nebo přístupový klíč.",
     "site_code_invalid": "Tento párovací kód nefunguje. Byl už použit, vypršel nebo je špatně napsaný. Vytvoř nový v konzoli.",
     "site_department_invalid": "Toto oddělení neexistuje.",
     "site_department_required": "V režimu více firem patří každá pobočka k firmě. Vyber její oddělení.",
@@ -1087,6 +1093,7 @@
     "area_account": "Účty",
     "area_any": "Všechny oblasti",
     "area_app_enrolment": "Nastavení aplikace",
+    "area_app_invitation": "Pozvánky do aplikace",
     "area_app_session": "Relace aplikací",
     "area_app_settings": "Nastavení aplikací",
     "area_auth": "Přihlášení",
@@ -7675,6 +7682,19 @@
       "cover_template": "Fax\n\nKomu: {to_name} {to_number}\nOd: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nStrany: {pages}\nPředmět: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Nastavit NeoPBX",
+        "lead": "{admin} vás pozval(a) do telefonního systému. Vaše uživatelské jméno je {username}.",
+        "once": "Odkaz funguje jednou a jen pro vás. Nikomu ho nedávejte.",
+        "steps": "V telefonu si nainstalujte aplikaci NeoPBX a pak otevřete tlačítko níže. Na počítači si tlačítkem zvolíte heslo.",
+        "subject": "Nastavte si NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Váš účet {username} byl nastaven pomocí pozvánky v aplikaci {name}.",
+        "lead_browser": "Pomocí vaší pozvánky bylo pro účet {username} zvoleno heslo.",
+        "not_you": "Pokud jste to nebyli vy, hned to řekněte správci. Může tu relaci ukončit a poslat vám nový odkaz.",
+        "subject": "Váš účet byl nastaven"
+      },
       "backup_failed": {
         "action": "Otevřít zálohy",
         "lead_manual": "Záloha vaší telefonní ústředny se nezdařila nebo se její kopie nedostala do cíle.",

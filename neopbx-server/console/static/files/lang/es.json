@@ -452,6 +452,10 @@
     "invalid_body": "El cuerpo de la solicitud no contiene los campos esperados.",
     "invalid_credentials": "Nombre de usuario o contraseña incorrectos.",
     "invalid_page": "limit y offset deben ser números enteros dentro del intervalo permitido.",
+    "invitation_invalid": "Este código no funciona. Pide uno nuevo a quien te lo dio.",
+    "invitation_lifetime_invalid": "Elige cuánto dura la invitación: 1 hora, 24 horas, 3 días o 7 días.",
+    "invitation_not_found": "Esta invitación ya no está abierta.",
+    "invitation_not_possible": "Solo una cuenta que nunca ha iniciado sesión y no tiene contraseña ni llave de acceso puede recibir una invitación. Envía un enlace de contraseña en su lugar.",
     "issuer_invalid": "La URL del emisor debe ser https, o http si se permiten redes privadas.",
     "ivr_greeting_invalid": "Un saludo por idioma; el mensaje es un nombre del catálogo, como ivr.welcome.",
     "ivr_language_invalid": "El idioma es un código como de o en, y cada regla tiene un patrón de llamante válido, como máximo 20 reglas.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Se cerró tu sesión. Vuelve a iniciar sesión.",
     "setting_out_of_range": "El valor de un ajuste está fuera del intervalo permitido.",
     "setup_done": "Este servidor ya está configurado. Inicia sesión.",
+    "setup_not_required": "Esta app ya está configurada.",
     "sign_in_required": "Inicia sesión para continuar.",
+    "sign_in_setup_required": "Primero elige tu contraseña o llave de acceso.",
     "site_code_invalid": "Este código de emparejamiento no funciona. Ya se usó, caducó o está mal escrito. Crea uno nuevo en la consola.",
     "site_department_invalid": "Este departamento no existe.",
     "site_department_required": "En el modo multiempresa cada sede pertenece a una empresa. Elige su departamento.",
@@ -1087,6 +1093,7 @@
     "area_account": "Cuentas",
     "area_any": "Todas las áreas",
     "area_app_enrolment": "Configuración de la aplicación",
+    "area_app_invitation": "Invitaciones a la app",
     "area_app_session": "Sesiones de aplicaciones",
     "area_app_settings": "Ajustes de aplicaciones",
     "area_auth": "Inicio de sesión",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nPara: {to_name} {to_number}\nDe: {from_name} {company}\nFax: {from_fax}\nFecha: {date}\nPáginas: {pages}\nAsunto: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Configurar NeoPBX",
+        "lead": "{admin} te ha invitado a la centralita. Tu nombre de usuario es {username}.",
+        "once": "El enlace funciona una vez y solo para ti. No lo compartas.",
+        "steps": "En tu teléfono, instala la app NeoPBX y luego abre el botón de abajo. En un ordenador, el botón te permite elegir tu contraseña.",
+        "subject": "Configura NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Tu cuenta {username} se configuró con tu invitación en la app {name}.",
+        "lead_browser": "Se eligió una contraseña para tu cuenta {username} con tu invitación.",
+        "not_you": "Si no fuiste tú, avisa ahora a tu administrador. Puede cerrar esa sesión y enviarte un enlace nuevo.",
+        "subject": "Tu cuenta se ha configurado"
+      },
       "backup_failed": {
         "action": "Abrir las copias de seguridad",
         "lead_manual": "Una copia de seguridad de tu centralita no funcionó, o una copia no llegó a un destino.",

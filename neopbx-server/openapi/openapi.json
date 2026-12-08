@@ -196,6 +196,880 @@
     {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
   ],
   "paths": {
+    "/api/users/{id}/app-invitations": {
+      "get": {
+        "operationId": "listAppInvitations",
+        "tags": [
+          "users"
+        ],
+        "summary": "List an account's app invitations",
+        "description": "The newest 20, open ones first. Says whether the account can get one now.",
+        "x-permission": "account.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppInvitationPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAppInvitation",
+        "tags": [
+          "users"
+        ],
+        "summary": "Invite a person to set up the phone app",
+        "description": "Only for a local account that never signed in and has no password or passkey (409 `invitation_not_possible`). Needs a step-up in a browser. hours is 1, 24 (the default), 72 or 168. The account's open invitation ends. With send_mail the link also goes to the account's address.",
+        "x-permission": "account.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "hours": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      24,
+                      72,
+                      168
+                    ]
+                  },
+                  "send_mail": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppInvitationCreated"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/users/{id}/app-invitations/{invitation_id}": {
+      "delete": {
+        "operationId": "withdrawAppInvitation",
+        "tags": [
+          "users"
+        ],
+        "summary": "Withdraw an open app invitation",
+        "description": "404 `invitation_not_found` when it is not open any more.",
+        "x-permission": "account.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          },
+          {
+            "name": "invitation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The invitation's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/invitation": {
+      "post": {
+        "operationId": "peekAppInvitation",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whose account an invitation is for",
+        "description": "Needs no sign-in and does not use the invitation. 404 `invitation_invalid` for every invitation that does not work, whatever the reason.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppInvitationInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/sign-in/invitation": {
+      "post": {
+        "operationId": "redeemAppInvitation",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Sign the app in with an invitation",
+        "description": "The invitation works once. The session it makes can only set the person's own password or passkey (/api/app/setup) for one hour; every other route answers 403 `sign_in_setup_required`.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "DPoP",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "An RFC 9449 ES256 proof from this install."
+          },
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret",
+                  "install"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  },
+                  "install": {
+                    "$ref": "#/components/schemas/AppInstall"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppTokenPair"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup": {
+      "get": {
+        "operationId": "getAppSetup",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whether the app session waits for its setup",
+        "description": "With the ways the person can set up their own sign-in.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSetup"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup/password": {
+      "post": {
+        "operationId": "setAppSetupPassword",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Choose the own password in an invited app",
+        "description": "Ends the setup: the session lasts like any other from now on; refresh it to get the long-lived pair. 409 `setup_not_required` once done.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSetupDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup/passkey/options": {
+      "post": {
+        "operationId": "getAppSetupPasskeyOptions",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Start making a passkey in an invited app",
+        "description": "Returns a WebAuthn creation request for the session's account.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PasskeyOptions"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/app/setup/passkey": {
+      "post": {
+        "operationId": "setAppSetupPasskey",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Finish the setup of an invited app with a passkey",
+        "description": "The passkey must name the account and verify the person. Ends the setup like a password does and answers the account's recovery codes once.",
+        "security": [
+          {
+            "appAccess": [],
+            "appProof": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-NeoPBX-App-Version",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "The sign-in protocol version the app supports."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "ceremony",
+                  "credential",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "ceremony": {
+                    "type": "string"
+                  },
+                  "credential": {
+                    "type": "object"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppSetupDone"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/auth/invitation": {
+      "post": {
+        "operationId": "peekInvitationInBrowser",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Whose password an invitation sets",
+        "description": "For the browser page /invite. Needs no sign-in and does not use the invitation. 404 `invitation_invalid` for every invitation that does not work.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LinkInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/auth/invitation/password": {
+      "post": {
+        "operationId": "useInvitationInBrowser",
+        "tags": [
+          "auth"
+        ],
+        "summary": "Set the password with an invitation",
+        "description": "The invitation works once, here or in the app.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret",
+                  "password"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/app/discovery": {
       "get": {
         "operationId": "discoverAppSignIn",
@@ -57969,6 +58843,219 @@
       }
     },
     "schemas": {
+      "AppInvitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "An invitation to set up the phone app (docs/app-sign-in.md, Invitation). The secret is never in it.",
+        "required": [
+          "id",
+          "state",
+          "created_at",
+          "expires_at",
+          "created_by",
+          "mailed",
+          "ended_at",
+          "used_via",
+          "used_ip",
+          "used_install"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "used",
+              "withdrawn",
+              "replaced",
+              "expired"
+            ],
+            "description": "open until used, withdrawn, replaced by a newer invitation or expired."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "created_by": {
+            "type": "string",
+            "description": "The username of the admin who made it."
+          },
+          "mailed": {
+            "type": "boolean",
+            "description": "The link went to the account's address."
+          },
+          "ended_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it stopped being open, null while open. RFC 3339 in UTC with milliseconds."
+          },
+          "used_via": {
+            "type": "string",
+            "enum": [
+              "",
+              "app",
+              "browser"
+            ],
+            "description": "Where it was used, empty when not."
+          },
+          "used_ip": {
+            "type": "string",
+            "description": "The address it was used from, empty when not."
+          },
+          "used_install": {
+            "type": "string",
+            "description": "The name of the app install it set up, empty when not."
+          }
+        }
+      },
+      "AppInvitationPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AppInvitation"
+            }
+          },
+          "possible": {
+            "type": "boolean",
+            "description": "The account can get an invitation now: local, active, never signed in, without a password or passkey."
+          }
+        },
+        "required": [
+          "possible"
+        ],
+        "unevaluatedProperties": false
+      },
+      "AppInvitationCreated": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invitation",
+          "link",
+          "server",
+          "mail_queued"
+        ],
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/AppInvitation"
+          },
+          "link": {
+            "type": "string",
+            "description": "https://<server>/invite#v=1&secret=<secret>. In this answer only: the server keeps the secret's hash."
+          },
+          "server": {
+            "type": "string",
+            "description": "The server's address the link names."
+          },
+          "mail_queued": {
+            "type": "boolean",
+            "description": "The link went into the mail queue, to the account's address."
+          }
+        }
+      },
+      "AppInvitationInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "display_name",
+          "expires_at",
+          "password",
+          "passkey_platforms"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "password": {
+            "type": "boolean",
+            "description": "The person can choose a password in the app. False while the server requires a second factor: the browser sets that up."
+          },
+          "passkey_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The platforms on which the person can make a passkey in the app."
+          }
+        }
+      },
+      "AppSetup": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "required",
+          "username",
+          "display_name",
+          "password",
+          "passkey_platforms"
+        ],
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "description": "The session waits for the person's own password or passkey."
+          },
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "password": {
+            "type": "boolean"
+          },
+          "passkey_platforms": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "AppSetupDone": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "required",
+          "recovery_codes"
+        ],
+        "properties": {
+          "required": {
+            "const": false
+          },
+          "recovery_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "New recovery codes when a passkey was the first sign-in, shown this once; else empty."
+          }
+        }
+      },
       "AppInstall": {
         "type": "object",
         "additionalProperties": false,

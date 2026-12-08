@@ -452,6 +452,10 @@
     "invalid_body": "Der Inhalt der Anfrage hat nicht die erwarteten Felder.",
     "invalid_credentials": "Benutzername oder Passwort ist falsch.",
     "invalid_page": "limit und offset müssen ganze Zahlen im erlaubten Bereich sein.",
+    "invitation_invalid": "Dieser Code funktioniert nicht. Bitte die Person, die ihn dir gegeben hat, um einen neuen.",
+    "invitation_lifetime_invalid": "Wähle, wie lange die Einladung gilt: 1 Stunde, 24 Stunden, 3 Tage oder 7 Tage.",
+    "invitation_not_found": "Diese Einladung ist nicht mehr offen.",
+    "invitation_not_possible": "Nur ein Konto, das sich noch nie angemeldet hat und weder Passwort noch Passkey hat, kann eine Einladung bekommen. Schick stattdessen einen Passwort-Link.",
     "issuer_invalid": "Die Issuer-URL muss eine https-URL sein, oder http, wenn private Netze erlaubt sind.",
     "ivr_greeting_invalid": "Eine Begrüßung je Sprache; die Ansage ist ein Name aus dem Katalog wie ivr.welcome.",
     "ivr_language_invalid": "Die Sprache ist ein Code wie de oder en, und jede Regel hat ein gültiges Anrufermuster, höchstens 20 Regeln.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Du wurdest abgemeldet. Melde dich erneut an.",
     "setting_out_of_range": "Eine Einstellung liegt außerhalb ihres erlaubten Bereichs.",
     "setup_done": "Dieser Server ist schon eingerichtet. Melde dich stattdessen an.",
+    "setup_not_required": "Diese App ist schon eingerichtet.",
     "sign_in_required": "Melde dich an, um fortzufahren.",
+    "sign_in_setup_required": "Wähle zuerst dein Passwort oder deinen Passkey.",
     "site_code_invalid": "Dieser Kopplungscode funktioniert nicht. Er wurde schon benutzt, ist abgelaufen oder falsch getippt. Erstelle in der Konsole einen neuen.",
     "site_department_invalid": "Diese Abteilung gibt es nicht.",
     "site_department_required": "Im Mehrfirmenbetrieb gehört jeder Standort zu einer Firma. Wähle seine Abteilung.",
@@ -1087,6 +1093,7 @@
     "area_account": "Konten",
     "area_any": "Alle Bereiche",
     "area_app_enrolment": "App-Einrichtung",
+    "area_app_invitation": "App-Einladungen",
     "area_app_session": "App-Sitzungen",
     "area_app_settings": "App-Einstellungen",
     "area_auth": "Anmeldung",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nAn: {to_name} {to_number}\nVon: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nSeiten: {pages}\nBetreff: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "NeoPBX einrichten",
+        "lead": "{admin} hat dich zur Telefonanlage eingeladen. Dein Benutzername ist {username}.",
+        "once": "Der Link funktioniert einmal und nur für dich. Gib ihn nicht weiter.",
+        "steps": "Installiere auf deinem Telefon die NeoPBX-App und öffne dann den Button unten. Auf einem Computer wählst du damit dein Passwort.",
+        "subject": "NeoPBX einrichten"
+      },
+      "app_invitation_used": {
+        "lead_app": "Dein Konto {username} wurde mit deiner Einladung in der App {name} eingerichtet.",
+        "lead_browser": "Mit deiner Einladung wurde ein Passwort für dein Konto {username} gewählt.",
+        "not_you": "Wenn du das nicht warst, sag sofort deinem Administrator Bescheid. Er kann die Sitzung beenden und dir einen neuen Link schicken.",
+        "subject": "Dein Konto wurde eingerichtet"
+      },
       "backup_failed": {
         "action": "Sicherungen öffnen",
         "lead_manual": "Eine Sicherung deiner Telefonanlage hat nicht geklappt, oder eine Kopie davon hat ein Ziel nicht erreicht.",

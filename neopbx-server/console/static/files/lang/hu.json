@@ -452,6 +452,10 @@
     "invalid_body": "A kérés törzséből hiányoznak a várt mezők.",
     "invalid_credentials": "Hibás felhasználónév vagy jelszó.",
     "invalid_page": "A limit és az offset csak a megengedett tartományba eső egész szám lehet.",
+    "invitation_invalid": "Ez a kód nem működik. Kérj újat attól, aki adta.",
+    "invitation_lifetime_invalid": "Válaszd ki, meddig érvényes a meghívó: 1 óra, 24 óra, 3 nap vagy 7 nap.",
+    "invitation_not_found": "Ez a meghívó már nem nyitott.",
+    "invitation_not_possible": "Meghívót csak olyan fiók kaphat, amely még sosem jelentkezett be, és nincs jelszava vagy azonosítókulcsa. Küldj helyette jelszóhivatkozást.",
     "issuer_invalid": "A kibocsátó URL-jének https-nek kell lennie, vagy http-nek, ha a magánhálózatok engedélyezettek.",
     "ivr_greeting_invalid": "Nyelvenként egy üdvözlés; a bemondás a katalógus egyik neve, például ivr.welcome.",
     "ivr_language_invalid": "A nyelv egy kód, például de vagy en, és minden szabálynak érvényes hívómintája van, legfeljebb 20 szabály.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Kijelentkeztettünk. Jelentkezz be újra.",
     "setting_out_of_range": "Az egyik beállítás értéke kívül esik a megengedett tartományon.",
     "setup_done": "Ez a szerver már be van állítva. Inkább jelentkezz be.",
+    "setup_not_required": "Ez az alkalmazás már be van állítva.",
     "sign_in_required": "A folytatáshoz jelentkezz be.",
+    "sign_in_setup_required": "Először válassz jelszót vagy azonosítókulcsot.",
     "site_code_invalid": "Ez a párosító kód nem működik. Már felhasználták, lejárt vagy elgépelték. Készíts újat a konzolban.",
     "site_department_invalid": "Ez a részleg nem létezik.",
     "site_department_required": "Többcéges módban minden telephely egy céghez tartozik. Válaszd ki a részlegét.",
@@ -1087,6 +1093,7 @@
     "area_account": "Fiókok",
     "area_any": "Minden terület",
     "area_app_enrolment": "Alkalmazás beállítása",
+    "area_app_invitation": "Alkalmazásmeghívók",
     "area_app_session": "Alkalmazás-munkamenetek",
     "area_app_settings": "Alkalmazásbeállítások",
     "area_auth": "Bejelentkezés",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nCímzett: {to_name} {to_number}\nFeladó: {from_name} {company}\nFax: {from_fax}\nDátum: {date}\nOldalak: {pages}\nTárgy: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "NeoPBX beállítása",
+        "lead": "{admin} meghívott a telefonrendszerbe. A felhasználóneved: {username}.",
+        "once": "A hivatkozás egyszer és csak neked működik. Ne add tovább.",
+        "steps": "A telefonodon telepítsd a NeoPBX alkalmazást, majd nyisd meg a lenti gombot. Számítógépen a gombbal a jelszavadat választhatod ki.",
+        "subject": "A NeoPBX beállítása"
+      },
+      "app_invitation_used": {
+        "lead_app": "A(z) {username} fiókod a meghívóddal lett beállítva a(z) {name} alkalmazásban.",
+        "lead_browser": "A meghívóddal jelszót választottak a(z) {username} fiókodhoz.",
+        "not_you": "Ha nem te voltál, szólj most a rendszergazdának. Le tudja zárni a munkamenetet, és új hivatkozást küldhet neked.",
+        "subject": "A fiókod be lett állítva"
+      },
       "backup_failed": {
         "action": "Mentések megnyitása",
         "lead_manual": "A telefonközpont biztonsági mentése nem sikerült, vagy egy másolat nem ért el egy célhoz.",

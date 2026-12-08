@@ -54,3 +54,31 @@ func TestShowAppEnrolment(t *testing.T) {
 		}
 	})
 }
+
+func TestShowAppInvitation(t *testing.T) {
+	link := "https://pbx.example.com/invite#secret=" + strings.Repeat("b", 64) + "&v=1"
+	body := map[string]any{"success": true, "data": map[string]any{"link": link, "server": "https://pbx.example.com", "mail_queued": true,
+		"invitation": map[string]any{"id": "4", "expires_at": "2026-12-09T08:00:00.000Z"}}}
+	var out, errOut bytes.Buffer
+	env := &Env{Stdout: &out, Stderr: &errOut, Terminal: func(any) bool { return false }}
+	if code := showAppInvitation(env, body); code != ExitOK {
+		t.Fatalf("code=%d stderr=%q", code, errOut.String())
+	}
+	want := link + "\nWorks once, until 2026-12-09T08:00:00.000Z\nThe link also went to the account's address.\n"
+	if out.String() != want {
+		t.Fatalf("stdout=%q, want %q", out.String(), want)
+	}
+	out.Reset()
+	env.Terminal = func(any) bool { return true }
+	if code := showAppInvitation(env, body); code != ExitOK || !strings.ContainsAny(out.String(), "█▀▄") {
+		t.Fatalf("no QR code on a terminal: %d %q", code, errOut.String())
+	}
+	for _, bad := range []string{"neopbx://enrol#secret=x", "https://pbx.example.com/set-password#x", "https://pbx.example.com/invite",
+		"https://pbx.example.com/invite#secret=x\x1b[2J"} {
+		errOut.Reset()
+		b := map[string]any{"success": true, "data": map[string]any{"link": bad}}
+		if code := showAppInvitation(env, b); code != ExitFailed {
+			t.Errorf("accepted %q", bad)
+		}
+	}
+}

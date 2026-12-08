@@ -452,6 +452,10 @@
     "invalid_body": "リクエストの本文に必要な項目がありません。",
     "invalid_credentials": "ユーザー名またはパスワードが違います。",
     "invalid_page": "limit と offset には許容範囲内の整数を指定してください。",
+    "invitation_invalid": "このコードは使えません。コードを渡した人に新しいコードを頼んでください。",
+    "invitation_lifetime_invalid": "招待の有効期間を選んでください: 1時間、24時間、3日、7日。",
+    "invitation_not_found": "この招待はもう有効ではありません。",
+    "invitation_not_possible": "招待を受け取れるのは、一度もサインインしておらず、パスワードもパスキーもないアカウントだけです。代わりにパスワードリンクを送ってください。",
     "issuer_invalid": "発行者 URL は https にしてください。プライベートネットワークを許可した場合は http も使えます。",
     "ivr_greeting_invalid": "あいさつは言語ごとに 1 つです。プロンプトは ivr.welcome のようなカタログの名前です。",
     "ivr_language_invalid": "言語は de や en のようなコードで、各ルールには有効な発信者パターンがあります（最大 20 件）。",
@@ -861,7 +865,9 @@
     "session_signed_out": "サインアウトしました。もう一度サインインしてください。",
     "setting_out_of_range": "許容範囲外の設定値があります。",
     "setup_done": "このサーバーはすでにセットアップされています。サインインしてください。",
+    "setup_not_required": "このアプリはすでに設定済みです。",
     "sign_in_required": "続けるにはサインインしてください。",
+    "sign_in_setup_required": "先にパスワードかパスキーを設定してください。",
     "site_code_invalid": "このペアリングコードは使えません。使用済み、期限切れ、または入力ミスです。コンソールで新しいコードを作ってください。",
     "site_department_invalid": "この部署はありません。",
     "site_department_required": "マルチカンパニーモードでは、すべての拠点がいずれかの会社に属します。部署を選んでください。",
@@ -1087,6 +1093,7 @@
     "area_account": "アカウント",
     "area_any": "すべての分野",
     "area_app_enrolment": "アプリ設定",
+    "area_app_invitation": "アプリへの招待",
     "area_app_session": "アプリのセッション",
     "area_app_settings": "アプリの設定",
     "area_auth": "サインイン",
@@ -7674,6 +7681,19 @@
       "cover_template": "ファクス\n\n宛先: {to_name} {to_number}\n差出人: {from_name} {company}\nファクス: {from_fax}\n日付: {date}\nページ数: {pages}\n件名: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "NeoPBX を設定",
+        "lead": "{admin} があなたを電話システムに招待しました。ユーザー名は {username} です。",
+        "once": "このリンクは一度だけ、あなただけが使えます。他の人に渡さないでください。",
+        "steps": "スマートフォンに NeoPBX アプリをインストールしてから、下のボタンを開いてください。パソコンではこのボタンでパスワードを設定できます。",
+        "subject": "NeoPBX を設定する"
+      },
+      "app_invitation_used": {
+        "lead_app": "あなたのアカウント {username} は、招待を使ってアプリ {name} で設定されました。",
+        "lead_browser": "招待を使って、あなたのアカウント {username} のパスワードが設定されました。",
+        "not_you": "心当たりがない場合は、すぐに管理者に知らせてください。管理者はそのセッションを終了し、新しいリンクを送れます。",
+        "subject": "アカウントが設定されました"
+      },
       "backup_failed": {
         "action": "バックアップを開く",
         "lead_manual": "電話システムのバックアップに失敗したか、バックアップ先へのコピーが届きませんでした。",

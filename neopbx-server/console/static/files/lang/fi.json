@@ -452,6 +452,10 @@
     "invalid_body": "Pyynnön sisällöstä puuttuu odotettuja kenttiä.",
     "invalid_credentials": "Väärä käyttäjätunnus tai salasana.",
     "invalid_page": "Arvojen limit ja offset on oltava sallittuun vaihteluväliin kuuluvia kokonaislukuja.",
+    "invitation_invalid": "Tämä koodi ei toimi. Pyydä uusi henkilöltä, joka antoi sen sinulle.",
+    "invitation_lifetime_invalid": "Valitse, kuinka kauan kutsu on voimassa: 1 tunti, 24 tuntia, 3 päivää tai 7 päivää.",
+    "invitation_not_found": "Tämä kutsu ei ole enää avoin.",
+    "invitation_not_possible": "Kutsun voi saada vain tili, joka ei ole koskaan kirjautunut eikä sillä ole salasanaa tai pääsyavainta. Lähetä sen sijaan salasanalinkki.",
     "issuer_invalid": "Myöntäjän URL:n on oltava https, tai http, kun yksityiset verkot on sallittu.",
     "ivr_greeting_invalid": "Yksi tervehdys kieltä kohti; kehote on luettelon nimi, kuten ivr.welcome.",
     "ivr_language_invalid": "Kieli on koodi, kuten de tai en, ja jokaisella säännöllä on kelvollinen soittajan malli, enintään 20 sääntöä.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Sinut kirjattiin ulos. Kirjaudu uudelleen.",
     "setting_out_of_range": "Asetuksen arvo on sallitun vaihteluvälin ulkopuolella.",
     "setup_done": "Tämä palvelin on jo otettu käyttöön. Kirjaudu sen sijaan.",
+    "setup_not_required": "Tämä sovellus on jo otettu käyttöön.",
     "sign_in_required": "Kirjaudu jatkaaksesi.",
+    "sign_in_setup_required": "Valitse ensin salasana tai pääsyavain.",
     "site_code_invalid": "Tämä parituskoodi ei toimi. Se on käytetty, vanhentunut tai kirjoitettu väärin. Luo uusi konsolissa.",
     "site_department_invalid": "Tätä osastoa ei ole.",
     "site_department_required": "Moniyritystilassa jokainen toimipiste kuuluu yritykseen. Valitse sen osasto.",
@@ -1087,6 +1093,7 @@
     "area_account": "Tilit",
     "area_any": "Kaikki alueet",
     "area_app_enrolment": "Sovelluksen käyttöönotto",
+    "area_app_invitation": "Sovelluskutsut",
     "area_app_session": "Sovellusistunnot",
     "area_app_settings": "Sovellusasetukset",
     "area_auth": "Kirjautuminen",
@@ -7674,6 +7681,19 @@
       "cover_template": "Faksi\n\nVastaanottaja: {to_name} {to_number}\nLähettäjä: {from_name} {company}\nFaksi: {from_fax}\nPäivämäärä: {date}\nSivuja: {pages}\nAihe: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Ota NeoPBX käyttöön",
+        "lead": "{admin} kutsui sinut puhelinjärjestelmään. Käyttäjätunnuksesi on {username}.",
+        "once": "Linkki toimii kerran ja vain sinulle. Älä anna sitä eteenpäin.",
+        "steps": "Asenna puhelimeesi NeoPBX-sovellus ja avaa sitten alla oleva painike. Tietokoneella painikkeella valitset salasanan.",
+        "subject": "Ota NeoPBX käyttöön"
+      },
+      "app_invitation_used": {
+        "lead_app": "Tilisi {username} otettiin käyttöön kutsullasi sovelluksessa {name}.",
+        "lead_browser": "Tilillesi {username} valittiin salasana kutsullasi.",
+        "not_you": "Jos tämä et ollut sinä, kerro ylläpitäjälle heti. Hän voi lopettaa istunnon ja lähettää sinulle uuden linkin.",
+        "subject": "Tilisi on otettu käyttöön"
+      },
       "backup_failed": {
         "action": "Avaa varmuuskopiot",
         "lead_manual": "Puhelinjärjestelmäsi varmuuskopiointi ei onnistunut, tai kopio ei päässyt perille kohteeseen.",

@@ -452,6 +452,10 @@
     "invalid_body": "Innholdet i forespørselen mangler de forventede feltene.",
     "invalid_credentials": "Feil brukernavn eller passord.",
     "invalid_page": "limit og offset må være heltall innenfor det tillatte området.",
+    "invitation_invalid": "Denne koden virker ikke. Be personen som ga deg den om en ny.",
+    "invitation_lifetime_invalid": "Velg hvor lenge invitasjonen gjelder: 1 time, 24 timer, 3 dager eller 7 dager.",
+    "invitation_not_found": "Denne invitasjonen er ikke åpen lenger.",
+    "invitation_not_possible": "Bare en konto som aldri har logget på og ikke har passord eller passnøkkel, kan få en invitasjon. Send en passordlenke i stedet.",
     "issuer_invalid": "Utsteder-URL-en må være https, eller http når private nettverk er tillatt.",
     "ivr_greeting_invalid": "Én hilsen per språk; meldingen er et navn fra katalogen, for eksempel ivr.welcome.",
     "ivr_language_invalid": "Språket er en kode som de eller en, og hver regel har et gyldig mønster for den som ringer, høyst 20 regler.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Du ble logget ut. Logg inn igjen.",
     "setting_out_of_range": "En innstilling er utenfor det tillatte området.",
     "setup_done": "Denne serveren er allerede satt opp. Logg inn i stedet.",
+    "setup_not_required": "Denne appen er allerede satt opp.",
     "sign_in_required": "Logg inn for å fortsette.",
+    "sign_in_setup_required": "Velg passord eller passnøkkel først.",
     "site_code_invalid": "Denne paringskoden virker ikke. Den er brukt, utløpt eller skrevet feil. Lag en ny i konsollen.",
     "site_department_invalid": "Denne avdelingen finnes ikke.",
     "site_department_required": "I flerbedriftsmodus hører hver lokasjon til en bedrift. Velg avdelingen.",
@@ -1087,6 +1093,7 @@
     "area_account": "Kontoer",
     "area_any": "Alle områder",
     "area_app_enrolment": "Appoppsett",
+    "area_app_invitation": "Appinvitasjoner",
     "area_app_session": "Appøkter",
     "area_app_settings": "Appinnstillinger",
     "area_auth": "Innlogging",
@@ -7674,6 +7681,19 @@
       "cover_template": "Faks\n\nTil: {to_name} {to_number}\nFra: {from_name} {company}\nFaks: {from_fax}\nDato: {date}\nSider: {pages}\nEmne: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Sett opp NeoPBX",
+        "lead": "{admin} har invitert deg til telefonsystemet. Brukernavnet ditt er {username}.",
+        "once": "Lenken virker én gang og bare for deg. Ikke gi den videre.",
+        "steps": "Installer NeoPBX-appen på telefonen, og åpne deretter knappen nedenfor. På en datamaskin velger du passord med knappen.",
+        "subject": "Sett opp NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Kontoen din {username} ble satt opp med invitasjonen din i appen {name}.",
+        "lead_browser": "Det ble valgt et passord for kontoen din {username} med invitasjonen din.",
+        "not_you": "Hvis dette ikke var deg, si fra til administratoren nå. De kan avslutte økten og sende deg en ny lenke.",
+        "subject": "Kontoen din er satt opp"
+      },
       "backup_failed": {
         "action": "Åpne sikkerhetskopiene",
         "lead_manual": "En sikkerhetskopi av telefonsystemet ditt feilet, eller en kopi nådde ikke et mål.",

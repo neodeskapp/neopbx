@@ -452,6 +452,10 @@
     "invalid_body": "요청 본문에 필요한 필드가 없습니다.",
     "invalid_credentials": "사용자 이름 또는 비밀번호가 틀립니다.",
     "invalid_page": "limit 및 offset은 허용 범위 내의 정수여야 합니다.",
+    "invitation_invalid": "이 코드는 사용할 수 없습니다. 코드를 준 사람에게 새 코드를 요청하세요.",
+    "invitation_lifetime_invalid": "초대 유효 기간을 선택하세요: 1시간, 24시간, 3일 또는 7일.",
+    "invitation_not_found": "이 초대는 더 이상 열려 있지 않습니다.",
+    "invitation_not_possible": "로그인한 적이 없고 비밀번호나 패스키가 없는 계정만 초대를 받을 수 있습니다. 대신 비밀번호 링크를 보내세요.",
     "issuer_invalid": "발급자 URL은 https여야 하며, 사설 네트워크를 허용한 경우 http도 됩니다.",
     "ivr_greeting_invalid": "인사말은 언어마다 하나이며, 안내 음성은 ivr.welcome 같은 카탈로그 이름입니다.",
     "ivr_language_invalid": "언어는 de나 en 같은 코드이며, 각 규칙에는 유효한 발신자 패턴이 있습니다(최대 20개).",
@@ -861,7 +865,9 @@
     "session_signed_out": "로그아웃되었습니다. 다시 로그인하세요.",
     "setting_out_of_range": "허용 범위를 벗어난 설정값이 있습니다.",
     "setup_done": "이 서버는 이미 설정되었습니다. 대신 로그인하세요.",
+    "setup_not_required": "이 앱은 이미 설정되어 있습니다.",
     "sign_in_required": "계속하려면 로그인하세요.",
+    "sign_in_setup_required": "먼저 비밀번호나 패스키를 정하세요.",
     "site_code_invalid": "이 페어링 코드는 사용할 수 없습니다. 이미 사용했거나 만료되었거나 잘못 입력했습니다. 콘솔에서 새 코드를 만드세요.",
     "site_department_invalid": "이 부서가 없습니다.",
     "site_department_required": "다중 회사 모드에서는 모든 지사가 한 회사에 속합니다. 부서를 선택하세요.",
@@ -1087,6 +1093,7 @@
     "area_account": "계정",
     "area_any": "모든 영역",
     "area_app_enrolment": "앱 설정",
+    "area_app_invitation": "앱 초대",
     "area_app_session": "앱 세션",
     "area_app_settings": "앱 설정",
     "area_auth": "로그인",
@@ -7674,6 +7681,19 @@
       "cover_template": "팩스\n\n받는 사람: {to_name} {to_number}\n보낸 사람: {from_name} {company}\n팩스: {from_fax}\n날짜: {date}\n페이지: {pages}\n제목: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "NeoPBX 설정",
+        "lead": "{admin} 님이 전화 시스템에 초대했습니다. 사용자 이름은 {username}입니다.",
+        "once": "이 링크는 한 번만, 본인만 사용할 수 있습니다. 다른 사람에게 전달하지 마세요.",
+        "steps": "휴대폰에 NeoPBX 앱을 설치한 다음 아래 버튼을 여세요. 컴퓨터에서는 이 버튼으로 비밀번호를 정할 수 있습니다.",
+        "subject": "NeoPBX 설정하기"
+      },
+      "app_invitation_used": {
+        "lead_app": "계정 {username}이(가) 초대를 통해 앱 {name}에서 설정되었습니다.",
+        "lead_browser": "초대를 통해 계정 {username}의 비밀번호가 정해졌습니다.",
+        "not_you": "본인이 아니라면 지금 관리자에게 알리세요. 관리자가 그 세션을 끝내고 새 링크를 보낼 수 있습니다.",
+        "subject": "계정이 설정되었습니다"
+      },
       "backup_failed": {
         "action": "백업 열기",
         "lead_manual": "전화 시스템의 백업에 실패했거나 사본이 대상에 도달하지 못했습니다.",

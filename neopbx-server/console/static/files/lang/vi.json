@@ -452,6 +452,10 @@
     "invalid_body": "Phần nội dung yêu cầu không có các trường cần thiết.",
     "invalid_credentials": "Sai tên người dùng hoặc mật khẩu.",
     "invalid_page": "Các tham số limit và offset phải là số nguyên trong phạm vi cho phép.",
+    "invitation_invalid": "Mã này không dùng được. Hãy xin mã mới từ người đã đưa mã cho bạn.",
+    "invitation_lifetime_invalid": "Chọn thời hạn của lời mời: 1 giờ, 24 giờ, 3 ngày hoặc 7 ngày.",
+    "invitation_not_found": "Lời mời này không còn mở.",
+    "invitation_not_possible": "Chỉ tài khoản chưa từng đăng nhập và không có mật khẩu hay khóa truy cập mới nhận được lời mời. Hãy gửi liên kết đặt mật khẩu thay thế.",
     "issuer_invalid": "URL bên phát hành phải là https, hoặc http khi mạng riêng được cho phép.",
     "ivr_greeting_invalid": "Mỗi ngôn ngữ một lời chào; lời nhắc là tên trong danh mục, ví dụ ivr.welcome.",
     "ivr_language_invalid": "Ngôn ngữ là mã như de hoặc en, mỗi quy tắc có mẫu số người gọi hợp lệ, tối đa 20 quy tắc.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Bạn đã bị đăng xuất. Hãy đăng nhập lại.",
     "setting_out_of_range": "Giá trị của một tùy chọn nằm ngoài phạm vi cho phép.",
     "setup_done": "Máy chủ này đã được thiết lập. Hãy đăng nhập.",
+    "setup_not_required": "Ứng dụng này đã được thiết lập.",
     "sign_in_required": "Đăng nhập để tiếp tục.",
+    "sign_in_setup_required": "Hãy chọn mật khẩu hoặc khóa truy cập trước.",
     "site_code_invalid": "Mã ghép nối này không dùng được. Mã đã được dùng, đã hết hạn hoặc gõ sai. Hãy tạo mã mới trong bảng điều khiển.",
     "site_department_invalid": "Phòng ban này không tồn tại.",
     "site_department_required": "Ở chế độ nhiều công ty, mỗi chi nhánh thuộc một công ty. Hãy chọn phòng ban của nó.",
@@ -1087,6 +1093,7 @@
     "area_account": "Tài khoản",
     "area_any": "Mọi khu vực",
     "area_app_enrolment": "Thiết lập ứng dụng",
+    "area_app_invitation": "Lời mời vào ứng dụng",
     "area_app_session": "Phiên ứng dụng",
     "area_app_settings": "Cài đặt ứng dụng",
     "area_auth": "Đăng nhập",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nĐến: {to_name} {to_number}\nTừ: {from_name} {company}\nFax: {from_fax}\nNgày: {date}\nSố trang: {pages}\nChủ đề: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Thiết lập NeoPBX",
+        "lead": "{admin} đã mời bạn vào hệ thống điện thoại. Tên người dùng của bạn là {username}.",
+        "once": "Liên kết chỉ dùng được một lần và chỉ cho bạn. Đừng chuyển cho người khác.",
+        "steps": "Trên điện thoại, hãy cài ứng dụng NeoPBX rồi mở nút bên dưới. Trên máy tính, nút này cho bạn chọn mật khẩu.",
+        "subject": "Thiết lập NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Tài khoản {username} của bạn đã được thiết lập bằng lời mời trong ứng dụng {name}.",
+        "lead_browser": "Một mật khẩu đã được chọn cho tài khoản {username} của bạn bằng lời mời.",
+        "not_you": "Nếu đó không phải bạn, hãy báo ngay cho quản trị viên. Họ có thể kết thúc phiên đó và gửi cho bạn liên kết mới.",
+        "subject": "Tài khoản của bạn đã được thiết lập"
+      },
       "backup_failed": {
         "action": "Mở mục sao lưu",
         "lead_manual": "Một bản sao lưu của tổng đài đã thất bại, hoặc một bản sao không tới được đích.",

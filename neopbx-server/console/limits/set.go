@@ -16,6 +16,9 @@
 //	        second-factor codes and step-ups, 10 per address per 5 minutes
 //	PasswordChange
 //	        password changes, 3 per person (else address) per 5 minutes
+//	Invitation
+//	        uses of an app invitation, 10 per account per 15 minutes, on
+//	        top of Login per address (ForAccount names the account)
 //
 // Set.AppLevel puts API, Read and Write in front of every route.
 //
@@ -25,8 +28,10 @@
 package limits
 
 import (
+	"context"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -56,6 +61,7 @@ type Options struct {
 type Set struct {
 	API, Read, Write, Login      *Limiter
 	SecondFactor, PasswordChange *Limiter
+	Invitation                   *Limiter
 	userKey                      func(r *http.Request) string
 }
 
@@ -92,7 +98,23 @@ func NewSet(o Options) *Set {
 				return ip(r)
 			},
 			Message: refusal{Error: "Too many password changes. Wait 5 minutes and try again.", Code: "password_change_rate_limited"}}),
+		Invitation: New(Config{Name: "invitation", WindowMs: (15 * time.Minute).Milliseconds(), Max: 10, Now: o.Now,
+			Key: func(r *http.Request) string {
+				if a, ok := r.Context().Value(accountKey{}).(string); ok {
+					return "account:" + a
+				}
+				return "account:"
+			},
+			Message: refusal{Error: "Too many sign-in attempts. Wait 15 minutes and try again.", Code: "login_rate_limited"}}),
 	}
+}
+
+type accountKey struct{}
+
+// ForAccount names the account a request counts against for a limiter that
+// counts per account (Invitation).
+func ForAccount(r *http.Request, id int64) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), accountKey{}, strconv.FormatInt(id, 10)))
 }
 
 func isRead(method string) bool { return method == http.MethodGet || method == http.MethodHead }

@@ -452,6 +452,10 @@
     "invalid_body": "The request body does not have the expected fields.",
     "invalid_credentials": "Wrong username or password.",
     "invalid_page": "limit and offset must be whole numbers in range.",
+    "invitation_invalid": "This code does not work. Ask the person who gave it to you for a new one.",
+    "invitation_lifetime_invalid": "Choose how long the invitation works: 1 hour, 24 hours, 3 days or 7 days.",
+    "invitation_not_found": "This invitation is not open any more.",
+    "invitation_not_possible": "Only an account that has never signed in and has no password or passkey can get an invitation. Send a password link instead.",
     "issuer_invalid": "The issuer URL must be an https URL, or http when private networks are allowed.",
     "ivr_greeting_invalid": "One greeting per language; the prompt is a name from the catalogue such as ivr.welcome.",
     "ivr_language_invalid": "A language is a code such as de or en, and each rule has a valid caller pattern, at most 20 rules.",
@@ -861,7 +865,9 @@
     "session_signed_out": "You were signed out. Sign in again.",
     "setting_out_of_range": "A setting is outside its allowed range.",
     "setup_done": "This server is set up already. Sign in instead.",
+    "setup_not_required": "This app is set up already.",
     "sign_in_required": "Sign in to continue.",
+    "sign_in_setup_required": "Choose your password or passkey first.",
     "site_code_invalid": "This pairing code does not work. It was used, has expired or is mistyped. Make a new one in the console.",
     "site_department_invalid": "This department does not exist.",
     "site_department_required": "In multi-company mode every site belongs to a company. Choose its department.",
@@ -1087,6 +1093,7 @@
     "area_account": "Accounts",
     "area_any": "All areas",
     "area_app_enrolment": "App setup",
+    "area_app_invitation": "App invitations",
     "area_app_session": "App sessions",
     "area_app_settings": "App settings",
     "area_auth": "Sign-in",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nTo: {to_name} {to_number}\nFrom: {from_name} {company}\nFax: {from_fax}\nDate: {date}\nPages: {pages}\nSubject: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Set up NeoPBX",
+        "lead": "{admin} invited you to the phone system. Your username is {username}.",
+        "once": "The link works once and only for you. Do not pass it on.",
+        "steps": "On your phone, install the NeoPBX app and then open the button below. On a computer, the button lets you choose your password.",
+        "subject": "Set up NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Your account {username} was set up with your invitation in the app {name}.",
+        "lead_browser": "A password was chosen for your account {username} with your invitation.",
+        "not_you": "If this was not you, tell your administrator now. They can end that session and send you a new link.",
+        "subject": "Your account was set up"
+      },
       "backup_failed": {
         "action": "Open the backups",
         "lead_manual": "A backup of your phone system did not work, or a copy of it did not reach a target.",

@@ -452,6 +452,10 @@
     "invalid_body": "Il corpo della richiesta non contiene i campi previsti.",
     "invalid_credentials": "Nome utente o password errati.",
     "invalid_page": "limit e offset devono essere numeri interi compresi nell’intervallo consentito.",
+    "invitation_invalid": "Questo codice non funziona. Chiedine uno nuovo a chi te l'ha dato.",
+    "invitation_lifetime_invalid": "Scegli per quanto vale l'invito: 1 ora, 24 ore, 3 giorni o 7 giorni.",
+    "invitation_not_found": "Questo invito non è più aperto.",
+    "invitation_not_possible": "Solo un account che non ha mai effettuato l'accesso e non ha password né passkey può ricevere un invito. Invia invece un link per la password.",
     "issuer_invalid": "L'URL dell'emittente deve essere https, oppure http se le reti private sono consentite.",
     "ivr_greeting_invalid": "Un saluto per lingua; l'annuncio è un nome del catalogo come ivr.welcome.",
     "ivr_language_invalid": "La lingua è un codice come de o en, e ogni regola ha un modello di chiamante valido, al massimo 20 regole.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Sei stato disconnesso. Accedi di nuovo.",
     "setting_out_of_range": "Un’impostazione è fuori dall’intervallo consentito.",
     "setup_done": "Questo server è già configurato. Accedi invece.",
+    "setup_not_required": "Questa app è già configurata.",
     "sign_in_required": "Accedi per continuare.",
+    "sign_in_setup_required": "Scegli prima la tua password o passkey.",
     "site_code_invalid": "Questo codice di abbinamento non funziona. È già stato usato, è scaduto o è scritto male. Creane uno nuovo nella console.",
     "site_department_invalid": "Questo reparto non esiste.",
     "site_department_required": "In modalità multiazienda ogni sede appartiene a un'azienda. Scegli il suo reparto.",
@@ -1087,6 +1093,7 @@
     "area_account": "Account",
     "area_any": "Tutte le aree",
     "area_app_enrolment": "Configurazione dell'app",
+    "area_app_invitation": "Inviti all'app",
     "area_app_session": "Sessioni app",
     "area_app_settings": "Impostazioni app",
     "area_auth": "Accesso",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nA: {to_name} {to_number}\nDa: {from_name} {company}\nFax: {from_fax}\nData: {date}\nPagine: {pages}\nOggetto: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Configura NeoPBX",
+        "lead": "{admin} ti ha invitato nel centralino. Il tuo nome utente è {username}.",
+        "once": "Il link funziona una sola volta e solo per te. Non inoltrarlo.",
+        "steps": "Sul telefono installa l'app NeoPBX e poi apri il pulsante qui sotto. Su un computer il pulsante ti permette di scegliere la password.",
+        "subject": "Configura NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Il tuo account {username} è stato configurato con il tuo invito nell'app {name}.",
+        "lead_browser": "Con il tuo invito è stata scelta una password per il tuo account {username}.",
+        "not_you": "Se non sei stato tu, avvisa subito l'amministratore. Può chiudere quella sessione e inviarti un nuovo link.",
+        "subject": "Il tuo account è stato configurato"
+      },
       "backup_failed": {
         "action": "Apri i backup",
         "lead_manual": "Un backup del tuo centralino non è riuscito, oppure una copia non ha raggiunto una destinazione.",

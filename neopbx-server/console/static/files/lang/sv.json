@@ -452,6 +452,10 @@
     "invalid_body": "Begärans innehåll saknar de förväntade fälten.",
     "invalid_credentials": "Fel användarnamn eller lösenord.",
     "invalid_page": "limit och offset måste vara heltal inom det tillåtna intervallet.",
+    "invitation_invalid": "Den här koden fungerar inte. Be personen som gav dig den om en ny.",
+    "invitation_lifetime_invalid": "Välj hur länge inbjudan gäller: 1 timme, 24 timmar, 3 dagar eller 7 dagar.",
+    "invitation_not_found": "Den här inbjudan är inte öppen längre.",
+    "invitation_not_possible": "Bara ett konto som aldrig har loggat in och saknar lösenord och nyckel kan få en inbjudan. Skicka en lösenordslänk i stället.",
     "issuer_invalid": "Utfärdar-URL:en måste vara https, eller http när privata nätverk är tillåtna.",
     "ivr_greeting_invalid": "En hälsning per språk; meddelandet är ett namn ur katalogen, till exempel ivr.welcome.",
     "ivr_language_invalid": "Språket är en kod som de eller en, och varje regel har ett giltigt mönster för den som ringer, högst 20 regler.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Du loggades ut. Logga in igen.",
     "setting_out_of_range": "En inställning ligger utanför det tillåtna intervallet.",
     "setup_done": "Den här servern är redan inställd. Logga in i stället.",
+    "setup_not_required": "Den här appen är redan konfigurerad.",
     "sign_in_required": "Logga in för att fortsätta.",
+    "sign_in_setup_required": "Välj ditt lösenord eller din nyckel först.",
     "site_code_invalid": "Den här parkopplingskoden fungerar inte. Den är använd, har gått ut eller är feltypad. Skapa en ny i konsolen.",
     "site_department_invalid": "Den här avdelningen finns inte.",
     "site_department_required": "I flerföretagsläget hör varje plats till ett företag. Välj dess avdelning.",
@@ -1087,6 +1093,7 @@
     "area_account": "Konton",
     "area_any": "Alla områden",
     "area_app_enrolment": "Appkonfiguration",
+    "area_app_invitation": "Appinbjudningar",
     "area_app_session": "Appsessioner",
     "area_app_settings": "Appinställningar",
     "area_auth": "Inloggning",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nTill: {to_name} {to_number}\nFrån: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nSidor: {pages}\nÄmne: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Konfigurera NeoPBX",
+        "lead": "{admin} har bjudit in dig till telefonsystemet. Ditt användarnamn är {username}.",
+        "once": "Länken fungerar en gång och bara för dig. Skicka inte vidare den.",
+        "steps": "Installera NeoPBX-appen på telefonen och öppna sedan knappen nedan. På en dator väljer du ditt lösenord med knappen.",
+        "subject": "Konfigurera NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Ditt konto {username} konfigurerades med din inbjudan i appen {name}.",
+        "lead_browser": "Ett lösenord valdes för ditt konto {username} med din inbjudan.",
+        "not_you": "Om det inte var du, säg till din administratör nu. Hen kan avsluta sessionen och skicka en ny länk till dig.",
+        "subject": "Ditt konto har konfigurerats"
+      },
       "backup_failed": {
         "action": "Öppna säkerhetskopiorna",
         "lead_manual": "En säkerhetskopia av ditt telefonsystem misslyckades, eller en kopia nådde inte ett mål.",

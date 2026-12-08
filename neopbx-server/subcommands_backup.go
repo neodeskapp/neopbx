@@ -351,6 +351,8 @@ func afterRestore(ctx context.Context, cfg *config.Config, db *store.DB) *backup
 		`DELETE FROM app_sessions`,
 		`DELETE FROM app_grants`,
 		`DELETE FROM app_proofs`,
+		// A restored invitation may have been used after the backup.
+		`UPDATE app_invitations SET state = 'withdrawn' WHERE state = 'open'`,
 		`UPDATE accounts SET app_auth_version = app_auth_version + 1`,
 	} {
 		if _, err := db.Exec(ctx, stmt); err != nil {

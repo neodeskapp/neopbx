@@ -452,6 +452,10 @@
     "invalid_body": "De hoofdtekst van het verzoek bevat niet de verwachte velden.",
     "invalid_credentials": "Verkeerde gebruikersnaam of verkeerd wachtwoord.",
     "invalid_page": "limit en offset moeten gehele getallen binnen het toegestane bereik zijn.",
+    "invitation_invalid": "Deze code werkt niet. Vraag de persoon die hem gaf om een nieuwe.",
+    "invitation_lifetime_invalid": "Kies hoe lang de uitnodiging geldt: 1 uur, 24 uur, 3 dagen of 7 dagen.",
+    "invitation_not_found": "Deze uitnodiging staat niet meer open.",
+    "invitation_not_possible": "Alleen een account dat nog nooit is aangemeld en geen wachtwoord of passkey heeft, kan een uitnodiging krijgen. Stuur in plaats daarvan een wachtwoordlink.",
     "issuer_invalid": "De issuer-URL moet een https-URL zijn, of http als privénetwerken zijn toegestaan.",
     "ivr_greeting_invalid": "Eén begroeting per taal; de melding is een naam uit de catalogus, zoals ivr.welcome.",
     "ivr_language_invalid": "De taal is een code zoals de of en, en elke regel heeft een geldig bellerpatroon, hoogstens 20 regels.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Je bent uitgelogd. Log opnieuw in.",
     "setting_out_of_range": "Een instelling valt buiten het toegestane bereik.",
     "setup_done": "Deze server is al ingesteld. Log in plaats daarvan in.",
+    "setup_not_required": "Deze app is al ingesteld.",
     "sign_in_required": "Log in om verder te gaan.",
+    "sign_in_setup_required": "Kies eerst je wachtwoord of passkey.",
     "site_code_invalid": "Deze koppelcode werkt niet. Hij is al gebruikt, verlopen of verkeerd getypt. Maak een nieuwe in de console.",
     "site_department_invalid": "Deze afdeling bestaat niet.",
     "site_department_required": "In de modus voor meerdere bedrijven hoort elke locatie bij een bedrijf. Kies de afdeling.",
@@ -1087,6 +1093,7 @@
     "area_account": "Accounts",
     "area_any": "Alle gebieden",
     "area_app_enrolment": "App-instelling",
+    "area_app_invitation": "App-uitnodigingen",
     "area_app_session": "App-sessies",
     "area_app_settings": "App-instellingen",
     "area_auth": "Aanmelden",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nAan: {to_name} {to_number}\nVan: {from_name} {company}\nFax: {from_fax}\nDatum: {date}\nPagina's: {pages}\nOnderwerp: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "NeoPBX instellen",
+        "lead": "{admin} heeft je uitgenodigd voor de telefooncentrale. Je gebruikersnaam is {username}.",
+        "once": "De link werkt één keer en alleen voor jou. Geef hem niet door.",
+        "steps": "Installeer op je telefoon de NeoPBX-app en open daarna de knop hieronder. Op een computer kies je met de knop je wachtwoord.",
+        "subject": "NeoPBX instellen"
+      },
+      "app_invitation_used": {
+        "lead_app": "Je account {username} is met je uitnodiging ingesteld in de app {name}.",
+        "lead_browser": "Met je uitnodiging is een wachtwoord gekozen voor je account {username}.",
+        "not_you": "Was jij dit niet? Laat het je beheerder nu weten. Die kan die sessie beëindigen en je een nieuwe link sturen.",
+        "subject": "Je account is ingesteld"
+      },
       "backup_failed": {
         "action": "Back-ups openen",
         "lead_manual": "Een back-up van je telefooncentrale is mislukt, of een kopie ervan heeft een doel niet bereikt.",

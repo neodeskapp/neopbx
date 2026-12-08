@@ -452,6 +452,10 @@
     "invalid_body": "İstek gövdesinde beklenen alanlar yok.",
     "invalid_credentials": "Kullanıcı adı veya parola yanlış.",
     "invalid_page": "limit ve offset, izin verilen aralıkta birer tam sayı olmalı.",
+    "invitation_invalid": "Bu kod çalışmıyor. Kodu sana veren kişiden yenisini iste.",
+    "invitation_lifetime_invalid": "Davetin ne kadar geçerli olacağını seç: 1 saat, 24 saat, 3 gün veya 7 gün.",
+    "invitation_not_found": "Bu davet artık açık değil.",
+    "invitation_not_possible": "Yalnızca hiç oturum açmamış, parolası ve geçiş anahtarı olmayan bir hesap davet alabilir. Bunun yerine bir parola bağlantısı gönder.",
     "issuer_invalid": "Yayıncı URL'si https olmalı, özel ağlara izin verildiyse http olabilir.",
     "ivr_greeting_invalid": "Dil başına bir karşılama; anons, ivr.welcome gibi katalogdaki bir addır.",
     "ivr_language_invalid": "Dil, de veya en gibi bir koddur; her kuralın geçerli bir arayan deseni vardır, en fazla 20 kural.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Oturumun kapatıldı. Tekrar oturum aç.",
     "setting_out_of_range": "Bir ayarın değeri izin verilen aralığın dışında.",
     "setup_done": "Bu sunucu zaten kurulu. Bunun yerine oturum aç.",
+    "setup_not_required": "Bu uygulama zaten kurulu.",
     "sign_in_required": "Devam etmek için oturum aç.",
+    "sign_in_setup_required": "Önce parolanı veya geçiş anahtarını seç.",
     "site_code_invalid": "Bu eşleştirme kodu çalışmıyor. Kullanılmış, süresi dolmuş ya da yanlış yazılmış. Konsolda yenisini oluştur.",
     "site_department_invalid": "Bu departman yok.",
     "site_department_required": "Çok şirketli modda her şube bir şirkete aittir. Departmanını seç.",
@@ -1087,6 +1093,7 @@
     "area_account": "Hesaplar",
     "area_any": "Tüm alanlar",
     "area_app_enrolment": "Uygulama kurulumu",
+    "area_app_invitation": "Uygulama davetleri",
     "area_app_session": "Uygulama oturumları",
     "area_app_settings": "Uygulama ayarları",
     "area_auth": "Oturum açma",
@@ -7674,6 +7681,19 @@
       "cover_template": "Faks\n\nAlıcı: {to_name} {to_number}\nGönderen: {from_name} {company}\nFaks: {from_fax}\nTarih: {date}\nSayfalar: {pages}\nKonu: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "NeoPBX'i kur",
+        "lead": "{admin} seni telefon sistemine davet etti. Kullanıcı adın {username}.",
+        "once": "Bağlantı bir kez ve yalnızca senin için çalışır. Başkasına verme.",
+        "steps": "Telefonuna NeoPBX uygulamasını kur, ardından aşağıdaki düğmeyi aç. Bilgisayarda bu düğmeyle parolanı seçersin.",
+        "subject": "NeoPBX'i kur"
+      },
+      "app_invitation_used": {
+        "lead_app": "{username} hesabın davetinle {name} uygulamasında kuruldu.",
+        "lead_browser": "Davetinle {username} hesabın için bir parola seçildi.",
+        "not_you": "Bu sen değilsen hemen yöneticine haber ver. Yönetici o oturumu sonlandırıp sana yeni bir bağlantı gönderebilir.",
+        "subject": "Hesabın kuruldu"
+      },
       "backup_failed": {
         "action": "Yedekleri aç",
         "lead_manual": "Telefon sisteminin bir yedeği başarısız oldu veya bir kopyası hedefe ulaşmadı.",

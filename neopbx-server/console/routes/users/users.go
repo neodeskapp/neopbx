@@ -51,6 +51,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Delete("/api/users/{id}/sessions/{session_id}", h.endSession, d.RequirePermission("account.sessions"))
 	d.Router.Get("/api/users/{id}/panel-access", h.panelAccess, d.RequirePermission("role.view"))
 	d.Router.Put("/api/users/{id}/panel-access", h.setPanelAccess, d.RequirePermission("role.edit"))
+	h.registerInvitations(d, a)
 }
 
 func notFound(w http.ResponseWriter, r *http.Request) {

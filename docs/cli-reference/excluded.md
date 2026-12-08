@@ -232,6 +232,18 @@ The native app calls it during sign-in with its install key.
 - `POST /api/app/sip-credentials`
 - `POST /api/app/step-up/passkey/options`
 
+The native app calls it while an invited person sets up their own sign-in.
+
+- `GET /api/app/setup`
+- `POST /api/app/setup/passkey`
+- `POST /api/app/setup/passkey/options`
+- `POST /api/app/setup/password`
+
+The native app calls it with an invitation; neopbx users app-invite makes one.
+
+- `POST /api/app/invitation`
+- `POST /api/app/sign-in/invitation`
+
 The operating system reads this association file for passkeys and app links.
 
 - `GET /.well-known/apple-app-site-association`
@@ -288,6 +300,11 @@ Turning another account's second factor off needs a step-up in the browser; API 
 Turning your own second factor off needs a step-up in the browser; API tokens cannot use it.
 
 - `DELETE /api/me/second-factor`
+
+Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation.
+
+- `POST /api/auth/invitation`
+- `POST /api/auth/invitation/password`
 
 Used by the person who got a password link, in the browser, not by an admin. neopbx users password-link makes the link.
 

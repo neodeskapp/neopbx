@@ -4461,6 +4461,74 @@
       "summary": "Accounts: create, change, disable, delete, and their system role.",
       "commands": [
         {
+          "name": "users app-invitations",
+          "action": "app-invitations",
+          "summary": "List an account's app invitations, open ones first.",
+          "usage": "neopbx users app-invitations \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/users/{id}/app-invitations",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id"
+            }
+          ],
+          "flags": [],
+          "permission": "account.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
+        },
+        {
+          "name": "users app-invite",
+          "action": "app-invite",
+          "summary": "Invite a person to set up the phone app.",
+          "description": "Only for an account that never signed in and has no password or passkey. The link works once, in the phone app's scanner or in a browser to choose the password, for 24 hours or the --hours you choose (1, 24, 72 or 168); the account's open invitation ends. On a terminal the command also draws the QR code. With --send-mail the link also goes to the account's address.",
+          "usage": "neopbx users app-invite \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/users/{id}/app-invitations",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id, from neopbx users list"
+            }
+          ],
+          "flags": [
+            {
+              "name": "hours",
+              "in": "body",
+              "type": "int",
+              "help": "how long it works: 1, 24, 72 or 168 hours"
+            },
+            {
+              "name": "send-mail",
+              "in": "body",
+              "type": "bool",
+              "help": "mail the link to the account's address",
+              "field": "send_mail"
+            }
+          ],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": true,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx users app-invite 15",
+            "neopbx users app-invite 15 --hours 72 --send-mail"
+          ]
+        },
+        {
           "name": "users app-sessions",
           "action": "app-sessions",
           "summary": "List an account’s app sessions.",
@@ -4964,6 +5032,35 @@
             "neopbx users update 15 --last-name Meyer",
             "neopbx users update 15 --language de --time-zone Europe/Berlin"
           ]
+        },
+        {
+          "name": "users withdraw-app-invitation",
+          "action": "withdraw-app-invitation",
+          "summary": "Withdraw an open app invitation so its code stops working.",
+          "usage": "neopbx users withdraw-app-invitation \u003cid\u003e \u003cinvitation_id\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/users/{id}/app-invitations/{invitation_id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id"
+            },
+            {
+              "name": "invitation_id",
+              "help": "the invitation's id, from neopbx users app-invitations"
+            }
+          ],
+          "flags": [],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": []
         }
       ]
     },
@@ -28067,6 +28164,38 @@
   ],
   "excluded": [
     {
+      "route": "POST /api/app/invitation",
+      "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
+    },
+    {
+      "route": "POST /api/app/sign-in/invitation",
+      "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
+    },
+    {
+      "route": "GET /api/app/setup",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/password",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/passkey/options",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/passkey",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/auth/invitation",
+      "reason": "Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation."
+    },
+    {
+      "route": "POST /api/auth/invitation/password",
+      "reason": "Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation."
+    },
+    {
       "route": "GET /api/app/discovery",
       "reason": "The app calls it before choosing a sign-in method."
     },
@@ -28548,8 +28677,8 @@
     }
   ],
   "counts": {
-    "commands": 666,
-    "excluded": 120,
+    "commands": 669,
+    "excluded": 128,
     "groups": 74
   }
 }

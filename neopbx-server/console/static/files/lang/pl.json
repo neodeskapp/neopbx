@@ -452,6 +452,10 @@
     "invalid_body": "Treść żądania nie zawiera oczekiwanych pól.",
     "invalid_credentials": "Nieprawidłowa nazwa użytkownika lub hasło.",
     "invalid_page": "Parametry limit i offset muszą być liczbami całkowitymi z dozwolonego zakresu.",
+    "invitation_invalid": "Ten kod nie działa. Poproś osobę, która go podała, o nowy.",
+    "invitation_lifetime_invalid": "Wybierz, jak długo działa zaproszenie: 1 godzina, 24 godziny, 3 dni lub 7 dni.",
+    "invitation_not_found": "To zaproszenie nie jest już otwarte.",
+    "invitation_not_possible": "Zaproszenie może dostać tylko konto, które nigdy się nie zalogowało i nie ma hasła ani klucza dostępu. Zamiast tego wyślij link do hasła.",
     "issuer_invalid": "Adres URL wystawcy musi być https albo http, gdy sieci prywatne są dozwolone.",
     "ivr_greeting_invalid": "Jedno powitanie na język; komunikat to nazwa z katalogu, np. ivr.welcome.",
     "ivr_language_invalid": "Język to kod, np. de lub en, a każda reguła ma poprawny wzorzec dzwoniącego, najwyżej 20 reguł.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Wylogowano Cię. Zaloguj się ponownie.",
     "setting_out_of_range": "Wartość jednego z ustawień wykracza poza dozwolony zakres.",
     "setup_done": "Ten serwer jest już skonfigurowany. Zaloguj się.",
+    "setup_not_required": "Ta aplikacja jest już skonfigurowana.",
     "sign_in_required": "Zaloguj się, aby kontynuować.",
+    "sign_in_setup_required": "Najpierw wybierz hasło lub klucz dostępu.",
     "site_code_invalid": "Ten kod parowania nie działa. Został użyty, wygasł albo jest źle wpisany. Utwórz nowy w konsoli.",
     "site_department_invalid": "Ten dział nie istnieje.",
     "site_department_required": "W trybie wielu firm każda lokalizacja należy do firmy. Wybierz jej dział.",
@@ -1087,6 +1093,7 @@
     "area_account": "Konta",
     "area_any": "Wszystkie obszary",
     "area_app_enrolment": "Konfiguracja aplikacji",
+    "area_app_invitation": "Zaproszenia do aplikacji",
     "area_app_session": "Sesje aplikacji",
     "area_app_settings": "Ustawienia aplikacji",
     "area_auth": "Logowanie",
@@ -7676,6 +7683,19 @@
       "cover_template": "Faks\n\nDo: {to_name} {to_number}\nOd: {from_name} {company}\nFaks: {from_fax}\nData: {date}\nStrony: {pages}\nTemat: {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Skonfiguruj NeoPBX",
+        "lead": "{admin} zaprasza cię do systemu telefonicznego. Twoja nazwa użytkownika to {username}.",
+        "once": "Link działa raz i tylko dla ciebie. Nie przekazuj go dalej.",
+        "steps": "Na telefonie zainstaluj aplikację NeoPBX, a potem otwórz przycisk poniżej. Na komputerze przycisk pozwala wybrać hasło.",
+        "subject": "Skonfiguruj NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Twoje konto {username} zostało skonfigurowane za pomocą zaproszenia w aplikacji {name}.",
+        "lead_browser": "Za pomocą zaproszenia wybrano hasło do twojego konta {username}.",
+        "not_you": "Jeśli to nie ty, powiedz o tym teraz administratorowi. Może zakończyć tę sesję i wysłać ci nowy link.",
+        "subject": "Twoje konto zostało skonfigurowane"
+      },
       "backup_failed": {
         "action": "Otwórz kopie zapasowe",
         "lead_manual": "Kopia zapasowa centrali telefonicznej nie powiodła się lub jej kopia nie dotarła do celu.",

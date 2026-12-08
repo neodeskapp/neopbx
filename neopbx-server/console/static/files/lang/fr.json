@@ -452,6 +452,10 @@
     "invalid_body": "Le corps de la requête ne contient pas les champs attendus.",
     "invalid_credentials": "Nom d'utilisateur ou mot de passe incorrect.",
     "invalid_page": "limit et offset doivent être des nombres entiers compris dans les limites autorisées.",
+    "invitation_invalid": "Ce code ne fonctionne pas. Demandez-en un nouveau à la personne qui vous l'a donné.",
+    "invitation_lifetime_invalid": "Choisissez la durée de l'invitation : 1 heure, 24 heures, 3 jours ou 7 jours.",
+    "invitation_not_found": "Cette invitation n'est plus ouverte.",
+    "invitation_not_possible": "Seul un compte qui ne s'est jamais connecté et n'a ni mot de passe ni clé d'accès peut recevoir une invitation. Envoyez plutôt un lien de mot de passe.",
     "issuer_invalid": "L'URL de l'émetteur doit être une URL https, ou http si des réseaux privés sont autorisés.",
     "ivr_greeting_invalid": "Un accueil par langue ; l'annonce est un nom du catalogue comme ivr.welcome.",
     "ivr_language_invalid": "La langue est un code comme de ou en, et chaque règle a un modèle d'appelant valide, 20 règles au plus.",
@@ -861,7 +865,9 @@
     "session_signed_out": "Vous avez été déconnecté. Reconnectez-vous.",
     "setting_out_of_range": "La valeur d’un paramètre est hors des limites autorisées.",
     "setup_done": "Ce serveur est déjà configuré. Connectez-vous plutôt.",
+    "setup_not_required": "Cette application est déjà configurée.",
     "sign_in_required": "Connectez-vous pour continuer.",
+    "sign_in_setup_required": "Choisissez d'abord votre mot de passe ou votre clé d'accès.",
     "site_code_invalid": "Ce code d'appairage ne fonctionne pas. Il a déjà servi, a expiré ou est mal saisi. Crée-en un nouveau dans la console.",
     "site_department_invalid": "Ce service n'existe pas.",
     "site_department_required": "En mode multi-entreprise, chaque site appartient à une entreprise. Choisis son service.",
@@ -1087,6 +1093,7 @@
     "area_account": "Comptes",
     "area_any": "Tous les domaines",
     "area_app_enrolment": "Configuration de l'application",
+    "area_app_invitation": "Invitations à l'application",
     "area_app_session": "Sessions des applications",
     "area_app_settings": "Paramètres des applications",
     "area_auth": "Connexion",
@@ -7674,6 +7681,19 @@
       "cover_template": "Fax\n\nÀ : {to_name} {to_number}\nDe : {from_name} {company}\nFax : {from_fax}\nDate : {date}\nPages : {pages}\nObjet : {subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "Configurer NeoPBX",
+        "lead": "{admin} vous a invité sur le standard téléphonique. Votre nom d'utilisateur est {username}.",
+        "once": "Le lien fonctionne une fois et seulement pour vous. Ne le transmettez pas.",
+        "steps": "Sur votre téléphone, installez l'application NeoPBX puis ouvrez le bouton ci-dessous. Sur un ordinateur, le bouton vous permet de choisir votre mot de passe.",
+        "subject": "Configurez NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "Votre compte {username} a été configuré avec votre invitation dans l'application {name}.",
+        "lead_browser": "Un mot de passe a été choisi pour votre compte {username} avec votre invitation.",
+        "not_you": "Si ce n'était pas vous, prévenez votre administrateur tout de suite. Il peut fermer cette session et vous envoyer un nouveau lien.",
+        "subject": "Votre compte a été configuré"
+      },
       "backup_failed": {
         "action": "Ouvrir les sauvegardes",
         "lead_manual": "Une sauvegarde de votre système téléphonique a échoué, ou une copie n'a pas atteint une cible.",

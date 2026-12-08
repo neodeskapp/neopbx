@@ -452,6 +452,10 @@
     "invalid_body": "要求本文缺少預期的欄位。",
     "invalid_credentials": "使用者名稱或密碼錯誤。",
     "invalid_page": "limit 和 offset 必須是允許範圍內的整數。",
+    "invitation_invalid": "此代碼無效。請向給你代碼的人索取新代碼。",
+    "invitation_lifetime_invalid": "請選擇邀請的有效期：1 小時、24 小時、3 天或 7 天。",
+    "invitation_not_found": "此邀請已不再有效。",
+    "invitation_not_possible": "只有從未登入且沒有密碼或密碼金鑰的帳號才能收到邀請。請改為傳送密碼連結。",
     "issuer_invalid": "簽發者 URL 必須是 https；允許私人網路時也可以是 http。",
     "ivr_greeting_invalid": "每種語言一個問候語；提示音是目錄中的名稱，例如 ivr.welcome。",
     "ivr_language_invalid": "語言是 de 或 en 之類的代碼，每條規則都有有效的來電者模式，最多 20 條。",
@@ -861,7 +865,9 @@
     "session_signed_out": "你已被登出，請重新登入。",
     "setting_out_of_range": "有一項設定值超出允許範圍。",
     "setup_done": "此伺服器已設定，請直接登入。",
+    "setup_not_required": "此應用程式已設定好。",
     "sign_in_required": "請登入後繼續。",
+    "sign_in_setup_required": "請先設定密碼或密碼金鑰。",
     "site_code_invalid": "此配對碼無法使用。它已被使用、已過期或輸入錯誤。請在主控台產生新的配對碼。",
     "site_department_invalid": "此部門不存在。",
     "site_department_required": "在多公司模式下，每個據點都屬於一家公司。請選擇它的部門。",
@@ -1087,6 +1093,7 @@
     "area_account": "帳戶",
     "area_any": "所有領域",
     "area_app_enrolment": "應用程式設定",
+    "area_app_invitation": "應用程式邀請",
     "area_app_session": "應用程式工作階段",
     "area_app_settings": "應用程式設定",
     "area_auth": "登入",
@@ -7674,6 +7681,19 @@
       "cover_template": "傳真\n\n收件者：{to_name} {to_number}\n寄件者：{from_name} {company}\n傳真：{from_fax}\n日期：{date}\n頁數：{pages}\n主旨：{subject}\n\n{note}"
     },
     "mail": {
+      "app_invitation": {
+        "action": "設定 NeoPBX",
+        "lead": "{admin} 邀請你加入電話系統。你的使用者名稱是 {username}。",
+        "once": "此連結只能使用一次，且只供你本人使用。請勿轉寄。",
+        "steps": "在手機上安裝 NeoPBX 應用程式，然後開啟下面的按鈕。在電腦上，此按鈕可讓你設定密碼。",
+        "subject": "設定 NeoPBX"
+      },
+      "app_invitation_used": {
+        "lead_app": "你的帳號 {username} 已透過邀請在應用程式 {name} 中設定。",
+        "lead_browser": "已透過你的邀請為帳號 {username} 設定了密碼。",
+        "not_you": "如果這不是你本人操作，請立即告知管理員。管理員可以結束該工作階段並傳送新連結給你。",
+        "subject": "你的帳號已設定"
+      },
       "backup_failed": {
         "action": "開啟備份",
         "lead_manual": "電話系統的備份失敗，或其副本未能傳送到目標。",
