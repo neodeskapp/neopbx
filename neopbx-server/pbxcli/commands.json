@@ -21376,6 +21376,13 @@
           "field": "inside_department_ids"
         },
         {
+          "name": "outside-anyone",
+          "in": "body",
+          "type": "bool",
+          "help": "every caller from outside whose number is shown gets in (the PIN still applies)",
+          "field": "outside_anyone"
+        },
+        {
           "name": "outside-people",
           "in": "body",
           "type": "bool",
@@ -21479,6 +21486,13 @@
           "type": "list",
           "help": "department ids whose people may dial it; none for the channel's own",
           "field": "inside_department_ids"
+        },
+        {
+          "name": "outside-anyone",
+          "in": "body",
+          "type": "bool",
+          "help": "every caller from outside whose number is shown gets in (the PIN still applies)",
+          "field": "outside_anyone"
         },
         {
           "name": "outside-people",

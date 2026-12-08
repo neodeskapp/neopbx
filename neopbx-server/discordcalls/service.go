@@ -276,7 +276,7 @@ func (s *Service) Admit(ctx context.Context, ech engine.DiscordChannel, c engine
 	if c.Anonymous || c.Number == "" {
 		return false, "", nil
 	}
-	if slices.Contains(ch.Callers, c.Number) {
+	if ch.OutsideAnyone || slices.Contains(ch.Callers, c.Number) {
 		return true, "", nil
 	}
 	if !ch.OutsidePeople {

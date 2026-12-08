@@ -96,7 +96,8 @@ A channel of the phone system is a Discord voice channel with:
   company);
 - **From outside**: who may call it on a line's number. Nobody, until the admin allows one of:
   people's own mobile numbers (the number a person set for forwarding, if that person may use the
-  channel from inside) and a list of numbers. A withheld number never gets in. An optional PIN
+  channel from inside), a list of numbers, or anyone who calls ("Anyone who calls": every caller
+  whose number is shown). A withheld number never gets in. An optional PIN
   (4 to 12 digits, not all the same and not a run like 1234) is asked after the number matched;
   five wrong PINs from one number within 15 minutes end that number's calls until the window has
   passed, twenty from all numbers hold the channel's PIN prompt for everyone;
@@ -120,6 +121,7 @@ neopbx discord bots                      # the bot's id, servers and invitation 
 neopbx discord voice-channels BOT SERVER # the server's voice channels as the bot sees them
 neopbx discord test BOT --server SERVER --voice-channel CHANNEL
 neopbx discord add --bot BOT --server SERVER --voice-channel CHANNEL --number 850 --name Support --inside-everyone --outside-people=false
+neopbx discord change CHANNEL --outside-anyone --pin-stdin < pin.txt   # anyone from outside, with a PIN
 neopbx discord calls CHANNEL
 ```
 

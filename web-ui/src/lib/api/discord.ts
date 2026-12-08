@@ -73,6 +73,7 @@ export const DiscordChannel = v.object({
 	name: v.string(),
 	inside_everyone: v.boolean(),
 	inside_department_ids: v.array(v.string()),
+	outside_anyone: v.boolean(),
 	outside_people: v.boolean(),
 	callers: v.array(v.string()),
 	has_pin: v.boolean(),
@@ -132,6 +133,7 @@ export interface ChannelInput {
 	name?: string;
 	inside_everyone?: boolean;
 	inside_department_ids?: string[];
+	outside_anyone?: boolean;
 	outside_people?: boolean;
 	callers?: string[];
 	/** 4 to 12 digits; "" removes it */

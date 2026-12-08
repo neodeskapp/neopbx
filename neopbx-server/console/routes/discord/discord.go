@@ -500,7 +500,7 @@ func (h *handlers) createChannel(w http.ResponseWriter, r *http.Request) {
 // gets in, never the PIN.
 func accessDetails(x discordcalls.Channel, pinSet bool) map[string]any {
 	return map[string]any{"number": x.Number, "name": x.Name, "guild_id": x.GuildID, "channel_id": x.ChannelID,
-		"inside_everyone": x.InsideEveryone, "inside_department_ids": x.InsideDepartmentIDs, "outside_people": x.OutsidePeople,
+		"inside_everyone": x.InsideEveryone, "inside_department_ids": x.InsideDepartmentIDs, "outside_anyone": x.OutsideAnyone, "outside_people": x.OutsidePeople,
 		"callers": x.Callers, "pin_set": pinSet || x.HasPIN, "show_caller_name": x.ShowCallerName, "max_minutes": x.MaxMinutes}
 }
 
@@ -545,7 +545,7 @@ func (h *handlers) updateChannel(w http.ResponseWriter, r *http.Request) {
 	}
 	id := parseID(x.ID)
 	accessChanged := x.InsideEveryone != before.InsideEveryone || !slices.Equal(x.InsideDepartmentIDs, before.InsideDepartmentIDs) ||
-		x.OutsidePeople != before.OutsidePeople || !slices.Equal(x.Callers, before.Callers) || pin != nil
+		x.OutsideAnyone != before.OutsideAnyone || x.OutsidePeople != before.OutsidePeople || !slices.Equal(x.Callers, before.Callers) || pin != nil
 	if !h.write(w, r, "update", func(tx *store.Tx) error {
 		if err := discordcalls.UpdateChannel(r.Context(), tx, x, h.svc.HashPIN(id, pin), h.now()); err != nil {
 			return err

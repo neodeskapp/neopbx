@@ -34,6 +34,7 @@ const channel: DiscordChannel = {
 	name: 'Support',
 	inside_everyone: false,
 	inside_department_ids: [],
+	outside_anyone: false,
 	outside_people: false,
 	callers: [],
 	has_pin: false,
@@ -109,6 +110,18 @@ describe('accessLines', () => {
 			'discord.inside_everyone'
 		);
 	});
+	test('anyone from outside stands for the list and own mobiles, with the PIN', () => {
+		const c = {
+			...channel,
+			outside_anyone: true,
+			outside_people: true,
+			callers: ['+493023125001'],
+			has_pin: true
+		};
+		expect(accessLines(c, dept, t)[1]).toBe(
+			'discord.outside_line(who=discord.outside_with_pin(who=discord.outside_anyone))'
+		);
+	});
 	test('a PIN without anyone from outside does not open the channel', () => {
 		expect(accessLines({ ...channel, has_pin: true }, dept, t)[1]).toBe(
 			'discord.outside_line(who=discord.outside_nobody)'
@@ -142,6 +155,7 @@ describe('the channel sheet', () => {
 			name: 'Support',
 			inside_everyone: false,
 			inside_department_ids: ['3'],
+			outside_anyone: false,
 			outside_people: false,
 			callers: ['+493023125001'],
 			show_caller_name: false,

@@ -110,8 +110,10 @@ type Channel struct {
 	// permission discord.use.
 	InsideEveryone      bool     `json:"inside_everyone"`
 	InsideDepartmentIDs []string `json:"inside_department_ids"`
-	// OutsidePeople lets a person's own mobile number in from outside;
+	// OutsideAnyone lets every caller from outside in whose number is
+	// shown. Else OutsidePeople lets a person's own mobile number in, and
 	// Callers lists other numbers that may call in (E.164).
+	OutsideAnyone  bool       `json:"outside_anyone"`
 	OutsidePeople  bool       `json:"outside_people"`
 	Callers        []string   `json:"callers"`
 	HasPIN         bool       `json:"has_pin"`
@@ -134,6 +136,7 @@ type ChannelInput struct {
 	Name                *string   `json:"name"`
 	InsideEveryone      *bool     `json:"inside_everyone"`
 	InsideDepartmentIDs *[]string `json:"inside_department_ids"`
+	OutsideAnyone       *bool     `json:"outside_anyone"`
 	OutsidePeople       *bool     `json:"outside_people"`
 	Callers             *[]string `json:"callers"`
 	PIN                 *string   `json:"pin"`
@@ -275,16 +278,16 @@ func DeleteBot(ctx context.Context, tx *store.Tx, id int64) ([]Channel, error) {
 }
 
 const channelColumns = `c.id, c.department_id, c.bot_id, c.guild_id, c.guild_name, c.channel_id, c.channel_name, c.number, c.name,
-	c.inside_everyone, c.outside_people, c.pin, c.show_caller_name, c.max_minutes, c.created_at, c.updated_at`
+	c.inside_everyone, c.outside_anyone, c.outside_people, c.pin, c.show_caller_name, c.max_minutes, c.created_at, c.updated_at`
 
 func scanChannel(row interface{ Scan(...any) error }) (Channel, error) {
 	var x Channel
 	var id, dept, bot int64
-	var everyone, people, show int
+	var everyone, anyone, people, show int
 	err := row.Scan(&id, &dept, &bot, &x.GuildID, &x.GuildName, &x.ChannelID, &x.ChannelName, &x.Number, &x.Name,
-		&everyone, &people, &x.pin, &show, &x.MaxMinutes, &x.CreatedAt, &x.UpdatedAt)
+		&everyone, &anyone, &people, &x.pin, &show, &x.MaxMinutes, &x.CreatedAt, &x.UpdatedAt)
 	x.ID, x.DepartmentID, x.BotID = idText(id), idText(dept), idText(bot)
-	x.InsideEveryone, x.OutsidePeople, x.ShowCallerName = everyone == 1, people == 1, show == 1
+	x.InsideEveryone, x.OutsideAnyone, x.OutsidePeople, x.ShowCallerName = everyone == 1, anyone == 1, people == 1, show == 1
 	x.HasPIN = x.pin != ""
 	x.InsideDepartmentIDs, x.Callers = []string{}, []string{}
 	return x, err
@@ -399,6 +402,9 @@ func Apply(ctx context.Context, q store.Querier, x *Channel, in ChannelInput) (*
 	}
 	if in.InsideDepartmentIDs != nil {
 		x.InsideDepartmentIDs = append([]string{}, (*in.InsideDepartmentIDs)...)
+	}
+	if in.OutsideAnyone != nil {
+		x.OutsideAnyone = *in.OutsideAnyone
 	}
 	if in.OutsidePeople != nil {
 		x.OutsidePeople = *in.OutsidePeople
@@ -540,9 +546,10 @@ func CreateChannel(ctx context.Context, tx *store.Tx, x Channel, pinHash *string
 	}
 	bot, _ := parseID(x.BotID)
 	id, err := tx.Insert(ctx, `INSERT INTO discord_channels (department_id, bot_id, guild_id, guild_name, channel_id, channel_name, number, name,
-		inside_everyone, outside_people, pin, show_caller_name, max_minutes, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		dept, bot, x.GuildID, x.GuildName, x.ChannelID, x.ChannelName, x.Number, x.Name, boolInt(x.InsideEveryone), boolInt(x.OutsidePeople),
+		inside_everyone, outside_anyone, outside_people, pin, show_caller_name, max_minutes, created_at, updated_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		dept, bot, x.GuildID, x.GuildName, x.ChannelID, x.ChannelName, x.Number, x.Name, boolInt(x.InsideEveryone),
+		boolInt(x.OutsideAnyone), boolInt(x.OutsidePeople),
 		pin, boolInt(x.ShowCallerName), x.MaxMinutes, store.TimeValue(now), store.TimeValue(now))
 	if err != nil {
 		return 0, err
@@ -607,10 +614,10 @@ func UpdateChannel(ctx context.Context, tx *store.Tx, x Channel, pinHash *string
 	}
 	bot, _ := parseID(x.BotID)
 	res, err := tx.Exec(ctx, `UPDATE discord_channels SET department_id = ?, bot_id = ?, guild_id = ?, guild_name = ?, channel_id = ?,
-		channel_name = ?, number = ?, name = ?, inside_everyone = ?, outside_people = ?, pin = ?, show_caller_name = ?, max_minutes = ?,
+		channel_name = ?, number = ?, name = ?, inside_everyone = ?, outside_anyone = ?, outside_people = ?, pin = ?, show_caller_name = ?, max_minutes = ?,
 		updated_at = ? WHERE id = ?`,
-		dept, bot, x.GuildID, x.GuildName, x.ChannelID, x.ChannelName, x.Number, x.Name, boolInt(x.InsideEveryone), boolInt(x.OutsidePeople),
-		pin, boolInt(x.ShowCallerName), x.MaxMinutes, store.TimeValue(now), id)
+		dept, bot, x.GuildID, x.GuildName, x.ChannelID, x.ChannelName, x.Number, x.Name, boolInt(x.InsideEveryone),
+		boolInt(x.OutsideAnyone), boolInt(x.OutsidePeople), pin, boolInt(x.ShowCallerName), x.MaxMinutes, store.TimeValue(now), id)
 	if err != nil {
 		return err
 	}

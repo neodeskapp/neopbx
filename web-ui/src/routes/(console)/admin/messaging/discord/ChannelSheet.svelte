@@ -194,12 +194,23 @@
 		<FormSection title={t('discord.section_outside')}>
 			<p class="note">{t('discord.outside_note')}</p>
 			<Checkbox
+				label={t('discord.outside_anyone_label')}
+				hint={t('discord.outside_anyone_hint')}
+				bind:checked={form.outside_anyone}
+			/>
+			<Checkbox
 				label={t('discord.outside_people_label')}
 				hint={t('discord.outside_people_hint')}
+				disabled={form.outside_anyone}
 				bind:checked={form.outside_people}
 			/>
 			<Field label={t('discord.callers')} hint={t('discord.callers_hint')}>
-				{#snippet children(f)}<Textarea {...f} rows={3} bind:value={form.callers} />{/snippet}
+				{#snippet children(f)}<Textarea
+						{...f}
+						rows={3}
+						disabled={form.outside_anyone}
+						bind:value={form.callers}
+					/>{/snippet}
 			</Field>
 			<Field
 				label={t('discord.pin')}

@@ -22,6 +22,7 @@ neopbx discord add --bot BOT --server SERVER --voice-channel VOICE_CHANNEL --num
 | `--name NAME` | what the phone system calls the channel (required) |
 | `--inside-everyone` | people of every department may dial it (not in multi-company mode) |
 | `--inside-departments A,B` | department ids whose people may dial it; none for the channel's own |
+| `--outside-anyone` | every caller from outside whose number is shown gets in (the PIN still applies) |
 | `--outside-people` | a person's own mobile number gets in from outside |
 | `--callers A,B` | other numbers that may call in from outside |
 | `--pin-stdin` | read the pin from standard input (its first line), so it stays out of the command line |
@@ -111,6 +112,7 @@ neopbx discord change <id> [flags]
 | `--name NAME` | what the phone system calls the channel |
 | `--inside-everyone` | people of every department may dial it (not in multi-company mode) |
 | `--inside-departments A,B` | department ids whose people may dial it; none for the channel's own |
+| `--outside-anyone` | every caller from outside whose number is shown gets in (the PIN still applies) |
 | `--outside-people` | a person's own mobile number gets in from outside |
 | `--callers A,B` | other numbers that may call in from outside |
 | `--pin-stdin` | read the pin from standard input (its first line), so it stays out of the command line |

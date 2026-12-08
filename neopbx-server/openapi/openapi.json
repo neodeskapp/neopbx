@@ -60909,6 +60909,9 @@
                       "type": "string"
                     }
                   },
+                  "outside_anyone": {
+                    "type": "boolean"
+                  },
                   "outside_people": {
                     "type": "boolean"
                   },
@@ -61110,6 +61113,9 @@
                     "items": {
                       "type": "string"
                     }
+                  },
+                  "outside_anyone": {
+                    "type": "boolean"
                   },
                   "outside_people": {
                     "type": "boolean"
@@ -88997,6 +89003,7 @@
           "name",
           "inside_everyone",
           "inside_department_ids",
+          "outside_anyone",
           "outside_people",
           "callers",
           "has_pin",
@@ -89055,6 +89062,10 @@
               "type": "string"
             },
             "description": "The departments whose people may dial it (with discord.use); empty with inside_everyone off means the channel's own department."
+          },
+          "outside_anyone": {
+            "type": "boolean",
+            "description": "Every caller from outside whose number is shown gets in; a withheld number never. The PIN, if set, is still asked."
           },
           "outside_people": {
             "type": "boolean",

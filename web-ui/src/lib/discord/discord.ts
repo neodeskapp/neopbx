@@ -72,7 +72,7 @@ export function testSentence(
 export function accessLines(
 	c: Pick<
 		DiscordChannel,
-		'inside_everyone' | 'inside_department_ids' | 'outside_people' | 'callers' | 'has_pin'
+		'inside_everyone' | 'inside_department_ids' | 'outside_anyone' | 'outside_people' | 'callers' | 'has_pin'
 	>,
 	departmentName: (id: string) => string,
 	t: Translate
@@ -85,8 +85,12 @@ export function accessLines(
 				})
 			: t('discord.inside_own');
 	const outside: string[] = [];
-	if (c.outside_people) outside.push(t('discord.outside_people'));
-	if (c.callers.length) outside.push(t('discord.outside_callers', { count: formatNumber(c.callers.length) }));
+	if (c.outside_anyone) outside.push(t('discord.outside_anyone'));
+	else {
+		if (c.outside_people) outside.push(t('discord.outside_people'));
+		if (c.callers.length)
+			outside.push(t('discord.outside_callers', { count: formatNumber(c.callers.length) }));
+	}
 	let out = outside.length ? outside.join(', ') : t('discord.outside_nobody');
 	if (outside.length && c.has_pin) out = t('discord.outside_with_pin', { who: out });
 	return [inside, t('discord.outside_line', { who: out })];
@@ -111,6 +115,7 @@ export interface ChannelForm {
 	name: string;
 	inside: InsideMode;
 	inside_department_ids: string[];
+	outside_anyone: boolean;
 	outside_people: boolean;
 	callers: string;
 	pin: string;
@@ -130,6 +135,7 @@ export function channelForm(c: DiscordChannel | null, defaultDepartment: string)
 			name: '',
 			inside: 'own',
 			inside_department_ids: [],
+			outside_anyone: false,
 			outside_people: true,
 			callers: '',
 			pin: '',
@@ -145,6 +151,7 @@ export function channelForm(c: DiscordChannel | null, defaultDepartment: string)
 		name: c.name,
 		inside: c.inside_everyone ? 'everyone' : c.inside_department_ids.length ? 'departments' : 'own',
 		inside_department_ids: [...c.inside_department_ids],
+		outside_anyone: c.outside_anyone,
 		outside_people: c.outside_people,
 		callers: c.callers.join('\n'),
 		pin: '',
@@ -167,6 +174,7 @@ export function channelInput(f: ChannelForm): ChannelInput {
 		name: f.name.trim(),
 		inside_everyone: f.inside === 'everyone',
 		inside_department_ids: f.inside === 'departments' ? f.inside_department_ids : [],
+		outside_anyone: f.outside_anyone,
 		outside_people: f.outside_people,
 		callers: parseCallers(f.callers),
 		show_caller_name: f.show_caller_name,
