@@ -10,6 +10,14 @@ import 'features/push/push_providers.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
+  final container = createAppContainer();
+  runApp(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
+}
+
+/// The app's providers with the platform's stores. A push may start the app
+/// with no screen (a call on a locked phone), so push and calls start here,
+/// with the app, not with a screen.
+ProviderContainer createAppContainer() {
   final container = ProviderContainer(
     // Riverpod tries a failed provider again by itself; the app shows the
     // failure instead and lets the person try again.
@@ -19,8 +27,6 @@ void main() {
       preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
     ],
   );
-  // A push may start the app with no screen (a call on a locked phone): push
-  // and calls run with the app, not with a screen.
   container.read(pushServiceProvider);
-  runApp(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
+  return container;
 }

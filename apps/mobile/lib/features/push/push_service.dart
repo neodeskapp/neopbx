@@ -97,6 +97,11 @@ class PushService {
   /// Every change of the platform's push tokens.
   Stream<tc.PushTokens> get tokenChanges => _tokenChanges.stream;
 
+  /// Whether [systemId] has this install's push registration and the relay's
+  /// id for it, so a wake can reach this phone.
+  bool isRegistered(String systemId) =>
+      (_states[systemId]?.serverId.isNotEmpty ?? false) && _registered.any((k) => k.startsWith('$systemId|'));
+
   /// Starts listening for wakes and token changes, and asks the platform for
   /// its tokens.
   Future<void> start() async {
