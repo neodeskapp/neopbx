@@ -167,14 +167,6 @@ class MainActivity : FlutterFragmentActivity() {
         private var processChannels: ProcessChannels? = null
 
         /**
-         * The app's Flutter engine, which runs the calls (SIP and WebRTC in Dart), belongs to the
-         * process, not to this activity. Android destroys a background activity when it needs the
-         * memory (and "Don't keep activities" always does); an engine destroyed with it would end
-         * every call. The call's foreground service keeps the process, so the engine, its
-         * process-wide platform channels and the call live on, and the next activity attaches to
-         * the same engine again without leaking the destroyed activity.
-         */
-        /**
          * Starts the engine without a screen, for a push that arrives while the app is closed
          * (set as [TelecomRuntime.backgroundEngineStarter] by [NeoPbxApplication]).
          */
@@ -182,6 +174,14 @@ class MainActivity : FlutterFragmentActivity() {
             ensureEngine(context)
         }
 
+        /**
+         * The app's Flutter engine, which runs the calls (SIP and WebRTC in Dart), belongs to the
+         * process, not to this activity. Android destroys a background activity when it needs the
+         * memory (and "Don't keep activities" always does); an engine destroyed with it would end
+         * every call. The call's foreground service keeps the process, so the engine, its
+         * process-wide platform channels and the call live on, and the next activity attaches to
+         * the same engine again without leaking the destroyed activity.
+         */
         @Synchronized
         private fun ensureEngine(context: Context): ProcessChannels {
             val appContext = context.applicationContext
