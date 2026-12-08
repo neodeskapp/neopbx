@@ -363,30 +363,51 @@ func List(ctx context.Context, q store.Querier, scope access.Scope, f Filter, li
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
+	if len(out) == 0 {
+		return out, total, nil
+	}
+	ids := make([]int64, len(out))
 	for i := range out {
-		if out[i].Agents, err = agents(ctx, q, out[i].ID); err != nil {
-			return nil, 0, err
-		}
+		ids[i] = out[i].ID
+	}
+	byQueue, err := agentsOf(ctx, q, ids)
+	if err != nil {
+		return nil, 0, err
+	}
+	for i := range out {
+		out[i].Agents = byQueue[out[i].ID]
 	}
 	return out, total, nil
 }
 
 func agents(ctx context.Context, q store.Querier, id int64) ([]Agent, error) {
-	rows, err := q.Query(ctx, `SELECT a.extension_id, e.number, e.name, a.skill, a.logged_in FROM queue_agents a
-		JOIN extensions e ON e.id = a.extension_id WHERE a.queue_id = ? ORDER BY a.position`, id)
+	byQueue, err := agentsOf(ctx, q, []int64{id})
+	return byQueue[id], err
+}
+
+// agentsOf reads the agents of the queues with one query, by queue, each
+// queue's in their order; a queue without agents has an empty list.
+func agentsOf(ctx context.Context, q store.Querier, ids []int64) (map[int64][]Agent, error) {
+	out := make(map[int64][]Agent, len(ids))
+	for _, id := range ids {
+		out[id] = []Agent{}
+	}
+	in, args := store.In(ids)
+	rows, err := q.Query(ctx, `SELECT a.queue_id, a.extension_id, e.number, e.name, a.skill, a.logged_in FROM queue_agents a
+		JOIN extensions e ON e.id = a.extension_id WHERE a.queue_id IN `+in+` ORDER BY a.queue_id, a.position`, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	out := []Agent{}
 	for rows.Next() {
+		var queue int64
 		var a Agent
-		var in int
-		if err := rows.Scan(&a.ExtensionID, &a.Number, &a.Name, &a.Skill, &in); err != nil {
+		var loggedIn int
+		if err := rows.Scan(&queue, &a.ExtensionID, &a.Number, &a.Name, &a.Skill, &loggedIn); err != nil {
 			return nil, err
 		}
-		a.LoggedIn = in == 1
-		out = append(out, a)
+		a.LoggedIn = loggedIn == 1
+		out[queue] = append(out[queue], a)
 	}
 	return out, rows.Err()
 }
@@ -662,6 +683,26 @@ func Break(ctx context.Context, q store.Querier, extensionID int64) (*httpx.Time
 		return nil, err
 	}
 	return &t, nil
+}
+
+// Breaks reads when each extension on a break started it, with one
+// query: the table holds only the extensions on a break now.
+func Breaks(ctx context.Context, q store.Querier) (map[int64]httpx.Time, error) {
+	rows, err := q.Query(ctx, `SELECT extension_id, started_at FROM queue_breaks`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[int64]httpx.Time{}
+	for rows.Next() {
+		var id int64
+		var t httpx.Time
+		if err := rows.Scan(&id, &t); err != nil {
+			return nil, err
+		}
+		out[id] = t
+	}
+	return out, rows.Err()
 }
 
 // Snapshot reads every queue for the engine.

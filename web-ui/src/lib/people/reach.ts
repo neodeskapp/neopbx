@@ -136,6 +136,52 @@ export function applyEvent(p: Person, event: Record<string, unknown>, engine: En
 	return null;
 }
 
+/** The list's rows and its counts, and whether the server must count again */
+export interface ListUpdate {
+	/** Set when a row on the page changed; rows and counts are new then */
+	changed: boolean;
+	rows: Person[];
+	counts: ReachCounts;
+	/** The page cannot say what the event changed: ask the server again */
+	reload: boolean;
+}
+
+/**
+ * A console event applied to the list: the rows on the page change in
+ * place, and the counts with them when the page holds everyone they count.
+ * The counts cover every person of the search and department, the page
+ * only some of them, so a registration of someone not on the page, or a
+ * reach that changes under a reach filter (the row may leave or join the
+ * list), needs the server's answer: reload is set then.
+ */
+export function applyListEvent(
+	rows: readonly Person[],
+	counts: ReachCounts,
+	event: Record<string, unknown>,
+	engine: Engine,
+	reachFilter: ReachFilter
+): ListUpdate {
+	let changed = false;
+	let reachChanged = false;
+	let next = counts;
+	const out = rows.map((p) => {
+		const q = applyEvent(p, event, engine);
+		if (!q) return p;
+		changed = true;
+		if (q.reach !== p.reach) reachChanged = true;
+		next = recount(next, p.reach, q.reach);
+		return q;
+	});
+	let reload = false;
+	if (event.type === 'device.registration') {
+		const ext = (event.device as { extension_id?: unknown } | undefined)?.extension_id;
+		const onPage = rows.some((p) => p.extension?.id === ext);
+		const pageHoldsEveryone = !reachFilter && rows.length === counts.everyone;
+		reload = (!onPage && !pageHoldsEveryone) || (reachChanged && !!reachFilter);
+	}
+	return { changed, rows: out, counts: next, reload };
+}
+
 export type Mark = 'good' | 'live' | 'away' | 'warn' | 'warn-ring' | 'off';
 
 /** The mark on a person's initials: on a call, available, another status, or why calls do not reach them */

@@ -274,6 +274,23 @@ func (h *handlers) monitorQueue(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handlers) monitorQueueOf(r *http.Request, x queuestore.Queue, supervised bool) (monitorQueueOut, error) {
+	breaks, err := queuestore.Breaks(r.Context(), h.d.Store)
+	if err != nil {
+		return monitorQueueOut{}, err
+	}
+	talking, monitored := h.agentCalls(r)
+	return h.monitorQueueWith(r, x, supervised, queueReads{breaks: breaks, talking: talking, monitored: monitored})
+}
+
+// queueReads is what monitorQueueWith needs beside the queue, read once
+// for every queue of an answer: who is on a break, who talks in which
+// call and which calls someone listens to.
+type queueReads struct {
+	breaks             map[int64]httpx.Time
+	talking, monitored map[string]string
+}
+
+func (h *handlers) monitorQueueWith(r *http.Request, x queuestore.Queue, supervised bool, reads queueReads) (monitorQueueOut, error) {
 	out := monitorQueueOut{ID: idText(x.ID), Number: x.Number, Name: x.Name, SLASeconds: x.SLASeconds,
 		supervisorRights: h.rights(r, x, supervised), Callers: []monitorCaller{}, Agents: []monitorAgent{}}
 	live, err := h.d.Queues.Manager.Live(r.Context(), out.ID)
@@ -302,15 +319,11 @@ func (h *handlers) monitorQueueOf(r *http.Request, x queuestore.Queue, supervise
 			states[m.ExtensionID] = m
 		}
 	}
-	talking, monitored := h.agentCalls(r)
+	talking, monitored := reads.talking, reads.monitored
 	for _, a := range x.Agents {
 		id := idText(a.ExtensionID)
 		ma := monitorAgent{ExtensionID: id, Number: a.Number, Name: a.Name, LoggedIn: a.LoggedIn}
-		br, err := queuestore.Break(r.Context(), h.d.Store, a.ExtensionID)
-		if err != nil {
-			return out, err
-		}
-		ma.OnBreak = br != nil
+		_, ma.OnBreak = reads.breaks[a.ExtensionID]
 		if m, ok := states[id]; ok {
 			st := string(m.State)
 			ma.State, ma.Answered = &st, m.Answered
@@ -333,14 +346,19 @@ func (h *handlers) monitorQueueOf(r *http.Request, x queuestore.Queue, supervise
 // agentCalls maps each extension that talks in an answered call to that
 // call, and each call listened to to the session's call.
 func (h *handlers) agentCalls(r *http.Request) (map[string]string, map[string]string) {
-	talking, monitored := map[string]string{}, map[string]string{}
 	if h.d.PBX == nil {
-		return talking, monitored
+		return agentCallsOf(nil)
 	}
 	calls, err := h.d.PBX.Calls(r.Context())
 	if err != nil {
-		return talking, monitored
+		return agentCallsOf(nil)
 	}
+	return agentCallsOf(calls)
+}
+
+// agentCallsOf is agentCalls on calls read already.
+func agentCallsOf(calls []engine.CallSnapshot) (map[string]string, map[string]string) {
+	talking, monitored := map[string]string{}, map[string]string{}
 	for _, c := range calls {
 		if c.Monitor != nil {
 			monitored[c.Monitor.CallID] = c.ID

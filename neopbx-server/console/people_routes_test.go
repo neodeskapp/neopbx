@@ -92,7 +92,7 @@ func TestPeopleSaysWhoCanBeReachedFromTheEndpointEvents(t *testing.T) {
 	x := one["extension"].(map[string]any)
 	devices := one["devices"].([]any)
 	if x["number"] != "201" || len(devices) != 1 || devices[0].(map[string]any)["state"] != "online" ||
-		fmt.Sprint(one["direct_numbers"]) != "[+493023125201]" || one["voicemail_box_id"] == "" {
+		fmt.Sprint(one["direct_numbers"]) != "[+493023125201]" || one["voicemail_box_id"] == "" || one["engine"] != "connected" {
 		t.Fatalf("anna %v", one)
 	}
 	if a := owner.do("GET", "/api/people?reach=lost", nil); a.status != 400 || a.code() != "filter_invalid" {
@@ -102,6 +102,57 @@ func TestPeopleSaysWhoCanBeReachedFromTheEndpointEvents(t *testing.T) {
 	link.out <- asterisk.ConnectionLost{}
 	wait("", "anna=unknown ben=unknown cara=no_device dora=no_extension emil=extension_off olivia=no_extension")
 	homeAgrees(t, owner, -1, -1, 0, 1)
+	if one := owner.do("GET", "/api/people/"+s.userID(owner, "anna"), nil).want(t, 200, "anna").data(); one["engine"] != "disconnected" {
+		t.Fatalf("anna's page says the engine is %v", one["engine"])
+	}
+}
+
+// Each part of a person follows the permission in the extension's
+// department, also when the caller holds it elsewhere: kim manages Sales
+// (numbers, devices) and in Support sees accounts and extensions only.
+// Sam's extension is in Support, his direct number in Sales.
+func TestPeopleShowsEachPartUnderThePermissionOfItsDepartment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		support := s.department(owner, "Support")
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "extensions_only", "name": "Extensions only", "base_role": "manager",
+			"permissions": []string{"account.view", "extension.view"},
+		}).want(t, 201, "extensions_only role")
+		s.addUser(owner, "kim", sales, "manager")
+		owner.do("PUT", "/api/departments/"+support+"/members/"+s.userID(owner, "kim"), map[string]any{"role": "extensions_only"}).
+			want(t, 200, "kim in support")
+		sid := s.addUser(owner, "sam", support, "user")
+		owner.stepUp(ownerPassword)
+		x := owner.do("POST", "/api/extensions", map[string]any{"number": "401", "name": "Sam", "account_id": sid, "department_id": support}).
+			want(t, 201, "sam's extension").data()["id"].(string)
+		directNumber(t, owner, sales, x, "+493023125401")
+		kim := s.login("kim", "kim-password", "192.0.2.174")
+
+		sam := kim.do("GET", "/api/people/"+sid, nil).want(t, 200, "sam").data()
+		if sam["extension"] == nil || sam["direct_numbers"] != nil || sam["devices"] != nil || sam["reach"] != "unknown" {
+			t.Fatalf("kim sees sam as %v", sam)
+		}
+		list := kim.do("GET", "/api/people", nil).want(t, 200, "kim's people").data()
+		if line := peopleLine(list["items"].([]any)); line != "kim=no_extension sam=unknown" {
+			t.Fatalf("kim's people: %s", line)
+		}
+		if counts := list["counts"].(map[string]any); counts["no_device"] != float64(0) {
+			t.Fatalf("kim's counts tell that sam has no device: %v", counts)
+		}
+		for _, q := range []string{"?reach=no_device", "?q=23125401"} {
+			if a := kim.do("GET", "/api/people"+q, nil).want(t, 200, q); len(a.items()) != 0 {
+				t.Fatalf("people%s for kim: %s", q, a.raw)
+			}
+		}
+		// The owner sees it all, so the parts are there to hide
+		all := owner.do("GET", "/api/people/"+sid, nil).want(t, 200, "sam for the owner").data()
+		if fmt.Sprint(all["direct_numbers"]) != "[+493023125401]" || all["reach"] != "no_device" {
+			t.Fatalf("the owner sees sam as %v", all)
+		}
+	})
 }
 
 // homeAgrees checks that Admin Home counts people by the People page's

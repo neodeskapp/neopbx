@@ -100,6 +100,29 @@ func GetAccount(ctx context.Context, q store.Querier, id int64) (Account, bool, 
 	return a, true, nil
 }
 
+// GetAccounts reads the accounts of the ids with one query, by id; an id
+// without an account is left out.
+func GetAccounts(ctx context.Context, q store.Querier, ids []int64) (map[int64]Account, error) {
+	out := make(map[int64]Account, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	in, args := store.In(ids)
+	rows, err := q.Query(ctx, `SELECT `+accountColumns+` FROM accounts WHERE id IN `+in, args...)
+	if err != nil {
+		return nil, fmt.Errorf("read accounts: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		a, err := scanAccount(rows)
+		if err != nil {
+			return nil, fmt.Errorf("read accounts: %w", err)
+		}
+		out[a.ID] = a
+	}
+	return out, rows.Err()
+}
+
 // FindAccount reads an account by username (any letter case).
 func FindAccount(ctx context.Context, q store.Querier, username string) (Account, bool, error) {
 	a, err := scanAccount(q.QueryRow(ctx, `SELECT `+accountColumns+` FROM accounts WHERE username = ?`, NormalizeUsername(username)))

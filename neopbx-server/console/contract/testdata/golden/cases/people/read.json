@@ -153,6 +153,7 @@
        }
       ],
       "direct_numbers": [],
+      "engine": "off",
       "extension": {
        "department_id": "<id>",
        "department_name": "Support",
@@ -267,6 +268,7 @@
       "direct_numbers": [
        "+493023125004"
       ],
+      "engine": "off",
       "extension": {
        "department_id": "<id>",
        "department_name": "Support",

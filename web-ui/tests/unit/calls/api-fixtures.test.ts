@@ -16,7 +16,9 @@ const CASES: [string, string, string][] = [
 	['live', 'get', '/api/calls/live'],
 	['filters', 'get', '/api/calls/filters'],
 	['overview', 'get', '/api/overview'],
-	['overview-user', 'get', '/api/overview']
+	['overview-user', 'get', '/api/overview'],
+	['supervisor-live', 'get', '/api/supervisor/live'],
+	['supervisor-live-people', 'get', '/api/supervisor/live/people']
 ];
 
 describe('the fixtures of the call pages', () => {

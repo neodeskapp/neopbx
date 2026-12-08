@@ -4,9 +4,11 @@
  * /api/settings/monitor), divert a waiting call (/api/calls/{id}/divert),
  * the queue supervisors (/api/queues/{id}/supervisors) and their live
  * queue monitor (/api/supervisor/queues), the wallboards with their kiosk
- * links (/api/wallboards, /api/kiosk/wallboard) and the switchboard
- * (/api/switchboard). Shapes as in openapi.json (MonitorSession,
- * MonitorQueue, Wallboard, WallboardBoard, Switchboard and the rest).
+ * links (/api/wallboards, /api/kiosk/wallboard), the switchboard
+ * (/api/switchboard) and the live board with its people
+ * (/api/supervisor/live, /api/supervisor/live/people). Shapes as in
+ * openapi.json (MonitorSession, MonitorQueue, Wallboard, WallboardBoard,
+ * Switchboard, SupervisorLiveBoard and the rest).
  */
 
 import * as v from 'valibot';
@@ -405,7 +407,9 @@ export const SupervisorLiveSections = v.object({
 	ring_groups: v.boolean(),
 	agents: v.boolean(),
 	parking: v.boolean(),
-	wallboards: v.boolean()
+	wallboards: v.boolean(),
+	/** May list the people (GET /api/supervisor/live/people) */
+	people: v.boolean()
 });
 export type SupervisorLiveSections = v.InferOutput<typeof SupervisorLiveSections>;
 
@@ -542,7 +546,8 @@ export const SupervisorLiveBoard = v.object({
 	queues: v.array(SupervisorLiveQueue),
 	ring_groups: v.array(SupervisorLiveRingGroup),
 	agents: v.array(SupervisorLiveAgent),
-	people: v.array(SupervisorLivePerson),
+	/** The calls of the people who are in one now, by extension id */
+	people_calls: v.record(v.string(), v.array(SwitchboardCall)),
 	sessions: v.array(MonitorSession),
 	at: v.string()
 });
@@ -550,4 +555,22 @@ export type SupervisorLiveBoard = v.InferOutput<typeof SupervisorLiveBoard>;
 
 export function getSupervisorLiveBoard(signal?: AbortSignal): Promise<SupervisorLiveBoard> {
 	return api(wrapped(SupervisorLiveBoard), '/api/supervisor/live', { signal });
+}
+
+export const SupervisorLivePersonPage = pageOf(SupervisorLivePerson);
+export type SupervisorLivePersonPage = v.InferOutput<typeof SupervisorLivePersonPage>;
+
+/**
+ * A page of the people of the board (GET /api/supervisor/live/people):
+ * every extension presence.view shows, by number. The board loads every
+ * page once and then follows the events, so its reloads stay small.
+ */
+export function listSupervisorLivePeople(
+	query: { q?: string; limit: number; offset: number },
+	signal?: AbortSignal
+): Promise<SupervisorLivePersonPage> {
+	return api(wrapped(SupervisorLivePersonPage), '/api/supervisor/live/people', {
+		query: { ...query },
+		signal
+	});
 }

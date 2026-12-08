@@ -1,0 +1,49 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"may_open_status": true
+			},
+			{
+				"extension_id": "2",
+				"number": "202",
+				"name": "Lea Brandt",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"may_open_status": true
+			},
+			{
+				"extension_id": "9",
+				"number": "290",
+				"name": "Meeting room",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"may_open_status": false
+			}
+		],
+		"total": 3,
+		"limit": 500,
+		"offset": 0
+	}
+}

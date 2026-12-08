@@ -68,46 +68,145 @@ func RoleLabel(ctx context.Context, r *http.Request, q store.Querier, key string
 
 // UserOf builds the view of an account with its memberships.
 func UserOf(ctx context.Context, r *http.Request, q store.Querier, a authn.Account) (User, error) {
-	u := User{
-		ID: IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Email: a.Email,
-		FirstName: a.FirstName, LastName: a.LastName, Language: a.Language, TimeZone: a.TimeZone,
-		Formats: a.Formats, Clock: a.Clock, Status: a.Status, IdentitySource: a.IdentitySource,
-		SystemRole: a.SystemRole, SystemRoleLabel: RoleLabel(ctx, r, q, a.SystemRole),
-		SecondFactor: a.SecondFactor, HasPassword: a.PasswordHash != "", Memberships: []Membership{},
-		LastSignInAt: Pointer(a.LastSignInAt), PasswordChangedAt: Pointer(a.PasswordChangedAt),
-		DisabledAt: Pointer(a.DisabledAt), CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
-	}
-	if a.IdentityProviderID > 0 {
-		u.IdentityProviderID = IDText(a.IdentityProviderID)
-		if err := q.QueryRow(ctx, `SELECT name FROM oidc_providers WHERE id = ?`, a.IdentityProviderID).Scan(&u.IdentityProviderName); err != nil {
-			u.IdentityProviderName = ""
-		}
-	}
-	rows, err := q.Query(ctx, `SELECT m.department_id, d.name, m.role FROM memberships m JOIN departments d ON d.id = m.department_id
-		WHERE m.account_id = ? ORDER BY lower(d.name), d.id`, a.ID)
+	list, err := UsersOf(ctx, r, q, []authn.Account{a})
 	if err != nil {
 		return User{}, err
 	}
-	var list []Membership
-	for rows.Next() {
-		var id int64
-		var m Membership
-		if err := rows.Scan(&id, &m.DepartmentName, &m.Role); err != nil {
-			rows.Close()
-			return User{}, err
+	return list[0], nil
+}
+
+// UsersOf builds the views of accounts with their memberships, in the
+// order given, with the same few queries for one account or five hundred:
+// the memberships, the names of custom roles and of the sign-in providers
+// of all of them at once.
+func UsersOf(ctx context.Context, r *http.Request, q store.Querier, accounts []authn.Account) ([]User, error) {
+	out := make([]User, len(accounts))
+	if len(accounts) == 0 {
+		return out, nil
+	}
+	index := make(map[int64]int, len(accounts))
+	ids := make([]int64, 0, len(accounts))
+	var providers []int64
+	for i, a := range accounts {
+		out[i] = User{
+			ID: IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Email: a.Email,
+			FirstName: a.FirstName, LastName: a.LastName, Language: a.Language, TimeZone: a.TimeZone,
+			Formats: a.Formats, Clock: a.Clock, Status: a.Status, IdentitySource: a.IdentitySource,
+			SystemRole: a.SystemRole, SecondFactor: a.SecondFactor, HasPassword: a.PasswordHash != "",
+			Memberships: []Membership{}, LastSignInAt: Pointer(a.LastSignInAt), PasswordChangedAt: Pointer(a.PasswordChangedAt),
+			DisabledAt: Pointer(a.DisabledAt), CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt,
 		}
-		m.DepartmentID = IDText(id)
-		list = append(list, m)
+		if a.IdentityProviderID > 0 {
+			out[i].IdentityProviderID = IDText(a.IdentityProviderID)
+			providers = append(providers, a.IdentityProviderID)
+		}
+		if _, seen := index[a.ID]; !seen {
+			index[a.ID] = i
+			ids = append(ids, a.ID)
+		}
 	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return User{}, err
+	if len(providers) > 0 {
+		in, args := store.In(providers)
+		names := map[string]string{}
+		if err := eachRow(ctx, q, `SELECT id, name FROM oidc_providers WHERE id IN `+in, args, func(s scanner) error {
+			var id int64
+			var name string
+			if err := s.Scan(&id, &name); err != nil {
+				return err
+			}
+			names[IDText(id)] = name
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+		for i := range out {
+			out[i].IdentityProviderName = names[out[i].IdentityProviderID]
+		}
 	}
-	for i := range list {
-		list[i].RoleLabel = RoleLabel(ctx, r, q, list[i].Role)
+	in, args := store.In(ids)
+	if err := eachRow(ctx, q, `SELECT m.account_id, m.department_id, d.name, m.role FROM memberships m JOIN departments d ON d.id = m.department_id
+		WHERE m.account_id IN `+in+` ORDER BY lower(d.name), d.id`, args, func(s scanner) error {
+		var account, dept int64
+		var m Membership
+		if err := s.Scan(&account, &dept, &m.DepartmentName, &m.Role); err != nil {
+			return err
+		}
+		m.DepartmentID = IDText(dept)
+		i := index[account]
+		out[i].Memberships = append(out[i].Memberships, m)
+		return nil
+	}); err != nil {
+		return nil, err
 	}
-	if list != nil {
-		u.Memberships = list
+	labels, err := roleLabels(ctx, r, q, out)
+	if err != nil {
+		return nil, err
 	}
-	return u, nil
+	for i := range out {
+		u := &out[i]
+		if j := index[accounts[i].ID]; j != i {
+			// The same account twice: the second copy takes the first's memberships
+			u.Memberships = append([]Membership{}, out[j].Memberships...)
+		}
+		u.SystemRoleLabel = labels[u.SystemRole]
+		for k := range u.Memberships {
+			u.Memberships[k].RoleLabel = labels[u.Memberships[k].Role]
+		}
+	}
+	return out, nil
+}
+
+// roleLabels names every role the users hold, as RoleLabel does, with at
+// most one query for the custom ones.
+func roleLabels(ctx context.Context, r *http.Request, q store.Querier, users []User) (map[string]string, error) {
+	labels := map[string]string{"": ""}
+	var custom []string
+	add := func(key string) {
+		if _, done := labels[key]; done {
+			return
+		}
+		if _, ok := auth.BuiltIn(key); ok {
+			labels[key] = kit.T(r, "server.roles."+key, nil)
+			return
+		}
+		// A custom role's own name, else its key
+		labels[key] = key
+		custom = append(custom, key)
+	}
+	for _, u := range users {
+		add(u.SystemRole)
+		for _, m := range u.Memberships {
+			add(m.Role)
+		}
+	}
+	if len(custom) == 0 {
+		return labels, nil
+	}
+	in, args := store.In(custom)
+	err := eachRow(ctx, q, `SELECT key, name FROM custom_roles WHERE key IN `+in, args, func(s scanner) error {
+		var key, name string
+		if err := s.Scan(&key, &name); err != nil {
+			return err
+		}
+		labels[key] = name
+		return nil
+	})
+	return labels, err
+}
+
+type scanner interface{ Scan(...any) error }
+
+// eachRow runs a query and hands each row to fn.
+func eachRow(ctx context.Context, q store.Querier, query string, args []any, fn func(scanner) error) error {
+	rows, err := q.Query(ctx, query, args...)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		if err := fn(rows); err != nil {
+			return err
+		}
+	}
+	return rows.Err()
 }

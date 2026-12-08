@@ -2,12 +2,10 @@ package people
 
 import (
 	"testing"
-
-	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 )
 
 func TestSearchMatchesDirectNumbersOnlyWhenWrittenAsANumber(t *testing.T) {
-	p := Person{User: routeutil.User{Username: "anna", FirstName: "Anna", LastName: "Berg"}, DirectNumbers: []string{"+493023125812"}}
+	p := candidate{username: "anna", first: "Anna", last: "Berg", numbers: []string{"+493023125812"}}
 	for _, c := range []struct {
 		text string
 		want bool
