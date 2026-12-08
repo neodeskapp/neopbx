@@ -2779,6 +2779,30 @@ jobs:
           pulseaudio --kill >/dev/null 2>&1 || true
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
+  # A pull request whose quick checks fail (formatting, vet, the unit tests
+  # of the Go packages, lint and the web unit tests, the repo checks: all
+  # done in about five minutes) has its run cancelled, so the jobs of 10 to
+  # 20 minutes don't keep runners from other pull requests only to end red
+  # anyway. "CI passed" counts cancelled jobs as failed. The nightly run
+  # goes on, so its issue lists every failure.
+  stop-early:
+    name: stop the run when a quick check failed
+    needs: [checks, go, web]
+    if: failure() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          echo "::error::A quick check failed; the run is cancelled. Fix it and push, or re-run the failed jobs."
+          gh run cancel "$RUN"
+
   passed:
     needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image-changes, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-push-android]
     if: always()
