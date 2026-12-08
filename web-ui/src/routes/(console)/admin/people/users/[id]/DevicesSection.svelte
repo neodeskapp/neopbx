@@ -106,7 +106,9 @@
 	}
 
 	function detail(d: PersonDevice): string {
-		const parts = [t(deviceWord(d))];
+		const word = t(deviceWord(d));
+		// The kind only when the name does not say it already
+		const parts = word === d.name ? [] : [word];
 		if (!d.enabled) parts.push(t('extensions.device_off'));
 		else if (d.state === 'offline' && d.last_seen_at)
 			parts.push(t('people.device_last_seen', { time: formatDateTime(d.last_seen_at) }));
@@ -142,7 +144,7 @@
 				<li class="device">
 					<span class="main">
 						<span class="name">{d.name}</span>
-						<span class="sub">{detail(d)}</span>
+						{#if detail(d)}<span class="sub">{detail(d)}</span>{/if}
 					</span>
 					{#if stateWord(d)}
 						<span

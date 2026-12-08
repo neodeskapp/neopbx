@@ -16,6 +16,7 @@ import { suggestUsername } from '../../../src/lib/people/add-person.ts';
 import {
 	applyEvent,
 	deviceWords,
+	markOf,
 	peopleViewFromParams,
 	peopleViewSearch,
 	personState,
@@ -190,6 +191,24 @@ describe('the state at the end of a row', () => {
 	test('the devices are named once each, without the ones that are off', () => {
 		expect(deviceWords(ben.devices!)).toEqual(['own_devices.kind_desk_phone', 'own_devices.kind_app']);
 		expect(deviceWords(ben.devices!.map((d) => ({ ...d, enabled: false })))).toEqual([]);
+	});
+});
+
+describe('the mark on the initials', () => {
+	test('follows the call, the status and the reach, as the row says it', () => {
+		const reachable = withStates('online');
+		expect(
+			markOf({ ...reachable, presence: { status: 'available', status_message: '', line: 'on_call' } })
+		).toBe('live');
+		expect(markOf({ ...reachable, presence: { status: 'away', status_message: '', line: 'idle' } })).toBe(
+			'away'
+		);
+		expect(
+			markOf({ ...reachable, presence: { status: 'available', status_message: '', line: 'idle' } })
+		).toBe('good');
+		expect(markOf(withStates('offline'))).toBe('warn');
+		expect(markOf({ ...ben, reach: 'no_device' })).toBe('warn-ring');
+		expect(markOf({ ...ben, reach: 'disabled' })).toBe('off');
 	});
 });
 

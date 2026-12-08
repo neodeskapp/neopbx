@@ -53,7 +53,7 @@
 	import { link } from '#lib/nav.ts';
 	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
 	import PersonMark from '#lib/people/PersonMark.svelte';
-	import { applyEvent, deviceWords, personState } from '#lib/people/reach.ts';
+	import { applyEvent, deviceWords, markOf, personState } from '#lib/people/reach.ts';
 	import { roleList } from '#lib/people/roles-cache.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -509,7 +509,8 @@
 						}
 					: {
 							tone: 'good',
-							title: t('people.band_reachable'),
+							// Another status than Available is what a caller meets first
+							title: personNow?.key.startsWith('forwarding.') ? t(personNow.key) : t('people.band_reachable'),
 							text: t('people.band_reachable_text', { devices: list })
 						};
 			case 'unreachable':
@@ -579,19 +580,7 @@
 			{t('server.nav.entry_people')}
 		</a>
 		<div class="head">
-			<PersonMark
-				name={p.user.display_name}
-				size="lg"
-				mark={personNow?.key === 'people.state_on_call'
-					? 'live'
-					: p.reach === 'reachable'
-						? 'good'
-						: p.reach === 'unreachable'
-							? 'warn'
-							: p.reach === 'no_device' || p.reach === 'extension_off'
-								? 'warn-ring'
-								: 'off'}
-			/>
+			<PersonMark name={p.user.display_name} size="lg" mark={markOf(p)} />
 			<div class="head-copy">
 				<h1>{p.user.display_name}</h1>
 				<p class="meta">
@@ -791,7 +780,7 @@
 										{extensions}
 										{boxes}
 										selfId={p.extension?.id ?? ''}
-										class="picker"
+										class="picker no-legend"
 									/>
 								{:else}
 									<span>{t('people.forwarding_read_only')}</span>
@@ -806,7 +795,7 @@
 										{extensions}
 										{boxes}
 										selfId={p.extension?.id ?? ''}
-										class="picker"
+										class="picker no-legend"
 									/>
 								</div>
 							{/if}
@@ -978,7 +967,7 @@
 		grid-template-columns: auto minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 14px;
-		margin-bottom: 20px;
+		margin-bottom: 16px;
 	}
 	.head h1 {
 		margin: 0;
@@ -1046,6 +1035,29 @@
 	}
 	.rows {
 		border-top: 1px solid var(--np-line);
+	}
+	.person-page :global(.section) {
+		margin-top: 28px;
+	}
+	.person-page :global(.section-head) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+		border-bottom: 1px solid var(--np-line);
+	}
+	.person-page :global(.section-head .section-title) {
+		padding: 8px 0;
+	}
+	/* The row names the rule; the picker's own legend stays for screen readers */
+	.row :global(.no-legend .target-label) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 	.row {
 		display: grid;

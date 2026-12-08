@@ -135,3 +135,15 @@ export function applyEvent(p: Person, event: Record<string, unknown>, engine: En
 	}
 	return null;
 }
+
+export type Mark = 'good' | 'live' | 'away' | 'warn' | 'warn-ring' | 'off';
+
+/** The mark on a person's initials: on a call, available, another status, or why calls do not reach them */
+export function markOf(p: Person): Mark {
+	const key = personState(p).key;
+	if (key === 'people.state_on_call' || key === 'people.state_ringing') return 'live';
+	if (p.reach === 'reachable') return p.presence && p.presence.status !== 'available' ? 'away' : 'good';
+	if (p.reach === 'unreachable') return 'warn';
+	if (p.reach === 'no_device' || p.reach === 'extension_off') return 'warn-ring';
+	return 'off';
+}

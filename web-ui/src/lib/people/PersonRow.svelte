@@ -11,7 +11,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { formatPhone } from '#lib/i18n/format.ts';
 	import PersonMark from './PersonMark.svelte';
-	import { deviceWords, personState } from './reach.ts';
+	import { deviceWords, markOf, personState } from './reach.ts';
 
 	let { person, href }: { person: Person; href: string } = $props();
 
@@ -43,19 +43,7 @@
 			? formatPhone(person.direct_numbers[0] ?? '')
 			: person.user.system_role_label || person.user.memberships[0]?.role_label || ''
 	);
-	const mark = $derived(
-		shown.key === 'people.state_on_call' || shown.key === 'people.state_ringing'
-			? 'live'
-			: person.reach === 'reachable'
-				? person.presence && person.presence.status !== 'available'
-					? 'away'
-					: 'good'
-				: warn
-					? person.reach === 'unreachable'
-						? 'warn'
-						: 'warn-ring'
-					: 'off'
-	);
+	const mark = $derived(markOf(person));
 </script>
 
 <li class="person-row">

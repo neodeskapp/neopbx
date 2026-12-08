@@ -210,6 +210,7 @@
 				{#if departments.length > 1}
 					<Select
 						class="department-filter"
+						width="medium"
 						aria-label={t('users.department')}
 						options={departmentOptions}
 						value={view.department}

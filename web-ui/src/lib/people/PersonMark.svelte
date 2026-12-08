@@ -7,8 +7,7 @@
 -->
 <script lang="ts">
 	import { initials } from '#lib/util/display.ts';
-
-	type Mark = 'good' | 'live' | 'away' | 'warn' | 'warn-ring' | 'off';
+	import type { Mark } from './reach.ts';
 	let { name, mark, size = 'md' }: { name: string; mark: Mark; size?: 'md' | 'lg' } = $props();
 </script>
 
