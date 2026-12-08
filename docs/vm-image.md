@@ -279,6 +279,7 @@ appliance/
     etc/ssh/                                              keys only, host keys made at the first SSH start
     usr/lib/neopbx-appliance/neopbx-appliance             the root tasks
     usr/lib/neopbx-appliance/neopbx-console               the screen
+    usr/share/doc/neopbx-appliance/NOTICE                 what the image holds and its licences
   test/boot.sh           boots an image and checks it from the outside
   test/update.sh         updates an image through the console, a rollback, go back
   test/formats.sh        the formats against the qcow2

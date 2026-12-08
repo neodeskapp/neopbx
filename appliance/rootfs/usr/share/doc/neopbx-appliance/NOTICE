@@ -1,0 +1,23 @@
+NeoPBX appliance: what this virtual machine holds, and under which licences
+
+Debian GNU/Linux 13
+  The system and its packages. Each package's licence is in
+  /usr/share/doc/PACKAGE/copyright; the source of every package is in
+  Debian's archive and at https://sources.debian.org.
+
+NeoPBX, in /opt/neopbx
+  The server, its console and the native manager, under the GNU Affero
+  General Public License version 3. The source of a version is the tag
+  vVERSION of https://github.com/neodeskapp/neopbx; the licences of the
+  libraries the server contains are in THIRD_PARTY_NOTICES.md there.
+  /opt/neopbx/bin/neopbx-server version names the version.
+
+Asterisk, in /opt/neopbx/asterisk
+  NeoPBX's build of Asterisk with its libraries, under the GNU General
+  Public License version 2 and the licences of those libraries.
+  /opt/neopbx/asterisk/share/neopbx/SOURCE.txt names the file with the
+  complete corresponding source and where NeoPBX publishes it.
+
+The sound packs
+  The archives in /usr/share/neopbx/sounds; the NOTICE.md in each names
+  its voice, the dataset it was trained on and their licences.
