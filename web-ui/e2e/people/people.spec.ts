@@ -277,7 +277,7 @@ test.describe('One person', () => {
 			const removed = nextRequest(page, 'DELETE', /^\/api\/users\/2\/second-factor$/);
 			await stepUp(page, 'correct horse');
 			await removed;
-			await expect(page.getByText(/Second factor of .* removed\./)).toBeVisible();
+			await expect(page.getByText(/Second factor of .* removed\./).first()).toBeVisible();
 		});
 	});
 
