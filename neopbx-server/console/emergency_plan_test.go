@@ -1,10 +1,12 @@
 package console
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -269,6 +271,46 @@ func TestEmergencyCallersNeedTheRightToSeeExtensionsAndPhones(t *testing.T) {
 				t.Errorf("%s learns of %d extensions and %d devices (total %v), want %v: %v", key, exts, devs,
 					ans["callers_total"], want[key], ans["callers"])
 			}
+		}
+	})
+}
+
+// Switching multi-company mode in the settings reaches the calling
+// directory at once, so the emergency order follows it: another company's
+// line becomes a last resort, without any other change on the server.
+func TestMultiCompanyModeChangesTheEmergencyOrderAtOnce(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, func(o *Options) {
+			// The directory's job runs as on a server: it reads again only
+			// after a change.
+			c, err := calling.New(o.Store, o.Secret)
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.Calling = c
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(cancel)
+			go c.Directory().Run(ctx)
+		})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		sales := s.department(owner, "Sales")
+		line := owner.do("POST", "/api/trunks", map[string]any{"name": "Sales line", "template_id": "generic", "transport": "udp",
+			"main_number": "+493023125100", "numbers": []string{"+493023125100"},
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.20", "caller_id_mode": "pai"}}).want(t, 201, "line").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+line+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales}}}).
+			want(t, 200, "assign the line")
+		lastResort := func() bool {
+			ans := owner.do("GET", "/api/emergency", nil).want(t, 200, "emergency").data()
+			hop := ans["routes"].([]any)[0].(map[string]any)["lines"].([]any)[0].(map[string]any)
+			return hop["last_resort"].(bool)
+		}
+		if lastResort() {
+			t.Fatal("a last resort in single-company mode")
+		}
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"multi_company": true}).want(t, 200, "multi-company on")
+		if !lastResort() {
+			t.Error("after multi-company mode was switched on, the Sales line is no last resort for the other calls")
 		}
 	})
 }
