@@ -8,10 +8,10 @@ model behind them (one number space, an extension per person, devices as PJSIP e
 
 | Page | Address | Needs |
 |---|---|---|
-| Extensions | `/admin/people/extensions` | extension.view; extension.edit to add and change, extension.delete to delete |
-| An extension | `/admin/people/extensions/<id>` | extension.view; device.view for its devices, device.edit to change them; number.view for its DIDs |
-| Number plan | `/admin/people/extensions/plan` | extension.view |
-| An account's extension | `/admin/people/users/<id>`, section Extension | account.view and extension.view; extension.edit to add one |
+| Rooms and doors (extensions) | `/admin/devices/rooms` | extension.view; extension.edit to add and change, extension.delete to delete |
+| An extension | `/admin/devices/rooms/<id>` | extension.view; device.view for its devices, device.edit to change them; number.view for its DIDs |
+| Number plan | `/admin/devices/rooms/plan` | extension.view |
+| A person's extension | `/admin/people/users/<id>` ([people.md](people.md)) | account.view and extension.view; extension.edit to change or add one |
 
 A department role sees the extensions of its departments only, as everywhere (accounts.md). The
 page hides what the permissions would refuse; the server checks every request anyway.
@@ -20,7 +20,7 @@ page hides what the permissions would refuse; the server checks every request an
 
 - Search matches the number or the name. The filters are the department, whether the extension is
   on and whether it belongs to a person. Search, filters and the page live in the address
-  (`/admin/people/extensions?q=&department=&status=on|off&link=person|none&page=`), so Back undoes a filter and a
+  (`/admin/devices/rooms?q=&department=&status=on|off&link=person|all&page=`; without `link` the list shows the extensions of no person), so Back undoes a filter and a
   link shows the same list.
 - Each row shows the number, the name (with the person's name when it differs, or "No person"),
   the department, the outbound caller ID, the outside calls it may make, the number of devices
@@ -47,8 +47,9 @@ The sheet asks for:
 A refusal of the server lands on its field: a taken number on Number, an account that already has
 an extension on Person.
 
-On an account's page the section Extension shows the person's extension with a link, or Add
-extension, which opens the same sheet with the account filled in.
+A person's page ([people.md](people.md)) shows the person's extension and changes its number,
+department and outbound caller ID; More extension settings opens this sheet, and Add extension
+opens it with the account filled in.
 
 ## Add several and Import CSV
 
@@ -115,7 +116,7 @@ ring together.
 - **Edit** changes the name, the transport, the device's emergency caller ID and whether it is on.
   The kind stays; a device of another kind is a new device.
 - **Registration** comes from Asterisk's endpoint events, which the link to Asterisk follows
-  (pbx-link.md). The page asks `GET /api/devices/registrations?extension_id=` every five seconds:
+  (pbx-link.md). The page asks `GET /api/devices/registrations?extension_id=` once and then follows the `device.registration` events (a change of the link to Asterisk or a resync asks again):
   Registered, Not registered, or Not known while the server has no connection to Asterisk or runs
   without it, with a sentence that says which.
 
@@ -124,7 +125,7 @@ Provisioning of desk phones (templates, MAC addresses, provisioning URLs) is the
 
 ## The number plan
 
-`/admin/people/extensions/plan` shows, for a department:
+`/admin/devices/rooms/plan` shows, for a department:
 
 - its space: the department's number range, or 100 to 999 when it has none, with how many numbers
   are free, taken and kept for emergency calls (`GET /api/numbers/space`). A number another

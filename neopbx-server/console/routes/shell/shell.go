@@ -6,6 +6,7 @@
 package shell
 
 import (
+	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"net/http"
@@ -493,32 +494,55 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 		cond, args := scope.SQL("e.department_id")
 		where := `(` + cond + `) AND (lower(e.number) LIKE ? ESCAPE '\' OR lower(e.name) LIKE ? ESCAPE '\')`
 		args = append(args, like, like)
-		rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name FROM extensions e WHERE `+where+
+		rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name, e.account_id FROM extensions e WHERE `+where+
 			` ORDER BY e.number LIMIT 50`, args...)
 		if err != nil {
 			routeutil.Internal(w, r, "search", err)
 			return
 		}
+		type found struct {
+			id      int64
+			num     string
+			name    string
+			account sql.NullInt64
+		}
+		var exts []found
 		for rows.Next() {
-			var id int64
-			var num, name string
-			if err := rows.Scan(&id, &num, &name); err != nil {
+			var f found
+			if err := rows.Scan(&f.id, &f.num, &f.name, &f.account); err != nil {
 				rows.Close()
 				routeutil.Internal(w, r, "search", err)
 				return
 			}
-			title := num
-			if name != "" {
-				title = name + " (" + num + ")"
-			}
-			all = append(all, SearchItem{
-				Title: title,
-				Sub:   kit.T(r, "server.nav.extensions", nil),
-				Href:  "/admin/people/extensions/" + routeutil.IDText(id),
-				Icon:  "dialpad",
-			})
+			exts = append(exts, f)
 		}
 		rows.Close()
+		for _, f := range exts {
+			title := f.num
+			if f.name != "" {
+				title = f.name + " (" + f.num + ")"
+			}
+			// A person's extension opens the person's page where the
+			// caller may see the account; the others open Rooms and doors
+			item := SearchItem{
+				Title: title,
+				Sub:   kit.T(r, "server.nav.rooms_and_doors", nil),
+				Href:  "/admin/devices/rooms/" + routeutil.IDText(f.id),
+				Icon:  "dialpad",
+			}
+			if f.account.Valid {
+				see, err := routeutil.Reaches(ctx, h.d.Store, g, "account.view", f.account.Int64)
+				if err != nil {
+					routeutil.Internal(w, r, "search", err)
+					return
+				}
+				if see {
+					item.Sub = kit.T(r, "server.nav.entry_people", nil)
+					item.Href = "/admin/people/users/" + routeutil.IDText(f.account.Int64)
+				}
+			}
+			all = append(all, item)
+		}
 	}
 
 	// 3. Inbound numbers (DIDs)

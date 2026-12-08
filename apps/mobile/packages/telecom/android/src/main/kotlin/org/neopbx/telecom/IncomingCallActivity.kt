@@ -10,6 +10,7 @@ import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -33,6 +34,9 @@ class IncomingCallActivity : Activity() {
     private var listenerId: UUID? = null
     private var nameView: TextView? = null
     private var handleView: TextView? = null
+    private var isActivityStarted: Boolean = false
+    private var answeredIntent: Boolean = false
+    private var waitingForKeyguardDismiss: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,8 +48,12 @@ class IncomingCallActivity : Activity() {
             if (changedId != callId) return@addCallStateListener
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
-                if (snapshot == null || snapshot.isConnected) {
+                if (snapshot == null) {
                     finish()
+                } else if (snapshot.isConnected) {
+                    if (!waitingForKeyguardDismiss) {
+                        finish()
+                    }
                 } else {
                     val fallback = coordinator.currentConfig().provisionalCallerName
                     val updatedName = snapshot.resolvedDisplayName(fallback)
@@ -58,12 +66,40 @@ class IncomingCallActivity : Activity() {
         renderFromIntent(intent)
     }
 
+    override fun onStart() {
+        super.onStart()
+        isActivityStarted = true
+        // Run auto-answer from the notification only after super.onStart(), when
+        // AppVisibility.isVisible is true and CallForegroundService can promote to microphone.
+        answerIfAsked(intent)
+    }
+
+    override fun onStop() {
+        isActivityStarted = false
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent?) {
         super.onNewIntent(intent)
         if (intent != null) {
+            answeredIntent = false
             setIntent(intent)
             renderFromIntent(intent)
+            if (isActivityStarted) {
+                answerIfAsked(intent)
+            }
         }
+    }
+
+    override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_DOWN ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_UP ||
+            keyCode == KeyEvent.KEYCODE_VOLUME_MUTE
+        ) {
+            TelecomRuntime.getCoordinator(applicationContext).silenceRingingCalls()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
     }
 
     override fun onDestroy() {
@@ -72,6 +108,13 @@ class IncomingCallActivity : Activity() {
         }
         listenerId = null
         super.onDestroy()
+    }
+
+    private fun answerIfAsked(intent: Intent) {
+        if (!answeredIntent && !isFinishing && callId != null && intent.getBooleanExtra(EXTRA_ANSWER, false)) {
+            answeredIntent = true
+            answerNow()
+        }
     }
 
     private fun renderFromIntent(intent: Intent) {
@@ -114,7 +157,7 @@ class IncomingCallActivity : Activity() {
         }
 
         val labelView = TextView(this).apply {
-            text = if (hasVideo) "Incoming video call" else "Incoming call"
+            text = if (hasVideo) TelecomLabels.incomingVideoCall else TelecomLabels.incomingCall
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTextColor(ink2Color)
             gravity = Gravity.CENTER
@@ -146,7 +189,7 @@ class IncomingCallActivity : Activity() {
         }
 
         val declineControl = buildRoundCallControl(
-            label = "Decline",
+            label = TelecomLabels.decline,
             fillColor = redColor,
             glyphColor = onRedColor,
             labelColor = ink2Color,
@@ -157,20 +200,13 @@ class IncomingCallActivity : Activity() {
         }
 
         val answerControl = buildRoundCallControl(
-            label = "Answer",
+            label = TelecomLabels.answer,
             fillColor = limeColor,
             glyphColor = onLimeColor,
             labelColor = ink2Color,
             rotateGlyphDegrees = 0f,
         ) {
-            val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
-            keyguard?.requestDismissKeyguard(this@IncomingCallActivity, null)
-            dispatchAction(CallActionReceiver.ACTION_ANSWER)
-            packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
-                launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                startActivity(launchIntent)
-            }
-            finish()
+            answerNow()
         }
 
         val declineParams = LinearLayout.LayoutParams(
@@ -260,6 +296,50 @@ class IncomingCallActivity : Activity() {
         ).toInt()
     }
 
+    /**
+     * Answers while this screen is visible, so the call's foreground service may add the
+     * microphone, then opens the app's call screen. The notification's Answer comes here too.
+     */
+    private fun answerNow() {
+        CallDiagnostics.record("incoming_screen_answer")
+        // Ensure CallForegroundService adds FOREGROUND_SERVICE_TYPE_MICROPHONE while this
+        // showWhenLocked activity is started and visible, before finishing or dismissing keyguard.
+        CallForegroundService.onAppVisible()
+        dispatchAction(CallActionReceiver.ACTION_ANSWER)
+        val keyguard = getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
+        if (keyguard?.isKeyguardLocked == true) {
+            waitingForKeyguardDismiss = true
+            keyguard.requestDismissKeyguard(
+                this@IncomingCallActivity,
+                object : KeyguardManager.KeyguardDismissCallback() {
+                    override fun onDismissSucceeded() = openMainAndFinish()
+                    override fun onDismissCancelled() = finishAfterKeyguard()
+                    override fun onDismissError() = openMainAndFinish()
+                },
+            )
+            return
+        }
+        openMainAndFinish()
+    }
+
+    private fun openMainAndFinish() {
+        waitingForKeyguardDismiss = false
+        packageManager.getLaunchIntentForPackage(packageName)?.let { launchIntent ->
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            startActivity(launchIntent)
+        }
+        if (!isFinishing && !isDestroyed) {
+            finish()
+        }
+    }
+
+    private fun finishAfterKeyguard() {
+        waitingForKeyguardDismiss = false
+        if (!isFinishing && !isDestroyed) {
+            finish()
+        }
+    }
+
     private fun dispatchAction(action: String) {
         val activeCallId = callId ?: return
         val intent = Intent(this, CallActionReceiver::class.java).apply {
@@ -274,5 +354,6 @@ class IncomingCallActivity : Activity() {
         const val EXTRA_CALLER_NAME = "org.neopbx.telecom.EXTRA_CALLER_NAME"
         const val EXTRA_HANDLE = "org.neopbx.telecom.EXTRA_HANDLE"
         const val EXTRA_HAS_VIDEO = "org.neopbx.telecom.EXTRA_HAS_VIDEO"
+        const val EXTRA_ANSWER = "org.neopbx.telecom.EXTRA_ANSWER"
     }
 }

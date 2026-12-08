@@ -4862,6 +4862,93 @@
           ]
         },
         {
+          "name": "users reach",
+          "action": "reach",
+          "summary": "List the people you may see with their extension and whether calls reach them now.",
+          "description": "reach is reachable (a device is registered), unreachable (none is), no_device, no_extension, extension_off, disabled or unknown (you may not see the devices, or the server has no connection to Asterisk). Each part shows only what the separate commands would show you.",
+          "usage": "neopbx users reach [flags]",
+          "method": "GET",
+          "path": "/api/people",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only people whose name, username, mail address, extension or direct number holds this",
+              "field": "q"
+            },
+            {
+              "name": "department-id",
+              "in": "query",
+              "type": "string",
+              "help": "only members of this department",
+              "field": "department_id"
+            },
+            {
+              "name": "status",
+              "in": "query",
+              "type": "string",
+              "help": "only active or disabled accounts",
+              "enum": [
+                "active",
+                "disabled"
+              ]
+            },
+            {
+              "name": "reach",
+              "in": "query",
+              "type": "string",
+              "help": "only people with this reach",
+              "enum": [
+                "reachable",
+                "unreachable",
+                "no_device"
+              ]
+            }
+          ],
+          "permission": "account.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx users reach --reach unreachable",
+            "neopbx users reach --reach no_device --all --value user.username"
+          ]
+        },
+        {
+          "name": "users reach-show",
+          "action": "reach-show",
+          "summary": "Show one person with their extension, devices and whether calls reach them now.",
+          "usage": "neopbx users reach-show \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/people/{id}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id, from neopbx users list"
+            }
+          ],
+          "flags": [],
+          "permission": "account.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx users reach-show 15"
+          ]
+        },
+        {
           "name": "users remove-app-session",
           "action": "remove-app-session",
           "summary": "Remove one of an account's app sessions.",
@@ -28677,7 +28764,7 @@
     }
   ],
   "counts": {
-    "commands": 669,
+    "commands": 671,
     "excluded": 128,
     "groups": 74
   }

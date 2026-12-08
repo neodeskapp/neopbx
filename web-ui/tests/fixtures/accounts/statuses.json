@@ -1,0 +1,90 @@
+{
+	"data": {
+		"items": [
+			{
+				"changed_at": "2026-12-05T09:00:00.000Z",
+				"department_id": "3",
+				"extension_id": "101",
+				"message": "",
+				"name": "Clara Fernhill",
+				"names": {
+					"custom_1": "",
+					"custom_2": "At a customer"
+				},
+				"number": "200",
+				"on_call": false,
+				"revert_to": "",
+				"status": "available",
+				"until": null
+			},
+			{
+				"changed_at": "2026-12-05T09:00:00.000Z",
+				"department_id": "3",
+				"extension_id": "102",
+				"message": "",
+				"name": "Jonas Weber",
+				"names": {
+					"custom_1": "",
+					"custom_2": ""
+				},
+				"number": "201",
+				"on_call": false,
+				"revert_to": "",
+				"status": "available",
+				"until": null
+			},
+			{
+				"changed_at": "2026-12-05T09:00:00.000Z",
+				"department_id": "3",
+				"extension_id": "103",
+				"message": "",
+				"name": "Lea Brandt",
+				"names": {
+					"custom_1": "",
+					"custom_2": ""
+				},
+				"number": "202",
+				"on_call": false,
+				"revert_to": "",
+				"status": "available",
+				"until": null
+			},
+			{
+				"changed_at": "2026-12-05T09:00:00.000Z",
+				"department_id": "3",
+				"extension_id": "104",
+				"message": "At a customer in Potsdam",
+				"name": "Lukas Meyer",
+				"names": {
+					"custom_1": "",
+					"custom_2": ""
+				},
+				"number": "203",
+				"on_call": false,
+				"revert_to": "",
+				"status": "custom_2",
+				"until": null
+			},
+			{
+				"changed_at": null,
+				"department_id": "3",
+				"extension_id": "105",
+				"message": "",
+				"name": "Meeting room",
+				"names": {
+					"custom_1": "",
+					"custom_2": ""
+				},
+				"number": "210",
+				"on_call": false,
+				"revert_to": "",
+				"status": "available",
+				"until": null
+			}
+		],
+		"limit": 5,
+		"offset": 0,
+		"total": 14
+	},
+	"success": true
+}

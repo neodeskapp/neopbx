@@ -3,17 +3,28 @@
 //
 // Verifies:
 //   - Sign-in and SIP registration as a mobile app device (#666)
-//   - Outgoing call to farm phone B (201) with two-way audio checked by frequency
+//   - Outgoing call to farm phone B (201): ring-back heard while B rings, then
+//     two-way audio checked by frequency
+//   - Each route Telecom offers, chosen in the app: the device Android routes
+//     the call to (dumpsys audio) and the route the app shows agree
 //   - Hold (music on hold to B, silence at app speaker) and resume
 //   - In-call keypad DTMF tones (159#) received by phone B
+//   - The call keeps two-way audio after the home button, with another app in
+//     front, with the screen off, for a minute in the background and with the
+//     app's activity destroyed, and holds a wake lock meanwhile
 //   - Hang up
 //   - Incoming call from farm phone B (201 -> 200), answer, two-way audio, hang up
+//   - Incoming call while another app is in front: rings out loud, answered and
+//     hung up from the notification
+//   - Incoming call on a locked phone with the screen off: rings, turns the
+//     screen on, answered over the lock screen
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
@@ -104,6 +115,10 @@ void main() {
     return future;
   }
 
+  // The route the app shows on the call screen's Audio sheet.
+  CallAudioRouteKind? shownRoute(CallViewState? state) =>
+      state?.audioRouteItems.where((r) => r.active).firstOrNull?.kind;
+
   testWidgets('outgoing and incoming calls with two-way audio, hold, resume, DTMF and hangup', (tester) async {
     expect(_serverUrl, isNotEmpty, reason: 'NEOPBX_TEST_URL is required');
     expect(_password, isNotEmpty, reason: 'NEOPBX_TEST_PASSWORD is required');
@@ -167,12 +182,13 @@ void main() {
     expect(appDevice.clientKind, 'mobile');
     await control.post('/verify/registered', <String, Object?>{'device_id': deviceId});
 
-    // 3. Place outgoing call to farm phone B (201) via dial pad.
+    // 3. Place outgoing call to farm phone B (201) via dial pad. Phone B rings
+    // first: the app must play ring-back (425 Hz) until it answers.
     for (final d in const ['2', '0', '1']) {
       await tester.tap(find.bySemanticsLabel(d));
       await tester.pump(const Duration(milliseconds: 100));
     }
-    final answerFuture = control.post('/step/answer-b');
+    final answerFuture = control.post('/step/ring-answer-b');
     await tester.tap(find.text('Call'));
     await pumpWhileWaiting(tester, answerFuture);
 
@@ -183,12 +199,48 @@ void main() {
       timeout: const Duration(seconds: 30),
     );
     await waitForFinder(tester, find.byType(ActiveCallScreen));
-    callService.setAudioRoute('speaker');
-    await tester.pump(const Duration(milliseconds: 300));
 
-    // 4. Verify real two-way audio by frequency (2700 Hz mic -> B, 1550 Hz B -> speaker).
-    await control.post('/step/verify-two-way');
+    // 4. Real two-way audio by frequency (2700 Hz mic -> B, 1550 Hz B ->
+    // speaker). The route the app shows is the device Android routes the call
+    // to (dumpsys audio), at the start and after each switch from the app to a
+    // route Telecom offers. The emulator offers only its speaker; a phone also
+    // has the earpiece and headsets (docs/mobile.md, "Testing calls on a phone").
+    await waitUntil(
+      tester,
+      () => shownRoute(callService.current) != null,
+      label: 'the app shows a route',
+      timeout: const Duration(seconds: 10),
+    );
+    final startRoute = shownRoute(callService.current)!;
+    await pumpWhileWaiting(tester, control.post('/step/verify-route', <String, Object?>{'want': startRoute.name}));
+    await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
     await shot(tester, 'calling-active-android');
+
+    final offered = {
+      for (final r in callService.current!.audioRouteItems)
+        if (r.kind == CallAudioRouteKind.speaker ||
+            r.kind == CallAudioRouteKind.earpiece ||
+            r.kind == CallAudioRouteKind.wired)
+          r.kind,
+    };
+    for (final want in [...offered, startRoute]) {
+      callService.setAudioRoute(want.name);
+      await pumpWhileWaiting(tester, control.post('/step/verify-route', <String, Object?>{'want': want.name}));
+      await waitUntil(
+        tester,
+        () => shownRoute(callService.current) == want,
+        label: 'the app shows ${want.name}',
+        timeout: const Duration(seconds: 10),
+      );
+    }
+    // A route Telecom does not offer: Android keeps the route and so does the app.
+    if (!offered.contains(CallAudioRouteKind.earpiece)) {
+      callService.setAudioRoute(CallAudioRouteKind.earpiece.name);
+      await tester.pump(const Duration(seconds: 1));
+      expect(shownRoute(callService.current), startRoute);
+      await pumpWhileWaiting(tester, control.post('/step/verify-route', <String, Object?>{'want': startRoute.name}));
+    }
+    await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
 
     // 5. Hold (phone B hears MOH, app speaker hears silence) and resume.
     await tester.tap(find.text('Hold'));
@@ -224,13 +276,31 @@ void main() {
     await tester.tap(find.descendant(of: sheet, matching: find.text('Done')));
     await tester.pump(const Duration(milliseconds: 300));
 
-    // 7. Hang up and confirm phone B sees call ended.
+    // 7. Leave the app during the call in every way a person does. The host
+    // drives the emulator; the app is in the background meanwhile, so the
+    // test draws no frames until the host brings it back.
+    // The activity is destroyed and made again on the way: its screenshot
+    // surface goes back to normal first, and the new activity's is converted
+    // after (the binding only converts once per test).
+    const screenshots = MethodChannel('plugins.flutter.io/integration_test');
+    if (surfaceConverted) await screenshots.invokeMethod<void>('revertFlutterImage');
+    await control.post('/step/background', const <String, Object?>{'seconds': 60});
+    if (surfaceConverted) await screenshots.invokeMethod<void>('convertFlutterSurfaceToImage');
+    await waitUntil(
+      tester,
+      () => callService.current?.phase == CallPhase.active,
+      label: 'call still active after the background',
+      timeout: const Duration(seconds: 15),
+    );
+    await waitForFinder(tester, find.byType(ActiveCallScreen));
+
+    // 8. Hang up and confirm phone B sees call ended.
     await tester.tap(find.text('Hang up'));
     await waitUntil(tester, () => callService.current == null, label: 'outgoing call ended');
     await control.post('/step/verify-b-ended');
     await waitForFinder(tester, find.byType(DialScreen));
 
-    // 8. Incoming call from farm phone B (201 -> 200): answer, check two-way audio, hang up.
+    // 9. Incoming call from farm phone B (201 -> 200): answer, check two-way audio, hang up.
     await control.post('/step/call-from-b', const <String, Object?>{'target': '200'});
     await waitUntil(
       tester,
@@ -249,12 +319,38 @@ void main() {
       timeout: const Duration(seconds: 30),
     );
     await control.post('/step/wait-b-answered');
-    callService.setAudioRoute('speaker');
-    await tester.pump(const Duration(milliseconds: 300));
-    await control.post('/step/verify-two-way');
+    await pumpWhileWaiting(tester, control.post('/step/verify-two-way'));
 
     await tester.tap(find.text('Hang up'));
     await waitUntil(tester, () => callService.current == null, label: 'incoming call ended');
+    await control.post('/step/verify-b-ended');
+
+    // 10. Incoming call while another app is in front: it rings out loud and
+    // is answered from the notification, then hung up from it.
+    await tester.pump(const Duration(seconds: 1));
+    await control.post('/step/incoming-in-background', const <String, Object?>{'where': 'other-app'});
+    await waitUntil(
+      tester,
+      () => callService.current?.phase == CallPhase.active,
+      label: 'call answered from the notification',
+      timeout: const Duration(seconds: 15),
+    );
+    await control.post('/step/hangup-from-notification');
+    await waitUntil(tester, () => callService.current == null, label: 'call hung up from the notification');
+
+    // 11. Incoming call on a locked phone with the screen off: it rings, turns
+    // the screen on and is answered over the lock screen.
+    await tester.pump(const Duration(seconds: 1));
+    await control.post('/step/incoming-in-background', const <String, Object?>{'where': 'locked'});
+    await waitUntil(
+      tester,
+      () => callService.current?.phase == CallPhase.active,
+      label: 'call answered over the lock screen',
+      timeout: const Duration(seconds: 15),
+    );
+    await waitForFinder(tester, find.byType(ActiveCallScreen));
+    await tester.tap(find.text('Hang up'));
+    await waitUntil(tester, () => callService.current == null, label: 'locked-phone call ended');
     await control.post('/step/verify-b-ended');
   });
 }

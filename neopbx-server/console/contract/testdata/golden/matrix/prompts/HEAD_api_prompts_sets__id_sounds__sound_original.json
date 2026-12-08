@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/report-schedules/{id}/runs",
+ "id": "HEAD /api/prompts/sets/{id}/sounds/{sound}/original",
  "request": {
   "method": "HEAD",
-  "path": "/api/report-schedules/999999999/runs"
+  "path": "/api/prompts/sets/999999999/sounds/999999999/original"
  },
  "answers": [
   {
@@ -33,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "system_admin"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -60,7 +58,9 @@
   },
   {
    "roles": [
+    "group_admin",
     "manager",
+    "system_admin",
     "owner"
    ],
    "status": 404,

@@ -232,6 +232,88 @@ class PlatformTelecom implements Telecom {
     return _guard(_hostApi.openFullScreenIntentSettings);
   }
 
+  MethodChannel get _androidChannel => MethodChannel(
+    'org.neopbx.telecom/android',
+    const StandardMethodCodec(),
+    _binaryMessenger,
+  );
+
+  @override
+  Future<void> setRingPreferences({
+    String? soundPath,
+    required bool vibrate,
+  }) async {
+    try {
+      await _androidChannel.invokeMethod<void>(
+        'setRingPreferences',
+        <String, Object?>{'soundPath': soundPath, 'vibrate': vibrate},
+      );
+    } on MissingPluginException {
+      // iOS: CallKit rings with the configured sound.
+    }
+  }
+
+  @override
+  Future<bool> playCallTone(CallTone tone) async {
+    try {
+      final played = await _androidChannel.invokeMethod<bool>(
+        'playTone',
+        <String, Object?>{'tone': _toneName(tone)},
+      );
+      return played ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stopCallTone() async {
+    try {
+      await _androidChannel.invokeMethod<void>('stopTone');
+    } on MissingPluginException {
+      // No native tone player on this platform.
+    }
+  }
+
+  @override
+  Future<List<String>> callDiagnostics() async {
+    try {
+      final lines = await _androidChannel.invokeListMethod<String>(
+        'diagnostics',
+      );
+      return lines ?? const <String>[];
+    } on MissingPluginException {
+      return const <String>[];
+    }
+  }
+
+  @override
+  Future<void> setLabels(Map<String, String> labels) async {
+    try {
+      await _androidChannel.invokeMethod<void>('setLabels', labels);
+    } on MissingPluginException {
+      // iOS: CallKit shows its own texts.
+    }
+  }
+
+  @override
+  Future<void> playDtmf(String key) async {
+    try {
+      await _androidChannel.invokeMethod<void>('playDtmf', <String, Object?>{'key': key});
+    } on MissingPluginException {
+      // iOS: no local key tones.
+    }
+  }
+
+  static String _toneName(CallTone tone) => switch (tone) {
+    CallTone.ringback => 'RINGBACK',
+    CallTone.busy => 'BUSY',
+    CallTone.callWaiting => 'CALL_WAITING',
+    CallTone.ended => 'ENDED',
+  };
+
   @override
   Future<void> dispose() async {
     if (_disposed) {

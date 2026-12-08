@@ -379,6 +379,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callSwap => 'Değiştir';
 
   @override
+  String get callSystemInCall => 'Görüşmede';
+
+  @override
+  String get callSystemIncoming => 'Gelen arama';
+
+  @override
+  String get callSystemIncomingVideo => 'Gelen görüntülü arama';
+
+  @override
+  String get callSystemMuted => 'Sessiz';
+
+  @override
+  String get callSystemOnHold => 'Beklemede';
+
+  @override
+  String get callSystemOnHoldMuted => 'Beklemede, sessiz';
+
+  @override
   String get callTonesSent => 'Gönderilen tonlar';
 
   @override
@@ -2002,6 +2020,10 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Bir arama sorunlu geçtiyse, hemen ardından bunu kaydedin ve dosyayı telefon sisteminizi yöneten kişiye gönderin.';
+
+  @override
   String get settingsForwarding => 'Yönlendirme';
 
   @override
@@ -2054,6 +2076,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Cevapsız aramalar';
+
+  @override
+  String get settingsNotifyOngoing => 'Devam eden aramalar';
 
   @override
   String get settingsNotifyPermissionOff => 'Bildirimler telefon ayarlarında kapalı.';

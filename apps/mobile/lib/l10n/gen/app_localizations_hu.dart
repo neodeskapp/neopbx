@@ -381,6 +381,24 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callSwap => 'Váltás';
 
   @override
+  String get callSystemInCall => 'Hívásban';
+
+  @override
+  String get callSystemIncoming => 'Bejövő hívás';
+
+  @override
+  String get callSystemIncomingVideo => 'Bejövő videohívás';
+
+  @override
+  String get callSystemMuted => 'Némítva';
+
+  @override
+  String get callSystemOnHold => 'Tartásban';
+
+  @override
+  String get callSystemOnHoldMuted => 'Tartásban, némítva';
+
+  @override
   String get callTonesSent => 'Elküldött hangok';
 
   @override
@@ -2005,6 +2023,10 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ha egy hívás rosszul sikerült, mentse ezt el közvetlenül utána, és küldje el a fájlt a telefonrendszer üzemeltetőjének.';
+
+  @override
   String get settingsForwarding => 'Átirányítás';
 
   @override
@@ -2057,6 +2079,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Nem fogadott hívások';
+
+  @override
+  String get settingsNotifyOngoing => 'Folyamatban lévő hívások';
 
   @override
   String get settingsNotifyPermissionOff => 'Az értesítések ki vannak kapcsolva a telefon beállításaiban.';

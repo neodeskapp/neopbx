@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/system/storage",
+ "id": "HEAD /api/speech/models",
  "request": {
   "method": "HEAD",
-  "path": "/api/system/storage"
+  "path": "/api/speech/models"
  },
  "answers": [
   {
@@ -26,11 +26,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.areas",
-    "data.disks",
-    "data.measured_at"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -59,11 +54,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.areas",
-    "data.disks",
-    "data.measured_at"
-   ],
    "body": {
     "kind": "empty"
    }
@@ -92,11 +82,6 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.areas",
-    "data.disks",
-    "data.measured_at"
-   ],
    "body": {
     "kind": "empty"
    }

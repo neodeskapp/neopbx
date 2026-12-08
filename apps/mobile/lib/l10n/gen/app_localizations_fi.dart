@@ -379,6 +379,24 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callSwap => 'Vaihda';
 
   @override
+  String get callSystemInCall => 'Puhelu käynnissä';
+
+  @override
+  String get callSystemIncoming => 'Saapuva puhelu';
+
+  @override
+  String get callSystemIncomingVideo => 'Saapuva videopuhelu';
+
+  @override
+  String get callSystemMuted => 'Mykistetty';
+
+  @override
+  String get callSystemOnHold => 'Pidossa';
+
+  @override
+  String get callSystemOnHoldMuted => 'Pidossa, mykistetty';
+
+  @override
   String get callTonesSent => 'Lähetetyt äänet';
 
   @override
@@ -2004,6 +2022,10 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jos puhelu meni pieleen, tallenna tämä heti sen jälkeen ja lähetä tiedosto puhelinjärjestelmänne ylläpitäjälle.';
+
+  @override
   String get settingsForwarding => 'Soitonsiirto';
 
   @override
@@ -2056,6 +2078,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Vastaamattomat puhelut';
+
+  @override
+  String get settingsNotifyOngoing => 'Käynnissä olevat puhelut';
 
   @override
   String get settingsNotifyPermissionOff => 'Ilmoitukset ovat pois päältä puhelimen asetuksissa.';

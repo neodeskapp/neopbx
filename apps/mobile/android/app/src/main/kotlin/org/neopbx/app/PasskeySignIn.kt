@@ -36,10 +36,13 @@ import java.util.concurrent.Executors
 class PasskeySignIn(private val activity: Activity) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val executor = Executors.newSingleThreadExecutor()
+    private var channel: MethodChannel? = null
     private var activeCancellation: CancellationSignal? = null
 
     fun attach(messenger: BinaryMessenger) {
-        MethodChannel(messenger, "org.neopbx.app/passkey").setMethodCallHandler { call, result ->
+        val ch = MethodChannel(messenger, "org.neopbx.app/passkey")
+        channel = ch
+        ch.setMethodCallHandler { call, result ->
             if (call.method != "getAssertion" && call.method != "createCredential") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -154,6 +157,8 @@ class PasskeySignIn(private val activity: Activity) {
     }
 
     fun detach() {
+        channel?.setMethodCallHandler(null)
+        channel = null
         activeCancellation?.cancel()
         activeCancellation = null
         mainHandler.removeCallbacksAndMessages(null)

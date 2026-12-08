@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/route-points/{id}/calls",
+ "id": "HEAD /api/queues/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/route-points/999999999/calls"
+  "path": "/api/queues/999999999"
  },
  "answers": [
   {

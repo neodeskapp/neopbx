@@ -1,0 +1,254 @@
+package console
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/voicemail"
+)
+
+// The People page's routes (docs/people.md): every account with its
+// extension, its devices and whether a call reaches it now, joined under
+// the permissions of the routes each part comes from.
+
+// peopleLine is one person of an answer as "username reach".
+func peopleLine(items []any) string {
+	var out []string
+	for _, it := range items {
+		p := it.(map[string]any)
+		out = append(out, fmt.Sprintf("%s=%s", p["user"].(map[string]any)["username"], p["reach"]))
+	}
+	sort.Strings(out)
+	return strings.Join(out, " ")
+}
+
+func TestPeopleSaysWhoCanBeReachedFromTheEndpointEvents(t *testing.T) {
+	dir := t.TempDir()
+	link := &pbxLink{Fake: fake.New(intclock.Real(), fake.Options{}), out: make(chan asterisk.Event, 16)}
+	svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: &pbxSource{dir: dir}, Control: &pbxControl{}, Link: link})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.Start(context.Background())
+	t.Cleanup(svc.Stop)
+	s := newPBXServer(t, svc)
+	owner := s.setup()
+	main := defaultDepartment(t, owner)
+	owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
+	ext := func(user, number string) string {
+		uid := s.addUser(owner, user, main, "user")
+		return owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": user, "account_id": uid}).
+			want(t, 201, "extension "+number).data()["id"].(string)
+	}
+	anna := ext("anna", "201")
+	desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": anna, "name": "Desk"}).want(t, 201, "anna desk").data()
+	ben := ext("ben", "202")
+	owner.do("POST", "/api/devices", map[string]any{"extension_id": ben, "name": "Desk"}).want(t, 201, "ben desk")
+	ext("cara", "203")
+	s.addUser(owner, "dora", main, "user")
+	off := ext("emil", "204")
+	owner.do("POST", "/api/devices", map[string]any{"extension_id": off, "name": "Desk"}).want(t, 201, "emil desk")
+	owner.do("PATCH", "/api/extensions/"+off, map[string]any{"enabled": false}).want(t, 200, "emil off")
+	directNumber(t, owner, main, anna, "+493023125201")
+
+	wait := func(query, want string) map[string]any {
+		t.Helper()
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			got := owner.do("GET", "/api/people"+query, nil).want(t, 200, "people").data()
+			if line := peopleLine(got["items"].([]any)); line == want {
+				return got
+			} else if time.Now().After(deadline) {
+				t.Fatalf("people%s: %s, want %s", query, line, want)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	wait("", "anna=unreachable ben=unreachable cara=no_device dora=no_extension emil=extension_off olivia=no_extension")
+	link.out <- asterisk.EndpointStateChange{Endpoint: asterisk.Endpoint{Tech: "PJSIP", Resource: desk["sip_username"].(string), State: asterisk.EndpointOnline}}
+	got := wait("", "anna=reachable ben=unreachable cara=no_device dora=no_extension emil=extension_off olivia=no_extension")
+	counts := got["counts"].(map[string]any)
+	if got["engine"] != "connected" || counts["everyone"] != float64(6) || counts["reachable"] != float64(1) ||
+		counts["unreachable"] != float64(1) || counts["no_device"] != float64(1) {
+		t.Fatalf("counts %v engine %v", counts, got["engine"])
+	}
+	wait("?reach=unreachable", "ben=unreachable")
+	wait("?reach=no_device", "cara=no_device")
+	wait("?q=202", "ben=unreachable")
+	wait("?q=23125201", "anna=reachable")
+	ensureBoxes(t, s.db)
+	one := owner.do("GET", "/api/people/"+s.userID(owner, "anna"), nil).want(t, 200, "anna").data()
+	x := one["extension"].(map[string]any)
+	devices := one["devices"].([]any)
+	if x["number"] != "201" || len(devices) != 1 || devices[0].(map[string]any)["state"] != "online" ||
+		fmt.Sprint(one["direct_numbers"]) != "[+493023125201]" || one["voicemail_box_id"] == "" {
+		t.Fatalf("anna %v", one)
+	}
+	if a := owner.do("GET", "/api/people?reach=lost", nil); a.status != 400 || a.code() != "filter_invalid" {
+		t.Fatalf("a bad filter: %d %s", a.status, a.raw)
+	}
+	// Without a connection nobody's reach is known
+	link.out <- asterisk.ConnectionLost{}
+	wait("", "anna=unknown ben=unknown cara=no_device dora=no_extension emil=extension_off olivia=no_extension")
+}
+
+// directNumber gives an extension a DID on a new trunk of the department.
+func directNumber(t *testing.T, owner *client, department, extension, number string) {
+	t.Helper()
+	trunk := owner.do("POST", "/api/trunks", map[string]any{
+		"name": "Carrier " + number, "template_id": "generic", "transport": "udp", "enabled": false,
+		"settings": map[string]any{"mode": "address", "host": "192.0.2.10", "caller_id_mode": "pai"},
+	}).want(t, 201, "trunk").data()["id"].(string)
+	owner.do("PUT", "/api/trunks/"+trunk+"/departments", map[string]any{
+		"departments": []map[string]any{{"department_id": department}},
+	}).want(t, 200, "trunk departments")
+	owner.do("POST", "/api/dids", map[string]any{"number": number, "trunk_id": trunk, "department_id": department,
+		"destination": map[string]any{"kind": "extension", "id": extension}}).want(t, 201, "did")
+}
+
+// ensureBoxes makes the extensions' voicemail boxes, as the voicemail
+// part does when it reloads.
+func ensureBoxes(t *testing.T, db *store.DB) {
+	t.Helper()
+	if _, err := voicemail.EnsureBoxes(context.Background(), db, "none", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// userID finds an account's id by its username.
+func (s *server) userID(by *client, username string) string {
+	s.t.Helper()
+	for _, it := range by.do("GET", "/api/users?q="+username, nil).want(s.t, 200, "users").items() {
+		if u := it.(map[string]any); u["username"] == username {
+			return u["id"].(string)
+		}
+	}
+	s.t.Fatalf("no account %s", username)
+	return ""
+}
+
+func TestPeopleShowsADepartmentAdminOnlyTheirDepartment(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		sid := s.addUser(owner, "sam", sales, "user")
+		hid := s.addUser(owner, "hugo", main, "user")
+		owner.stepUp(ownerPassword)
+		for uid, number := range map[string]string{sid: "301", hid: "201"} {
+			dept := sales
+			if uid == hid {
+				dept = main
+			}
+			x := owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": number, "account_id": uid, "department_id": dept}).
+				want(t, 201, "extension "+number).data()["id"].(string)
+			owner.do("POST", "/api/devices", map[string]any{"extension_id": x, "name": "Desk"}).want(t, 201, "desk "+number)
+		}
+		gina := s.login("gina", "gina-password", "192.0.2.172")
+		got := gina.do("GET", "/api/people", nil).want(t, 200, "gina's people").data()
+		if line := peopleLine(got["items"].([]any)); line != "gina=no_extension sam=unknown" {
+			t.Fatalf("gina sees %s", line)
+		}
+		if a := gina.do("GET", "/api/people/"+hid, nil); a.status != 404 {
+			t.Fatalf("gina reads a head office account: %d %s", a.status, a.raw)
+		}
+		if a := gina.do("GET", "/api/people?department_id="+main, nil).want(t, 200, "other department"); len(a.items()) != 0 {
+			t.Fatalf("a department outside the scope lists %s", a.raw)
+		}
+		if a := gina.do("GET", "/api/people?q=201", nil).want(t, 200, "search"); len(a.items()) != 0 {
+			t.Fatalf("a search finds a head office number: %s", a.raw)
+		}
+		sam := gina.do("GET", "/api/people/"+sid, nil).want(t, 200, "sam").data()
+		if sam["extension"].(map[string]any)["number"] != "301" || len(sam["devices"].([]any)) != 1 {
+			t.Fatalf("sam %v", sam)
+		}
+		// Hugo joins Sales too: gina sees his account, but not his
+		// extension in Head office, as GET /api/extensions would not
+		owner.do("PUT", "/api/departments/"+sales+"/members/"+hid, map[string]any{"role": "user"}).want(t, 200, "hugo joins sales")
+		hugo := gina.do("GET", "/api/people/"+hid, nil).want(t, 200, "hugo").data()
+		if hugo["extension"] != nil || hugo["devices"] != nil || hugo["reach"] != "no_extension" {
+			t.Fatalf("gina sees hugo's head office extension: %v", hugo)
+		}
+		// A user's role has no account.view: the route refuses
+		s.addUser(owner, "ulla", sales, "user")
+		ulla := s.login("ulla", "ulla-password", "192.0.2.173")
+		if a := ulla.do("GET", "/api/people", nil); a.status != 403 {
+			t.Fatalf("a user lists people: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+func TestPeopleLeavesOutWhatTheCallersPanelAccessHides(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		mid := s.addUser(owner, "mona", main, "manager")
+		uid := s.addUser(owner, "udo", main, "user")
+		owner.stepUp(ownerPassword)
+		x := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Udo", "account_id": uid}).want(t, 201, "extension").data()["id"].(string)
+		owner.do("POST", "/api/devices", map[string]any{"extension_id": x, "name": "Desk"}).want(t, 201, "desk")
+		directNumber(t, owner, main, x, "+493023125201")
+		ensureBoxes(t, s.db)
+		mona := s.login("mona", "mona-password", "192.0.2.174")
+		full := mona.do("GET", "/api/people/"+uid, nil).want(t, 200, "full").data()
+		if full["extension"] == nil || full["devices"] == nil || full["direct_numbers"] == nil || full["voicemail_box_id"] == "" {
+			t.Fatalf("the manager misses a part: %v", full)
+		}
+		cap := func(sections map[string]any) map[string]any {
+			t.Helper()
+			owner.do("PUT", "/api/users/"+mid+"/panel-access", map[string]any{"sections": sections}).want(t, 200, "panel access")
+			return mona.do("GET", "/api/people/"+uid, nil).want(t, 200, "capped").data()
+		}
+		got := cap(map[string]any{"phones": "none"})
+		if got["devices"] != nil || got["reach"] != "unknown" || got["extension"] == nil {
+			t.Fatalf("without device.view: %v", got)
+		}
+		got = cap(map[string]any{"numbers": "none", "voicemail": "none"})
+		if got["direct_numbers"] != nil || got["voicemail_box_id"] != "" || got["devices"] == nil {
+			t.Fatalf("without number.view and voicemail.view: %v", got)
+		}
+		got = cap(map[string]any{"extensions": "none"})
+		if got["extension"] != nil || got["devices"] != nil || got["reach"] != "unknown" {
+			t.Fatalf("without extension.view: %v", got)
+		}
+	})
+}
+
+func TestPeopleKeepsEachCompanyToItself(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		other := s.department(owner, "Nordlicht")
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		s.addUser(owner, "mia", main, "manager")
+		s.addUser(owner, "nils", other, "manager")
+		nid := s.addUser(owner, "nora", other, "user")
+		mia := s.login("mia", "mia-password", "192.0.2.175")
+		if line := peopleLine(mia.do("GET", "/api/people", nil).want(t, 200, "mia").items()); strings.Contains(line, "nils") || strings.Contains(line, "nora") {
+			t.Fatalf("one company sees the other: %s", line)
+		}
+		if a := mia.do("GET", "/api/people/"+nid, nil); a.status != 404 {
+			t.Fatalf("one company reads the other's account: %d %s", a.status, a.raw)
+		}
+		nils := s.login("nils", "nils-password", "192.0.2.176")
+		if line := peopleLine(nils.do("GET", "/api/people", nil).want(t, 200, "nils").items()); line != "nils=no_extension nora=no_extension" {
+			t.Fatalf("nils sees %s", line)
+		}
+	})
+}

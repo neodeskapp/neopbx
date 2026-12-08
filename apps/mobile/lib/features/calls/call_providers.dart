@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:call_engine/call_engine.dart' as ce;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +51,7 @@ final connectivityMonitorProvider = Provider<ce.ConnectivityMonitor>((ref) {
 
 /// Ringback, ringtone and speaker test tone player.
 final callTonePlayerProvider = Provider<CallTonePlayer>((ref) {
-  final player = JustAudioCallTonePlayer();
+  final player = TelecomCallTonePlayer(telecom: ref.watch(telecomProvider), fallback: JustAudioCallTonePlayer());
   ref.onDispose(() => unawaited(player.dispose()));
   return player;
 });
@@ -79,7 +80,11 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     onOpenMicrophoneSettings: () => ref.read(permissionsProvider.notifier).openAppSettings(),
     onSignedOut: (systemId) =>
         ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId, reason: AppSignOutReason.refreshRefused),
+    // The busy and ended tones play this long before the call leaves Telecom.
+    endToneHold: const Duration(milliseconds: 1500),
     onVibrate: () async {
+      // Android's ringer vibrates as the phone is set to (CallRinger.kt).
+      if (defaultTargetPlatform == TargetPlatform.android) return;
       try {
         await HapticFeedback.vibrate();
       } on Object {
@@ -171,6 +176,13 @@ class _CallLifecycleObserver with WidgetsBindingObserver {
     }
   }
 }
+
+/// The log of calls for the diagnostics export: the app's and the phone's
+/// (Telecom, audio focus and routes, the foreground service, the ringer).
+final callDiagnosticsLinesProvider = Provider<Future<List<String>> Function()>(
+  (ref) =>
+      () => ref.read(mobileCallServiceProvider).callDiagnosticsLines(),
+);
 
 /// The call engine's state source. Tests may override with a fake [CallStateSource].
 final callStateSourceProvider = Provider<CallStateSource>((ref) => ref.watch(mobileCallServiceProvider));

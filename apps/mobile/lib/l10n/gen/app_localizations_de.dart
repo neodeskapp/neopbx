@@ -381,6 +381,24 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callSwap => 'Wechseln';
 
   @override
+  String get callSystemInCall => 'Im Gespräch';
+
+  @override
+  String get callSystemIncoming => 'Eingehender Anruf';
+
+  @override
+  String get callSystemIncomingVideo => 'Eingehender Videoanruf';
+
+  @override
+  String get callSystemMuted => 'Stummgeschaltet';
+
+  @override
+  String get callSystemOnHold => 'Gehalten';
+
+  @override
+  String get callSystemOnHoldMuted => 'Gehalten, stummgeschaltet';
+
+  @override
   String get callTonesSent => 'Gesendete Töne';
 
   @override
@@ -2007,6 +2025,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ging ein Anruf schief, speichere das gleich danach und schick die Datei an die Person, die eure Telefonanlage betreut.';
+
+  @override
   String get settingsForwarding => 'Weiterleitung';
 
   @override
@@ -2059,6 +2081,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Verpasste Anrufe';
+
+  @override
+  String get settingsNotifyOngoing => 'Laufende Anrufe';
 
   @override
   String get settingsNotifyPermissionOff => 'Benachrichtigungen sind in den Telefoneinstellungen aus.';

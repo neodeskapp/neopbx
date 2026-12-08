@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/backups/schedule",
+ "id": "GET /api/people/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/backups/schedule"
+  "method": "GET",
+  "path": "/api/people/999999999"
  },
  "answers": [
   {
@@ -27,15 +27,17 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -55,15 +57,23 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission account.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -81,7 +91,12 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "account_not_found",
+     "error": "This account does not exist.",
+     "success": false
+    }
    }
   }
  ]

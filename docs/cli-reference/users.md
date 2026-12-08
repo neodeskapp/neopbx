@@ -231,6 +231,51 @@ neopbx users password-link 15 --value url
 neopbx users password-link 15 --send-mail
 ```
 
+### neopbx users reach
+
+List the people you may see with their extension and whether calls reach them now.
+
+reach is reachable (a device is registered), unreachable (none is), no_device, no_extension, extension_off, disabled or unknown (you may not see the devices, or the server has no connection to Asterisk). Each part shows only what the separate commands would show you.
+
+```sh
+neopbx users reach [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--search SEARCH` | only people whose name, username, mail address, extension or direct number holds this |
+| `--department-id DEPARTMENT_ID` | only members of this department |
+| `--status active\|disabled` | only active or disabled accounts |
+| `--reach reachable\|unreachable\|no_device` | only people with this reach |
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission account.view; only reads. Calls `GET /api/people`.
+
+```sh
+neopbx users reach --reach unreachable
+neopbx users reach --reach no_device --all --value user.username
+```
+
+### neopbx users reach-show
+
+Show one person with their extension, devices and whether calls reach them now.
+
+```sh
+neopbx users reach-show <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id, from neopbx users list |
+
+Needs the permission account.view; only reads. Calls `GET /api/people/{id}`.
+
+```sh
+neopbx users reach-show 15
+```
+
 ### neopbx users remove-app-session
 
 Remove one of an account's app sessions.

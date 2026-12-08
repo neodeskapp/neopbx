@@ -380,6 +380,24 @@ class AppLocalizationsId extends AppLocalizations {
   String get callSwap => 'Tukar';
 
   @override
+  String get callSystemInCall => 'Dalam panggilan';
+
+  @override
+  String get callSystemIncoming => 'Panggilan masuk';
+
+  @override
+  String get callSystemIncomingVideo => 'Panggilan video masuk';
+
+  @override
+  String get callSystemMuted => 'Dibisukan';
+
+  @override
+  String get callSystemOnHold => 'Ditahan';
+
+  @override
+  String get callSystemOnHoldMuted => 'Ditahan, dibisukan';
+
+  @override
   String get callTonesSent => 'Nada terkirim';
 
   @override
@@ -2005,6 +2023,10 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Jika panggilan bermasalah, simpan ini segera setelahnya dan kirim berkasnya ke orang yang mengelola sistem telepon Anda.';
+
+  @override
   String get settingsForwarding => 'Penerusan';
 
   @override
@@ -2057,6 +2079,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Panggilan tak terjawab';
+
+  @override
+  String get settingsNotifyOngoing => 'Panggilan berlangsung';
 
   @override
   String get settingsNotifyPermissionOff => 'Notifikasi dimatikan di pengaturan ponsel.';
