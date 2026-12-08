@@ -1,8 +1,8 @@
 {
- "id": "HEAD /widget/v1/widget.js",
+ "id": "HEAD /widget/v1/w/{key}/config",
  "request": {
   "method": "HEAD",
-  "path": "/widget/v1/widget.js"
+  "path": "/widget/v1/w/999999999/config"
  },
  "answers": [
   {
@@ -15,12 +15,11 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
-    "access-control-allow-origin": "*",
-    "cache-control": "public, max-age=300",
+    "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "text/javascript; charset=utf-8",
+    "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "cross-origin",
     "etag": "<present>",

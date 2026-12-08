@@ -1,26 +1,15 @@
 {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/discord/token-revoke.json
  "id": "discord/token-revoke",
  "request": {
   "method": "DELETE",
   "path": "/api/tokens/{token_id}"
-========
- "id": "supervision/live-people-bad-limit",
- "request": {
-  "method": "GET",
-  "path": "/api/supervisor/live/people?limit=1001"
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/supervision/live-people-bad-limit.json
  },
  "answers": [
   {
    "roles": [
     "owner"
    ],
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/discord/token-revoke.json
    "status": 200,
-========
-   "status": 400,
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/supervision/live-people-bad-limit.json
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -40,13 +29,7 @@
    "body": {
     "kind": "json",
     "json": {
-<<<<<<<< HEAD:neopbx-server/console/contract/testdata/golden/cases/discord/token-revoke.json
      "success": true
-========
-     "code": "invalid_page",
-     "error": "limit and offset must be whole numbers in range.",
-     "success": false
->>>>>>>> origin/main:neopbx-server/console/contract/testdata/golden/cases/supervision/live-people-bad-limit.json
     }
    }
   }

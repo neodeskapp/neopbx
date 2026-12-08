@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/webhooks/{id}/deliveries/{delivery_id}",
+ "id": "HEAD /api/users/{id}/app-invitations",
  "request": {
   "method": "HEAD",
-  "path": "/api/webhooks/999999999/deliveries/999999999"
+  "path": "/api/users/999999999/app-invitations"
  },
  "answers": [
   {
@@ -32,10 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +57,9 @@
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
