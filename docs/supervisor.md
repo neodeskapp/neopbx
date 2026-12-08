@@ -90,9 +90,10 @@ an extension of the queue's department. A supervisor, without any permission of 
   `GET /api/supervisor/queues/{id}`) and its wallboards;
 - logs the queue's agents in and out of it and starts or ends their break
   (`PATCH /api/supervisor/queues/{id}/agents/{extension_id}`, which queue.agents in the queue's
-  department may also do), with the audit entries `queue.agent_logged_in`,
-  `queue.agent_logged_out`, `queue.break_started`, `queue.break_ended` and the reason
-  `supervisor`;
+  department may also do). A break holds in every queue of the agent, so it changes only for an
+  agent signed in to the queue (409 `queue_agent_signed_out` otherwise). With the audit entries
+  `queue.agent_logged_in`, `queue.agent_logged_out`, `queue.break_started`, `queue.break_ended`
+  and the reason `supervisor`;
 - listens to the calls of its agents that went through the queue.
 
 `queue.supervisors_updated` records a change of the list.

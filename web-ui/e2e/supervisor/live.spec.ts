@@ -116,7 +116,7 @@ test('the wallboard follows the queue live', async ({ page, context }) => {
 /** The board as the owner gets it */
 async function board(): Promise<{
 	queues: { id: string; number: string; total_agents: number }[];
-	agents: { extension_id: string; number: string; queues: { queue_id: string }[] }[];
+	agents: { extension_id: string; number: string; queues: { queue_id: string; logged_in: boolean }[] }[];
 	waiting: unknown[];
 }> {
 	const res = await owner.ctx.get('/api/supervisor/live');
@@ -141,7 +141,8 @@ test('waiting callers show their place and marks, and the agents list holds only
 	const before = await board();
 	const support = before.queues.find((q) => q.number === '700');
 	if (!support) throw new Error('no support line');
-	const onBreak = before.agents.filter((a) => a.queues.some((m) => m.queue_id === support.id));
+	// A break only for the agents signed in to the queue: the server refuses the others
+	const onBreak = before.agents.filter((a) => a.queues.some((m) => m.queue_id === support.id && m.logged_in));
 	const setBreak = async (on: boolean) => {
 		for (const a of onBreak) {
 			await write(owner, 'PATCH', `/api/supervisor/queues/${support.id}/agents/${a.extension_id}`, {

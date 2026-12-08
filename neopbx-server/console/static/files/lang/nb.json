@@ -769,6 +769,7 @@
     "push_subscription_not_found": "Denne nettleseren får ikke anropene dine som push.",
     "push_test_rate_limited": "Du har nettopp sendt flere testvarsler. Vent ett minutt og prøv igjen.",
     "queue_agent_invalid": "En agent er ikke et internnummer i køens avdeling, står oppført to ganger eller har et ferdighetsnivå utenfor 1 til 5.",
+    "queue_agent_signed_out": "Denne agenten er logget ut av køen. Logg agenten inn før du setter på pause eller fortsetter der.",
     "queue_callback_invalid": "Innstillingene for tilbakeringing er ugyldige: én tast, ventetid på opptil en time og et prefiks på opptil fire sifre.",
     "queue_language_invalid": "Språket for meldinger er ikke en språkkode som de eller en.",
     "queue_loop": "Disse køene ville sendt innringere til hverandre i en sløyfe.",

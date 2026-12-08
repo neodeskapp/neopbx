@@ -40840,7 +40840,7 @@
           "supervision"
         ],
         "summary": "Change an agent's login or break",
-        "description": "logged_in logs the agent into or out of this queue, on_break starts or ends their break in every queue. queue.agents in the queue's department, or the queue's supervisor.",
+        "description": "logged_in logs the agent into or out of this queue, on_break starts or ends their break in every queue. queue.agents in the queue's department, or the queue's supervisor. A break only for an agent signed in to this queue (after logged_in): 409 queue_agent_signed_out otherwise.",
         "security": [
           {
             "session": []
@@ -40922,6 +40922,9 @@
             "$ref": "#/components/responses/Forbidden"
           },
           "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
             "$ref": "#/components/responses/Error"
           },
           "429": {

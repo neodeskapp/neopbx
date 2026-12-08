@@ -88,9 +88,25 @@ func TestQueueSupervisorsWatchTheirQueueAndChangeItsAgents(t *testing.T) {
 		if r := a.do("PATCH", "/api/supervisor/queues/"+other+"/agents/"+ben, map[string]any{"logged_in": false}); r.status != 404 {
 			t.Fatalf("an agent of another queue: %d %s", r.status, r.raw)
 		}
-		got := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"logged_in": false, "on_break": true}).want(t, 200, "agent").data()
+		// A break holds in every queue of the agent: she starts or ends it
+		// only while Ben is signed in to her queue, never together with
+		// signing him out, and nothing changes when she is refused.
+		if r := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"logged_in": false, "on_break": true}); r.status != 409 || r.code() != "queue_agent_signed_out" {
+			t.Fatalf("a break while signing out: %d %s", r.status, r.raw)
+		}
+		got := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"on_break": true}).want(t, 200, "break").data()
+		if got["logged_in"] != true || got["on_break"] != true {
+			t.Fatalf("agent %v", got)
+		}
+		got = a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"logged_in": false}).want(t, 200, "agent").data()
 		if got["logged_in"] != false || got["on_break"] != true {
 			t.Fatalf("agent %v", got)
+		}
+		if r := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"on_break": false}); r.status != 409 || r.code() != "queue_agent_signed_out" {
+			t.Fatalf("a break of an agent signed out of the queue: %d %s", r.status, r.raw)
+		}
+		if got := a.do("GET", "/api/supervisor/queues/"+q, nil).want(t, 200, "after").data()["agents"].([]any)[0].(map[string]any); got["on_break"] != true {
+			t.Fatalf("a refused change ended the break: %v", got)
 		}
 		if r := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+anna, map[string]any{"logged_in": true}); r.status != 404 || r.code() != "queue_not_an_agent" {
 			t.Fatalf("someone who is no agent: %d %s", r.status, r.raw)

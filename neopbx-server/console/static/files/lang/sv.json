@@ -769,6 +769,7 @@
     "push_subscription_not_found": "Den här webbläsaren får inte dina samtal via push.",
     "push_test_rate_limited": "Du skickade nyss flera testaviseringar. Vänta en minut och försök igen.",
     "queue_agent_invalid": "En agent är inte en anknytning i köns avdelning, står med två gånger eller har en färdighetsnivå utanför 1 till 5.",
+    "queue_agent_signed_out": "Den här agenten är utloggad från kön. Logga in agenten innan du pausar eller återupptar där.",
     "queue_callback_invalid": "Inställningarna för återuppringning är ogiltiga: en knapp, en väntetid på högst en timme och ett prefix på högst fyra siffror.",
     "queue_language_invalid": "Språket för meddelanden är ingen språkkod som de eller en.",
     "queue_loop": "De här köerna skulle skicka uppringare till varandra i en slinga.",

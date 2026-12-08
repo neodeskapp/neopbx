@@ -769,6 +769,7 @@
     "push_subscription_not_found": "Questo browser non riceve le tue chiamate via push.",
     "push_test_rate_limited": "Hai appena inviato diverse notifiche di prova. Attendi un minuto e riprova.",
     "queue_agent_invalid": "Un agente non è un interno del reparto della coda, è elencato due volte o ha un livello di competenza fuori da 1 a 5.",
+    "queue_agent_signed_out": "Questo agente non è collegato alla coda. Collegalo prima di metterlo in pausa o di farlo riprendere lì.",
     "queue_callback_invalid": "Le impostazioni della richiamata non sono valide: un tasto, un'attesa fino a un'ora e un prefisso fino a quattro cifre.",
     "queue_language_invalid": "La lingua degli annunci non è un codice di lingua come de o en.",
     "queue_loop": "Queste code si manderebbero i chiamanti a vicenda in un ciclo.",

@@ -769,6 +769,7 @@
     "push_subscription_not_found": "Peramban ini tidak menerima panggilanmu lewat push.",
     "push_test_rate_limited": "Kamu baru saja mengirim beberapa notifikasi uji. Tunggu satu menit lalu coba lagi.",
     "queue_agent_invalid": "Seorang agen bukan ekstensi departemen antrean, tercantum dua kali, atau tingkat keahliannya di luar 1 sampai 5.",
+    "queue_agent_signed_out": "Agen ini keluar dari antrean. Masukkan agen sebelum menjeda atau melanjutkannya di sana.",
     "queue_callback_invalid": "Pengaturan panggilan balik tidak valid: satu tombol, tunggu hingga satu jam, dan awalan hingga empat digit.",
     "queue_language_invalid": "Bahasa pesan suara bukan kode bahasa seperti de atau en.",
     "queue_loop": "Antrean ini akan saling mengirim penelepon dalam putaran.",
