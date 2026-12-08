@@ -35,6 +35,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/officehours"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/overview"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/pbx"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/people"
 	phonebookroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/phonebook"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/presence"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/prompts"
@@ -80,6 +81,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	shell.Register(d, a, brand)
 	settings.Register(d, a, brand)
 	users.Register(d, a)
+	people.Register(d)
 	departments.Register(d, a)
 	calling.Register(d, a)
 	bridgeroutes.Register(d, a)

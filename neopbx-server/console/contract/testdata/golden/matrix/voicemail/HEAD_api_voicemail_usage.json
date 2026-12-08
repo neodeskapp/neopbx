@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/queues/{id}/supervisors",
+ "id": "HEAD /api/voicemail/usage",
  "request": {
   "method": "HEAD",
-  "path": "/api/queues/999999999/supervisors"
+  "path": "/api/voicemail/usage"
  },
  "answers": [
   {
@@ -32,7 +32,10 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager"
    ],
    "status": 403,
    "headers": {
@@ -57,13 +60,10 @@
   },
   {
    "roles": [
-    "receptionist",
-    "group_admin",
-    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

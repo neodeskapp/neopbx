@@ -1,5 +1,5 @@
 /**
- * The fixture server's answers for the people pages (Users, Departments,
+ * The fixture server's answers for the people pages (People, Departments,
  * Roles, API tokens, Audit log, Your account, Settings): the answers in
  * tests/fixtures/accounts (and tests/fixtures/settings for the settings
  * tabs and the Asterisk page), recorded from a real server with invented
@@ -28,6 +28,16 @@ type Route = [method: string, pattern: RegExp, answer: string | null, status?: n
 
 /** method, path, fixture (null: { success: true }), status */
 const ROUTES: Route[] = [
+	['GET', /^\/api\/people$/, 'people'],
+	['GET', /^\/api\/people\/\d+$/, 'person'],
+	// What a person's page loads beside the person (the forwarding and statuses here, voicemail and calling)
+	['GET', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
+	['PATCH', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
+	['GET', /^\/api\/statuses$/, 'statuses'],
+	['GET', /^\/api\/voicemail\/boxes$/, '../voicemail/boxes'],
+	['GET', /^\/api\/voicemail\/boxes\/\d+$/, '../voicemail/box'],
+	['PATCH', /^\/api\/voicemail\/boxes\/\d+$/, '../voicemail/box'],
+	['GET', /^\/api\/dids$/, '../calling/dids'],
 	['GET', /^\/api\/users$/, 'users'],
 	['POST', /^\/api\/users$/, 'user-created', 201],
 	['GET', /^\/api\/users\/\d+$/, 'user'],
