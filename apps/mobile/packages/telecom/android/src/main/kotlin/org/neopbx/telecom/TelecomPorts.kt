@@ -87,20 +87,33 @@ interface AndroidPushBackend {
 interface TelecomPlatformPort {
     fun registerPhoneAccount(config: WireTelecomConfig)
     fun isPhoneAccountEnabled(): Boolean
+
+    /** Hands an incoming call to Telecom; false when Telecom refused it (no telecom on the device). */
     fun addNewIncomingCall(
         callId: String,
         handle: String,
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
-    )
+    ): Boolean
+
+    /** Hands an outgoing call to Telecom; false when Telecom refused it. */
     fun placeOutgoingCall(
         callId: String,
         handle: String,
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
-    )
+    ): Boolean
+
+    /**
+     * The routes Telecom reports for the call's connection, or null while no connection reported
+     * any. While Telecom carries the call, these are the routes the call really uses.
+     */
+    fun telecomAudioRoutes(): Pair<List<WireAudioRoute>, WireAudioRoute?>? = null
+
+    /** Asks Telecom for a route: null without a reporting connection, false for an unknown route. */
+    fun requestTelecomAudioRoute(routeId: String): Boolean? = null
     fun updateConnection(
         callId: String,
         displayName: String?,
@@ -161,4 +174,15 @@ interface PermissionsPort {
     ): WirePermissionsStatus
     fun openBatteryOptimizationSettings()
     fun openFullScreenIntentSettings()
+}
+
+/** The wake and Wi-Fi locks a ringing or running call holds. */
+interface CallLocksPort {
+    fun acquire()
+    fun release()
+}
+
+object NoCallLocks : CallLocksPort {
+    override fun acquire() = Unit
+    override fun release() = Unit
 }

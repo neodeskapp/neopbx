@@ -207,7 +207,7 @@ func startPulseAudioStreams(ctx context.Context, speaker *speakerAnalyser) error
 		fmt.Sprintf("--rate=%d", audioRate),
 		"--channels=1",
 		"--format=s16le",
-		"--latency-msec=40",
+		"--latency-msec=120",
 	)
 	micPipe, err := pacat.StdinPipe()
 	if err != nil {
@@ -273,6 +273,7 @@ func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
 	mux.HandleFunc("POST /step/verify-dtmf", c.verifyDTMF)
 	mux.HandleFunc("POST /step/verify-transfer", c.verifyTransfer)
 	mux.HandleFunc("POST /step/verify-b-ended", c.verifyBEnded)
+	c.addAndroidSteps(mux)
 
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {
@@ -418,14 +419,23 @@ func (c *controlServer) hangupB(w http.ResponseWriter, r *http.Request) {
 }
 
 func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
-	callB := c.getCallB()
-	if callB == nil {
-		writeJSON(w, http.StatusConflict, map[string]string{"error": "no active phone B call"})
-		return
-	}
 	ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
 	defer cancel()
+	if err := c.checkTwoWay(ctx); err != nil {
+		fmt.Fprintf(os.Stderr, "asterisk_test: verify-two-way failed: %s\n", err)
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
 
+// checkTwoWay proves audio in both directions: phone B hears the engine's
+// microphone tone and the engine's speaker plays phone B's tone.
+func (c *controlServer) checkTwoWay(ctx context.Context) error {
+	callB := c.getCallB()
+	if callB == nil {
+		return errors.New("no active phone B call")
+	}
 	var wg sync.WaitGroup
 	errCh := make(chan error, 2)
 	wg.Add(2)
@@ -449,12 +459,9 @@ func (c *controlServer) verifyTwoWay(w http.ResponseWriter, r *http.Request) {
 		errs = append(errs, err.Error())
 	}
 	if len(errs) > 0 {
-		msg := strings.Join(errs, "; ")
-		fmt.Fprintf(os.Stderr, "asterisk_test: verify-two-way failed: %s\n", msg)
-		writeJSON(w, http.StatusConflict, map[string]string{"error": msg})
-		return
+		return errors.New(strings.Join(errs, "; "))
 	}
-	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+	return nil
 }
 
 func (c *controlServer) verifyHeld(w http.ResponseWriter, r *http.Request) {

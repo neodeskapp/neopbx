@@ -81,17 +81,16 @@ class TelecomAudioRouteBridge implements ce.AudioRouteController {
 
   /// Selects a specific native audio route by its [routeId] (for example a
   /// specific Bluetooth headset or CarPlay / Android Auto route).
+  ///
+  /// The route shown changes only when the system reports it: on Android,
+  /// Telecom switches the route of a call it carries and reports the new one
+  /// a moment later, and may refuse. Showing the asked-for route at once
+  /// showed a speaker the phone was not using.
   Future<void> setTelecomRouteById(String routeId) async {
     try {
       await _telecom.setAudioRoute(routeId);
     } on Object {
-      // Best-effort on unsupported hosts.
-    }
-    final target = _routes.where((r) => r.id == routeId).firstOrNull;
-    if (target != null) {
-      final updated = [for (final r in _routes) r.copyWith(isCurrent: r.id == routeId)];
-      _applyRoutes(updated, target.copyWith(isCurrent: true));
-    } else {
+      // Best-effort on unsupported hosts; the refresh below shows the truth.
       await refreshRoutes();
     }
   }

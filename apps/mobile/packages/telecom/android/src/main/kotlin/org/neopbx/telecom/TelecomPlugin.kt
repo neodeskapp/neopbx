@@ -4,6 +4,7 @@ import android.content.Context
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -26,6 +27,7 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
     private val outgoingQueue = ArrayDeque<TelecomEvent>()
     private var drainJob: Job? = null
     private var detached = false
+    private var androidChannel: MethodChannel? = null
 
     override fun onAttachedToEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         disableFlutterWebRtcAudioSwitch()
@@ -43,6 +45,10 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
         detached = false
 
         TelecomHostApi.setUp(binding.binaryMessenger, this)
+        androidChannel = MethodChannel(binding.binaryMessenger, ANDROID_CHANNEL).also { channel ->
+            channel.setMethodCallHandler { call, result -> handleAndroidCall(coord, call.method, call.arguments, result) }
+        }
+        CallDiagnostics.record("engine_attached")
         sinkId = coord.attachEventSink { event ->
             mainScope.launch {
                 enqueueEvent(api, event)
@@ -62,6 +68,9 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
         coord?.detachEventSink(sinkId)
         sinkId = null
         TelecomHostApi.setUp(binding.binaryMessenger, null)
+        androidChannel?.setMethodCallHandler(null)
+        androidChannel = null
+        CallDiagnostics.record("engine_detached")
         scope?.cancel()
         scope = null
         flutterApi = null
@@ -269,5 +278,62 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
             is TelecomEvent.PushWakeReceived ->
                 api.onPushWakeReceived(event.payload, event.provisionalCallId)
         }
+    }
+
+    /**
+     * Android-only calls that have no CallKit counterpart: the ringer's preferences, the call
+     * tones on the call's own stream, and the call diagnostics log. On iOS the channel has no
+     * handler and the Dart side falls back.
+     */
+    private fun handleAndroidCall(
+        coord: TelecomCoordinator,
+        method: String,
+        arguments: Any?,
+        result: MethodChannel.Result,
+    ) {
+        val args = arguments as? Map<*, *> ?: emptyMap<String, Any?>()
+        when (method) {
+            "setRingPreferences" -> {
+                coord.setRingPreferences(
+                    soundPath = args["soundPath"] as? String,
+                    vibrate = args["vibrate"] as? Boolean ?: true,
+                )
+                result.success(null)
+            }
+            "playTone" -> {
+                val tone = CallTone.fromName(args["tone"] as? String ?: "")
+                if (tone == null) {
+                    result.error("unknown_tone", "Unknown call tone", null)
+                } else {
+                    coord.playTone(tone)
+                    result.success(true)
+                }
+            }
+            "stopTone" -> {
+                coord.stopTone()
+                result.success(null)
+            }
+            "diagnostics" -> result.success(CallDiagnostics.lines())
+            "setLabels" -> {
+                TelecomLabels.apply(args)
+                // Channel names follow the language; a channel keeps its other settings.
+                coord.configure(coord.currentConfig())
+                result.success(null)
+            }
+            "playDtmf" -> {
+                val key = (args["key"] as? String)?.firstOrNull()
+                if (key != null) coord.playDtmf(key)
+                result.success(null)
+            }
+            "record" -> {
+                CallDiagnostics.record(args["event"] as? String ?: "app", args["detail"] as? String ?: "")
+                result.success(null)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    companion object {
+        const val ANDROID_CHANNEL = "org.neopbx.telecom/android"
     }
 }

@@ -379,6 +379,24 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callSwap => 'Wisselen';
 
   @override
+  String get callSystemInCall => 'In gesprek';
+
+  @override
+  String get callSystemIncoming => 'Inkomend gesprek';
+
+  @override
+  String get callSystemIncomingVideo => 'Inkomend videogesprek';
+
+  @override
+  String get callSystemMuted => 'Gedempt';
+
+  @override
+  String get callSystemOnHold => 'In de wacht';
+
+  @override
+  String get callSystemOnHoldMuted => 'In de wacht, gedempt';
+
+  @override
   String get callTonesSent => 'Verstuurde tonen';
 
   @override
@@ -2006,6 +2024,10 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Ging een gesprek mis, sla dit dan direct daarna op en stuur het bestand naar degene die jullie telefooncentrale beheert.';
+
+  @override
   String get settingsForwarding => 'Doorschakelen';
 
   @override
@@ -2058,6 +2080,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Gemiste oproepen';
+
+  @override
+  String get settingsNotifyOngoing => 'Lopende gesprekken';
 
   @override
   String get settingsNotifyPermissionOff => 'Meldingen staan uit in de telefooninstellingen.';

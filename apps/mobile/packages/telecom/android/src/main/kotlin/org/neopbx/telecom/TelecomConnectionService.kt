@@ -365,7 +365,7 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
-    ) {
+    ): Boolean {
         ensureRegistered()
         val extras = TelecomConnectionService.buildIncomingCallExtras(
             callId = callId,
@@ -374,12 +374,18 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
             displayName = displayName,
             hasVideo = hasVideo,
         )
-        try {
+        return try {
             telecomManager.addNewIncomingCall(accountHandle, extras)
-        } catch (_: SecurityException) {
+            CallDiagnostics.record("telecom_add_incoming")
+            true
+        } catch (error: SecurityException) {
             // Device or emulator without full telecom telephony stack still shows notification.
-        } catch (_: UnsupportedOperationException) {
+            CallDiagnostics.record("telecom_add_incoming_refused", error.javaClass.simpleName)
+            false
+        } catch (error: UnsupportedOperationException) {
             // Handled via notification fallback on headless emulators.
+            CallDiagnostics.record("telecom_add_incoming_refused", error.javaClass.simpleName)
+            false
         }
     }
 
@@ -389,7 +395,7 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
         handleType: WireHandleType,
         displayName: String?,
         hasVideo: Boolean,
-    ) {
+    ): Boolean {
         ensureRegistered()
         val callExtras = Bundle().apply {
             putString(TelecomConnectionService.EXTRA_CALL_ID, callId)
@@ -404,14 +410,26 @@ class AndroidTelecomAdapter(context: Context) : TelecomPlatformPort {
                 putInt(TelecomManager.EXTRA_START_CALL_WITH_VIDEO_STATE, VideoProfile.STATE_BIDIRECTIONAL)
             }
         }
-        try {
+        return try {
             telecomManager.placeCall(buildAddressUri(handle, handleType), extras)
-        } catch (_: SecurityException) {
+            CallDiagnostics.record("telecom_place_call")
+            true
+        } catch (error: SecurityException) {
             // Handled gracefully when MANAGE_OWN_CALLS is restricted on emulator images.
-        } catch (_: UnsupportedOperationException) {
+            CallDiagnostics.record("telecom_place_call_refused", error.javaClass.simpleName)
+            false
+        } catch (error: UnsupportedOperationException) {
             // Handled gracefully on devices without telephony.
+            CallDiagnostics.record("telecom_place_call_refused", error.javaClass.simpleName)
+            false
         }
     }
+
+    override fun telecomAudioRoutes(): Pair<List<WireAudioRoute>, WireAudioRoute?>? =
+        TelecomAudioRoutes.snapshot()
+
+    override fun requestTelecomAudioRoute(routeId: String): Boolean? =
+        TelecomAudioRoutes.request(routeId)
 
     override fun updateConnection(
         callId: String,

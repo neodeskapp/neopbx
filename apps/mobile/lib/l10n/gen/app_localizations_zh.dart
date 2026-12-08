@@ -374,6 +374,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callSwap => '切换';
 
   @override
+  String get callSystemInCall => '通话中';
+
+  @override
+  String get callSystemIncoming => '来电';
+
+  @override
+  String get callSystemIncomingVideo => '视频来电';
+
+  @override
+  String get callSystemMuted => '已静音';
+
+  @override
+  String get callSystemOnHold => '保持中';
+
+  @override
+  String get callSystemOnHoldMuted => '保持中，已静音';
+
+  @override
   String get callTonesSent => '已发送的音调';
 
   @override
@@ -1981,6 +1999,9 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend => '如果通话出了问题，请在通话后立即保存，并将文件发送给管理你们电话系统的人。';
+
+  @override
   String get settingsForwarding => '呼叫转移';
 
   @override
@@ -2033,6 +2054,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => '未接来电';
+
+  @override
+  String get settingsNotifyOngoing => '进行中的通话';
 
   @override
   String get settingsNotifyPermissionOff => '手机设置中的通知已关闭。';
@@ -3319,6 +3343,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callSwap => '切換';
+
+  @override
+  String get callSystemInCall => '通話中';
+
+  @override
+  String get callSystemIncoming => '來電';
+
+  @override
+  String get callSystemIncomingVideo => '視訊來電';
+
+  @override
+  String get callSystemMuted => '已靜音';
+
+  @override
+  String get callSystemOnHold => '保留中';
+
+  @override
+  String get callSystemOnHoldMuted => '保留中，已靜音';
 
   @override
   String get callTonesSent => '已傳送的音調';
@@ -4928,6 +4970,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get settingsDiagnosticsSend => '如果通話出了問題，請在通話後立即儲存，並將檔案傳給管理你們電話系統的人。';
+
+  @override
   String get settingsForwarding => '來電轉接';
 
   @override
@@ -4980,6 +5025,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsNotifyMissed => '未接來電';
+
+  @override
+  String get settingsNotifyOngoing => '進行中的通話';
 
   @override
   String get settingsNotifyPermissionOff => '手機設定中的通知已關閉。';

@@ -202,7 +202,11 @@ class AndroidAudioRouter(context: Context) : AudioRouterPort {
             }
             ?: return false
 
-        val applied = audioManager.setCommunicationDevice(match)
+        val applied = try {
+            audioManager.setCommunicationDevice(match)
+        } catch (_: IllegalArgumentException) {
+            false
+        }
         if (applied) {
             notifyRoutesChanged()
         }
