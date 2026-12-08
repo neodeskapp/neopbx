@@ -315,7 +315,9 @@
 {#snippet uKind(u: ScheduleUse)}{t(USE_KEY[u.kind])}{/snippet}
 {#snippet uName(u: ScheduleUse)}{#if u.kind === 'ivr_menu'}<a
 			href={link(`/admin/incoming-calls/menus/${encodeURIComponent(u.id)}`)}>{u.name}</a
-		>{:else}{u.name}{/if}{/snippet}
+		>{:else if u.kind === 'did'}{#if can('number.view')}<a
+				href={link(`/admin/incoming-calls/numbers/${encodeURIComponent(u.id)}`)}>{formatPhone(u.name)}</a
+			>{:else}{formatPhone(u.name)}{/if}{:else}{u.name}{/if}{/snippet}
 
 {#if !allowed}
 	<NoAccess />
@@ -662,6 +664,10 @@
 		margin-inline-end: auto;
 		color: var(--np-ink-2);
 		font-size: 13px;
+	}
+	.schedule-page :global(.save-status:empty) {
+		position: absolute;
+		margin: 0;
 	}
 	.schedule-page > form {
 		display: flex;

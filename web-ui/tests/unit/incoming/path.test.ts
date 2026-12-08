@@ -66,7 +66,7 @@ describe('the steps of a path', () => {
 			"Lukas Meyer's voicemail"
 		);
 		expect(stepText(step({ kind: 'external_number', number: '+493023125990' }), t)).toBe(
-			'Outside number +493023125990'
+			'Outside number +49 30 23125 990'
 		);
 	});
 
@@ -78,7 +78,7 @@ describe('the steps of a path', () => {
 	test('say why a number refuses calls', () => {
 		expect(stepText(step({ kind: 'refuse', reason: 'line_off' }), t)).toBe('Line off, calls are refused');
 		expect(stepText(step({ kind: 'refuse', reason: 'not_set' }), t)).toBe('Not set, calls are refused');
-		expect(stepText(step({ kind: 'refuse', reason: '' }), t)).toBe('Not set, calls are refused');
+		expect(stepText(step({ kind: 'refuse', reason: '' }), t)).toBe('Calls are refused');
 	});
 
 	test('say how the call gets to the next step', () => {

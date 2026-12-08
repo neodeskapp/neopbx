@@ -43,7 +43,7 @@ test.describe('Office hours as the owner', () => {
 		await expect(calendar.getByRole('row', { name: /Company outing/ })).toBeVisible();
 		await expect(calendar.getByRole('row', { name: /International Women's Day/ })).toBeVisible();
 		const uses = page.getByRole('table', { name: 'Calls that follow these office hours' });
-		await expect(uses.getByRole('row', { name: /IVR menu Main menu/ })).toBeVisible();
+		await expect(uses.getByRole('row', { name: /Menu Main menu/ })).toBeVisible();
 		await expect(uses.getByRole('row', { name: /Number/ })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
@@ -136,7 +136,7 @@ test.describe('Office hours as the owner', () => {
 		const d = dialog(page, 'Send a number by these hours');
 		await d
 			.getByRole('combobox', { name: 'Number or inbound rule' })
-			.selectOption({ label: 'Number +493023125004, Line of 301' });
+			.selectOption({ label: 'Number +49 30 23125 004, Line of 301' });
 		await d.getByRole('combobox', { name: 'While closed' }).selectOption({ label: 'Menu 802, After hours' });
 		const sent = nextRequest(page, 'PATCH', /^\/api\/dids\/\d+$/);
 		await d.getByRole('button', { name: 'Save' }).click();
@@ -149,6 +149,23 @@ test.describe('Office hours as the owner', () => {
 				.getByRole('table', { name: 'Calls that follow these office hours' })
 				.getByRole('row', { name: /Line of 301/ })
 		).toBeVisible();
+	});
+
+	test('an idle schedule page does not ask the server again and again', async ({ page }) => {
+		const idle = new Map<string, number>();
+		let watching = false;
+		page.on('request', (r) => {
+			if (!watching) return;
+			const p = new URL(r.url()).pathname;
+			if (p.startsWith('/api/') && p !== '/api/events' && p !== '/api/auth/verify')
+				idle.set(p, (idle.get(p) ?? 0) + 1);
+		});
+		await openSeeded(page);
+		await expect(page.getByLabel('Monday, open from')).toHaveValue('08:00');
+		watching = true;
+		await page.waitForTimeout(4000);
+		watching = false;
+		expect([...idle.entries()]).toEqual([]);
 	});
 });
 

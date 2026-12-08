@@ -66,10 +66,12 @@
 
 	function label(o: DestinationOption): string {
 		const p = destinationParts(o);
+		const kind = p.kindKey ? t(p.kindKey) : p.kind;
+		if (!p.name || p.name === p.number) return `${kind} ${p.number}`.trim();
 		return t('callrules.dest_option', {
-			kind: p.kindKey ? t(p.kindKey) : p.kind,
+			kind,
 			number: p.number,
-			name: p.name || p.number
+			name: p.name
 		});
 	}
 

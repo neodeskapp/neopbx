@@ -173,7 +173,7 @@
 
 		<section class="section" aria-labelledby="numbers-title">
 			<h2 id="numbers-title" class="sr-only">{t('incoming.paths_title')}</h2>
-			{#if total > 8 || filtered || departments.length > 1}
+			{#if total > 8 || filtered || departments.length > 1 || trunks.length > 1}
 				<Toolbar class="numbers-filters">
 					{#snippet search()}<SearchField label={t('numbers.search')} bind:value={searchInput} />{/snippet}
 					{#if departments.length > 1}

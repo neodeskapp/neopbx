@@ -28,6 +28,7 @@
 	import { goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
+	import { listExceptions } from '#lib/api/forwarding.ts';
 	import {
 		getIncomingPath,
 		previewIncomingPath,
@@ -68,7 +69,7 @@
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import { createForm } from '#lib/ui/form.svelte.ts';
+	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import DIDSheet from '../../DIDSheet.svelte';
@@ -114,6 +115,8 @@
 	let preview = $state.raw<IncomingPath | null>(null);
 	let loadError = $state<string | null>(null);
 	let notFound = $state(false);
+	let menuScheduleId = $state('');
+	let forwardingExceptions = $state(0);
 	/** What is saved, to send only the parts that changed */
 	let saved: Values | null = null;
 
@@ -131,6 +134,7 @@
 		submit: async (v) => {
 			if (!did || !saved) return;
 			const base = saved;
+			let numberSaved = false;
 			if (
 				canNumber &&
 				(!same(v.destination, base.destination) ||
@@ -146,37 +150,67 @@
 						holiday_destination: v.schedule_id ? v.holiday : null
 					}
 				});
+				saved = {
+					...base,
+					schedule_id: did.schedule_id,
+					destination: did.destination,
+					closed: did.closed_destination,
+					break: did.break_destination,
+					holiday: did.holiday_destination
+				};
+				numberSaved = true;
 			}
 			const known = parts.get(key(v.destination));
-			if (canMenu && v.menu && !same(v.menu, known?.menu)) {
-				const m = await updateMenu(v.menu.id, {
-					options: v.menu.options,
-					timeout_seconds: v.menu.timeout_seconds,
-					timeout_destination: v.menu.timeout_destination
-				});
-				parts.set(key(v.destination), { menu: menuPart(m) });
-			}
-			if (canGroup && v.group && !same(v.group, known?.group)) {
-				const g = await updateRingGroup(v.group.id, {
-					ring_seconds: v.group.ring_seconds,
-					no_answer_destination: v.group.no_answer_destination
-				});
-				parts.set(key(v.destination), {
-					group: { id: g.id, ring_seconds: g.ring_seconds, no_answer_destination: g.no_answer_destination }
-				});
-			}
-			if (canQueue && v.queue && !same(v.queue, known?.queue)) {
-				const q = await updateQueue(v.queue.id, {
-					max_wait_seconds: v.queue.max_wait_seconds,
-					timeout_destination: v.queue.timeout_destination
-				});
-				parts.set(key(v.destination), {
-					queue: {
-						id: q.id,
-						max_wait_seconds: q.max_wait_seconds,
-						timeout_destination: q.timeout_destination
-					}
-				});
+			try {
+				if (canMenu && v.menu && !same(v.menu, known?.menu)) {
+					const m = await updateMenu(v.menu.id, {
+						options: v.menu.options,
+						timeout_seconds: v.menu.timeout_seconds,
+						timeout_destination: v.menu.timeout_destination
+					});
+					const nextMenuSchedule =
+						m.schedule_id && (m.closed_destination || m.break_destination || m.holiday_destination)
+							? m.schedule_id
+							: '';
+					parts.set(key(v.destination), { menu: menuPart(m), menuScheduleId: nextMenuSchedule });
+					menuScheduleId = nextMenuSchedule;
+				}
+				if (canGroup && v.group && !same(v.group, known?.group)) {
+					const g = await updateRingGroup(v.group.id, {
+						ring_seconds: v.group.ring_seconds,
+						no_answer_destination: v.group.no_answer_destination
+					});
+					parts.set(key(v.destination), {
+						group: { id: g.id, ring_seconds: g.ring_seconds, no_answer_destination: g.no_answer_destination }
+					});
+				}
+				if (canQueue && v.queue && !same(v.queue, known?.queue)) {
+					const q = await updateQueue(v.queue.id, {
+						max_wait_seconds: v.queue.max_wait_seconds,
+						timeout_destination: v.queue.timeout_destination
+					});
+					parts.set(key(v.destination), {
+						queue: {
+							id: q.id,
+							max_wait_seconds: q.max_wait_seconds,
+							timeout_destination: q.timeout_destination
+						}
+					});
+				}
+			} catch (err) {
+				if (!numberSaved) throw err;
+				const currentSaved: Values = {
+					...saved,
+					menu: known?.menu ?? null,
+					group: known?.group ?? null,
+					queue: known?.queue ?? null
+				};
+				saved = currentSaved;
+				path = await getIncomingPath(did.id).catch(() => path);
+				form.reset(currentSaved);
+				form.values = $state.snapshot(v) as Values;
+				const reason = err instanceof Error && err.message ? err.message : t('numbers.action_failed');
+				throw new FormError(t('incoming.saved_part_failed', { error: reason }));
 			}
 			saved = $state.snapshot(v) as Values;
 			preview = null;
@@ -190,7 +224,16 @@
 	/** The settings of the destinations loaded so far, by kind:id */
 	// A cache, not something markup reads
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity
-	const parts = new Map<string, { menu?: MenuPart; group?: GroupPart; queue?: QueuePart }>();
+	const parts = new Map<
+		string,
+		{
+			menu?: MenuPart;
+			group?: GroupPart;
+			queue?: QueuePart;
+			menuScheduleId?: string;
+			exceptions?: number;
+		}
+	>();
 
 	function menuPart(m: {
 		id: string;
@@ -207,15 +250,34 @@
 	}
 
 	/** Reads what decides "if nobody answers" for a destination, once */
-	async function loadPart(d: Destination | null): Promise<Pick<Values, 'menu' | 'group' | 'queue'>> {
-		const none = { menu: null, group: null, queue: null };
+	async function loadPart(
+		d: Destination | null,
+		didNumber: string
+	): Promise<{
+		values: Pick<Values, 'menu' | 'group' | 'queue'>;
+		menuScheduleId: string;
+		exceptions: number;
+	}> {
+		const none = {
+			values: { menu: null, group: null, queue: null },
+			menuScheduleId: '',
+			exceptions: 0
+		};
 		if (!d) return none;
 		const k = key(d);
 		let got = parts.get(k);
 		if (!got) {
 			try {
-				if (d.kind === 'ivr_menu' && can('ivr.view')) got = { menu: menuPart(await getMenu(d.id)) };
-				else if (d.kind === 'ring_group' && can('ringgroup.view')) {
+				if (d.kind === 'ivr_menu' && can('ivr.view')) {
+					const m = await getMenu(d.id);
+					got = {
+						menu: menuPart(m),
+						menuScheduleId:
+							m.schedule_id && (m.closed_destination || m.break_destination || m.holiday_destination)
+								? m.schedule_id
+								: ''
+					};
+				} else if (d.kind === 'ring_group' && can('ringgroup.view')) {
 					const g = await getRingGroup(d.id);
 					got = {
 						group: { id: g.id, ring_seconds: g.ring_seconds, no_answer_destination: g.no_answer_destination }
@@ -229,32 +291,46 @@
 							timeout_destination: q.timeout_destination
 						}
 					};
+				} else if (
+					d.kind === 'extension' &&
+					(can('extension.view') || can('status.edit') || can('extension.edit'))
+				) {
+					const ex = await listExceptions(d.id);
+					got = { exceptions: ex.filter((x) => !x.did || x.did === didNumber).length };
 				}
 			} catch {
-				// Another department's menu or one the person may not see: the
+				// Another department's record or one the person may not see: the
 				// path still says what it does.
 			}
 			got ??= {};
 			parts.set(k, got);
 		}
-		return { menu: got.menu ?? null, group: got.group ?? null, queue: got.queue ?? null };
+		return {
+			values: { menu: got.menu ?? null, group: got.group ?? null, queue: got.queue ?? null },
+			menuScheduleId: got.menuScheduleId ?? '',
+			exceptions: got.exceptions ?? 0
+		};
 	}
 
 	async function load() {
 		try {
 			const [d, p] = await Promise.all([getDID(id), getIncomingPath(id)]);
-			const part = await loadPart(d.destination);
+			parts.clear();
+			const part = await loadPart(d.destination, d.number);
 			const v: Values = {
 				schedule_id: d.schedule_id,
 				destination: d.destination,
 				closed: d.closed_destination,
 				break: d.break_destination,
 				holiday: d.holiday_destination,
-				...part
+				...part.values
 			};
 			did = d;
 			path = p;
 			preview = null;
+			menuScheduleId = part.menuScheduleId;
+			forwardingExceptions = part.exceptions;
+			lastDest = key(d.destination);
 			saved = $state.snapshot(v) as Values;
 			form.reset(v);
 			loadError = null;
@@ -284,11 +360,13 @@
 		untrack(() => {
 			if (!did || k === lastDest) return;
 			lastDest = k;
-			void loadPart(d).then((part) => {
+			void loadPart(d, did.number).then((part) => {
 				if (key(form.values.destination) !== k) return;
-				form.values.menu = part.menu;
-				form.values.group = part.group;
-				form.values.queue = part.queue;
+				form.values.menu = part.values.menu;
+				form.values.group = part.values.group;
+				form.values.queue = part.values.queue;
+				menuScheduleId = part.menuScheduleId;
+				forwardingExceptions = part.exceptions;
 			});
 		});
 	});
@@ -488,12 +566,36 @@
 				{preview ? t('incoming.preview_title') : t('incoming.what_happens')}
 			</h2>
 			<PathLine path={shown} />
+			{#if shown.fax_detect}
+				<p class="note">{t('incoming.fax_detect')}</p>
+			{/if}
 			{#if shown.caller_rules > 0}
 				<p class="note">
 					{t('incoming.caller_rules', { count: shown.caller_rules })}
 					{#if can('route.view')}
 						<a class="link-action" href={link('/admin/lines/outgoing-rules?tab=inbound')}
 							>{t('incoming.caller_rules_link')}</a
+						>
+					{/if}
+				</p>
+			{/if}
+			{#if forwardingExceptions > 0}
+				<p class="note">
+					{t('incoming.forwarding_exceptions', { count: forwardingExceptions })}
+					{#if destKind === 'extension' && form.values.destination?.id}
+						<a class="link-action" href={link(editHref('extension', form.values.destination.id) ?? '')}
+							>{t('incoming.edit_forwarding')}</a
+						>
+					{/if}
+				</p>
+			{/if}
+			{#if menuScheduleId && menuScheduleId !== form.values.schedule_id}
+				{@const menuSchedName = schedules.find((s) => s.id === menuScheduleId)?.name ?? ''}
+				<p class="note">
+					{menuSchedName ? t('incoming.menu_own_hours', { name: menuSchedName }) : t('incoming.own_hours')}
+					{#if destKind === 'ivr_menu' && form.values.destination?.id}
+						<a class="link-action" href={link(editHref('ivr_menu', form.values.destination.id) ?? '')}
+							>{t('incoming.edit_there')}</a
 						>
 					{/if}
 				</p>
@@ -525,7 +627,7 @@
 								bind:value={form.values.schedule_id}
 							/>
 							{#if summary}<span class="muted">{summary}</span>{/if}
-							{#if !form.values.schedule_id && shown.closed}<span class="muted"
+							{#if !form.values.schedule_id && shown.closed && !menuScheduleId}<span class="muted"
 									>{t('incoming.own_hours')}</span
 								>{/if}
 						</div>
@@ -911,6 +1013,10 @@
 		margin-inline-end: auto;
 		color: var(--np-ink-2);
 		font-size: 13px;
+	}
+	.number-page :global(.save-status:empty) {
+		position: absolute;
+		margin: 0;
 	}
 	@media (max-width: 640px) {
 		.flow-pair {

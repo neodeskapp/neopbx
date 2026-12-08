@@ -129,6 +129,9 @@ test.describe('Incoming calls as the owner', () => {
 		await expect(numberRow(page, '\\+49 30 23125 001')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Clear filters' }).click();
 		await expect(numberRow(page, '\\+49 30 23125 001')).toBeVisible();
+		await page.goto(`${UI}/numbers?q=2312572`);
+		await expect(page).toHaveURL(/\/admin\/incoming-calls\?q=2312572$/);
+		await expect(numberRow(page, '\\+49 30 23125 720')).toBeVisible();
 	});
 
 	test('adds a range of numbers in one go, and refuses one the wrong way round', async ({ page }) => {
@@ -143,7 +146,7 @@ test.describe('Incoming calls as the owner', () => {
 		await sheet.getByLabel(/^From/).fill('+49 30 23125 727');
 		await sheet.getByLabel(/^To/).fill('+49 30 23125 729');
 		await expect(sheet.getByText('3 numbers will be added.')).toBeVisible();
-		await sheet.getByLabel(/^Trunk/).selectOption({ label: LINE });
+		await sheet.getByLabel(/^Line/).selectOption({ label: LINE });
 		const sent = nextRequest(page, 'POST', /^\/api\/dids\/range$/);
 		await sheet.getByRole('button', { name: 'Add numbers' }).click();
 		expect(bodyOf(await sent)).toMatchObject({ first: '+493023125727', last: '+493023125729' });
@@ -193,10 +196,45 @@ test.describe('Incoming calls as the owner', () => {
 		};
 		expect(body.options[0]).toMatchObject({ key: '1', destination: { id: made.mira } });
 		expect(body.timeout_seconds).toBe(8);
+		await expect(page.getByRole('heading', { name: 'What happens when someone calls' })).toBeVisible();
 		const menu = (await (await made.api.ctx.get(`/api/ivr-menus/${made.menu}`)).json()) as {
 			data: { timeout_seconds: number };
 		};
 		expect(menu.data.timeout_seconds).toBe(8);
+	});
+
+	test('explains a partial save when the number saves and the destination is refused', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 403: PATCH .*\/api\/ivr-menus\/\d+$|status of 403/);
+		await open(page, `/admin/incoming-calls/numbers/${made.dids['0']}`, '+49 30 23125 720');
+		await page
+			.getByRole('combobox', { name: 'Schedule' })
+			.selectOption({ label: 'Fernhill IT office hours' });
+		await page.getByRole('spinbutton', { name: 'Seconds to wait for a key' }).fill('11');
+		await page.route(`**/api/ivr-menus/${made.menu}`, (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({
+						status: 403,
+						contentType: 'application/json',
+						body: JSON.stringify({
+							success: false,
+							error: 'You may not change this menu.',
+							code: 'forbidden'
+						})
+					})
+				: route.continue()
+		);
+		await page.getByRole('button', { name: 'Save path' }).click();
+		await expect(
+			page.getByText('The number was saved, its destination was not: You may not change this menu.')
+		).toBeVisible();
+		// Restore schedule back to Always open without route interception
+		await page.unroute(`**/api/ivr-menus/${made.menu}`);
+		await page.getByRole('combobox', { name: 'Schedule' }).selectOption({ label: 'Always open' });
+		await page.getByRole('button', { name: 'Save path' }).click();
+		await expect(page.getByRole('heading', { name: 'What happens when someone calls' })).toBeVisible();
 	});
 
 	test('office hours on a number add the line outside them', async ({ page }) => {
@@ -224,24 +262,27 @@ test.describe('Incoming calls as the owner', () => {
 	});
 
 	test('the pages do not ask the server again and again', async ({ page }) => {
-		const asked = new Map<string, number>();
+		const idle = new Map<string, number>();
+		let watching = false;
 		page.on('request', (r) => {
+			if (!watching) return;
 			const p = new URL(r.url()).pathname;
-			if (
-				p.startsWith('/api/incoming-paths') ||
-				p.startsWith('/api/destinations') ||
-				p.startsWith('/api/dids')
-			)
-				asked.set(p, (asked.get(p) ?? 0) + 1);
+			if (p.startsWith('/api/') && p !== '/api/events' && p !== '/api/auth/verify')
+				idle.set(p, (idle.get(p) ?? 0) + 1);
 		});
 		await open(page, '/admin/incoming-calls?q=2312572', 'Incoming calls');
 		await expect(numberRow(page, '\\+49 30 23125 720')).toBeVisible();
+		watching = true;
 		await page.waitForTimeout(4000);
+		watching = false;
+		expect([...idle.entries()]).toEqual([]);
+
 		await open(page, `/admin/incoming-calls/numbers/${made.dids['0']}`, '+49 30 23125 720');
 		await expect(page.getByRole('combobox', { name: 'Key 1' })).toBeVisible();
+		watching = true;
 		await page.waitForTimeout(4000);
-		expect(asked.size).toBeGreaterThan(0);
-		for (const [p, n] of asked) expect(n, p).toBeLessThanOrEqual(2);
+		watching = false;
+		expect([...idle.entries()]).toEqual([]);
 	});
 
 	test('on a phone the list and a number fit the width', async ({ page }) => {

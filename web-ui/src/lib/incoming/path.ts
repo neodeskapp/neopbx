@@ -8,7 +8,7 @@
  */
 
 import type { IncomingPath, IncomingStep } from '#lib/api/incoming.ts';
-import { languageName } from '#lib/i18n/format.ts';
+import { formatPhone, languageName } from '#lib/i18n/format.ts';
 
 /** A translation function: t from i18n.svelte.ts, or a stand-in in tests */
 export type Translate = (key: string, values?: Record<string, string | number>) => string;
@@ -72,7 +72,13 @@ export function stepText(s: IncomingStep, t: Translate): string {
 		case 'end':
 			return t('incoming.step_end');
 		case 'refuse':
-			return t(s.reason === 'line_off' ? 'incoming.step_line_off' : 'incoming.step_not_set');
+			return t(
+				s.reason === 'line_off'
+					? 'incoming.step_line_off'
+					: s.reason === 'not_set'
+						? 'incoming.step_not_set'
+						: 'incoming.step_refused'
+			);
 		case 'hang_up':
 			return t('incoming.step_hang_up');
 		case 'repeat':
@@ -86,7 +92,7 @@ export function stepText(s: IncomingStep, t: Translate): string {
 		case 'my_mobile':
 			return t('incoming.step_mobile', { name });
 		case 'external_number':
-			return t('incoming.step_external', { number: s.number });
+			return t('incoming.step_external', { number: formatPhone(s.number) });
 		case 'voicemail':
 			return t('incoming.step_shared_voicemail', { name });
 		case 'fax':
