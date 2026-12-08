@@ -68,10 +68,14 @@ func TestRefusalsAreLoggedOnceAMinutePerKey(t *testing.T) {
 
 func TestRouteOfLeavesOutIDsAndTokens(t *testing.T) {
 	for path, want := range map[string]string{
-		"/api/users/15/sessions":                        "GET /api/users/{id}/sessions",
-		"/api/auth/password-links/AbCdEf0123456789xyzQ": "GET /api/auth/password-links/{id}",
-		"/api/presence":                                 "GET /api/presence",
-		"/api/supervisor/live":                          "GET /api/supervisor/live",
+		"/api/users/15/sessions":                                "GET /api/users/{id}/sessions",
+		"/api/auth/password-links/AbCdEf0123456789xyzQ":         "GET /api/auth/password-links/{id}",
+		"/api/presence":                                         "GET /api/presence",
+		"/api/supervisor/live":                                  "GET /api/supervisor/live",
+		"/api/numbers/+493023125301":                            "GET /api/numbers/{id}",
+		"/api/users/Lena":                                       "GET /api/users/{id}",
+		"/api/x%0A2026-12-08T10:00:00.000Z%20%5Bauth%5D%20fake": "GET /api/{id}",
+		"/" + strings.Repeat("a/", 100):                         "GET " + ("/" + strings.Repeat("a/", 100))[:120] + "...",
 	} {
 		if got := routeOf(request("GET", path, "203.0.113.5")); got != want {
 			t.Errorf("%s: %s, want %s", path, got, want)

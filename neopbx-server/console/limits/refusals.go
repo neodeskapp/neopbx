@@ -98,39 +98,40 @@ func (l *Limiter) refusalLine(key string, e *refusalLog) string {
 		") refuses " + who + " " + key + ": " + strconv.FormatInt(e.count, 10) + " refused since the last line" + busiest
 }
 
-// routeOf is the request's method and path with ids and tokens left out,
-// so one page's requests count as one route.
+// routeOf is the request's method and path with values left out, so one
+// page's requests count as one route and the line carries no ids, numbers,
+// codes or tokens. Only a segment that reads as a name stays (lower case
+// letters, digits, dot, dash and underscore, starting with a letter, under
+// 20 characters); anything else, and anything a client could use to write
+// its own text into the log, is {id}. The route is at most 120 characters.
 func routeOf(r *http.Request) string {
+	method := r.Method
+	if !isName(strings.ToLower(method)) {
+		method = "{method}"
+	}
 	parts := strings.Split(r.URL.Path, "/")
 	for i, p := range parts {
-		if p == "" {
-			continue
-		}
-		if isID(p) {
+		if p != "" && !isName(p) {
 			parts[i] = "{id}"
 		}
 	}
-	return r.Method + " " + strings.Join(parts, "/")
+	route := strings.Join(parts, "/")
+	if len(route) > maxRouteLen {
+		route = route[:maxRouteLen] + "..."
+	}
+	return method + " " + route
 }
 
-// isID says whether a path segment is a value rather than a name: digits,
-// or a long token of letters and digits.
-func isID(s string) bool {
-	digits := true
-	for _, c := range s {
-		if c < '0' || c > '9' {
-			digits = false
-			break
-		}
-	}
-	if digits {
-		return true
-	}
-	if len(s) < 20 {
+// maxRouteLen bounds the route a log line names.
+const maxRouteLen = 120
+
+// isName says whether a path segment is a name rather than a value.
+func isName(s string) bool {
+	if len(s) == 0 || len(s) >= 20 || s[0] < 'a' || s[0] > 'z' {
 		return false
 	}
 	for _, c := range s {
-		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c == '-' || c == '_') {
+		if !(c >= 'a' && c <= 'z' || c >= '0' && c <= '9' || c == '.' || c == '-' || c == '_') {
 			return false
 		}
 	}
