@@ -47,7 +47,7 @@ type handlers struct {
 
 // Register adds the group's routes and starts the schedule with the
 // server's jobs.
-func Register(d *kit.Deps, a *authn.Service) {
+func Register(d *kit.Deps, a *authn.Service) *backup.Service {
 	svc := backup.NewService(backup.Options{
 		Env:     backup.Env{Config: d.Config, Store: d.Store, Version: d.Version},
 		Sealer:  a.Sealer(),
@@ -62,6 +62,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 			svc.Stop()
 		})
 	}
+	return svc
 }
 
 // RegisterService adds the routes over a service a test made.

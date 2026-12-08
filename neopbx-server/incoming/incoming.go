@@ -136,6 +136,12 @@ type Path struct {
 	FaxDetect bool `json:"fax_detect"`
 }
 
+// Refuses says whether the number refuses its calls while office hours
+// are open: its line is off or nothing is set for it.
+func (p Path) Refuses() bool {
+	return len(p.Open) > 0 && p.Open[0].Kind == KindRefuse
+}
+
 // Overrides are settings a preview shows as if they were saved.
 type Overrides struct {
 	// DID replaces the number's destination and office hours.

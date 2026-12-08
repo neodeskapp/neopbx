@@ -103,7 +103,7 @@ type Grants struct {
 // allowed applies what caps every permission: the account's status, the
 // token's set and the panel level of the permission's section.
 func (g *Grants) allowed(p string) bool {
-	if g.disabled {
+	if g.disabled || g.Restricted {
 		return false
 	}
 	if g.limit != nil && !g.limit.Has(p) {
@@ -225,7 +225,7 @@ func (g *Grants) Scope(p string) Scope {
 // In multi-company mode a published department stays inside its company.
 func (g *Grants) Directory(published []int64, multiCompany bool) Scope {
 	s := g.Scope("presence.view")
-	if s.All || g == nil || g.disabled {
+	if s.All || g == nil || g.disabled || g.Restricted {
 		return s
 	}
 	seen := map[int64]bool{}

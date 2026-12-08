@@ -156,16 +156,24 @@ test('the overview counts the calls up now and follows them', async ({ page, con
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
 	await open(page, '/admin', 'Home');
-	await expect(main(page).getByText('Connected', { exact: true })).toBeVisible();
-	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
-	await expect(main(page).getByText(/^Registered devices: \d+ of \d+\.$/)).toBeVisible();
+	await expect(main(page).getByText('Phone engine is not connected')).toHaveCount(0);
+	await expect(main(page).getByText('Phone engine is switched off')).toHaveCount(0);
+	const liveFigure = main(page)
+		.getByRole('navigation', { name: 'System summary' })
+		.getByRole('link', { name: /Live calls now/ });
+	await expect(liveFigure).toContainText('0');
+	await expect(
+		main(page)
+			.getByRole('navigation', { name: 'System summary' })
+			.getByRole('link', { name: /People reachable/ })
+	).toContainText(/\d+ of \d+/);
 	const loaded = loads(page);
 	await makeCall(owner, '301');
-	await expect(main(page).getByText('1 call is up right now.')).toBeVisible({ timeout: 15_000 });
+	await expect(liveFigure).toContainText('1', { timeout: 15_000 });
 	expect(loaded()).toBe(0);
 	await expectNoAxeViolations(page);
 	await endAll(owner);
-	await expect(main(page).getByText('No call is up right now.')).toBeVisible({ timeout: 15_000 });
+	await expect(liveFigure).toContainText('0', { timeout: 15_000 });
 });
 
 /**

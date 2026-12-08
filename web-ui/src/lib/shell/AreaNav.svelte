@@ -7,8 +7,10 @@
 -->
 <script lang="ts">
 	import type { NavArea } from '#lib/api/console.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import { homeBadge } from '#lib/state/home-badge.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import AccountMenu from './AccountMenu.svelte';
 	import RailIcon from './RailIcon.svelte';
@@ -48,6 +50,9 @@
 					class="nav-entry"
 					href={link(entry.href)}
 					aria-current={entry.id === activeEntryId ? 'page' : undefined}
+					data-badge={area.id === 'admin' && entry.href === '/admin' && homeBadge.count > 0
+						? formatNumber(homeBadge.count)
+						: undefined}
 				>
 					<span class="nav-entry-label">{entry.text}</span>
 				</a>
@@ -132,6 +137,17 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+	.nav-entry[data-badge]::after {
+		content: attr(data-badge);
+		content: attr(data-badge) / '';
+		flex: none;
+		min-width: 18px;
+		font-size: 12px;
+		font-weight: 600;
+		font-variant-numeric: var(--np-numbers);
+		text-align: end;
+		color: var(--np-amber);
 	}
 	.nav-entry[aria-current='page'] {
 		background: var(--np-fill);

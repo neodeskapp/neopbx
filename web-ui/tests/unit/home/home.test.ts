@@ -1,0 +1,333 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import * as v from 'valibot';
+import { beforeAll, describe, expect, test } from 'vitest';
+import enStrings from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { wrapped } from '../../../src/lib/api/client.ts';
+import {
+	ATTENTION_KINDS,
+	ConsoleHome,
+	type HomeActivityItem,
+	type HomeAttentionItem,
+	type HomeSetupStep
+} from '../../../src/lib/api/home.ts';
+import {
+	activityHeadline,
+	attentionCopy,
+	nextSetupStepKey,
+	changesHomeAttention,
+	reloadsHome,
+	setupPercent,
+	setupStepCopy,
+	visibleFigureCount
+} from '../../../src/lib/home/home.ts';
+import { i18n } from '../../../src/lib/i18n/i18n.svelte.ts';
+import healthyFixture from '../../fixtures/home/healthy.json';
+import runningFixture from '../../fixtures/home/running.json';
+import setupFixture from '../../fixtures/home/setup.json';
+
+beforeAll(() => {
+	i18n.strings = enStrings as unknown as Record<string, string>;
+	i18n.lang = 'en';
+});
+
+describe('Admin Home API schema and fixtures', () => {
+	test.each([
+		['running', runningFixture],
+		['setup', setupFixture],
+		['healthy', healthyFixture]
+	])('%s fixture validates against ConsoleHome schema', (_name, raw) => {
+		const parsed = v.parse(wrapped(ConsoleHome), raw);
+		expect(parsed.server_name).toBe('Fernhill IT');
+	});
+
+	test('ConsoleHome schema matches openapi.json member-for-member', () => {
+		const spec = JSON.parse(
+			fs.readFileSync(path.resolve(__dirname, '../../../../neopbx-server/openapi/openapi.json'), 'utf8')
+		) as { components: { schemas: Record<string, { properties?: Record<string, unknown> }> } };
+		const apiHome = spec.components.schemas.ConsoleHome?.properties ?? {};
+		expect(Object.keys(apiHome).sort()).toEqual(
+			['attention', 'figures', 'mode', 'recent_activity', 'server_name', 'setup'].sort()
+		);
+		const apiItem = spec.components.schemas.HomeAttentionItem?.properties as {
+			kind?: { enum?: string[] };
+		};
+		expect(apiItem.kind?.enum).toEqual([...ATTENTION_KINDS]);
+	});
+});
+
+describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
+	const cases: { item: HomeAttentionItem; title: string; detail: string; action: string }[] = [
+		{
+			item: {
+				kind: 'phone_engine_down',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/settings/network/phone-engine',
+				details: {}
+			},
+			title: 'Phone engine is not connected',
+			detail: 'Asterisk',
+			action: 'Open phone engine'
+		},
+		{
+			item: {
+				kind: 'phone_engine_off',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/settings/network/phone-engine',
+				details: {}
+			},
+			title: 'Phone engine is switched off',
+			detail: 'without Asterisk',
+			action: 'Open phone engine'
+		},
+		{
+			item: {
+				kind: 'lines_down',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/lines/providers/1',
+				details: { name: 'Main line', names: 'Main line' }
+			},
+			title: 'Main line is down',
+			detail: 'Main line is not registered.',
+			action: 'Open lines'
+		},
+		{
+			item: {
+				kind: 'lines_down',
+				severity: 'critical',
+				count: 2,
+				href: '/admin/lines',
+				details: { names: 'Main line, Backup line' }
+			},
+			title: '2 lines are down',
+			detail: 'Main line, Backup line are not registered.',
+			action: 'Open lines'
+		},
+		{
+			item: {
+				kind: 'people_unreachable',
+				severity: 'warning',
+				count: 2,
+				href: '/admin/people',
+				details: { no_device: '1', offline: '1' }
+			},
+			title: '2 people cannot be reached',
+			detail: '1 without a device, 1 offline.',
+			action: 'Review in People'
+		},
+		{
+			item: {
+				kind: 'people_unreachable',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/people',
+				details: { no_device: '1', offline: '0', no_device_names: 'Tomasz (400)' }
+			},
+			title: '1 person cannot be reached',
+			detail: 'No device assigned: Tomasz (400).',
+			action: 'Review in People'
+		},
+		{
+			item: {
+				kind: 'voicemail_full',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/incoming-calls/voicemail',
+				details: { full: '1', nearly_full: '0', names: 'Reception (100)' }
+			},
+			title: '1 voicemail box is full',
+			detail: 'Check Reception (100) and remove old messages.',
+			action: 'Open voicemail'
+		},
+		{
+			item: {
+				kind: 'voicemail_full',
+				severity: 'warning',
+				count: 2,
+				href: '/admin/incoming-calls/voicemail',
+				details: { full: '0', nearly_full: '2', names: 'Sales (200), Support (300)' }
+			},
+			title: '2 voicemail boxes are nearly full',
+			detail: 'Check Sales (200), Support (300) and remove old messages.',
+			action: 'Open voicemail'
+		},
+		{
+			item: {
+				kind: 'backup_failed',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/settings/backup',
+				details: { target: 'backup.example.com' }
+			},
+			title: 'Last backup failed',
+			detail: 'Could not finish uploading to backup.example.com.',
+			action: 'Open backups'
+		},
+		{
+			item: {
+				kind: 'backup_overdue',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/settings/backup',
+				details: { frequency: 'daily' }
+			},
+			title: 'Scheduled backup is overdue',
+			detail: 'No backup has completed on schedule.',
+			action: 'Open backups'
+		},
+		{
+			item: {
+				kind: 'disk_full',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/settings/backup/system',
+				details: { free_percent: '2', free_bytes: '2000000000', total_bytes: '100000000000' }
+			},
+			title: 'Disk space is full',
+			detail: '2 GB free of 100 GB (2%).',
+			action: 'Open system'
+		},
+		{
+			item: {
+				kind: 'disk_low',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/settings/backup/system',
+				details: { free_percent: '11' }
+			},
+			title: 'Disk space is running low',
+			detail: '11% free.',
+			action: 'Open system'
+		},
+		{
+			item: {
+				kind: 'certificate_expired',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/settings/network/certificates',
+				details: { host: 'pbx.example.com' }
+			},
+			title: 'TLS certificate has expired',
+			detail: 'The certificate for pbx.example.com has expired.',
+			action: 'Open certificates'
+		},
+		{
+			item: {
+				kind: 'certificate_expiring',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/settings/network/certificates',
+				details: { days: '9', host: 'pbx.example.com' }
+			},
+			title: 'TLS certificate expires in 9 days',
+			detail: 'pbx.example.com',
+			action: 'Open certificates'
+		},
+		{
+			item: {
+				kind: 'mail_failing',
+				severity: 'critical',
+				count: 3,
+				href: '/admin/settings/mail',
+				details: { failed: '3', retrying: '0' }
+			},
+			title: 'Mail delivery is failing',
+			detail: '3 messages failed to send.',
+			action: 'Open mail'
+		},
+		{
+			item: {
+				kind: 'update_ready',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/settings/backup/system',
+				details: { current: '1.4.2', available: '1.4.3' }
+			},
+			title: 'Update 1.4.3 is ready',
+			detail: 'Running 1.4.2.',
+			action: 'Open updates'
+		}
+	];
+
+	test.each(cases)('$item.kind -> $title', ({ item, title, detail, action }) => {
+		const c = attentionCopy(item);
+		expect(c.title).toBe(title);
+		expect(c.detail).toContain(detail);
+		expect(c.actionLabel).toBe(action);
+	});
+});
+
+describe('setup guide and activity helpers', () => {
+	test('nextSetupStepKey finds the first undone step and setupPercent computes ratio', () => {
+		const setup = v.parse(wrapped(ConsoleHome), setupFixture).setup;
+		expect(nextSetupStepKey(setup)).toBe('add_numbers');
+		expect(setupPercent(setup)).toBe(25);
+		const doneSetup = v.parse(wrapped(ConsoleHome), runningFixture).setup;
+		expect(nextSetupStepKey(doneSetup)).toBeNull();
+		expect(setupPercent(doneSetup)).toBe(100);
+	});
+
+	test('setupStepCopy reflects done and undone states', () => {
+		const doneLine: HomeSetupStep = {
+			key: 'connect_line',
+			done: true,
+			href: '/admin/lines/providers/1',
+			summary: 'Main line'
+		};
+		expect(setupStepCopy(doneLine)).toEqual({
+			title: 'Connect a line',
+			description: 'Main line is connected.',
+			actionLabel: 'Edit line'
+		});
+		const undoneNumbers: HomeSetupStep = {
+			key: 'add_numbers',
+			done: false,
+			href: '/admin/incoming-calls',
+			summary: ''
+		};
+		expect(setupStepCopy(undoneNumbers).actionLabel).toBe('Add numbers');
+	});
+
+	test('activityHeadline builds plain sentences without raw dot codes', () => {
+		const base: HomeActivityItem = {
+			id: '1',
+			at: '2026-12-08T09:12:00.000Z',
+			actor_name: 'Clara Fernhill',
+			action: 'schedule.updated',
+			target_type: 'schedule',
+			target_id: '1',
+			summary: ''
+		};
+		expect(activityHeadline(base)).toBe('Clara Fernhill updated Office hours');
+		expect(activityHeadline({ ...base, actor_name: '', action: 'backup.failed' })).toBe('Backups failed');
+		expect(activityHeadline({ ...base, action: 'phonebook.created' })).toBe('Clara Fernhill added Phonebook');
+		expect(activityHeadline({ ...base, action: 'trunk.deleted' })).toBe('Clara Fernhill removed Trunks');
+	});
+
+	test('visibleFigureCount counts only non-null figures and reloadsHome filters events', () => {
+		const full = v.parse(wrapped(ConsoleHome), runningFixture);
+		expect(visibleFigureCount(full)).toBe(4);
+		expect(
+			visibleFigureCount({
+				...full,
+				figures: { people: full.figures.people, lines: null, live_calls: null, version: null }
+			})
+		).toBe(1);
+
+		expect(reloadsHome('call.started')).toBe(true);
+		expect(changesHomeAttention('call.started')).toBe(false);
+		expect(changesHomeAttention('device.registration')).toBe(true);
+		expect(changesHomeAttention('extension.presence')).toBe(false);
+		expect(reloadsHome('trunk.state')).toBe(true);
+		expect(reloadsHome('voicemail.message_created')).toBe(true);
+		expect(reloadsHome('voicemail.message_deleted')).toBe(true);
+		expect(reloadsHome('voicemail.box_updated')).toBe(true);
+		expect(reloadsHome('app_enrolment.redeemed')).toBe(true);
+		expect(reloadsHome('voicemail.changed')).toBe(false);
+		expect(reloadsHome('resync')).toBe(true);
+		expect(reloadsHome('chat.message')).toBe(false);
+	});
+});
