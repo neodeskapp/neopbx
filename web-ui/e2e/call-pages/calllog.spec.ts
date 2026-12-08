@@ -130,7 +130,8 @@ test('Admin Home says that the phone engine is switched off without Asterisk', a
 		/\/admin\/settings\/network\/phone-engine$/
 	);
 	const summary = main(page).getByRole('navigation', { name: 'System summary' });
-	await expect(summary.getByText('People reachable')).toBeVisible();
+	// Without the engine nobody's reach is known (the People page's rule): no figure
+	await expect(summary.getByText('People reachable')).toHaveCount(0);
 	await expect(summary.getByText('Lines registered')).toBeVisible();
 	await expect(summary.getByText('Live calls now')).toBeVisible();
 	await expect(summary.getByRole('link', { name: /Live calls now/ })).toHaveAttribute(
