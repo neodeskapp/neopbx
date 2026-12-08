@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/monitor",
+ "id": "HEAD /api/users/{id}",
  "request": {
   "method": "HEAD",
-  "path": "/api/settings/monitor"
+  "path": "/api/users/999999999"
  },
  "answers": [
   {
@@ -32,10 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -60,10 +57,13 @@
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
