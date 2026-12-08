@@ -1529,6 +1529,10 @@ class PasskeySignInPlugin: NSObject, FlutterPlugin, ASAuthorizationControllerDel
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    if call.method == "createCredential" {
+      create(call, result: result)
+      return
+    }
     guard call.method == "getAssertion",
           let args = call.arguments as? [String: Any],
           let requestJson = args["requestJson"] as? String,
@@ -1580,6 +1584,41 @@ class PasskeySignInPlugin: NSObject, FlutterPlugin, ASAuthorizationControllerDel
     authController.performRequests()
   }
 
+  /// Makes a passkey for an invited person's first sign-in and answers the
+  /// W3C registration JSON the server takes.
+  private func create(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    guard let args = call.arguments as? [String: Any],
+          let requestJson = args["requestJson"] as? String,
+          let requestData = requestJson.data(using: .utf8),
+          let parsed = try? JSONSerialization.jsonObject(with: requestData) as? [String: Any],
+          let rp = parsed["rp"] as? [String: Any],
+          let rpId = rp["id"] as? String, !rpId.isEmpty,
+          let user = parsed["user"] as? [String: Any],
+          let userIdStr = user["id"] as? String,
+          let userId = Self.decodeBase64Url(userIdStr),
+          let userName = user["name"] as? String, !userName.isEmpty,
+          let challengeStr = parsed["challenge"] as? String,
+          let challengeData = Self.decodeBase64Url(challengeStr)
+    else {
+      result(FlutterError(code: "bad_arguments", message: "valid requestJson with rp, user and challenge is required", details: nil))
+      return
+    }
+    if let previous = pendingResult {
+      previous(nil)
+      pendingResult = nil
+    }
+    controller = nil
+    let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: rpId)
+    let request = provider.createCredentialRegistrationRequest(challenge: challengeData, name: userName, userID: userId)
+    request.userVerificationPreference = .required
+    let authController = ASAuthorizationController(authorizationRequests: [request])
+    authController.delegate = self
+    authController.presentationContextProvider = self
+    pendingResult = result
+    controller = authController
+    authController.performRequests()
+  }
+
   func presentationAnchor(for controller: ASAuthorizationController) -> ASPresentationAnchor {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     return scenes.flatMap { $0.windows }.first { $0.isKeyWindow } ?? ASPresentationAnchor()
@@ -1593,6 +1632,31 @@ class PasskeySignInPlugin: NSObject, FlutterPlugin, ASAuthorizationControllerDel
       let callback = self.pendingResult
       self.pendingResult = nil
       self.controller = nil
+      if let registration = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialRegistration {
+        guard let attestation = registration.rawAttestationObject else {
+          callback?(FlutterError(code: "passkey_failed", message: "No attestation object.", details: nil))
+          return
+        }
+        let credId = Self.encodeBase64Url(registration.credentialID)
+        let payload: [String: Any] = [
+          "id": credId,
+          "rawId": credId,
+          "type": "public-key",
+          "response": [
+            "clientDataJSON": Self.encodeBase64Url(registration.rawClientDataJSON),
+            "attestationObject": Self.encodeBase64Url(attestation),
+          ],
+          "clientExtensionResults": ["credProps": ["rk": true]],
+        ]
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8)
+        else {
+          callback?(FlutterError(code: "passkey_failed", message: "Could not encode registration.", details: nil))
+          return
+        }
+        callback?(json)
+        return
+      }
       guard let assertion = authorization.credential as? ASAuthorizationPlatformPublicKeyCredentialAssertion else {
         callback?(FlutterError(code: "passkey_failed", message: "Unexpected credential type.", details: nil))
         return
@@ -1676,7 +1740,7 @@ class EnrolmentPlugin: NSObject, FlutterPlugin, UIDocumentPickerDelegate {
 
   @discardableResult
   static func deliver(url: URL) -> Bool {
-    guard url.scheme?.lowercased() == "neopbx", url.host?.lowercased() == "enrol" else {
+    guard url.scheme?.lowercased() == "neopbx", url.host?.lowercased() == "enrol" || url.host?.lowercased() == "invite" else {
       return false
     }
     let raw = url.absoluteString

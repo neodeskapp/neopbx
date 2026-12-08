@@ -2329,6 +2329,25 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInImportFile => 'Kurulum dosyası içe aktar';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Hesap: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Bu kod çalışmıyor. Kodu sana veren kişiden yenisini iste.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Bu telefon sistemi, bu uygulamanın kuramadığı ikinci bir faktör istiyor. Parolanı seçmek için bağlantıyı bir tarayıcıda aç, sonra burada oturum aç.';
+
+  @override
+  String get signInInviteNote =>
+      'Yalnızca bu sensen ve bu telefon sistemine güveniyorsan devam et. Sonra nasıl oturum açacağını seçersin.';
+
+  @override
+  String get signInInviteTitle => 'Davetin';
+
+  @override
   String get signInMustEnrol =>
       'Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.';
 
@@ -2363,6 +2382,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Kaydettim';
+
+  @override
+  String get signInRecoveryText =>
+      'Bu telefonu kaybedersen her kod seni bir kez oturum açtırır. Onları güvenli bir yerde sakla. Onları yalnızca şimdi görürsün.';
+
+  @override
+  String get signInRecoveryTitle => 'Kurtarma kodlarını kaydet';
+
+  @override
   String get signInScanQr => 'QR kodu tara';
 
   @override
@@ -2375,6 +2404,27 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Uygulama oturum açma yöntemini güncellediği için tekrar oturum açman gerekiyor.';
+
+  @override
+  String get signInSetupNewPassword => 'Yeni parola';
+
+  @override
+  String get signInSetupPasskey => 'Bu telefonda geçiş anahtarı kullan';
+
+  @override
+  String get signInSetupPasswordMismatch => 'İki parola farklı.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Parolayı tekrarla';
+
+  @override
+  String get signInSetupSavePassword => 'Parolayı kaydet';
+
+  @override
+  String get signInSetupText => 'Bundan sonra bununla oturum açarsın. Başka kimse, yöneticin de bunu öğrenmez.';
+
+  @override
+  String get signInSetupTitle => 'Nasıl oturum açacağını seç';
 
   @override
   String signInTitle(String name) {

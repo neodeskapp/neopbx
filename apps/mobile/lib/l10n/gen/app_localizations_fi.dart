@@ -2330,6 +2330,25 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInImportFile => 'Tuo asetustiedosto';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Tili: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Tämä koodi ei toimi. Pyydä uusi henkilöltä, joka antoi sen sinulle.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Tämä puhelinjärjestelmä vaatii toisen tekijän, jota tämä sovellus ei voi ottaa käyttöön. Avaa linkki selaimessa, valitse salasana ja kirjaudu sitten tässä.';
+
+  @override
+  String get signInInviteNote =>
+      'Jatka vain, jos tämä olet sinä ja luotat tähän puhelinjärjestelmään. Seuraavaksi valitset, miten kirjaudut.';
+
+  @override
+  String get signInInviteTitle => 'Kutsusi';
+
+  @override
   String get signInMustEnrol =>
       'Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.';
 
@@ -2364,6 +2383,16 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Tallensin ne';
+
+  @override
+  String get signInRecoveryText =>
+      'Kukin koodi kirjaa sinut sisään kerran, jos kadotat tämän puhelimen. Säilytä ne turvassa. Näet ne vain nyt.';
+
+  @override
+  String get signInRecoveryTitle => 'Tallenna palautuskoodisi';
+
+  @override
   String get signInScanQr => 'Skannaa QR-koodi';
 
   @override
@@ -2376,6 +2405,27 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Sovellus päivitti kirjautumistavan, joten sinun on kirjauduttava uudelleen.';
+
+  @override
+  String get signInSetupNewPassword => 'Uusi salasana';
+
+  @override
+  String get signInSetupPasskey => 'Käytä pääsyavainta tässä puhelimessa';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Salasanat eroavat toisistaan.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Toista salasana';
+
+  @override
+  String get signInSetupSavePassword => 'Tallenna salasana';
+
+  @override
+  String get signInSetupText => 'Tästä lähtien kirjaudut tällä. Kukaan muu ei saa sitä tietää, ei edes ylläpitäjäsi.';
+
+  @override
+  String get signInSetupTitle => 'Valitse, miten kirjaudut';
 
   @override
   String signInTitle(String name) {

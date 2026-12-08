@@ -77,6 +77,23 @@ class _EnrolmentGrant {
   final String name;
 }
 
+class _InvitationGrant {
+  _InvitationGrant({required this.account, required this.expiresAt});
+
+  final FakeAccount account;
+  final DateTime expiresAt;
+}
+
+/// The routes a session an invitation made may use before the person has
+/// their own sign-in (docs/app-sign-in.md, Invitation).
+bool _isSetupRoute(String method, String path) =>
+    (method == 'GET' && path == '/api/app/setup') ||
+    (method == 'POST' &&
+        (path == '/api/app/setup/password' ||
+            path == '/api/app/setup/passkey/options' ||
+            path == '/api/app/setup/passkey')) ||
+    (method == 'DELETE' && path.startsWith('/api/me/app-sessions/'));
+
 class _FakeAppSession {
   _FakeAppSession({
     required this.id,
@@ -105,6 +122,9 @@ class _FakeAppSession {
   DateTime lastUsedAt;
   DateTime accessExpiresAt;
   DateTime refreshExpiresAt;
+
+  /// Made by an invitation and waiting for the person's own sign-in.
+  bool setupRequired = false;
 
   Map<String, Object?> toPairJson() => {
     'session_id': id,
@@ -223,6 +243,23 @@ class FakeNeoPbx {
   final _providerCodes = <String, _ProviderFlow>{};
   final _passkeyCeremonies = <String, _PasskeyCeremony>{};
   final _enrolments = <String, _EnrolmentGrant>{};
+  final _invitations = <String, _InvitationGrant>{};
+
+  /// The account invitations are for: never signed in, no password.
+  static const newcomer = FakeAccount('e2e_newcomer', 'Nora Lindqvist', 'user');
+
+  /// Whether an invited person may choose a password in the app (false while
+  /// the server requires a second factor).
+  bool invitationPassword = true;
+
+  /// The platforms on which an invited person can make a passkey.
+  List<String> invitationPasskeyPlatforms = const ['desktop'];
+
+  /// The passwords invited people chose, by username.
+  final chosenPasswords = <String, String>{};
+
+  /// The passkeys invited people made, by username.
+  final chosenPasskeys = <String, Map<String, Object?>>{};
   final _appCodes = <String, String>{};
   final _sockets = <WebSocket>[];
   final _cases = <String, Map<String, Object?>>{};
@@ -291,6 +328,30 @@ class FakeNeoPbx {
       if (accountParam != null && accountParam.isNotEmpty) 'account=${Uri.encodeQueryComponent(accountParam)}',
     ];
     return 'neopbx://enrol#${parts.join('&')}';
+  }
+
+  /// Mints a one-time invitation link `<server>/invite#v=1&secret=...` for
+  /// [account] (default [newcomer]) valid for [lifetime] (or already
+  /// expired when [expired] is true).
+  String mintInvitationLink({
+    FakeAccount? account,
+    Duration lifetime = const Duration(hours: 24),
+    bool expired = false,
+  }) {
+    final secret = _token();
+    final now = _clock().toUtc();
+    _invitations[secret] = _InvitationGrant(
+      account: account ?? newcomer,
+      expiresAt: expired ? now.subtract(const Duration(seconds: 1)) : now.add(lifetime),
+    );
+    return '${address.origin}/invite#v=1&secret=$secret';
+  }
+
+  _InvitationGrant? _liveInvitation(Object? secret) {
+    if (secret is! String) return null;
+    final grant = _invitations[secret];
+    if (grant == null || !_clock().toUtc().isBefore(grant.expiresAt)) return null;
+    return grant;
   }
 
   String _token([int bytes = 32]) =>
@@ -487,6 +548,10 @@ class FakeNeoPbx {
     if (isDpop && appSession == null && path != '/ws/console-events') {
       await r.drain<void>();
       return _fail(r, 401, 'token_invalid', 'Invalid session.');
+    }
+    if (appSession != null && appSession.setupRequired && !_isSetupRoute(r.method, path)) {
+      await r.drain<void>();
+      return _fail(r, 403, 'sign_in_setup_required', 'Choose your password or passkey first.');
     }
     final who = appSession?.account ?? _whoCookie(r);
     final role = who?.role ?? 'signed-out';
@@ -739,6 +804,134 @@ class FakeNeoPbx {
           install.$2,
         );
         return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/invitation'):
+        final body = await _jsonBody(r);
+        final grant = _liveInvitation(body is Map<String, Object?> ? body['secret'] : null);
+        if (grant == null) {
+          return _fail(
+            r,
+            404,
+            'invitation_invalid',
+            'This code does not work. Ask the person who gave it to you for a new one.',
+          );
+        }
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'username': grant.account.username,
+            'display_name': grant.account.displayName,
+            'expires_at': grant.expiresAt.toIso8601String(),
+            'password': invitationPassword,
+            'passkey_platforms': invitationPasskeyPlatforms,
+          },
+        });
+      case ('POST', '/api/app/sign-in/invitation'):
+        final body = await _jsonBody(r);
+        if (!_checkAppVersion(r)) return;
+        final thumbprint = _verifyPublicProof(r);
+        if (thumbprint == null) return;
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final install = _parseInstall(body['install']);
+        if (install == null) return _fail(r, 400, 'app_install_invalid', 'Invalid install.');
+        final grant = _liveInvitation(body['secret']);
+        if (grant == null) {
+          return _fail(
+            r,
+            404,
+            'invitation_invalid',
+            'This code does not work. Ask the person who gave it to you for a new one.',
+          );
+        }
+        _invitations.remove(body['secret']);
+        final created = _createAppSession(grant.account, thumbprint, install.$1, install.$2)
+          ..setupRequired = true
+          ..refreshExpiresAt = _clock().toUtc().add(const Duration(hours: 1));
+        return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('GET', '/api/app/setup'):
+        if (appSession == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'required': appSession.setupRequired,
+            'username': appSession.account.username,
+            'display_name': appSession.account.displayName,
+            'password': invitationPassword,
+            'passkey_platforms': invitationPasskeyPlatforms,
+          },
+        });
+      case ('POST', '/api/app/setup/password'):
+        final body = await _jsonBody(r);
+        if (appSession == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        if (!appSession.setupRequired) return _fail(r, 409, 'setup_not_required', 'This app is set up already.');
+        if (!invitationPassword) {
+          return _fail(r, 403, 'second_factor_enrolment_required', 'Set up a second factor first.');
+        }
+        final password = body is Map<String, Object?> ? body['password'] : null;
+        if (password is! String || password.length < 12) {
+          return _fail(r, 400, 'password_too_short', 'The password must have at least 12 characters.');
+        }
+        chosenPasswords[appSession.account.username] = password;
+        appSession
+          ..setupRequired = false
+          ..refreshExpiresAt = _clock().toUtc().add(const Duration(days: 90));
+        return _send(r, 200, {
+          'success': true,
+          'data': {'required': false, 'recovery_codes': <String>[]},
+        });
+      case ('POST', '/api/app/setup/passkey/options'):
+        await r.drain<void>();
+        if (appSession == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        if (!appSession.setupRequired) return _fail(r, 409, 'setup_not_required', 'This app is set up already.');
+        final ceremony = 'pc_${_token(16)}';
+        final challenge = base64Url.encode(utf8.encode(_token(16))).replaceAll('=', '');
+        _passkeyCeremonies[ceremony] = _PasskeyCeremony(binding: 'setup:${appSession.id}', challenge: challenge);
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'ceremony': ceremony,
+            'options': {
+              'publicKey': {
+                'rp': {'id': passkeyRpIdOverride ?? address.host, 'name': 'NeoPBX'},
+                'user': {
+                  'id': base64Url.encode(utf8.encode(appSession.account.username)).replaceAll('=', ''),
+                  'name': appSession.account.username,
+                  'displayName': appSession.account.displayName,
+                },
+                'challenge': challenge,
+                'pubKeyCredParams': [
+                  {'type': 'public-key', 'alg': -7},
+                ],
+                'authenticatorSelection': {'residentKey': 'required', 'userVerification': 'required'},
+                'timeout': 300000,
+              },
+            },
+          },
+        });
+      case ('POST', '/api/app/setup/passkey'):
+        final body = await _jsonBody(r);
+        if (appSession == null) return _fail(r, 401, 'unauthorized', 'Sign in first.');
+        if (!appSession.setupRequired) return _fail(r, 409, 'setup_not_required', 'This app is set up already.');
+        if (body is! Map<String, Object?>) return _fail(r, 400, 'bad_request', 'Invalid request.');
+        final ceremony = body['ceremony'];
+        final credential = body['credential'];
+        final pending = ceremony is String ? _passkeyCeremonies.remove(ceremony) : null;
+        if (pending == null ||
+            pending.binding != 'setup:${appSession.id}' ||
+            credential is! Map<String, Object?> ||
+            credential['type'] != 'public-key') {
+          return _fail(r, 400, 'passkey_not_accepted', 'The passkey was not accepted.');
+        }
+        chosenPasskeys[appSession.account.username] = credential;
+        appSession
+          ..setupRequired = false
+          ..refreshExpiresAt = _clock().toUtc().add(const Duration(days: 90));
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'required': false,
+            'recovery_codes': ['QK4RA-7MZP2', 'TT9WX-3BHNE'],
+          },
+        });
       case ('POST', '/api/app/refresh'):
         final body = await _jsonBody(r);
         if (!_checkAppVersion(r)) return;

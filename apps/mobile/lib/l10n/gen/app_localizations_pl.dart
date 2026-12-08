@@ -2333,6 +2333,25 @@ class AppLocalizationsPl extends AppLocalizations {
   String get signInImportFile => 'Importuj plik konfiguracji';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Konto: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Ten kod nie działa. Poproś osobę, która go podała, o nowy.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Ten system telefoniczny wymaga drugiego składnika, którego ta aplikacja nie skonfiguruje. Otwórz link w przeglądarce, wybierz hasło, a potem zaloguj się tutaj.';
+
+  @override
+  String get signInInviteNote =>
+      'Kontynuuj tylko wtedy, gdy to ty i ufasz temu systemowi telefonicznemu. Potem wybierzesz sposób logowania.';
+
+  @override
+  String get signInInviteTitle => 'Twoje zaproszenie';
+
+  @override
   String get signInMustEnrol =>
       'Twoja centrala najpierw wymaga drugiego składnika. Skonfiguruj go w konsoli internetowej, a potem zaloguj się tutaj.';
 
@@ -2367,6 +2386,16 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Zapisałem je';
+
+  @override
+  String get signInRecoveryText =>
+      'Każdy kod zaloguje cię raz, jeśli zgubisz ten telefon. Przechowuj je w bezpiecznym miejscu. Widzisz je tylko teraz.';
+
+  @override
+  String get signInRecoveryTitle => 'Zapisz kody odzyskiwania';
+
+  @override
   String get signInScanQr => 'Zeskanuj kod QR';
 
   @override
@@ -2379,6 +2408,28 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Aplikacja zaktualizowała sposób logowania, więc musisz zalogować się ponownie.';
+
+  @override
+  String get signInSetupNewPassword => 'Nowe hasło';
+
+  @override
+  String get signInSetupPasskey => 'Użyj klucza dostępu na tym telefonie';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Hasła się różnią.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Powtórz hasło';
+
+  @override
+  String get signInSetupSavePassword => 'Zapisz hasło';
+
+  @override
+  String get signInSetupText =>
+      'Od teraz logujesz się w ten sposób. Nikt inny tego nie pozna, także twój administrator.';
+
+  @override
+  String get signInSetupTitle => 'Wybierz, jak będziesz się logować';
 
   @override
   String signInTitle(String name) {

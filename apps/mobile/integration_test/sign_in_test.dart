@@ -1,7 +1,8 @@
 // Signs in to a real NeoPBX of the test stack (docs/test-stack.md) on an
 // emulator or simulator through the app sign-in routes, restarts the app to
 // verify persisted DPoP credentials and the Android Keystore / iOS Keychain
-// install key survive, signs in with a second factor, signs out, and takes
+// install key survive, signs in with a second factor, signs out, redeems an
+// enrolment and an admin's invitation, and takes
 // the screenshots of the pull request. CI starts the server, runs
 // `adb reverse tcp:<port> tcp:<port>`, and runs:
 //
@@ -118,6 +119,14 @@ void main() {
     );
     expect(enrolment.link, startsWith('neopbx://enrol#'));
 
+    // An admin's invitation for a new colleague without a password
+    // (docs/app-sign-in.md, Invitation), redeemed at the end.
+    final newcomer = await restartedConn.api.createUser(
+      body: const CreateUserBody(username: 'emu.invited', firstName: 'Nora', lastName: 'Lindqvist', role: 'user'),
+    );
+    final invitation = await restartedConn.api.createAppInvitation(id: newcomer.user.id);
+    expect(invitation.link, startsWith('$url/invite#'));
+
     await shot(tester, 'dial-pad-light');
     for (final d in ['2', '0']) {
       await tester.tap(find.bySemanticsLabel(d));
@@ -183,5 +192,31 @@ void main() {
     await waitFor(tester, find.text('Confirm setup'));
     await tester.tap(find.text('Sign in to this phone system'));
     await waitFor(tester, find.textContaining('expired or was already used'));
+
+    // Redeem the invitation: the app names the account, signs in once, and
+    // the new colleague chooses their own password before anything else.
+    restartedContainer.read(pendingEnrolmentLinkProvider.notifier).offer(invitation.link);
+    unawaited(router.push('/add'));
+    await waitFor(tester, find.text('Your invitation'));
+    expect(find.textContaining('Nora Lindqvist (emu.invited)'), findsOneWidget);
+    await shot(tester, 'invitation-confirm-dark');
+    await tester.tap(find.text('Continue'));
+    await waitFor(tester, find.byKey(const ValueKey('new-password')));
+    await tester.enterText(find.byKey(const ValueKey('new-password')), 'a long phrase for nora 7');
+    await tester.enterText(find.byKey(const ValueKey('repeat-password')), 'a long phrase for nora 7');
+    await tester.pumpAndSettle();
+    await shot(tester, 'invitation-password-dark');
+    await tester.tap(find.text('Save password'));
+    await waitFor(tester, find.byType(DialScreen));
+    final invited = restartedContainer.read(phoneSystemsProvider).value!.active!;
+    expect(invited.username, 'emu.invited');
+    expect(invited.signedIn, isTrue);
+    final invitedConn = await restartedContainer.read(activeConnectionProvider.future);
+    expect((await invitedConn!.api.getMe()).username, 'emu.invited');
+
+    // The code is spent, here and in a browser.
+    restartedContainer.read(pendingEnrolmentLinkProvider.notifier).offer(invitation.link);
+    unawaited(router.push('/add'));
+    await waitFor(tester, find.textContaining('This code does not work'));
   });
 }

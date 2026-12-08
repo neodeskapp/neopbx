@@ -2299,6 +2299,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInImportFile => '설정 파일 가져오기';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return '계정: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => '이 코드는 사용할 수 없습니다. 코드를 준 사람에게 새 코드를 요청하세요.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      '이 전화 시스템은 이 앱에서 설정할 수 없는 두 번째 인증 수단을 요구합니다. 브라우저에서 링크를 열어 비밀번호를 정한 다음 여기서 로그인하세요.';
+
+  @override
+  String get signInInviteNote => '본인이고 이 전화 시스템을 신뢰할 때만 계속하세요. 다음에 로그인 방법을 정합니다.';
+
+  @override
+  String get signInInviteTitle => '받은 초대';
+
+  @override
   String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
 
   @override
@@ -2332,6 +2350,15 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => '저장했습니다';
+
+  @override
+  String get signInRecoveryText => '이 휴대폰을 잃어버리면 각 코드로 한 번 로그인할 수 있습니다. 안전한 곳에 보관하세요. 지금만 볼 수 있습니다.';
+
+  @override
+  String get signInRecoveryTitle => '복구 코드를 저장하세요';
+
+  @override
   String get signInScanQr => 'QR 코드 스캔';
 
   @override
@@ -2344,6 +2371,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => '앱의 로그인 방식이 업데이트되어 다시 로그인해야 합니다.';
+
+  @override
+  String get signInSetupNewPassword => '새 비밀번호';
+
+  @override
+  String get signInSetupPasskey => '이 휴대폰에서 패스키 사용';
+
+  @override
+  String get signInSetupPasswordMismatch => '두 비밀번호가 다릅니다.';
+
+  @override
+  String get signInSetupRepeatPassword => '비밀번호 다시 입력';
+
+  @override
+  String get signInSetupSavePassword => '비밀번호 저장';
+
+  @override
+  String get signInSetupText => '이제부터 이것으로 로그인합니다. 관리자를 포함해 다른 누구도 알 수 없습니다.';
+
+  @override
+  String get signInSetupTitle => '로그인 방법을 정하세요';
 
   @override
   String signInTitle(String name) {

@@ -154,3 +154,107 @@ class PlatformPasskeySignIn implements PasskeySignIn {
     }
   }
 }
+
+/// Extracts and validates the W3C `PublicKeyCredentialCreationOptions` map
+/// from the server's `PasskeyOptions.options` payload (`{"publicKey": {...}}`)
+/// for making a passkey.
+///
+/// Enforces that `rp.id` equals the server host the person confirmed
+/// ([expectedHost]), that the passkey is discoverable and verifies the
+/// person, and keeps only known WebAuthn fields.
+Map<String, Object?>? extractPublicKeyCreationOptions(
+  Map<String, Object?> serverOptions, {
+  required String expectedHost,
+  bool allowPlainHttp = false,
+}) {
+  final host = expectedHost.trim().toLowerCase();
+  if (host.isEmpty) return null;
+  if (!allowPlainHttp && !_isValidWebAuthnDnsHost(host)) return null;
+  final inner = serverOptions['publicKey'];
+  final map = inner is Map<String, Object?> ? inner : serverOptions;
+  final rp = map['rp'];
+  final user = map['user'];
+  final rawChallenge = map['challenge'];
+  if (rp is! Map<String, Object?> || user is! Map<String, Object?> || rawChallenge is! String) return null;
+  final rpId = rp['id'];
+  if (rpId is! String || rpId.trim().toLowerCase() != host) return null;
+  final challenge = rawChallenge.trim();
+  if (!_isValidChallenge(challenge)) return null;
+  final userId = user['id'];
+  final userName = user['name'];
+  final userDisplay = user['displayName'];
+  if (userId is! String || !_isValidChallenge(userId) || userName is! String || userName.isEmpty) return null;
+  final params = <Map<String, Object?>>[];
+  final rawParams = map['pubKeyCredParams'];
+  if (rawParams is List) {
+    for (final p in rawParams) {
+      if (p is Map<String, Object?> && p['type'] == 'public-key' && p['alg'] is int) {
+        params.add({'type': 'public-key', 'alg': p['alg']});
+      }
+    }
+  }
+  if (params.isEmpty) params.add({'type': 'public-key', 'alg': -7});
+  final sanitized = <String, Object?>{
+    'rp': {'id': host, 'name': rp['name'] is String ? rp['name'] : 'NeoPBX'},
+    'user': {'id': userId, 'name': userName, 'displayName': userDisplay is String ? userDisplay : userName},
+    'challenge': challenge,
+    'pubKeyCredParams': params,
+    'authenticatorSelection': {'residentKey': 'required', 'requireResidentKey': true, 'userVerification': 'required'},
+  };
+  final timeout = map['timeout'];
+  if (timeout is int && timeout > 0 && timeout <= 600000) sanitized['timeout'] = timeout;
+  final exclude = map['excludeCredentials'];
+  if (exclude is List) {
+    final list = <Map<String, Object?>>[];
+    for (final item in exclude) {
+      if (item is Map<String, Object?> && item['id'] is String && _isValidChallenge((item['id']! as String).trim())) {
+        list.add({'type': 'public-key', 'id': (item['id']! as String).trim()});
+      }
+    }
+    if (list.isNotEmpty) sanitized['excludeCredentials'] = list;
+  }
+  return sanitized;
+}
+
+/// Makes a passkey through the platform's own API (iOS
+/// `AuthenticationServices`, Android Credential Manager).
+abstract interface class PasskeyCreator {
+  /// Asks the person to make a passkey for [creationOptions] (the unwrapped
+  /// `PublicKeyCredentialCreationOptions` JSON map).
+  ///
+  /// Returns the W3C WebAuthn registration JSON map to send as `credential`,
+  /// or null when the person cancelled. Throws [PasskeyException] when the
+  /// platform cannot make one.
+  Future<Map<String, Object?>?> createCredential(Map<String, Object?> creationOptions);
+}
+
+/// [PasskeyCreator] over the app's platform channel `org.neopbx.app/passkey`.
+class PlatformPasskeyCreator implements PasskeyCreator {
+  const PlatformPasskeyCreator();
+
+  @override
+  Future<Map<String, Object?>?> createCredential(Map<String, Object?> creationOptions) async {
+    try {
+      final raw = await PlatformPasskeySignIn.channel.invokeMethod<String>('createCredential', {
+        'requestJson': jsonEncode(creationOptions),
+      });
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = jsonDecode(raw);
+      if (decoded is! Map<String, Object?>) throw const PasskeyException(PasskeyFailure.failed);
+      return decoded;
+    } on PlatformException catch (e) {
+      switch (e.code) {
+        case 'cancelled':
+          return null;
+        case 'unsupported':
+          throw const PasskeyException(PasskeyFailure.unsupported);
+        default:
+          throw const PasskeyException(PasskeyFailure.failed);
+      }
+    } on MissingPluginException {
+      throw const PasskeyException(PasskeyFailure.unsupported);
+    } on FormatException {
+      throw const PasskeyException(PasskeyFailure.failed);
+    }
+  }
+}
