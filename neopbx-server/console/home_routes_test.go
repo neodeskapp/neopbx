@@ -126,7 +126,7 @@ func TestHomeSetupGuideProgressesFromServerState(t *testing.T) {
 func TestHomePermissionsDepartmentsAndMultiCompanyIsolation(t *testing.T) {
 	setHealthyDisks(t)
 	eachDB(t, func(t *testing.T, db *store.DB) {
-		s := newServer(t, db, nil)
+		s := newConnectedHomeServer(t, db)
 		owner := s.setup()
 		owner.stepUp(ownerPassword)
 
@@ -788,7 +788,7 @@ func TestHomeLargeSystemLatency(t *testing.T) {
 	setHealthyDisks(t)
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		ctx := context.Background()
-		s := newServer(t, db, nil)
+		s := newConnectedHomeServer(t, db)
 		owner := s.setup()
 		deptID := firstDepartment(t, owner)
 		deptInt := parseInt64(t, deptID)
@@ -864,11 +864,37 @@ func TestHomeLargeSystemLatency(t *testing.T) {
 		if got := last["figures"].(map[string]any)["people"].(map[string]any)["count"]; got != float64(3000) {
 			t.Fatalf("large-system people count = %v, want 3000", got)
 		}
+		if p := homeAttentionMap(t, last)[overview.AttentionPeopleUnreachable]; p == nil || p["count"] != float64(3000) ||
+			p["details"].(map[string]any)["offline"] != "3000" {
+			t.Fatalf("large-system people item = %v, want all 3000 offline", p)
+		}
 		// Box #950 (> 500 MaxDevices) must still be caught!
 		if vm := homeAttentionMap(t, last)[overview.AttentionVoicemailFull]; vm == nil || vm["severity"] != overview.SeverityCritical {
 			t.Fatalf("expected voicemail_full critical for box #950 (>500), got %v", vm)
 		}
 	})
+}
+
+// newConnectedHomeServer is a server whose phone engine is connected, so
+// the devices' registrations are known (and nobody has registered yet).
+func newConnectedHomeServer(t *testing.T, db *store.DB) *server {
+	t.Helper()
+	dir := t.TempDir()
+	link := &pbxLink{Fake: fake.New(iclock.Real(), fake.Options{}), out: make(chan asterisk.Event, 16)}
+	svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: &pbxSource{dir: dir}, Control: &pbxControl{}, Link: link})
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc.Start(context.Background())
+	t.Cleanup(svc.Stop)
+	deadline := time.Now().Add(10 * time.Second)
+	for !svc.Connected() {
+		if time.Now().After(deadline) {
+			t.Fatal("the phone engine never connected")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	return newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
 }
 
 func firstDepartment(t *testing.T, owner *client) string {

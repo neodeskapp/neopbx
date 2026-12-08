@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/backup"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/certs"
@@ -23,6 +24,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/people"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -399,12 +401,12 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		peopleHref = "/admin/people/extensions"
 	}
 	if peopleScope := intersectScope(extScope, devScope); !acctScope.None() && !peopleScope.None() {
-		fig, item, err := h.peopleReachability(ctx, peopleScope, acctScope, "/admin/people")
+		fig, item, err := h.peopleReachability(ctx, peopleScope, acctScope)
 		if err != nil {
 			routeutil.Internal(w, r, "home people", err)
 			return
 		}
-		out.Figures.People = &fig
+		out.Figures.People = fig
 		if item != nil {
 			attention = append(attention, *item)
 		}
@@ -897,32 +899,44 @@ func backupOverdueAfter(frequency string) time.Duration {
 	}
 }
 
-func (h *homeHandlers) peopleReachability(ctx context.Context, scope, acctScope access.Scope, href string) (PeopleFigure, *AttentionItem, error) {
+// peopleReachability counts the people of the People page by its reach
+// rule (people.ReachOf): the accounts the reader may see with an extension
+// in scope whose devices the reader may see too. Disabled accounts and
+// extensions that are off are not counted; while the engine's registrations
+// are unknown nobody counts as reachable or offline.
+func (h *homeHandlers) peopleReachability(ctx context.Context, scope, acctScope access.Scope) (*PeopleFigure, *AttentionItem, error) {
+	engineState, online, err := people.EngineState(h.d.PBX)
+	if err != nil {
+		return nil, nil, err
+	}
 	cond, args := scope.SQL("e.department_id")
 	if !acctScope.All {
 		ac, aa := acctScope.SQL("m.department_id")
 		cond += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = a.id AND ` + ac + `)`
 		args = append(args, aa...)
 	}
-	rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name, COALESCE(a.first_name, ''), COALESCE(a.last_name, ''), COALESCE(a.username, '')
+	rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name, e.enabled, a.status, COALESCE(a.first_name, ''), COALESCE(a.last_name, ''), COALESCE(a.username, '')
 		FROM extensions e
 		JOIN accounts a ON a.id = e.account_id
-		WHERE e.enabled = 1 AND a.status = 'active' AND `+cond+`
+		WHERE `+cond+`
 		ORDER BY length(e.number), e.number`, args...)
 	if err != nil {
-		return PeopleFigure{}, nil, err
+		return nil, nil, err
 	}
 	type person struct {
-		id    int64
-		label string
+		id       int64
+		label    string
+		disabled bool
+		enabled  bool
 	}
-	var people []person
+	var list []person
 	for rows.Next() {
 		var id int64
-		var number, extName, first, last, username string
-		if err := rows.Scan(&id, &number, &extName, &first, &last, &username); err != nil {
+		var enabled int
+		var number, extName, status, first, last, username string
+		if err := rows.Scan(&id, &number, &extName, &enabled, &status, &first, &last, &username); err != nil {
 			rows.Close()
-			return PeopleFigure{}, nil, err
+			return nil, nil, err
 		}
 		name := access.DisplayName(first, last, username)
 		if name == "" {
@@ -932,66 +946,60 @@ func (h *homeHandlers) peopleReachability(ctx context.Context, scope, acctScope 
 		if number != "" {
 			label = fmt.Sprintf("%s (%s)", name, number)
 		}
-		people = append(people, person{id: id, label: label})
+		list = append(list, person{id: id, label: label, disabled: status == "disabled", enabled: enabled != 0})
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
-		return PeopleFigure{}, nil, err
+		return nil, nil, err
 	}
 
-	devCond, devArgs := scope.SQL("e.department_id")
-	if !acctScope.All {
-		ac, aa := acctScope.SQL("m.department_id")
-		devCond += ` AND EXISTS (SELECT 1 FROM memberships m WHERE m.account_id = a.id AND ` + ac + `)`
-		devArgs = append(devArgs, aa...)
-	}
 	devRows, err := h.d.Store.Query(ctx, `SELECT d.id, d.extension_id
 		FROM devices d
 		JOIN extensions e ON e.id = d.extension_id
 		JOIN accounts a ON a.id = e.account_id
-		WHERE d.enabled = 1 AND e.enabled = 1 AND a.status = 'active' AND `+devCond+`
-		ORDER BY d.id`, devArgs...)
+		WHERE d.enabled = 1 AND `+cond, args...)
 	if err != nil {
-		return PeopleFigure{}, nil, err
+		return nil, nil, err
 	}
-	devsByExt := map[int64][]int64{}
+	on := map[int64]int{}
+	up := map[int64]int{}
 	for devRows.Next() {
 		var devID, extID int64
 		if err := devRows.Scan(&devID, &extID); err != nil {
 			devRows.Close()
-			return PeopleFigure{}, nil, err
+			return nil, nil, err
 		}
-		devsByExt[extID] = append(devsByExt[extID], devID)
+		on[extID]++
+		if online[astconf.DeviceEndpoint(idText(devID))] {
+			up[extID]++
+		}
 	}
 	devRows.Close()
 	if err := devRows.Err(); err != nil {
-		return PeopleFigure{}, nil, err
+		return nil, nil, err
 	}
 
-	registered := h.d.PBX.RegisteredEndpoints()
-	reachable := 0
+	fig := &PeopleFigure{Href: "/admin/people"}
 	var offlineNames, noDeviceNames []string
-	for _, p := range people {
-		devs := devsByExt[p.id]
-		if len(devs) == 0 {
-			noDeviceNames = append(noDeviceNames, p.label)
-			continue
-		}
-		isUp := false
-		for _, devID := range devs {
-			if registered[engine.EndpointPrefix+idText(devID)] {
-				isUp = true
-				break
-			}
-		}
-		if isUp {
-			reachable++
-		} else {
+	for _, p := range list {
+		switch people.ReachOf(p.disabled, p.enabled, on[p.id], up[p.id], engineState) {
+		case people.ReachReachable:
+			fig.Reachable++
+			fig.Count++
+		case people.ReachUnreachable:
 			offlineNames = append(offlineNames, p.label)
+			fig.Count++
+		case people.ReachNoDevice:
+			noDeviceNames = append(noDeviceNames, p.label)
+			fig.Count++
+		case people.ReachUnknown:
+			fig.Count++
 		}
 	}
-
-	fig := PeopleFigure{Reachable: reachable, Count: len(people), Href: href}
+	if engineState != "connected" {
+		// Who is reachable is not known: say nothing rather than "0 of 9".
+		fig = nil
+	}
 	unreachable := len(offlineNames) + len(noDeviceNames)
 	if unreachable == 0 {
 		return fig, nil, nil
@@ -1005,6 +1013,12 @@ func (h *homeHandlers) peopleReachability(ctx context.Context, scope, acctScope 
 	}
 	if len(noDeviceNames) > 0 {
 		details["no_device_names"] = joinTop(noDeviceNames, 2)
+	}
+	// The People page's filter that lists them: those whose devices are all
+	// offline first, as the mock-up's "Review in People" does.
+	href := "/admin/people?reach=" + people.ReachUnreachable
+	if len(offlineNames) == 0 {
+		href = "/admin/people?reach=" + people.ReachNoDevice
 	}
 	item := &AttentionItem{
 		Kind: AttentionPeopleUnreachable, Severity: SeverityWarning, Count: unreachable,
