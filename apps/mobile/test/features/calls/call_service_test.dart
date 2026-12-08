@@ -436,6 +436,9 @@ class _FakeApiCaller implements ApiCaller {
         'trunk_id': 'tr-1',
         'caller_id': '+493023125000',
         'departments': <Object?>[],
+        'order': <Object?>['tr-1'],
+        'hidden_lines': 0,
+        'gap': '',
       };
     }
     if (method == 'GET' && path == '/api/me/devices') {
