@@ -194,6 +194,7 @@ function toSwitchboardParty(p: LiveParty): SwitchboardParty {
  * Applies a single console WebSocket event onto the current board snapshot
  * in-place, returning a new board object when changed (or the same reference
  * when unaffected). Keeps 200-call bursts smooth with zero reload storms.
+ * The people are not in the snapshot: applyPeopleEvent follows them.
  */
 export function applyBoardEvent(
 	board: SupervisorLiveBoard,
@@ -223,8 +224,7 @@ export function applyBoardEvent(
 			};
 		};
 		const agents = board.agents.map(patch);
-		const people = board.people.map(patch);
-		return changed ? { ...board, agents, people } : board;
+		return changed ? { ...board, agents } : board;
 	}
 
 	if (event.type === 'extension.status') {
@@ -241,8 +241,7 @@ export function applyBoardEvent(
 			};
 		};
 		const agents = board.agents.map(patch);
-		const people = board.people.map(patch);
-		return changed ? { ...board, agents, people } : board;
+		return changed ? { ...board, agents } : board;
 	}
 
 	if (event.type === 'queue.changed') {
@@ -271,13 +270,18 @@ export function applyBoardEvent(
 			a.calls.some((ac) => ac.call_id === c.id)
 				? { ...a, calls: a.calls.filter((ac) => ac.call_id !== c.id) }
 				: a;
+		const peopleCalls = Object.fromEntries(
+			Object.entries(board.people_calls)
+				.map(([ext, list]) => [ext, list.filter((pc) => pc.call_id !== c.id)] as const)
+				.filter(([, list]) => list.length > 0)
+		);
 		return {
 			...board,
 			calls,
 			waiting,
 			sessions,
 			agents: board.agents.map(drop),
-			people: board.people.map(drop)
+			people_calls: peopleCalls
 		};
 	}
 
@@ -354,6 +358,58 @@ export function applyBoardEvent(
 	}
 
 	return { ...board, calls, waiting };
+}
+
+/**
+ * A console event applied to the board's people (GET
+ * /api/supervisor/live/people, loaded once): an extension's line and its
+ * registered devices, its status. Answers the same list when the event is
+ * about nobody in it. Their calls come from each snapshot (withPeopleCalls).
+ */
+export function applyPeopleEvent(
+	people: readonly SupervisorLivePerson[],
+	event: ConsoleEvent
+): readonly SupervisorLivePerson[] {
+	let changed = false;
+	let next: SupervisorLivePerson[] = [];
+	if (event.type === 'extension.presence') {
+		const ext = event.extension as
+			{ id?: unknown; state?: unknown; registered_devices?: unknown } | undefined;
+		if (typeof ext?.id !== 'string' || typeof ext.state !== 'string') return people;
+		next = people.map((p) => {
+			if (p.extension_id !== ext.id) return p;
+			changed = true;
+			return {
+				...p,
+				line: ext.state as string,
+				devices_online: typeof ext.registered_devices === 'number' ? ext.registered_devices : p.devices_online
+			};
+		});
+	} else if (event.type === 'extension.status') {
+		const st = event.status as { extension_id?: unknown; status?: unknown; message?: unknown } | undefined;
+		if (typeof st?.extension_id !== 'string' || typeof st.status !== 'string') return people;
+		next = people.map((p) => {
+			if (p.extension_id !== st.extension_id) return p;
+			changed = true;
+			return {
+				...p,
+				status: st.status as string,
+				status_message: typeof st.message === 'string' ? st.message : p.status_message
+			};
+		});
+	}
+	return changed ? next : people;
+}
+
+/** The people with the calls of the latest snapshot: everyone without one has none */
+export function withPeopleCalls(
+	people: readonly SupervisorLivePerson[],
+	calls: Readonly<Record<string, SupervisorLivePerson['calls']>>
+): SupervisorLivePerson[] {
+	return people.map((p) => {
+		const mine = calls[p.extension_id] ?? [];
+		return mine.length === 0 && p.calls.length === 0 ? p : { ...p, calls: mine };
+	});
 }
 
 /** Active calls excluding calls currently waiting to be answered in Waiting in queue */

@@ -103,6 +103,42 @@ test('the live board shows who talks to whom and opens the transfer drawer', asy
 	await expect(jonas.getByText(/^Talking to/)).toHaveCount(0, { timeout: 30_000 });
 });
 
+test('the board loads the people once and keeps them through its reloads (#850)', async ({
+	page,
+	context
+}) => {
+	await signIn(context, 'owner');
+	let boards = 0;
+	let peopleLoads = 0;
+	const withPeople: string[] = [];
+	page.on('response', async (r) => {
+		const path = new URL(r.url()).pathname;
+		if (path === '/api/supervisor/live/people') peopleLoads++;
+		if (path !== '/api/supervisor/live' || !r.ok()) return;
+		boards++;
+		const body = (await r.json()) as { data: Record<string, unknown> };
+		if ('people' in body.data) withPeople.push(r.url());
+	});
+	await open(page, '/supervisor/live', 'Live');
+	await expect.poll(() => peopleLoads).toBe(1);
+
+	// A call that is answered and ends makes the board load again
+	const loaded = boards;
+	await talkingCall();
+	await expect.poll(() => boards, { timeout: 30_000 }).toBeGreaterThan(loaded);
+
+	// The transfer sheet still offers everyone, a meeting room too, with the call's parties left out
+	const card = page.locator('.call-card[data-call-id]', { hasText: 'Jonas Weber' });
+	await card.getByRole('button', { name: 'Transfer' }).click();
+	const sheet = page.getByRole('dialog', { name: 'Transfer call' });
+	await expect(sheet.getByText('Meeting room', { exact: true })).toBeVisible();
+	await page.keyboard.press('Escape');
+
+	await endAll(owner);
+	expect(peopleLoads).toBe(1);
+	expect(withPeople).toEqual([]);
+});
+
 test('the wallboard follows the queue live', async ({ page, context }) => {
 	await signIn(context, 'owner');
 	await open(page, '/supervisor/wallboard', 'Wallboard');
