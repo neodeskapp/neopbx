@@ -1065,7 +1065,8 @@
 								{#if board.parked.length > 0}
 									<div class="call-stack">
 										{#each board.parked as pk (pk.call_id)}
-											{@const caller = pk.party.name || formatPhone(pk.party.number) || t('switchboard.anonymous')}
+											{@const caller =
+												pk.party.name || formatPhone(pk.party.number) || t('switchboard.anonymous')}
 											{@const parker = [pk.parker.name || formatPhone(pk.parker.number), pk.parker.extension]
 												.filter(Boolean)
 												.join(' ')}
@@ -1330,7 +1331,9 @@
 																<MenuItem
 																	onselect={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
 																>
-																	{qm.on_break ? t('queue_monitor.end_break') : t('queue_monitor.start_break')}
+																	{qm.on_break
+																		? t('queue_monitor.end_break')
+																		: t('queue_monitor.start_break')}
 																</MenuItem>
 																<MenuItem
 																	onselect={() => void onToggleAgentLogin(qm.queue_id, a, !qm.logged_in)}

@@ -380,11 +380,7 @@ export function filterBoardAgents(
  * in (not on break) in the selected queue or at least one visible queue.
  */
 export function isQueueAgentFree(agent: SupervisorLiveAgent, queueId: string): boolean {
-	if (
-		agent.calls.length > 0 ||
-		agent.line !== 'idle' ||
-		agent.status !== 'available'
-	) {
+	if (agent.calls.length > 0 || agent.line !== 'idle' || agent.status !== 'available') {
 		return false;
 	}
 	const memberReady = (q: SupervisorLiveAgent['queues'][number]) =>

@@ -320,8 +320,7 @@ export function buildCallPath(
 
 	// 1. Entry step
 	if (c.direction === 'inbound') {
-		const entryTitle =
-			formatPhone(c.did || c.to_number) || c.trunk_name || names.trunk(c.trunk_id);
+		const entryTitle = formatPhone(c.did || c.to_number) || c.trunk_name || names.trunk(c.trunk_id);
 		const entryDetail = c.trunk_name || names.trunk(c.trunk_id) || t('supervisor.path_inbound_line');
 		if (entryTitle) {
 			steps.push({ at: c.started_at, title: entryTitle, detail: entryDetail, kind: 'start' });
@@ -346,7 +345,8 @@ export function buildCallPath(
 	const hasAnyTalk = segs.some((s) => s.kind === 'talk');
 
 	for (let i = 0; i < segs.length; i++) {
-		const s = segs[i]!;
+		const s = segs[i];
+		if (!s) continue;
 		const durSec = Math.max(0, Math.round(s.duration_ms / 1000));
 		const durText = durSec > 0 ? formatDuration(durSec) : '';
 		const clockText = durSec > 0 ? formatCallClock(durSec) : '';
@@ -376,8 +376,8 @@ export function buildCallPath(
 					.join(' ');
 				let totalWaitMs = s.duration_ms;
 				for (let j = i + 1; j < segs.length; j++) {
-					const next = segs[j]!;
-					if (next.kind === 'queue_offer' && (!s.target_id || next.target_id === s.target_id)) {
+					const next = segs[j];
+					if (next?.kind === 'queue_offer' && (!s.target_id || next.target_id === s.target_id)) {
 						totalWaitMs += next.duration_ms;
 					} else {
 						break;
@@ -440,7 +440,7 @@ export function buildCallPath(
 					segs[i + 1]?.started_at === s.started_at
 				) {
 					i++;
-					maxMs = Math.max(maxMs, segs[i]!.duration_ms);
+					maxMs = Math.max(maxMs, segs[i]?.duration_ms ?? 0);
 				}
 				const rgLabel = [s.target_name || t('supervisor.path_ring_group'), s.target_number]
 					.filter(Boolean)
@@ -493,9 +493,7 @@ export function buildCallPath(
 			case 'talk': {
 				const who =
 					segmentExtensionLabel(s, c, names) ||
-					(c.direction === 'outbound'
-						? c.to_name || formatPhone(c.to_number)
-						: callHandlerLabel(c, names)) ||
+					(c.direction === 'outbound' ? c.to_name || formatPhone(c.to_number) : callHandlerLabel(c, names)) ||
 					t('calls.segment_talk');
 				const device = s.device_name || c.answered_device_name || '';
 				const detail = [device, clockText].filter(Boolean).join(', ');

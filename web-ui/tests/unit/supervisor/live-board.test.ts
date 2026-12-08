@@ -67,7 +67,14 @@ function emptyBoard(): SupervisorLiveBoard {
 				devices_online: 1,
 				calls: [],
 				queues: [
-					{ queue_id: '7', logged_in: true, on_break: false, state: 'available', answered: 2, may_change: true }
+					{
+						queue_id: '7',
+						logged_in: true,
+						on_break: false,
+						state: 'available',
+						answered: 2,
+						may_change: true
+					}
 				],
 				may_open_status: true
 			},
@@ -250,7 +257,9 @@ describe('live-board helpers', () => {
 			isQueueAgentFree(
 				{
 					...b.agents[0]!,
-					queues: [{ queue_id: '7', logged_in: false, on_break: false, state: null, answered: 0, may_change: true }]
+					queues: [
+						{ queue_id: '7', logged_in: false, on_break: false, state: null, answered: 0, may_change: true }
+					]
 				},
 				'all'
 			)
@@ -260,8 +269,22 @@ describe('live-board helpers', () => {
 		const internalRinging = sampleCall({
 			id: 'c-ring-internal',
 			direction: 'internal',
-			from: { extension_id: '11', extension: '201', name: 'Jonas Weber', device_id: 'd1', number: '201', trunk_id: '' },
-			to: { extension_id: '12', extension: '202', name: 'Lea Brandt', device_id: 'd2', number: '202', trunk_id: '' }
+			from: {
+				extension_id: '11',
+				extension: '201',
+				name: 'Jonas Weber',
+				device_id: 'd1',
+				number: '201',
+				trunk_id: ''
+			},
+			to: {
+				extension_id: '12',
+				extension: '202',
+				name: 'Lea Brandt',
+				device_id: 'd2',
+				number: '202',
+				trunk_id: ''
+			}
 		});
 		const afterRing = applyBoardEvent(
 			b,
@@ -270,7 +293,9 @@ describe('live-board helpers', () => {
 		);
 		expect(afterRing.waiting).toHaveLength(0);
 		expect(boardWaitingCount(afterRing.queues)).toBe(0);
-		expect(activeCallsForBoard(afterRing.calls, afterRing.waiting).map((c) => c.id)).toEqual(['c-ring-internal']);
+		expect(activeCallsForBoard(afterRing.calls, afterRing.waiting).map((c) => c.id)).toEqual([
+			'c-ring-internal'
+		]);
 
 		expect(partyLabel({ name: '', number: '+493023125992' })).toBe('+49 30 23125 992');
 		expect(partyNumber({ number: '+493023125992' })).toBe('+49 30 23125 992');
