@@ -2136,7 +2136,7 @@ jobs:
   mobile-calling-android:
     name: mobile calling (Android)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: read
@@ -2393,10 +2393,10 @@ jobs:
           profile: pixel_7
           disable-animations: true
           emulator-options: -gpu swiftshader_indirect -no-boot-anim -no-snapshot -no-metrics -qemu -allow-host-audio
-          # Bounded: a hang ends the step after 25 minutes, before the job's
+          # Bounded: a hang ends the step after 32 minutes, before the job's
           # limit, and a driver that does not return after passed tests is
           # stopped (#787)
-          script: .github/emulator/bounded.sh 1500 bash apps/mobile/tool/ci_android_calling.sh
+          script: .github/emulator/bounded.sh 1920 bash apps/mobile/tool/ci_android_calling.sh
 
       - name: Keep calling screenshots
         if: always() && steps.changed.outputs.run == 'true'

@@ -21,6 +21,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class BrowserSignIn(private val activity: ComponentActivity) {
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var channel: MethodChannel? = null
     private var authTabLauncher: ActivityResultLauncher<Intent>? = null
     private var pending: MethodChannel.Result? = null
     private var scheme: String? = null
@@ -34,7 +35,9 @@ class BrowserSignIn(private val activity: ComponentActivity) {
     }
 
     fun attach(messenger: BinaryMessenger) {
-        MethodChannel(messenger, "org.neopbx.app/browser_sign_in").setMethodCallHandler { call, result ->
+        val ch = MethodChannel(messenger, "org.neopbx.app/browser_sign_in")
+        channel = ch
+        ch.setMethodCallHandler { call, result ->
             if (call.method != "authenticate") {
                 result.notImplemented()
                 return@setMethodCallHandler
@@ -132,7 +135,10 @@ class BrowserSignIn(private val activity: ComponentActivity) {
     }
 
     fun detach() {
+        channel?.setMethodCallHandler(null)
+        channel = null
         mainHandler.removeCallbacksAndMessages(null)
+        pending?.success(null)
         pending = null
         usingAuthTab = false
         leftActivity = false

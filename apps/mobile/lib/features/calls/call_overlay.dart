@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show mapEquals;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,6 +70,19 @@ class CallSessionHost extends ConsumerStatefulWidget {
 
 class _CallSessionHostState extends ConsumerState<CallSessionHost> {
   MobileCallService? _boundService;
+  Map<String, String>? _sentLabels;
+
+  /// The phone shows some call screens itself (Android: the screen over the
+  /// lock screen, the call notifications): they get the app's texts in the
+  /// person's language.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final labels = telecomLabels(context.l10n);
+    if (mapEquals(labels, _sentLabels)) return;
+    _sentLabels = labels;
+    unawaited(ref.read(telecomProvider).setLabels(labels).catchError((Object _) {}));
+  }
 
   @override
   void dispose() {
@@ -197,3 +211,17 @@ class _CallSessionHostState extends ConsumerState<CallSessionHost> {
     return widget.child;
   }
 }
+
+/// The texts of the phone's own call screens and notifications.
+Map<String, String> telecomLabels(AppLocalizations l10n) => <String, String>{
+  'answer': l10n.answer,
+  'decline': l10n.decline,
+  'incomingCall': l10n.callSystemIncoming,
+  'incomingVideoCall': l10n.callSystemIncomingVideo,
+  'inCall': l10n.callSystemInCall,
+  'onHold': l10n.callSystemOnHold,
+  'muted': l10n.callSystemMuted,
+  'onHoldMuted': l10n.callSystemOnHoldMuted,
+  'channelIncoming': l10n.settingsNotifyCalls,
+  'channelOngoing': l10n.settingsNotifyOngoing,
+};

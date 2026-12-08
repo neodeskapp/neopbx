@@ -382,6 +382,24 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callSwap => 'Basculer';
 
   @override
+  String get callSystemInCall => 'En communication';
+
+  @override
+  String get callSystemIncoming => 'Appel entrant';
+
+  @override
+  String get callSystemIncomingVideo => 'Appel vidéo entrant';
+
+  @override
+  String get callSystemMuted => 'Micro coupé';
+
+  @override
+  String get callSystemOnHold => 'En attente';
+
+  @override
+  String get callSystemOnHoldMuted => 'En attente, micro coupé';
+
+  @override
   String get callTonesSent => 'Tonalités envoyées';
 
   @override
@@ -2011,6 +2029,10 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get settingsDiagnosticsSend =>
+      'Si un appel s\'est mal passé, enregistrez ceci juste après et envoyez le fichier à la personne qui gère votre standard téléphonique.';
+
+  @override
   String get settingsForwarding => 'Renvoi d’appel';
 
   @override
@@ -2063,6 +2085,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsNotifyMissed => 'Appels manqués';
+
+  @override
+  String get settingsNotifyOngoing => 'Appels en cours';
 
   @override
   String get settingsNotifyPermissionOff => 'Les notifications sont désactivées dans les réglages du téléphone.';

@@ -53,5 +53,33 @@ abstract interface class Telecom {
 
   Future<void> openFullScreenIntentSettings();
 
+  /// Android: the ring tone file for incoming calls (null for the phone's own
+  /// ring tone) and whether the app may vibrate. The phone's ring volume,
+  /// silent and vibrate mode and Do Not Disturb apply on top. Elsewhere it
+  /// does nothing.
+  Future<void> setRingPreferences({String? soundPath, required bool vibrate});
+
+  /// Plays [tone] on the call's own stream, where the call's audio plays.
+  /// Returns false where the platform has no such player (iOS).
+  Future<bool> playCallTone(CallTone tone);
+
+  /// Stops the call tone that plays.
+  Future<void> stopCallTone();
+
+  /// The platform's log of call audio and call life events (Telecom
+  /// callbacks, focus, routes, the foreground service, the ringer), one
+  /// line each starting with an RFC 3339 time. Empty where there is none.
+  Future<List<String>> callDiagnostics();
+
+  /// Android: the texts the phone shows itself (the screen over the lock
+  /// screen, the call notifications and their channels), in the person's
+  /// language. Keys: answer, decline, incomingCall, incomingVideoCall,
+  /// inCall, onHold, muted, onHoldMuted, channelIncoming, channelOngoing.
+  Future<void> setLabels(Map<String, String> labels);
+
+  /// Android: plays the local tone of a key pressed on the in-call keypad,
+  /// when the phone's dial pad tones are on.
+  Future<void> playDtmf(String key);
+
   Future<void> dispose();
 }
