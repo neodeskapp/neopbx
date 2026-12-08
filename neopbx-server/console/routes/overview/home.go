@@ -24,11 +24,13 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
+	incomingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/incoming"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/people"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/incoming"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/storage"
 	"github.com/neodeskapp/neopbx/neopbx-server/updater"
@@ -448,7 +450,7 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	routeStepDone := false
 	if routeHref, hasRoutePerm := firstRoutingHref(g); hasRoutePerm {
 		var err error
-		routeStepDone, err = h.hasIncomingRouting(ctx, g)
+		routeStepDone, err = h.hasIncomingRouting(r, g)
 		if err != nil {
 			routeutil.Internal(w, r, "home routing", err)
 			return
@@ -1157,13 +1159,37 @@ func firstRoutingHref(g *access.Grants) (string, bool) {
 	return "", false
 }
 
-func (h *homeHandlers) hasIncomingRouting(ctx context.Context, g *access.Grants) (bool, error) {
-	if s := g.Scope("number.view"); !s.None() {
-		cond, args := s.SQL("department_id")
-		ok, err := h.hasRow(ctx, `SELECT 1 FROM dids WHERE (destination_kind <> '' OR schedule_id <> '') AND `+cond+` LIMIT 1`, args...)
-		if err != nil || ok {
-			return ok, err
+// hasIncomingRouting says whether a call from outside goes somewhere: with
+// number.view, whether a number's path (GET /api/incoming-paths, the
+// engine's own choice) takes calls while office hours are open; else
+// whether anything a call could be sent to is set up in the reader's scope.
+func (h *homeHandlers) hasIncomingRouting(r *http.Request, g *access.Grants) (bool, error) {
+	ctx := r.Context()
+	if s := g.Scope("number.view"); !s.None() && h.d.Calling != nil {
+		src, err := incomingroutes.Sources(h.d, nil, r)
+		if err != nil {
+			return false, err
 		}
+		const page = 50
+		for offset := 0; ; offset += page {
+			dids, total, err := calling.ListDIDsBy(ctx, h.d.Store, s, calling.DIDFilter{}, page, offset)
+			if err != nil {
+				return false, err
+			}
+			paths, err := incoming.Paths(ctx, src, dids)
+			if err != nil {
+				return false, err
+			}
+			for _, p := range paths {
+				if !p.Refuses() {
+					return true, nil
+				}
+			}
+			if offset+page >= total {
+				break
+			}
+		}
+		return false, nil
 	}
 	for _, q := range []struct {
 		perm  string

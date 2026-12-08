@@ -60,6 +60,14 @@ func fail(w http.ResponseWriter, r *http.Request, where string, err error) {
 // sources reads what the paths are computed from: a reading of the
 // routing data that includes every change made before this request.
 func (h *handlers) sources(r *http.Request) (incoming.Sources, error) {
+	return Sources(h.d, h.mobile, r)
+}
+
+// Sources reads what the paths are computed from for the signed-in person
+// of r, as the routes do. Admin Home asks it too, so its setup guide reads
+// the same paths. mobile may be nil.
+func Sources(d *kit.Deps, mobile *mobilepush.Service, r *http.Request) (incoming.Sources, error) {
+	h := &handlers{d: d, mobile: mobile}
 	ctx := r.Context()
 	view, err := h.d.Calling.Directory().Fresh(ctx)
 	if err != nil {

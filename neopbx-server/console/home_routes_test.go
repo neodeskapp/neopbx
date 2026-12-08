@@ -120,6 +120,19 @@ func TestHomeSetupGuideProgressesFromServerState(t *testing.T) {
 		if h["setup"].(map[string]any)["done"] != float64(4) || h["mode"] != overview.HomeModeRunning {
 			t.Fatalf("after route: mode=%v setup=%v", h["mode"], h["setup"])
 		}
+
+		// The step reads the number's path (GET /api/incoming-paths): on a
+		// line that is off the number refuses its calls, so nothing is decided.
+		owner.do("PATCH", "/api/trunks/"+trunkID, map[string]any{"enabled": false}).want(t, 200, "line off")
+		paths := owner.do("GET", "/api/incoming-paths", nil).want(t, 200, "paths").items()
+		open := paths[0].(map[string]any)["open"].([]any)[0].(map[string]any)
+		if open["kind"] != "refuse" || open["reason"] != "line_off" {
+			t.Fatalf("path with the line off = %v", open)
+		}
+		h = owner.do("GET", "/api/console/home", nil).want(t, 200, "line off").data()
+		if homeStepMap(t, h)["route_calls"]["done"].(bool) {
+			t.Fatalf("route_calls done while the number refuses its calls: %v", h["setup"])
+		}
 	})
 }
 
