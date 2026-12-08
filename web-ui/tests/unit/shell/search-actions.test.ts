@@ -21,9 +21,15 @@ const ctx = (perms: string[], extra: Partial<ActionContext> = {}): ActionContext
 });
 
 describe('searchActions', () => {
-	test('every account may do the three of the console itself', () => {
+	test('every account may do the three of the console itself; account.create adds Add a person', () => {
 		expect(searchActions(ctx([])).map((a) => a.id)).toEqual(['accessibility', 'theme', 'sign-out']);
 		expect(searchActions(ctx(['server.config'])).map((a) => a.id)).toEqual([
+			'accessibility',
+			'theme',
+			'sign-out'
+		]);
+		expect(searchActions(ctx(['account.create'])).map((a) => a.id)).toEqual([
+			'add-person',
 			'accessibility',
 			'theme',
 			'sign-out'
@@ -38,11 +44,13 @@ describe('searchActions', () => {
 	});
 
 	test('found by other words in English and German', () => {
-		const actions = searchActions(ctx([]));
+		const actions = searchActions(ctx(['account.create']));
 		const ids = (q: string) =>
 			searchGrouped(q, { pages: [], actions })
 				.results.filter((r) => r.kind === 'action')
 				.map((r) => r.id);
+		expect(ids('add person')).toEqual(['add-person']);
+		expect(ids('benutzer anlegen')).toEqual(['add-person']);
 		expect(ids('abmelden')).toEqual(['sign-out']);
 		expect(ids('log out')).toEqual(['sign-out']);
 		expect(ids('barrierefreiheit')).toEqual(['accessibility']);

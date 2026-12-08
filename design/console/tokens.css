@@ -1,0 +1,197 @@
+/* NeoPBX console, Rail: design tokens. Extended from Quiet (../quiet/tokens.json). */
+:root {
+  color-scheme: light;
+  --np-bg: #ffffff;
+  --np-canvas: #eff1ed;
+  --np-rail: #f5f7f4;
+  --np-raised: #ffffff;
+  --np-fill: #f3f5f2;
+  --np-hover: #eef1ec;
+  --np-pressed: #e1e6de;
+  --np-ink: #1b1e1f;
+  --np-ink-2: #59615d;
+  --np-ink-3: #767f7a;
+  --np-inverse: #ffffff;
+  --np-line: #e4e8e2;
+  --np-line-strong: #cdd3cb;
+  --np-tint: #f6f9f1;
+
+  --np-blue: #1f6feb;
+  --np-blue-hover: #195ecc;
+  --np-blue-pressed: #144fb0;
+  --np-on-blue: #ffffff;
+  --np-blue-ink: #1759c4;
+  --np-blue-tint: #f0f6ff;
+
+  --np-lime: #4d8f06;
+  --np-lime-hover: #58a00b;
+  --np-lime-pressed: #5fa814;
+  --np-on-lime: #141616;
+  --np-lime-ink: #3a7104;
+
+  --np-red: #c0272d;
+  --np-red-hover: #a82127;
+  --np-red-pressed: #931c21;
+  --np-on-red: #ffffff;
+  --np-red-ink: #b42228;
+  --np-red-tint: #fcf6f6;
+
+  --np-amber: #9a5b00;
+  --np-amber-tint: #fcf9f2;
+
+  --np-teal: #0f9e96;
+  --np-focus: #1f6feb;
+  --np-scrim: rgb(20 26 23 / 0.28);
+  --np-shadow: 0 12px 40px rgb(20 28 24 / 0.16);
+  --np-shadow-sm: 0 4px 16px rgb(20 28 24 / 0.10);
+
+  --np-font-display: "Funnel Display", "IBM Plex Sans", system-ui, sans-serif;
+  --np-font-text: "IBM Plex Sans", system-ui, sans-serif;
+  --np-font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --np-numbers: tabular-nums lining-nums;
+
+  --np-size-1: 12px;
+  --np-line-1: 16px;
+  --np-size-2: 14px;
+  --np-line-2: 20px;
+  --np-size-3: 16px;
+  --np-line-3: 22px;
+  --np-size-4: 24px;
+  --np-line-4: 30px;
+  --np-size-5: 28px;
+  --np-line-5: 34px;
+  --np-size-6: 36px;
+  --np-line-6: 42px;
+
+  --np-radius-s: 8px;
+  --np-radius-m: 12px;
+  --np-radius-l: 16px;
+  --np-radius-round: 999px;
+
+  --np-space-1: 4px;
+  --np-space-2: 8px;
+  --np-space-3: 12px;
+  --np-space-4: 16px;
+  --np-space-5: 24px;
+  --np-space-6: 32px;
+  --np-space-7: 48px;
+
+  --np-touch: 40px;
+  --np-touch-phone: 44px;
+  --np-row: 58px;
+  --np-rail-w: 76px;
+  --np-nav-w: 196px;
+  --np-topbar-h: 56px;
+  --np-reading-w: 720px;
+
+  --np-motion-press: 110ms;
+  --np-motion-fill: 120ms;
+  --np-motion-sheet: 160ms;
+  --np-ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --np-press-scale: 0.98;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --np-bg: #141616;
+    --np-canvas: #0c0e0e;
+    --np-rail: #181b1b;
+    --np-raised: #1b1e1e;
+    --np-fill: #1e2222;
+    --np-hover: #232828;
+    --np-pressed: #2c3232;
+    --np-ink: #e4e7e7;
+    --np-ink-2: #a3abaa;
+    --np-ink-3: #7d8785;
+    --np-inverse: #141616;
+    --np-line: #29302f;
+    --np-line-strong: #3d4645;
+    --np-tint: #171d14;
+
+    --np-blue: #58a6ff;
+    --np-blue-hover: #70b3ff;
+    --np-blue-pressed: #4595f5;
+    --np-on-blue: #101418;
+    --np-blue-ink: #6cb4ff;
+    --np-blue-tint: #151e28;
+
+    --np-lime: #a3e635;
+    --np-lime-hover: #b2ee55;
+    --np-lime-pressed: #bdf26b;
+    --np-on-lime: #141616;
+    --np-lime-ink: #a3e635;
+
+    --np-red: #d93036;
+    --np-red-hover: #c62a30;
+    --np-red-pressed: #b2252a;
+    --np-on-red: #ffffff;
+    --np-red-ink: #f47874;
+    --np-red-tint: #1f1516;
+
+    --np-amber: #f0a43a;
+    --np-amber-tint: #1e1912;
+
+    --np-teal: #3fd0c4;
+    --np-focus: #58a6ff;
+    --np-scrim: rgb(0 0 0 / 0.56);
+    --np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+    --np-shadow-sm: 0 4px 16px rgb(0 0 0 / 0.42);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --np-bg: #141616;
+  --np-canvas: #0c0e0e;
+  --np-rail: #181b1b;
+  --np-raised: #1b1e1e;
+  --np-fill: #1e2222;
+  --np-hover: #232828;
+  --np-pressed: #2c3232;
+  --np-ink: #e4e7e7;
+  --np-ink-2: #a3abaa;
+  --np-ink-3: #7d8785;
+  --np-inverse: #141616;
+  --np-line: #29302f;
+  --np-line-strong: #3d4645;
+  --np-tint: #171d14;
+
+  --np-blue: #58a6ff;
+  --np-blue-hover: #70b3ff;
+  --np-blue-pressed: #4595f5;
+  --np-on-blue: #101418;
+  --np-blue-ink: #6cb4ff;
+  --np-blue-tint: #151e28;
+
+  --np-lime: #a3e635;
+  --np-lime-hover: #b2ee55;
+  --np-lime-pressed: #bdf26b;
+  --np-on-lime: #141616;
+  --np-lime-ink: #a3e635;
+
+  --np-red: #d93036;
+  --np-red-hover: #c62a30;
+  --np-red-pressed: #b2252a;
+  --np-on-red: #ffffff;
+  --np-red-ink: #f47874;
+  --np-red-tint: #1f1516;
+
+  --np-amber: #f0a43a;
+  --np-amber-tint: #1e1912;
+
+  --np-teal: #3fd0c4;
+  --np-focus: #58a6ff;
+  --np-scrim: rgb(0 0 0 / 0.56);
+  --np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
+  --np-shadow-sm: 0 4px 16px rgb(0 0 0 / 0.42);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --np-motion-press: 0ms;
+    --np-motion-fill: 0ms;
+    --np-motion-sheet: 0ms;
+    --np-press-scale: 1;
+  }
+}

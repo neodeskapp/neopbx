@@ -1263,7 +1263,7 @@ func (h *handlers) warnQuota(ctx context.Context, q store.Querier, used, quota i
 			c.Greeting = t("server.mail.greeting", i18n.Vars{"name": a.name})
 		}
 		if base != "" {
-			c.Button, c.URL, c.LinkHint = t("server.mail.voicemail_quota.action", nil), strings.TrimSuffix(base, "/")+"/voicemail/settings", t("server.mail.link_hint", nil)
+			c.Button, c.URL, c.LinkHint = t("server.mail.voicemail_quota.action", nil), strings.TrimSuffix(base, "/")+"/admin/incoming-calls/voicemail?tab=settings", t("server.mail.link_hint", nil)
 		}
 		c.Preheader = c.Paragraphs[0]
 		text, html, err := brandmail.Render(c)

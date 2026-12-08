@@ -212,15 +212,15 @@ neopbx voicemail set-settings --retention-days 90 --callback true
 
 ## The console
 
-- **Voicemail** (`/voicemail`, everyone): the own box and the shared boxes as a choice at the top,
+- **Voicemail settings** (`/phone/voicemail/manage`, everyone, under **Phone**; `/phone/voicemail` opens messages in the web caller): the own box and the shared boxes as a choice at the top,
   with three tabs. Messages: the list (all, new, heard), a click opens the message with the player
   (playing it marks it heard), the row menu marks, forwards a copy, calls back and deletes.
   Greetings: each kind with its state, listen, upload, record by phone and delete. Settings (the
   owner or voicemail.edit): the box's settings, the PIN and the lockout. `?box=` opens another box
   the account reaches, `?message=` one message (the mail's link).
-- **Mailboxes** (`/voicemail/boxes`, voicemail.view): every box, Add shared mailbox
+- **Shared voicemail** (`/admin/incoming-calls/voicemail`, voicemail.view, under **Admin › Incoming calls**): every box, Add shared mailbox
   (voicemail.edit), and the tab Settings (server.config) with the server's settings and the usage.
-- **My status** and an extension's status page: a forwarding rule or an exception can send calls
+- **Status and forwarding** (`/phone/status`) and an extension's status page: a forwarding rule or an exception can send calls
   to Voicemail and a mailbox. The list holds every box with voicemail.view, else the account's own
   boxes; a box the list lacks stays as it is and shows as a mailbox the account cannot see.
 

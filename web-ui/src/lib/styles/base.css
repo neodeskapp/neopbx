@@ -1,5 +1,14 @@
 /* Base: fonts, reset, type, links, focus and the page column. */
 
+/* Funnel Display (variable weight), SIL OFL 1.1, see /fonts/FunnelDisplay-OFL.txt */
+@font-face {
+	font-family: 'Funnel Display';
+	font-style: normal;
+	font-weight: 300 800;
+	font-display: swap;
+	src: url('/fonts/FunnelDisplay.ttf') format('truetype');
+}
+
 /* IBM Plex Sans (variable weight) and IBM Plex Mono, SIL OFL 1.1, see /fonts/IBMPlex-OFL.txt */
 @font-face {
 	font-family: 'IBM Plex Sans';
@@ -211,6 +220,7 @@ body {
 	font-family: var(--font);
 	font-size: var(--text-base);
 	line-height: var(--leading);
+	font-variant-numeric: tabular-nums lining-nums;
 	-webkit-font-smoothing: antialiased;
 	font-kerning: normal;
 }
@@ -228,8 +238,11 @@ h6 {
 }
 
 h1 {
-	font-size: var(--text-xl);
-	letter-spacing: -0.01em;
+	font-family: var(--font-display);
+	font-weight: 500;
+	font-size: var(--title-size);
+	line-height: var(--title-line);
+	letter-spacing: -0.02em;
 }
 h2 {
 	font-size: var(--text-md);
@@ -433,6 +446,12 @@ input[type='radio']:disabled:checked {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: var(--space-2) var(--space-4);
+	min-height: 40px;
+}
+
+/* Keep entry tabs tight directly under the page title */
+.page-head + .page-tabs {
+	margin-top: calc(-1 * var(--space-3));
 }
 
 .page-head h1 {

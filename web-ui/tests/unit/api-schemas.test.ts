@@ -52,7 +52,7 @@ import {
 	ConferenceRoomPage,
 	Participant
 } from '../../src/lib/api/conferences.ts';
-import { Bootstrap, NavPage, NavSection, PanelAccess } from '../../src/lib/api/console.ts';
+import { Bootstrap, NavArea, NavEntry, NavTab, PanelAccess } from '../../src/lib/api/console.ts';
 import { Department, DepartmentPage, Member, MemberPage, MemberSet } from '../../src/lib/api/departments.ts';
 import {
 	Device,
@@ -542,8 +542,9 @@ const PAIRS: [string, unknown, string][] = [
 	['AuditEntry', AuditEntry, 'AuditEntry'],
 	['AuditPage', AuditPage, 'AuditPage'],
 	['Bootstrap', Bootstrap, 'Bootstrap'],
-	['NavPage', NavPage, 'NavPage'],
-	['NavSection', NavSection, 'NavSection'],
+	['NavArea', NavArea, 'NavArea'],
+	['NavEntry', NavEntry, 'NavEntry'],
+	['NavTab', NavTab, 'NavTab'],
 	['PanelAccess', PanelAccess, 'PanelPolicy'],
 	['Department', Department, 'Department'],
 	['DepartmentPage', DepartmentPage, 'DepartmentPage'],

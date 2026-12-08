@@ -249,7 +249,7 @@ every command.
 
 ## The console page
 
-Security (`/security`, server.config, in the System section) has six tabs: Addresses (the state of
+Attack protection (`/admin/settings/security/protection`, server.config, under Settings, Sign-in and security) has six tabs: Addresses (the state of
 the protection, the list with its filters, adding, changing the end and removing entries, and a
 check of one address), Automatic blocks, Feeds, Events, Passwords (the rules and the flagged
 accounts) and Call limits (the server's limits and each department's own).

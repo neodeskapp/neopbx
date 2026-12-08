@@ -11,8 +11,8 @@ The code:
 |---|---|
 | `neopbx-server/webhooks` | The catalogue, the queue, deliveries, signing, retries, pausing, the bridge from the event bus |
 | `neopbx-server/console/routes/webhooks` | The routes |
-| `web-ui/src/routes/(console)/integrations` | The Integrations page with the delivery log |
-| `web-ui/src/routes/(console)/developer` | The API page with the event catalogue |
+| `web-ui/src/routes/(console)/admin/settings/integrations` | The Integrations page with the delivery log |
+| `web-ui/src/routes/(console)/admin/settings/integrations/api` | The API page with the event catalogue |
 
 ## What a webhook is
 
@@ -182,7 +182,7 @@ metadata addresses are refused always. A refused address fails the delivery at o
 
 ## The console
 
-**Integrations** (`/integrations`, `integration.view`) lists the webhooks: name and address, how many
+**Integrations** (`/admin/settings/integrations`, `integration.view`) lists the webhooks: name and address, how many
 events and for which department, whether it runs or why the server paused it, and its last delivery.
 **Add webhook** (with `integration.edit`) opens a sheet with the name, the address, the department,
 the events by group with a description each, the allowed networks and whether it is on; after saving
@@ -193,7 +193,7 @@ The delivery log lists the deliveries newest first, all or only failed or waitin
 shows its status, attempts, the next attempt, the receiver's status, the time it took and the error,
 the request's headers and body and the answer's headers and body, and **Send again**.
 
-**API** (`/developer`, every signed-in account) lists the event catalogue with an example of each
+**API** (`/admin/settings/integrations/api`, under **Admin › Settings › Integrations and API**) lists the event catalogue with an example of each
 event.
 
 ## Routes and commands

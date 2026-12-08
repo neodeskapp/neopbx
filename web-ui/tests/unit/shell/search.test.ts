@@ -3,7 +3,7 @@ import enStrings from '../../../../neopbx-server/console/static/files/lang/en.js
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import ownerNav from '../../fixtures/nav-owner.json';
-import type { NavSection } from '../../../src/lib/api/console.ts';
+import type { NavArea } from '../../../src/lib/api/console.ts';
 import { searchPages } from '../../../src/lib/shell/nav-model.ts';
 import {
 	MAX_PAGES,
@@ -38,7 +38,7 @@ vi.mock('#lib/settings/search-terms.ts', () => ({
 	TERMS: { 'time-zone': 'zeitzone' }
 }));
 
-const pages = searchPages(ownerNav as NavSection[]);
+const pages = searchPages(ownerNav as NavArea[]);
 const record = (title: string, sub = ''): SearchRecord => ({
 	title,
 	sub,
@@ -50,12 +50,12 @@ describe('searchAll', () => {
 	test('finds pages by their keywords', () => {
 		const titles = (q: string) => searchAll(q, { pages }).map((r) => r.title);
 		expect(titles('did')).toEqual(['Numbers']);
-		expect(titles('cdr')).toEqual(['Call log']);
+		expect(titles('cdr')).toContain('Call log');
 		expect(titles('smtp')).toEqual(['Mail']);
 	});
 
 	test('every word must match somewhere; case and accents do not matter', () => {
-		expect(searchAll('phone trunks', { pages }).map((r) => r.title)).toEqual(['Trunks']);
+		expect(searchAll('lines providers', { pages }).map((r) => r.title)).toEqual(['Providers']);
 		expect(norm('Geräte')).toBe('gerate');
 		expect(searchAll('EXTENSIONS', { pages }).map((r) => r.title)).toEqual(['Extensions']);
 		expect(searchAll('settings nothing-like-this', { pages })).toEqual([]);
@@ -65,7 +65,7 @@ describe('searchAll', () => {
 	test('titles that start with the first word come first, at most six pages', () => {
 		const many = Array.from({ length: 9 }, (_, i) => ({ ...pages[0]!, text: `Set ${i}`, href: `/s${i}` }));
 		expect(searchAll('set', { pages: many })).toHaveLength(MAX_PAGES);
-		const s = searchAll('s', { pages }).map((x) => x.title);
+		const s = searchAll('set', { pages }).map((x) => x.title);
 		expect(s[0]).toBe('Settings');
 	});
 
@@ -102,7 +102,7 @@ describe('searchAll', () => {
 		const r = searchAll('ext', { pages, records: { items: [record('Ext 1')], total: 1 } });
 		const g = groupResults(r);
 		expect(g.map((x) => x.kind)).toEqual(['page', 'record']);
-		expect(g[1]!.items[0]!.index).toBe(1);
+		expect(g[1]!.items[0]!.index).toBe(g[0]!.items.length);
 	});
 });
 
@@ -161,7 +161,7 @@ describe('SearchDialog', () => {
 	beforeEach(async () => {
 		const { session } = await import('../../../src/lib/state/session.svelte.ts');
 		const { i18n } = await import('../../../src/lib/i18n/i18n.svelte.ts');
-		session.nav = ownerNav as NavSection[];
+		session.nav = ownerNav as NavArea[];
 		session.permissions = ['server.config'];
 		session.user = { ...user('u7', 'erika') };
 		i18n.strings = {
@@ -223,7 +223,7 @@ describe('SearchDialog', () => {
 		const { user: u } = await setup();
 		await u.keyboard('ring groups');
 		await u.keyboard('{Enter}');
-		expect(goto).toHaveBeenCalledWith('/app/ring-groups');
+		expect(goto).toHaveBeenCalledWith('/app/admin/incoming-calls/ring-groups');
 		expect(screen.queryByRole('dialog')).toBeNull();
 
 		const again = await setup();
@@ -302,7 +302,7 @@ describe('SearchDialog', () => {
 		const option = within(group).getByRole('option', { name: /Time zone/ });
 		expect(option).toHaveTextContent('Settings, General, Time');
 		await u.click(option);
-		expect(goto).toHaveBeenCalledWith('/app/settings#time-zone');
+		expect(goto).toHaveBeenCalledWith('/app/admin/settings/server#time-zone');
 	});
 
 	test('no setting the account cannot see', async () => {

@@ -106,7 +106,7 @@ writes an audit entry: `park_slot.created`, `park_slot.updated`, `park_slot.dele
 
 ## The console
 
-The page Parking (`/parking`) lists the slots with the calls that wait on each, how long they have
+The page Parking (`/supervisor/live/parking`, and Parking slots at `/admin/devices/parking` for `parking.edit`) lists the slots with the calls that wait on each, how long they have
 waited and when they come back, live. Anyone with call.control (or the slot's own people) takes a
 call from there to their own extension. Admins with parking.edit add and change slots in a sheet
 and change the dial codes and the limit in the settings below the list.

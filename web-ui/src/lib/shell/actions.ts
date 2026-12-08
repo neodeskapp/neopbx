@@ -7,7 +7,7 @@
 
 import type { SearchAction } from './search.ts';
 
-export type ActionId = 'accessibility' | 'theme' | 'sign-out';
+export type ActionId = 'add-person' | 'accessibility' | 'theme' | 'sign-out';
 
 export interface ActionContext {
 	can: (permission: string) => boolean;
@@ -26,6 +26,13 @@ interface ActionDef {
 }
 
 const ACTIONS: readonly ActionDef[] = [
+	{
+		id: 'add-person',
+		icon: 'add',
+		title: (c) => c.t('search.action_add_person'),
+		keywords: 'add person new user account create member person hinzufugen benutzer anlegen konto',
+		allowed: (c) => c.can('account.create')
+	},
 	{
 		id: 'accessibility',
 		icon: 'accessibility_new',

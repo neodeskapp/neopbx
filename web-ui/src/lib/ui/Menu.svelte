@@ -32,6 +32,8 @@
 		/** The element the menu opens from; clicks on it don't count as outside */
 		anchor: HTMLElement | null;
 		align?: 'start' | 'end';
+		/** 'side' opens beside the anchor (used from the far-left rail), 'below' opens below/above */
+		placement?: 'below' | 'side';
 		/** A viewport point to open from instead of the anchor's box (a right-click) */
 		at?: { x: number; y: number } | null;
 		/** Where focus goes on open; "checked": the checked item of a choice (the first without one) */
@@ -49,6 +51,7 @@
 		open = $bindable(false),
 		anchor,
 		align = 'start',
+		placement = 'below',
 		at = null,
 		initialFocus = 'first',
 		id,
@@ -85,18 +88,34 @@
 		const w = el.offsetWidth;
 		let h = el.offsetHeight;
 		const rtl = getComputedStyle(anchor).direction === 'rtl';
-		// The anchor's left edge is its start edge in LTR and its end edge in RTL
-		let left = (edge === 'start') !== rtl ? a.left : a.right - w;
-		left = Math.max(EDGE, Math.min(left, vw - w - EDGE));
-		const below = vh - a.bottom - gap - EDGE;
-		const above = a.top - gap - EDGE;
-		const flip = h > below && above > below;
-		const room = flip ? above : below;
-		if (h > room) {
-			h = Math.max(room, 0);
-			el.style.maxHeight = `${h}px`;
+		let left: number;
+		let top: number;
+		let flip: boolean;
+		if (placement === 'side' && !at) {
+			const sideGap = 12;
+			left = rtl ? a.left - sideGap - w : a.right + sideGap;
+			left = Math.max(EDGE, Math.min(left, vw - w - EDGE));
+			const room = Math.max(vh - EDGE * 2, 0);
+			if (h > room) {
+				h = room;
+				el.style.maxHeight = `${h}px`;
+			}
+			top = Math.max(EDGE, Math.min(a.bottom - h, vh - h - EDGE));
+			flip = top < a.top;
+		} else {
+			// The anchor's left edge is its start edge in LTR and its end edge in RTL
+			left = (edge === 'start') !== rtl ? a.left : a.right - w;
+			left = Math.max(EDGE, Math.min(left, vw - w - EDGE));
+			const below = vh - a.bottom - gap - EDGE;
+			const above = a.top - gap - EDGE;
+			flip = h > below && above > below;
+			const room = flip ? above : below;
+			if (h > room) {
+				h = Math.max(room, 0);
+				el.style.maxHeight = `${h}px`;
+			}
+			top = flip ? a.top - gap - h : a.bottom + gap;
 		}
-		const top = flip ? a.top - gap - h : a.bottom + gap;
 		el.style.left = `${left}px`;
 		el.style.top = `${top}px`;
 		up = flip;

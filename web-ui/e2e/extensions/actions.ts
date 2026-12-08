@@ -10,8 +10,8 @@ import { UI, authFile } from '../roles.ts';
 import { keptSession, write, type ApiSession } from '../stack.ts';
 
 export async function openExtensions(page: Page, search = ''): Promise<void> {
-	await page.goto(`${UI}/extensions${search}`);
-	await expect(page.getByRole('heading', { level: 1, name: 'Extensions' })).toBeVisible();
+	await page.goto(`${UI}/admin/people/extensions${search}`);
+	await expect(page.getByRole('heading', { level: 1, name: /^(People|Extensions)$/ })).toBeVisible();
 }
 
 /** The page's More menu */

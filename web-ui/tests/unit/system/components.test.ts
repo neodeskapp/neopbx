@@ -10,12 +10,12 @@ import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import { session } from '../../../src/lib/state/session.svelte.ts';
-import AdvancedTab from '../../../src/routes/(console)/system/AdvancedTab.svelte';
-import AlertsTab from '../../../src/routes/(console)/system/AlertsTab.svelte';
-import MailTemplateSheet from '../../../src/routes/(console)/system/MailTemplateSheet.svelte';
-import StandbyTab from '../../../src/routes/(console)/system/StandbyTab.svelte';
-import StorageTab from '../../../src/routes/(console)/system/StorageTab.svelte';
-import UpdatesTab from '../../../src/routes/(console)/system/UpdatesTab.svelte';
+import AdvancedTab from '../../../src/routes/(console)/admin/settings/backup/system/AdvancedTab.svelte';
+import AlertsTab from '../../../src/routes/(console)/admin/settings/backup/system/AlertsTab.svelte';
+import MailTemplateSheet from '../../../src/routes/(console)/admin/settings/backup/system/MailTemplateSheet.svelte';
+import StandbyTab from '../../../src/routes/(console)/admin/settings/backup/system/StandbyTab.svelte';
+import StorageTab from '../../../src/routes/(console)/admin/settings/backup/system/StorageTab.svelte';
+import UpdatesTab from '../../../src/routes/(console)/admin/settings/backup/system/UpdatesTab.svelte';
 import { fakeServer, ok } from '../public/fake-server.ts';
 import alerts from '../../fixtures/system/alerts.json';
 import mailTemplate from '../../fixtures/system/mail-template.json';
@@ -80,7 +80,7 @@ describe('StorageTab', () => {
 		expect(recordings).toHaveTextContent('Days: 90');
 		expect(within(recordings).getByRole('link', { name: 'Change' })).toHaveAttribute(
 			'href',
-			expect.stringContaining('/settings?tab=recordings')
+			expect.stringContaining('/admin/settings/recording')
 		);
 		expect(within(table).getByRole('row', { name: /Database/ })).toHaveTextContent('No retention setting');
 		expect(screen.getByText('/var/lib/neopbx/data')).toBeInTheDocument();

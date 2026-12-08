@@ -40,7 +40,7 @@ test.describe('Outbound rules', () => {
 	test.afterEach(async ({ baseURL }) => seededOrder(baseURL!));
 
 	test('shows the rules in the order they are tried, and axe finds nothing', async ({ page }) => {
-		await open(page, '/call-rules', 'Call rules');
+		await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
 		expect(await ruleOrder(page)).toEqual(SEEDED);
 		const mobile = page.getByRole('listitem', { name: 'Rule 2: Mobile numbers' });
 		await expect(mobile).toContainText('starts with 01, 11 to 12 digits');
@@ -52,7 +52,7 @@ test.describe('Outbound rules', () => {
 	test('the move buttons change the order on the server, and the focus stays on the rule', async ({
 		page
 	}) => {
-		await open(page, '/call-rules', 'Call rules');
+		await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
 		const sent = nextRequest(page, 'PUT', /^\/api\/outbound-rules\/order$/);
 		await page.getByRole('button', { name: 'Move Mobile numbers up' }).click();
 		expect((bodyOf(await sent).ids as string[]).length).toBe(3);
@@ -67,7 +67,7 @@ test.describe('Outbound rules', () => {
 	});
 
 	test('dragging a rule onto another puts it there', async ({ page }) => {
-		await open(page, '/call-rules', 'Call rules');
+		await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
 		const everyone = page.getByRole('listitem', { name: 'Rule 3: Everyone else' });
 		const sales = page.getByRole('listitem', { name: 'Rule 1: Sales calls' });
 		await everyone.dragTo(sales);
@@ -83,7 +83,7 @@ test.describe('Outbound rules', () => {
 		const api = await ownerApi(baseURL!);
 		await removeRules(api, name);
 		try {
-			await open(page, '/call-rules', 'Call rules');
+			await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
 			await page.getByRole('button', { name: 'Add outbound rule' }).click();
 			const sheet = dialog(page, 'Add outbound rule');
 			await sheet.getByLabel(/^Name/).fill(name);
@@ -127,7 +127,7 @@ test.describe('Outbound rules', () => {
 test.describe('Inbound rules, blocked numbers, emergency calls', () => {
 	test('an inbound rule sends callers of a pattern to an extension', async ({ page, baseURL }) => {
 		const api = await ownerApi(baseURL!);
-		await open(page, '/call-rules?tab=inbound', 'Call rules');
+		await open(page, '/admin/lines/outgoing-rules?tab=inbound', /^(Lines|Outgoing rules)$/);
 		await expect(page.getByRole('row', { name: /Callers without a number/ })).toBeVisible();
 		await expectNoAxeViolations(page);
 		await page.getByRole('button', { name: 'Add inbound rule' }).click();
@@ -149,7 +149,7 @@ test.describe('Inbound rules, blocked numbers, emergency calls', () => {
 
 	test('blocks a number pattern and unblocks it after asking', async ({ page, baseURL }) => {
 		const api = await ownerApi(baseURL!);
-		await open(page, '/call-rules?tab=blocked', 'Call rules');
+		await open(page, '/admin/lines/outgoing-rules?tab=blocked', /^(Lines|Outgoing rules)$/);
 		await expect(page.getByRole('row', { name: /Callers without a number/ })).toContainText('Sales');
 		await expect(page.getByRole('row', { name: /\+49900/ })).toBeVisible();
 		await expectNoAxeViolations(page);
@@ -177,7 +177,7 @@ test.describe('Inbound rules, blocked numbers, emergency calls', () => {
 	test('the emergency tab names the numbers, warns that the emergency trunk is off, and tries 112', async ({
 		page
 	}) => {
-		await open(page, '/call-rules?tab=emergency', 'Call rules');
+		await open(page, '/admin/lines/emergency', /^(Lines|Emergency)$/);
 		await expect(page.getByText('110, 112')).toBeVisible();
 		await expect(page.getByText('Germany')).toBeVisible();
 		await expect(
@@ -224,7 +224,7 @@ test.describe('Call rules for a department role', () => {
 	test.use({ role: 'manager' });
 
 	test('a manager sees the server rules but moves none of them', async ({ page }) => {
-		await open(page, '/call-rules', 'Call rules');
+		await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
 		expect(await ruleOrder(page)).toContain('Everyone else');
 		await expect(page.getByRole('button', { name: 'Move Everyone else up' })).toHaveCount(0);
 		await expectNoAxeViolations(page);

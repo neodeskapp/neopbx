@@ -212,11 +212,11 @@ and `neopbx music list|show|create|sort|delete|upload|order|remove|listen|depart
 
 ## The console pages
 
-- **Settings › Media**: a group per kind with the codec order (check a codec to use it, move it
+- **Admin › Settings › Network and certificates › Media**: a group per kind with the codec order (check a codec to use it, move it
   with the arrows), SRTP, TLS, DTMF and NAT, the warnings under each group; the ICE group; the tone
   zone; and the devices and trunks with settings of their own, with a sheet to add, change and
   remove them. Saving needs a step-up.
-- **Phone system › Music on hold**: the classes with their order of play, files and uses; a sheet
+- **Admin › Incoming calls › Announcements**: the classes with their order of play, files and uses; a sheet
   per class to upload, listen, reorder and remove files and to change the order of play; the default
   class; the class of each department.
 

@@ -65,8 +65,8 @@ describe('the tabs', () => {
 	});
 
 	test('have addresses without a tab for the first', () => {
-		expect(securityHref('addresses')).toBe('/security');
-		expect(securityHref('limits')).toBe('/security?tab=limits');
+		expect(securityHref('addresses')).toBe('/admin/settings/security/protection');
+		expect(securityHref('limits')).toBe('/admin/settings/security/protection?tab=limits');
 	});
 });
 

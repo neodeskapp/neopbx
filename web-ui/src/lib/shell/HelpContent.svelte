@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
+	import { session } from '#lib/state/session.svelte.ts';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { DOCS_URL, REPO_URL } from '#lib/util/links.ts';
@@ -51,6 +52,10 @@
 			{/each}
 		</ul>
 	</section>
+
+	{#if session.appVersion}
+		<p class="help-version">{session.appName} <span class="mono">{session.appVersion}</span></p>
+	{/if}
 </div>
 
 {#if shortcuts}
@@ -132,6 +137,13 @@
 		margin-inline: var(--space-1);
 		color: var(--text-muted);
 		font-size: var(--text-sm);
+	}
+	.help-version {
+		margin-top: var(--space-2);
+		padding-top: var(--space-3);
+		border-top: 1px solid var(--np-line);
+		color: var(--text-muted);
+		font-size: var(--text-xs);
 	}
 	@media (pointer: coarse) {
 		.help-links a,

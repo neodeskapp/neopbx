@@ -25,6 +25,15 @@
 	import { chooseLanguage, currentLanguageName } from './language.ts';
 	import { signOut } from './sign-out.ts';
 
+	interface Props {
+		placement?: 'below' | 'side';
+		align?: 'start' | 'end';
+		rail?: boolean;
+		compact?: boolean;
+	}
+
+	let { placement = 'below', align = 'end', rail = false, compact = false }: Props = $props();
+
 	const uid = $props.id();
 	let open = $state(false);
 	/** The language list, opened from Language */
@@ -82,7 +91,7 @@
 	<button
 		bind:this={button}
 		type="button"
-		class="account-icon-btn"
+		class={['account-icon-btn', rail && 'is-rail', compact && 'is-compact']}
 		aria-haspopup="menu"
 		aria-expanded={open}
 		aria-controls={open ? `${uid}-menu` : undefined}
@@ -97,7 +106,8 @@
 	<Menu
 		bind:open
 		anchor={button}
-		align="end"
+		{align}
+		{placement}
 		{initialFocus}
 		id={`${uid}-menu`}
 		label={tf('user_menu.label', 'Account')}
@@ -123,7 +133,6 @@
 		</div>
 		<MenuDivider />
 		<MenuItem icon="person" href={link('/account')}>{t('account.title')}</MenuItem>
-		<MenuItem icon="call" href={link('/phone')}>{t('webcaller.title')}</MenuItem>
 		<MenuDivider />
 		<div role="group" aria-labelledby={`${uid}-theme`}>
 			<div class="menu-label" id={`${uid}-theme`}>{t('theme.title')}</div>
@@ -145,7 +154,8 @@
 	<Menu
 		bind:open={languages}
 		anchor={button}
-		align="end"
+		{align}
+		{placement}
 		id={`${uid}-languages`}
 		label={t('settings.language')}
 		initialFocus="checked"
@@ -177,18 +187,48 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		width: var(--control-h);
-		height: var(--control-h);
+		width: 38px;
+		height: 38px;
 		padding: 0;
 		border: 0;
-		border-radius: var(--radius);
+		border-radius: 50%;
 		background: transparent;
 		cursor: pointer;
 	}
+	.account-icon-btn.is-rail {
+		--presence-ring: var(--np-rail);
+	}
+	.account-icon-btn.is-compact {
+		width: 44px;
+		height: 44px;
+	}
+	.account-icon-btn :global(.avatar) {
+		--avatar-size: 38px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 50%;
+		background: var(--np-bg);
+		color: var(--np-ink);
+		font-size: 12px;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+	}
+	.account-icon-btn.is-compact :global(.avatar) {
+		--avatar-size: 34px;
+		font-size: 11px;
+	}
+	.account-icon-btn :global(.avatar-presence > .presence) {
+		inset-inline-end: -1px;
+		bottom: -1px;
+		width: 10px;
+		height: 10px;
+	}
+	.account-icon-btn:hover :global(.avatar),
+	.account-icon-btn[aria-expanded='true'] :global(.avatar) {
+		background: var(--np-hover);
+	}
 	.account-icon-btn:hover,
 	.account-icon-btn[aria-expanded='true'] {
-		--presence-ring: var(--hover);
-		background: var(--hover);
+		background: transparent;
 	}
 	.account-text {
 		display: flex;

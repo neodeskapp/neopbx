@@ -18,6 +18,9 @@
    spacing: the icon font draws a name as one glyph only without it. */
 html[data-a11y-readable-font='true'] {
 	--font: Verdana, Tahoma, Arial, sans-serif;
+	--font-display: Verdana, Tahoma, Arial, sans-serif;
+	--np-font-text: Verdana, Tahoma, Arial, sans-serif;
+	--np-font-display: Verdana, Tahoma, Arial, sans-serif;
 }
 
 html[data-a11y-readable-font='true'] :is(button, input, select, textarea) {
@@ -71,6 +74,20 @@ html[data-a11y-readable-font='true']
 		--accent-purple: #d0dde2;
 		--info: #d0dde2;
 		--on-accent: #000000;
+		--np-bg: #000000;
+		--np-rail: #050505;
+		--np-raised: #1c1c1c;
+		--np-fill: #161616;
+		--np-hover: rgba(255, 255, 255, 0.18);
+		--np-ink: #ffffff;
+		--np-ink-2: #f2f2f2;
+		--np-inverse: #000000;
+		--np-line: #bdbdbd;
+		--np-line-strong: #ffffff;
+		--np-blue: #80d4ff;
+		--np-blue-ink: #80d4ff;
+		--np-on-blue: #000000;
+		--np-red-ink: #ff8585;
 	}
 
 	:root[data-a11y-more-contrast='true'][data-theme='light'] {
@@ -106,6 +123,20 @@ html[data-a11y-readable-font='true']
 		--info: #1f2937;
 		--presence-away: #8a5a00;
 		--on-accent: #ffffff;
+		--np-bg: #ffffff;
+		--np-rail: #f2f4f7;
+		--np-raised: #ffffff;
+		--np-fill: #e5e7eb;
+		--np-hover: rgba(0, 0, 0, 0.08);
+		--np-ink: #000000;
+		--np-ink-2: #1f2937;
+		--np-inverse: #ffffff;
+		--np-line: #4b5563;
+		--np-line-strong: #000000;
+		--np-blue: #003f9e;
+		--np-blue-ink: #003f9e;
+		--np-on-blue: #ffffff;
+		--np-red-ink: #a40000;
 	}
 }
 
@@ -121,6 +152,10 @@ html[data-a11y-underline-links='true'] a:not(#nd-a11y-never) {
 
 html[data-a11y-reduce-motion='true'] {
 	--motion: 0ms;
+	--np-motion-press: 0ms;
+	--np-motion-fill: 0ms;
+	--np-motion-sheet: 0ms;
+	--np-press-scale: 1;
 }
 
 html[data-a11y-reduce-motion='true'] *:not(#nd-a11y-never),

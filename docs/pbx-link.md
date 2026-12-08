@@ -132,12 +132,12 @@ ten seconds: Asterisk waits that long for the ARI application's task processor o
 `GET /api/pbx/status` answers the link's state: `link` (connected, since, reconnects, error),
 `asterisk` (version, start, uptime), `config` (folder, revision, applied at, `matches_disk`,
 `drift`, `last_error`, `reload_pending`), `restart` (needed, files, since, scheduled),
-`registered_devices` and `active_calls`. The Phone system page and `neopbx pbx status`
+`registered_devices` and `active_calls`. The Phone engine settings page and `neopbx pbx status`
 show the `config.nat_media_warning` message when calls may still advertise a private audio address.
 `POST /api/pbx/apply` applies at once and answers what changed. The OpenAPI file describes every member.
 
 All three routes ask for the permission `server.config`, which the owner and system admins hold.
-The console shows the status on the page Asterisk (`/phone-system`), polled every few seconds, with
+The console shows the status on **Admin › Settings › Network and certificates › Phone engine** (`/admin/settings/network/phone-engine`), polled every few seconds, with
 Apply now and the two restarts.
 Changes go into the audit log with the actions `pbx.config_applied`, `pbx.config_apply_failed` and
 `pbx.restart_requested`.

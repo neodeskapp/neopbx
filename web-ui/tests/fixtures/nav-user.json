@@ -1,37 +1,38 @@
 [
 	{
 		"id": "phone",
-		"icon": "call_split",
-		"text": "Phone system",
-		"pages": [
+		"icon": "phone",
+		"text": "Phone",
+		"href": "/phone",
+		"entries": [
 			{
-				"page": "home",
-				"href": "/",
-				"text": "Overview",
-				"group": "",
-				"core": true,
+				"id": "phone",
+				"href": "/phone",
+				"text": "Phone",
 				"keywords": "",
-				"external": false,
-				"icon": "home",
-				"bottom": true
+				"tabs": []
 			},
 			{
-				"page": "calls",
-				"href": "/calls",
-				"text": "Call log",
-				"group": "",
-				"core": true,
+				"id": "meetings",
+				"href": "/phone/meetings",
+				"text": "Meetings",
 				"keywords": "",
-				"external": false,
-				"icon": "history",
-				"bottom": true
+				"tabs": []
+			},
+			{
+				"id": "status",
+				"href": "/phone/status",
+				"text": "Status and forwarding",
+				"keywords": "",
+				"tabs": []
+			},
+			{
+				"id": "calls",
+				"href": "/phone/calls",
+				"text": "Call log",
+				"keywords": "",
+				"tabs": []
 			}
 		]
-	},
-	{
-		"id": "empty",
-		"icon": "settings",
-		"text": "Nothing here",
-		"pages": []
 	}
 ]

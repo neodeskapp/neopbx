@@ -250,13 +250,13 @@ neopbx event-log list --level error
 
 ## The console
 
-- **Reports** (`/reports`, `report.view`): pick a report, the period (presets or days) and the
+- **Reports** (`/supervisor/reports`, `report.view`): pick a report, the period (presets or days) and the
   filters the report takes; all of it lives in the address. The table shows 100 rows a page, the
   last row the totals. Export CSV is the page's primary action, Export PDF and Schedule sit next to
   it. The tab **Scheduled reports** (`report.schedule`) lists the schedules; a sheet makes or
   changes one, shows its runs, sends it now and deletes it after asking. The page shows no charts:
   charts of the reports wait for the owner's yes (web-ui/README.md).
-- **Event log** (`/logs`, `log.view`): the events with level, source, search and days in the
+- **Event log** (`/admin/settings/logs/events`, `log.view`): the events with level, source, search and days in the
   address, Export CSV, and Purge apart at the end after asking and a step-up. The tab **Retention**
   sets how long the logs are kept.
 

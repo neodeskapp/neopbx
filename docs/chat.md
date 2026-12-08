@@ -11,7 +11,7 @@ neopbx.org.
 | `neopbx-server/chat/channel` | The message channel interface: `Channel`, `Receiver`, `Inbound`, `Outbound`, `Status`, `Identity` |
 | `neopbx-server/chat/sms` | The SMS channel over a provider: seven.io and the test provider |
 | `neopbx-server/console/routes/chat` | The API, the webhook, the mails (transcript, digest) and the jobs |
-| `web-ui/src/lib/chat`, `src/routes/(console)/chat`, `src/routes/(caller)/phone/chat` | The console's Chat page and Chat settings, the web caller's chat |
+| `web-ui/src/lib/chat`, `src/routes/(console)/phone/chat/manage`, `src/routes/(console)/admin/messaging`, `src/routes/(caller)/phone/chat` | The console's Chat page and Messaging settings, the web caller's chat |
 
 ## Conversations
 

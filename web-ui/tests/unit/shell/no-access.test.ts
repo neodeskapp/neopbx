@@ -19,6 +19,7 @@ beforeEach(() =>
 afterEach(() => {
 	cleanup();
 	session.user = null;
+	session.nav = [];
 });
 
 async function show(user: Partial<User>) {
@@ -36,8 +37,8 @@ test('says the page is refused, who is signed in with which role, and links to t
 	);
 	expect(line.textContent).toBe('Rolle Benutzer, angemeldet als demo_viewer.');
 	expect(line.querySelector('strong')?.textContent).toBe('demo_viewer');
-	// The overview
-	expect(screen.getByRole('link', { name: 'Zur Übersicht' })).toHaveAttribute('href', '/app');
+	// The way back to the person's own area (Phone for a plain user)
+	expect(screen.getByRole('link', { name: 'Zur Übersicht' })).toHaveAttribute('href', '/app/phone');
 });
 
 test('a custom role is named by the name the server sends', async () => {

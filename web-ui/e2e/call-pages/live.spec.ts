@@ -64,7 +64,7 @@ function loads(page: Page): () => number {
 test('a call shows up, rings, is answered and ends without a reload', async ({ page, context }) => {
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
-	await open(page, '/calls/live', 'Live calls');
+	await open(page, '/supervisor/live', /^(Live|Calls)$/);
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 	const loaded = loads(page);
 	await expectNoAxeViolations(page);
@@ -89,7 +89,7 @@ test('ending a call asks first and says it was ended', async ({ page, context })
 	await expect
 		.poll(async () => (await liveCalls(owner)).some((c) => c.state === 'talking'), { timeout: 20_000 })
 		.toBe(true);
-	await open(page, '/calls/live', 'Live calls');
+	await open(page, '/supervisor/live', /^(Live|Calls)$/);
 	const row = rows(page).filter({ hasText: 'Lea Brandt' });
 	await expect(row).toHaveCount(1);
 
@@ -113,7 +113,7 @@ test('ending a call asks first and says it was ended', async ({ page, context })
 test('while live updates are paused the list holds still until asked', async ({ page, context }) => {
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
-	await open(page, '/calls/live', 'Live calls');
+	await open(page, '/supervisor/live', /^(Live|Calls)$/);
 	await pauseLiveUpdates(page, 'Clara Fernhill', true);
 	try {
 		await expect(main(page).getByText('Live updates are paused.')).toBeVisible();
@@ -139,7 +139,7 @@ test('a group admin sees the calls of the department but cannot end them', async
 	await makeCall(owner, '300', await extensionId(owner, '301'));
 	await expect.poll(async () => (await liveCalls(owner)).length, { timeout: 20_000 }).toBe(2);
 	await signIn(context, 'group_admin');
-	await open(page, '/calls/live', 'Live calls');
+	await open(page, '/supervisor/live', /^(Live|Calls)$/);
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page).first()).toContainText('Tobias Lang');
 	await expect(page.getByRole('button', { name: /^Actions for the call/ })).toHaveCount(0);
@@ -149,7 +149,7 @@ test('a group admin sees the calls of the department but cannot end them', async
 test('the overview counts the calls up now and follows them', async ({ page, context }) => {
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
-	await open(page, '/', 'Overview');
+	await open(page, '/admin', 'Home');
 	await expect(main(page).getByText('Connected', { exact: true })).toBeVisible();
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 	await expect(main(page).getByText(/^Registered devices: \d+ of \d+\.$/)).toBeVisible();
@@ -175,7 +175,7 @@ test('200 calls at once keep the stream bounded and the page responsive', async 
 		if (!ws.url().includes('/ws/console-events')) return;
 		ws.on('framereceived', () => frames.push(Date.now()));
 	});
-	await open(page, '/calls/live', 'Live calls');
+	await open(page, '/supervisor/live', /^(Live|Calls)$/);
 	await expect(main(page).getByText('No call is up right now.')).toBeVisible();
 
 	// Every seeded extension with a desk phone, except the owner's own (200)

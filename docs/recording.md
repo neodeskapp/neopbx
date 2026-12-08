@@ -16,7 +16,7 @@ in the console with an audit entry for each. This page is for people who work on
 | Archive targets for files other than backups | `backup/target.OpenFiles` |
 | The routes | `neopbx-server/console/routes/recordings` |
 | The tables | migration `0019_recording.sql` (`recording_rules`, `recordings`, `recording_parties`, `call_segments.recording_id`) |
-| Console pages | `/recordings`, `/recording-rules`, Settings › Recordings (`web-ui/src/routes/(console)/recordings`, `recording-rules`, `src/lib/settings/tabs/RecordingsTab.svelte`) |
+| Console pages | `/supervisor/calls/recordings`, `/phone/recordings`, `/admin/settings/recording/rules`, Settings › Recording and speech (`web-ui/src/routes/(console)/supervisor/calls/recordings`, `admin/settings/recording/rules`, `src/lib/settings/tabs/RecordingsTab.svelte`) |
 
 ## How a call is recorded
 

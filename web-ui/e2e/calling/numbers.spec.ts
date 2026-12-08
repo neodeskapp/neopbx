@@ -28,7 +28,7 @@ test.describe('Numbers', () => {
 	test('lists the numbers with trunk and destination; the department filter is in the address', async ({
 		page
 	}) => {
-		await open(page, '/numbers', 'Numbers');
+		await open(page, '/admin/incoming-calls', 'Incoming calls');
 		await expect(page.getByRole('row', { name: /\+493023125001/ })).toContainText(
 			'Extension 200, Clara Fernhill'
 		);
@@ -48,7 +48,7 @@ test.describe('Numbers', () => {
 		const api = await ownerApi(baseURL!);
 		await removeNumbers(api, '+49302312570');
 		try {
-			await open(page, '/numbers', 'Numbers');
+			await open(page, '/admin/incoming-calls', 'Incoming calls');
 			await page.getByRole('button', { name: 'Add numbers' }).click();
 			const sheet = dialog(page, 'Add numbers');
 			await sheet.getByRole('button', { name: 'A range' }).click();
@@ -68,7 +68,7 @@ test.describe('Numbers', () => {
 	});
 
 	test('a range the wrong way round is refused before it is sent', async ({ page }) => {
-		await open(page, '/numbers', 'Numbers');
+		await open(page, '/admin/incoming-calls', 'Incoming calls');
 		await page.getByRole('button', { name: 'Add numbers' }).click();
 		const sheet = dialog(page, 'Add numbers');
 		await sheet.getByRole('button', { name: 'A range' }).click();
@@ -84,7 +84,7 @@ test.describe('Numbers', () => {
 		const trunk = await trunkId(api, 'Fernhill backup line');
 		await write(api, 'POST', '/api/dids', { number: '+493023125710', trunk_id: trunk });
 		try {
-			await open(page, '/numbers?q=23125710', 'Numbers');
+			await open(page, '/admin/incoming-calls?q=23125710', 'Incoming calls');
 			await rowMenu(page, 'Actions for +493023125710', 'Edit');
 			const sheet = dialog(page, 'Edit +493023125710');
 			await sheet.getByLabel(/^Calls go to/).selectOption({ label: 'Extension 300, Mira Novak' });
@@ -109,7 +109,7 @@ test.describe('Numbers for a department role', () => {
 	test.use({ role: 'group_admin' });
 
 	test('a group admin sees only the numbers of Sales', async ({ page }) => {
-		await open(page, '/numbers', 'Numbers');
+		await open(page, '/admin/incoming-calls', 'Incoming calls');
 		await expect(page.getByRole('row', { name: /\+493023125100/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /\+493023125001/ })).toHaveCount(0);
 	});

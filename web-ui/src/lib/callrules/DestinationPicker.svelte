@@ -21,12 +21,22 @@
 		none?: string;
 		department?: string;
 		id?: string;
+		'aria-label'?: string;
 		describedby?: string | undefined;
 		invalid?: boolean;
 		onchange?: (value: Destination | null) => void;
 	}
 
-	let { value = $bindable(), none, department, id, describedby, invalid = false, onchange }: Props = $props();
+	let {
+		value = $bindable(),
+		none,
+		department,
+		id,
+		'aria-label': ariaLabel,
+		describedby,
+		invalid = false,
+		onchange
+	}: Props = $props();
 
 	let options = $state.raw<DestinationOption[]>([]);
 	let failed = $state(false);
@@ -80,6 +90,7 @@
 
 <Select
 	{id}
+	aria-label={ariaLabel}
 	{describedby}
 	invalid={invalid || failed}
 	options={choices}

@@ -115,18 +115,16 @@ Everything the console needs before it draws a page. `401` when nobody is signed
 | `formats_locales`                                 | The Formats locales Your account offers.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `impersonation`                                   | Null, or while an admin views the console as this account: `admin_username`, `admin_display_name`, `reason`, `started_at`, `expires_at`, `can_extend`, `server_now`.                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
-The navigation: a list of sections `{ id, icon, text, pages }`, each page
-`{ page, href, text, group, core, keywords, external, icon, bottom }`:
+The navigation: a list of areas `{ id, icon, text, href, entries }`, where each entry is
+`{ id, href, text, keywords, tabs }` and each tab is `{ id, href, text, keywords }`:
 
-- `page`: an id, unique in the navigation. `href`: the address without the base, with the query
-  values the page needs (`/settings?tab=mail`). The current page is the one whose address is the
-  path or a folder above it, with every query value its address names; the longest wins.
-- `text`, `group` (the heading it sits under in "More", `""` for none) and `keywords` (more words
-  the search finds it by) in the person's language.
-- `core`: shown all the time; the other pages of a section sit under "More". A section with no
-  core page, or only one other page, shows all of them.
-- `external`: opens in a new tab. `icon` and `bottom`: the pages with `bottom: true` make the bottom
-  bar on phones, in this order, with their icon (three or four of them).
+- Areas are `phone`, `supervisor`, and `admin`, sent only when the account may open at least one
+  entry in that area. When the account has only one area, the far-left area rail is hidden.
+- `href`: the address without the base (`/admin/people/extensions`, `/admin/settings/mail`). The
+  longest matching entry or tab address wins.
+- `text` and `keywords` (more words global search finds it by) are in the person's language.
+- `tabs`: sub-pages shown in one horizontal row under `h1` (hidden when an entry has only one
+  visible tab), or as the eight sections in Settings.
 
 ### `GET /api/console/strings/{lang}`
 

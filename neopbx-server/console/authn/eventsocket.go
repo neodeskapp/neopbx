@@ -126,7 +126,7 @@ func (s *Service) checkConsoleSocket(ctx context.Context, cs *ConsoleSocket, ope
 	var sess session.Session
 	if open {
 		var state session.State
-		sess, state, err = s.sessions.Lookup(ctx, cs.cookie, set.Session)
+		sess, state, err = s.sessions.Peek(ctx, cs.cookie, set.Session)
 		if err != nil {
 			logging.Logf("authn", "ERROR: %v", err)
 			return SocketRefusedNoAnswer, false

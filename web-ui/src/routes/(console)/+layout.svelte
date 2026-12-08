@@ -80,7 +80,8 @@
 {:else}
 	<div class="start-frame" aria-busy="true">
 		<p class="sr-only">{loadingText}</p>
-		<div class="frame-sidebar"></div>
+		<div class="frame-rail"></div>
+		<div class="frame-nav"></div>
 		<div class="frame-main"><div class="frame-topbar"></div></div>
 	</div>
 {/if}
@@ -91,21 +92,28 @@
 		min-height: 100vh;
 		min-height: 100dvh;
 	}
-	.frame-sidebar {
+	.frame-rail {
 		flex: none;
-		width: var(--sidebar-w);
-		border-inline-end: 1px solid var(--rule);
-		background: var(--bg-subtle);
+		width: var(--rail-w);
+		border-inline-end: 1px solid var(--np-line);
+		background: var(--np-rail);
+	}
+	.frame-nav {
+		flex: none;
+		width: var(--nav-w);
+		border-inline-end: 1px solid var(--np-line);
+		background: var(--np-bg);
 	}
 	.frame-main {
 		flex: 1;
 	}
 	.frame-topbar {
 		height: var(--topbar-h);
-		border-bottom: 1px solid var(--rule);
+		border-bottom: 1px solid var(--np-line);
 	}
-	@media (max-width: 1099px) {
-		.frame-sidebar {
+	@media (max-width: 767px) {
+		.frame-rail,
+		.frame-nav {
 			display: none;
 		}
 	}

@@ -1,15 +1,15 @@
 /**
- * The sidebar, breadcrumb and bottom bar, worked out from the navigation the
- * server sent (bootstrap `nav`). Pure functions, tested without a DOM.
+ * Pure navigation helpers for the Rail shell, built solely from the areas,
+ * entries and tabs the server sent in bootstrap `nav`. Tested without a DOM.
  *
  * The shell never adds or hides pages: what the server sent is what the
- * person may open.
+ * signed-in account may open.
  */
 
-import type { NavPage, NavSection } from '#lib/api/console.ts';
+import type { NavArea, NavEntry, NavTab } from '#lib/api/console.ts';
 
-/** A page's address split into its path and the query values it names */
-function target(href: string): { path: string; query: URLSearchParams } {
+/** An address split into its clean pathname and any query parameters it names */
+function splitHref(href: string): { path: string; query: URLSearchParams } {
 	const cut = href.search(/[?#]/);
 	const path = (cut === -1 ? href : href.slice(0, cut)).replace(/\/+$/, '') || '/';
 	const rest = cut === -1 ? '' : href.slice(cut);
@@ -17,131 +17,145 @@ function target(href: string): { path: string; query: URLSearchParams } {
 	return { path, query: new URLSearchParams(q) };
 }
 
+/** Paths that only match themselves, never child folders */
+const EXACT_ONLY = new Set(['/', '/admin']);
+
+function matchScore(href: string, here: string, q: { get(name: string): string | null }): number {
+	const t = splitHref(href);
+	const under = EXACT_ONLY.has(t.path) ? here === t.path : here === t.path || here.startsWith(t.path + '/');
+	if (!under) return -1;
+	let named = 0;
+	for (const [k, v] of t.query) {
+		named++;
+		if (q.get(k) !== v) return -1;
+	}
+	return t.path.length * 100 + named;
+}
+
+export interface NavMatch {
+	area: NavArea | null;
+	entry: NavEntry | null;
+	tab: NavTab | null;
+}
+
 /**
- * The navigation page an address belongs to: the page whose address is the
- * path itself or a folder above it ("/extensions" for "/extensions/42"),
- * with every query value its address names. The longest address wins, so
- * "/settings?tab=mail" wins over "/settings" on that tab. The start page
- * ("/") matches only itself. '' when no page matches.
+ * Find the active area, entry and tab for the current address.
+ * The longest matching address wins across all entries and tabs so
+ * "/admin/people/extensions/12" selects People -> Extensions rather than
+ * People -> Users ("/admin/people"), and "/phone/meetings" selects
+ * Meetings rather than Phone ("/phone").
  */
-export function pageKey(
-	nav: readonly NavSection[],
+export function findNavMatch(
+	nav: readonly NavArea[],
 	path: string,
 	search: { get(name: string): string | null } | string = ''
-): string {
+): NavMatch {
 	const q = typeof search === 'string' ? new URLSearchParams(search) : search;
 	const here = path.replace(/\/+$/, '') || '/';
-	let best: { page: string; score: number } | null = null;
-	for (const s of nav) {
-		for (const p of s.pages) {
-			if (p.external) continue;
-			const t = target(p.href);
-			const under = t.path === '/' ? here === '/' : here === t.path || here.startsWith(t.path + '/');
-			if (!under) continue;
-			let named = 0;
-			let fits = true;
-			for (const [k, v] of t.query) {
-				named++;
-				if (q.get(k) !== v) fits = false;
+	let best: { area: NavArea; entry: NavEntry; tab: NavTab | null; score: number } | null = null;
+
+	for (const area of nav) {
+		for (const entry of area.entries) {
+			let tabHit: { tab: NavTab; score: number } | null = null;
+			for (const tab of entry.tabs) {
+				const s = matchScore(tab.href, here, q);
+				if (s >= 0 && (!tabHit || s > tabHit.score)) {
+					tabHit = { tab, score: s };
+				}
 			}
-			if (!fits) continue;
-			const score = t.path.length * 100 + named;
-			if (!best || score > best.score) best = { page: p.page, score };
+			const entryScore = matchScore(entry.href, here, q);
+			const chosenScore = tabHit ? Math.max(tabHit.score, entryScore) : entryScore;
+			if (chosenScore < 0) continue;
+			const resolvedTab = tabHit?.tab ?? entry.tabs[0] ?? null;
+			// Prefer a real tab match over an entry-only prefix on ties
+			const tieBreak = tabHit ? 1 : 0;
+			const total = chosenScore * 2 + tieBreak;
+			if (!best || total > best.score) {
+				best = { area, entry, tab: resolvedTab, score: total };
+			}
 		}
 	}
-	return best?.page ?? '';
+
+	if (!best) return { area: null, entry: null, tab: null };
+	return { area: best.area, entry: best.entry, tab: best.tab };
 }
 
-export interface NavGroupHeading {
-	kind: 'group';
-	text: string;
-}
-export interface NavLinkItem {
-	kind: 'page';
-	page: NavPage;
-	active: boolean;
-}
-export type NavRow = NavGroupHeading | NavLinkItem;
-
-export interface NavModelSection {
-	id: string;
-	icon: string;
-	text: string;
-	/** The current page is in this section */
-	active: boolean;
-	/** Pages shown all the time */
-	core: NavLinkItem[];
-	/** Pages under "More", with a heading where the group changes */
-	more: NavRow[];
-	/** Number of pages under "More" */
-	moreCount: number;
-	/** The current page is under "More" */
-	moreActive: boolean;
+/** Hide the area rail altogether when the signed-in account has only one area */
+export function hasRail(nav: readonly NavArea[]): boolean {
+	return nav.length > 1;
 }
 
-export interface NavModel {
-	sections: NavModelSection[];
-	activeSection: NavModelSection | null;
-	activePage: NavPage | null;
+/** The start page for this account: Admin, else Supervisor, else Phone */
+export function defaultHref(nav: readonly NavArea[]): string {
+	for (const id of ['admin', 'supervisor', 'phone']) {
+		const a = nav.find((x) => x.id === id && x.href);
+		if (a) return a.href;
+	}
+	return nav[0]?.href ?? '/phone';
 }
 
 /**
- * Pages used every day stay visible; the rest sit under "More". A section
- * with no core page, or only one extra, shows everything. Group headings only in the "More" list, where the group
- * changes.
+ * The area whose flat entry list should show beside the rail: the matched area,
+ * or the user's highest-priority area when viewing a neutral page like /account.
  */
-export function buildNavModel(nav: readonly NavSection[], key: string): NavModel {
-	let activeSection: NavModelSection | null = null;
-	let activePage: NavPage | null = null;
-	const sections = nav
-		.filter((s) => s.pages.length > 0)
-		.map((s) => {
-			const items: NavLinkItem[] = s.pages.map((page) => ({ kind: 'page', page, active: page.page === key }));
-			let core = items.filter((i) => i.page.core);
-			let rest = items.filter((i) => !i.page.core);
-			if (!core.length || rest.length <= 1) {
-				core = items;
-				rest = [];
-			}
-			const more: NavRow[] = [];
-			let lastGroup = '';
-			for (const item of rest) {
-				if (item.page.group && item.page.group !== lastGroup) {
-					lastGroup = item.page.group;
-					more.push({ kind: 'group', text: item.page.group });
-				}
-				more.push(item);
-			}
-			const section: NavModelSection = {
-				id: s.id,
-				icon: s.icon,
-				text: s.text,
-				active: items.some((i) => i.active),
-				core,
-				more,
-				moreCount: rest.length,
-				moreActive: rest.some((i) => i.active)
-			};
-			const hit = items.find((i) => i.active);
-			if (hit) {
-				activeSection = section;
-				activePage = hit.page;
-			}
-			return section;
-		});
-	return { sections, activeSection, activePage };
+export function activeAreaFor(nav: readonly NavArea[], match: NavMatch): NavArea | null {
+	if (match.area) return match.area;
+	for (const id of ['admin', 'supervisor', 'phone']) {
+		const a = nav.find((x) => x.id === id);
+		if (a) return a;
+	}
+	return nav[0] ?? null;
 }
 
-/** Breadcrumb: section, then page (or the page's own title when it is not in the navigation) */
-export function breadcrumb(model: NavModel, title?: string | null): string[] {
+/** Look up one entry by area and entry id */
+export function findEntry(nav: readonly NavArea[], areaId: string, entryId: string): NavEntry | null {
+	return nav.find((a) => a.id === areaId)?.entries.find((e) => e.id === entryId) ?? null;
+}
+
+/** Heading for a tabbed entry: entry name when tabs show, tab name when only one tab is visible */
+export function entryTitle(
+	nav: readonly NavArea[],
+	areaId: string,
+	entryId: string,
+	tabTitle: string
+): string {
+	const entry = findEntry(nav, areaId, entryId);
+	if (!entry) return tabTitle;
+	return entry.tabs.length > 1 ? entry.text : tabTitle;
+}
+
+/** Personal pages under the Phone area beyond the Quiet web caller itself */
+export function phoneMoreEntries(nav: readonly NavArea[]): NavEntry[] {
+	const phone = nav.find((a) => a.id === 'phone');
+	if (!phone) return [];
+	return phone.entries.filter((e) => e.id !== 'phone-caller' && e.id !== 'phone' && e.href !== '/phone');
+}
+
+/** Whether the account's navigation contains a specific address (entry or tab) */
+export function navHasHref(nav: readonly NavArea[], href: string): boolean {
+	const target = splitHref(href).path;
+	for (const area of nav) {
+		for (const entry of area.entries) {
+			if (splitHref(entry.href).path === target) return true;
+			for (const tab of entry.tabs) {
+				if (splitHref(tab.href).path === target) return true;
+			}
+		}
+	}
+	return false;
+}
+
+/** Breadcrumb trail for the document title and assistive labels */
+export function breadcrumb(match: NavMatch, title?: string | null): string[] {
 	const out: string[] = [];
-	if (model.activeSection) out.push(model.activeSection.text);
-	const last = title || model.activePage?.text;
-	if (last && out.at(-1) !== last) out.push(last);
+	if (match.area) out.push(match.area.text);
+	if (match.entry && out.at(-1) !== match.entry.text) out.push(match.entry.text);
+	const leaf = title || match.tab?.text;
+	if (leaf && out.at(-1) !== leaf) out.push(leaf);
 	return out;
 }
 
-/** Every page with its section, for the global search */
+/** Every entry and tab with its area and entry context, for global search (Ctrl+K) */
 export interface SearchPage {
 	text: string;
 	href: string;
@@ -151,110 +165,41 @@ export interface SearchPage {
 	external: boolean;
 }
 
-export function searchPages(nav: readonly NavSection[]): SearchPage[] {
-	return nav.flatMap((s) =>
-		s.pages.map((p) => ({
-			text: p.text,
-			href: p.href,
-			section: s.text,
-			group: p.group,
-			keywords: p.keywords,
-			external: p.external
-		}))
-	);
-}
-
-/** Bottom bar on phones: the pages the server marked for it, in its order */
-export interface BottomItem {
-	id: string;
-	href: string;
-	icon: string;
-	text: string;
-	active: boolean;
-}
-
-export function bottomItems(nav: readonly NavSection[], key: string): BottomItem[] {
-	return nav
-		.flatMap((s) => s.pages)
-		.filter((p) => p.bottom && !p.external)
-		.map((p) => ({ id: p.page, href: p.href, icon: p.icon, text: p.text, active: p.page === key }));
-}
-
-/* ── Remembered sidebar state ── */
-
-/** localStorage: { sectionId: true } for "More" lists left open */
-export const MORE_KEY = 'neopbx_nav_more_open';
-/** sessionStorage: { sectionId: true (closed) | false (open) } for sections other than the current one */
-export const COLLAPSED_KEY = 'neopbx_nav_sections_collapsed';
-/** sessionStorage: the nav's scroll position */
-export const SCROLL_KEY = 'neopbx_sidebar_scroll';
-
-/** Width of the docked sidebar */
-export const WIDTH_KEY = 'neopbx_sidebar_width';
-export const WIDTH_MIN = 200;
-export const WIDTH_MAX = 320;
-export const WIDTH_DEFAULT = 232;
-export const WIDTH_STEP = 10;
-
-export function clampWidth(px: number): number {
-	return Math.min(WIDTH_MAX, Math.max(WIDTH_MIN, Math.round(px)));
-}
-
-/** A saved width, or null when there is none or it is not a number */
-export function parseWidth(raw: string | null): number | null {
-	const n = parseInt(raw ?? '', 10);
-	return Number.isFinite(n) ? clampWidth(n) : null;
-}
-
-/** Read a { key: boolean } map; anything else gives {} */
-export function readFlags(storage: Pick<Storage, 'getItem'> | null, key: string): Record<string, boolean> {
-	try {
-		const parsed: unknown = JSON.parse(storage?.getItem(key) ?? '{}');
-		if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
-		const out: Record<string, boolean> = {};
-		for (const [k, v] of Object.entries(parsed)) if (typeof v === 'boolean') out[k] = v;
-		return out;
-	} catch {
-		return {};
+export function searchPages(nav: readonly NavArea[]): SearchPage[] {
+	const out: SearchPage[] = [];
+	const seen = new Set<string>();
+	for (const area of nav) {
+		for (const entry of area.entries) {
+			// Index the entry itself when it has no tabs, or when its title differs from its landing tab
+			const landingTab = entry.tabs.find((tb) => tb.href === entry.href);
+			if (!landingTab || landingTab.text !== entry.text) {
+				const k = `${entry.href}\0${entry.text}`;
+				if (!seen.has(k)) {
+					seen.add(k);
+					out.push({
+						text: entry.text,
+						href: entry.href,
+						section: area.text,
+						group: '',
+						keywords: entry.keywords,
+						external: false
+					});
+				}
+			}
+			for (const tab of entry.tabs) {
+				const k = `${tab.href}\0${tab.text}`;
+				if (seen.has(k)) continue;
+				seen.add(k);
+				out.push({
+					text: tab.text,
+					href: tab.href,
+					section: area.text,
+					group: tab.text === entry.text ? '' : entry.text,
+					keywords: [tab.keywords, entry.keywords].filter(Boolean).join(' '),
+					external: false
+				});
+			}
+		}
 	}
-}
-
-export function writeFlags(
-	storage: Pick<Storage, 'setItem'> | null,
-	key: string,
-	flags: Record<string, boolean>
-): void {
-	try {
-		storage?.setItem(key, JSON.stringify(flags));
-	} catch {
-		/* storage blocked: still works for this page */
-	}
-}
-
-/**
- * Whether a section's page list is open. The current section is open
- * unless it was closed since this page opened (`closedHere`, not stored);
- * other sections are closed unless they were opened in this tab.
- */
-export function sectionOpen(
-	section: Pick<NavModelSection, 'id' | 'active'>,
-	collapsed: Record<string, boolean>,
-	closedHere: ReadonlySet<string>
-): boolean {
-	if (section.active) return !closedHere.has(section.id);
-	return collapsed[section.id] === false;
-}
-
-/**
- * Whether a section's "More" list is open: a choice made since this page
- * opened wins, then "the current page is in it", then the stored choice.
- */
-export function moreOpen(
-	section: Pick<NavModelSection, 'id' | 'moreActive'>,
-	stored: Record<string, boolean>,
-	here: Readonly<Record<string, boolean>>
-): boolean {
-	const now = here[section.id];
-	if (now !== undefined) return now;
-	return section.moreActive || stored[section.id] === true;
+	return out;
 }

@@ -139,7 +139,7 @@
 				</Option>
 			{/each}
 		</Rows>
-		<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/status')} />
+		<LineRow label={t('webcaller.status.forwarding')} glyph="transfer" href={link('/phone/status')} />
 	{:else if kind === 'system'}
 		{@const activeDetail = caller.profile?.extension
 			? t('caller.system.detail', {

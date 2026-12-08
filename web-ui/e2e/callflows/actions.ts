@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test';
 import { open } from '../people/actions.ts';
 
 export async function openFlow(page: Page, name: string): Promise<void> {
-	await open(page, '/call-flows', 'Call flows');
+	await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 	await page.getByRole('row', { name: new RegExp(name) }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 	await expect(page.getByRole('group', { name: 'Canvas' })).toBeVisible();

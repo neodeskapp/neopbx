@@ -60385,33 +60385,44 @@
           }
         }
       },
-      "NavPage": {
+      "NavTab": {
         "type": "object",
-        "required": ["page", "href", "text", "group", "core", "keywords", "external", "icon", "bottom"],
+        "required": ["id", "href", "text", "keywords"],
         "additionalProperties": false,
         "properties": {
-          "page": { "type": "string" },
+          "id": { "type": "string" },
           "href": { "type": "string" },
           "text": { "type": "string" },
-          "group": { "type": "string" },
-          "core": { "type": "boolean" },
-          "keywords": { "type": "string" },
-          "external": { "type": "boolean" },
-          "icon": { "type": "string" },
-          "bottom": { "type": "boolean" }
+          "keywords": { "type": "string" }
         }
       },
-      "NavSection": {
+      "NavEntry": {
         "type": "object",
-        "required": ["id", "icon", "text", "pages"],
+        "required": ["id", "href", "text", "keywords", "tabs"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "href": { "type": "string" },
+          "text": { "type": "string" },
+          "keywords": { "type": "string" },
+          "tabs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NavTab" }
+          }
+        }
+      },
+      "NavArea": {
+        "type": "object",
+        "required": ["id", "icon", "text", "href", "entries"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "icon": { "type": "string" },
           "text": { "type": "string" },
-          "pages": {
+          "href": { "type": "string" },
+          "entries": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/NavPage" }
+            "items": { "$ref": "#/components/schemas/NavEntry" }
           }
         }
       },
@@ -60519,7 +60530,7 @@
           "is_owner": { "type": "boolean" },
           "nav": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/NavSection" }
+            "items": { "$ref": "#/components/schemas/NavArea" }
           },
           "lang": {
             "type": "object",

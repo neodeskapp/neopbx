@@ -34,7 +34,7 @@ export function parseTab(raw: string | null | undefined): TabId {
 
 /** The address of a tab */
 export function tabHref(tab: TabId): string {
-	return tab === 'updates' ? '/system' : `/system?tab=${tab}`;
+	return tab === 'updates' ? '/admin/settings/backup/system' : `/admin/settings/backup/system?tab=${tab}`;
 }
 
 type Tone = 'good' | 'waiting' | 'neutral' | 'warning' | 'danger';

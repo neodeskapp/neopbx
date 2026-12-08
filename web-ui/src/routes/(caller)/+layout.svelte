@@ -24,6 +24,7 @@
 	import { page } from '$app/state';
 	import { getUnread } from '#lib/api/chat.ts';
 	import { ApiError } from '#lib/api/client.ts';
+	import { onImpersonationChange } from '#lib/api/impersonation.ts';
 	import { listMyBoxes } from '#lib/api/voicemail.ts';
 	import CallArea from '#lib/caller/CallArea.svelte';
 	import DeskCallStrip from '#lib/caller/DeskCallStrip.svelte';
@@ -57,9 +58,17 @@
 	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import BrandLogo from '#lib/shell/BrandLogo.svelte';
+	import HelpPanel from '#lib/shell/HelpPanel.svelte';
 	import IdleWarning from '#lib/shell/IdleWarning.svelte';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
+	import PhoneBottomRail from '#lib/shell/PhoneBottomRail.svelte';
+	import Rail from '#lib/shell/Rail.svelte';
+	import RailIcon from '#lib/shell/RailIcon.svelte';
+	import { hasRail, phoneMoreEntries } from '#lib/shell/nav-model.ts';
 	import { goLogin, startGuard, stopGuard } from '#lib/shell/session-guard.svelte.ts';
+	import { signOut } from '#lib/shell/sign-out.ts';
+	import ViewingAsBanner from '#lib/shell/ViewingAsBanner.svelte';
+	import { viewedName, viewingTitle } from '#lib/shell/viewing-as.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
 	import { poll } from '#lib/state/live.ts';
@@ -67,6 +76,9 @@
 	import { initTheme } from '#lib/state/theme.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
 	import DialogHost from '#lib/ui/DialogHost.svelte';
+	import Menu from '#lib/ui/Menu.svelte';
+	import MenuDivider from '#lib/ui/MenuDivider.svelte';
+	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import { openLayers } from '#lib/ui/layers.ts';
 	import SkipLink from '#lib/ui/SkipLink.svelte';
 	import ToastHost from '#lib/ui/ToastHost.svelte';
@@ -81,6 +93,15 @@
 	let starting = $state(false);
 	let main = $state<HTMLElement | null>(null);
 	let search = $state<HTMLInputElement | null>(null);
+	let helpOpen = $state(false);
+	let helpButton = $state<HTMLButtonElement | null>(null);
+	let moreOpen = $state(false);
+	let moreButton = $state<HTMLButtonElement | null>(null);
+	const uid = $props.id();
+	const helpId = `${uid}-help`;
+	const inDesktopApp = $derived(typeof window !== 'undefined' && !!desktopBridge());
+	const showAreaRail = $derived(hasRail(session.nav) && !inDesktopApp);
+	const moreEntries = $derived(phoneMoreEntries(session.nav));
 	let desktopUnreadChats = $state(0);
 	let desktopUnreadVoicemails = $state(0);
 	let seenRecentAt = $state(Date.now());
@@ -217,6 +238,7 @@
 		let offDesktop: () => void = () => undefined;
 		let offFollow: () => void = () => undefined;
 		const offViewport = viewport.watch();
+		const offImpersonation = onImpersonationChange(() => location.reload());
 		void start().then(async () => {
 			if (!session.ready) return;
 			startGuard(session.raw?.session_policy);
@@ -266,6 +288,7 @@
 		});
 		return () => {
 			offViewport();
+			offImpersonation();
 			offFollow();
 			offDesktop();
 			offAnswer();
@@ -462,10 +485,16 @@
 	);
 	/** The call covers the screen on the phone and in the split layout's main column */
 	const callCovers = $derived(viewport.layout !== 'wide' && live && !(ui.browsing && up.length > 0));
+	const baseTitle = $derived(`${t('webcaller.title')} - ${session.appName}`);
+	const docTitle = $derived(
+		session.impersonation
+			? viewingTitle(t('impersonation.tab_title', { username: viewedName(session.user) }), baseTitle)
+			: baseTitle
+	);
 </script>
 
 <svelte:head>
-	<title>{t('webcaller.title')} - {session.appName}</title>
+	<title>{docTitle}</title>
 	<link rel="manifest" href={link('/manifest.webmanifest')} />
 	<link rel="apple-touch-icon" href={link('/img/brand/app-icon-180.png')} />
 	<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
@@ -476,170 +505,235 @@
 
 {#if session.ready}
 	<SkipLink />
-	<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
-		<header class="np-bar">
-			<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
-			{#if viewport.layout === 'wide' && !ui.firstRun}
-				<SearchBox
-					bind:element={search}
-					oncall={(n) => void ui.dial(n)}
-					onrecent={(id) => {
-						const row = recent.rows().find((r) => r.id === id);
-						if (row)
-							ui.selected = { kind: 'recent', row, call: recent.calls.find((c) => c.id === id) ?? null };
-						// eslint-disable-next-line svelte/no-navigation-without-resolve
-						void goto(link('/phone/recent'));
-					}}
-				/>
-			{/if}
-			<span class="fill"></span>
-			{#if !ui.firstRun}
-				{#if viewport.layout !== 'phone'}<StatusButton />{/if}
-				<SystemButton />
-				<a
-					class="icon-link"
-					href={link(settingsOpen ? '/phone' : '/phone/settings')}
-					aria-label={settingsOpen ? t('caller.close_settings') : t('caller.settings.title')}
-					aria-current={settingsOpen ? 'page' : undefined}><Glyph name="settings" /></a
-				>
-			{/if}
-		</header>
-
-		{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
-			<div class="np-strips">
-				{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
-					<div class="np-strip" role="status">
-						{#if reg === 'other_tab'}
-							<span>{t('webcaller.other_tab')}</span>
-							<button type="button" onclick={() => phone?.phone.takeOver()}>{t('webcaller.take_over')}</button
-							>
-						{:else if snap?.error}
-							<span>{t(ERROR_KEY[snap.error])}</span>
-							{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
-								<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
-							{/if}
-						{/if}
-					</div>
-				{/if}
-				{#if !ui.firstRun && caller.profile?.features.move}
-					{#each caller.own.elsewhere as oc (oc.id)}
-						{@const device = oc.device_name || oc.device_id}
-						{@const name =
-							caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
-							oc.remote.extension ||
-							oc.remote.number}
-						{@const mv = caller.own.moves[oc.id] ?? null}
-						{@const taking = mv?.take === true && mv.state === 'ringing'}
-						{@const failed = mv?.take === true && mv.state === 'failed'}
-						{@const err = ui.takeErrors[oc.id] ?? ''}
-						<DeskCallStrip
-							{device}
-							{name}
-							busy={taking || !!ui.taking[oc.id]}
-							disabled={snap?.registration !== 'registered'}
-							status={err ||
-								(taking
-									? t('webcaller.elsewhere.taking')
-									: failed
-										? t('webcaller.elsewhere.take_failed', { device })
-										: '')}
-							error={!!err || failed}
-							ontake={() => void ui.takeHere(oc.id, device)}
-						/>
-					{/each}
-				{/if}
-			</div>
+	{#if session.impersonation}<ViewingAsBanner />{/if}
+	<div class="caller-frame">
+		{#if showAreaRail}
+			<Rail
+				areas={session.nav}
+				activeAreaId="phone"
+				{helpOpen}
+				{helpId}
+				bind:helpButton
+				onhelp={() => (helpOpen = !helpOpen)}
+			/>
 		{/if}
-
-		{#if ui.firstRun}
-			<main bind:this={main} id="main-content" class="np-main setup" tabindex="-1">
-				<FirstRun />
-			</main>
-		{:else}
-			<main bind:this={main} id="main-content" class="np-main" tabindex="-1">
-				{#if viewport.layout !== 'phone'}
-					<div class="col np-dial-col"><DialPad column /></div>
+		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
+			<header class="np-bar">
+				{#if showAreaRail && viewport.layout !== 'phone'}
+					<a class="site-link" href={link('/phone')}>{session.serverName || session.appName}</a>
+				{:else}
+					<a class="logo" href={link('/phone')}><BrandLogo name="NeoPBX" /></a>
 				{/if}
-				{#if viewport.layout === 'wide'}
-					{#if wideRoute && !live}
-						<div class="col col-wide">{@render children()}</div>
+				{#if viewport.layout === 'wide' && !ui.firstRun}
+					<SearchBox
+						bind:element={search}
+						oncall={(n) => void ui.dial(n)}
+						onrecent={(id) => {
+							const row = recent.rows().find((r) => r.id === id);
+							if (row)
+								ui.selected = { kind: 'recent', row, call: recent.calls.find((c) => c.id === id) ?? null };
+							// eslint-disable-next-line svelte/no-navigation-without-resolve
+							void goto(link('/phone/recent'));
+						}}
+					/>
+				{/if}
+				<span class="fill"></span>
+				{#if !ui.firstRun}
+					{#if viewport.layout !== 'phone'}<StatusButton />{/if}
+					<SystemButton />
+					<a
+						class="icon-link"
+						href={link(settingsOpen ? '/phone' : '/phone/settings')}
+						aria-label={settingsOpen ? t('caller.close_settings') : t('caller.settings.title')}
+						aria-current={settingsOpen ? 'page' : undefined}><Glyph name="settings" /></a
+					>
+					{#if !inDesktopApp && (moreEntries.length > 0 || !showAreaRail)}
+						<button
+							bind:this={moreButton}
+							type="button"
+							class="icon-link more-btn"
+							aria-label={tf('phone.more', 'More')}
+							aria-haspopup="menu"
+							aria-expanded={moreOpen}
+							aria-controls={moreOpen ? `${uid}-more` : undefined}
+							onclick={() => (moreOpen = !moreOpen)}
+						>
+							<RailIcon name="more" />
+						</button>
+						<Menu
+							bind:open={moreOpen}
+							anchor={moreButton}
+							align="end"
+							id={`${uid}-more`}
+							label={tf('phone.more', 'More')}
+							onclose={(ret) => {
+								if (ret) moreButton?.focus();
+							}}
+						>
+							{#each moreEntries as entry (entry.id)}
+								<MenuItem href={link(entry.href)}>{entry.text}</MenuItem>
+							{/each}
+							{#if moreEntries.length > 0}<MenuDivider />{/if}
+							<MenuItem href={link('/account')}>{t('account.title')}</MenuItem>
+							<MenuItem onselect={() => (helpOpen = true)}>{t('nav.help')}</MenuItem>
+							<MenuDivider />
+							<MenuItem onselect={signOut}>{t('user_menu.sign_out')}</MenuItem>
+						</Menu>
+					{/if}
+				{/if}
+			</header>
+
+			{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
+				<div class="np-strips">
+					{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
+						<div class="np-strip" role="status">
+							{#if reg === 'other_tab'}
+								<span>{t('webcaller.other_tab')}</span>
+								<button type="button" onclick={() => phone?.phone.takeOver()}
+									>{t('webcaller.take_over')}</button
+								>
+							{:else if snap?.error}
+								<span>{t(ERROR_KEY[snap.error])}</span>
+								{#if snap.error !== 'no_extension' && snap.error !== 'unsupported_browser'}
+									<button type="button" onclick={() => phone?.start()}>{t('errors.try_again')}</button>
+								{/if}
+							{/if}
+						</div>
+					{/if}
+					{#if !ui.firstRun && caller.profile?.features.move}
+						{#each caller.own.elsewhere as oc (oc.id)}
+							{@const device = oc.device_name || oc.device_id}
+							{@const name =
+								caller.nameOf(oc.remote.extension || oc.remote.number, oc.remote.name) ||
+								oc.remote.extension ||
+								oc.remote.number}
+							{@const mv = caller.own.moves[oc.id] ?? null}
+							{@const taking = mv?.take === true && mv.state === 'ringing'}
+							{@const failed = mv?.take === true && mv.state === 'failed'}
+							{@const err = ui.takeErrors[oc.id] ?? ''}
+							<DeskCallStrip
+								{device}
+								{name}
+								busy={taking || !!ui.taking[oc.id]}
+								disabled={snap?.registration !== 'registered'}
+								status={err ||
+									(taking
+										? t('webcaller.elsewhere.taking')
+										: failed
+											? t('webcaller.elsewhere.take_failed', { device })
+											: '')}
+								error={!!err || failed}
+								ontake={() => void ui.takeHere(oc.id, device)}
+							/>
+						{/each}
+					{/if}
+				</div>
+			{/if}
+
+			{#if ui.firstRun}
+				<main bind:this={main} id="main-content" class="np-main setup" tabindex="-1">
+					<FirstRun />
+				</main>
+			{:else}
+				<main bind:this={main} id="main-content" class="np-main" tabindex="-1">
+					{#if viewport.layout !== 'phone'}
+						<div class="col np-dial-col"><DialPad column /></div>
+					{/if}
+					{#if viewport.layout === 'wide'}
+						{#if wideRoute && !live}
+							<div class="col col-wide">{@render children()}</div>
+						{:else}
+							<div class="col col-list">
+								{#if !wideRoute}<nav class="list-tabs" aria-label={t('caller.sections')}>
+										{#each CALLER_TABS.slice(1) as tb (tb.id)}
+											<a
+												href={link(tb.href)}
+												class="list-tab"
+												aria-current={tab === tb.id ? 'page' : undefined}>{t(tb.key)}</a
+											>
+										{/each}
+									</nav>{/if}
+								<div class="col-scroll">{@render children()}</div>
+							</div>
+							<div class={['col', 'np-live-col', live && 'live']}>
+								<div class="col-scroll">
+									{#if ui.micPrompt}<NoMicrophone />{:else}
+										<CallArea column><SideDetail /></CallArea>
+									{/if}
+								</div>
+							</div>
+						{/if}
 					{:else}
-						<div class="col col-list">
-							{#if !wideRoute}<nav class="list-tabs" aria-label={t('caller.sections')}>
+						<div class="col col-screen">
+							{#if viewport.layout === 'split' && !callCovers}
+								<nav class="list-tabs" aria-label={t('caller.sections')}>
 									{#each CALLER_TABS.slice(1) as tb (tb.id)}
-										<a href={link(tb.href)} class="list-tab" aria-current={tab === tb.id ? 'page' : undefined}
-											>{t(tb.key)}</a
+										<a
+											href={link(tb.href)}
+											class="list-tab"
+											aria-current={tab === tb.id ? 'page' : undefined}
+											onclick={(e) => {
+												e.preventDefault();
+												openTab(tb.href);
+											}}>{t(tb.key)}</a
 										>
 									{/each}
-								</nav>{/if}
-							<div class="col-scroll">{@render children()}</div>
-						</div>
-						<div class={['col', 'np-live-col', live && 'live']}>
-							<div class="col-scroll">
-								{#if ui.micPrompt}<NoMicrophone />{:else}
-									<CallArea column><SideDetail /></CallArea>
+								</nav>
+							{/if}
+							<div
+								class={[
+									'screen',
+									callCovers && 'np-live-col',
+									callCovers && viewport.layout === 'split' && 'live'
+								]}
+							>
+								{#if callCovers}
+									<CallArea />
+								{:else}
+									{#if current && ui.browsing}
+										<ReturnStrip
+											name={caller.nameOf(current.remote.number, current.remote.name) ||
+												current.remote.number}
+											time={returnTime}
+											onclick={() => (ui.browsing = false)}
+										/>
+									{/if}
+									{#if ui.micPrompt}<NoMicrophone />{:else}{@render children()}{/if}
 								{/if}
 							</div>
 						</div>
 					{/if}
-				{:else}
-					<div class="col col-screen">
-						{#if viewport.layout === 'split' && !callCovers}
-							<nav class="list-tabs" aria-label={t('caller.sections')}>
-								{#each CALLER_TABS.slice(1) as tb (tb.id)}
-									<a
-										href={link(tb.href)}
-										class="list-tab"
-										aria-current={tab === tb.id ? 'page' : undefined}
-										onclick={(e) => {
-											e.preventDefault();
-											openTab(tb.href);
-										}}>{t(tb.key)}</a
-									>
-								{/each}
-							</nav>
-						{/if}
-						<div
-							class={[
-								'screen',
-								callCovers && 'np-live-col',
-								callCovers && viewport.layout === 'split' && 'live'
-							]}
-						>
-							{#if callCovers}
-								<CallArea />
-							{:else}
-								{#if current && ui.browsing}
-									<ReturnStrip
-										name={caller.nameOf(current.remote.number, current.remote.name) || current.remote.number}
-										time={returnTime}
-										onclick={() => (ui.browsing = false)}
-									/>
-								{/if}
-								{#if ui.micPrompt}<NoMicrophone />{:else}{@render children()}{/if}
-							{/if}
-						</div>
-					</div>
+				</main>
+				{#if viewport.layout === 'phone'}
+					<nav class="np-tabbar" aria-label={t('caller.sections')}>
+						{#each CALLER_TABS as tb (tb.id)}
+							<a
+								href={link(tb.href)}
+								class="tab"
+								aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
+								onclick={(e) => {
+									e.preventDefault();
+									openTab(tb.href);
+								}}><Glyph name={tb.glyph} /><span>{t(tb.key)}</span></a
+							>
+						{/each}
+					</nav>
 				{/if}
-			</main>
-			{#if viewport.layout === 'phone'}
-				<nav class="np-tabbar" aria-label={t('caller.sections')}>
-					{#each CALLER_TABS as tb (tb.id)}
-						<a
-							href={link(tb.href)}
-							class="tab"
-							aria-current={tab === tb.id && !callCovers ? 'page' : undefined}
-							onclick={(e) => {
-								e.preventDefault();
-								openTab(tb.href);
-							}}><Glyph name={tb.glyph} /><span>{t(tb.key)}</span></a
-						>
-					{/each}
-				</nav>
 			{/if}
-		{/if}
+			{#if showAreaRail}
+				<div class="np-areas">
+					<PhoneBottomRail areas={session.nav} activeAreaId="phone" inline />
+				</div>
+			{/if}
+		</div>
 	</div>
 	{#if ui.notice}<div class="np-notice" role="status">{ui.notice}</div>{/if}
+	<HelpPanel
+		bind:open={helpOpen}
+		docked={false}
+		id={helpId}
+		opener={showAreaRail ? helpButton : moreButton}
+	/>
 	<SheetHost />
 	<IdleWarning />
 	<DialogHost />
@@ -660,13 +754,29 @@
 	:global(body:has(.np-app)) {
 		background: var(--np-bg);
 	}
+	.caller-frame {
+		display: flex;
+		height: calc(100vh - var(--viewing-banner-h, 0px));
+		height: calc(100dvh - var(--viewing-banner-h, 0px));
+		overflow: hidden;
+	}
 	.np-app {
 		display: grid;
-		grid-template-rows: 56px auto minmax(0, 1fr) auto;
-		grid-template-areas: 'bar' 'strip' 'main' 'tabs';
-		height: 100vh;
-		height: 100dvh;
+		flex: 1;
+		grid-template-rows: 56px auto minmax(0, 1fr) auto auto;
+		grid-template-areas: 'bar' 'strip' 'main' 'tabs' 'areas';
+		min-width: 0;
+		height: 100%;
 		overflow: hidden;
+	}
+	.np-areas {
+		grid-area: areas;
+	}
+	.more-btn {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		cursor: pointer;
 	}
 	.np-bar {
 		grid-area: bar;
@@ -685,6 +795,18 @@
 		display: block;
 		flex: none;
 		width: 96px;
+	}
+	.site-link {
+		flex: none;
+		max-width: 220px;
+		margin-inline-end: 8px;
+		overflow: hidden;
+		color: var(--np-ink);
+		font-size: 14px;
+		font-weight: 600;
+		text-decoration: none;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	.fill {
 		flex: 1;

@@ -15,7 +15,7 @@ The code:
 | `neopbx-server/engine/fax.go` | Receiving, fax detection and sending in the call engine |
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
-| `web-ui/src/routes/(console)/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/phone/fax`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
 | `neopbx-server/carriersim` | The carrier simulator's fax peer for the call tests |
 
 ## Fax boxes
@@ -164,8 +164,8 @@ attached up to 10 MiB; a larger fax says to open it in the console. Mails need t
 A person sends a fax by writing a mail with the document attached. The server reads a mailbox over
 IMAP (`fax/mailfax.go`, the client in `console/mail/imap`, the reader of the mail in
 `console/mail/inbound`) and sends each mail of a person it knows as a fax from their box, through the
-same `Submit` and queue as a fax from the console. It is off until an admin turns it on in Settings ›
-Fax.
+same `Submit` and queue as a fax from the console. It is off until an admin turns it on under Settings,
+Mail and fax, Fax (`/admin/settings/mail/fax`).
 
 ### The address
 

@@ -96,25 +96,25 @@
      "data": {
       "items": [
        {
-        "href": "/users/1",
+        "href": "/admin/people/users/1",
         "icon": "person",
         "sub": "e2e_owner",
         "title": "Clara Fernhill"
        },
        {
-        "href": "/users/5",
+        "href": "/admin/people/users/5",
         "icon": "person",
         "sub": "e2e_receptionist",
         "title": "Lea Brandt"
        },
        {
-        "href": "/users/2",
+        "href": "/admin/people/users/2",
         "icon": "person",
         "sub": "e2e_system_admin",
         "title": "Jonas Weber"
        },
        {
-        "href": "/users/14",
+        "href": "/admin/people/users/14",
         "icon": "person",
         "sub": "l.meyer",
         "title": "Lukas Meyer"
@@ -155,25 +155,25 @@
      "data": {
       "items": [
        {
-        "href": "/users/12",
+        "href": "/admin/people/users/12",
         "icon": "person",
         "sub": "d.fischer",
         "title": "David Fischer"
        },
        {
-        "href": "/users/4",
+        "href": "/admin/people/users/4",
         "icon": "person",
         "sub": "e2e_group_admin",
         "title": "Tobias Lang"
        },
        {
-        "href": "/users/11",
+        "href": "/admin/people/users/11",
         "icon": "person",
         "sub": "k.berger",
         "title": "Katrin Berger"
        },
        {
-        "href": "/users/15",
+        "href": "/admin/people/users/15",
         "icon": "person",
         "sub": "t.richter",
         "title": "Tim Richter"
@@ -214,31 +214,31 @@
      "data": {
       "items": [
        {
-        "href": "/users/3",
+        "href": "/admin/people/users/3",
         "icon": "person",
         "sub": "e2e_manager",
         "title": "Mira Novak"
        },
        {
-        "href": "/users/8",
+        "href": "/admin/people/users/8",
         "icon": "person",
         "sub": "e2e_second_factor",
         "title": "Ada Kim"
        },
        {
-        "href": "/users/6",
+        "href": "/admin/people/users/6",
         "icon": "person",
         "sub": "e2e_user",
         "title": "Ben Schulz"
        },
        {
-        "href": "/users/9",
+        "href": "/admin/people/users/9",
         "icon": "person",
         "sub": "m.hoffmann",
         "title": "Martin Hoffmann"
        },
        {
-        "href": "/users/10",
+        "href": "/admin/people/users/10",
         "icon": "person",
         "sub": "s.yilmaz",
         "title": "Selin Yilmaz"
@@ -280,31 +280,31 @@
      "data": {
       "items": [
        {
-        "href": "/users/12",
+        "href": "/admin/people/users/12",
         "icon": "person",
         "sub": "d.fischer",
         "title": "David Fischer"
        },
        {
-        "href": "/users/4",
+        "href": "/admin/people/users/4",
         "icon": "person",
         "sub": "e2e_group_admin",
         "title": "Tobias Lang"
        },
        {
-        "href": "/users/7",
+        "href": "/admin/people/users/7",
         "icon": "person",
         "sub": "e2e_lockout",
         "title": "Pia Krause"
        },
        {
-        "href": "/users/3",
+        "href": "/admin/people/users/3",
         "icon": "person",
         "sub": "e2e_manager",
         "title": "Mira Novak"
        },
        {
-        "href": "/users/1",
+        "href": "/admin/people/users/1",
         "icon": "person",
         "sub": "e2e_owner",
         "title": "Clara Fernhill"
@@ -312,7 +312,7 @@
       ],
       "limit": 5,
       "offset": 0,
-      "total": 15
+      "total": 16
      },
      "success": true
     }

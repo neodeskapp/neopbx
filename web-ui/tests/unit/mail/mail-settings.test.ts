@@ -98,7 +98,7 @@ describe('the Mail tab and the console address', () => {
 		expect(tabAllowed('mail', () => false)).toBe(false);
 		expect(tabAllowed('mail', (p) => p === 'server.config')).toBe(true);
 		expect(tabAllowed('mail', (p) => p === 'integration.view')).toBe(false);
-		expect(placeHref('mail', 'mail-host')).toBe('/settings?tab=mail#mail-host');
+		expect(placeHref('mail', 'mail-host')).toBe('/admin/settings/mail#mail-host');
 	});
 
 	test('the console address takes a scheme and a host, nothing after it', () => {

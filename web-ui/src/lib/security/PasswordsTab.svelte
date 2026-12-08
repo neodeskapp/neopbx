@@ -150,7 +150,7 @@
 </script>
 
 {#snippet accountCell(w: WeakPassword)}
-	<a href={link(`/users/${encodeURIComponent(w.account_id)}`)}>{w.name || w.username}</a>
+	<a href={link(`/admin/people/users/${encodeURIComponent(w.account_id)}`)}>{w.name || w.username}</a>
 	{#if w.name}<span class="cell-sub">{w.username}</span>{/if}
 {/snippet}
 {#snippet reasonsCell(w: WeakPassword)}{formatWords(w.reasons.map((r) => t(REASON_KEY[r] ?? r)))}{/snippet}

@@ -1,94 +1,27 @@
 <!--
-  The top bar: the logo mark below
-  1100 px, with the drawer button from 768 to 1099 px; the breadcrumb
-  (section, page), the global search, notifications, Help (an icon that
-  opens the Help panel) and the account menu at the end, at every width.
-  Theme, language and accessibility are in the account menu under
-  Preferences. Pages whose data others change load it again by themselves
-  (lib/state/live.ts reloadWhileShown), so there is no Refresh.
-
-  Phones (767 px and below): logo, search, notifications and the
-  account. The bottom bar's More opens the sidebar, which has Help
-  at its end.
-
-  The bar never gets wider than the screen: its buttons keep their width
-  and their one line, the breadcrumb takes the room that is left, and the
-  search field gives way first (down to its icon). A short breadcrumb shows
-  only the current page. Below 420 px the breadcrumb is gone from view;
-  hidden names stay for screen readers.
+  Desktop workspace top bar (56 px, hidden on phone widths where PhoneTopbar
+  renders instead): global search trigger (Ctrl+K / Cmd+K / /) on the start
+  edge and Notifications on the end edge. Help and Account live on the rail
+  bottom so this strip stays calm and uncluttered.
 -->
 <script lang="ts">
-	import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
-	import { link } from '#lib/nav.ts';
-	import { session } from '#lib/state/session.svelte.ts';
-	import IconButton from '#lib/ui/IconButton.svelte';
-	import Icon from '#lib/ui/Icon.svelte';
-	import AccountMenu from './AccountMenu.svelte';
-	import BrandLogo from './BrandLogo.svelte';
+	import { i18n, t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import NotificationsMenu from './NotificationsMenu.svelte';
+	import RailIcon from './RailIcon.svelte';
 	import { shortcutHint } from './search.ts';
 
 	interface Props {
-		crumbs: string[];
-		drawer: boolean;
-		drawerOpen: boolean;
-		sidebarId: string;
-		helpOpen: boolean;
-		helpId: string;
-		helpButton?: HTMLButtonElement | null;
-		ondrawer: (opener: HTMLElement) => void;
 		onsearch: () => void;
-		onhelp: () => void;
 	}
 
-	let {
-		crumbs,
-		drawer,
-		drawerOpen,
-		sidebarId,
-		helpOpen,
-		helpId,
-		helpButton = $bindable(null),
-		ondrawer,
-		onsearch,
-		onhelp
-	}: Props = $props();
+	let { onsearch }: Props = $props();
 
 	const isMac =
 		typeof navigator !== 'undefined' && /Mac|iP(hone|ad|od)/.test(navigator.platform || navigator.userAgent);
-	const kbd = $derived(shortcutHint(i18n.lang, isMac));
+	const kbdParts = $derived(shortcutHint(i18n.lang, isMac).split(' '));
 </script>
 
-<header class="shell-topbar">
-	{#if drawer}
-		<!-- From 768 to 1099 px; on phones the bottom bar's More opens the sidebar -->
-		<span class="menu-btn">
-			<IconButton
-				icon="menu"
-				label={t('ux35.open_menu')}
-				aria-controls={sidebarId}
-				aria-expanded={drawerOpen}
-				onclick={(e) => ondrawer(e.currentTarget)}
-			/>
-		</span>
-		<a class="topbar-logo" href={link('/')} title={session.appName}>
-			<BrandLogo mark name={session.appName} /><span class="sr-only">{session.appName}</span>
-		</a>
-	{/if}
-
-	<!-- Where the page sits; a section has no page of its own, so nothing here
-	     is a link and it is no navigation landmark, only a named group -->
-	<div class="shell-breadcrumb" role="group" aria-label={t('ux35.breadcrumb')}>
-		{#each crumbs as crumb, i (i)}
-			{#if i > 0}<span class="crumb-sep" aria-hidden="true">/</span>{/if}
-			{#if i === crumbs.length - 1}
-				<span class="crumb current" aria-current="page">{crumb}</span>
-			{:else}
-				<span class="crumb">{crumb}</span>
-			{/if}
-		{/each}
-	</div>
-
+<header class="topbar">
 	<button
 		type="button"
 		class="search-trigger"
@@ -96,125 +29,53 @@
 		aria-keyshortcuts="Control+K Meta+K /"
 		onclick={onsearch}
 	>
-		<span class="search-field">
-			<Icon name="search" />
-			<span class="search-label">{t('search.title')}</span>
-			<kbd class="search-kbd" aria-hidden="true">{kbd}</kbd>
+		<RailIcon name="search" size={16} />
+		<span class="search-label">{tf('search.placeholder', t('search.title'))}</span>
+		<span class="search-keys" aria-hidden="true">
+			{#each kbdParts as part (part)}
+				<kbd>{part}</kbd>
+			{/each}
 		</span>
 	</button>
 
-	<div class="topbar-actions">
+	<div class="topbar-right">
 		<NotificationsMenu />
-		<!-- Help: on phones it is at the end of the sidebar -->
-		<span class="help-btn">
-			<IconButton
-				bind:element={helpButton}
-				icon="menu_book"
-				label={t('nav.help')}
-				aria-haspopup="dialog"
-				aria-expanded={helpOpen}
-				aria-controls={helpOpen ? helpId : undefined}
-				onclick={onhelp}
-			/>
-		</span>
-		<AccountMenu />
 	</div>
 </header>
 
 <style>
-	.shell-topbar {
-		/* The bar's icon buttons are the default control height, like Help and search */
+	.topbar {
 		--icon-btn-size: var(--control-h);
 		position: sticky;
-		/* Below the Sign in as bar while there is one */
 		top: var(--viewing-banner-h, 0px);
 		z-index: var(--layer-topbar);
 		display: flex;
 		align-items: center;
-		gap: var(--space-2);
-		box-sizing: border-box;
+		justify-content: space-between;
+		gap: 16px;
 		height: var(--topbar-h);
-		padding-block: 0;
-		padding-inline: var(--page-pad) var(--space-3);
-		border-bottom: 1px solid var(--rule);
-		background: var(--bg);
-	}
-	.topbar-logo {
-		display: inline-flex;
-		flex: none;
-		align-items: center;
-		min-height: var(--control-h);
-		padding-inline: var(--space-1);
-		color: var(--text);
-	}
-	/* The breadcrumb takes the room the buttons leave. Its own text never
-	   counts (it is a size container), so it never pushes them off the
-	   screen; when room is short the search field shrinks first */
-	.shell-breadcrumb {
-		display: flex;
-		flex: 1 1 10rem;
-		align-items: center;
-		gap: var(--space-2);
 		min-width: 0;
-		overflow: hidden;
-		container: crumbs / inline-size;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		white-space: nowrap;
+		padding-inline: 44px;
+		border-bottom: 1px solid var(--np-line);
+		background: var(--np-bg);
 	}
-	.topbar-logo + .shell-breadcrumb {
-		padding-inline-start: var(--space-3);
-		border-inline-start: 1px solid var(--rule);
-	}
-	.crumb.current {
-		overflow: hidden;
-		color: var(--text);
-		text-overflow: ellipsis;
-	}
-	@container crumbs (max-width: 180px) {
-		.crumb:not(.current),
-		.crumb-sep {
-			display: none;
-		}
-	}
-
-	/* Global search: looks like a field, opens the search dialog. When the
-	   bar is short of room it shrinks, and below about 120 px it is an icon
-	   button like the others */
 	.search-trigger {
-		display: inline-flex;
-		flex: 0 10 min(380px, 30vw);
+		display: flex;
 		align-items: center;
-		min-width: var(--control-h);
-		margin-inline-end: var(--space-3);
-		padding: 0;
-		border: 0;
-		border-radius: var(--radius);
-		background: transparent;
-		color: var(--text-muted);
+		gap: 10px;
+		width: 360px;
+		max-width: 100%;
+		height: 36px;
+		padding: 0 10px 0 12px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 10px;
+		background: var(--np-bg);
+		color: var(--np-ink-2);
 		font: inherit;
+		font-size: 13px;
 		text-align: start;
 		cursor: pointer;
-		container: search-trigger / inline-size;
-	}
-	.search-field {
-		display: flex;
-		flex: 1;
-		align-items: center;
-		gap: var(--space-2);
-		box-sizing: border-box;
-		min-width: 0;
-		min-height: var(--control-h-sm);
-		padding: 0 var(--space-2);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		background: var(--bg);
-	}
-	.search-trigger:hover .search-field {
-		border-color: var(--text-muted);
-	}
-	.search-field > :global(.material-icons) {
-		font-size: 20px;
+		transition: background-color var(--np-motion-fill);
 	}
 	.search-label {
 		flex: 1;
@@ -223,109 +84,52 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.search-kbd {
+	.search-keys {
+		display: inline-flex;
 		flex: none;
-		padding: 0 var(--space-1);
-		border: 1px solid var(--rule);
-		border-radius: var(--radius-sm);
-		color: var(--text-muted);
-		font-family: var(--font);
-		font-size: var(--text-xs);
+		gap: 4px;
 	}
-	@container search-trigger (max-width: 120px) {
-		.search-field {
-			justify-content: center;
-			min-height: var(--control-h);
-			padding: 0;
-			border-color: transparent;
-			background: transparent;
-		}
-		.search-trigger:hover .search-field {
-			border-color: transparent;
-			background: var(--hover);
-			color: var(--text);
-		}
-		.search-label {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip: rect(0, 0, 0, 0);
-		}
-		.search-kbd {
-			display: none;
-		}
+	.search-keys kbd {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 20px;
+		height: 20px;
+		padding: 0 5px;
+		border: 1px solid var(--np-line-strong);
+		border-bottom-width: 2px;
+		border-radius: 5px;
+		background: var(--np-bg);
+		color: var(--np-ink-2);
+		font-family: var(--np-font-text);
+		font-size: 11px;
+		font-weight: 500;
+		line-height: 1;
 	}
-
-	.topbar-actions {
+	.topbar-right {
 		display: flex;
 		flex: none;
 		align-items: center;
-		gap: 2px;
+		gap: 8px;
 	}
-	.menu-btn,
-	.help-btn {
-		display: inline-flex;
-	}
-
-	@media (max-width: 767px), (pointer: coarse) {
-		.search-kbd {
-			display: none;
-		}
-	}
-
-	@media (max-width: 1099px) {
-		.shell-topbar {
-			padding-inline: var(--space-2) var(--space-3);
-		}
-	}
-
-	@media (max-width: 767px) {
-		.shell-topbar {
-			gap: var(--space-1);
-			padding-inline: var(--space-2);
-		}
-		.topbar-logo + .shell-breadcrumb {
-			padding-inline-start: var(--space-2);
-		}
-		.crumb:not(.current),
-		.crumb-sep {
-			display: none;
-		}
-		.search-trigger {
-			flex: none;
-			width: var(--control-h);
-			margin-inline-end: 0;
-		}
-		.menu-btn,
-		.help-btn {
-			display: none;
-		}
-	}
-	/* Narrow phones: no room for a page name worth reading (the page's own
-	   heading says it); screen readers still hear it */
-	@media (max-width: 419px) {
-		.topbar-logo + .shell-breadcrumb {
-			padding-inline-start: 0;
-			border-inline-start: 0;
-		}
-		.crumb.current {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip: rect(0, 0, 0, 0);
-			white-space: nowrap;
+	@media (hover: hover) {
+		.search-trigger:hover {
+			background: var(--np-hover);
 		}
 	}
 	@media (pointer: coarse) {
-		.topbar-logo {
-			min-width: 44px;
-			min-height: 44px;
-			justify-content: center;
+		.search-keys {
+			display: none;
 		}
-		.shell-topbar {
-			--icon-btn-size: 44px;
+	}
+	@media (max-width: 1099px) {
+		.topbar {
+			padding-inline: 24px;
+		}
+	}
+	@media (max-width: 767px) {
+		.topbar {
+			display: none;
 		}
 	}
 </style>

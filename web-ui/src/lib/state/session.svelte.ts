@@ -7,7 +7,7 @@
  */
 
 import * as v from 'valibot';
-import { Bootstrap, saveLanguage, type NavSection, type PanelAccess } from '#lib/api/console.ts';
+import { Bootstrap, saveLanguage, type NavArea, type PanelAccess } from '#lib/api/console.ts';
 import { wrapped } from '#lib/api/client.ts';
 import { ApiError, clientMessages, setCsrfToken, setViewingAs } from '#lib/api/client.ts';
 import { setStrings, savedLanguage, switchLanguage } from '#lib/i18n/i18n.svelte.ts';
@@ -26,8 +26,9 @@ class Session {
 	path = $state('');
 	/** The owner holds every permission */
 	isOwner = $state(false);
-	nav = $state.raw<NavSection[]>([]);
+	nav = $state.raw<NavArea[]>([]);
 	appName = $state('NeoPBX');
+	serverName = $state('');
 	appVersion = $state('');
 	/** The server's time zone (IANA name), for times the server schedules */
 	serverTimeZone = $state('UTC');
@@ -125,6 +126,7 @@ export function applyBootstrap(boot: Bootstrap): void {
 	session.isOwner = boot.is_owner;
 	session.nav = boot.nav;
 	session.appName = boot.branding.app_name;
+	session.serverName = boot.server_name;
 	session.appVersion = boot.app_version;
 	session.serverTimeZone = boot.server_time_zone;
 	setFormatPrefs({
@@ -236,6 +238,7 @@ export function clearSession(): void {
 	session.path = '';
 	session.isOwner = false;
 	session.nav = [];
+	session.serverName = '';
 	session.raw = null;
 	session.impersonation = null;
 	setViewingAs(false);

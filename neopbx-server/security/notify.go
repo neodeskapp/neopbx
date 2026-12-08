@@ -199,7 +199,7 @@ func (m *MailNotifier) Render(lang string, notices []Notice) (pbxmail.Mail, erro
 	}
 	if m.BaseURL != nil {
 		if u := m.BaseURL(); u != "" {
-			c.Button, c.URL = t("server.mail.security_blocked.action", nil), strings.TrimRight(u, "/")+"/security"
+			c.Button, c.URL = t("server.mail.security_blocked.action", nil), strings.TrimRight(u, "/")+"/admin/settings/security/protection"
 			c.Footer = append([]string{t("server.mail.footer_sent", i18n.Vars{"url": u})}, c.Footer...)
 		}
 	}

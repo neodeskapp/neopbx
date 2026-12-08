@@ -17,8 +17,9 @@ test.skip(!idle || !password, 'E2E_IDLE_URL and E2E_IDLE_SECRETS_DIR name no ser
 test.use({
 	role: 'anonymous',
 	baseURL: idle,
-	// The session ends on purpose: the requests after it are refused
-	allowProblems: /http 401: GET .*\/api\/|status of 401/
+	// The session ends on purpose: requests after it (including web caller credentials) are refused
+	allowProblems:
+		/http 401: (GET|POST) .*\/api\/|http 403: POST .*\/api\/webcaller\/credentials|status of 40[13]|\/ws\/sip|WebSocket connection/
 });
 
 test('the server signs an idle session out and the sign-in page says why', async ({ page, context }) => {
@@ -28,7 +29,7 @@ test('the server signs an idle session out and the sign-in page says why', async
 	await s.ctx.dispose();
 
 	await page.goto(`${UI}/?from=idle`);
-	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
 	// Nobody touches the page: the warning, then the sign-in page with the reason
 	await page.waitForURL((u) => u.pathname === `${UI}/login`, { timeout: 40_000 });
 	await expect(
@@ -38,6 +39,6 @@ test('the server signs an idle session out and the sign-in page says why', async
 	await page.getByLabel('Username').fill(ROLES.user);
 	await page.getByLabel('Password', { exact: false }).first().fill(password);
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
 	expect(new URL(page.url()).search).toBe('?from=idle');
 });

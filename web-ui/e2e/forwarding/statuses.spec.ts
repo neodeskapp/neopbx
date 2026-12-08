@@ -17,7 +17,7 @@ test.describe('my status', () => {
 
 	test('sets a status with a message for a while, and back', async ({ page }) => {
 		await page.goto(`${UI}/status`);
-		await expect(page.getByRole('heading', { level: 1, name: 'My status' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Status and forwarding' })).toBeVisible();
 		// The seed left Ben at lunch with a message, until a time
 		await expect(page.getByText('Back at 1 pm')).toBeVisible();
 		await expect(page.getByText(/^Until .+, then Available$/)).toBeVisible();

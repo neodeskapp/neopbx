@@ -147,3 +147,29 @@ describe('forgetPush at sign-out (#464)', () => {
 		).toBe(false);
 	});
 });
+
+describe('browserPushSubscription', () => {
+	test('returns null when Firefox rejects getSubscription without a push service', async () => {
+		const { browserPushSubscription } = await import('#lib/webcaller/push.ts');
+		const prev = Object.getOwnPropertyDescriptor(globalThis, 'navigator');
+		Object.defineProperty(globalThis, 'navigator', {
+			configurable: true,
+			value: {
+				serviceWorker: {
+					getRegistration: async () => ({
+						pushManager: {
+							getSubscription: async () => {
+								throw new DOMException('Error retrieving push subscription.');
+							}
+						}
+					})
+				}
+			}
+		});
+		try {
+			expect(await browserPushSubscription()).toBeNull();
+		} finally {
+			if (prev) Object.defineProperty(globalThis, 'navigator', prev);
+		}
+	});
+});

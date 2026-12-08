@@ -26,7 +26,7 @@
 				"rows": 5,
 				"retention_days": 90,
 				"retention_count": null,
-				"settings_path": "/settings?tab=recordings#recording-retention"
+				"settings_path": "/admin/settings/recording#recording-retention"
 			},
 			{
 				"key": "voicemail",
@@ -34,7 +34,7 @@
 				"rows": 8,
 				"retention_days": 365,
 				"retention_count": null,
-				"settings_path": "/voicemail/boxes"
+				"settings_path": "/admin/incoming-calls/voicemail"
 			},
 			{
 				"key": "fax",
@@ -42,7 +42,7 @@
 				"rows": 8,
 				"retention_days": 365,
 				"retention_count": null,
-				"settings_path": "/settings?tab=fax#fax-retention-days"
+				"settings_path": "/admin/settings/mail/fax#fax-retention-days"
 			},
 			{
 				"key": "backups",
@@ -50,7 +50,7 @@
 				"rows": -1,
 				"retention_days": 30,
 				"retention_count": 7,
-				"settings_path": "/settings?tab=backups"
+				"settings_path": "/admin/settings/backup"
 			},
 			{
 				"key": "prompts",
@@ -58,7 +58,7 @@
 				"rows": -1,
 				"retention_days": null,
 				"retention_count": null,
-				"settings_path": "/prompts"
+				"settings_path": "/admin/incoming-calls/announcements"
 			},
 			{
 				"key": "call_journal",
@@ -66,7 +66,7 @@
 				"rows": 155,
 				"retention_days": 365,
 				"retention_count": null,
-				"settings_path": "/settings?tab=calling#calling-retention"
+				"settings_path": "/admin/settings/server/calling#calling-retention"
 			},
 			{
 				"key": "event_log",
@@ -74,7 +74,7 @@
 				"rows": 13,
 				"retention_days": 90,
 				"retention_count": null,
-				"settings_path": "/logs?tab=retention"
+				"settings_path": "/admin/settings/logs/events?tab=retention"
 			}
 		],
 		"thresholds": {

@@ -27,7 +27,7 @@ test.skip(process.env.NEOPBX_FIXTURES !== '1', 'the sample data is the fixture s
 
 test.describe('Users', () => {
 	test('lists the accounts with their departments, and axe finds nothing', async ({ page }) => {
-		await open(page, '/users', 'Users');
+		await open(page, '/admin/people', 'People');
 		await expect(page.getByText('9 accounts')).toBeVisible();
 		const row = page.getByRole('row', { name: /Jonas Becker/ });
 		await expect(row.getByText('Vertrieb: Manager')).toBeVisible();
@@ -36,15 +36,15 @@ test.describe('Users', () => {
 	});
 
 	test('the search goes to the server and into the address', async ({ page }) => {
-		await open(page, '/users', 'Users');
+		await open(page, '/admin/people', 'People');
 		const sent = nextRequest(page, 'GET', /^\/api\/users$/);
 		await searchUsers(page, 'lena');
 		expect(new URL((await sent).url()).searchParams.get('q')).toBe('lena');
-		await expect(page).toHaveURL(/\/users\?q=lena$/);
+		await expect(page).toHaveURL(/\/admin\/people\?q=lena$/);
 	});
 
 	test('a new account without a password shows its one-time link once', async ({ page }) => {
-		await open(page, '/users', 'Users');
+		await open(page, '/admin/people', 'People');
 		const sent = nextRequest(page, 'POST', /^\/api\/users$/);
 		await addAccount(page, {
 			username: 'ida',
@@ -64,7 +64,7 @@ test.describe('Users', () => {
 	});
 
 	test('a password that is too short is refused at the field', async ({ page }) => {
-		await open(page, '/users', 'Users');
+		await open(page, '/admin/people', 'People');
 		let posted = false;
 		page.on('request', (r) => {
 			if (r.method() === 'POST' && r.url().endsWith('/api/users')) posted = true;
@@ -81,18 +81,18 @@ test.describe('Users', () => {
 	});
 
 	test('disable from the row menu asks first and says it worked', async ({ page }) => {
-		await open(page, '/users', 'Users');
+		await open(page, '/admin/people', 'People');
 		await rowMenu(page, 'Actions for Lena Hoffmann', 'Disable…');
 		const sent = nextRequest(page, 'POST', /^\/api\/users\/\d+\/disable$/);
 		await confirm(page, 'Disable this account?', 'Disable account');
 		await sent;
-		await expect(page.getByText(/disabled\.$/)).toBeVisible();
+		await expect(page.getByText(/disabled\.$/).first()).toBeVisible();
 	});
 });
 
 test.describe('One account', () => {
 	test('shows its facts and departments, and changes a role', async ({ page }) => {
-		await open(page, '/users', 'Users');
+		await open(page, '/admin/people', 'People');
 		await openAccount(page, 'Jonas Becker');
 		await expect(page.getByRole('row', { name: /Vertrieb/ })).toContainText('Manager');
 		await rowMenu(page, 'Actions for Support', 'Change role…');
@@ -164,7 +164,7 @@ test.describe('One account', () => {
 		const started = nextRequest(page, 'POST', /^\/api\/impersonation\/start$/);
 		await d.getByRole('button', { name: 'Start' }).click();
 		expect(bodyOf(await started)).toEqual({ user_id: '2', reason: 'Ticket 4711' });
-		await expect(page).toHaveURL(/\/$/);
+		await expect(page).toHaveURL(/\/admin$/);
 	});
 
 	test('sign in as asks for the code when the admin has a second factor', async ({ page }) => {

@@ -12,7 +12,7 @@ import { LOCKOUT_USER, ROLES, SECOND_FACTOR_USER, UI, authFile, e2ePassword, sta
 import { enrolTotp, freshTotp, keptSession, makeAccount, signInApi, uniqueName } from './stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
-test.use({ role: 'anonymous' });
+test.use({ role: 'anonymous', allowProblems: /\/ws\/sip|WebSocket connection/ });
 
 const signInPage = (u: URL) => u.pathname === `${UI}/login`;
 
@@ -26,9 +26,12 @@ async function signInAs(page: Page, username: string, password = e2ePassword()) 
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-/** The console's start page has drawn (the shell is there) */
+/** The console's start page has drawn and finished redirecting past "/" */
 async function expectConsole(page: Page) {
-	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
+	await expect
+		.poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
+		.not.toMatch(new RegExp(`^(${UI})?/$`));
 }
 
 test.describe('the page', () => {
@@ -113,7 +116,11 @@ test.describe('the second factor', () => {
 });
 
 test.describe('a recovery code', () => {
-	test.use({ allowProblems: /http 401: POST .*\/api\/auth\/login\/second-factor$|status of 401/ });
+	// The fresh test user has no extension, so landing on /phone gets 409/403 from the caller endpoints
+	test.use({
+		allowProblems:
+			/http 401: (POST .*\/api\/auth\/login\/second-factor|GET .*\/api\/console\/bootstrap)$|status of 401|http 409: GET .*\/api\/me\/calls|status of 409|http 40[39]: POST .*\/api\/webcaller\/credentials|status of 403|\/ws\/sip|WebSocket connection/
+	});
 
 	test('signs in, and works once', async ({ page, baseURL }) => {
 		const owner = await keptSession(baseURL!, authFile('owner'));
@@ -135,6 +142,8 @@ test.describe('a recovery code', () => {
 		await expectConsole(page);
 
 		// The same code a second time is refused
+		// Leave the caller first, so its open page does not ask with the cookie gone
+		await page.goto('about:blank');
 		await page.context().clearCookies();
 		await page.goto(`${UI}/login`);
 		await signInAs(page, username, password);
@@ -147,7 +156,9 @@ test.describe('a recovery code', () => {
 
 test.describe('the way back', () => {
 	// Without a session the console's first request is refused
-	test.use({ allowProblems: /http 401: GET .*\/api\/console\/bootstrap$|status of 401/ });
+	test.use({
+		allowProblems: /http 401: GET .*\/api\/console\/bootstrap$|status of 401|\/ws\/sip|WebSocket connection/
+	});
 
 	test('a page opened without a session returns there after the sign-in', async ({ page }) => {
 		await page.goto(`${UI}/?from=e2e`);
@@ -165,7 +176,9 @@ test.describe('the way back', () => {
 		await page.goto(`${UI}/login?return=${encodeURIComponent('//evil.example/x')}`);
 		await signInAs(page, ROLES.receptionist);
 		await expectConsole(page);
-		expect(new URL(page.url()).pathname).toBe(`${UI}/`);
+		await expect
+			.poll(() => new URL(page.url()).pathname)
+			.toMatch(new RegExp(`^${UI}/(admin|supervisor/live|phone)$`));
 	});
 
 	test('the reason a session ended is said once and leaves the address', async ({ page }) => {

@@ -44,7 +44,7 @@ function fact(label: string): HTMLElement {
 
 async function show(call: unknown) {
 	current = call;
-	const CallSheet = (await import('../../../src/routes/(console)/calls/CallSheet.svelte')).default;
+	const CallSheet = (await import('../../../src/routes/(console)/supervisor/calls/CallSheet.svelte')).default;
 	render(CallSheet, { props: { call: call as never, names, onclose: () => {} } });
 }
 

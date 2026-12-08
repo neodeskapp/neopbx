@@ -8,10 +8,10 @@ model behind them (one number space, an extension per person, devices as PJSIP e
 
 | Page | Address | Needs |
 |---|---|---|
-| Extensions | `/extensions` | extension.view; extension.edit to add and change, extension.delete to delete |
-| An extension | `/extensions/<id>` | extension.view; device.view for its devices, device.edit to change them; number.view for its DIDs |
-| Number plan | `/extensions/plan` | extension.view |
-| An account's extension | `/users/<id>`, section Extension | account.view and extension.view; extension.edit to add one |
+| Extensions | `/admin/people/extensions` | extension.view; extension.edit to add and change, extension.delete to delete |
+| An extension | `/admin/people/extensions/<id>` | extension.view; device.view for its devices, device.edit to change them; number.view for its DIDs |
+| Number plan | `/admin/people/extensions/plan` | extension.view |
+| An account's extension | `/admin/people/users/<id>`, section Extension | account.view and extension.view; extension.edit to add one |
 
 A department role sees the extensions of its departments only, as everywhere (accounts.md). The
 page hides what the permissions would refuse; the server checks every request anyway.
@@ -20,7 +20,7 @@ page hides what the permissions would refuse; the server checks every request an
 
 - Search matches the number or the name. The filters are the department, whether the extension is
   on and whether it belongs to a person. Search, filters and the page live in the address
-  (`/extensions?q=&department=&status=on|off&link=person|none&page=`), so Back undoes a filter and a
+  (`/admin/people/extensions?q=&department=&status=on|off&link=person|none&page=`), so Back undoes a filter and a
   link shows the same list.
 - Each row shows the number, the name (with the person's name when it differs, or "No person"),
   the department, the outbound caller ID, the outside calls it may make, the number of devices
@@ -124,7 +124,7 @@ Provisioning of desk phones (templates, MAC addresses, provisioning URLs) is the
 
 ## The number plan
 
-`/extensions/plan` shows, for a department:
+`/admin/people/extensions/plan` shows, for a department:
 
 - its space: the department's number range, or 100 to 999 when it has none, with how many numbers
   are free, taken and kept for emergency calls (`GET /api/numbers/space`). A number another

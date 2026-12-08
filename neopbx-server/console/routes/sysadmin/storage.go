@@ -40,13 +40,13 @@ type StorageArea struct {
 
 // areaSettings are the console pages of the areas' retention settings.
 var areaSettings = map[string]string{
-	"recordings":   "/settings?tab=recordings#recording-retention",
-	"voicemail":    "/voicemail/boxes",
-	"fax":          "/settings?tab=fax#fax-retention-days",
-	"backups":      "/settings?tab=backups",
-	"prompts":      "/prompts",
-	"call_journal": "/settings?tab=calling#calling-retention",
-	"event_log":    "/logs?tab=retention",
+	"recordings":   "/admin/settings/recording#recording-retention",
+	"voicemail":    "/admin/incoming-calls/voicemail",
+	"fax":          "/admin/settings/mail/fax#fax-retention-days",
+	"backups":      "/admin/settings/backup",
+	"prompts":      "/admin/incoming-calls/announcements",
+	"call_journal": "/admin/settings/server/calling#calling-retention",
+	"event_log":    "/admin/settings/logs/events?tab=retention",
 }
 
 func (h *handlers) storageAnswer(ctx context.Context, r storage.Report) StorageReport {
