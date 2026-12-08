@@ -515,7 +515,8 @@ async function outsideTheColumn(page: import('@playwright/test').Page) {
 			}
 		}
 		for (const table of main.querySelectorAll('table')) {
-			const name = table.getAttribute('aria-label') ?? '';
+			const name =
+				table.querySelector('caption')?.textContent?.trim() ?? table.getAttribute('aria-label') ?? '';
 			if (name !== 'What the data takes') wide.push(`table ${name}`);
 		}
 		if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
