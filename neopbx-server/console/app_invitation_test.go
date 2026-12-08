@@ -512,3 +512,49 @@ func TestAppInvitationFollowsTheMakersReach(t *testing.T) {
 	})
 }
 
+// A session an invitation made answers 403 sign_in_setup_required on every
+// route of the table but the setup and signing the install out, public
+// routes included.
+func TestAppInvitationSetupSessionReachesOnlyTheSetup(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		id := newcomer(t, owner, "nora")
+		_, secret := invite(t, owner, id, nil)
+		a := newPhoneApp(s)
+		p := phoneTokens(t, a.redeemInvitation(secret).want(t, 200, "redeem").data())
+		allowed := map[string]bool{
+			"GET /api/app/setup":                       true,
+			"POST /api/app/setup/password":             true,
+			"POST /api/app/setup/passkey/options":      true,
+			"POST /api/app/setup/passkey":              true,
+			"DELETE /api/me/app-sessions/{session_id}": true,
+		}
+		seen := 0
+		for _, rt := range s.srv.Deps().Router.Routes() {
+			key := rt.Method + " " + rt.Path
+			if allowed[key] {
+				seen++
+				continue
+			}
+			path := regexp.MustCompile(`\{[^}]+\}`).ReplaceAllString(rt.Path, "1")
+			path = strings.TrimSuffix(path, "...")
+			var body any
+			if rt.Method != "GET" && rt.Method != "HEAD" && rt.Method != "DELETE" {
+				body = map[string]any{}
+			}
+			if got := a.request(rt.Method, path, p.AccessToken, "", body); got.status != 403 || got.code() != "sign_in_setup_required" {
+				t.Errorf("%s with a setup session: %d %s", key, got.status, got.raw)
+			}
+		}
+		if seen != len(allowed) {
+			t.Fatalf("the setup routes in the table: %d of %d", seen, len(allowed))
+		}
+		state := a.request("GET", "/api/app/setup", p.AccessToken, "", nil).want(t, 200, "the setup itself")
+		if state.data()["required"] != true {
+			t.Fatalf("setup state %s", state.raw)
+		}
+	})
+}
