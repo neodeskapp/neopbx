@@ -281,9 +281,13 @@
 		status = { state: 'saving', message: '' };
 		const problems: string[] = [];
 		const p = person;
-		const step = async (fn: () => Promise<unknown>) => {
+		// The values the server holds now: a part that saved moves here, so
+		// after a refused part a second Save sends only what is still unsaved
+		const saved: Values = { ...before };
+		const step = async (fields: (keyof Values)[], fn: () => Promise<unknown>) => {
 			try {
 				await fn();
+				for (const f of fields) (saved as unknown as Record<string, unknown>)[f] = v[f];
 			} catch (err) {
 				problems.push(failureText(err, t('users.action_failed')) ?? t('users.action_failed'));
 			}
@@ -295,7 +299,7 @@
 			v.language !== before.language ||
 			v.time_zone !== before.time_zone
 		)
-			await step(() =>
+			await step(['first_name', 'last_name', 'email', 'language', 'time_zone'], () =>
 				updateUser(p.user.id, {
 					first_name: v.first_name.trim(),
 					last_name: v.last_name.trim(),
@@ -311,7 +315,7 @@
 				v.caller_id !== before.caller_id)
 		) {
 			const x = p.extension;
-			await step(() =>
+			await step(['number', 'department_id', 'caller_id'], () =>
 				updateExtension(x.id, {
 					number: v.number.trim(),
 					department_id: v.department_id,
@@ -328,11 +332,11 @@
 			const x = p.extension;
 			const profile = v.profile;
 			const profiles = forwarding.profiles.map((f) => (f.status === 'available' ? profileOf(profile) : f));
-			await step(() => updateForwarding(x.id, { profiles }));
+			await step(['profile'], () => updateForwarding(x.id, { profiles }));
 		}
 		if (box && (v.box_enabled !== before.box_enabled || v.box_mail !== before.box_mail)) {
 			const b = box;
-			await step(() =>
+			await step(['box_enabled', 'box_mail'], () =>
 				updateBox(b.id, {
 					enabled: v.box_enabled,
 					...(v.box_mail !== before.box_mail ? { delivery: v.box_mail ? 'attach' : 'none' } : {})
@@ -341,6 +345,7 @@
 		}
 		busy = false;
 		if (problems.length) {
+			initial = JSON.stringify(saved);
 			status = { state: 'error', message: problems.join(' ') };
 			return;
 		}
