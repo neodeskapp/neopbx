@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/prompts/packs",
+ "id": "HEAD /api/sites/{id}/discovered",
  "request": {
   "method": "HEAD",
-  "path": "/api/prompts/packs"
+  "path": "/api/sites/999999999/discovered"
  },
  "answers": [
   {
@@ -63,7 +63,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

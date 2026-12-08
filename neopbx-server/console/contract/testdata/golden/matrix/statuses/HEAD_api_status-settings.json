@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/chat/preferences",
+ "id": "HEAD /api/status-settings",
  "request": {
   "method": "HEAD",
-  "path": "/api/chat/preferences"
+  "path": "/api/status-settings"
  },
  "answers": [
   {

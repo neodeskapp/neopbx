@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/roles/{key}",
+ "id": "HEAD /api/departments",
  "request": {
   "method": "HEAD",
-  "path": "/api/roles/999999999"
+  "path": "/api/departments"
  },
  "answers": [
   {
@@ -32,8 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -58,12 +57,13 @@
   },
   {
    "roles": [
+    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

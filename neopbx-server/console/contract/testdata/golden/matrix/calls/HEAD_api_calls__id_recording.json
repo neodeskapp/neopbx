@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/wallboards/{id}/live",
+ "id": "HEAD /api/calls/{id}/recording",
  "request": {
   "method": "HEAD",
-  "path": "/api/wallboards/999999999/live"
+  "path": "/api/calls/999999999/recording"
  },
  "answers": [
   {

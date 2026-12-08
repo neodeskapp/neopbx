@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/voicemail/boxes/{id}",
+ "id": "HEAD /api/auth/oidc/step-up",
  "request": {
   "method": "HEAD",
-  "path": "/api/voicemail/boxes/999999999"
+  "path": "/api/auth/oidc/step-up"
  },
  "answers": [
   {
@@ -39,7 +39,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 409,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

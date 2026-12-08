@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/call-flows/settings",
+ "id": "HEAD /api/settings/updates",
  "request": {
   "method": "HEAD",
-  "path": "/api/call-flows/settings"
+  "path": "/api/settings/updates"
  },
  "answers": [
   {
