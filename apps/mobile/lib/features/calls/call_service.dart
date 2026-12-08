@@ -68,6 +68,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.tickInterval = const Duration(seconds: 1),
     this.wakeRegistrationTimeout = const Duration(seconds: 10),
     this.expectedTakeTimeout = const Duration(seconds: 25),
+    this.pushCallRingLimit = const Duration(seconds: 90),
     this.endToneHold = Duration.zero,
     RingToneFileWriter? ringToneFile,
     CallDiagnosticsLog? diagnosticsLog,
@@ -125,6 +126,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   final Duration wakeRegistrationTimeout;
   final Duration expectedTakeTimeout;
 
+  /// The longest a call a push rang may ring when the server says nothing more.
+  final Duration pushCallRingLimit;
+
   /// Invoked when an incoming call goes unanswered (never on answeredElsewhere or decline).
   final Future<void> Function(String systemId, CallParty party)? onMissedCall;
 
@@ -147,6 +151,16 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   final StreamController<CallViewState?> _viewChanges = StreamController<CallViewState?>.broadcast();
   final StreamController<ElsewhereCall?> _elsewhereChanges = StreamController<ElsewhereCall?>.broadcast();
   final StreamController<CallNotice> _notices = StreamController<CallNotice>.broadcast();
+  final StreamController<AppDevice> _appDevices = StreamController<AppDevice>.broadcast();
+
+  // Calls a push rang before the server said which call it is, by the
+  // provisional Telecom id the native side reported (docs/mobile.md, "Push").
+  final Map<String, _PushCall> _pushCalls = <String, _PushCall>{};
+
+  // Answer (true) or end (false) on the call screen for a call nobody here
+  // tracks yet: a push that starts the app rings before Dart handles the wake,
+  // and the person may answer or decline in between. trackPushCall takes them.
+  final Map<String, bool> _untrackedCallActions = <String, bool>{};
 
   final Map<String, _SystemSlot> _slots = <String, _SystemSlot>{};
   final Map<String, _CallMeta> _callMeta = <String, _CallMeta>{};
@@ -217,6 +231,22 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// Current app device id issued by the server for [systemId], if known.
   String? deviceIdOf(String systemId) => _slots[systemId]?.deviceId;
 
+  /// This install's calling device on [systemId] with its SIP password, once
+  /// the server issued them. The push registration needs both.
+  AppDevice? appDeviceOf(String systemId) {
+    final slot = _slots[systemId];
+    final id = slot?.deviceId;
+    final password = slot?.sipPassword;
+    if (slot == null || id == null || id.isEmpty || password == null || password.isEmpty) return null;
+    return AppDevice(systemId: systemId, deviceId: id, sipPassword: password);
+  }
+
+  /// Every time the server issues SIP credentials for a phone system.
+  Stream<AppDevice> get appDeviceChanges => _appDevices.stream;
+
+  /// Whether a call a push rang still waits on the phone's call screen.
+  bool hasPushCall(String provisionalTelecomId) => _pushCalls.containsKey(provisionalTelecomId);
+
   @override
   CallViewState? get current => _currentView;
 
@@ -251,6 +281,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
           supportsVideo: false,
           includesCallsInRecents: _settings.showInPhoneCallList,
           ringtoneSound: _settings.ringTone == RingToneChoice.system ? null : _settings.ringTone.name,
+          provisionalCallerName: _provisionalCallerName,
         ),
       );
     } on Object {
@@ -284,6 +315,17 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     } on Object {
       // Hosts without the telecom plugin.
     }
+  }
+
+  String _provisionalCallerName = 'NeoPBX call';
+
+  /// The name a call a push rang shows until the server names the caller
+  /// ("NeoPBX call" in the person's language). The phone keeps it for the
+  /// next push that starts the app.
+  Future<void> setProvisionalCallerName(String name) async {
+    if (_disposed || name.isEmpty || name == _provisionalCallerName) return;
+    _provisionalCallerName = name;
+    if (_telecomConfigured) await _configureTelecom();
   }
 
   /// Applies updated call settings from [callSettingsProvider] to `telecom`
@@ -495,6 +537,164 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
+  // ---- Calls a push rang (docs/mobile.md, "Push") ----------------------------
+
+  /// A push rang [provisionalTelecomId] on the phone's call screen for
+  /// [systemId]; the server has not said yet which call it is. The phone shows
+  /// "NeoPBX call" until [resolvePushCall] names the caller.
+  void trackPushCall({required String systemId, required String provisionalTelecomId}) {
+    if (_disposed || _pushCalls.containsKey(provisionalTelecomId)) return;
+    if (_telecomToKey.containsKey(provisionalTelecomId)) return;
+    final early = _untrackedCallActions.remove(provisionalTelecomId);
+    // Declined or ended on the call screen before the app knew it.
+    if (early == false) return;
+    final pushCall = _PushCall(systemId: systemId, provisionalTelecomId: provisionalTelecomId)
+      ..answerRequested = early ?? false;
+    _pushCalls[provisionalTelecomId] = pushCall;
+    // A call nobody hears about again must not ring for ever.
+    pushCall.timer = Timer(pushCallRingLimit, () {
+      if (identical(_pushCalls[provisionalTelecomId], pushCall)) {
+        _pushCalls.remove(provisionalTelecomId);
+        unawaited(_endProvisional(provisionalTelecomId, tc.TelecomEndReason.unanswered));
+      }
+    });
+  }
+
+  /// What the person's server says about a push call: [callId] still ringing
+  /// ([state] `ringing`), missed (`missed`), or nothing ([callId] null: it was
+  /// answered elsewhere or ended). Safe to call again while the call rings.
+  Future<void> resolvePushCall(
+    String provisionalTelecomId, {
+    String? callId,
+    String state = '',
+    String fromName = '',
+    String fromNumber = '',
+  }) async {
+    final pushCall = _pushCalls[provisionalTelecomId];
+    if (_disposed || pushCall == null) return;
+    if (callId == null || callId.isEmpty) {
+      _pushCalls.remove(provisionalTelecomId);
+      pushCall.cancelTimer();
+      await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.answeredElsewhere);
+      return;
+    }
+    // Two pushes for one call: the phone shows it once.
+    final twin = _pushCalls.values
+        .where((c) => c != pushCall && c.systemId == pushCall.systemId && c.callId == callId)
+        .firstOrNull;
+    if (twin != null) {
+      _pushCalls.remove(provisionalTelecomId);
+      pushCall.cancelTimer();
+      if (pushCall.answerRequested) twin.answerRequested = true;
+      await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.answeredElsewhere);
+      if (twin.answerRequested) _answerPushCall(twin);
+      return;
+    }
+    final party = CallParty(name: fromName.isNotEmpty ? fromName : fromNumber, number: fromNumber);
+    final named = party.name.isNotEmpty && party.name != pushCall.party?.name;
+    pushCall
+      ..callId = callId
+      ..party = party;
+    if (fromNumber.isNotEmpty) {
+      _resolvedParties[EmergencyNumbers.normalize(fromNumber)] = party;
+    }
+    if (named) {
+      try {
+        await _telecom.updateCall(
+          tc.CallUpdate(
+            callId: provisionalTelecomId,
+            displayName: party.name,
+            handle: fromNumber.isNotEmpty ? fromNumber : null,
+          ),
+        );
+      } on Object {
+        // The call may have left the call screen meanwhile.
+      }
+    }
+    if (state == 'missed') {
+      _pushCalls.remove(provisionalTelecomId);
+      pushCall.cancelTimer();
+      await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.unanswered);
+      unawaited(onMissedCall?.call(pushCall.systemId, party));
+      return;
+    }
+    if (state != 'ringing') {
+      _pushCalls.remove(provisionalTelecomId);
+      pushCall.cancelTimer();
+      await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.answeredElsewhere);
+      return;
+    }
+    if (pushCall.answerRequested) _answerPushCall(pushCall);
+  }
+
+  /// The push came for a phone system this phone no longer has, or the
+  /// person signed out meanwhile: the call leaves the call screen.
+  Future<void> dropPushCall(String provisionalTelecomId) async {
+    final pushCall = _pushCalls.remove(provisionalTelecomId);
+    pushCall?.cancelTimer();
+    await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.failed);
+  }
+
+  /// The ringing push calls of [systemId], by provisional Telecom id.
+  Map<String, String?> pushCallsOf(String systemId) => {
+    for (final c in _pushCalls.values)
+      if (c.systemId == systemId) c.provisionalTelecomId: c.callId,
+  };
+
+  void _onPushCallAnswered(String telecomId) {
+    final pushCall = _pushCalls[telecomId];
+    if (pushCall == null) {
+      _rememberUntrackedCallAction(telecomId, answered: true);
+      return;
+    }
+    pushCall.answerRequested = true;
+    if (pushCall.callId != null) _answerPushCall(pushCall);
+  }
+
+  void _answerPushCall(_PushCall pushCall) {
+    if (!identical(_pushCalls.remove(pushCall.provisionalTelecomId), pushCall)) return;
+    pushCall.cancelTimer();
+    unawaited(
+      handleWake(
+        callId: pushCall.callId!,
+        systemId: pushCall.systemId,
+        fromName: pushCall.party?.name,
+        fromNumber: pushCall.party?.number,
+        provisionalCallId: pushCall.provisionalTelecomId,
+      ),
+    );
+  }
+
+  void _forgetPushCall(String telecomId) {
+    final pushCall = _pushCalls.remove(telecomId);
+    if (pushCall != null) {
+      pushCall.cancelTimer();
+    } else if (_lookupByTelecomId(telecomId) == null) {
+      _rememberUntrackedCallAction(telecomId, answered: false);
+    }
+  }
+
+  void _rememberUntrackedCallAction(String telecomId, {required bool answered}) {
+    _untrackedCallActions
+      ..remove(telecomId)
+      ..[telecomId] = answered;
+    while (_untrackedCallActions.length > 16) {
+      _untrackedCallActions.remove(_untrackedCallActions.keys.first);
+    }
+  }
+
+  _PushCall? _pushCallFor(String systemId, String number) {
+    if (number.isEmpty) return null;
+    final wanted = EmergencyNumbers.normalize(number);
+    for (final c in _pushCalls.values) {
+      final known = c.party?.number ?? '';
+      if (c.systemId == systemId && known.isNotEmpty && EmergencyNumbers.normalize(known) == wanted) {
+        return c;
+      }
+    }
+    return null;
+  }
+
   Future<void> _endProvisional(String? provisionalCallId, tc.TelecomEndReason reason) async {
     if (provisionalCallId == null) return;
     try {
@@ -586,6 +786,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     // Cancel all engine timers synchronously on entry before any await.
     final engineDispose = slot.engine.dispose().catchError((Object _) {});
     await slot.cancelSubscription();
+    for (final pushCall in _pushCalls.values.where((c) => c.systemId == systemId).toList(growable: false)) {
+      _pushCalls.remove(pushCall.provisionalTelecomId);
+      pushCall.cancelTimer();
+      await _endProvisional(pushCall.provisionalTelecomId, tc.TelecomEndReason.failed);
+    }
     final cancelledTakes = _expectedTakes.values.where((t) => t.systemId == systemId).toList(growable: false);
     for (final entry in cancelledTakes) {
       _clearExpectedTake(entry.callId);
@@ -644,6 +849,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       final res = await slot.connection.api.issueAppSIPCredentials();
       slot.deviceId = res.deviceId;
       slot.deviceName = res.deviceName;
+      slot.sipPassword = res.password;
+      if (!_appDevices.isClosed) {
+        _appDevices.add(AppDevice(systemId: slot.system.id, deviceId: res.deviceId, sipPassword: res.password));
+      }
       final expiresAt = DateTime.tryParse(res.expiresAt)?.toUtc() ?? _clock().toUtc().add(const Duration(hours: 12));
       return ce.SipCredentials(
         deviceId: res.deviceId,
@@ -1159,6 +1368,21 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return;
     }
 
+    // The same call may ring here by SIP while the phone shows it from a push
+    // (the app registered between the wake and the server's decision): it is
+    // one call on the phone's call screen.
+    final pushCall = _pushCallFor(slot.system.id, snap.remote.number);
+    if (pushCall != null) {
+      _pushCalls.remove(pushCall.provisionalTelecomId);
+      pushCall.cancelTimer();
+      _bindTelecomId(key, pushCall.provisionalTelecomId);
+      meta.telecomReported = true;
+      if (pushCall.answerRequested) {
+        unawaited(_answerEngineCall(slot, snap.id, key));
+      }
+      return;
+    }
+
     // Respect callWaiting setting: if disabled and already on a live call, reply 486 Busy Here
     // (NOT 603 Decline, so the user's other devices keep ringing).
     final hasOtherLiveCall = _allLiveCalls().any((c) => c.key != key);
@@ -1286,8 +1510,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         final ref = _lookupByTelecomId(callId);
         if (ref != null) {
           unawaited(_answerEngineCall(ref.slot, ref.engineCallId, ref.key));
+        } else {
+          _onPushCallAnswered(callId);
         }
       case tc.CallEndedEvent(:final callId):
+        _forgetPushCall(callId);
         final ref = _lookupByTelecomId(callId);
         if (ref != null) {
           final meta = _callMeta[ref.key];
@@ -2496,6 +2723,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       entry.timer.cancel();
     }
     _expectedTakes.clear();
+    for (final pushCall in _pushCalls.values) {
+      pushCall.cancelTimer();
+    }
+    _pushCalls.clear();
+    _untrackedCallActions.clear();
     _movedClearTimer?.cancel();
     _movedClearTimer = null;
     _noticeTimer?.cancel();
@@ -2517,6 +2749,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     await _viewChanges.close();
     await _elsewhereChanges.close();
     await _notices.close();
+    await _appDevices.close();
   }
 
   static String _callKey(String systemId, String engineCallId) => '$systemId::$engineCallId';
@@ -2602,6 +2835,7 @@ class _SystemSlot {
 
   String? deviceId;
   String? deviceName;
+  String? sipPassword;
   api.WebCallerProfileFeatures? features;
   String mobileNumber = '';
   List<api.OwnDevice> devices = const <api.OwnDevice>[];
@@ -2641,6 +2875,31 @@ class _LiveCallRef {
   final _SystemSlot slot;
   final ce.CallSnapshot snapshot;
   final String key;
+}
+
+/// This install's calling device on one phone system.
+class AppDevice {
+  const AppDevice({required this.systemId, required this.deviceId, required this.sipPassword});
+
+  final String systemId;
+  final String deviceId;
+  final String sipPassword;
+}
+
+class _PushCall {
+  _PushCall({required this.systemId, required this.provisionalTelecomId});
+
+  final String systemId;
+  final String provisionalTelecomId;
+  String? callId;
+  CallParty? party;
+  bool answerRequested = false;
+  Timer? timer;
+
+  void cancelTimer() {
+    timer?.cancel();
+    timer = null;
+  }
 }
 
 class _PendingTake {

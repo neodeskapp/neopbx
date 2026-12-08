@@ -1651,6 +1651,15 @@ class AppLocalizationsVi extends AppLocalizations {
   String get password => 'Mật khẩu';
 
   @override
+  String get pushNewVoicemail => 'Thư thoại mới';
+
+  @override
+  String get pushOnlyWhileOpen => 'Bản này không có dịch vụ đẩy, nên cuộc gọi chỉ đến khi NeoPBX đang mở.';
+
+  @override
+  String get pushProvisionalCaller => 'Cuộc gọi NeoPBX';
+
+  @override
   String get queuesActionFailed => 'Không thành công. Hãy thử lại.';
 
   @override

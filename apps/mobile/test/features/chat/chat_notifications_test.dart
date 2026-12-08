@@ -324,6 +324,55 @@ void main() {
     },
   );
 
+  test(
+    'Messages off in the notification settings: wakes and live messages update the cache but show nothing (#762)',
+    () async {
+      final (prefs, secrets) = storesWith([fernhill()]);
+      await prefs.setString('notification_settings', jsonEncode({'messages': false}));
+      final localNotifier = FakeChatLocalNotifier();
+      addTearDown(localNotifier.dispose);
+      final localRepo = FakeChatRepository.fernhill();
+      addTearDown(localRepo.dispose);
+      final localCache = MemoryChatCacheStore();
+      final container = ProviderContainer(
+        retry: (_, _) => null,
+        overrides: [
+          preferencesProvider.overrideWithValue(prefs),
+          secretStoreProvider.overrideWithValue(secrets),
+          chatLocalNotifierProvider.overrideWithValue(localNotifier),
+          chatCacheStoreProvider.overrideWithValue(localCache),
+          chatSystemRepositoryProvider.overrideWith((ref, id) async => id == 'fernhill' ? localRepo : null),
+        ],
+      );
+      addTearDown(container.dispose);
+      final handler = container.read(chatNotificationHandlerProvider);
+
+      expect(await handler.handleIncomingWake(systemId: 'fernhill', conversationId: '1'), isFalse);
+      expect(await localCache.readMessages('fernhill', '1'), isNotEmpty, reason: 'the cache still follows');
+      final live = await handler.handleBackgroundLiveMessage(
+        systemId: 'fernhill',
+        message: const ChatMessage(
+          id: '9300',
+          conversationId: '1',
+          author: ChatParty(kind: 'account', id: '2', name: 'Jonas Weber'),
+          body: 'Lunch at noon?',
+          mentions: [],
+          attachments: [],
+          clientId: '',
+          direction: 'in',
+          delivery: '',
+          deliveryError: '',
+          deleted: false,
+          createdAt: '2026-12-06T12:10:00Z',
+        ),
+        conversation: null,
+        myAccountId: '1',
+      );
+      expect(live, isFalse);
+      expect(localNotifier.shown, isEmpty);
+    },
+  );
+
   test('chatNotificationHandlerProvider fails closed when reading notification preferences throws', () async {
     final (basePrefs, baseSecrets) = storesWith([fernhill()]);
     final brokenPrefs = _GatedPreferencesStore(basePrefs, Future<void>.value(), failKey: 'notification_settings');

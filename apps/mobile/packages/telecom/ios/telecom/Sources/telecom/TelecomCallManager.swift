@@ -34,6 +34,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
   private let audioSession: AudioSessionProtocol
   private let proximityMonitor: ProximityMonitorProtocol
   private let pushRegistry: PushRegistryProtocol
+  private let provisionalNameStore: ProvisionalNameStoreProtocol
   private let backgroundEngineStarter: BackgroundEngineStarterProtocol
   private let now: () -> Date
 
@@ -66,6 +67,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     proximityMonitor: ProximityMonitorProtocol,
     pushRegistry: PushRegistryProtocol,
     backgroundEngineStarter: BackgroundEngineStarterProtocol,
+    provisionalNameStore: ProvisionalNameStoreProtocol = NoProvisionalNameStore(),
     now: @escaping () -> Date = Date.init
   ) {
     self.provider = provider
@@ -74,7 +76,11 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
     self.proximityMonitor = proximityMonitor
     self.pushRegistry = pushRegistry
     self.backgroundEngineStarter = backgroundEngineStarter
+    self.provisionalNameStore = provisionalNameStore
     self.now = now
+    if let name = provisionalNameStore.load() {
+      config.provisionalCallerName = name
+    }
 
     self.provider.eventDelegate = self
     self.audioSession.onRouteChanged = { [weak self] in
@@ -148,6 +154,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
 
   func configure(_ config: WireTelecomConfig) {
     self.config = config
+    provisionalNameStore.save(config.provisionalCallerName)
     provider.configuration = Self.buildProviderConfiguration(config)
   }
 
@@ -458,8 +465,10 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         payload.callId.flatMap { callsById[$0] != nil ? $0 : nil }
         ?? pushKeyToCallId[key].flatMap { callsById[$0] != nil ? $0 : nil }
 
+      // The wake's handle is an opaque id, not the caller: CallKit shows no number (and keeps
+      // none in Recents) until Dart names the caller from the server.
       let update = makeCallUpdate(
-        handle: payload.handle,
+        handle: "",
         handleType: .generic,
         displayName: config.provisionalCallerName,
         hasVideo: payload.hasVideo
@@ -544,7 +553,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
       let record = ActiveCallRecord(
         callId: callId,
         uuid: uuid,
-        handle: payload.handle,
+        handle: "",
         handleType: .generic,
         displayName: config.provisionalCallerName,
         hasVideo: payload.hasVideo,
@@ -584,7 +593,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         // Satisfy Apple's mandatory reportNewIncomingCall requirement if delivered on VoIP channel.
         let placeholderUuid = UUID()
         let update = makeCallUpdate(
-          handle: payload.handle,
+          handle: "",
           handleType: .generic,
           displayName: config.provisionalCallerName,
           hasVideo: false
@@ -609,7 +618,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
       if channel == .voip {
         let placeholderUuid = UUID()
         let update = makeCallUpdate(
-          handle: payload.handle,
+          handle: "",
           handleType: .generic,
           displayName: config.provisionalCallerName,
           hasVideo: false

@@ -3043,6 +3043,24 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get password;
 
+  /// Product key mobile.push.new_voicemail
+  ///
+  /// In en, this message translates to:
+  /// **'New voicemail'**
+  String get pushNewVoicemail;
+
+  /// Product key mobile.push.only_while_open
+  ///
+  /// In en, this message translates to:
+  /// **'This build has no push service, so calls arrive only while NeoPBX is open.'**
+  String get pushOnlyWhileOpen;
+
+  /// Product key mobile.push.provisional_caller
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX call'**
+  String get pushProvisionalCaller;
+
   /// Product key queues.action_failed
   ///
   /// In en, this message translates to:

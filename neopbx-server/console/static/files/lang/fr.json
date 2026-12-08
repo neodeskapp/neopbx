@@ -5574,6 +5574,11 @@
       "smart_paste_label": "Numéro du presse-papiers",
       "star": "Étoile"
     },
+    "push": {
+      "new_voicemail": "Nouveau message vocal",
+      "only_while_open": "Cette version n’a pas de service push, les appels n’arrivent donc que lorsque NeoPBX est ouvert.",
+      "provisional_caller": "Appel NeoPBX"
+    },
     "recent": {
       "add_contact": "Ajouter aux contacts",
       "contacts_denied": "Autorisez les contacts dans les réglages du téléphone pour enregistrer ce numéro.",

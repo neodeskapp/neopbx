@@ -38,12 +38,14 @@ object PushMessageParser {
         val handle = sanitizeField(data["handle"]) ?: return null
         val serverId = sanitizeField(data["server_id"]) ?: sanitizeField(data["serverId"]) ?: ""
         val kindRaw = (sanitizeField(data["kind"], maxLength = 64) ?: "incoming_call").lowercase()
+        // The relay's kinds are incoming_call, ended_elsewhere, message and voicemail
+        // (docs/push-relay.md). A kind this app does not know never rings.
         val kind = when (kindRaw) {
             "incoming_call", "call" -> WirePushWakeKind.INCOMING_CALL
             "ended_elsewhere", "call_ended_elsewhere", "cancel" ->
                 WirePushWakeKind.CALL_ENDED_ELSEWHERE
-            "alert", "chat", "missed" -> WirePushWakeKind.ALERT
-            else -> WirePushWakeKind.INCOMING_CALL
+            "message", "voicemail", "alert", "chat", "missed" -> WirePushWakeKind.ALERT
+            else -> return null
         }
         val callId = sanitizeField(data["call_id"]) ?: sanitizeField(data["callId"])
         val alreadyEnded = parseBool(data["already_ended"] ?: data["alreadyEnded"])
@@ -75,6 +77,20 @@ object PushMessageParser {
         if (raw == null) return false
         return raw.equals("true", ignoreCase = true) || raw == "1"
     }
+}
+
+/**
+ * Keeps the last configuration Dart gave, so a push that starts the process before Dart runs
+ * rings with the person's language and settings.
+ */
+interface TelecomConfigStore {
+    fun load(): WireTelecomConfig?
+    fun save(config: WireTelecomConfig)
+}
+
+object NoTelecomConfigStore : TelecomConfigStore {
+    override fun load(): WireTelecomConfig? = null
+    override fun save(config: WireTelecomConfig) = Unit
 }
 
 /** Compile-time swappable Android push backend (FCM when google-services.json exists, stub otherwise). */

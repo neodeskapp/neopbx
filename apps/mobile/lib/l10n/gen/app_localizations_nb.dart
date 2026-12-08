@@ -1648,6 +1648,16 @@ class AppLocalizationsNb extends AppLocalizations {
   String get password => 'Passord';
 
   @override
+  String get pushNewVoicemail => 'Ny talemelding';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Denne versjonen har ingen push-tjeneste, så anrop kommer bare frem mens NeoPBX er åpen.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX-anrop';
+
+  @override
   String get queuesActionFailed => 'Det fungerte ikke. Prøv igjen.';
 
   @override

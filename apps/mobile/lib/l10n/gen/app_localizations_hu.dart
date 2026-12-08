@@ -1654,6 +1654,16 @@ class AppLocalizationsHu extends AppLocalizations {
   String get password => 'Jelszó';
 
   @override
+  String get pushNewVoicemail => 'Új hangüzenet';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Ebben a változatban nincs push szolgáltatás, ezért a hívások csak akkor érkeznek meg, amikor a NeoPBX nyitva van.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX-hívás';
+
+  @override
   String get queuesActionFailed => 'Ez nem sikerült. Próbáld újra.';
 
   @override

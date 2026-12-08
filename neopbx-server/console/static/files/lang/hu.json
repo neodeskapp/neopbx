@@ -5574,6 +5574,11 @@
       "smart_paste_label": "Szám a vágólapról",
       "star": "Csillag"
     },
+    "push": {
+      "new_voicemail": "Új hangüzenet",
+      "only_while_open": "Ebben a változatban nincs push szolgáltatás, ezért a hívások csak akkor érkeznek meg, amikor a NeoPBX nyitva van.",
+      "provisional_caller": "NeoPBX-hívás"
+    },
     "recent": {
       "add_contact": "Hozzáadás a névjegyekhez",
       "contacts_denied": "Engedélyezd a névjegyeket a telefon beállításaiban a szám mentéséhez.",
