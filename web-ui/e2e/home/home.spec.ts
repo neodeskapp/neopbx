@@ -80,7 +80,8 @@ test.describe('Admin Home as owner (running system)', () => {
 				href: '/admin/people?reach=unreachable',
 				details: { offline: '1', no_device: '0', offline_names: 'Ada Kim (302)' }
 			});
-			await route.fulfill({ response: res, body: JSON.stringify(body) });
+			// A new body without the old one's headers: Firefox keeps the old length
+			await route.fulfill({ status: res.status(), json: body });
 		});
 		await page.goto(`${UI}/admin`);
 		await expect(main.getByText('All devices offline: Ada Kim (302).')).toBeVisible();
