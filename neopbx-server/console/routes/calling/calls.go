@@ -72,13 +72,13 @@ func (h *handlers) callNameAccess(r *http.Request) (calling.CallNameAccess, erro
 			return (hasOwn && extID == own.ID) || g.HasIn("device.view", deptID) || g.HasIn("device.edit", deptID)
 		},
 		MaySeeRingGroup: func(deptID int64) bool {
-			return g.HasIn("ringgroup.view", deptID) || g.HasIn("ringgroup.edit", deptID) || g.HasIn("call.view", deptID)
+			return g.HasIn("ringgroup.view", deptID) || g.HasIn("ringgroup.edit", deptID)
 		},
 		MaySeeIVR: func(deptID int64) bool {
-			return g.HasIn("ivr.view", deptID) || g.HasIn("ivr.edit", deptID) || g.HasIn("call.view", deptID)
+			return g.HasIn("ivr.view", deptID) || g.HasIn("ivr.edit", deptID)
 		},
 		MaySeeSchedule: func(deptID int64) bool {
-			return g.HasIn("officehours.view", deptID) || g.HasIn("officehours.edit", deptID) || g.HasIn("call.view", deptID)
+			return g.HasIn("officehours.view", deptID) || g.HasIn("officehours.edit", deptID)
 		},
 		MaySeeVoicemail: func(_ int64, extID, deptID int64, isMember bool) bool {
 			if g.HasIn("voicemail.view", deptID) || g.HasIn("voicemail.edit", deptID) {

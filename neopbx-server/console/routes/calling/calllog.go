@@ -155,6 +155,11 @@ const filterMax = 1000
 func (h *handlers) callFilters(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	scope := authn.Grants(r).Scope("call.view")
+	acc, err := h.callNameAccess(r)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
 	out := callFilters{Departments: []choice{}, Extensions: []choice{}, Trunks: []choice{}, Queues: []choice{}}
 	if !scope.None() {
 		deps, _, err := access.ListDepartments(ctx, h.d.Store, scope, filterMax, 0)
@@ -165,7 +170,7 @@ func (h *handlers) callFilters(w http.ResponseWriter, r *http.Request) {
 		for _, d := range deps {
 			out.Departments = append(out.Departments, choice{ID: idText(d.ID), Name: d.Name})
 		}
-		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, access.Scope{All: true}, filterMax, 0)
+		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, acc.TrunkScope, filterMax, 0)
 		if err != nil {
 			routeutil.Internal(w, r, "filters", err)
 			return
@@ -186,11 +191,6 @@ func (h *handlers) callFilters(w http.ResponseWriter, r *http.Request) {
 	}
 	if own, ok := h.ownExtension(r); ok && !seen[idText(own.ID)] {
 		out.Extensions = append([]choice{{ID: idText(own.ID), Name: own.Name, Number: own.Number}}, out.Extensions...)
-	}
-	acc, err := h.callNameAccess(r)
-	if err != nil {
-		routeutil.Internal(w, r, "settings", err)
-		return
 	}
 	queues, err := calling.ListVisibleQueues(ctx, h.d.Store, acc.OwnExtensionID, acc.MaySeeQueue)
 	if err != nil {

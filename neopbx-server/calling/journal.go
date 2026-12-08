@@ -482,14 +482,34 @@ func ListCalls(ctx context.Context, q store.Querier, scope access.Scope, f CallF
 	if f.EndedBy != "" {
 		add("c.ended_by = ?", f.EndedBy)
 	}
-	if f.Number != "" {
-		like := "%" + store.EscapeLike(strings.TrimSpace(f.Number)) + "%"
-		add(`(c.from_number LIKE ? ESCAPE '\' OR c.to_number LIKE ? ESCAPE '\')`, like, like)
+	if num := strings.TrimSpace(f.Number); num != "" {
+		like := "%" + store.EscapeLike(num) + "%"
+		if compact := compactPhoneQuery(num); compact != "" {
+			clike := "%" + store.EscapeLike(compact) + "%"
+			add(`(((c.anonymous = 0 OR c.direction = 'outbound') AND (c.from_number LIKE ? ESCAPE '\' OR c.from_number LIKE ? ESCAPE '\')) OR c.to_number LIKE ? ESCAPE '\' OR c.to_number LIKE ? ESCAPE '\')`,
+				like, clike, like, clike)
+		} else {
+			add(`(((c.anonymous = 0 OR c.direction = 'outbound') AND c.from_number LIKE ? ESCAPE '\') OR c.to_number LIKE ? ESCAPE '\')`, like, like)
+		}
 	}
 	if qtext := strings.TrimSpace(f.Query); qtext != "" {
 		like := "%" + store.EscapeLike(strings.ToLower(qtext)) + "%"
-		add(`(LOWER(c.from_number) LIKE ? ESCAPE '\' OR LOWER(c.from_name) LIKE ? ESCAPE '\' OR LOWER(c.to_number) LIKE ? ESCAPE '\' OR LOWER(c.to_name) LIKE ? ESCAPE '\' OR LOWER(c.did) LIKE ? ESCAPE '\' OR EXISTS (SELECT 1 FROM extensions x WHERE CAST(x.id AS TEXT) IN (c.from_extension_id, c.to_extension_id, c.answered_extension_id) AND (LOWER(x.name) LIKE ? ESCAPE '\' OR LOWER(x.number) LIKE ? ESCAPE '\')))`,
-			like, like, like, like, like, like, like)
+		extCond, extArgs := scope.SQL("x.department_id")
+		if f.Own != "" {
+			extCond = "(" + extCond + " OR CAST(x.id AS TEXT) = ?)"
+			extArgs = append(extArgs, f.Own)
+		}
+		qCond := `(((c.anonymous = 0 OR c.direction = 'outbound') AND (LOWER(c.from_number) LIKE ? ESCAPE '\' OR LOWER(c.from_name) LIKE ? ESCAPE '\')) OR LOWER(c.to_number) LIKE ? ESCAPE '\' OR LOWER(c.to_name) LIKE ? ESCAPE '\' OR LOWER(c.did) LIKE ? ESCAPE '\'`
+		qArgs := []any{like, like, like, like, like}
+		if compact := compactPhoneQuery(qtext); compact != "" {
+			clike := "%" + store.EscapeLike(strings.ToLower(compact)) + "%"
+			qCond += ` OR ((c.anonymous = 0 OR c.direction = 'outbound') AND LOWER(c.from_number) LIKE ? ESCAPE '\') OR LOWER(c.to_number) LIKE ? ESCAPE '\' OR LOWER(c.did) LIKE ? ESCAPE '\'`
+			qArgs = append(qArgs, clike, clike, clike)
+		}
+		qCond += ` OR EXISTS (SELECT 1 FROM extensions x WHERE (` + extCond + `) AND CAST(x.id AS TEXT) IN (c.from_extension_id, c.to_extension_id, c.answered_extension_id) AND (LOWER(x.name) LIKE ? ESCAPE '\' OR LOWER(x.number) LIKE ? ESCAPE '\')))`
+		qArgs = append(qArgs, extArgs...)
+		qArgs = append(qArgs, like, like)
+		add(qCond, qArgs...)
 	}
 	if f.Missed {
 		add(`c.answered_at IS NULL AND c.ended_at IS NOT NULL AND c.outcome NOT IN ('', 'answered', 'feature', 'nothing_to_pick_up', 'pickup_refused', 'self_call')`)
@@ -645,6 +665,31 @@ type CallNameAccess struct {
 type targetInfo struct {
 	name   string
 	number string
+}
+
+func compactPhoneQuery(raw string) string {
+	var b strings.Builder
+	hasDigit := false
+	for _, r := range raw {
+		switch {
+		case r >= '0' && r <= '9':
+			hasDigit = true
+			b.WriteRune(r)
+		case r == '+':
+			b.WriteRune(r)
+		case r == ' ' || r == '\t' || r == '-' || r == '(' || r == ')' || r == '.' || r == '/':
+		default:
+			return ""
+		}
+	}
+	if !hasDigit {
+		return ""
+	}
+	out := b.String()
+	if out == raw {
+		return ""
+	}
+	return out
 }
 
 func inPlaceholders(m map[int64]bool) (string, []any) {
@@ -862,6 +907,42 @@ func loadPermittedVoicemails(ctx context.Context, q store.Querier, ids map[int64
 	return out, rows.Err()
 }
 
+func permittedRecordingsOf(ctx context.Context, q store.Querier, callIDs []string, acc CallNameAccess) (map[string]bool, map[string]bool, map[string]bool, error) {
+	hasRec := map[string]bool{}
+	hasTr := map[string]bool{}
+	recIDs := map[string]bool{}
+	if len(callIDs) == 0 || (acc.RecordingScope.None() && acc.OwnExtensionID <= 0) {
+		return hasRec, hasTr, recIDs, nil
+	}
+	ph, idArgs := inStringPlaceholders(callIDs)
+	recCond, recArgs := acc.RecordingScope.SQL("r.department_id")
+	vis := "(" + recCond
+	if acc.OwnExtensionID > 0 {
+		vis += " OR EXISTS (SELECT 1 FROM recording_parties rp WHERE rp.recording_id = r.id AND rp.extension_id = ?)"
+		recArgs = append(recArgs, acc.OwnExtensionID)
+	}
+	vis += ")"
+	qArgs := append(append([]any{}, idArgs...), recArgs...)
+	rows, err := q.Query(ctx,
+		`SELECT r.call_id, r.id, r.transcript_state FROM recordings r WHERE r.call_id IN (`+ph+`) AND `+vis, qArgs...)
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid, rid, tstate string
+		if err := rows.Scan(&cid, &rid, &tstate); err != nil {
+			return nil, nil, nil, err
+		}
+		hasRec[cid] = true
+		recIDs[rid] = true
+		if tstate == "done" {
+			hasTr[cid] = true
+		}
+	}
+	return hasRec, hasTr, recIDs, rows.Err()
+}
+
 // ResolveCallListMeta enriches a page of call rows with caller-permitted
 // recording/transcript indicators and routing target labels (queue, ring
 // group, menu).
@@ -876,37 +957,9 @@ func ResolveCallListMeta(ctx context.Context, q store.Querier, calls []Call, acc
 	ph, idArgs := inStringPlaceholders(callIDs)
 
 	// 1. Permitted recordings & transcripts per call.
-	hasRec := map[string]bool{}
-	hasTr := map[string]bool{}
-	if !acc.RecordingScope.None() || acc.OwnExtensionID > 0 {
-		recCond, recArgs := acc.RecordingScope.SQL("r.department_id")
-		vis := "(" + recCond
-		if acc.OwnExtensionID > 0 {
-			vis += " OR EXISTS (SELECT 1 FROM recording_parties rp WHERE rp.recording_id = r.id AND rp.extension_id = ?)"
-			recArgs = append(recArgs, acc.OwnExtensionID)
-		}
-		vis += ")"
-		qArgs := append(append([]any{}, idArgs...), recArgs...)
-		rows, err := q.Query(ctx,
-			`SELECT r.call_id, r.transcript_state FROM recordings r WHERE r.call_id IN (`+ph+`) AND `+vis, qArgs...)
-		if err != nil {
-			return err
-		}
-		for rows.Next() {
-			var cid, tstate string
-			if err := rows.Scan(&cid, &tstate); err != nil {
-				rows.Close()
-				return err
-			}
-			hasRec[cid] = true
-			if tstate == "done" {
-				hasTr[cid] = true
-			}
-		}
-		rows.Close()
-		if err := rows.Err(); err != nil {
-			return err
-		}
+	hasRec, hasTr, _, err := permittedRecordingsOf(ctx, q, callIDs, acc)
+	if err != nil {
+		return err
 	}
 
 	// 2. Routing segments (queue, ring_group, ivr_menu) per call.
@@ -1164,6 +1217,34 @@ func ResolveCallNames(ctx context.Context, q store.Querier, c *Call, acc CallNam
 			}
 		}
 	}
+	_, _, recIDs, err := permittedRecordingsOf(ctx, q, []string{c.ID}, acc)
+	if err != nil {
+		return err
+	}
+	callDept, hasDept := parseID(c.DepartmentID)
+	ownExt := ""
+	if acc.OwnExtensionID > 0 {
+		ownExt = idText(acc.OwnExtensionID)
+	}
+	canSeeUnlinkedRecSeg := (hasDept && acc.RecordingScope.Contains(callDept)) ||
+		(ownExt != "" && (c.FromExtensionID == ownExt || c.ToExtensionID == ownExt || c.AnsweredExtensionID == ownExt))
+	kept := make([]CallSegment, 0, len(c.Segments))
+	for _, s := range c.Segments {
+		if s.Kind == "recording" {
+			if s.RecordingID != "" {
+				if !recIDs[s.RecordingID] {
+					continue
+				}
+			} else if !canSeeUnlinkedRecSeg {
+				continue
+			}
+		} else if s.RecordingID != "" && !recIDs[s.RecordingID] {
+			s.RecordingID = ""
+		}
+		kept = append(kept, s)
+	}
+	c.Segments = kept
+
 	single := []Call{*c}
 	if err := ResolveCallListMeta(ctx, q, single, acc); err != nil {
 		return err
