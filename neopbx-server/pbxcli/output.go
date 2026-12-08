@@ -81,6 +81,9 @@ func show(env *Env, cmd *Command, o *options, res *response) int {
 	if cmd != nil && cmd.Route == "POST /api/me/app-enrolments" {
 		return showAppEnrolment(env, body)
 	}
+	if cmd != nil && cmd.Route == "POST /api/users/{id}/app-invitations" {
+		return showAppInvitation(env, body)
+	}
 	printerOf(env).render(env.Stdout, body, rows, columns)
 	return ExitOK
 }

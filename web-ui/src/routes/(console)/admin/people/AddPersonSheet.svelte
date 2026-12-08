@@ -18,8 +18,12 @@
   The extension's number is checked with the server first
   (POST /api/extensions/bulk/check), so a number that is taken, outside the
   department's range or not allowed keeps the sheet open and makes nothing.
-  The second step shows the sign-in link as a QR code and as text, until
-  when it works, and the desk phone's steps. A part the server refuses
+  The second step offers, for a person who gets the apps, Invite to the app:
+  one code that sets up the app and lets them choose their own password
+  (POST /api/users/{id}/app-invitations after a step-up, InvitationCard),
+  with the password link below it for a browser; a person without the apps
+  gets the password link as a QR code and as text. Then the desk phone's
+  steps. A part the server refuses
   after the account was made is named there; what was made stays made.
 -->
 <script lang="ts">
@@ -27,12 +31,19 @@
 	import type { Department } from '#lib/api/departments.ts';
 	import { checkExtensions, createDevice, createExtension, freeNumbers } from '#lib/api/extensions.ts';
 	import { getPerson } from '#lib/api/people.ts';
-	import { createUser, type PasswordLink, type User } from '#lib/api/users.ts';
+	import {
+		createAppInvitation,
+		createUser,
+		type AppInvitationCreated,
+		type PasswordLink,
+		type User
+	} from '#lib/api/users.ts';
 	import { updateBox } from '#lib/api/voicemail.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { assignableRoles, roleName } from '#lib/people/people.ts';
 	import { suggestUsername } from '#lib/people/add-person.ts';
+	import InvitationCard from '#lib/people/InvitationCard.svelte';
 	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
 	import { roleList } from '#lib/people/roles-cache.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
@@ -195,6 +206,26 @@
 	}
 	let done = $state.raw<Done | null>(null);
 
+	/* The apps: an invitation sets up the app and the password from one code */
+	const canInvite = canWrite('account.edit');
+	let invitation = $state.raw<AppInvitationCreated | null>(null);
+	let inviteBusy = $state(false);
+	let inviteError = $state('');
+
+	async function invite() {
+		if (!done) return;
+		const user = done.user;
+		inviteBusy = true;
+		inviteError = '';
+		try {
+			invitation = await withStepUp(() => createAppInvitation(user.id, 24));
+		} catch (err) {
+			inviteError = failureText(err, t('people.invite_failed')) ?? '';
+		} finally {
+			inviteBusy = false;
+		}
+	}
+
 	const suggested: string = $derived(
 		suggestUsername(form.values.email, form.values.first_name, form.values.last_name)
 	);
@@ -267,7 +298,19 @@
 			{#if done.devices !== 'desk'}
 				<section class="part" aria-labelledby="ready-apps">
 					<h3 id="ready-apps">{t('people.ready_apps_title')}</h3>
-					{#if done.link}
+					{#if done.link && invitation}
+						<InvitationCard created={invitation} name={done.user.display_name} email={done.user.email} />
+					{:else if done.link && canInvite}
+						<p>{t('people.ready_invite_hint')}</p>
+						{#if inviteError}<Notice tone="danger" message={inviteError} />{/if}
+						<div>
+							<Button class="ready-invite" variant="primary" busy={inviteBusy} onclick={() => void invite()}
+								>{t('people.invite_title')}</Button
+							>
+						</div>
+						<p class="or-link">{t('people.ready_invite_or_link')}</p>
+						<PasswordLinkView link={done.link} name={done.user.display_name} email={done.user.email} />
+					{:else if done.link}
 						<div class="qr-card">
 							<QR
 								text={done.link.url}

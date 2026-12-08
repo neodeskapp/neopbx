@@ -2335,6 +2335,25 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInImportFile => 'Importă fișierul de configurare';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Cont: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Acest cod nu funcționează. Cere unul nou persoanei care ți l-a dat.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Acest sistem telefonic cere un al doilea factor pe care aplicația nu îl poate configura. Deschide linkul într-un browser, alege parola, apoi autentifică-te aici.';
+
+  @override
+  String get signInInviteNote =>
+      'Continuă doar dacă ești tu și ai încredere în acest sistem telefonic. Apoi alegi cum te autentifici.';
+
+  @override
+  String get signInInviteTitle => 'Invitația ta';
+
+  @override
   String get signInMustEnrol =>
       'Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.';
 
@@ -2369,6 +2388,16 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Le-am salvat';
+
+  @override
+  String get signInRecoveryText =>
+      'Fiecare cod te autentifică o dată dacă pierzi acest telefon. Păstrează-le într-un loc sigur. Le vezi doar acum.';
+
+  @override
+  String get signInRecoveryTitle => 'Salvează codurile de recuperare';
+
+  @override
   String get signInScanQr => 'Scanează codul QR';
 
   @override
@@ -2382,6 +2411,27 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String get signInSessionMigrated =>
       'Aplicația a actualizat modul de conectare, așa că trebuie să te conectezi din nou.';
+
+  @override
+  String get signInSetupNewPassword => 'Parolă nouă';
+
+  @override
+  String get signInSetupPasskey => 'Folosește o cheie de acces pe acest telefon';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Cele două parole diferă.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Repetă parola';
+
+  @override
+  String get signInSetupSavePassword => 'Salvează parola';
+
+  @override
+  String get signInSetupText => 'De acum te autentifici cu asta. Nimeni altcineva nu o află, nici administratorul tău.';
+
+  @override
+  String get signInSetupTitle => 'Alege cum te autentifici';
 
   @override
   String signInTitle(String name) {

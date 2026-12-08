@@ -110,7 +110,9 @@ class Enrolment(private val activity: ComponentActivity) {
 
     fun handleIntent(intent: Intent?): Boolean {
         val data = intent?.data ?: return false
-        if (!data.scheme.equals("neopbx", ignoreCase = true) || !data.host.equals("enrol", ignoreCase = true)) {
+        if (!data.scheme.equals("neopbx", ignoreCase = true) ||
+            !(data.host.equals("enrol", ignoreCase = true) || data.host.equals("invite", ignoreCase = true))
+        ) {
             return false
         }
         val raw = data.toString()

@@ -271,7 +271,20 @@ setup file import right below it:
    shows the server address (and account when present) for confirmation before creating a key or
    sending anything to `POST /api/app/sign-in/enrolment`. Expired or spent codes show a plain
    sentence and a way to scan or import again.
-6. **Profile and storage**: `GET /api/console/bootstrap` names the phone system and the person,
+6. **Invitation** (`docs/app-sign-in.md`, Invitation): the scanner, a link and a setup file also take
+   an admin's invitation, `https://<server>/invite#v=1&secret=...` or the browser page's
+   `neopbx://invite#...` (`parseSetupUri` in `enrolment_uri.dart`). The app asks
+   `POST /api/app/invitation` whose account it is and shows the name, username and server with
+   **Continue**; only then it makes the install key and calls `POST /api/app/sign-in/invitation`.
+   The session that answers can only set the person's own sign-in, so the next step
+   (`SignInStep.setupSignIn`) is the choice of a password (`POST /api/app/setup/password`) or a
+   passkey made on the phone (`PasskeyCreator`, `createCredential` on the channel
+   `org.neopbx.app/passkey`, then `POST /api/app/setup/passkey` and the recovery codes once).
+   Nothing is stored before that; afterwards the app refreshes to the full session and stores
+   the phone system as in step 7. When the server allows neither in the app (it requires a
+   second factor and passkeys are not set up for this platform), the app says to open the link in
+   a browser and leaves the invitation unused.
+7. **Profile and storage**: `GET /api/console/bootstrap` names the phone system and the person,
    `GET /api/webcaller/me` the extension, and `PhoneSystemsController.add` stores the phone system
    and its DPoP token pair under `session.<id>` in `SecretStore`.
 

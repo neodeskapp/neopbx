@@ -141,6 +141,24 @@ export function usePasswordLink(token: string, password: string): Promise<unknow
 	});
 }
 
+/** POST /api/auth/invitation: whose password an app invitation sets; 404 invitation_invalid when it does not work */
+export function peekInvitation(secret: string): Promise<LinkInfo> {
+	return api(wrapped(LinkInfo), '/api/auth/invitation', {
+		method: 'POST',
+		body: { secret },
+		allowAnonymous: true
+	});
+}
+
+/** POST /api/auth/invitation/password: sets the password; the invitation works once, here or in the app */
+export function useInvitation(secret: string, password: string): Promise<unknown> {
+	return api(Ok, '/api/auth/invitation/password', {
+		method: 'POST',
+		body: { secret, password },
+		allowAnonymous: true
+	});
+}
+
 /**
  * POST /api/auth/logout: ends the session a sign-in started while the
  * required second factor is not set up yet, when the person leaves the

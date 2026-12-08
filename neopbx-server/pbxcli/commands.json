@@ -2268,6 +2268,80 @@
       ]
     },
     {
+      "name": "users app-invite",
+      "summary": "Invite a person to set up the phone app.",
+      "description": "Only for an account that never signed in and has no password or passkey. The link works once, in the phone app's scanner or in a browser to choose the password, for 24 hours or the --hours you choose (1, 24, 72 or 168); the account's open invitation ends. On a terminal the command also draws the QR code. With --send-mail the link also goes to the account's address.",
+      "route": "POST /api/users/{id}/app-invitations",
+      "permission": "account.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "secrets": true,
+      "changes_access": true,
+      "examples": [
+        "neopbx users app-invite 15",
+        "neopbx users app-invite 15 --hours 72 --send-mail"
+      ],
+      "flags": [
+        {
+          "name": "hours",
+          "in": "body",
+          "type": "int",
+          "help": "how long it works: 1, 24, 72 or 168 hours"
+        },
+        {
+          "name": "send-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the link to the account's address",
+          "field": "send_mail"
+        }
+      ]
+    },
+    {
+      "name": "users app-invitations",
+      "summary": "List an account's app invitations, open ones first.",
+      "route": "GET /api/users/{id}/app-invitations",
+      "permission": "account.view",
+      "rows": "items",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id"
+        }
+      ],
+      "columns": [
+        "id",
+        "state",
+        "created_by",
+        "expires_at",
+        "used_via",
+        "used_ip",
+        "used_install"
+      ]
+    },
+    {
+      "name": "users withdraw-app-invitation",
+      "summary": "Withdraw an open app invitation so its code stops working.",
+      "route": "DELETE /api/users/{id}/app-invitations/{invitation_id}",
+      "permission": "account.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id"
+        },
+        {
+          "name": "invitation_id",
+          "help": "the invitation's id, from neopbx users app-invitations"
+        }
+      ],
+      "changes_access": true
+    },
+    {
       "name": "users password-link",
       "summary": "Make a one-time link with which the account sets a new password.",
       "description": "The link works once, for 72 hours; older links of the account end. With --send-mail it also goes to the account's address by mail; else pass it on.",
@@ -20904,6 +20978,38 @@
     }
   ],
   "excluded": [
+    {
+      "route": "POST /api/app/invitation",
+      "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
+    },
+    {
+      "route": "POST /api/app/sign-in/invitation",
+      "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
+    },
+    {
+      "route": "GET /api/app/setup",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/password",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/passkey/options",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/app/setup/passkey",
+      "reason": "The native app calls it while an invited person sets up their own sign-in."
+    },
+    {
+      "route": "POST /api/auth/invitation",
+      "reason": "Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation."
+    },
+    {
+      "route": "POST /api/auth/invitation/password",
+      "reason": "Used by the invited person in the browser page /invite, not by an admin. neopbx users app-invite makes the invitation."
+    },
     {
       "route": "POST /api/incoming-paths/{did_id}/preview",
       "reason": "The console's editor shows a path with settings that are not saved yet; neopbx dids path shows the saved one."

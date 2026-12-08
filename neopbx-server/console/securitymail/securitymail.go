@@ -9,6 +9,10 @@
 //   - second_factor_added and second_factor_removed: the authenticator app
 //     or a passkey was turned on or off, or an admin removed them;
 //   - token_created: an API token was made for the account;
+//   - app_invitation: an admin sends an invitation to set up the phone app
+//     and choose a password;
+//   - app_invitation_used: the account was set up with an invitation, in
+//     the app or in a browser;
 //   - test: the test mail of the mail settings.
 //
 // A mail goes out only when the server can send mail and the account has
@@ -44,6 +48,16 @@ const (
 	KindFactorRemoved   = "second_factor_removed"
 	KindTokenCreated    = "token_created"
 	KindTest            = "test"
+	// KindAppInvitation carries the invitation's link; KindAppInvitationUsed
+	// tells the person their account was set up with one.
+	KindAppInvitation     = "app_invitation"
+	KindAppInvitationUsed = "app_invitation_used"
+)
+
+// Where an invitation was used (KindAppInvitationUsed's Method).
+const (
+	InvitationInApp     = "app"
+	InvitationInBrowser = "browser"
 )
 
 // switchOf is the mail settings' switch of a notice; the other kinds
@@ -88,7 +102,7 @@ type Notice struct {
 	// IP and Browser describe a sign-in; At is when it happened.
 	IP, Browser string
 	At          time.Time
-	// By is the admin who sent the test mail.
+	// By is the admin who sent the test mail or the invitation.
 	By string
 }
 
@@ -180,6 +194,25 @@ func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
 		if n.Kind == KindPasswordReset {
 			c.Note = append(c.Note, t("server.mail.password_reset.ignore", nil))
 		}
+	case KindAppInvitation:
+		subject = t("server.mail.app_invitation.subject", nil)
+		c.Paragraphs = []string{t("server.mail.app_invitation.lead", i18n.Vars{"admin": n.By, "username": n.Account.Username}),
+			t("server.mail.app_invitation.steps", nil)}
+		c.Button, c.URL = t("server.mail.app_invitation.action", nil), n.Link
+		c.Note = []string{t("server.mail.link_expires", i18n.Vars{"time": s.when(n.Account, n.LinkExpires)}),
+			t("server.mail.app_invitation.once", nil)}
+	case KindAppInvitationUsed:
+		subject = t("server.mail.app_invitation_used.subject", nil)
+		lead := "server.mail.app_invitation_used.lead_browser"
+		if n.Method == InvitationInApp {
+			lead = "server.mail.app_invitation_used.lead_app"
+		}
+		c.Paragraphs = []string{t(lead, user)}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		if n.IP != "" {
+			c.Facts = append(c.Facts, brandmail.Fact{Label: t("server.mail.fact_address", nil), Value: n.IP})
+		}
+		c.Note = []string{t("server.mail.app_invitation_used.not_you", nil)}
 	case KindNewSignIn:
 		subject = t("server.mail.new_sign_in.subject", nil)
 		c.Paragraphs = []string{t("server.mail.new_sign_in.lead", user)}
