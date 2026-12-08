@@ -47,6 +47,7 @@ type Server struct {
 	files    map[string][]byte
 	// Requests counts the requests per path.
 	Requests map[string]int
+	slow     map[string]time.Duration
 }
 
 type release struct {
@@ -85,6 +86,30 @@ func (s *Server) Add(version, commit string, prerelease bool, binary []byte) []b
 	s.files[tag+"/"+updater.ManifestSigName] = ed25519.Sign(s.Key, data)
 	s.releases = append(s.releases, release{tag: tag, prerelease: prerelease, names: []string{name, updater.ManifestName, updater.ManifestSigName}})
 	return data
+}
+
+// AddAsset attaches one more file to a release that Add published.
+func (s *Server) AddAsset(version, name string, data []byte) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	tag := "v" + version
+	s.files[tag+"/"+name] = data
+	for i := range s.releases {
+		if s.releases[i].tag == tag {
+			s.releases[i].names = append(s.releases[i].names, name)
+		}
+	}
+}
+
+// SlowDownload makes the download of one file of a release pause for d
+// after its first half, as a slow line does.
+func (s *Server) SlowDownload(version, name string, d time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.slow == nil {
+		s.slow = map[string]time.Duration{}
+	}
+	s.slow["v"+version+"/"+name] = d
 }
 
 // Replace changes a file of a release after it was signed.
@@ -137,10 +162,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		http.NotFound(w, r)
 	case strings.HasPrefix(r.URL.Path, "/download/"):
-		data, ok := s.files[strings.TrimPrefix(r.URL.Path, "/download/")]
+		name := strings.TrimPrefix(r.URL.Path, "/download/")
+		data, ok := s.files[name]
 		if !ok {
 			http.NotFound(w, r)
 			return
+		}
+		if d := s.slow[name]; d > 0 {
+			w.Header().Set("Content-Length", fmt.Sprint(len(data)))
+			_, _ = w.Write(data[:len(data)/2])
+			http.NewResponseController(w).Flush()
+			time.Sleep(d)
+			data = data[len(data)/2:]
 		}
 		_, _ = w.Write(data)
 	default:

@@ -13,6 +13,9 @@
 //	releasesign verify -dir DIST -key FILE
 //	    checks both signatures and every sum, as the server and the
 //	    installers do
+//	releasesign bundle -dir STAGE -version X.Y.Z -commit SHA -arch amd64 -out FILE
+//	    reads the key from RELEASE_SIGNING_KEY and writes the appliance
+//	    bundle of the files under STAGE (docs/vm-image.md)
 package main
 
 import (
@@ -40,7 +43,7 @@ func main() {
 
 func run(args []string, getenv func(string) string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: releasesign keygen|sign|verify ...")
+		fmt.Fprintln(stderr, "usage: releasesign keygen|sign|verify|bundle ...")
 		return 2
 	}
 	var err error
@@ -51,6 +54,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer) in
 		err = sign(args[1:], getenv, stdout)
 	case "verify":
 		err = verify(args[1:], stdout)
+	case "bundle":
+		err = bundle(args[1:], getenv, stdout)
 	default:
 		err = fmt.Errorf("unknown command %q", args[0])
 	}
@@ -248,4 +253,47 @@ func fileSum(path string) (string, int64, error) {
 func sha256Of(b []byte) []byte {
 	s := sha256.Sum256(b)
 	return s[:]
+}
+
+// bundle writes the appliance bundle of the files under -dir, signed with
+// RELEASE_SIGNING_KEY.
+func bundle(args []string, getenv func(string) string, stdout io.Writer) error {
+	fs := flag.NewFlagSet("bundle", flag.ContinueOnError)
+	dir := fs.String("dir", "", "folder of the bundle's files")
+	version := fs.String("version", "", "the version")
+	commit := fs.String("commit", "", "the commit")
+	arch := fs.String("arch", "amd64", "the processor: amd64 or arm64")
+	out := fs.String("out", "", "the bundle file to write")
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	raw := getenv("RELEASE_SIGNING_KEY")
+	if strings.TrimSpace(raw) == "" {
+		return errors.New("RELEASE_SIGNING_KEY is empty: a bundle is never made unsigned")
+	}
+	key, err := updater.ParsePrivateKey([]byte(raw))
+	if err != nil {
+		return fmt.Errorf("RELEASE_SIGNING_KEY: %w", err)
+	}
+	if *dir == "" || *version == "" || *out == "" {
+		return errors.New("-dir, -version and -out are needed")
+	}
+	if *arch != "amd64" && *arch != "arm64" {
+		return fmt.Errorf("-arch %q: amd64 or arm64", *arch)
+	}
+	f, err := os.OpenFile(*out, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if err != nil {
+		return err
+	}
+	m := updater.BundleManifestData{Version: *version, Commit: *commit, Arch: *arch, CreatedAt: time.Now().UTC().Truncate(time.Second)}
+	err = updater.WriteBundle(f, *dir, m, key)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(*out)
+		return err
+	}
+	fmt.Fprintf(stdout, "wrote %s\n", *out)
+	return nil
 }

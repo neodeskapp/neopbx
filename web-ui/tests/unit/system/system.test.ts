@@ -34,6 +34,9 @@ const status = (over: Partial<UpdateStatus> = {}): UpdateStatus => ({
 	command: '',
 	requested_version: '',
 	last_result: null,
+	progress: null,
+	previous_version: '',
+	can_upload: false,
 	...over
 });
 
@@ -68,6 +71,24 @@ describe('the update summary', () => {
 		);
 		expect(requested).toMatchObject({
 			key: 'system.updates.requested',
+			vars: { version: '0.2.0' },
+			tone: 'waiting'
+		});
+	});
+
+	test("the step of the VM image's update service comes first, also before a requested version", () => {
+		const s = status({
+			state: 'installing',
+			requested_version: '0.2.0',
+			progress: {
+				action: 'install',
+				version: '0.2.0',
+				step: 'backup',
+				started_at: '2026-12-08T03:00:00.000Z'
+			}
+		});
+		expect(updateSummary(s)).toMatchObject({
+			key: 'system.updates.step_backup',
 			vars: { version: '0.2.0' },
 			tone: 'waiting'
 		});

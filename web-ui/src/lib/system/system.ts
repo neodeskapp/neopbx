@@ -48,6 +48,8 @@ export interface Said {
 /** The sentence at the top of the Updates tab */
 export function updateSummary(s: UpdateStatus): Said {
 	if (s.state === 'restarting') return { key: 'system.updates.restarting', tone: 'waiting' };
+	if (s.progress)
+		return { key: STEP_KEY[s.progress.step], vars: { version: s.progress.version }, tone: 'waiting' };
 	if (s.state === 'requested')
 		return { key: 'system.updates.requested', vars: { version: s.requested_version }, tone: 'waiting' };
 	if (s.check_error === 'update_bad_signature')
@@ -59,10 +61,20 @@ export function updateSummary(s: UpdateStatus): Said {
 	return { key: 'system.updates.up_to_date', tone: 'good' };
 }
 
-export const OUTCOME_KEY: Readonly<Record<'installed' | 'rolled_back' | 'failed', string>> = {
+export const OUTCOME_KEY: Readonly<Record<'installed' | 'rolled_back' | 'failed' | 'went_back', string>> = {
 	installed: 'system.updates.outcome_installed',
 	rolled_back: 'system.updates.outcome_rolled_back',
-	failed: 'system.updates.outcome_failed'
+	failed: 'system.updates.outcome_failed',
+	went_back: 'system.updates.outcome_went_back'
+};
+
+/** What the VM image's update service does now */
+export const STEP_KEY: Readonly<Record<'download' | 'check' | 'backup' | 'install' | 'go_back', string>> = {
+	download: 'system.updates.step_download',
+	check: 'system.updates.step_check',
+	backup: 'system.updates.step_backup',
+	install: 'system.updates.step_install',
+	go_back: 'system.updates.step_go_back'
 };
 
 export const CHANNEL_KEY: Readonly<Record<'stable' | 'prerelease', string>> = {
@@ -70,10 +82,11 @@ export const CHANNEL_KEY: Readonly<Record<'stable' | 'prerelease', string>> = {
 	prerelease: 'system.updates.channel_prerelease'
 };
 
-export const KIND_KEY: Readonly<Record<'binary' | 'native' | 'docker', string>> = {
+export const KIND_KEY: Readonly<Record<'binary' | 'native' | 'docker' | 'appliance', string>> = {
 	binary: 'system.updates.kind_binary',
 	native: 'system.updates.kind_native',
-	docker: 'system.updates.kind_docker'
+	docker: 'system.updates.kind_docker',
+	appliance: 'system.updates.kind_appliance'
 };
 
 export const DISK_TONE: Readonly<Record<'ok' | 'low' | 'full', Tone>> = {

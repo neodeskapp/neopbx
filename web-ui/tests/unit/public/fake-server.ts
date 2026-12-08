@@ -81,10 +81,12 @@ export const authState = (
 		csrf_token?: string;
 		password_reset?: boolean;
 		passkey_sign_in?: boolean;
+		setup_code_required?: boolean;
 	} = {}
 ) =>
 	ok({
 		setup_needed: false,
+		setup_code_required: false,
 		signed_in: false,
 		must_enrol: false,
 		csrf_token: 'csrf-before',
