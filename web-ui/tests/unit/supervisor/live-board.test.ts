@@ -14,6 +14,7 @@ import {
 	applyBoardEvent,
 	boardSync,
 	boardWaitingCount,
+	everyPage,
 	filterActiveCalls,
 	filterBoardAgents,
 	filterBoardPeople,
@@ -371,6 +372,25 @@ describe('live-board helpers', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	test('the people list loads every page of the statuses, not only the first', async () => {
+		const all = Array.from({ length: 1203 }, (_, i) => i);
+		const offsets: number[] = [];
+		const got = await everyPage(async (offset) => {
+			offsets.push(offset);
+			return { items: all.slice(offset, offset + 500), total: all.length };
+		});
+		expect(offsets).toEqual([0, 500, 1000]);
+		expect(got.items).toEqual(all);
+		expect(got.total).toBe(1203);
+		// A list that shrinks while it loads, and a cap for very large systems
+		expect((await everyPage(async () => ({ items: [], total: 9 }))).items).toEqual([]);
+		const capped = await everyPage(
+			async (offset) => ({ items: all.slice(offset, offset + 500), total: 1203 }),
+			600
+		);
+		expect(capped.items.length).toBe(1000);
 	});
 
 	test("the ribbon, the queue card and the rows count free agents with the server's one test", () => {

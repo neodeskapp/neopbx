@@ -158,9 +158,9 @@ counts down their wrap-up and, with a queue chosen, says how many of its calls t
 of a queue without queue.view sees only their own queues ("Your queues": state, how many wait, the
 calls offered to them now).
 
-The People list (from the Agents heading) loads `GET /api/statuses` when it opens: every extension
-with its status, message and end, a filter by status, and a link to an extension's status and
-forwarding for those who may read them.
+The People list (from the Agents heading) loads every page of `GET /api/statuses` when it opens:
+every extension with its status, message and end, a filter by status, and a link to an
+extension's status and forwarding for those who may read them.
 
 ## The switchboard
 

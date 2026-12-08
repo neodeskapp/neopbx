@@ -133,6 +133,24 @@ export function boardSync(load: () => Promise<void>, delayMs = 400) {
 	return { schedule, cancel };
 }
 
+/**
+ * Every page of a list route, one after the other, up to max items: the
+ * People list shows and searches every extension, not only the first page.
+ */
+export async function everyPage<T>(
+	fetchPage: (offset: number) => Promise<{ items: T[]; total: number }>,
+	max = 10_000
+): Promise<{ items: T[]; total: number }> {
+	const items: T[] = [];
+	for (;;) {
+		const page = await fetchPage(items.length);
+		items.push(...page.items);
+		if (page.items.length === 0 || items.length >= page.total || items.length >= max) {
+			return { items, total: page.total };
+		}
+	}
+}
+
 /** The extension an extension.presence or extension.status event is about */
 function eventExtension(e: ConsoleEvent): string | null {
 	if (e.type === 'extension.presence') {
