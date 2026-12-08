@@ -1654,6 +1654,36 @@ class AppLocalizationsHu extends AppLocalizations {
   String get password => 'Jelszó';
 
   @override
+  String get pushCheckBattery =>
+      'Az akkumulátorkímélés megakadályozhatja a hívások csörgését, amikor a NeoPBX a háttérben fut.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'A Ne zavarjanak mód visszatartja a hívásokat. Engedélyezze mindenki hívását, hogy csörögjenek.';
+
+  @override
+  String get pushCheckFullScreen => 'A hívások nem tölthetik ki a képernyőt, amikor a telefon zárolva van.';
+
+  @override
+  String get pushCheckMicrophone => 'A mikrofon ki van kapcsolva a NeoPBX számára. A másik fél nem hallja Önt.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Az értesítések ki vannak kapcsolva a NeoPBX számára. Bezárt alkalmazásnál a hívások talán nem jelennek meg.';
+
+  @override
+  String get pushChecksOk => 'Ezen a telefonon semmi sem akadályozza a hívások csörgését.';
+
+  @override
+  String get pushChecksText => 'Ellenőrizze, hogy a hívások bezárt NeoPBX mellett is elérik ezt a telefont.';
+
+  @override
+  String get pushChecksTitle => 'Hívások bezárt alkalmazásnál';
+
+  @override
+  String get pushEndedOffline => 'A hívás akkor ért véget, amikor ez a telefon offline volt.';
+
+  @override
   String get pushNewVoicemail => 'Új hangüzenet';
 
   @override
@@ -1662,6 +1692,33 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX-hívás';
+
+  @override
+  String get pushTestButton => 'Teszthívás küldése erre a telefonra';
+
+  @override
+  String get pushTestCallName => 'NeoPBX teszthívás';
+
+  @override
+  String get pushTestLost =>
+      'A teszthívás elhagyta a telefonrendszert, de nem érte el ezt a telefont. Ellenőrizze a fenti pontokat.';
+
+  @override
+  String get pushTestRang => 'A teszthívás csörgött ezen a telefonon.';
+
+  @override
+  String get pushTestRefused =>
+      'A push szolgáltatás elutasította a teszthívást. Kérje meg a rendszergazdát, hogy ellenőrizze a push továbbítót.';
+
+  @override
+  String get pushTestSent =>
+      'Most zárja be az alkalmazást vagy zárolja a telefont. A teszthívás 10 másodperc múlva csörög.';
+
+  @override
+  String get pushTestUnknown => 'A telefonrendszer nem tudja megmondani, mi lett a teszthívással.';
+
+  @override
+  String get pushTestWaiting => 'A teszthívás úton van.';
 
   @override
   String get queuesActionFailed => 'Ez nem sikerült. Próbáld újra.';

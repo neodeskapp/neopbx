@@ -52,6 +52,15 @@ enum PushWakeKind {
 }
 
 /// Configuration for the platform call manager (CallKit / PhoneAccount).
+bool _sameList(List<String>? a, List<String>? b) {
+  if (a == null || b == null) return a == b;
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
 @immutable
 class TelecomConfig {
   const TelecomConfig({
@@ -64,6 +73,7 @@ class TelecomConfig {
     this.iconAssetName,
     this.provisionalCallerName = 'Incoming call',
     this.carSupportEnabled = true,
+    this.pushServerIds,
   }) : assert(maxCallGroups >= 1 && maxCallGroups <= 2),
        assert(maxCallsPerCallGroup >= 1 && maxCallsPerCallGroup <= 2);
 
@@ -77,10 +87,16 @@ class TelecomConfig {
   final String provisionalCallerName;
   final bool carSupportEnabled;
 
+  /// The relay's ids of the phone systems signed in on this phone. Android
+  /// rings no call push for another id (a phone system the phone left);
+  /// iOS must report every VoIP push to CallKit. Null keeps the last list.
+  final List<String>? pushServerIds;
+
   @override
   bool operator ==(Object other) {
     return identical(this, other) ||
         other is TelecomConfig &&
+            _sameList(other.pushServerIds, pushServerIds) &&
             other.appName == appName &&
             other.maxCallGroups == maxCallGroups &&
             other.maxCallsPerCallGroup == maxCallsPerCallGroup &&
@@ -103,6 +119,7 @@ class TelecomConfig {
     iconAssetName,
     provisionalCallerName,
     carSupportEnabled,
+    pushServerIds == null ? null : Object.hashAll(pushServerIds!),
   );
 }
 

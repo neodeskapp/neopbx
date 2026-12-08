@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -51,6 +52,45 @@ void main() {
       for (final (x, y) in [(mid, 2), (mid, size - 3), (2, mid), (size - 3, mid), (mid, mid)]) {
         expect(alpha(x, y), 255, reason: '$density side $x,$y');
       }
+    }
+  });
+
+  test('notifications have the one-colour mark as their small icon and the lime as accent (#886)', () {
+    final icon = File('$res/drawable/ic_stat_neopbx.xml').readAsStringSync();
+    expect(icon, contains('From neodeskapp/branding, neopbx/make_logo.py'));
+    expect(icon, contains('android:viewportWidth="24"'));
+    expect(icon, contains('android:fillType="evenOdd"'));
+
+    Iterable<File> kotlin(String dir) =>
+        Directory(dir).listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.kt'));
+    final smallIcon = RegExp(r'\.setSmallIcon\(([^\n]*)\)');
+    final appIcons = [
+      for (final f in kotlin('android/app/src/main/kotlin')) ...smallIcon.allMatches(f.readAsStringSync()),
+    ];
+    expect(appIcons, isNotEmpty);
+    for (final m in appIcons) {
+      expect(m.group(1), 'R.drawable.ic_stat_neopbx', reason: 'Android draws a small icon from its alpha only');
+    }
+    final telecomIcons = [
+      for (final f in kotlin('packages/telecom/android/src/main/kotlin')) ...smallIcon.allMatches(f.readAsStringSync()),
+    ];
+    expect(telecomIcons, hasLength(greaterThanOrEqualTo(3)));
+    for (final m in telecomIcons) {
+      expect(m.group(1), startsWith('TelecomRuntime.smallIcon('), reason: 'call notifications use the app\'s icon');
+    }
+    final application = File('android/app/src/main/kotlin/org/neopbx/app/NeoPbxApplication.kt').readAsStringSync();
+    expect(application, contains('TelecomRuntime.notificationSmallIcon = R.drawable.ic_stat_neopbx'));
+    expect(application, contains('TelecomRuntime.notificationAccentColor = R.color.neopbx_notification_accent'));
+
+    final tokens = jsonDecode(File('../../design/quiet/tokens.json').readAsStringSync()) as Map<String, Object?>;
+    final colors = tokens['color']! as Map<String, Object?>;
+    for (final (folder, mode) in [('values', 'light'), ('values-night', 'dark')]) {
+      final lime = (colors[mode]! as Map<String, Object?>)['lime']! as String;
+      expect(
+        File('$res/$folder/colors.xml').readAsStringSync(),
+        contains('<color name="neopbx_notification_accent">$lime</color>'),
+        reason: folder,
+      );
     }
   });
 

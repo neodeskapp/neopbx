@@ -71,6 +71,10 @@ New recovery codes need a step-up in the browser and are shown once there; API t
 
 - `POST /api/me/second-factor/recovery-codes`
 
+Only a signed-in phone with its SIP credential can ask for a test call to itself.
+
+- `POST /api/me/devices/{id}/push/test`
+
 Only a signed-in phone with its SIP credential can register a push token.
 
 - `PUT /api/me/devices/{id}/push`
@@ -260,6 +264,10 @@ The operating system reads this association file for passkeys and app links.
 The personal favourites list of the caller apps; admins edit a device's keys with neopbx devices keys.
 
 - `GET /api/me/favourites`
+
+The phone a wake rang declines with its own device credential.
+
+- `POST /api/me/devices/{id}/push/decline`
 
 The phone authenticates with its own device credential.
 

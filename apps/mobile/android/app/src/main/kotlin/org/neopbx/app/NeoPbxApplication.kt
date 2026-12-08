@@ -13,5 +13,8 @@ class NeoPbxApplication : Application() {
         TelecomRuntime.backgroundEngineStarter = { context ->
             MainActivity.startEngineInBackground(context)
         }
+        // The call notifications of the telecom package look like the app's own (#886).
+        TelecomRuntime.notificationSmallIcon = R.drawable.ic_stat_neopbx
+        TelecomRuntime.notificationAccentColor = R.color.neopbx_notification_accent
     }
 }

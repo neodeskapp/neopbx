@@ -602,3 +602,33 @@ func TestDecliningOnOneDeviceClearsWakeAndAppliesBusyRule(t *testing.T) {
 	h.c1.HangUp()
 	h.assertClean()
 }
+
+// A registered phone app whose socket went silent may be frozen: it rings
+// over SIP and is woken as well (#868), as the person's push setting allows.
+func TestASilentRegisteredAppRingsAndIsWoken(t *testing.T) {
+	h := newHarness(t)
+	aApp := h.device(h.alice, "a-app", fake.Behaviour{})
+	h.wakeable["a-app"] = true
+	h.state("alice", func(st *forwarding.State) {
+		profile(st, forwarding.Available, func(p *forwarding.Profile) { p.Push = true })
+	})
+
+	h.c1.Dial("201")
+	h.settle()
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 0 || !aApp.Ringing() {
+		t.Fatalf("a heard app: %+v (%v)", live, err)
+	}
+	h.c1.HangUp()
+	h.settle()
+
+	h.silent["a-app"] = true
+	h.c1.Dial("201")
+	h.settle()
+	live, err = h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || len(live[0].WakeDevices) != 1 || live[0].WakeDevices[0] != "a-app" || !aApp.Ringing() {
+		t.Fatalf("a silent app is not rung and woken: %+v (%v)", live, err)
+	}
+	h.c1.HangUp()
+	h.assertClean()
+}

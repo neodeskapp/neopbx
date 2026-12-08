@@ -1658,6 +1658,37 @@ class AppLocalizationsFr extends AppLocalizations {
   String get password => 'Mot de passe';
 
   @override
+  String get pushCheckBattery =>
+      'L’économie de batterie peut empêcher les appels de sonner quand NeoPBX est en arrière-plan.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Ne pas déranger retient les appels. Autorisez les appels de tout le monde pour les entendre sonner.';
+
+  @override
+  String get pushCheckFullScreen =>
+      'Les appels ne peuvent pas s’afficher en plein écran quand le téléphone est verrouillé.';
+
+  @override
+  String get pushCheckMicrophone => 'Le micro est désactivé pour NeoPBX. Votre interlocuteur ne vous entend pas.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Les notifications sont désactivées pour NeoPBX. Les appels peuvent ne pas s’afficher quand l’app est fermée.';
+
+  @override
+  String get pushChecksOk => 'Rien sur ce téléphone n’empêche les appels de sonner.';
+
+  @override
+  String get pushChecksText => 'Vérifiez que les appels arrivent sur ce téléphone quand NeoPBX est fermé.';
+
+  @override
+  String get pushChecksTitle => 'Appels quand l’app est fermée';
+
+  @override
+  String get pushEndedOffline => 'L’appel s’est terminé pendant que ce téléphone était hors ligne.';
+
+  @override
   String get pushNewVoicemail => 'Nouveau message vocal';
 
   @override
@@ -1666,6 +1697,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Appel NeoPBX';
+
+  @override
+  String get pushTestButton => 'Envoyer un appel de test à ce téléphone';
+
+  @override
+  String get pushTestCallName => 'Appel de test NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'L’appel de test a quitté le standard mais n’a pas atteint ce téléphone. Vérifiez les points ci-dessus.';
+
+  @override
+  String get pushTestRang => 'L’appel de test a sonné sur ce téléphone.';
+
+  @override
+  String get pushTestRefused =>
+      'Le service push a refusé l’appel de test. Demandez à votre administrateur de vérifier le relais push.';
+
+  @override
+  String get pushTestSent =>
+      'Fermez l’app ou verrouillez le téléphone maintenant. L’appel de test sonne dans 10 secondes.';
+
+  @override
+  String get pushTestUnknown => 'Le standard ne peut pas dire ce qu’est devenu l’appel de test.';
+
+  @override
+  String get pushTestWaiting => 'L’appel de test est en route.';
 
   @override
   String get queuesActionFailed => 'Cela n\'a pas fonctionné. Réessayez.';

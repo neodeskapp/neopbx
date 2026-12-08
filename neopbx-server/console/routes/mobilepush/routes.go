@@ -5,16 +5,20 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
 const settingsPath = "/api/settings/push-relay"
@@ -33,6 +37,9 @@ func Register(d *kit.Deps, a *authn.Service, s *mobilepush.Service) {
 	d.Router.Put(devicePath, h.register, d.RequireAuth, ownSessionOrApp)
 	d.Router.Delete(devicePath, h.remove, d.RequireAuth, ownSessionOrApp)
 	d.Router.Get(devicePath+"/pending", h.pending)
+	d.Router.Post(devicePath+"/test", h.testCall, d.RequireAuth, ownSessionOrApp)
+	// The phone sends no cookies, only its device credential
+	d.Router.Post(devicePath+"/decline", h.decline, kit.MachineCall)
 	if d.Housekeeping != nil {
 		d.Housekeeping.Add(housekeeping.Rule{Name: "mobile push pending items", Table: "mobile_push_pending", Column: "created_at", Key: "handle",
 			Keep: func(context.Context) time.Duration { return mobilepush.Retention() }})
@@ -167,8 +174,91 @@ func (h *handlers) pending(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, kit.Page[mobilepush.Item]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
 
+type testCallIn struct {
+	DelaySeconds int `json:"delay_seconds"`
+}
+
+type testCallView struct {
+	Handle string     `json:"handle"`
+	SendAt httpx.Time `json:"send_at"`
+}
+
+// testCall rings the person's own app as a test, through the relay, after
+// delay_seconds, so they can close the app or lock the phone first.
+func (h *handlers) testCall(w http.ResponseWriter, r *http.Request) {
+	id, ok := deviceID(w, r)
+	if !ok {
+		return
+	}
+	var in testCallIn
+	if !kit.BindOptional(w, r, &in) {
+		return
+	}
+	p := authn.From(r)
+	test, err := h.s.TestCall(r.Context(), h.d.Calling, p.Account.ID, pushOwner(p), id, r.Header.Get("X-Neopbx-Sip-Password"),
+		time.Duration(in.DelaySeconds)*time.Second, func(tx *store.Tx) error {
+			return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "mobile_push.test_call", TargetType: "device", TargetID: r.PathValue("id")})
+		})
+	if errors.Is(err, mobilepush.ErrTestTooSoon) {
+		w.Header().Set("Retry-After", strconv.Itoa(int(mobilepush.TestEvery.Seconds())))
+	}
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	kit.OK(w, r, testCallView{Handle: test.Handle, SendAt: httpx.TimeOf(test.SendAt)})
+}
+
+type declineIn struct {
+	Handle string `json:"handle"`
+}
+
+// decline stops ringing a call on the phone a wake rang, which declined it
+// on its call screen; the person's other devices keep ringing. The phone
+// sends its device credential, as for its pending items.
+func (h *handlers) decline(w http.ResponseWriter, r *http.Request) {
+	id, ok := deviceID(w, r)
+	if !ok {
+		return
+	}
+	var in declineIn
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	credential, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Device ")
+	callID, err := h.s.DeclineWake(r.Context(), id, credential, in.Handle)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if h.d.Moves == nil {
+		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.pbx_asterisk_not_running", "asterisk_unavailable")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	switch err := h.d.Moves.DeclineWakeOn(ctx, callID, mobilepush.DeviceIDText(id)); {
+	case errors.Is(err, engine.ErrCallNotFound), errors.Is(err, engine.ErrNotWaiting):
+		h.fail(w, r, mobilepush.ErrNotRinging)
+	case errors.Is(err, engine.ErrStopped), errors.Is(err, pbx.ErrOff), errors.Is(err, context.DeadlineExceeded):
+		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.pbx_asterisk_not_running", "asterisk_unavailable")
+	case err != nil:
+		routeutil.Internal(w, r, "decline", err)
+	default:
+		kit.OK(w, r, map[string]bool{"declined": true})
+	}
+}
+
 func (h *handlers) fail(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
+	case errors.Is(err, mobilepush.ErrPushOff):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.mobile_push_off", "mobile_push_off")
+	case errors.Is(err, mobilepush.ErrNoCallToken):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.mobile_push_no_call_token", "mobile_push_no_call_token")
+	case errors.Is(err, mobilepush.ErrTestTooSoon):
+		routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.mobile_push_test_too_soon", "mobile_push_test_too_soon")
+	case errors.Is(err, mobilepush.ErrNotRinging):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.call_not_ringing", "call_not_ringing")
 	case errors.Is(err, mobilepush.ErrSettings):
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.mobile_push_settings_invalid", "mobile_push_settings_invalid")
 	case errors.Is(err, mobilepush.ErrRegister):

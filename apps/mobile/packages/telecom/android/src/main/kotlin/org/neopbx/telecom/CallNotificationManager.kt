@@ -155,7 +155,8 @@ class CallNotificationManager(context: Context) : NotificationPort {
         val subtitle = if (handle.isNotBlank() && handle != callerName) handle else TelecomLabels.incomingCall
 
         return NotificationCompat.Builder(appContext, CHANNEL_INCOMING_CALLS)
-            .setSmallIcon(android.R.drawable.sym_call_incoming)
+            .setSmallIcon(TelecomRuntime.smallIcon(android.R.drawable.sym_call_incoming))
+            .apply { TelecomRuntime.accentColor(appContext)?.let { setColor(it) } }
             .setContentTitle(callerName)
             .setContentText(subtitle)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -213,7 +214,8 @@ class CallNotificationManager(context: Context) : NotificationPort {
         }
 
         val builder = NotificationCompat.Builder(appContext, CHANNEL_ONGOING_CALLS)
-            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setSmallIcon(TelecomRuntime.smallIcon(android.R.drawable.sym_action_call))
+            .apply { TelecomRuntime.accentColor(appContext)?.let { setColor(it) } }
             .setContentTitle(callerName)
             .setContentText(statusText)
             .setCategory(NotificationCompat.CATEGORY_CALL)

@@ -234,7 +234,8 @@ class CallForegroundService : Service() {
 
     private fun buildFallbackNotification(): Notification {
         return NotificationCompat.Builder(this, CallNotificationManager.CHANNEL_ONGOING_CALLS)
-            .setSmallIcon(android.R.drawable.sym_action_call)
+            .setSmallIcon(TelecomRuntime.smallIcon(android.R.drawable.sym_action_call))
+            .apply { TelecomRuntime.accentColor(this@CallForegroundService)?.let { setColor(it) } }
             .setContentTitle("NeoPBX")
             .setContentText(TelecomLabels.inCall)
             .setCategory(NotificationCompat.CATEGORY_CALL)

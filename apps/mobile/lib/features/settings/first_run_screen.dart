@@ -9,18 +9,20 @@ import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../push/phone_checks.dart';
 import '../shell/home_shell.dart';
 import 'audio_test_panel.dart';
 import 'no_microphone_view.dart';
 import 'settings_providers.dart';
 
-/// Four-step first run after sign-in: confirm phone system, microphone
-/// permission, notification permission, and audio test. Skippable on any step
-/// and reachable again from Settings.
+/// Five-step first run after sign-in: confirm phone system, microphone
+/// permission, notification permission, audio test, and what on the phone
+/// keeps calls from ringing with a test call. Skippable on any step and
+/// reachable again from Settings.
 class FirstRunScreen extends ConsumerStatefulWidget {
   const FirstRunScreen({super.key, this.initialStep = 0});
 
-  /// Zero-based step index (`0..3`), used by tests and goldens.
+  /// Zero-based step index (`0..4`), used by tests and goldens.
   final int initialStep;
 
   @override
@@ -28,7 +30,7 @@ class FirstRunScreen extends ConsumerStatefulWidget {
 }
 
 class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
-  static const _totalSteps = 4;
+  static const _totalSteps = 5;
   late int _step = widget.initialStep.clamp(0, _totalSteps - 1);
 
   Future<void> _finish() async {
@@ -88,7 +90,8 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
                           0 => _buildSystemStep(context, l10n, systems),
                           1 => _buildMicrophoneStep(context, l10n, mic),
                           2 => _buildNotificationStep(context, l10n, notifications),
-                          _ => _buildAudioStep(context, l10n),
+                          3 => _buildAudioStep(context, l10n),
+                          _ => _buildCallsStep(context, l10n),
                         },
                         const SizedBox(height: NeoSpace.s6),
                         _buildFooter(context, l10n, mic, notifications),
@@ -195,6 +198,16 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
       PageTitle(l10n.setupAudioTitle, subtitle: Text(l10n.setupAudioText)),
       const SizedBox(height: NeoSpace.s4),
       const AudioTestPanel(compactBlocked: true),
+    ],
+  );
+
+  Widget _buildCallsStep(BuildContext context, AppLocalizations l10n) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      PageTitle(l10n.pushChecksTitle, subtitle: Text(l10n.pushChecksText)),
+      const SizedBox(height: NeoSpace.s4),
+      const Hairline(),
+      const PhoneChecksPanel(showTitle: false),
     ],
   );
 

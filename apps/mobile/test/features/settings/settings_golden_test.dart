@@ -10,6 +10,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/display_time.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/push/phone_checks.dart';
+import 'package:neopbx/features/push/push_service.dart';
+import 'package:telecom/telecom.dart' as tc;
 
 import '../../support/harness.dart';
 
@@ -62,6 +66,44 @@ void main() {
         await tester.pumpAndSettle();
       }
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/first-run-audio-$suffix.png'));
+    });
+
+    testWidgets('calls when the app is closed, $suffix', (tester) async {
+      final telecom = tc.FakeTelecom()
+        ..setPermissionsStatus(
+          const tc.TelecomPermissionsStatus(
+            notificationsGranted: true,
+            fullScreenIntentGranted: true,
+            bluetoothConnectGranted: true,
+            batteryOptimizationRestricted: true,
+            phoneAccountEnabled: true,
+            pushCompiledIn: true,
+          ),
+        );
+      addTearDown(telecom.dispose);
+      await pumpApp(
+        tester,
+        pixelRatio: 1,
+        dark: dark,
+        appPermissions: FakeAppPermissions()..doNotDisturbHoldsCalls = true,
+        overrides: [
+          telecomProvider.overrideWithValue(telecom),
+          testCallOutcomeProvider.overrideWith((ref) async => TestCallOutcome.rang),
+        ],
+      );
+      final ctx = tester.element(find.byType(Scaffold).first);
+      unawaited(GoRouter.of(ctx).push('/settings/calls-closed'));
+      await tester.pumpAndSettle();
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/calls-closed-$suffix.png'));
+    });
+
+    testWidgets('first run calls step, $suffix', (tester) async {
+      await pumpApp(tester, pixelRatio: 1, dark: dark, extraPrefs: {'first_run_pending': 'true'});
+      for (var i = 0; i < 4; i++) {
+        await tester.tap(find.text('Continue'));
+        await tester.pumpAndSettle();
+      }
+      await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/first-run-calls-$suffix.png'));
     });
 
     testWidgets('app lock screen, $suffix', (tester) async {

@@ -1653,6 +1653,36 @@ class AppLocalizationsId extends AppLocalizations {
   String get password => 'Kata sandi';
 
   @override
+  String get pushCheckBattery =>
+      'Penghemat baterai dapat menghalangi panggilan berdering saat NeoPBX berjalan di latar belakang.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Jangan Ganggu menahan panggilan. Izinkan panggilan dari siapa saja agar terdengar berdering.';
+
+  @override
+  String get pushCheckFullScreen => 'Panggilan tidak bisa tampil layar penuh saat ponsel terkunci.';
+
+  @override
+  String get pushCheckMicrophone => 'Mikrofon nonaktif untuk NeoPBX. Lawan bicara tidak dapat mendengar Anda.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Notifikasi nonaktif untuk NeoPBX. Panggilan mungkin tidak muncul saat aplikasi ditutup.';
+
+  @override
+  String get pushChecksOk => 'Tidak ada di ponsel ini yang menghalangi panggilan berdering.';
+
+  @override
+  String get pushChecksText => 'Pastikan panggilan sampai ke ponsel ini saat NeoPBX ditutup.';
+
+  @override
+  String get pushChecksTitle => 'Panggilan saat aplikasi ditutup';
+
+  @override
+  String get pushEndedOffline => 'Panggilan berakhir saat ponsel ini sedang offline.';
+
+  @override
   String get pushNewVoicemail => 'Pesan suara baru';
 
   @override
@@ -1661,6 +1691,31 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Panggilan NeoPBX';
+
+  @override
+  String get pushTestButton => 'Kirim panggilan uji ke ponsel ini';
+
+  @override
+  String get pushTestCallName => 'Panggilan uji NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'Panggilan uji sudah keluar dari sistem telepon tetapi tidak sampai ke ponsel ini. Periksa poin di atas.';
+
+  @override
+  String get pushTestRang => 'Panggilan uji berdering di ponsel ini.';
+
+  @override
+  String get pushTestRefused => 'Layanan push menolak panggilan uji. Minta administrator memeriksa relay push.';
+
+  @override
+  String get pushTestSent => 'Tutup aplikasi atau kunci ponsel sekarang. Panggilan uji berdering dalam 10 detik.';
+
+  @override
+  String get pushTestUnknown => 'Sistem telepon tidak dapat memberi tahu apa yang terjadi pada panggilan uji.';
+
+  @override
+  String get pushTestWaiting => 'Panggilan uji sedang dikirim.';
 
   @override
   String get queuesActionFailed => 'Itu tidak berhasil. Coba lagi.';

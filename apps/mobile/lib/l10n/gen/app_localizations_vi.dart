@@ -1651,6 +1651,35 @@ class AppLocalizationsVi extends AppLocalizations {
   String get password => 'Mật khẩu';
 
   @override
+  String get pushCheckBattery => 'Tiết kiệm pin có thể khiến cuộc gọi không đổ chuông khi NeoPBX chạy nền.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Không làm phiền đang chặn cuộc gọi. Cho phép cuộc gọi từ mọi người để nghe chuông.';
+
+  @override
+  String get pushCheckFullScreen => 'Cuộc gọi không thể hiện toàn màn hình khi điện thoại đang khóa.';
+
+  @override
+  String get pushCheckMicrophone => 'Micrô đang tắt với NeoPBX. Người bên kia không nghe được bạn.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Thông báo đang tắt với NeoPBX. Cuộc gọi có thể không hiện khi ứng dụng đã đóng.';
+
+  @override
+  String get pushChecksOk => 'Không có gì trên điện thoại này ngăn cuộc gọi đổ chuông.';
+
+  @override
+  String get pushChecksText => 'Kiểm tra rằng cuộc gọi đến được điện thoại này khi NeoPBX đã đóng.';
+
+  @override
+  String get pushChecksTitle => 'Cuộc gọi khi ứng dụng đã đóng';
+
+  @override
+  String get pushEndedOffline => 'Cuộc gọi đã kết thúc khi điện thoại này ngoại tuyến.';
+
+  @override
   String get pushNewVoicemail => 'Thư thoại mới';
 
   @override
@@ -1658,6 +1687,32 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Cuộc gọi NeoPBX';
+
+  @override
+  String get pushTestButton => 'Gửi cuộc gọi thử đến điện thoại này';
+
+  @override
+  String get pushTestCallName => 'Cuộc gọi thử NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'Cuộc gọi thử đã rời hệ thống điện thoại nhưng không đến được điện thoại này. Kiểm tra các mục ở trên.';
+
+  @override
+  String get pushTestRang => 'Cuộc gọi thử đã đổ chuông trên điện thoại này.';
+
+  @override
+  String get pushTestRefused =>
+      'Dịch vụ thông báo đẩy đã từ chối cuộc gọi thử. Hãy nhờ quản trị viên kiểm tra máy chuyển tiếp.';
+
+  @override
+  String get pushTestSent => 'Hãy đóng ứng dụng hoặc khóa điện thoại ngay. Cuộc gọi thử sẽ đổ chuông sau 10 giây.';
+
+  @override
+  String get pushTestUnknown => 'Hệ thống điện thoại không cho biết cuộc gọi thử ra sao.';
+
+  @override
+  String get pushTestWaiting => 'Cuộc gọi thử đang được gửi.';
 
   @override
   String get queuesActionFailed => 'Không thành công. Hãy thử lại.';

@@ -112,7 +112,8 @@ var publicRoutes = map[string]bool{
 	"GET /app/return":                             true,
 	// A waking phone reads its pending items with its own device
 	// credential (docs/push-relay.md)
-	"GET /api/me/devices/{id}/push/pending": true,
+	"GET /api/me/devices/{id}/push/pending":  true,
+	"POST /api/me/devices/{id}/push/decline": true,
 }
 
 // Every route that needs a sign-in answers 401 signed out, every route

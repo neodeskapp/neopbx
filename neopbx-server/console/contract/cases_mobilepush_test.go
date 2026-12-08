@@ -32,6 +32,8 @@ func init() {
 		contract.Case{Name: "register-phone", Path: device, Method: "PUT", Roles: admin, Body: registration, Headers: deviceSIP},
 		contract.Case{Name: "pending", Path: device + "/pending", Roles: admin, Headers: deviceAuth, NoCookies: true},
 		contract.Case{Name: "pending-head", Method: "HEAD", Path: device + "/pending", Roles: admin, Headers: deviceAuth, NoCookies: true},
+		contract.Case{Name: "test-call-while-off", Path: device + "/test", Method: "POST", Roles: admin, Headers: deviceSIP, Body: map[string]any{"delay_seconds": 5}},
+		contract.Case{Name: "decline-without-call", Path: device + "/decline", Method: "POST", Roles: admin, Headers: deviceAuth, NoCookies: true, Body: map[string]any{"handle": "AAAAAAAAAAAAAAAAAAAAAA"}},
 		contract.Case{Name: "remove-push", Path: device, Method: "DELETE", Roles: admin, Headers: deviceSIP},
 		contract.Case{Name: "pending-after-removal", Path: device + "/pending", Roles: admin, Headers: deviceAuth, NoCookies: true},
 		contract.Case{Name: "remove-phone", Path: "/api/devices/{mobile_device}", Method: "DELETE", Headers: bearer, NoCookies: true, Roles: admin},

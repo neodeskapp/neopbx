@@ -82,6 +82,7 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
         ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId, reason: AppSignOutReason.refreshRefused),
     // The busy and ended tones play this long before the call leaves Telecom.
     endToneHold: const Duration(milliseconds: 1500),
+    screenShown: _screenShownAtStart(),
     onVibrate: () async {
       // Android's ringer vibrates as the phone is set to (CallRinger.kt).
       if (defaultTargetPlatform == TargetPlatform.android) return;
@@ -164,6 +165,17 @@ Future<bool> _sendReplyToCaller(Ref ref, String systemId, CallParty party, Strin
   }
 }
 
+// Whether the app is on the screen. A push that starts the app runs the
+// engine with no activity, so with no lifecycle state yet.
+bool _screenShownAtStart() {
+  try {
+    final state = WidgetsBinding.instance.lifecycleState;
+    return state == AppLifecycleState.resumed || state == AppLifecycleState.inactive;
+  } on Object {
+    return true;
+  }
+}
+
 class _CallLifecycleObserver with WidgetsBindingObserver {
   _CallLifecycleObserver(this._service);
 
@@ -171,6 +183,7 @@ class _CallLifecycleObserver with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _service.setScreenShown(state == AppLifecycleState.resumed || state == AppLifecycleState.inactive);
     if (state == AppLifecycleState.resumed) {
       unawaited(_service.onAppResumed());
     }

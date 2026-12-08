@@ -70,6 +70,10 @@ type Config struct {
 	// Wakeable reports whether an offline device may receive a mobile wake.
 	// It must never block the engine.
 	Wakeable func(deviceID string) bool
+	// Silent reports whether a registered device has not been heard from
+	// lately (a phone app the phone froze): it rings and is offered a wake
+	// as well when Wakeable takes it.
+	Silent func(deviceID string) bool
 	// Clock is the source of time. Nil means the real clock.
 	Clock clock.Clock
 	// Logger gets warnings and errors. Nil means slog.Default.

@@ -1634,6 +1634,33 @@ class AppLocalizationsKo extends AppLocalizations {
   String get password => '비밀번호';
 
   @override
+  String get pushCheckBattery => 'NeoPBX가 백그라운드에 있을 때 배터리 절약 기능 때문에 통화 벨이 울리지 않을 수 있습니다.';
+
+  @override
+  String get pushCheckDoNotDisturb => '방해 금지 모드가 통화를 막고 있습니다. 벨소리를 들으려면 모든 사람의 전화를 허용하세요.';
+
+  @override
+  String get pushCheckFullScreen => '전화가 잠겨 있을 때 통화가 전체 화면으로 표시될 수 없습니다.';
+
+  @override
+  String get pushCheckMicrophone => 'NeoPBX의 마이크가 꺼져 있습니다. 상대방이 내 목소리를 들을 수 없습니다.';
+
+  @override
+  String get pushCheckNotifications => 'NeoPBX의 알림이 꺼져 있습니다. 앱이 닫혀 있으면 통화가 표시되지 않을 수 있습니다.';
+
+  @override
+  String get pushChecksOk => '이 전화에는 통화 벨소리를 막는 설정이 없습니다.';
+
+  @override
+  String get pushChecksText => 'NeoPBX가 닫혀 있을 때도 이 전화로 통화가 오는지 확인하세요.';
+
+  @override
+  String get pushChecksTitle => '앱이 닫혀 있을 때의 통화';
+
+  @override
+  String get pushEndedOffline => '이 전화가 오프라인인 동안 통화가 끝났습니다.';
+
+  @override
   String get pushNewVoicemail => '새 음성 메시지';
 
   @override
@@ -1641,6 +1668,30 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX 전화';
+
+  @override
+  String get pushTestButton => '이 전화로 테스트 통화 보내기';
+
+  @override
+  String get pushTestCallName => 'NeoPBX 테스트 통화';
+
+  @override
+  String get pushTestLost => '테스트 통화가 전화 시스템에서 나갔지만 이 전화에 도착하지 않았습니다. 위 항목을 확인하세요.';
+
+  @override
+  String get pushTestRang => '이 전화에서 테스트 통화가 울렸습니다.';
+
+  @override
+  String get pushTestRefused => '푸시 서비스가 테스트 통화를 거부했습니다. 관리자에게 푸시 릴레이 확인을 요청하세요.';
+
+  @override
+  String get pushTestSent => '지금 앱을 닫거나 전화를 잠그세요. 10초 후에 테스트 통화가 울립니다.';
+
+  @override
+  String get pushTestUnknown => '전화 시스템이 테스트 통화가 어떻게 되었는지 알려 줄 수 없습니다.';
+
+  @override
+  String get pushTestWaiting => '테스트 통화가 가는 중입니다.';
 
   @override
   String get queuesActionFailed => '실패했습니다. 다시 시도하세요.';

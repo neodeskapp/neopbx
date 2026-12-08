@@ -28937,6 +28937,14 @@
       "reason": "The phone authenticates with its own device credential."
     },
     {
+      "route": "POST /api/me/devices/{id}/push/test",
+      "reason": "Only a signed-in phone with its SIP credential can ask for a test call to itself."
+    },
+    {
+      "route": "POST /api/me/devices/{id}/push/decline",
+      "reason": "The phone a wake rang declines with its own device credential."
+    },
+    {
       "route": "POST /api/webcaller/push/subscriptions",
       "reason": "A browser subscribes itself with the keys of its push service; only the web caller in that browser can do it, with its session."
     },
@@ -29123,7 +29131,7 @@
   ],
   "counts": {
     "commands": 681,
-    "excluded": 131,
+    "excluded": 133,
     "groups": 74
   }
 }

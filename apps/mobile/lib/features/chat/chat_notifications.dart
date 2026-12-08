@@ -14,6 +14,10 @@ import 'chat_repository.dart';
 /// Voicemail tab instead of a chat (a push wake for a new voicemail).
 const voicemailNotificationConversation = 'neopbx-voicemail';
 
+/// The conversation id of a notification about a call that ended while the
+/// phone was offline (#870): tapping it opens Recent.
+const missedCallNotificationConversation = 'neopbx-missed-call';
+
 /// Content of a local notification shown for an incoming chat message.
 @immutable
 class ChatLocalNotification {

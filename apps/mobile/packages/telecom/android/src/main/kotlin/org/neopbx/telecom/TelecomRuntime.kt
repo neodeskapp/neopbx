@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.os.Handler
 import android.os.Looper
+import org.json.JSONArray
 import org.json.JSONObject
 import org.neopbx.telecom.push.PlatformPushBackend
 
@@ -37,6 +38,9 @@ internal class SharedPreferencesConfigStore(context: Context) : TelecomConfigSto
                 iconAssetName = o.optString("iconAssetName").ifEmpty { null },
                 provisionalCallerName = o.getString("provisionalCallerName"),
                 carSupportEnabled = o.getBoolean("carSupportEnabled"),
+                pushServerIds = o.optJSONArray("pushServerIds")?.let { ids ->
+                    List(ids.length()) { i -> ids.getString(i) }
+                },
             )
         } catch (_: Exception) {
             null
@@ -54,6 +58,7 @@ internal class SharedPreferencesConfigStore(context: Context) : TelecomConfigSto
             .put("iconAssetName", config.iconAssetName ?: "")
             .put("provisionalCallerName", config.provisionalCallerName)
             .put("carSupportEnabled", config.carSupportEnabled)
+        config.pushServerIds?.let { o.put("pushServerIds", JSONArray(it)) }
         prefs.edit().putString(KEY_CONFIG, o.toString()).apply()
     }
 
@@ -123,6 +128,28 @@ object TelecomRuntime {
     @Volatile
     var backgroundEngineStarter: ((Context) -> Unit)? = null
 
+    /**
+     * The host app's small icon for call notifications (a one-colour drawable) and the colour
+     * resource of their accent, set in its Application. Without them the system's call icons.
+     */
+    @Volatile
+    var notificationSmallIcon: Int? = null
+
+    @Volatile
+    var notificationAccentColor: Int? = null
+
+    /** The host app's small icon for notifications, or [fallback]. */
+    fun smallIcon(fallback: Int): Int = notificationSmallIcon ?: fallback
+
+    /** The host app's accent for notifications, null for the system's. */
+    fun accentColor(context: Context): Int? = notificationAccentColor?.let { color ->
+        try {
+            context.getColor(color)
+        } catch (_: android.content.res.Resources.NotFoundException) {
+            null
+        }
+    }
+
     fun getCoordinator(context: Context): TelecomCoordinator {
         ensureInitialized(context)
         return coordinator
@@ -145,7 +172,8 @@ object TelecomRuntime {
     fun handlePushData(context: Context, data: Map<String, String>) {
         val coordinator = getCoordinator(context)
         val payload = PushMessageParser.parse(data) ?: return
-        coordinator.handlePushPayload(payload)
+        // A push for a phone system this phone left rings nothing and starts no Dart (#869).
+        if (!coordinator.handlePushPayload(payload)) return
         if (payload.kind == WirePushWakeKind.CALL_ENDED_ELSEWHERE && !coordinator.hasEventSink()) {
             // Nothing for Dart to do: the call left the screen above.
             return

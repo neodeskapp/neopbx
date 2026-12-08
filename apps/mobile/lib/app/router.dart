@@ -10,6 +10,7 @@ import '../features/contacts/contact_detail_screen.dart';
 import '../features/contacts/contacts_screen.dart';
 import '../features/dialpad/dial_screen.dart';
 import '../features/gallery/gallery_screen.dart';
+import '../features/push/phone_checks.dart';
 import '../features/recent/recent_detail_screen.dart';
 import '../features/recent/recent_screen.dart';
 import '../features/settings/first_run_screen.dart';
@@ -80,6 +81,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings/forwarding', builder: (context, state) => const ForwardingScreen()),
       GoRoute(path: '/settings/sessions', builder: (context, state) => const SessionsScreen()),
       GoRoute(path: '/settings/licences', builder: (context, state) => const LicencesScreen()),
+      GoRoute(path: '/settings/calls-closed', builder: (context, state) => const PhoneChecksScreen()),
       GoRoute(path: '/gallery', builder: (context, state) => const GalleryScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => HomeShell(shell: shell),

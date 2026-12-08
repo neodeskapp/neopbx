@@ -441,3 +441,31 @@ func TestDecliningMemberClearsOnlyOwnWakeAndColleaguePickupPublishesAnswer(t *te
 	h.advance(time.Second)
 	h.assertClean()
 }
+
+// A member's registered phone app whose socket went silent may be frozen:
+// it rings over SIP and is woken as well (#868).
+func TestASilentMemberAppRingsAndIsWoken(t *testing.T) {
+	silent := map[string]bool{"3a": true}
+	h := newHarness(t, func(o *options) {
+		o.tune = func(c *engine.Config) {
+			c.Wakeable = func(id string) bool { return id == "2a" || id == "3a" }
+			c.Silent = func(id string) bool { return silent[id] }
+		}
+	})
+	caller := h.user("1", "201", fake.Behaviour{})[0]
+	m1 := h.user("2", "202", fake.Behaviour{})[0]
+	m2 := h.user("3", "203", fake.Behaviour{})[0]
+	h.ringGroup(RingGroup{ID: 8, Number: "600", Name: "Support", Strategy: StrategyRingAll, Members: members(2, 3)})
+
+	caller.Dial("600")
+	h.settle()
+	if !m1.Ringing() || !m2.Ringing() {
+		t.Fatal("the members' phones do not ring")
+	}
+	live, err := h.eng.Calls(context.Background())
+	if err != nil || len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"3a"}) {
+		t.Fatalf("only the silent app is woken: %+v (%v)", live, err)
+	}
+	caller.HangUp()
+	h.settle()
+}
