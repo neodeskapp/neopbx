@@ -2309,6 +2309,25 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInImportFile => 'Installatiebestand importeren';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Account: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Deze code werkt niet. Vraag de persoon die hem gaf om een nieuwe.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Deze telefooncentrale vraagt een tweede factor die deze app niet kan instellen. Open de link in een browser om je wachtwoord te kiezen en meld je daarna hier aan.';
+
+  @override
+  String get signInInviteNote =>
+      'Ga alleen verder als dit jij bent en je deze telefooncentrale vertrouwt. Daarna kies je hoe je je aanmeldt.';
+
+  @override
+  String get signInInviteTitle => 'Je uitnodiging';
+
+  @override
   String get signInMustEnrol =>
       'Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.';
 
@@ -2343,6 +2362,16 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Ik heb ze bewaard';
+
+  @override
+  String get signInRecoveryText =>
+      'Elke code meldt je één keer aan als je deze telefoon kwijtraakt. Bewaar ze op een veilige plek. Je ziet ze alleen nu.';
+
+  @override
+  String get signInRecoveryTitle => 'Bewaar je herstelcodes';
+
+  @override
   String get signInScanQr => 'QR-code scannen';
 
   @override
@@ -2355,6 +2384,28 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'De app heeft het aanmelden vernieuwd, dus je moet je opnieuw aanmelden.';
+
+  @override
+  String get signInSetupNewPassword => 'Nieuw wachtwoord';
+
+  @override
+  String get signInSetupPasskey => 'Een passkey op deze telefoon gebruiken';
+
+  @override
+  String get signInSetupPasswordMismatch => 'De twee wachtwoorden verschillen.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Herhaal het wachtwoord';
+
+  @override
+  String get signInSetupSavePassword => 'Wachtwoord opslaan';
+
+  @override
+  String get signInSetupText =>
+      'Hiermee meld je je vanaf nu aan. Niemand anders komt het te weten, ook je beheerder niet.';
+
+  @override
+  String get signInSetupTitle => 'Kies hoe je je aanmeldt';
 
   @override
   String signInTitle(String name) {

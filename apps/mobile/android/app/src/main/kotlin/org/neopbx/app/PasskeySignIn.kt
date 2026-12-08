@@ -4,12 +4,21 @@ import android.app.Activity
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
+import androidx.credentials.CreateCredentialResponse
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
 import androidx.credentials.CredentialManager
+import androidx.credentials.CreateCredentialResponse
+import androidx.credentials.CreatePublicKeyCredentialRequest
+import androidx.credentials.CreatePublicKeyCredentialResponse
 import androidx.credentials.CredentialManagerCallback
 import androidx.credentials.GetCredentialRequest
 import androidx.credentials.GetCredentialResponse
 import androidx.credentials.GetPublicKeyCredentialOption
 import androidx.credentials.PublicKeyCredential
+import androidx.credentials.exceptions.CreateCredentialCancellationException
+import androidx.credentials.exceptions.CreateCredentialException
+import androidx.credentials.exceptions.CreateCredentialUnsupportedException
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.GetCredentialException
 import androidx.credentials.exceptions.GetCredentialUnsupportedException
@@ -19,9 +28,10 @@ import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executors
 
 /**
- * The channel org.neopbx.app/passkey: asserts a passkey through Android's
- * Credential Manager API and returns the W3C WebAuthn assertion JSON string,
- * or null when the person cancelled.
+ * The channel org.neopbx.app/passkey: asserts a passkey (getAssertion) or
+ * makes one (createCredential, for an invited person's first sign-in)
+ * through Android's Credential Manager API and returns the W3C WebAuthn
+ * JSON string, or null when the person cancelled.
  */
 class PasskeySignIn(private val activity: Activity) {
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -30,13 +40,17 @@ class PasskeySignIn(private val activity: Activity) {
 
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, "org.neopbx.app/passkey").setMethodCallHandler { call, result ->
-            if (call.method != "getAssertion") {
+            if (call.method != "getAssertion" && call.method != "createCredential") {
                 result.notImplemented()
                 return@setMethodCallHandler
             }
             val requestJson = call.argument<String>("requestJson")
             if (requestJson.isNullOrBlank()) {
                 result.error("bad_arguments", "requestJson is required", null)
+                return@setMethodCallHandler
+            }
+            if (call.method == "createCredential") {
+                create(requestJson, result)
                 return@setMethodCallHandler
             }
             activeCancellation?.cancel()
@@ -91,6 +105,52 @@ class PasskeySignIn(private val activity: Activity) {
                 },
             )
         }
+    }
+
+    private fun create(requestJson: String, result: MethodChannel.Result) {
+        activeCancellation?.cancel()
+        val cancellation = CancellationSignal()
+        activeCancellation = cancellation
+        val request = try {
+            CreatePublicKeyCredentialRequest(requestJson)
+        } catch (e: Exception) {
+            activeCancellation = null
+            result.error("passkey_failed", e.message, null)
+            return
+        }
+        CredentialManager.create(activity).createCredentialAsync(
+            context = activity,
+            request = request,
+            cancellationSignal = cancellation,
+            executor = executor,
+            callback = object : CredentialManagerCallback<CreateCredentialResponse, CreateCredentialException> {
+                override fun onResult(response: CreateCredentialResponse) {
+                    mainHandler.post {
+                        if (activeCancellation === cancellation) {
+                            activeCancellation = null
+                        }
+                        if (response is CreatePublicKeyCredentialResponse) {
+                            result.success(response.registrationResponseJson)
+                        } else {
+                            result.error("passkey_failed", "Unexpected credential type.", null)
+                        }
+                    }
+                }
+
+                override fun onError(e: CreateCredentialException) {
+                    mainHandler.post {
+                        if (activeCancellation === cancellation) {
+                            activeCancellation = null
+                        }
+                        when (e) {
+                            is CreateCredentialCancellationException -> result.success(null)
+                            is CreateCredentialUnsupportedException -> result.error("unsupported", null, null)
+                            else -> result.error("passkey_failed", e.message, null)
+                        }
+                    }
+                }
+            },
+        )
     }
 
     fun detach() {

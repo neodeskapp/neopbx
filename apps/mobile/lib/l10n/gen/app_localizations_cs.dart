@@ -2297,6 +2297,25 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInImportFile => 'Importovat soubor nastavení';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Účet: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Tento kód nefunguje. Požádejte toho, kdo vám ho dal, o nový.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Tento telefonní systém vyžaduje druhý faktor, který tato aplikace nastavit neumí. Otevřete odkaz v prohlížeči, zvolte heslo a pak se přihlaste zde.';
+
+  @override
+  String get signInInviteNote =>
+      'Pokračujte jen tehdy, pokud jste to vy a tomuto telefonnímu systému důvěřujete. Potom si zvolíte, jak se budete přihlašovat.';
+
+  @override
+  String get signInInviteTitle => 'Vaše pozvánka';
+
+  @override
   String get signInMustEnrol =>
       'Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.';
 
@@ -2331,6 +2350,16 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Uložil(a) jsem je';
+
+  @override
+  String get signInRecoveryText =>
+      'Každý kód vás jednou přihlásí, pokud tento telefon ztratíte. Uložte je na bezpečné místo. Vidíte je jen teď.';
+
+  @override
+  String get signInRecoveryTitle => 'Uložte si záložní kódy';
+
+  @override
   String get signInScanQr => 'Naskenovat QR kód';
 
   @override
@@ -2343,6 +2372,27 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Aplikace změnila způsob přihlašování, přihlas se prosím znovu.';
+
+  @override
+  String get signInSetupNewPassword => 'Nové heslo';
+
+  @override
+  String get signInSetupPasskey => 'Použít přístupový klíč v tomto telefonu';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Hesla se liší.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Zopakujte heslo';
+
+  @override
+  String get signInSetupSavePassword => 'Uložit heslo';
+
+  @override
+  String get signInSetupText => 'Od teď se budete přihlašovat tímto. Nikdo jiný to nezjistí, ani váš správce.';
+
+  @override
+  String get signInSetupTitle => 'Zvolte, jak se budete přihlašovat';
 
   @override
   String signInTitle(String name) {

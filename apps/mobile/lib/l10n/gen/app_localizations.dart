@@ -4249,6 +4249,36 @@ abstract class AppLocalizations {
   /// **'Import setup file'**
   String get signInImportFile;
 
+  /// Product key mobile.sign_in.invite_account
+  ///
+  /// In en, this message translates to:
+  /// **'Account: {name} ({username})'**
+  String signInInviteAccount(String name, String username);
+
+  /// Product key mobile.sign_in.invite_invalid
+  ///
+  /// In en, this message translates to:
+  /// **'This code does not work. Ask the person who gave it to you for a new one.'**
+  String get signInInviteInvalid;
+
+  /// Product key mobile.sign_in.invite_needs_browser
+  ///
+  /// In en, this message translates to:
+  /// **'This phone system needs a second factor that this app cannot set up. Open the link in a browser to choose your password, then sign in here.'**
+  String get signInInviteNeedsBrowser;
+
+  /// Product key mobile.sign_in.invite_note
+  ///
+  /// In en, this message translates to:
+  /// **'Continue only if this is you and you trust this phone system. Next you choose how you sign in.'**
+  String get signInInviteNote;
+
+  /// Product key mobile.sign_in.invite_title
+  ///
+  /// In en, this message translates to:
+  /// **'Your invitation'**
+  String get signInInviteTitle;
+
   /// Product key mobile.sign_in.must_enrol
   ///
   /// In en, this message translates to:
@@ -4303,6 +4333,24 @@ abstract class AppLocalizations {
   /// **'This phone system cannot sign the app in through {name} yet. Sign in with your password, or ask your administrator.'**
   String signInProviderUnsupported(String name);
 
+  /// Product key mobile.sign_in.recovery_saved
+  ///
+  /// In en, this message translates to:
+  /// **'I saved them'**
+  String get signInRecoverySaved;
+
+  /// Product key mobile.sign_in.recovery_text
+  ///
+  /// In en, this message translates to:
+  /// **'Each code signs you in once if you lose this phone. Keep them somewhere safe. You see them only now.'**
+  String get signInRecoveryText;
+
+  /// Product key mobile.sign_in.recovery_title
+  ///
+  /// In en, this message translates to:
+  /// **'Save your recovery codes'**
+  String get signInRecoveryTitle;
+
   /// Product key mobile.sign_in.scan_qr
   ///
   /// In en, this message translates to:
@@ -4326,6 +4374,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This app updated how sign-in works, so you need to sign in again.'**
   String get signInSessionMigrated;
+
+  /// Product key mobile.sign_in.setup_new_password
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get signInSetupNewPassword;
+
+  /// Product key mobile.sign_in.setup_passkey
+  ///
+  /// In en, this message translates to:
+  /// **'Use a passkey on this phone'**
+  String get signInSetupPasskey;
+
+  /// Product key mobile.sign_in.setup_password_mismatch
+  ///
+  /// In en, this message translates to:
+  /// **'The two passwords differ.'**
+  String get signInSetupPasswordMismatch;
+
+  /// Product key mobile.sign_in.setup_repeat_password
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat the password'**
+  String get signInSetupRepeatPassword;
+
+  /// Product key mobile.sign_in.setup_save_password
+  ///
+  /// In en, this message translates to:
+  /// **'Save password'**
+  String get signInSetupSavePassword;
+
+  /// Product key mobile.sign_in.setup_text
+  ///
+  /// In en, this message translates to:
+  /// **'From now on you sign in with this. Nobody else learns it, not your administrator either.'**
+  String get signInSetupText;
+
+  /// Product key mobile.sign_in.setup_title
+  ///
+  /// In en, this message translates to:
+  /// **'Choose how you sign in'**
+  String get signInSetupTitle;
 
   /// Product key mobile.sign_in.title
   ///

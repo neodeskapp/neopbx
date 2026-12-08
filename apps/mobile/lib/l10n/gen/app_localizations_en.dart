@@ -2298,6 +2298,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signInImportFile => 'Import setup file';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Account: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'This code does not work. Ask the person who gave it to you for a new one.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'This phone system needs a second factor that this app cannot set up. Open the link in a browser to choose your password, then sign in here.';
+
+  @override
+  String get signInInviteNote =>
+      'Continue only if this is you and you trust this phone system. Next you choose how you sign in.';
+
+  @override
+  String get signInInviteTitle => 'Your invitation';
+
+  @override
   String get signInMustEnrol =>
       'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.';
 
@@ -2332,6 +2351,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'I saved them';
+
+  @override
+  String get signInRecoveryText =>
+      'Each code signs you in once if you lose this phone. Keep them somewhere safe. You see them only now.';
+
+  @override
+  String get signInRecoveryTitle => 'Save your recovery codes';
+
+  @override
   String get signInScanQr => 'Scan QR code';
 
   @override
@@ -2344,6 +2373,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'This app updated how sign-in works, so you need to sign in again.';
+
+  @override
+  String get signInSetupNewPassword => 'New password';
+
+  @override
+  String get signInSetupPasskey => 'Use a passkey on this phone';
+
+  @override
+  String get signInSetupPasswordMismatch => 'The two passwords differ.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Repeat the password';
+
+  @override
+  String get signInSetupSavePassword => 'Save password';
+
+  @override
+  String get signInSetupText =>
+      'From now on you sign in with this. Nobody else learns it, not your administrator either.';
+
+  @override
+  String get signInSetupTitle => 'Choose how you sign in';
 
   @override
   String signInTitle(String name) {

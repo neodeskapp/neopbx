@@ -2315,6 +2315,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInImportFile => 'Importer un fichier de configuration';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Compte : $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid =>
+      'Ce code ne fonctionne pas. Demandez-en un nouveau à la personne qui vous l\'a donné.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Ce standard exige un second facteur que cette application ne peut pas configurer. Ouvrez le lien dans un navigateur pour choisir votre mot de passe, puis connectez-vous ici.';
+
+  @override
+  String get signInInviteNote =>
+      'Continuez seulement si c\'est vous et si vous faites confiance à ce standard. Ensuite, vous choisissez comment vous connecter.';
+
+  @override
+  String get signInInviteTitle => 'Votre invitation';
+
+  @override
   String get signInMustEnrol =>
       'Votre standard demande d’abord un second facteur. Configurez-le dans la console web, puis connectez-vous ici.';
 
@@ -2349,6 +2369,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Je les ai enregistrés';
+
+  @override
+  String get signInRecoveryText =>
+      'Chaque code vous connecte une fois si vous perdez ce téléphone. Gardez-les en lieu sûr. Vous ne les voyez que maintenant.';
+
+  @override
+  String get signInRecoveryTitle => 'Enregistrez vos codes de récupération';
+
+  @override
   String get signInScanQr => 'Scanner le code QR';
 
   @override
@@ -2361,6 +2391,28 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'L’application a mis à jour sa connexion, vous devez donc vous reconnecter.';
+
+  @override
+  String get signInSetupNewPassword => 'Nouveau mot de passe';
+
+  @override
+  String get signInSetupPasskey => 'Utiliser une clé d\'accès sur ce téléphone';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Les deux mots de passe sont différents.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Répétez le mot de passe';
+
+  @override
+  String get signInSetupSavePassword => 'Enregistrer le mot de passe';
+
+  @override
+  String get signInSetupText =>
+      'Désormais, vous vous connectez avec ceci. Personne d\'autre ne le connaît, pas même votre administrateur.';
+
+  @override
+  String get signInSetupTitle => 'Choisissez comment vous connecter';
 
   @override
   String signInTitle(String name) {

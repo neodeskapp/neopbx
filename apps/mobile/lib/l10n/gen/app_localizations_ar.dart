@@ -2294,6 +2294,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInImportFile => 'استيراد ملف الإعداد';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'الحساب: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'هذا الرمز لا يعمل. اطلب رمزًا جديدًا من الشخص الذي أعطاك إياه.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'يتطلب نظام الهاتف هذا عاملًا ثانيًا لا يستطيع هذا التطبيق إعداده. افتح الرابط في متصفح لاختيار كلمة المرور، ثم سجّل الدخول هنا.';
+
+  @override
+  String get signInInviteNote => 'تابع فقط إن كان هذا أنت وتثق بنظام الهاتف هذا. بعد ذلك تختار طريقة تسجيل الدخول.';
+
+  @override
+  String get signInInviteTitle => 'دعوتك';
+
+  @override
   String get signInMustEnrol =>
       'يطلب نظام الهاتف عاملًا ثانيًا أولًا. اضبطه في وحدة التحكم على الويب، ثم سجّل الدخول هنا.';
 
@@ -2328,6 +2346,16 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'حفظتها';
+
+  @override
+  String get signInRecoveryText =>
+      'كل رمز يسجّل دخولك مرة واحدة إذا فقدت هذا الهاتف. احفظها في مكان آمن. تراها الآن فقط.';
+
+  @override
+  String get signInRecoveryTitle => 'احفظ رموز الاسترداد';
+
+  @override
   String get signInScanQr => 'مسح رمز QR';
 
   @override
@@ -2340,6 +2368,27 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'حدّث التطبيق طريقة تسجيل الدخول، لذا تحتاج إلى تسجيل الدخول مجددًا.';
+
+  @override
+  String get signInSetupNewPassword => 'كلمة المرور الجديدة';
+
+  @override
+  String get signInSetupPasskey => 'استخدم مفتاح مرور على هذا الهاتف';
+
+  @override
+  String get signInSetupPasswordMismatch => 'كلمتا المرور مختلفتان.';
+
+  @override
+  String get signInSetupRepeatPassword => 'كرّر كلمة المرور';
+
+  @override
+  String get signInSetupSavePassword => 'حفظ كلمة المرور';
+
+  @override
+  String get signInSetupText => 'من الآن تسجّل الدخول بهذا. لا يعرفه أحد غيرك، ولا حتى المسؤول.';
+
+  @override
+  String get signInSetupTitle => 'اختر طريقة تسجيل الدخول';
 
   @override
   String signInTitle(String name) {

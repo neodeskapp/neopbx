@@ -2311,6 +2311,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signInImportFile => 'Importar archivo de configuración';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Cuenta: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Este código no funciona. Pide uno nuevo a quien te lo dio.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Esta centralita pide un segundo factor que esta app no puede configurar. Abre el enlace en un navegador para elegir tu contraseña y luego inicia sesión aquí.';
+
+  @override
+  String get signInInviteNote =>
+      'Continúa solo si eres tú y confías en esta centralita. Después eliges cómo inicias sesión.';
+
+  @override
+  String get signInInviteTitle => 'Tu invitación';
+
+  @override
   String get signInMustEnrol =>
       'Tu centralita pide primero un segundo factor. Configúralo en la consola web y luego inicia sesión aquí.';
 
@@ -2345,6 +2364,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Ya los guardé';
+
+  @override
+  String get signInRecoveryText =>
+      'Cada código te permite iniciar sesión una vez si pierdes este teléfono. Guárdalos en un lugar seguro. Solo los ves ahora.';
+
+  @override
+  String get signInRecoveryTitle => 'Guarda tus códigos de recuperación';
+
+  @override
   String get signInScanQr => 'Escanear código QR';
 
   @override
@@ -2357,6 +2386,28 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Esta app actualizó el inicio de sesión, así que debes iniciar sesión de nuevo.';
+
+  @override
+  String get signInSetupNewPassword => 'Contraseña nueva';
+
+  @override
+  String get signInSetupPasskey => 'Usar una llave de acceso en este teléfono';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Las dos contraseñas no coinciden.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Repite la contraseña';
+
+  @override
+  String get signInSetupSavePassword => 'Guardar contraseña';
+
+  @override
+  String get signInSetupText =>
+      'A partir de ahora inicias sesión con esto. Nadie más lo sabrá, tampoco tu administrador.';
+
+  @override
+  String get signInSetupTitle => 'Elige cómo inicias sesión';
 
   @override
   String signInTitle(String name) {

@@ -2302,6 +2302,25 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInImportFile => 'सेटअप फ़ाइल इम्पोर्ट करें';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'खाता: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'यह कोड काम नहीं करता। जिसने यह दिया था, उससे नया कोड माँगें।';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'इस फ़ोन सिस्टम को दूसरा कारक चाहिए जिसे यह ऐप सेट नहीं कर सकता। पासवर्ड चुनने के लिए लिंक ब्राउज़र में खोलें, फिर यहाँ साइन इन करें।';
+
+  @override
+  String get signInInviteNote =>
+      'तभी आगे बढ़ें जब यह आप हों और आपको इस फ़ोन सिस्टम पर भरोसा हो। इसके बाद आप चुनेंगे कि कैसे साइन इन करें।';
+
+  @override
+  String get signInInviteTitle => 'आपका आमंत्रण';
+
+  @override
   String get signInMustEnrol =>
       'आपका फ़ोन सिस्टम पहले दूसरा फ़ैक्टर माँगता है. उसे वेब कंसोल में सेट करें, फिर यहाँ साइन इन करें.';
 
@@ -2336,6 +2355,16 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'मैंने इन्हें सहेज लिया';
+
+  @override
+  String get signInRecoveryText =>
+      'अगर यह फ़ोन खो जाए तो हर कोड से आप एक बार साइन इन कर सकते हैं। इन्हें सुरक्षित जगह रखें। ये केवल अभी दिखते हैं।';
+
+  @override
+  String get signInRecoveryTitle => 'अपने रिकवरी कोड सहेजें';
+
+  @override
   String get signInScanQr => 'QR कोड स्कैन करें';
 
   @override
@@ -2348,6 +2377,27 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'इस ऐप में साइन-इन का तरीका अपडेट हुआ है, इसलिए आपको फिर से साइन इन करना होगा.';
+
+  @override
+  String get signInSetupNewPassword => 'नया पासवर्ड';
+
+  @override
+  String get signInSetupPasskey => 'इस फ़ोन पर पासकी इस्तेमाल करें';
+
+  @override
+  String get signInSetupPasswordMismatch => 'दोनों पासवर्ड अलग हैं।';
+
+  @override
+  String get signInSetupRepeatPassword => 'पासवर्ड दोबारा लिखें';
+
+  @override
+  String get signInSetupSavePassword => 'पासवर्ड सहेजें';
+
+  @override
+  String get signInSetupText => 'अब से आप इसी से साइन इन करेंगे। इसे कोई और नहीं जानेगा, आपका व्यवस्थापक भी नहीं।';
+
+  @override
+  String get signInSetupTitle => 'चुनें कि आप कैसे साइन इन करेंगे';
 
   @override
   String signInTitle(String name) {

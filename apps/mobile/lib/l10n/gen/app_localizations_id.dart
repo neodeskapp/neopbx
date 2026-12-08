@@ -2308,6 +2308,25 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInImportFile => 'Impor file pengaturan';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Akun: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Kode ini tidak berfungsi. Minta kode baru kepada orang yang memberikannya.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Sistem telepon ini memerlukan faktor kedua yang tidak dapat disiapkan aplikasi ini. Buka tautan di browser untuk memilih kata sandi, lalu masuk di sini.';
+
+  @override
+  String get signInInviteNote =>
+      'Lanjutkan hanya jika ini Anda dan Anda memercayai sistem telepon ini. Berikutnya Anda memilih cara masuk.';
+
+  @override
+  String get signInInviteTitle => 'Undangan Anda';
+
+  @override
   String get signInMustEnrol =>
       'Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.';
 
@@ -2342,6 +2361,16 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Sudah saya simpan';
+
+  @override
+  String get signInRecoveryText =>
+      'Setiap kode membuat Anda masuk sekali jika ponsel ini hilang. Simpan di tempat aman. Anda hanya melihatnya sekarang.';
+
+  @override
+  String get signInRecoveryTitle => 'Simpan kode pemulihan Anda';
+
+  @override
   String get signInScanQr => 'Pindai kode QR';
 
   @override
@@ -2354,6 +2383,28 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Aplikasi ini memperbarui cara masuk, sehingga Anda perlu masuk lagi.';
+
+  @override
+  String get signInSetupNewPassword => 'Kata sandi baru';
+
+  @override
+  String get signInSetupPasskey => 'Gunakan passkey di ponsel ini';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Kedua kata sandi berbeda.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Ulangi kata sandi';
+
+  @override
+  String get signInSetupSavePassword => 'Simpan kata sandi';
+
+  @override
+  String get signInSetupText =>
+      'Mulai sekarang Anda masuk dengan ini. Tidak ada orang lain yang mengetahuinya, administrator Anda juga tidak.';
+
+  @override
+  String get signInSetupTitle => 'Pilih cara Anda masuk';
 
   @override
   String signInTitle(String name) {

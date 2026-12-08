@@ -2305,6 +2305,25 @@ class AppLocalizationsSv extends AppLocalizations {
   String get signInImportFile => 'Importera inställningsfil';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Konto: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Den här koden fungerar inte. Be personen som gav dig den om en ny.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Det här telefonsystemet kräver en andra faktor som appen inte kan konfigurera. Öppna länken i en webbläsare för att välja lösenord och logga sedan in här.';
+
+  @override
+  String get signInInviteNote =>
+      'Fortsätt bara om det här är du och du litar på telefonsystemet. Sedan väljer du hur du loggar in.';
+
+  @override
+  String get signInInviteTitle => 'Din inbjudan';
+
+  @override
   String get signInMustEnrol =>
       'Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.';
 
@@ -2339,6 +2358,16 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Jag har sparat dem';
+
+  @override
+  String get signInRecoveryText =>
+      'Varje kod loggar in dig en gång om du tappar bort telefonen. Förvara dem säkert. Du ser dem bara nu.';
+
+  @override
+  String get signInRecoveryTitle => 'Spara dina återställningskoder';
+
+  @override
   String get signInScanQr => 'Skanna QR-kod';
 
   @override
@@ -2351,6 +2380,28 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'Appen har uppdaterat inloggningen, så du behöver logga in igen.';
+
+  @override
+  String get signInSetupNewPassword => 'Nytt lösenord';
+
+  @override
+  String get signInSetupPasskey => 'Använd en nyckel på den här telefonen';
+
+  @override
+  String get signInSetupPasswordMismatch => 'Lösenorden skiljer sig åt.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Upprepa lösenordet';
+
+  @override
+  String get signInSetupSavePassword => 'Spara lösenord';
+
+  @override
+  String get signInSetupText =>
+      'Från och med nu loggar du in med detta. Ingen annan får veta det, inte heller din administratör.';
+
+  @override
+  String get signInSetupTitle => 'Välj hur du loggar in';
 
   @override
   String signInTitle(String name) {

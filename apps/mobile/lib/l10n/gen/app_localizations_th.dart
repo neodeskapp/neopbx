@@ -2290,6 +2290,25 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInImportFile => 'นำเข้าไฟล์ตั้งค่า';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'บัญชี: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'รหัสนี้ใช้ไม่ได้ ขอรหัสใหม่จากผู้ที่ให้รหัสนี้แก่คุณ';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'ระบบโทรศัพท์นี้ต้องใช้ปัจจัยที่สองที่แอปนี้ตั้งค่าไม่ได้ เปิดลิงก์ในเบราว์เซอร์เพื่อเลือกรหัสผ่าน แล้วลงชื่อเข้าใช้ที่นี่';
+
+  @override
+  String get signInInviteNote =>
+      'ดำเนินการต่อเฉพาะเมื่อเป็นคุณและคุณเชื่อถือระบบโทรศัพท์นี้ จากนั้นคุณจะเลือกวิธีลงชื่อเข้าใช้';
+
+  @override
+  String get signInInviteTitle => 'คำเชิญของคุณ';
+
+  @override
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
 
   @override
@@ -2323,6 +2342,16 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'บันทึกแล้ว';
+
+  @override
+  String get signInRecoveryText =>
+      'แต่ละรหัสใช้ลงชื่อเข้าใช้ได้หนึ่งครั้งหากคุณทำโทรศัพท์นี้หาย เก็บไว้ในที่ปลอดภัย คุณจะเห็นรหัสเหล่านี้แค่ตอนนี้';
+
+  @override
+  String get signInRecoveryTitle => 'บันทึกรหัสกู้คืน';
+
+  @override
   String get signInScanQr => 'สแกนคิวอาร์โค้ด';
 
   @override
@@ -2335,6 +2364,27 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInSessionMigrated => 'แอปอัปเดตวิธีเข้าสู่ระบบแล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
+
+  @override
+  String get signInSetupNewPassword => 'รหัสผ่านใหม่';
+
+  @override
+  String get signInSetupPasskey => 'ใช้พาสคีย์บนโทรศัพท์นี้';
+
+  @override
+  String get signInSetupPasswordMismatch => 'รหัสผ่านทั้งสองไม่ตรงกัน';
+
+  @override
+  String get signInSetupRepeatPassword => 'พิมพ์รหัสผ่านอีกครั้ง';
+
+  @override
+  String get signInSetupSavePassword => 'บันทึกรหัสผ่าน';
+
+  @override
+  String get signInSetupText => 'จากนี้คุณจะลงชื่อเข้าใช้ด้วยสิ่งนี้ ไม่มีใครอื่นรู้ รวมถึงผู้ดูแลระบบด้วย';
+
+  @override
+  String get signInSetupTitle => 'เลือกวิธีลงชื่อเข้าใช้';
 
   @override
   String signInTitle(String name) {

@@ -2307,6 +2307,25 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signInImportFile => 'Beállítási fájl importálása';
 
   @override
+  String signInInviteAccount(String name, String username) {
+    return 'Fiók: $name ($username)';
+  }
+
+  @override
+  String get signInInviteInvalid => 'Ez a kód nem működik. Kérj újat attól, aki adta.';
+
+  @override
+  String get signInInviteNeedsBrowser =>
+      'Ez a telefonrendszer második faktort kér, amelyet ez az alkalmazás nem tud beállítani. Nyisd meg a hivatkozást böngészőben, válassz jelszót, majd jelentkezz be itt.';
+
+  @override
+  String get signInInviteNote =>
+      'Csak akkor folytasd, ha ez te vagy, és megbízol ebben a telefonrendszerben. Utána kiválasztod, hogyan jelentkezel be.';
+
+  @override
+  String get signInInviteTitle => 'A meghívód';
+
+  @override
   String get signInMustEnrol =>
       'A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.';
 
@@ -2341,6 +2360,16 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get signInRecoverySaved => 'Elmentettem';
+
+  @override
+  String get signInRecoveryText =>
+      'Ha elveszíted ezt a telefont, minden kód egyszer bejelentkeztet. Tartsd őket biztonságos helyen. Csak most látod őket.';
+
+  @override
+  String get signInRecoveryTitle => 'Mentsd el a helyreállító kódokat';
+
+  @override
   String get signInScanQr => 'QR-kód beolvasása';
 
   @override
@@ -2354,6 +2383,27 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get signInSessionMigrated =>
       'Az alkalmazás frissítette a bejelentkezés módját, ezért újra be kell jelentkezned.';
+
+  @override
+  String get signInSetupNewPassword => 'Új jelszó';
+
+  @override
+  String get signInSetupPasskey => 'Azonosítókulcs ezen a telefonon';
+
+  @override
+  String get signInSetupPasswordMismatch => 'A két jelszó eltér.';
+
+  @override
+  String get signInSetupRepeatPassword => 'Jelszó még egyszer';
+
+  @override
+  String get signInSetupSavePassword => 'Jelszó mentése';
+
+  @override
+  String get signInSetupText => 'Mostantól ezzel jelentkezel be. Senki más nem tudja meg, a rendszergazdád sem.';
+
+  @override
+  String get signInSetupTitle => 'Válaszd ki, hogyan jelentkezel be';
 
   @override
   String signInTitle(String name) {
