@@ -1,7 +1,7 @@
 /**
  * The parts of the sign-in settings with the real English strings: the
- * group map editor, the provider sheet, the Single sign-on tab and the
- * Directory tab. Requests go to a fake server that keeps what they sent.
+ * group map editor and the provider sheet (the provider list and the
+ * directory are tested on their page, tests/unit/settings/security-page.test.ts). Requests go to a fake server that keeps what they sent.
  */
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import userEvent from '@testing-library/user-event';
@@ -13,14 +13,11 @@ import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import GroupMapEditor from '../../../src/lib/identity/GroupMapEditor.svelte';
 import ProviderSheet from '../../../src/lib/identity/ProviderSheet.svelte';
 import { choices } from '../../../src/lib/identity/choices.svelte.ts';
-import DirectoryTab from '../../../src/lib/settings/tabs/DirectoryTab.svelte';
-import SsoTab from '../../../src/lib/settings/tabs/SsoTab.svelte';
 import StepUpHost from '../../../src/lib/people/StepUpHost.svelte';
 import { stepUpRequest } from '../../../src/lib/people/step-up.svelte.ts';
 import me from '../../fixtures/accounts/me.json';
 import { session } from '../../../src/lib/state/session.svelte.ts';
 import { fakeServer, ok } from '../public/fake-server.ts';
-import ldap from '../../fixtures/identity/ldap.json';
 import providers from '../../fixtures/identity/providers.json';
 import departments from '../../fixtures/accounts/departments.json';
 import roles from '../../fixtures/accounts/roles.json';
@@ -189,79 +186,6 @@ describe('ProviderSheet', () => {
 		).toBeInTheDocument();
 		await fireEvent.click(screen.getByRole('button', { name: 'Test discovery' }));
 		expect(await screen.findByText('The server may not connect to this address.')).toBeInTheDocument();
-	});
-});
-
-describe('SsoTab', () => {
-	test('lists the providers with their state and linked accounts', async () => {
-		server.reply('GET /api/settings/oidc/providers', { body: providers });
-		render(SsoTab);
-		const first = providers.data.items[0]!;
-		const table = screen.getByRole('table', { name: 'Identity providers' });
-		await waitFor(() => expect(table).toHaveTextContent(first.name));
-		expect(table).toHaveTextContent(first.name);
-		expect(table).toHaveTextContent(first.issuer_url);
-		expect(within(table).getByText('On the sign-in page')).toBeInTheDocument();
-		expect(table).toHaveTextContent('0 accounts');
-		expect(screen.getByRole('button', { name: 'Add provider' })).toBeInTheDocument();
-	});
-
-	test('says so when there is none, and offers no button without integration.edit', async () => {
-		session.isOwner = false;
-		session.permissions = ['integration.view'];
-		server.reply('GET /api/settings/oidc/providers', ok({ items: [], total: 0, limit: 100, offset: 0 }));
-		render(SsoTab);
-		expect(await screen.findByText('No provider yet.')).toBeInTheDocument();
-		expect(screen.queryByRole('button', { name: 'Add provider' })).toBeNull();
-	});
-
-	test('a failed load says so with Try again', async () => {
-		server.reply('GET /api/settings/oidc/providers', {
-			status: 500,
-			body: { success: false, error: 'x', code: 'internal' }
-		});
-		render(SsoTab);
-		expect(await screen.findByText('Could not load the providers.')).toBeInTheDocument();
-	});
-});
-
-describe('DirectoryTab', () => {
-	test('shows the saved settings, never the bind password, and tests with the values on the page', async () => {
-		server.reply('GET /api/settings/ldap', { body: ldap });
-		server.reply(
-			'POST /api/settings/ldap/test',
-			ok({
-				found: true,
-				username: 'lea',
-				display_name: 'Lea Brandt',
-				email: '',
-				dn: 'uid=lea',
-				groups: ['reception']
-			})
-		);
-		render(DirectoryTab);
-		const host = await screen.findByRole('textbox', { name: 'Host' });
-		expect(host).toHaveValue(ldap.data.host);
-		expect(screen.getByLabelText('Service account password')).toHaveValue('');
-		expect(screen.getByText('A password is stored. Type a new one to replace it.')).toBeInTheDocument();
-
-		await userEvent.clear(host);
-		await userEvent.type(host, 'dc2.fernhill.example');
-		await userEvent.type(screen.getByRole('textbox', { name: 'Username to look up' }), 'lea');
-		await fireEvent.click(screen.getByRole('button', { name: 'Test connection' }));
-		expect(await screen.findByText('Found Lea Brandt. Groups: reception.')).toBeInTheDocument();
-		expect(server.posted('POST /api/settings/ldap/test')[0]).toEqual({
-			host: 'dc2.fernhill.example',
-			username: 'lea'
-		});
-	});
-
-	test('warns when the connection is not encrypted', async () => {
-		server.reply('GET /api/settings/ldap', { body: { ...ldap, data: { ...ldap.data, security: 'none' } } });
-		render(DirectoryTab);
-		expect(
-			await screen.findByText('Without TLS, passwords cross the network unencrypted.')
-		).toBeInTheDocument();
 	});
 });
 

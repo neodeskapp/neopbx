@@ -186,6 +186,31 @@
 	overflow-wrap: anywhere;
 }
 
+/* Row lists (RowList and ListRow) inside a section: the rows stay inside
+   the column and line up with the group's heading, as the mock-up's
+   settings lists do; a narrow row puts its state and menu under the title */
+.settings-unified ul.list {
+	margin-inline: 0;
+	border-top: 0;
+}
+
+.settings-unified ul.list > li.list-row,
+.settings-unified ul.list > li > .list-row {
+	padding-inline: 0;
+	min-height: 54px;
+}
+
+.settings-unified ul.list .row-title {
+	font-size: 14px;
+	font-weight: 500;
+}
+
+.settings-unified ul.list .row-sub {
+	font-size: 13px;
+	color: var(--np-ink-2);
+	overflow-wrap: anywhere;
+}
+
 /* Calm two-line list rows (Active sessions, compact rows) */
 .settings-unified .calm-list {
 	margin: 0;

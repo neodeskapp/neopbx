@@ -235,7 +235,7 @@ interface BootWindow {
 async function json(
 	res: Promise<Response> | undefined,
 	url: string
-): Promise<{ status: number; body: unknown }> {
+): Promise<{ status: number; body: unknown; retryAfter: number }> {
 	const r = await (res ??
 		fetch(url, { credentials: 'same-origin', headers: { Accept: 'application/json' } }));
 	let body: unknown;
@@ -244,7 +244,14 @@ async function json(
 	} catch {
 		body = null;
 	}
-	return { status: r.status, body };
+	return { status: r.status, body, retryAfter: Number(r.headers.get('Retry-After')) || 0 };
+}
+
+/** The start was refused for the server's rate limit: the seconds to wait, from Retry-After */
+export function startRefusedFor(err: unknown): number | null {
+	if (!(err instanceof ApiError) || err.status !== 429) return null;
+	const wait = (err.data as { retry_after?: unknown } | undefined)?.retry_after;
+	return typeof wait === 'number' && wait > 0 ? Math.min(Math.ceil(wait), 600) : 30;
 }
 
 /**
@@ -276,6 +283,10 @@ export async function startSession(): Promise<void> {
 			code: typeof code === 'string' && /^session_[a-z_]{1,40}$/.test(code) ? code : 'session_required'
 		});
 	}
+	// The rate limit refused the start (or its strings): say so and how long to wait (#802)
+	const limited = [sess, strings].find((r) => r.status === 429);
+	if (limited)
+		throw new ApiError('HTTP 429', 429, { code: 'rate_limited', data: { retry_after: limited.retryAfter } });
 	if (sess.status !== 200) throw new ApiError(`HTTP ${sess.status}`, sess.status);
 	const parsed = v.safeParse(wrapped(Bootstrap), sess.body);
 	if (!parsed.success) throw new ApiError(clientMessages.invalid, 200, { code: 'invalid_response' });
@@ -283,7 +294,7 @@ export async function startSession(): Promise<void> {
 	setStrings(
 		b.lang.code,
 		b.lang.dir,
-		(strings.body ?? {}) as Parameters<typeof setStrings>[2],
+		(strings.status === 200 ? (strings.body ?? {}) : {}) as Parameters<typeof setStrings>[2],
 		b.lang.available
 	);
 	applyBootstrap(b);

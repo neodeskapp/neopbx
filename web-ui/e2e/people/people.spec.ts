@@ -1,8 +1,10 @@
 /**
  * People and one person, as an owner, against the fixture server
  * (NEOPBX_FIXTURES=1): the list says who can be reached, the filters go to
- * the server and into the address, Add a person makes the account and the
- * extension in one sheet and ends with the sign-in link, the person's page
+ * the server and into the address, Add a person makes the account, the
+ * extension and the desk phone with one request (POST /api/people) and ends
+ * with the sign-in link, a refused number or a cancelled step-up makes
+ * nothing, the person's page
  * saves only what changed through the old routes, and the abilities of the
  * old account page are still there. The data is tests/fixtures/accounts
  * (people.json, person.json); the steps are in actions.ts.
@@ -151,27 +153,27 @@ test.describe('Add a person', () => {
 				}
 			})
 		);
-		await page.route('**/api/extensions', (route) =>
-			route.request().method() === 'POST'
-				? route.fulfill({
-						status: 201,
-						json: { success: true, data: { ...extension, number: '204', account_id: '10' } }
-					})
-				: route.fallback()
-		);
 	});
 
-	test('makes the account and the extension in one sheet and ends with the sign-in link', async ({
+	test('makes the account and the extension with one request and ends with the sign-in link', async ({
 		page
 	}) => {
 		await open(page, '/admin/people', 'People');
-		const user = nextRequest(page, 'POST', /^\/api\/users$/);
-		const ext = nextRequest(page, 'POST', /^\/api\/extensions$/);
+		const others: string[] = [];
+		page.on('request', (r) => {
+			if (r.method() === 'POST' && /\/api\/(users|extensions|devices)$/.test(r.url())) others.push(r.url());
+		});
+		const person = nextRequest(page, 'POST', /^\/api\/people$/);
 		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
-		const account = bodyOf(await user);
-		expect(account).toMatchObject({ username: 'ida', first_name: 'Ida', last_name: 'Krause', role: 'user' });
-		expect(account).not.toHaveProperty('password');
-		expect(bodyOf(await ext)).toMatchObject({ number: '204', name: 'Ida Krause', account_id: '10' });
+		const sent = bodyOf(await person);
+		expect(sent).toMatchObject({
+			username: 'ida',
+			first_name: 'Ida',
+			last_name: 'Krause',
+			role: 'user',
+			extension: { number: '204', desk_phone: false, voicemail: true }
+		});
+		expect(sent).not.toHaveProperty('password');
 		const sheet = dialog(page, 'Ready for Ida Krause');
 		await expect(sheet.getByText('Extension 204 created')).toBeVisible();
 		// The apps get an invitation; the password link stays for a browser
@@ -196,6 +198,37 @@ test.describe('Add a person', () => {
 		await expectNoAxeViolations(page);
 		await sheet.getByRole('button', { name: 'Done' }).click();
 		await expect(sheet).toBeHidden();
+		expect(others).toEqual([]);
+	});
+
+	test('a desk phone asks for the password first, and a cancelled step-up makes nothing', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 403: POST .*\/api\/people|status of 403/);
+		let asked = 0;
+		await page.route('**/api/people', (route) => {
+			if (route.request().method() !== 'POST') return route.fallback();
+			asked++;
+			return route.fulfill({
+				status: 403,
+				json: { success: false, error: 'Confirm your password first.', code: 'step_up_required' }
+			});
+		});
+		await open(page, '/admin/people', 'People');
+		await addPerson(page, {
+			firstName: 'Ida',
+			lastName: 'Krause',
+			email: 'ida@fernhill-it.example',
+			devices: /^Desk phone$/
+		});
+		const ask = dialog(page, 'Confirm it is you');
+		await expect(ask).toBeVisible();
+		await ask.getByRole('button', { name: 'Cancel' }).click();
+		// The sheet stays as it was, with nothing made: one refused request, no second
+		await expect(dialog(page, 'Add a person')).toBeVisible();
+		await expect(dialog(page, 'Add a person').getByLabel('First name')).toHaveValue('Ida');
+		expect(asked).toBe(1);
 	});
 
 	test('a number the server refuses keeps the sheet open and makes no account', async ({ page }) => {
@@ -215,7 +248,7 @@ test.describe('Add a person', () => {
 		await open(page, '/admin/people', 'People');
 		let posted = false;
 		page.on('request', (r) => {
-			if (r.method() === 'POST' && /\/api\/(users|extensions)$/.test(r.url())) posted = true;
+			if (r.method() === 'POST' && /\/api\/(users|extensions|people)$/.test(r.url())) posted = true;
 		});
 		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
 		const sheet = dialog(page, 'Add a person');
@@ -227,7 +260,7 @@ test.describe('Add a person', () => {
 		await open(page, '/admin/people', 'People');
 		let posted = false;
 		page.on('request', (r) => {
-			if (r.method() === 'POST' && r.url().endsWith('/api/users')) posted = true;
+			if (r.method() === 'POST' && /\/api\/(users|people)$/.test(r.url())) posted = true;
 		});
 		await page.getByRole('button', { name: 'Add a person' }).first().click();
 		const sheet = dialog(page, 'Add a person');
@@ -261,11 +294,125 @@ test.describe('One person', () => {
 		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
 		const sent = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
 		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
-		expect(bodyOf(await sent)).toMatchObject({
-			email: 'jonas.becker@fernhill-it.example',
-			first_name: 'Jonas'
-		});
+		const request = await sent;
+		// Only the changed field, on the copy the page loaded (#813)
+		expect(bodyOf(request)).toEqual({ email: 'jonas.becker@fernhill-it.example' });
+		expect(request.headers()['if-match']).toBe(`"${String(person.data.user.updated_at)}"`);
 		expect(extensionPatched).toBe(false);
+	});
+
+	test('a save on a copy someone changed meanwhile names their change and keeps mine', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 412: PATCH .*\/api\/users\/2|status of 412/);
+		const theirs = {
+			...person,
+			data: {
+				...person.data,
+				user: { ...person.data.user, language: 'de', updated_at: '2026-12-08T09:30:00.000Z' }
+			}
+		};
+		let refused = false;
+		await page.route('**/api/users/2', (route) => {
+			if (route.request().method() !== 'PATCH' || refused) return route.fallback();
+			refused = true;
+			return route.fulfill({
+				status: 412,
+				json: { success: false, error: 'This changed after you loaded it.', code: 'changed_meanwhile' }
+			});
+		});
+		await page.route('**/api/people/2', (route) =>
+			refused ? route.fulfill({ json: theirs }) : route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		await expect(
+			page.getByText(/Someone else changed this person meanwhile: Language\./).first()
+		).toBeVisible();
+		// Their language shows, my address is still in the field
+		await expect(page.getByLabel('Email', { exact: true })).toHaveValue('jonas.becker@fernhill-it.example');
+		const again = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		const request = await again;
+		expect(bodyOf(request)).toEqual({ email: 'jonas.becker@fernhill-it.example' });
+		expect(request.headers()['if-match']).toBe('"2026-12-08T09:30:00.000Z"');
+	});
+
+	test('after a part saved and another was refused, the next Save of the saved part goes on its new copy', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 409: PATCH .*\/api\/extensions\/102|status of 409/);
+		const mine = { ...person.data.user, last_name: 'Lang', updated_at: '2026-12-08T09:40:00.000Z' };
+		await page.route('**/api/users/2', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({ json: { success: true, data: mine } })
+				: route.fallback()
+		);
+		await page.route('**/api/extensions/102', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({
+						status: 409,
+						json: { success: false, error: 'This number is taken.', code: 'number_taken' }
+					})
+				: route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Last name', { exact: true }).fill('Lang');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('This number is taken.').first()).toBeVisible();
+		await page.getByLabel('Last name', { exact: true }).fill('Lang-Becker');
+		const again = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		const request = await again;
+		expect(bodyOf(request)).toEqual({ last_name: 'Lang-Becker' });
+		// The copy the first Save made, not the one the page loaded
+		expect(request.headers()['if-match']).toBe('"2026-12-08T09:40:00.000Z"');
+	});
+
+	test('a part refused as changed meanwhile names only what the other admin changed', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 412: PATCH .*\/api\/extensions\/102|status of 412/);
+		const mine = { ...person.data.user, last_name: 'Lang', updated_at: '2026-12-08T09:40:00.000Z' };
+		await page.route('**/api/users/2', (route) =>
+			route.request().method() === 'PATCH'
+				? route.fulfill({ json: { success: true, data: mine } })
+				: route.fallback()
+		);
+		let refused = false;
+		await page.route('**/api/extensions/102', (route) => {
+			if (route.request().method() !== 'PATCH') return route.fallback();
+			refused = true;
+			return route.fulfill({
+				status: 412,
+				json: { success: false, error: 'This changed after you loaded it.', code: 'changed_meanwhile' }
+			});
+		});
+		const now = {
+			...person,
+			data: {
+				...person.data,
+				user: mine,
+				extension: { ...(person.data.extension as object), outbound_caller_id: '+493023125209' }
+			}
+		};
+		await page.route('**/api/people/2', (route) =>
+			refused ? route.fulfill({ json: now }) : route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Last name', { exact: true }).fill('Lang');
+		await page.getByLabel('Extension', { exact: true }).fill('209');
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		const said = page.getByText(/Someone else changed this person meanwhile/).first();
+		await expect(said).toBeVisible();
+		// The last name this Save made is not theirs
+		await expect(said).not.toContainText('Last name');
+		await expect(page.getByLabel('Extension', { exact: true })).toHaveValue('209');
 	});
 
 	test('a new extension number is saved through the extension route', async ({ page }) => {

@@ -2,8 +2,10 @@
   Pages behind sign-in. Starts the console (session, strings, theme, my
   status), then draws the shell around the page. While it starts, an empty
   frame in the shell's shape (no text: the strings are not there yet);
-  when it fails, one sentence and Try again. Nobody signed in: the sign-in
-  page, with the way back here.
+  when it fails, one sentence and Try again. Refused for the server's rate
+  limit (429), it says so with the wait from Retry-After and tries again by
+  itself then (#802). Nobody signed in: the sign-in page, with the way back
+  here.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -11,9 +13,9 @@
 	import { page } from '$app/state';
 	import { ApiError } from '#lib/api/client.ts';
 	import { savedLanguage, tf } from '#lib/i18n/i18n.svelte.ts';
-	import { loadingConsoleText } from '#lib/i18n/loading.ts';
+	import { loadingConsoleText, rateLimitedText } from '#lib/i18n/loading.ts';
 	import { appPath } from '#lib/nav.ts';
-	import { session, sectionDenied, startSession } from '#lib/state/session.svelte.ts';
+	import { session, sectionDenied, startRefusedFor, startSession } from '#lib/state/session.svelte.ts';
 	import { initPresence } from '#lib/state/presence.svelte.ts';
 	import { initTheme } from '#lib/state/theme.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -25,8 +27,10 @@
 	let { children }: { children: Snippet } = $props();
 
 	let starting = $state(false);
+	let again: ReturnType<typeof setTimeout> | undefined;
 
 	async function start() {
+		clearTimeout(again);
 		starting = true;
 		session.error = null;
 		try {
@@ -37,6 +41,16 @@
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				goLogin(err.code);
+				return;
+			}
+			const wait = startRefusedFor(err);
+			if (wait !== null) {
+				session.error = tf(
+					'shell.rate_limited',
+					rateLimitedText(savedLanguage(), globalThis.navigator?.languages ?? [], wait),
+					{ seconds: wait }
+				);
+				again = setTimeout(() => void start(), wait * 1000);
 				return;
 			}
 			const failed = tf('shell.start_failed', 'The console could not start.');
@@ -57,6 +71,7 @@
 	onMount(() => {
 		announce(loadingText);
 		void start();
+		return () => clearTimeout(again);
 	});
 
 	// The page's panel access section decides can() there and whether it opens

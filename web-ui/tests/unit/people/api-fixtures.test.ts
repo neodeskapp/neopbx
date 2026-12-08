@@ -15,6 +15,7 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
+import { Extension } from '../../../src/lib/api/extensions.ts';
 import {
 	Backup,
 	BackupOperation,
@@ -31,7 +32,7 @@ import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/
 import { MailSettings, OutboxPage } from '../../../src/lib/api/mail.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
 import { PasskeyAdded, PasskeyPage } from '../../../src/lib/api/passkeys.ts';
-import { PersonDetail, PersonPage } from '../../../src/lib/api/people.ts';
+import { PersonCreated, PersonDetail, PersonPage } from '../../../src/lib/api/people.ts';
 import { ExtensionStatusPage, Forwarding } from '../../../src/lib/api/forwarding.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
@@ -59,9 +60,11 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['user', 'get', '/api/users/{id}', User],
 	['people', 'get', '/api/people', PersonPage],
 	['person', 'get', '/api/people/{id}', PersonDetail],
+	['extension', 'get', '/api/extensions/{id}', Extension],
 	['forwarding', 'get', '/api/extensions/{id}/forwarding', Forwarding],
 	['statuses', 'get', '/api/statuses', ExtensionStatusPage],
 	['user-created', 'post', '/api/users', UserCreated],
+	['person-created', 'post', '/api/people', PersonCreated],
 	['password-link', 'post', '/api/users/{id}/password-link', PasswordLink],
 	['app-invitations', 'get', '/api/users/{id}/app-invitations', AppInvitationPage],
 	['app-invitation-created', 'post', '/api/users/{id}/app-invitations', AppInvitationCreated],

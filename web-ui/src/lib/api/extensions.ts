@@ -195,8 +195,13 @@ export function createExtension(body: NewExtension): Promise<Extension> {
 	return api(wrapped(Extension), '/api/extensions', { method: 'POST', body });
 }
 
-export function updateExtension(id: string, body: ExtensionFields): Promise<Extension> {
-	return api(wrapped(Extension), `/api/extensions/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+/** With `version` (the copy's updated_at), a change on an older copy is refused with 412 changed_meanwhile */
+export function updateExtension(id: string, body: ExtensionFields, version?: string): Promise<Extension> {
+	return api(wrapped(Extension), `/api/extensions/${encodeURIComponent(id)}`, {
+		method: 'PATCH',
+		body,
+		...(version ? { headers: { 'If-Match': `"${version}"` } } : {})
+	});
 }
 
 export function deleteExtension(id: string): Promise<unknown> {

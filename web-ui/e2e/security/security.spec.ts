@@ -40,7 +40,12 @@ async function openDisclosure(page: Page, id: string) {
 	}
 }
 
-const list = (page: Page) => page.getByRole('table', { name: 'Blocked and allowed addresses' });
+const list = (page: Page) => page.getByRole('list', { name: 'Blocked and allowed addresses' });
+/** One row of a row list, found by its text */
+const rowOf = (page: Page, name: string | RegExp, listName?: string) =>
+	(listName ? page.getByRole('list', { name: listName }) : page)
+		.getByRole('listitem')
+		.filter({ hasText: name });
 
 /** Waits for the step-up dialog or for done, and confirms the password when asked */
 async function stepUpIfAsked(page: Page, done: Locator) {
@@ -123,7 +128,7 @@ test('saves a threshold and puts it back', async ({ page }) => {
 
 test('adds a feed that is off and removes it', async ({ page }) => {
 	await openTab(page, 'feeds');
-	await expect(page.getByRole('table', { name: 'Address feeds' })).toContainText('Example SIP scanner list');
+	await expect(page.getByRole('list', { name: 'Address feeds' })).toContainText('Example SIP scanner list');
 	await page.getByRole('button', { name: 'Add feed' }).click();
 	const sheet = dialog(page, 'Add a feed');
 	await sheet.getByLabel('Name').fill('E2E list');
@@ -131,7 +136,7 @@ test('adds a feed that is off and removes it', async ({ page }) => {
 	await sheet.getByRole('checkbox', { name: 'Use this feed' }).uncheck();
 	await sheet.getByRole('button', { name: 'Save' }).click();
 	await stepUpIfAsked(page, page.getByText('The feed is saved.'));
-	await expect(page.getByRole('table', { name: 'Address feeds' })).toContainText('E2E list');
+	await expect(page.getByRole('list', { name: 'Address feeds' })).toContainText('E2E list');
 	await rowMenu(page, 'Actions for E2E list', /Remove/);
 	await confirm(page, 'Remove this feed?', 'Remove');
 	await expect(page.getByText('The feed is removed.').first()).toBeVisible();
@@ -139,7 +144,7 @@ test('adds a feed that is off and removes it', async ({ page }) => {
 
 test('lists the events of the automatic blocks and filters them', async ({ page }) => {
 	await openTab(page, 'events');
-	const table = page.getByRole('table', { name: 'Security events' });
+	const table = page.getByRole('list', { name: 'Security events' });
 	await expect(table).toContainText('198.51.100.23');
 	await expect(table).toContainText('last user dev-200');
 	await page.getByRole('combobox', { name: 'Kind of event' }).selectOption('spared');
@@ -154,17 +159,15 @@ test('shows the password rules and the call limits of each department', async ({
 	await expect(page.getByText('No account has a weak password.').first()).toBeVisible();
 	await openTab(page, 'limits');
 	await openDisclosure(page, 'call-limits-more');
-	const depts = page.getByRole('table', { name: 'Departments' });
-	await expect(depts.getByRole('row', { name: /Sales/ })).toContainText('Own limits');
-	await expect(depts.getByRole('row', { name: /Support/ })).toContainText("The server's limits");
+	await expect(rowOf(page, 'Sales', 'Departments')).toContainText('Own limits');
+	await expect(rowOf(page, 'Support', 'Departments')).toContainText("The server's limits");
 	await expectNoAxeViolations(page);
 });
 
 test('gives a department its own limit and takes it away again', async ({ page }) => {
 	await openTab(page, 'limits');
 	await openDisclosure(page, 'call-limits-more');
-	await page
-		.getByRole('row', { name: /Accounting/ })
+	await rowOf(page, 'Accounting', 'Departments')
 		.getByRole('button', { name: /Change limits/ })
 		.click();
 	const sheet = dialog(page, 'Limits of Accounting');
@@ -174,7 +177,7 @@ test('gives a department its own limit and takes it away again', async ({ page }
 	await sheet.getByRole('button', { name: 'Save' }).click();
 	expect((await sent).postDataJSON()).toMatchObject({ max_outbound_calls: 1, allowed_countries: null });
 	await stepUpIfAsked(page, page.getByText("The department's limits are saved."));
-	const row = page.getByRole('row', { name: /Accounting/ });
+	const row = rowOf(page, 'Accounting', 'Departments');
 	await expect(row).toContainText('Own limits');
 	await expect(row).toContainText('1 call at once');
 	await row.getByRole('button', { name: /Change limits/ }).click();
@@ -182,7 +185,7 @@ test('gives a department its own limit and takes it away again', async ({ page }
 		.getByRole('checkbox', { name: 'Outside calls at once per extension' })
 		.uncheck();
 	await dialog(page, 'Limits of Accounting').getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByRole('row', { name: /Accounting/ })).toContainText("The server's limits");
+	await expect(rowOf(page, 'Accounting', 'Departments')).toContainText("The server's limits");
 });
 
 test.describe('as a manager', () => {
@@ -190,7 +193,7 @@ test.describe('as a manager', () => {
 
 	test('the page is not offered', async ({ page }) => {
 		await page.goto('/security');
-		await expect(page.getByRole('table', { name: 'Blocked and allowed addresses' })).toBeHidden();
+		await expect(page.getByRole('list', { name: 'Blocked and allowed addresses' })).toBeHidden();
 		await expect(page.getByRole('link', { name: 'Security' })).toBeHidden();
 	});
 });
