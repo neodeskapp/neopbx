@@ -5575,6 +5575,11 @@
       "smart_paste_label": "클립보드의 번호",
       "star": "별표"
     },
+    "push": {
+      "new_voicemail": "새 음성 메시지",
+      "only_while_open": "이 빌드에는 푸시 서비스가 없어 NeoPBX가 열려 있을 때만 전화가 옵니다.",
+      "provisional_caller": "NeoPBX 전화"
+    },
     "recent": {
       "add_contact": "연락처에 추가",
       "contacts_denied": "이 번호를 저장하려면 휴대전화 설정에서 연락처 접근을 허용하세요.",

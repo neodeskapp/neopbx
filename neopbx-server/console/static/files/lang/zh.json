@@ -5575,6 +5575,11 @@
       "smart_paste_label": "剪贴板中的号码",
       "star": "星号"
     },
+    "push": {
+      "new_voicemail": "新语音留言",
+      "only_while_open": "此版本没有推送服务，因此只有在 NeoPBX 打开时才能接到来电。",
+      "provisional_caller": "NeoPBX 来电"
+    },
     "recent": {
       "add_contact": "添加到联系人",
       "contacts_denied": "请在手机设置中允许访问联系人以保存此号码。",

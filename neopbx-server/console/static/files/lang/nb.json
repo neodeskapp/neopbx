@@ -5575,6 +5575,11 @@
       "smart_paste_label": "Nummer fra utklippstavlen",
       "star": "Stjerne"
     },
+    "push": {
+      "new_voicemail": "Ny talemelding",
+      "only_while_open": "Denne versjonen har ingen push-tjeneste, så anrop kommer bare frem mens NeoPBX er åpen.",
+      "provisional_caller": "NeoPBX-anrop"
+    },
     "recent": {
       "add_contact": "Legg til i kontakter",
       "contacts_denied": "Tillat kontakter i telefonens innstillinger for å lagre dette nummeret.",

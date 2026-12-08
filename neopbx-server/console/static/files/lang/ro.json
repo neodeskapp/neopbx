@@ -5575,6 +5575,11 @@
       "smart_paste_label": "Număr din clipboard",
       "star": "Stea"
     },
+    "push": {
+      "new_voicemail": "Mesaj vocal nou",
+      "only_while_open": "Această versiune nu are serviciu push, așa că apelurile sosesc doar cât timp NeoPBX este deschis.",
+      "provisional_caller": "Apel NeoPBX"
+    },
     "recent": {
       "add_contact": "Adaugă la contacte",
       "contacts_denied": "Permite accesul la contacte în setările telefonului pentru a salva acest număr.",

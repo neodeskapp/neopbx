@@ -5575,6 +5575,11 @@
       "smart_paste_label": "剪貼簿中的號碼",
       "star": "星號"
     },
+    "push": {
+      "new_voicemail": "新語音留言",
+      "only_while_open": "此版本沒有推播服務，因此只有在 NeoPBX 開啟時才會收到來電。",
+      "provisional_caller": "NeoPBX 來電"
+    },
     "recent": {
       "add_contact": "加入聯絡人",
       "contacts_denied": "請在手機設定中允許存取聯絡人以儲存此號碼。",

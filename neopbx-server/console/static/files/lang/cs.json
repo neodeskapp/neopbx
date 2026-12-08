@@ -5575,6 +5575,11 @@
       "smart_paste_label": "Číslo ze schránky",
       "star": "Hvězdička"
     },
+    "push": {
+      "new_voicemail": "Nová hlasová zpráva",
+      "only_while_open": "Tato verze nemá službu push, proto hovory přicházejí jen tehdy, když je NeoPBX otevřený.",
+      "provisional_caller": "Hovor NeoPBX"
+    },
     "recent": {
       "add_contact": "Přidat do kontaktů",
       "contacts_denied": "Povolte přístup ke kontaktům v nastavení telefonu pro uložení tohoto čísla.",

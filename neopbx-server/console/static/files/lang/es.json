@@ -5575,6 +5575,11 @@
       "smart_paste_label": "Número del portapapeles",
       "star": "Asterisco"
     },
+    "push": {
+      "new_voicemail": "Nuevo mensaje de voz",
+      "only_while_open": "Esta versión no tiene servicio push, así que las llamadas solo llegan mientras NeoPBX está abierta.",
+      "provisional_caller": "Llamada de NeoPBX"
+    },
     "recent": {
       "add_contact": "Añadir a contactos",
       "contacts_denied": "Permite el acceso a contactos en los ajustes del teléfono para guardar este número.",
