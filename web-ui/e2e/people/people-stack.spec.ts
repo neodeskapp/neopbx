@@ -15,15 +15,21 @@ import { addPerson, dialog, nextRequest } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
-/** Deletes the account and its extension through the API */
+/**
+ * Deletes the account the test made and its extension through the API: only
+ * the person whose username is exactly that one, never another the search
+ * also finds.
+ */
 async function cleanUp(baseURL: string, username: string): Promise<void> {
 	const s = await ownerApi(baseURL);
 	try {
 		const res = await s.ctx.get(`/api/people?q=${encodeURIComponent(username)}`);
 		const items = (
-			(await res.json()) as { data: { items: { user: { id: string }; extension: { id: string } | null }[] } }
+			(await res.json()) as {
+				data: { items: { user: { id: string; username: string }; extension: { id: string } | null }[] };
+			}
 		).data.items;
-		for (const p of items) {
+		for (const p of items.filter((p) => p.user.username === username)) {
 			if (p.extension) await write(s, 'DELETE', `/api/extensions/${p.extension.id}`);
 			await write(s, 'DELETE', `/api/users/${p.user.id}`);
 		}

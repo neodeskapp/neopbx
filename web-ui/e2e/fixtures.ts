@@ -16,6 +16,10 @@ export type Problems = { list: string[]; allow: RegExp[] };
  */
 type Allowed = RegExp | RegExp[];
 
+/** Firefox's message for a request its service worker did not answer; the address is group 1 */
+export const SW_INTERCEPT_FAILED =
+	/Failed to load ‘([^’]+)’\. A ServiceWorker intercepted the request and encountered an unexpected error\./;
+
 export const test = base.extend<{ problems: Problems; role: Role | 'anonymous'; allowProblems: Allowed }>({
 	/** Whose kept session the page has; 'anonymous' for none (the public pages) */
 	role: ['owner', { option: true }],
@@ -43,8 +47,20 @@ export const test = base.extend<{ problems: Problems; role: Role | 'anonymous'; 
 					console.error(`CSP violation: ${e.violatedDirective} ${e.blockedURI}`);
 				});
 			});
+			// Firefox says a request its service worker answered "encountered an
+			// unexpected error" when a navigation aborts it during the answer, even
+			// one answered from the cache. Such a message counts only when no
+			// request for its address was aborted (checked at the end: the two
+			// events come in either order)
+			const swFailed: { url: string; text: string }[] = [];
+			const abortedURLs = new Map<string, number>();
 			page.on('console', (m) => {
 				if (m.type() !== 'error') return;
+				const sw = SW_INTERCEPT_FAILED.exec(m.text());
+				if (sw) {
+					swFailed.push({ url: sw[1]!, text: m.text() });
+					return;
+				}
 				// Firefox also logs a font download that a navigation away aborted
 				// (status NS_BINDING_ABORTED); like the aborted request below, no failure
 				if (/downloadable font: download failed .*status=2152398850\b/.test(m.text())) return;
@@ -62,13 +78,21 @@ export const test = base.extend<{ problems: Problems; role: Role | 'anonymous'; 
 			page.on('requestfailed', (r) => {
 				const err = r.failure()?.errorText ?? '';
 				// Navigations away and closed sockets abort requests; they are not failures
-				if (/ERR_ABORTED|NS_BINDING_ABORTED|aborted/i.test(err)) return;
+				if (/ERR_ABORTED|NS_BINDING_ABORTED|aborted/i.test(err)) {
+					abortedURLs.set(r.url(), (abortedURLs.get(r.url()) ?? 0) + 1);
+					return;
+				}
 				problems.list.push(`failed: ${r.method()} ${r.url()} ${err}`);
 			});
 			page.on('response', (r) => {
 				if (r.status() >= 400) problems.list.push(`http ${r.status()}: ${r.request().method()} ${r.url()}`);
 			});
 			await use(problems);
+			for (const { url, text } of swFailed) {
+				const n = abortedURLs.get(url) ?? 0;
+				if (n > 0) abortedURLs.set(url, n - 1);
+				else problems.list.push('console: ' + text);
+			}
 			const left = problems.list.filter((p) => !problems.allow.some((re) => re.test(p)));
 			expect(left, 'console errors, CSP violations or failed requests').toEqual([]);
 		},
