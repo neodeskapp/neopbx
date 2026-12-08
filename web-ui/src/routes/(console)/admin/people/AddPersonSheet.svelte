@@ -1,0 +1,475 @@
+<!--
+  Add a person: one sheet that makes the account, the extension, the desk
+  phone's device and the voicemail box, and ends with what the person
+  needs to start (docs/people.md).
+
+  - The account (POST /api/users, account.create): first and last name,
+    address, a username taken from the address or the name, the department
+    and the role there. Without a password the server answers a one-time
+    link to set one, mailed to the address when the server can send mail.
+  - The extension (POST /api/extensions, extension.edit): the next free
+    number of the department (GET /api/numbers/free), linked to the account.
+  - How they take calls: the apps (they sign in themselves, admins cannot
+    enrol another person's app, docs/app-sign-in.md), a desk phone (a
+    device of kind desk phone, POST /api/devices after a step-up), or both.
+  - Voicemail on or off: the box the voicemail part makes for every
+    extension (PATCH /api/voicemail/boxes/{id}, voicemail.edit).
+
+  The extension's number is checked with the server first
+  (POST /api/extensions/bulk/check), so a number that is taken, outside the
+  department's range or not allowed keeps the sheet open and makes nothing.
+  The second step shows the sign-in link as a QR code and as text, until
+  when it works, and the desk phone's steps. A part the server refuses
+  after the account was made is named there; what was made stays made.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { Department } from '#lib/api/departments.ts';
+	import { checkExtensions, createDevice, createExtension, freeNumbers } from '#lib/api/extensions.ts';
+	import { getPerson } from '#lib/api/people.ts';
+	import { createUser, type PasswordLink, type User } from '#lib/api/users.ts';
+	import { updateBox } from '#lib/api/voicemail.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { link } from '#lib/nav.ts';
+	import { assignableRoles, roleName } from '#lib/people/people.ts';
+	import { suggestUsername } from '#lib/people/add-person.ts';
+	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
+	import { roleList } from '#lib/people/roles-cache.svelte.ts';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
+	import { canWrite, session } from '#lib/state/session.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import ChoiceList from '#lib/ui/ChoiceList.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
+	import QR from '#lib/ui/QR.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import ShowWhen from '#lib/ui/ShowWhen.svelte';
+	import Steps from '#lib/ui/Steps.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
+	import { createForm, FormError } from '#lib/ui/form.svelte.ts';
+
+	interface Props {
+		departments: readonly Department[];
+		onclose: () => void;
+		onsaved: (user: User) => void;
+	}
+
+	let { departments, onclose, onsaved }: Props = $props();
+
+	type Devices = 'apps' | 'desk' | 'both';
+
+	const canExtension = canWrite('extension.edit');
+	const canDevice = canWrite('device.edit');
+	const canVoicemail = canWrite('voicemail.edit');
+
+	$effect(() => {
+		untrack(() => void roleList.load());
+	});
+
+	const roles = $derived(
+		assignableRoles(roleList.list, { role: session.user?.role ?? '', isOwner: session.isOwner })
+	);
+	const roleOptions = $derived(
+		roles.map((r) => ({ value: r.key, label: roleName(r.key, roleList.list, t) }))
+	);
+	const departmentOptions = $derived(departments.map((d) => ({ value: d.id, label: d.name })));
+
+	const form = createForm({
+		initial: untrack(() => ({
+			first_name: '',
+			last_name: '',
+			email: '',
+			username: '',
+			department_id: departments.find((d) => d.is_default)?.id ?? departments[0]?.id ?? '',
+			number: '',
+			role: 'user',
+			devices: 'apps' as Devices,
+			voicemail: true,
+			sign_in: 'link' as 'link' | 'password',
+			password: ''
+		})),
+		validate: (v): Record<string, string | undefined> => ({
+			first_name: v.first_name.trim() || v.last_name.trim() ? undefined : t('people.name_required'),
+			email: v.email && !v.email.includes('@') ? t('users.email_invalid') : undefined,
+			username:
+				v.username.trim() || suggestUsername(v.email, v.first_name, v.last_name)
+					? undefined
+					: t('users.username_required'),
+			number:
+				!canExtension || /^[1-9][0-9]{1,7}$/.test(v.number.trim())
+					? undefined
+					: t('extensions.number_invalid'),
+			password: v.sign_in === 'password' && v.password.length < 8 ? t('users.password_short') : undefined
+		}),
+		submit: async (v) => {
+			const name = `${v.first_name.trim()} ${v.last_name.trim()}`.trim();
+			// A number the server would refuse stops here, before the account exists
+			if (canExtension) {
+				const check = await checkExtensions([
+					{ number: v.number.trim(), name, department_id: v.department_id || undefined }
+				]);
+				const verdict = check.items[0];
+				if (verdict && !verdict.ok)
+					throw new FormError(verdict.error || t('people.extension_failed'), 'number');
+			}
+			const answer = await createUser({
+				username: v.username.trim() || suggestUsername(v.email, v.first_name, v.last_name),
+				first_name: v.first_name.trim(),
+				last_name: v.last_name.trim(),
+				email: v.email.trim(),
+				department_id: v.department_id || departments[0]?.id || '',
+				role: v.role,
+				...(v.sign_in === 'password' ? { password: v.password } : {})
+			});
+			onsaved(answer.user);
+			const out: Done = {
+				user: answer.user,
+				link: answer.password_link,
+				number: '',
+				devices: v.devices,
+				voicemail: v.voicemail,
+				problems: []
+			};
+			if (canExtension) {
+				try {
+					const x = await createExtension({
+						number: v.number.trim(),
+						name,
+						department_id: v.department_id || undefined,
+						account_id: answer.user.id
+					});
+					out.number = x.number;
+					if (v.devices !== 'apps') {
+						if (canDevice) {
+							try {
+								await withStepUp(() =>
+									createDevice({ extension_id: x.id, name: t('people.desk_phone_name'), kind: 'desk_phone' })
+								);
+							} catch (err) {
+								out.problems.push(failureText(err, t('people.device_failed')) ?? t('people.device_failed'));
+							}
+						} else out.problems.push(t('people.device_not_allowed'));
+					}
+					if (!v.voicemail) {
+						if (canVoicemail) {
+							try {
+								await voicemailOff(answer.user.id);
+							} catch (err) {
+								out.problems.push(
+									failureText(err, t('people.voicemail_failed')) ?? t('people.voicemail_failed')
+								);
+							}
+						} else out.problems.push(t('people.voicemail_not_allowed'));
+					}
+				} catch (err) {
+					out.problems.push(failureText(err, t('people.extension_failed')) ?? t('people.extension_failed'));
+				}
+			}
+			done = out;
+		}
+	});
+
+	/** The voicemail part makes the box when the extension is saved; ask a few times, then give up */
+	async function voicemailOff(userId: string) {
+		for (let i = 0; i < 4; i++) {
+			const p = await getPerson(userId);
+			if (p.voicemail_box_id) {
+				await updateBox(p.voicemail_box_id, { enabled: false });
+				return;
+			}
+			await new Promise((r) => setTimeout(r, 400 * (i + 1)));
+		}
+		throw new Error(t('people.voicemail_failed'));
+	}
+
+	interface Done {
+		user: User;
+		link: PasswordLink | null;
+		number: string;
+		devices: Devices;
+		voicemail: boolean;
+		problems: string[];
+	}
+	let done = $state.raw<Done | null>(null);
+
+	const suggested: string = $derived(
+		suggestUsername(form.values.email, form.values.first_name, form.values.last_name)
+	);
+
+	// The next free number of the department, as the server counts it
+	let lastSuggestion = '';
+	$effect(() => {
+		const dept = form.values.department_id;
+		if (!canExtension || !dept) return;
+		const ctrl = new AbortController();
+		untrack(() => {
+			freeNumbers(dept, 1, ctrl.signal).then(
+				(numbers) => {
+					const next = numbers[0] ?? '';
+					// Keep a number the person typed; follow the department otherwise
+					if (!form.values.number || form.values.number === lastSuggestion) form.values.number = next;
+					lastSuggestion = next;
+				},
+				() => {}
+			);
+		});
+		return () => ctrl.abort();
+	});
+
+	const departmentName = $derived(departments.find((d) => d.id === form.values.department_id)?.name ?? '');
+
+	const deviceChoices = $derived([
+		{ value: 'apps' as Devices, title: t('people.devices_apps'), description: t('people.devices_apps_hint') },
+		{ value: 'desk' as Devices, title: t('people.devices_desk'), description: t('people.devices_desk_hint') },
+		{ value: 'both' as Devices, title: t('people.devices_both'), description: t('people.devices_both_hint') }
+	]);
+	const signInChoices = $derived([
+		{ value: 'link' as const, title: t('users.sign_in_link'), description: t('users.sign_in_link_hint') },
+		{
+			value: 'password' as const,
+			title: t('users.sign_in_password'),
+			description: t('users.sign_in_password_hint'),
+			controls: 'person-password-field'
+		}
+	]);
+
+	const title = $derived(done ? t('people.ready_title', { name: done.user.display_name }) : t('people.add'));
+</script>
+
+<Sheet
+	class="add-person-sheet"
+	{title}
+	status={done ? undefined : form.status.message}
+	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
+	beforeclose={() => !form.busy}
+	{onclose}
+>
+	{#if done}
+		<div class="done">
+			{#if done.number}
+				<Notice
+					tone="ok"
+					title={t('people.ready_extension', { number: done.number })}
+					message={t(done.voicemail ? 'people.ready_summary_vm' : 'people.ready_summary', {
+						department: departmentName
+					})}
+				/>
+			{:else}
+				<Notice tone="ok" title={t('people.ready_account')} />
+			{/if}
+			{#each done.problems as problem (problem)}
+				<Notice tone="warning" message={problem} />
+			{/each}
+
+			{#if done.devices !== 'desk'}
+				<section class="part" aria-labelledby="ready-apps">
+					<h3 id="ready-apps">{t('people.ready_apps_title')}</h3>
+					{#if done.link}
+						<div class="qr-card">
+							<QR
+								text={done.link.url}
+								label={t('people.ready_qr_label', { name: done.user.display_name })}
+								size={148}
+							/>
+							<div class="qr-copy">
+								<p>{t('people.ready_apps_link')}</p>
+								<PasswordLinkView link={done.link} name={done.user.display_name} email={done.user.email} />
+							</div>
+						</div>
+					{:else}
+						<p>{t('people.ready_apps_password', { username: done.user.username })}</p>
+					{/if}
+				</section>
+			{/if}
+			{#if done.devices !== 'apps' && done.number}
+				<section class="part" aria-labelledby="ready-desk">
+					<h3 id="ready-desk">{t('people.ready_desk_title')}</h3>
+					<Steps
+						items={[
+							t('people.ready_desk_1'),
+							t('people.ready_desk_2'),
+							t('people.ready_desk_3', { number: done.number })
+						]}
+					/>
+					<a class="desk-link" href={link('/admin/devices')}>{t('server.nav.desk_phones')}</a>
+				</section>
+			{/if}
+		</div>
+	{:else}
+		<form id={form.id} onsubmit={form.onsubmit} novalidate>
+			<div class="pair">
+				<Field label={t('users.first_name')} error={form.errors.first_name}>
+					{#snippet children(f)}<Input
+							{...f}
+							autocomplete="off"
+							data-autofocus
+							bind:value={form.values.first_name}
+						/>{/snippet}
+				</Field>
+				<Field label={t('users.last_name')}>
+					{#snippet children(f)}<Input
+							{...f}
+							autocomplete="off"
+							bind:value={form.values.last_name}
+						/>{/snippet}
+				</Field>
+			</div>
+			<Field label={t('users.email')} error={form.errors.email}>
+				{#snippet children(f)}<Input
+						{...f}
+						type="email"
+						autocomplete="off"
+						bind:value={form.values.email}
+					/>{/snippet}
+			</Field>
+			<Field label={t('users.username')} hint={t('people.username_hint')} error={form.errors.username}>
+				{#snippet children(f)}<Input
+						{...f}
+						autocomplete="off"
+						spellcheck="false"
+						placeholder={suggested}
+						bind:value={form.values.username}
+					/>{/snippet}
+			</Field>
+			<div class="pair">
+				{#if departmentOptions.length > 1}
+					<Field label={t('users.department')}>
+						{#snippet children(f)}<Select
+								{...f}
+								options={departmentOptions}
+								bind:value={form.values.department_id}
+							/>{/snippet}
+					</Field>
+				{/if}
+				{#if canExtension}
+					<Field
+						label={t('people.extension')}
+						hint={departmentName ? t('people.extension_hint', { department: departmentName }) : undefined}
+						error={form.errors.number}
+					>
+						{#snippet children(f)}<Input
+								{...f}
+								inputmode="numeric"
+								autocomplete="off"
+								bind:value={form.values.number}
+							/>{/snippet}
+					</Field>
+				{/if}
+			</div>
+			<Field label={t('users.role')}>
+				{#snippet children(f)}<Select {...f} options={roleOptions} bind:value={form.values.role} />{/snippet}
+			</Field>
+			{#if canExtension}
+				<fieldset class="group">
+					<legend>{t('people.devices_label')}</legend>
+					<ChoiceList
+						type="radio"
+						label={t('people.devices_label')}
+						name="person-devices"
+						choices={deviceChoices}
+						bind:value={form.values.devices}
+					/>
+				</fieldset>
+				<Switch
+					label={t('people.voicemail')}
+					hint={t('people.voicemail_hint')}
+					bind:checked={form.values.voicemail}
+				/>
+			{/if}
+			<fieldset class="group">
+				<legend>{t('users.section_sign_in')}</legend>
+				<ChoiceList
+					type="radio"
+					label={t('users.section_sign_in')}
+					name="person-sign-in"
+					choices={signInChoices}
+					bind:value={form.values.sign_in}
+				/>
+				<ShowWhen id="person-password-field" when={form.values.sign_in === 'password'}>
+					<Field label={t('users.password')} hint={t('users.password_hint')} error={form.errors.password}>
+						{#snippet children(f)}<Input
+								{...f}
+								type="password"
+								autocomplete="new-password"
+								bind:value={form.values.password}
+							/>{/snippet}
+					</Field>
+				</ShowWhen>
+			</fieldset>
+		</form>
+	{/if}
+	{#snippet footer()}
+		{#if done}
+			<Button variant="primary" onclick={onclose}>{t('users.done')}</Button>
+		{:else}
+			<Button class="sheet-footer-start" variant="ghost" onclick={onclose}>{t('common.cancel')}</Button>
+			<Button class="create-person" variant="primary" type="submit" form={form.id} busy={form.busy}
+				>{t('people.create')}</Button
+			>
+		{/if}
+	{/snippet}
+</Sheet>
+<StepUpHost />
+
+<style>
+	form,
+	.done {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-4, 16px);
+	}
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: var(--space-4, 16px);
+	}
+	.group {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-2, 8px);
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.group legend {
+		margin-bottom: var(--space-2, 8px);
+		padding: 0;
+		font-weight: 600;
+	}
+	.part h3 {
+		margin: 0 0 var(--space-2, 8px);
+		font-size: 14px;
+	}
+	.part p {
+		margin: 0;
+	}
+	.qr-card {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: start;
+		gap: 16px;
+		padding: 16px;
+		border: 1px solid var(--np-line);
+		border-radius: 10px;
+	}
+	.qr-copy {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 10px;
+		min-width: 0;
+	}
+	.desk-link {
+		display: inline-block;
+		margin-top: 8px;
+		color: var(--np-blue-ink);
+	}
+	@media (max-width: 480px) {
+		.qr-card {
+			grid-template-columns: 1fr;
+			justify-items: center;
+		}
+	}
+</style>

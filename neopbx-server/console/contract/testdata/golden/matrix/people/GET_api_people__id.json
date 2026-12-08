@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/settings/oidc/providers",
+ "id": "GET /api/people/{id}",
  "request": {
-  "method": "HEAD",
-  "path": "/api/settings/oidc/providers"
+  "method": "GET",
+  "path": "/api/people/999999999"
  },
  "answers": [
   {
@@ -26,19 +26,18 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -57,19 +56,24 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission account.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
-   "status": 200,
+   "status": 404,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -86,11 +90,13 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
-   "volatile": [
-    "data.items[*].issuer_url"
-   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "account_not_found",
+     "error": "This account does not exist.",
+     "success": false
+    }
    }
   }
  ]
