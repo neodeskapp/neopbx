@@ -135,19 +135,24 @@
 			</li>
 		{/each}
 	</ul>
-	{#if !disabled}
-		<Button
-			size="sm"
-			variant="ghost"
-			icon={ICONS.add}
-			class={kind === 'hours' ? 'add-range' : 'add-break'}
-			aria-label={t(kind === 'hours' ? 'officehours.add_range_to' : 'officehours.add_break_to', {
-				day: t(DAY_KEY[day])
-			})}
-			onclick={() => add(kind, day)}
-			>{t(kind === 'hours' ? 'officehours.add_range' : 'officehours.add_break')}</Button
-		>
-	{/if}
+{/snippet}
+
+{#snippet adds(day: Day)}
+	<div class="adds">
+		{#each ['hours', 'breaks'] as const as kind (kind)}
+			<Button
+				size="sm"
+				variant="ghost"
+				icon={ICONS.add}
+				class={kind === 'hours' ? 'add-range' : 'add-break'}
+				aria-label={t(kind === 'hours' ? 'officehours.add_range_to' : 'officehours.add_break_to', {
+					day: t(DAY_KEY[day])
+				})}
+				onclick={() => add(kind, day)}
+				>{t(kind === 'hours' ? 'officehours.add_range' : 'officehours.add_break')}</Button
+			>
+		{/each}
+	</div>
 {/snippet}
 
 <div class="week-wrap">
@@ -193,6 +198,7 @@
 						{#if open}
 							{@render ranges('hours', day)}
 							{@render ranges('breaks', day)}
+							{#if !disabled}{@render adds(day)}{/if}
 						{:else}
 							<span class="closed">{t('officehours.state_closed')}</span>
 						{/if}
@@ -273,6 +279,7 @@
 	}
 	.col-hours {
 		width: 1%;
+		min-width: 25rem;
 		white-space: nowrap;
 	}
 	.closed {
@@ -374,6 +381,12 @@
 	.ranges.is-breaks:not(:empty) {
 		margin-block-start: var(--space-1);
 	}
+	.adds {
+		display: flex;
+		gap: var(--space-1);
+		margin-block-start: var(--space-1);
+		margin-inline-start: -8px;
+	}
 	.range {
 		display: flex;
 		flex-wrap: wrap;
@@ -381,7 +394,7 @@
 		gap: 8px;
 	}
 	.range :global(.time) {
-		width: 6.5rem;
+		width: 7.5rem;
 		font-variant-numeric: tabular-nums;
 	}
 	.range-kind {
@@ -395,6 +408,7 @@
 	}
 	.why {
 		flex-basis: 100%;
+		white-space: normal;
 		color: var(--danger);
 		font-size: var(--text-sm);
 	}
@@ -402,11 +416,45 @@
 		width: 1%;
 	}
 	@media (max-width: 720px) {
-		.col-bar {
-			display: none;
+		/* One day is a line with its name, its switch and its menu, and the
+		   hours under it */
+		.week thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+		.week tr {
+			display: grid;
+			grid-template-columns: max-content auto minmax(0, 1fr) auto;
+			column-gap: 8px;
+			align-items: center;
+			border-block-end: 1px solid var(--np-line);
+		}
+		.week th,
+		.week td {
+			display: block;
+			border: 0;
 		}
 		.day {
 			width: auto;
+		}
+		.col-bar {
+			min-width: 0;
+		}
+		.range :global(.time) {
+			width: 6.75rem;
+		}
+		.range-kind {
+			min-width: 0;
+		}
+		.col-hours {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			width: auto;
+			min-width: 0;
+			padding-block-start: 0;
 		}
 	}
 </style>

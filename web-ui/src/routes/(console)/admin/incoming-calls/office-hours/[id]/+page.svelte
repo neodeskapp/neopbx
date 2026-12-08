@@ -623,6 +623,14 @@
 	.hours-status-bar .override-actions {
 		grid-column: 1 / -1;
 	}
+	@media (max-width: 640px) {
+		.hours-status-bar {
+			grid-template-columns: minmax(0, 1fr);
+		}
+		.zone {
+			justify-self: start;
+		}
+	}
 	.holiday-list {
 		margin: 0;
 		padding: 0;

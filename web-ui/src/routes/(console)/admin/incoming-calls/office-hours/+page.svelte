@@ -136,7 +136,10 @@
 				<ul class="schedule-list" aria-label={t('server.nav.office_hours')}>
 					{#each rows as s (s.id)}
 						<li>
-							<a class="schedule-row" href={link(`/admin/incoming-calls/office-hours/${encodeURIComponent(s.id)}`)}>
+							<a
+								class="schedule-row"
+								href={link(`/admin/incoming-calls/office-hours/${encodeURIComponent(s.id)}`)}
+							>
 								<span class="row-main">
 									<span class="row-title"
 										>{s.name}{#if s.department_hours}
