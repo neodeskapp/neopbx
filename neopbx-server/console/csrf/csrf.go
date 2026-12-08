@@ -172,6 +172,22 @@ func (p *Protector) Check(r *http.Request) error {
 	return nil
 }
 
+// DoubleSubmitted reports whether the header matches the cookie's token,
+// apart from the session binding. A same-origin write whose session just
+// ended passes this check while a request without the token does not.
+func (p *Protector) DoubleSubmitted(r *http.Request) bool {
+	c, err := r.Cookie(CookieName)
+	if err != nil {
+		return false
+	}
+	token, mac, ok := strings.Cut(c.Value, ".")
+	if !ok || len(token) != 64 || len(mac) != 64 {
+		return false
+	}
+	sent := strings.TrimSpace(r.Header.Get(HeaderName))
+	return subtle.ConstantTimeCompare([]byte(token), []byte(sent)) == 1
+}
+
 // cookieToken is the token of the request's cookie when its MAC fits the
 // token and the request's binding.
 func (p *Protector) cookieToken(r *http.Request) (string, bool) {

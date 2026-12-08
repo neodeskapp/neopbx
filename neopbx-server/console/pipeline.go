@@ -101,7 +101,7 @@ func (s *Server) csrfGate(protector *csrf.Protector) kit.Middleware {
 				next.ServeHTTP(w, r)
 				return
 			}
-			if protector.Check(r) != nil && kit.SessionEnded(r) != "" {
+			if protector.Check(r) != nil && protector.DoubleSubmitted(r) && kit.SessionEnded(r) != "" {
 				kit.SignInRequired(w, r)
 				return
 			}
