@@ -18,19 +18,8 @@ func init() {
 	}
 	contract.Group("console",
 		contract.Case{Name: "bootstrap", Path: "/api/console/bootstrap", Volatile: []string{"data.lang.strings_url"}},
-		// Earlier case groups add audit entries that can push a department
-		// admin's home answer across the 1 KB gzip threshold; ask for identity
-		// so the headers stay independent of case order and host disk state.
-		contract.Case{
-			Name: "home", Path: "/api/console/home",
-			Headers:  map[string]string{"Accept-Encoding": "identity"},
-			Volatile: []string{"data.attention", "data.figures.version.current", "data.recent_activity"},
-		},
-		contract.Case{
-			Name: "home-head", Method: "HEAD", Path: "/api/console/home",
-			Headers: map[string]string{"Accept-Encoding": "identity"},
-			Roles:   contract.Roles("owner"),
-		},
+		contract.Case{Name: "home", Path: "/api/console/home", Volatile: []string{"data.attention", "data.figures.version.current", "data.recent_activity"}},
+		contract.Case{Name: "home-head", Method: "HEAD", Path: "/api/console/home", Roles: contract.Roles("owner")},
 		// The texts are the language files; a golden of them would only
 		// repeat those. The schema check still reads every answer.
 		contract.Case{Name: "strings", Path: "/api/console/strings/de", Volatile: []string{"$"}},
