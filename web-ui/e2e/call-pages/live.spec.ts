@@ -146,7 +146,7 @@ test('a group admin sees the calls of the department but cannot end them', async
 	await endAll(owner);
 });
 
-test('Admin Home counts the live calls and updates on live events', async ({ page, context }) => {
+test('the overview counts the calls up now and follows them', async ({ page, context }) => {
 	test.setTimeout(60_000);
 	await signIn(context, 'owner');
 	await open(page, '/admin', 'Home');
