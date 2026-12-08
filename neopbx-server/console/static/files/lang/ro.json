@@ -860,6 +860,7 @@
     "session_not_found": "Această sesiune nu există.",
     "session_signed_out": "Ai fost deconectat. Conectează-te din nou.",
     "setting_out_of_range": "Valoarea unei setări este în afara intervalului permis.",
+    "setup_code_wrong": "Codul de configurare este greșit. Îl găsești pe ecranul consolei mașinii virtuale.",
     "setup_done": "Acest server este deja configurat. Conectează-te.",
     "sign_in_required": "Conectează-te pentru a continua.",
     "site_code_invalid": "Acest cod de asociere nu funcționează. A fost folosit, a expirat sau e scris greșit. Creează unul nou în consolă.",
@@ -8711,12 +8712,15 @@
     "unsaved_region": "Modificări nesalvate"
   },
   "setup": {
+    "code": "Cod de configurare",
+    "code_hint": "Apare pe ecranul consolei mașinii virtuale, sub adresă.",
     "company": "Numele firmei",
     "company_hint": "Devine numele primului departament. Îl poți redenumi și poți adăuga departamente mai târziu.",
     "done_text": "Cineva a configurat deja acest server. Conectează-te cu contul tău.",
     "done_title": "Acest server este configurat",
     "email": "E-mail",
     "email_hint": "Opțional. Serverul trimite e-mailuri aici după ce e-mailul este configurat.",
+    "enter_code": "Introdu codul de configurare.",
     "enter_company": "Introdu numele firmei.",
     "enter_username": "Introdu un nume de utilizator.",
     "failed": "Configurarea nu a reușit. Încearcă din nou.",

@@ -860,6 +860,7 @@
     "session_not_found": "Sesi ini tidak ada.",
     "session_signed_out": "Anda telah dikeluarkan. Masuk lagi.",
     "setting_out_of_range": "Nilai salah satu pengaturan berada di luar rentang yang diizinkan.",
+    "setup_code_wrong": "Kode penyiapan salah. Kode ada di layar konsol mesin virtual.",
     "setup_done": "Server ini sudah disiapkan. Silakan masuk.",
     "sign_in_required": "Masuk untuk melanjutkan.",
     "site_code_invalid": "Kode pemasangan ini tidak berfungsi. Kode sudah dipakai, kedaluwarsa, atau salah ketik. Buat yang baru di konsol.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Perubahan belum disimpan"
   },
   "setup": {
+    "code": "Kode penyiapan",
+    "code_hint": "Ditampilkan di layar konsol mesin virtual, di bawah alamat.",
     "company": "Nama perusahaan",
     "company_hint": "Menjadi nama departemen pertama. Anda dapat mengganti namanya dan menambah departemen nanti.",
     "done_text": "Seseorang sudah menyiapkan server ini. Masuk dengan akun Anda.",
     "done_title": "Server ini sudah disiapkan",
     "email": "Email",
     "email_hint": "Opsional. Server mengirim email ke sini setelah email disiapkan.",
+    "enter_code": "Masukkan kode penyiapan.",
     "enter_company": "Masukkan nama perusahaan.",
     "enter_username": "Masukkan nama pengguna.",
     "failed": "Penyiapan gagal. Coba lagi.",

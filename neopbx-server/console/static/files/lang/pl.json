@@ -860,6 +860,7 @@
     "session_not_found": "Ta sesja nie istnieje.",
     "session_signed_out": "Wylogowano Cię. Zaloguj się ponownie.",
     "setting_out_of_range": "Wartość jednego z ustawień wykracza poza dozwolony zakres.",
+    "setup_code_wrong": "Kod konfiguracji jest nieprawidłowy. Znajdziesz go na ekranie konsoli maszyny wirtualnej.",
     "setup_done": "Ten serwer jest już skonfigurowany. Zaloguj się.",
     "sign_in_required": "Zaloguj się, aby kontynuować.",
     "site_code_invalid": "Ten kod parowania nie działa. Został użyty, wygasł albo jest źle wpisany. Utwórz nowy w konsoli.",
@@ -8713,12 +8714,15 @@
     "unsaved_region": "Niezapisane zmiany"
   },
   "setup": {
+    "code": "Kod konfiguracji",
+    "code_hint": "Widoczny na ekranie konsoli maszyny wirtualnej, pod adresem.",
     "company": "Nazwa firmy",
     "company_hint": "Staje się nazwą pierwszego działu. Możesz ją później zmienić i dodać działy.",
     "done_text": "Ktoś już skonfigurował ten serwer. Zaloguj się swoim kontem.",
     "done_title": "Ten serwer jest skonfigurowany",
     "email": "E-mail",
     "email_hint": "Opcjonalnie. Serwer wyśle tu pocztę, gdy poczta zostanie skonfigurowana.",
+    "enter_code": "Wpisz kod konfiguracji.",
     "enter_company": "Wpisz nazwę firmy.",
     "enter_username": "Wpisz nazwę użytkownika.",
     "failed": "Konfiguracja się nie udała. Spróbuj ponownie.",

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"os"
 	"regexp"
 	"strings"
 	"sync"
@@ -669,5 +670,52 @@ func TestPasswordChangeEndsOtherSessions(t *testing.T) {
 			t.Errorf("the other session: %d", a.status)
 		}
 		s.login("olivia", "a-new-password", "192.0.2.96")
+	})
+}
+
+// With NEOPBX_SETUP_CODE_FILE (the VM image) the setup asks for the code
+// in the file: no code, a wrong one and a missing file keep it closed, the
+// code as people type it (lower case, without the dash) opens it.
+func TestSetupAsksForTheCodeOfTheFile(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		file := t.TempDir() + "/setup-code"
+		s := newServer(t, db, map[string]string{"NEOPBX_SETUP_CODE_FILE": file})
+		c := s.client("192.0.2.1")
+		if a := c.do("GET", "/api/auth/state", nil); a.data()["setup_code_required"] != true {
+			t.Fatalf("state: %s", a.raw)
+		}
+		owner := map[string]any{"username": "olivia", "password": "long-enough-1"}
+		with := func(code string) map[string]any {
+			m := map[string]any{"setup_code": code}
+			for k, v := range owner {
+				m[k] = v
+			}
+			return m
+		}
+		if a := c.do("POST", "/api/setup", with("K7QM-4XPD")); a.status != 403 || a.code() != "setup_code_wrong" {
+			t.Errorf("setup while the file is missing: %d %s", a.status, a.raw)
+		}
+		if err := os.WriteFile(file, []byte("K7QM-4XPD\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if a := c.do("POST", "/api/setup", owner); a.status != 403 || a.code() != "setup_code_wrong" {
+			t.Errorf("setup without a code: %d %s", a.status, a.raw)
+		}
+		if a := c.do("POST", "/api/setup", with("K7QM-4XPE")); a.status != 403 || a.code() != "setup_code_wrong" {
+			t.Errorf("setup with a wrong code: %d %s", a.status, a.raw)
+		}
+		if a := c.do("POST", "/api/setup", with(" k7qm4xpd ")); a.status != 201 {
+			t.Errorf("setup with the code: %d %s", a.status, a.raw)
+		}
+	})
+}
+
+// Without the setting the setup asks for no code.
+func TestSetupAsksForNoCodeWithoutTheSetting(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		if a := s.client("192.0.2.1").do("GET", "/api/auth/state", nil); a.data()["setup_code_required"] != false {
+			t.Fatalf("state: %s", a.raw)
+		}
 	})
 }

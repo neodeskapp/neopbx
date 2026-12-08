@@ -860,6 +860,7 @@
     "session_not_found": "This session does not exist.",
     "session_signed_out": "You were signed out. Sign in again.",
     "setting_out_of_range": "A setting is outside its allowed range.",
+    "setup_code_wrong": "The setup code is wrong. It is on the console screen of the virtual machine.",
     "setup_done": "This server is set up already. Sign in instead.",
     "sign_in_required": "Sign in to continue.",
     "site_code_invalid": "This pairing code does not work. It was used, has expired or is mistyped. Make a new one in the console.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Unsaved changes"
   },
   "setup": {
+    "code": "Setup code",
+    "code_hint": "Shown on the console screen of the virtual machine, under the address.",
     "company": "Company name",
     "company_hint": "Becomes the name of the first department. You can rename it and add departments later.",
     "done_text": "Someone has set up this server already. Sign in with your account.",
     "done_title": "This server is set up",
     "email": "Email",
     "email_hint": "Optional. The server sends mail here once mail is set up.",
+    "enter_code": "Enter the setup code.",
     "enter_company": "Enter the company name.",
     "enter_username": "Enter a username.",
     "failed": "The setup did not work. Try again.",

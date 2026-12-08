@@ -52,9 +52,10 @@ How depends on the install (`NEOPBX_INSTALL_KIND`):
 | `docker` | The manager pulls the new image: `sudo /opt/neopbx/neopbx-docker.sh update` | Shows what is available and the command |
 | `native` | The root unit `neopbx-update.service`, which `neopbx.sh` writes | Writes `DATA_DIR/updates/request.json`; the path unit `neopbx-update.path` starts the service |
 | `binary` | The server itself, when it may write its binary's folder | Installs and restarts |
+| `appliance` | The VM image's root unit ([vm-image.md](vm-image.md)) | Writes the request as the native install does |
 
 `auto` (the default) is `docker` inside a container and `binary` elsewhere. The Docker image sets
-`docker`, the native unit `native`.
+`docker`, the native unit `native`, and the VM image a drop-in of the native unit `appliance`.
 
 **Binary.** The server keeps the running binary as `<binary>.prev` (a hard link, else a copy),
 copies the new one next to it and renames it into place, so every failure before the rename

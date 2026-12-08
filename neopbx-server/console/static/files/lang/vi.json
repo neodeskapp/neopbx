@@ -860,6 +860,7 @@
     "session_not_found": "Phiên này không tồn tại.",
     "session_signed_out": "Bạn đã bị đăng xuất. Hãy đăng nhập lại.",
     "setting_out_of_range": "Giá trị của một tùy chọn nằm ngoài phạm vi cho phép.",
+    "setup_code_wrong": "Mã thiết lập không đúng. Mã hiển thị trên màn hình console của máy ảo.",
     "setup_done": "Máy chủ này đã được thiết lập. Hãy đăng nhập.",
     "sign_in_required": "Đăng nhập để tiếp tục.",
     "site_code_invalid": "Mã ghép nối này không dùng được. Mã đã được dùng, đã hết hạn hoặc gõ sai. Hãy tạo mã mới trong bảng điều khiển.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Thay đổi chưa lưu"
   },
   "setup": {
+    "code": "Mã thiết lập",
+    "code_hint": "Hiển thị trên màn hình console của máy ảo, bên dưới địa chỉ.",
     "company": "Tên công ty",
     "company_hint": "Sẽ là tên của phòng ban đầu tiên. Bạn có thể đổi tên và thêm phòng ban sau.",
     "done_text": "Ai đó đã thiết lập máy chủ này. Hãy đăng nhập bằng tài khoản của bạn.",
     "done_title": "Máy chủ này đã được thiết lập",
     "email": "Email",
     "email_hint": "Không bắt buộc. Máy chủ gửi thư đến đây khi đã thiết lập thư.",
+    "enter_code": "Nhập mã thiết lập.",
     "enter_company": "Nhập tên công ty.",
     "enter_username": "Nhập tên người dùng.",
     "failed": "Thiết lập không thành công. Hãy thử lại.",

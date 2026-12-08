@@ -9135,7 +9135,7 @@
         "operationId": "runSetup",
         "tags": ["auth"],
         "summary": "First-run setup: make the owner",
-        "description": "Works only while no account exists: it makes the owner, names the default department and signs the owner in. Of two requests at the same moment one wins. Counted by the sign-in rate limit.",
+        "description": "Works only while no account exists: it makes the owner, names the default department and signs the owner in. Of two requests at the same moment one wins. Counted by the sign-in rate limit. When the state says setup_code_required (the VM image), it takes only the code the VM's console shows; a wrong or missing code is setup_code_wrong (403).",
         "security": [],
         "requestBody": {
           "required": true,
@@ -9152,7 +9152,11 @@
                   "first_name": { "type": "string" },
                   "last_name": { "type": "string" },
                   "language": { "type": "string" },
-                  "department_name": { "type": "string" }
+                  "department_name": { "type": "string" },
+                  "setup_code": {
+                    "type": "string",
+                    "description": "The code the VM image shows on its console; case, spaces and dashes do not count. Needed when the state says setup_code_required."
+                  }
                 }
               }
             }
@@ -60193,7 +60197,7 @@
       },
       "AuthState": {
         "type": "object",
-        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token", "password_reset", "passkey_sign_in"],
+        "required": ["setup_needed", "signed_in", "must_enrol", "csrf_token", "password_reset", "passkey_sign_in", "setup_code_required"],
         "additionalProperties": false,
         "properties": {
           "setup_needed": { "type": "boolean" },
@@ -60210,6 +60214,10 @@
           "passkey_sign_in": {
             "type": "boolean",
             "description": "The sign-in page may offer a sign-in with a passkey: the setting is on and passkeys work at this address."
+          },
+          "setup_code_required": {
+            "type": "boolean",
+            "description": "The setup asks for the code the VM image shows on its console (NEOPBX_SETUP_CODE_FILE)."
           }
         }
       },

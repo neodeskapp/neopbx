@@ -860,6 +860,7 @@
     "session_not_found": "此会话不存在。",
     "session_signed_out": "你已被退出登录，请重新登录。",
     "setting_out_of_range": "有一项设置的值超出允许范围。",
+    "setup_code_wrong": "设置码不正确。设置码显示在虚拟机的控制台屏幕上。",
     "setup_done": "此服务器已设置，请直接登录。",
     "sign_in_required": "请登录后继续。",
     "site_code_invalid": "此配对码无法使用。它已被使用、已过期或输入有误。请在控制台中生成新码。",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "未保存的更改"
   },
   "setup": {
+    "code": "设置码",
+    "code_hint": "显示在虚拟机控制台屏幕上的地址下方。",
     "company": "公司名称",
     "company_hint": "将作为第一个部门的名称。你之后可以重命名并添加部门。",
     "done_text": "已经有人设置了此服务器。请用你的账户登录。",
     "done_title": "此服务器已设置",
     "email": "电子邮件",
     "email_hint": "可选。邮件设置好后，服务器会把邮件发到这里。",
+    "enter_code": "请输入设置码。",
     "enter_company": "请输入公司名称。",
     "enter_username": "请输入用户名。",
     "failed": "设置失败，请重试。",

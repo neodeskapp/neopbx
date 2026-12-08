@@ -180,7 +180,7 @@ func (h *handlers) installUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	action := "update.installed"
-	if before.Kind == updater.KindNative {
+	if updater.ByRootUnit(before.Kind) {
 		action = "update.requested"
 	}
 	if err := auditlog.Write(context.WithoutCancel(ctx), h.d.Store, actor, auditlog.Entry{Action: action, TargetType: "server",

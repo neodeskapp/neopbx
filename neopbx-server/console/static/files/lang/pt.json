@@ -860,6 +860,7 @@
     "session_not_found": "Esta sessão não existe.",
     "session_signed_out": "A sua sessão foi terminada. Entre novamente.",
     "setting_out_of_range": "Uma das definições está fora do intervalo permitido.",
+    "setup_code_wrong": "O código de configuração está errado. Aparece no ecrã da consola da máquina virtual.",
     "setup_done": "Este servidor já está configurado. Entre em vez disso.",
     "sign_in_required": "Entre para continuar.",
     "site_code_invalid": "Este código de emparelhamento não funciona. Já foi usado, expirou ou foi digitado errado. Crie um novo no console.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Alterações não guardadas"
   },
   "setup": {
+    "code": "Código de configuração",
+    "code_hint": "Aparece no ecrã da consola da máquina virtual, por baixo do endereço.",
     "company": "Nome da empresa",
     "company_hint": "Torna-se o nome do primeiro departamento. Pode mudar o nome e adicionar departamentos mais tarde.",
     "done_text": "Alguém já configurou este servidor. Entre com a sua conta.",
     "done_title": "Este servidor está configurado",
     "email": "E-mail",
     "email_hint": "Opcional. O servidor envia e-mails para aqui quando o correio estiver configurado.",
+    "enter_code": "Introduza o código de configuração.",
     "enter_company": "Introduza o nome da empresa.",
     "enter_username": "Introduza um nome de utilizador.",
     "failed": "A configuração não funcionou. Tente novamente.",

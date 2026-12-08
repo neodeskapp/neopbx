@@ -860,6 +860,7 @@
     "session_not_found": "Questa sessione non esiste.",
     "session_signed_out": "Sei stato disconnesso. Accedi di nuovo.",
     "setting_out_of_range": "Un’impostazione è fuori dall’intervallo consentito.",
+    "setup_code_wrong": "Il codice di configurazione non è corretto. Si trova sulla schermata della console della macchina virtuale.",
     "setup_done": "Questo server è già configurato. Accedi invece.",
     "sign_in_required": "Accedi per continuare.",
     "site_code_invalid": "Questo codice di abbinamento non funziona. È già stato usato, è scaduto o è scritto male. Creane uno nuovo nella console.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Modifiche non salvate"
   },
   "setup": {
+    "code": "Codice di configurazione",
+    "code_hint": "Compare sulla schermata della console della macchina virtuale, sotto l'indirizzo.",
     "company": "Nome dell'azienda",
     "company_hint": "Diventa il nome del primo reparto. Puoi rinominarlo e aggiungere reparti in seguito.",
     "done_text": "Qualcuno ha già configurato questo server. Accedi con il tuo account.",
     "done_title": "Questo server è configurato",
     "email": "E-mail",
     "email_hint": "Facoltativo. Il server invierà qui le e-mail quando la posta sarà configurata.",
+    "enter_code": "Inserisci il codice di configurazione.",
     "enter_company": "Inserisci il nome dell'azienda.",
     "enter_username": "Inserisci un nome utente.",
     "failed": "La configurazione non è riuscita. Riprova.",

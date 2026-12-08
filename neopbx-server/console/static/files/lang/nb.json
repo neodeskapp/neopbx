@@ -860,6 +860,7 @@
     "session_not_found": "Denne økten finnes ikke.",
     "session_signed_out": "Du ble logget ut. Logg inn igjen.",
     "setting_out_of_range": "En innstilling er utenfor det tillatte området.",
+    "setup_code_wrong": "Oppsettkoden er feil. Den står på konsollskjermen til den virtuelle maskinen.",
     "setup_done": "Denne serveren er allerede satt opp. Logg inn i stedet.",
     "sign_in_required": "Logg inn for å fortsette.",
     "site_code_invalid": "Denne paringskoden virker ikke. Den er brukt, utløpt eller skrevet feil. Lag en ny i konsollen.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Ulagrede endringer"
   },
   "setup": {
+    "code": "Oppsettkode",
+    "code_hint": "Står på konsollskjermen til den virtuelle maskinen, under adressen.",
     "company": "Firmanavn",
     "company_hint": "Blir navnet på den første avdelingen. Du kan endre navnet og legge til avdelinger senere.",
     "done_text": "Noen har allerede satt opp denne serveren. Logg inn med kontoen din.",
     "done_title": "Denne serveren er satt opp",
     "email": "E-post",
     "email_hint": "Valgfritt. Serveren sender e-post hit når e-post er satt opp.",
+    "enter_code": "Skriv inn oppsettkoden.",
     "enter_company": "Skriv inn firmanavnet.",
     "enter_username": "Skriv inn et brukernavn.",
     "failed": "Oppsettet virket ikke. Prøv igjen.",

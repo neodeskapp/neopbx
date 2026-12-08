@@ -18,13 +18,20 @@ const (
 	KindBinary = "binary"
 	KindNative = "native"
 	KindDocker = "docker"
+	// KindAppliance is the VM image (docs/vm-image.md): a native install
+	// whose root unit installs the whole appliance.
+	KindAppliance = "appliance"
 )
 
-// ResolveKind turns the setting (auto, binary, native, docker) into a
-// kind: auto is docker inside a container, else binary.
+// ByRootUnit reports whether a root unit installs what the console asks
+// for: the server writes a request and does not touch its binary.
+func ByRootUnit(kind string) bool { return kind == KindNative || kind == KindAppliance }
+
+// ResolveKind turns the setting (auto, binary, native, docker, appliance)
+// into a kind: auto is docker inside a container, else binary.
 func ResolveKind(setting string, inContainer func() bool) string {
 	switch setting {
-	case KindBinary, KindNative, KindDocker:
+	case KindBinary, KindNative, KindDocker, KindAppliance:
 		return setting
 	}
 	if inContainer != nil && inContainer() {
@@ -174,7 +181,7 @@ func (s *Service) Install(ctx context.Context, by string) (*Release, error) {
 	switch {
 	case err != nil:
 		s.state = StateIdle
-	case s.o.Kind == KindNative:
+	case ByRootUnit(s.o.Kind):
 		s.state = StateIdle
 	default:
 		s.state = StateRestarting
@@ -203,7 +210,7 @@ func (s *Service) install(ctx context.Context, by string) (*Release, error) {
 	if _, err := rel.Manifest.For(s.o.GOOS, s.o.GOARCH); err != nil {
 		return rel, err
 	}
-	if s.o.Kind == KindNative {
+	if ByRootUnit(s.o.Kind) {
 		return rel, WriteRequest(s.o.DataDir, Request{Version: rel.Version, By: by, At: s.o.Now().UTC()})
 	}
 	exe, err := s.o.Exe()

@@ -23,7 +23,9 @@ export const AuthState = v.object({
 	/** The server can send mail: the page offers "Forgot password" */
 	password_reset: v.boolean(),
 	/** The page may offer a sign-in with a passkey */
-	passkey_sign_in: v.boolean()
+	passkey_sign_in: v.boolean(),
+	/** The setup asks for the code the VM image shows on its console */
+	setup_code_required: v.boolean()
 });
 export type AuthState = v.InferOutput<typeof AuthState>;
 
@@ -73,6 +75,8 @@ export interface SetupInput {
 	last_name: string;
 	language: string;
 	department_name: string;
+	/** The code on the VM's console, when the state asks for one */
+	setup_code?: string;
 }
 
 /** POST /api/setup answers the owner it made (SetupDone); the page reads the name */

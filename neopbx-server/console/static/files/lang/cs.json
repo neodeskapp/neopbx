@@ -860,6 +860,7 @@
     "session_not_found": "Tato relace neexistuje.",
     "session_signed_out": "Byli jste odhlášeni. Přihlaste se znovu.",
     "setting_out_of_range": "Jedno z nastavení je mimo povolený rozsah.",
+    "setup_code_wrong": "Kód pro nastavení není správný. Najdete ho na obrazovce konzole virtuálního počítače.",
     "setup_done": "Tento server je už nastaven. Přihlaste se.",
     "sign_in_required": "Pro pokračování se přihlaste.",
     "site_code_invalid": "Tento párovací kód nefunguje. Byl už použit, vypršel nebo je špatně napsaný. Vytvoř nový v konzoli.",
@@ -8711,12 +8712,15 @@
     "unsaved_region": "Neuložené změny"
   },
   "setup": {
+    "code": "Kód pro nastavení",
+    "code_hint": "Je na obrazovce konzole virtuálního počítače, pod adresou.",
     "company": "Název firmy",
     "company_hint": "Stane se názvem prvního oddělení. Později ho můžete přejmenovat a přidat další oddělení.",
     "done_text": "Někdo už tento server nastavil. Přihlaste se svým účtem.",
     "done_title": "Tento server je nastaven",
     "email": "E-mail",
     "email_hint": "Nepovinné. Server sem bude posílat poštu, až bude pošta nastavena.",
+    "enter_code": "Zadejte kód pro nastavení.",
     "enter_company": "Zadejte název firmy.",
     "enter_username": "Zadejte uživatelské jméno.",
     "failed": "Nastavení se nepodařilo. Zkuste to znovu.",

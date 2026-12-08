@@ -205,7 +205,13 @@
 //	                                                 a shared disk whose fill level is not theirs.
 //	NEOPBX_INSTALL_KIND          auto                How the server is updated: binary (it replaces its own binary),
 //	                                                 native (neopbx.sh's root unit replaces it), docker (its manager
-//	                                                 pulls the image). auto is docker in a container, else binary.
+//	                                                 pulls the image), appliance (the VM image's root unit installs
+//	                                                 the whole appliance, docs/vm-image.md). auto is docker in a
+//	                                                 container, else binary.
+//	NEOPBX_SETUP_CODE_FILE       (none)              File with the code the first-run setup asks for. The VM image
+//	                                                 writes it and shows the code on the VM's console, so nobody else
+//	                                                 on the network makes the owner first. A missing file keeps the
+//	                                                 setup closed. Empty: the setup asks for no code.
 //	NEOPBX_MEETINGS              off                 On runs video meetings through the SFU (LiveKit) next to the
 //	                                                 server (docs/meetings.md). Off answers the meeting routes that
 //	                                                 need it with meetings_off.

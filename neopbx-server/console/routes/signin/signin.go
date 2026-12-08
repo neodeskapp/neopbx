@@ -5,9 +5,11 @@ package signin
 
 import (
 	"context"
+	"crypto/subtle"
 	"errors"
 	"math"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -73,6 +75,9 @@ type setupState struct {
 	// PasskeySignIn says the sign-in page may offer a sign-in with a
 	// passkey: the setting is on and passkeys work at this address.
 	PasskeySignIn bool `json:"passkey_sign_in"`
+	// SetupCodeRequired says the setup asks for the code the VM image
+	// shows on its console (NEOPBX_SETUP_CODE_FILE).
+	SetupCodeRequired bool `json:"setup_code_required"`
 }
 
 // setupNeeded reports whether the first-run setup may still run.
@@ -108,7 +113,37 @@ func (h *handlers) setupState(w http.ResponseWriter, r *http.Request) {
 		passkey = err == nil
 	}
 	kit.OK(w, r, setupState{Needed: needed, SignedIn: p != nil, MustEnrol: mustEnrol, CSRFToken: kit.CSRFToken(r),
-		PasswordReset: reset, PasskeySignIn: passkey})
+		PasswordReset: reset, PasskeySignIn: passkey, SetupCodeRequired: h.setupCodeFile() != ""})
+}
+
+func (h *handlers) setupCodeFile() string {
+	if h.d.Config == nil {
+		return ""
+	}
+	return h.d.Config.SetupCodeFile
+}
+
+// normalSetupCode is a setup code as people type it: case, spaces and
+// dashes do not count.
+func normalSetupCode(s string) string {
+	return strings.ToUpper(strings.NewReplacer(" ", "", "-", "", "\t", "").Replace(strings.TrimSpace(s)))
+}
+
+// setupCodeOK checks the code of the setup against the file
+// NEOPBX_SETUP_CODE_FILE names. Without the setting every code passes; a
+// file that is missing, empty or does not read keeps the setup closed.
+func (h *handlers) setupCodeOK(given string) bool {
+	file := h.setupCodeFile()
+	if file == "" {
+		return true
+	}
+	data, err := os.ReadFile(file)
+	if err != nil || len(data) > 256 {
+		return false
+	}
+	want := normalSetupCode(string(data))
+	got := normalSetupCode(given)
+	return want != "" && subtle.ConstantTimeCompare([]byte(want), []byte(got)) == 1
 }
 
 var errSetupDone = errors.New("setup done")
@@ -125,6 +160,7 @@ func (h *handlers) setup(w http.ResponseWriter, r *http.Request) {
 		LastName       string `json:"last_name"`
 		Language       string `json:"language"`
 		DepartmentName string `json:"department_name"`
+		SetupCode      string `json:"setup_code"`
 	}
 	if !kit.Bind(w, r, &in) {
 		return
@@ -135,6 +171,10 @@ func (h *handlers) setup(w http.ResponseWriter, r *http.Request) {
 		return
 	} else if !needed {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.setup_done", "setup_done")
+		return
+	}
+	if !h.setupCodeOK(in.SetupCode) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.setup_code_wrong", "setup_code_wrong")
 		return
 	}
 	if !passwordOK(w, r, in.Password) || !secroutes.PasswordAllowed(w, r, h.d.Store, in.Password, in.Username) {

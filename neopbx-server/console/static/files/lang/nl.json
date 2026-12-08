@@ -860,6 +860,7 @@
     "session_not_found": "Deze sessie bestaat niet.",
     "session_signed_out": "Je bent uitgelogd. Log opnieuw in.",
     "setting_out_of_range": "Een instelling valt buiten het toegestane bereik.",
+    "setup_code_wrong": "De installatiecode klopt niet. Je vindt hem op het consolescherm van de virtuele machine.",
     "setup_done": "Deze server is al ingesteld. Log in plaats daarvan in.",
     "sign_in_required": "Log in om verder te gaan.",
     "site_code_invalid": "Deze koppelcode werkt niet. Hij is al gebruikt, verlopen of verkeerd getypt. Maak een nieuwe in de console.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Niet-opgeslagen wijzigingen"
   },
   "setup": {
+    "code": "Installatiecode",
+    "code_hint": "Staat op het consolescherm van de virtuele machine, onder het adres.",
     "company": "Bedrijfsnaam",
     "company_hint": "Wordt de naam van de eerste afdeling. Je kunt die later hernoemen en afdelingen toevoegen.",
     "done_text": "Iemand heeft deze server al ingesteld. Log in met je account.",
     "done_title": "Deze server is ingesteld",
     "email": "E-mail",
     "email_hint": "Optioneel. De server stuurt hier mail naartoe zodra mail is ingesteld.",
+    "enter_code": "Voer de installatiecode in.",
     "enter_company": "Vul de bedrijfsnaam in.",
     "enter_username": "Vul een gebruikersnaam in.",
     "failed": "Het instellen is niet gelukt. Probeer het opnieuw.",

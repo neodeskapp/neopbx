@@ -860,6 +860,7 @@
     "session_not_found": "Den här sessionen finns inte.",
     "session_signed_out": "Du loggades ut. Logga in igen.",
     "setting_out_of_range": "En inställning ligger utanför det tillåtna intervallet.",
+    "setup_code_wrong": "Installationskoden är fel. Den visas på den virtuella maskinens konsolskärm.",
     "setup_done": "Den här servern är redan inställd. Logga in i stället.",
     "sign_in_required": "Logga in för att fortsätta.",
     "site_code_invalid": "Den här parkopplingskoden fungerar inte. Den är använd, har gått ut eller är feltypad. Skapa en ny i konsolen.",
@@ -8709,12 +8710,15 @@
     "unsaved_region": "Osparade ändringar"
   },
   "setup": {
+    "code": "Installationskod",
+    "code_hint": "Visas på den virtuella maskinens konsolskärm, under adressen.",
     "company": "Företagsnamn",
     "company_hint": "Blir namnet på den första avdelningen. Du kan byta namn och lägga till avdelningar senare.",
     "done_text": "Någon har redan ställt in den här servern. Logga in med ditt konto.",
     "done_title": "Den här servern är inställd",
     "email": "E-post",
     "email_hint": "Valfritt. Servern skickar e-post hit när e-post är inställd.",
+    "enter_code": "Ange installationskoden.",
     "enter_company": "Ange företagets namn.",
     "enter_username": "Ange ett användarnamn.",
     "failed": "Inställningen fungerade inte. Försök igen.",
