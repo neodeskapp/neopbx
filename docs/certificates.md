@@ -111,7 +111,7 @@ the issuer of a staging certificate names `(STAGING)`.
 | `NEOPBX_HTTPS_PORT` | `443` | The HTTPS port. |
 | `NEOPBX_HTTP_PORT` | `80` | Answers ACME's HTTP-01 challenges and sends every other request to HTTPS (301, 308 for writes). `0` for none. |
 | `NEOPBX_HSTS` | `off` | Send Strict-Transport-Security on HTTPS answers. Turn it on only once the certificate is trusted. |
-| `NEOPBX_PORT` | `3376` | Stays plain HTTP, for a reverse proxy on the same machine. |
+| `NEOPBX_PORT` | `3376` | Stays plain HTTP, for a reverse proxy on the same machine. `NEOPBX_PLAIN_HOST=127.0.0.1` keeps it off the network. |
 
 The HTTPS listener speaks TLS 1.2 and 1.3, with only AEAD cipher suites and forward secrecy for
 TLS 1.2, HTTP/2 and HTTP/1.1. It takes the certificate on every handshake, so a new certificate

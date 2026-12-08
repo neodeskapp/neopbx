@@ -146,6 +146,17 @@
         "value": "<volatile>"
        },
        {
+        "about": "Address of the plain HTTP listener on NEOPBX_PORT when it is not NEOPBX_HOST.",
+        "default": "",
+        "name": "NEOPBX_PLAIN_HOST",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
         "about": "Folder the server writes to (as root; else ~/.local/share/neopbx).",
         "default": "/var/lib/neopbx",
         "name": "NEOPBX_DATA_DIR",
@@ -1270,7 +1281,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 105
+      "total": 106
      },
      "success": true
     }
