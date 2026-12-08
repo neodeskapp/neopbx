@@ -2330,15 +2330,10 @@ jobs:
           chmod 700 "$pulse_dir"
           export XDG_RUNTIME_DIR="$pulse_dir"
           export PULSE_RUNTIME_PATH="$pulse_dir/pulse"
-          # The emulator's microphone is the 2700 Hz tone PulseAudio makes
-          # itself as it is read. Fed through a null sink's monitor, the
-          # emulator read holes of 100 to 200 ms on a loaded runner (#853).
-          # The harness still writes its tone into mic_sink, which nothing
-          # reads here
           pulseaudio --daemonize=yes --exit-idle-time=-1 --disallow-exit -n \
             --load="module-native-protocol-unix" \
             --load="module-null-sink sink_name=mic_sink rate=48000 channels=1 sink_properties=device.description=MobileCallingMic" \
-            --load="module-sine-source source_name=virt_mic rate=48000 frequency=2700" \
+            --load="module-remap-source master=mic_sink.monitor source_name=virt_mic rate=48000 channels=1 source_properties=device.description=VirtualMic" \
             --load="module-null-sink sink_name=spk_sink rate=48000 channels=1 sink_properties=device.description=MobileCallingSpeaker"
           for _ in $(seq 1 30); do
             if pactl info >/dev/null 2>&1; then
@@ -2347,8 +2342,6 @@ jobs:
             sleep 0.2
           done
           pactl set-default-source virt_mic
-          # 79 % is half the amplitude: the harness's level, 8000 of 32767
-          pactl set-source-volume virt_mic 79%
           pactl set-default-sink spk_sink
           Xvfb :99 -screen 0 1280x1024x24 -ac -nolisten tcp >/dev/null 2>&1 &
           for _ in $(seq 1 30); do
