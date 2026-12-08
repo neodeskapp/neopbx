@@ -12,7 +12,7 @@ The code:
 | `neopbx-server/webhooks` | The catalogue, the queue, deliveries, signing, retries, pausing, the bridge from the event bus |
 | `neopbx-server/console/routes/webhooks` | The routes |
 | `web-ui/src/routes/(console)/admin/settings/integrations` | The Integrations page with the delivery log |
-| `web-ui/src/routes/(console)/admin/settings/integrations/api` | The API page with the event catalogue |
+| `web-ui/src/routes/(console)/admin/settings/integrations/ApiPart.svelte` | The API part with the event catalogue |
 
 ## What a webhook is
 
@@ -193,7 +193,7 @@ The delivery log lists the deliveries newest first, all or only failed or waitin
 shows its status, attempts, the next attempt, the receiver's status, the time it took and the error,
 the request's headers and body and the answer's headers and body, and **Send again**.
 
-**API** (`/admin/settings/integrations/api`, under **Admin › Settings › Integrations and API**) lists the event catalogue with an example of each
+**API** (`/admin/settings/integrations#api-reference`, on **Admin › Settings › Integrations and API**) lists the event catalogue with an example of each
 event.
 
 ## Routes and commands
