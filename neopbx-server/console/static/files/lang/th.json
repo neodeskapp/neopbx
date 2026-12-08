@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} รายการ",
     "attention_count_other": "{count} รายการ",
     "attention_title": "ต้องตรวจสอบ",
+    "col_device": "อุปกรณ์",
     "error_title": "โหลดหน้าหลักไม่สำเร็จ",
     "figure_lines": "สายที่ลงทะเบียน",
     "figure_live_calls": "สายที่คุยอยู่ตอนนี้",

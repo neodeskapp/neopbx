@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} आइटम",
     "attention_count_other": "{count} आइटम",
     "attention_title": "ध्यान आवश्यक",
+    "col_device": "डिवाइस",
     "error_title": "होम लोड नहीं हो सका",
     "figure_lines": "पंजीकृत लाइनें",
     "figure_live_calls": "सक्रिय कॉल",

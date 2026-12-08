@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} punkt",
     "attention_count_other": "{count} punkter",
     "attention_title": "Kræver opmærksomhed",
+    "col_device": "Enhed",
     "error_title": "Kunne ikke indlæse Start",
     "figure_lines": "Registrerede linjer",
     "figure_live_calls": "Aktive opkald",

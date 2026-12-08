@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} elemento",
     "attention_count_other": "{count} elementos",
     "attention_title": "Requiere atención",
+    "col_device": "Dispositivo",
     "error_title": "No se pudo cargar Inicio",
     "figure_lines": "Líneas registradas",
     "figure_live_calls": "Llamadas activas",

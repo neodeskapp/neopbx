@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} pozycja",
     "attention_count_other": "{count} pozycji",
     "attention_title": "Wymaga uwagi",
+    "col_device": "Urządzenie",
     "error_title": "Nie udało się wczytać strony Start",
     "figure_lines": "Zarejestrowane linie",
     "figure_live_calls": "Aktywne połączenia",

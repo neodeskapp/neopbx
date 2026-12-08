@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} položka",
     "attention_count_other": "{count} položek",
     "attention_title": "Vyžaduje pozornost",
+    "col_device": "Zařízení",
     "error_title": "Domovskou stránku se nepodařilo načíst",
     "figure_lines": "Registrované linky",
     "figure_live_calls": "Aktivní hovory",

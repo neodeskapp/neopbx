@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} 项",
     "attention_count_other": "{count} 项",
     "attention_title": "需要注意",
+    "col_device": "设备",
     "error_title": "无法加载主页",
     "figure_lines": "已注册线路",
     "figure_live_calls": "当前通话",

@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} عنصر",
     "attention_count_other": "{count} عناصر",
     "attention_title": "يحتاج إلى انتباه",
+    "col_device": "الجهاز",
     "error_title": "تعذر تحميل الصفحة الرئيسية",
     "figure_lines": "الخطوط المسجلة",
     "figure_live_calls": "المكالمات الجارية",

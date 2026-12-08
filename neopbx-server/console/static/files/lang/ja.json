@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} 件",
     "attention_count_other": "{count} 件",
     "attention_title": "要確認",
+    "col_device": "デバイス",
     "error_title": "ホームを読み込めませんでした",
     "figure_lines": "登録済み回線",
     "figure_live_calls": "現在の通話",

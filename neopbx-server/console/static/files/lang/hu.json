@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} elem",
     "attention_count_other": "{count} elem",
     "attention_title": "Figyelmet igényel",
+    "col_device": "Eszköz",
     "error_title": "A Kezdőlap nem tölthető be",
     "figure_lines": "Regisztrált vonalak",
     "figure_live_calls": "Aktív hívások",

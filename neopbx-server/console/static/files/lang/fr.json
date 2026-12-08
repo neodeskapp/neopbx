@@ -4113,6 +4113,7 @@
     "attention_count_one": "{count} élément",
     "attention_count_other": "{count} éléments",
     "attention_title": "À vérifier",
+    "col_device": "Appareil",
     "error_title": "Impossible de charger l'accueil",
     "figure_lines": "Lignes enregistrées",
     "figure_live_calls": "Appels en cours",
