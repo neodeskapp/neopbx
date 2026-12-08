@@ -76,6 +76,23 @@ adb shell appops set org.neopbx.app USE_FULL_SCREEN_INTENT allow || true
 # The emulator's lock screen is a swipe; it shows when the screen goes off.
 adb shell locksettings set-disabled false >/dev/null 2>&1 || true
 
+# The app's icon as the launcher draws it, kept with the calling screenshots:
+# the list of all apps and the system's page about the app.
+echo "=== The app's icon on the launcher ==="
+shots="$mobile_dir/build/screenshots"
+mkdir -p "$shots"
+(
+  adb shell input keyevent KEYCODE_HOME
+  sleep 2
+  adb shell input swipe 540 2000 540 700 300
+  sleep 3
+  adb exec-out screencap -p >"$shots/app-icon-all-apps.png"
+  adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:org.neopbx.app
+  sleep 3
+  adb exec-out screencap -p >"$shots/app-icon-app-info.png"
+  adb shell input keyevent KEYCODE_HOME
+) || true
+
 cat >"$driver_script" <<'DRIVER'
 #!/usr/bin/env bash
 set -euo pipefail
