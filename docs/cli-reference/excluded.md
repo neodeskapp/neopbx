@@ -319,6 +319,10 @@ Used by the person who got a password link, in the browser, not by an admin. neo
 - `GET /api/auth/password-links/{token}`
 - `POST /api/auth/password-links/{token}`
 
+What Admin Home of the web console loads: attention items, setup steps, figures and recent activity.
+
+- `GET /api/console/home`
+
 What desk phones fetch through DHCP option 66 and SIP PnP; neopbx phones provisioning shows the address.
 
 - `GET /provisioning/mac/{file}`

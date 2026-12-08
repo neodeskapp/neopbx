@@ -240,7 +240,8 @@ var openPaths = map[string]bool{"/api/health": true, "/api/openapi.json": true, 
 
 // enrolPaths are what a session that must enrol a second factor may use.
 var enrolPaths = []string{
-	"/api/console/", "/api/auth/", "/api/me/second-factor", "/api/me/passkeys", "/api/accessibility", "/console-boot.js",
+	"/api/console/bootstrap", "/api/console/strings/", "/api/console/language",
+	"/api/auth/", "/api/me/second-factor", "/api/me/passkeys", "/api/accessibility", "/console-boot.js",
 }
 
 // Access is the pipeline's step after the CSRF token: the allow list, the
@@ -302,16 +303,19 @@ func (s *Service) Access(next http.Handler) http.Handler {
 			kit.FailCode(w, r, http.StatusConflict, kit.T(r, "api_errors.impersonation_ended", nil), "impersonation_ended")
 			return
 		}
-		if p.Session != nil && p.Session.MustEnrol && p.Impersonator == nil && p.Account.SecondFactor == "" && strings.HasPrefix(r.URL.Path, "/api/") {
-			allowed := false
-			for _, prefix := range enrolPaths {
-				if strings.HasPrefix(r.URL.Path, prefix) {
-					allowed = true
+		if p.Session != nil && p.Session.MustEnrol && p.Impersonator == nil && p.Account.SecondFactor == "" {
+			g.Restricted = true
+			if strings.HasPrefix(r.URL.Path, "/api/") {
+				allowed := false
+				for _, prefix := range enrolPaths {
+					if strings.HasPrefix(r.URL.Path, prefix) {
+						allowed = true
+					}
 				}
-			}
-			if !allowed {
-				kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.second_factor_enrolment_required", nil), "second_factor_enrolment_required")
-				return
+				if !allowed {
+					kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.second_factor_enrolment_required", nil), "second_factor_enrolment_required")
+					return
+				}
 			}
 		}
 		next.ServeHTTP(w, r)

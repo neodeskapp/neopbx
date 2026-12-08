@@ -143,17 +143,10 @@ type world struct {
 
 func (h *handlers) world(ctx context.Context, r *http.Request) (*world, error) {
 	g := authn.Grants(r)
-	w := &world{g: g, engine: "off", numbers: map[int64][]string{}, depts: map[int64]string{}}
-	_, connected, err := h.d.PBX.Registered(nil)
-	switch {
-	case errors.Is(err, pbx.ErrOff):
-	case err != nil:
+	w := &world{g: g, numbers: map[int64][]string{}, depts: map[int64]string{}}
+	var err error
+	if w.engine, w.online, err = EngineState(h.d.PBX); err != nil {
 		return nil, err
-	case connected:
-		w.engine = "connected"
-		w.online = h.d.PBX.RegisteredEndpoints()
-	default:
-		w.engine = "disconnected"
 	}
 	if h.d.Presence != nil {
 		items, _, err := h.d.Presence.List(ctx, g, presence.Filter{}, 1<<30, 0)
@@ -265,20 +258,46 @@ func (h *handlers) person(ctx context.Context, r *http.Request, w *world, a auth
 			}
 		}
 	}
-	switch {
-	case p.Reach == ReachDisabled:
-	case !x.Enabled:
-		p.Reach = ReachExtensionOff
-	case any == 0:
-		p.Reach = ReachNoDevice
-	case w.engine != "connected":
-		p.Reach = ReachUnknown
-	case on > 0:
-		p.Reach = ReachReachable
-	default:
-		p.Reach = ReachUnreachable
-	}
+	p.Reach = ReachOf(p.Reach == ReachDisabled, x.Enabled, any, on, w.engine)
 	return p, nil
+}
+
+// EngineState says whether the devices' registrations are known: "off"
+// without a link to Asterisk, "disconnected" while the link is down and
+// "connected" with the endpoints that are registered now.
+func EngineState(p *pbx.Service) (string, map[string]bool, error) {
+	_, connected, err := p.Registered(nil)
+	switch {
+	case errors.Is(err, pbx.ErrOff):
+		return "off", nil, nil
+	case err != nil:
+		return "", nil, err
+	case connected:
+		return "connected", p.RegisteredEndpoints(), nil
+	default:
+		return "disconnected", nil, nil
+	}
+}
+
+// ReachOf is the rule of a person's reach, from the account, the
+// extension, the number of its devices that are on and of those that are
+// registered, and the engine's state (EngineState). The People page and
+// Admin Home both use it.
+func ReachOf(disabled, extensionEnabled bool, devicesOn, devicesOnline int, engine string) string {
+	switch {
+	case disabled:
+		return ReachDisabled
+	case !extensionEnabled:
+		return ReachExtensionOff
+	case devicesOn == 0:
+		return ReachNoDevice
+	case engine != "connected":
+		return ReachUnknown
+	case devicesOnline > 0:
+		return ReachReachable
+	default:
+		return ReachUnreachable
+	}
 }
 
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {

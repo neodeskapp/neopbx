@@ -13,6 +13,7 @@ import { ApiError, clientMessages, setCsrfToken, setViewingAs } from '#lib/api/c
 import { setStrings, savedLanguage, switchLanguage } from '#lib/i18n/i18n.svelte.ts';
 import { setFormatPrefs } from '#lib/i18n/prefs.svelte.ts';
 import { applyAccountA11y, leaveAccountA11y } from '#lib/shell/a11y.svelte.ts';
+import { resetHomeBadge } from './home-badge.svelte.ts';
 import { PREF, writePref } from '#lib/util/storage.ts';
 
 export type User = Bootstrap['user'];
@@ -189,6 +190,12 @@ export function canAny(...permissions: string[]): boolean {
 
 /** Apply a bootstrap response (also used by tests). */
 export function applyBootstrap(boot: Bootstrap): void {
+	const prevUser = session.user?.id ?? null;
+	const prevImp = session.impersonation?.admin_username ?? null;
+	const nextImp = boot.impersonation?.admin_username ?? null;
+	if (prevUser !== boot.user.id || prevImp !== nextImp) {
+		resetHomeBadge();
+	}
 	session.raw = boot;
 	session.user = boot.user;
 	session.permissions = boot.permissions;
@@ -302,6 +309,7 @@ function restoreLanguage(b: Bootstrap): void {
 
 /** Forget everything about the signed-in person (after sign-out) */
 export function clearSession(): void {
+	resetHomeBadge();
 	session.user = null;
 	session.permissions = [];
 	session.access = null;

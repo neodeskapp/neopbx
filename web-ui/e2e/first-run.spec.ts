@@ -62,6 +62,17 @@ test.describe('a new server', () => {
 			timeout: 15_000
 		});
 
+		// A brand-new system opens Admin Home on the 4-step setup guide
+		await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
+		await expect(page.getByText('0 of 4 steps done')).toBeVisible();
+		await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
+		await expect(page.locator('.home-btn-primary')).toHaveCount(1);
+		await expect(page.locator('.home-btn-primary')).toHaveText('Connect a line');
+		await expect(page.getByRole('link', { name: 'Add numbers' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Add a person' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Set up calls' })).toBeVisible();
+		await expectNoAxeViolations(page);
+
 		// The owner owns the server, and the default department has the company's name
 		const s = await signInApi(fresh, owner.username, owner.password);
 		const me = (await (await s.ctx.get('/api/me')).json()) as { data: { system_role: string } };
