@@ -204,7 +204,6 @@
 		{#if canEdit}
 			<Button
 				class="add-block"
-				variant="primary"
 				icon={ICONS.add}
 				onclick={() => {
 					block.reset({

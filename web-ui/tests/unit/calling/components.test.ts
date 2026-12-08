@@ -213,17 +213,40 @@ describe('EmergencyTab', () => {
 		render(EmergencyTab, { trunks: trunks.map((x) => ({ ...x, enabled: false })), departments: [] });
 		expect(await screen.findByText('Emergency calls cannot go out')).toBeInTheDocument();
 		expect(screen.getByText('110, 112')).toBeInTheDocument();
+		expect(screen.queryByText(/goes out over/)).toBeNull();
 	});
 
-	test('with the emergency trunk on there is no warning', async () => {
+	test('with the emergency trunk on there is no warning and it says where a call goes', async () => {
 		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
 		serve(
-			at('GET', '/api/emergency', () => ({ ...emergency, data: { ...emergency.data, trunk_id: on[0]!.id } })),
+			at('GET', '/api/emergency', () => ({
+				...emergency,
+				data: { ...emergency.data, trunk_id: on[0]!.id, order: [on[0]!.id, on[1]!.id], gap: '' }
+			})),
 			at('GET', '/api/destinations', () => destinations)
 		);
 		render(EmergencyTab, { trunks: on, departments: [] });
-		await screen.findByText('110, 112');
+		expect(
+			await screen.findByText(
+				`An emergency call to 110 or 112 goes out over ${on[0]!.name}, then ${on[1]!.name}.`,
+				{ exact: false }
+			)
+		).toBeInTheDocument();
 		expect(screen.queryByText('Emergency calls cannot go out')).toBeNull();
-		expect(screen.queryByText(/No emergency trunk is set/)).toBeNull();
+		expect(screen.queryByText(/No line is chosen/)).toBeNull();
+	});
+
+	test('without a chosen line it says the calls go out on whichever line is on', async () => {
+		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
+		serve(
+			at('GET', '/api/emergency', () => ({
+				...emergency,
+				data: { ...emergency.data, trunk_id: '', order: [on[1]!.id], hidden_lines: 1, gap: 'no_trunk_set' }
+			})),
+			at('GET', '/api/destinations', () => destinations)
+		);
+		render(EmergencyTab, { trunks: on, departments: [] });
+		expect(await screen.findByText(/No line is chosen for emergency calls/)).toBeInTheDocument();
+		expect(screen.getByText(`then 1 line you cannot see`, { exact: false })).toBeInTheDocument();
 	});
 });

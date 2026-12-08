@@ -9,6 +9,12 @@
 		"reachable": null,
 		"calls_up": 0,
 		"last_error": "",
-		"last_error_at": null
+		"last_error_at": null,
+		"state": "off",
+		"reason": "",
+		"since": null,
+		"host": "sip.ipfonie.de",
+		"port": 0,
+		"transport": "udp"
 	}
 }

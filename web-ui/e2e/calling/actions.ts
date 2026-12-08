@@ -68,9 +68,9 @@ export async function ruleOrder(page: Page): Promise<string[]> {
 	);
 }
 
-/** Picks a provider in the Add trunk sheet: the country stays, the search narrows */
+/** Picks a provider in the Add provider sheet: the country stays, the search narrows */
 export async function pickProvider(page: Page, search: string, product: RegExp): Promise<void> {
-	const sheet = page.getByRole('dialog', { name: 'Add trunk' });
+	const sheet = page.getByRole('dialog', { name: 'Add provider' });
 	await sheet.getByRole('searchbox', { name: 'Search providers' }).fill(search);
 	await sheet.getByRole('button', { name: product }).click();
 }

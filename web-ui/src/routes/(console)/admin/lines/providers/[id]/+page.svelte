@@ -1,57 +1,62 @@
 <!--
-  One trunk (/trunks/<id>, trunk.view): what it is, its live state with
-  Test registration (POST /api/trunks/{id}/register, then the state
-  again), its numbers, the departments that may use it with their call
-  limits, and at the end turning it off and deleting it. Changes need
-  trunk.edit from a system role; the edit sheet changes everything but
-  the template, whose numbers are DIDs on the Numbers page.
+  One line to a provider (/admin/lines/providers/<id>, trunk.view): its
+  state at the top in the console's words (GET /api/trunks/{id}/status,
+  package lines) with Test connection (POST /api/trunks/{id}/test, which
+  says what failed in plain words), then one form for the connection, the
+  numbers and caller ID, the limits and the calls it carries, with one
+  Save (PATCH /api/trunks/{id}, only what changed). The numbers on it,
+  the departments that may use it and what happened to it lately (GET
+  /api/trunks/{id}/history) follow. On and off is the switch in the head;
+  Delete is at the end. Changes need trunk.edit from a system role; the
+  state follows the live events (trunk.state, trunk.calls, pbx.link).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import {
 		deleteTrunk,
+		getProvider,
 		getTrunk,
 		getTrunkStatus,
 		listDIDs,
-		listDestinations,
-		listProviders,
-		registerTrunk,
+		listTrunkHistory,
+		testTrunk,
 		updateTrunk,
 		type DID,
-		type DestinationOption,
+		type Destination,
 		type Provider,
 		type Trunk,
+		type TrunkEvent,
+		type TrunkFields,
 		type TrunkStatus
 	} from '#lib/api/trunks.ts';
-	import { destinationParts } from '#lib/callrules/callrules.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
-	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import DestinationPicker from '#lib/callrules/DestinationPicker.svelte';
+	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
+	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { changesState, lineWords, sinceKind, testWords } from '#lib/lines/lines.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
-	import { poll } from '#lib/state/live.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
-	import { defaultTransport, directionKey, templateName, trunkState } from '#lib/trunks/trunks.ts';
+	import { GENERIC, TRANSPORTS, fieldLabelKey, toE164 } from '#lib/trunks/trunks.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import DangerZone from '#lib/ui/DangerZone.svelte';
-	import Empty from '#lib/ui/Empty.svelte';
-	import Facts, { type Fact } from '#lib/ui/Facts.svelte';
-	import FormStatus from '#lib/ui/FormStatus.svelte';
+	import Checkbox from '#lib/ui/Checkbox.svelte';
+	import Input from '#lib/ui/Input.svelte';
+	import SaveBar from '#lib/ui/SaveBar.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import Switch from '#lib/ui/Switch.svelte';
 	import Time from '#lib/ui/Time.svelte';
-	import ValueCopy from '#lib/ui/ValueCopy.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
+	import { createForm } from '#lib/ui/form.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import TrunkDepartmentsSheet from './TrunkDepartmentsSheet.svelte';
-	import TrunkEditSheet from './TrunkEditSheet.svelte';
 
 	const allowed = can('trunk.view');
 	const canEdit = canWrite('trunk.edit');
@@ -59,28 +64,149 @@
 
 	let trunk = $state.raw<Trunk | null>(null);
 	let status = $state.raw<TrunkStatus | null>(null);
-	let providers = $state.raw<Provider[]>([]);
+	let template = $state.raw<Provider | null>(null);
 	let departments = $state.raw<Department[]>([]);
 	let dids = $state.raw<DID[]>([]);
 	let didTotal = $state(0);
-	let fallback = $state.raw<DestinationOption | null>(null);
+	let history = $state.raw<TrunkEvent[]>([]);
 	let loadError = $state<string | null>(null);
 	let notFound = $state(false);
 
+	const generic = $derived(trunk?.template_id === GENERIC);
+	const variant = $derived(template?.variants.find((v) => v.id === trunk?.variant) ?? template?.variants[0]);
+	const fieldOf = (fid: string) => variant?.fields.find((f) => f.id === fid);
+
+	interface Values {
+		name: string;
+		transport: string;
+		login: string;
+		auth_login: string;
+		domain: string;
+		host: string;
+		proxy: string;
+		g_host: string;
+		g_port: string;
+		g_username: string;
+		password: string;
+		main_number: string;
+		call_limit: string;
+		inbound: boolean;
+		outbound: boolean;
+		default_destination: Destination | null;
+	}
+
+	function valuesOf(tr: Trunk): Values {
+		return {
+			name: tr.name,
+			transport: tr.transport,
+			login: tr.inputs.login,
+			auth_login: tr.inputs.auth_login,
+			domain: tr.inputs.domain,
+			host: tr.inputs.host,
+			proxy: tr.inputs.proxy,
+			g_host: tr.settings.host,
+			g_port: tr.settings.port ? String(tr.settings.port) : '',
+			g_username: tr.settings.username,
+			password: '',
+			main_number: tr.main_number ? formatPhone(tr.main_number) : '',
+			call_limit: tr.call_limit ? String(tr.call_limit) : '',
+			inbound: tr.inbound,
+			outbound: tr.outbound,
+			default_destination: tr.default_destination
+		};
+	}
+
+	const form = createForm<Values>({
+		initial: valuesOf({
+			name: '',
+			transport: '',
+			inputs: { login: '', auth_login: '', domain: '', host: '', proxy: '' },
+			settings: { host: '', port: 0, username: '' },
+			main_number: '',
+			call_limit: 0,
+			inbound: true,
+			outbound: true,
+			default_destination: null
+		} as unknown as Trunk),
+		validate: (v) => {
+			const limit = Number(v.call_limit || 0);
+			return {
+				name: v.name.trim() ? undefined : t('trunks.name_required'),
+				main_number: v.main_number.trim() && !toE164(v.main_number) ? t('trunks.number_invalid') : undefined,
+				call_limit:
+					Number.isInteger(limit) && limit >= 0 && limit <= 10000 ? undefined : t('trunks.limit_invalid'),
+				g_port:
+					generic && v.g_port && !(Number(v.g_port) > 0 && Number(v.g_port) < 65536)
+						? t('trunks.port_invalid')
+						: undefined
+			};
+		},
+		submit: async (v) => {
+			const tr = trunk;
+			if (!tr) return;
+			const before = valuesOf(tr);
+			const body: TrunkFields = {};
+			if (v.name.trim() !== before.name) body.name = v.name.trim();
+			if (v.transport !== before.transport) body.transport = v.transport;
+			if (v.password) body.password = v.password;
+			const main = v.main_number.trim() ? (toE164(v.main_number) ?? '') : '';
+			if (main !== tr.main_number) body.main_number = main;
+			if (Number(v.call_limit || 0) !== tr.call_limit) body.call_limit = Number(v.call_limit || 0);
+			if (v.inbound !== before.inbound) body.inbound = v.inbound;
+			if (v.outbound !== before.outbound) body.outbound = v.outbound;
+			const dest = (d: Destination | null) => (d ? `${d.kind}:${d.id}` : '');
+			if (dest(v.default_destination) !== dest(before.default_destination))
+				body.default_destination = v.default_destination;
+			if (generic) {
+				if (v.g_host !== before.g_host || v.g_port !== before.g_port || v.g_username !== before.g_username)
+					body.settings = {
+						...tr.settings,
+						host: v.g_host.trim(),
+						port: Number(v.g_port) || 0,
+						username: v.g_username.trim()
+					};
+			} else {
+				const inputs = { ...tr.inputs };
+				let changed = false;
+				for (const k of ['login', 'auth_login', 'domain', 'host', 'proxy'] as const) {
+					if (v[k] !== before[k]) {
+						inputs[k] = v[k].trim();
+						changed = true;
+					}
+				}
+				if (changed) body.inputs = inputs;
+			}
+			const saved = Object.keys(body).length ? await updateTrunk(tr.id, body) : tr;
+			trunk = saved;
+			toast.success(t('trunks.saved_done', { name: saved.name }));
+			void loadStatus();
+			return valuesOf(saved);
+		},
+		savedMessage: t('lines.saved')
+	});
+
+	let generation = 0;
 	async function load() {
+		const gen = ++generation;
 		try {
-			trunk = await getTrunk(id);
+			const tr = await getTrunk(id);
+			if (gen !== generation) return;
+			trunk = tr;
+			form.reset(valuesOf(tr));
 			loadError = null;
 			notFound = false;
 			void loadStatus();
-			void loadDIDs();
-			const d = trunk.default_destination;
-			fallback = d
-				? ((await listDestinations({ ref: `${d.kind}:${d.id}` }).catch(() => []))[0] ?? null)
-				: null;
+			void loadNumbers();
+			void loadHistory();
+			if (tr.template_id !== GENERIC)
+				getProvider(tr.template_id).then(
+					(p) => gen === generation && (template = p),
+					() => {}
+				);
 		} catch (err) {
+			if (gen !== generation) return;
 			if (err instanceof ApiError && err.status === 404) notFound = true;
-			else loadError = err instanceof Error && err.message ? err.message : t('trunks.load_failed');
+			else loadError = err instanceof Error && err.message ? err.message : t('lines.load_failed');
 		}
 	}
 
@@ -92,7 +218,8 @@
 		}
 	}
 
-	async function loadDIDs() {
+	async function loadNumbers() {
+		if (!can('number.view')) return;
 		try {
 			const p = await listDIDs({ trunk_id: id, limit: 10, offset: 0 });
 			dids = p.items;
@@ -102,21 +229,36 @@
 		}
 	}
 
+	async function loadHistory() {
+		try {
+			history = await listTrunkHistory(id);
+		} catch {
+			history = [];
+		}
+	}
+
 	$effect(() => {
 		if (!allowed) return;
 		void id;
 		untrack(() => void load());
 		const ctrl = new AbortController();
-		listProviders(ctrl.signal).then(
-			(p) => (providers = p.items),
-			() => (providers = [])
-		);
 		if (can('department.view'))
 			allDepartments(ctrl.signal).then(
 				(list) => (departments = list),
 				() => (departments = [])
 			);
-		const stop = poll(() => loadStatus(), { every: 15_000, immediate: false });
+		const stop = onConsoleEvents((event) => {
+			const about = (event.trunk as { id?: unknown } | undefined)?.id;
+			if (event.type === 'trunk.calls' && about === id && status) {
+				const calls = (event.trunk as { calls_up?: unknown }).calls_up;
+				if (typeof calls === 'number') status = { ...status, calls_up: calls };
+			} else if (changesState(event.type) && (event.type !== 'trunk.state' || about === id)) {
+				untrack(() => {
+					void loadStatus();
+					if (event.type === 'trunk.state') void loadHistory();
+				});
+			}
+		});
 		return () => {
 			ctrl.abort();
 			stop();
@@ -125,10 +267,13 @@
 
 	$effect(() => setPageTitle(trunk?.name ?? null));
 
-	const shown = $derived(trunk ? trunkState(trunk, status) : null);
-	const deptName = (did: string) => departments.find((d) => d.id === did)?.name ?? did;
+	beforeNavigate((nav) => {
+		if (form.dirty && !form.busy && !window.confirm(t('lines.leave_unsaved'))) nav.cancel();
+	});
 
-	/* ── Test registration ── */
+	const words = $derived(lineWords(status));
+
+	/* ── Test connection ── */
 
 	let testing = $state(false);
 	let testLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
@@ -136,31 +281,18 @@
 		tone: 'neutral'
 	});
 
-	async function testRegistration() {
+	async function runTest() {
 		if (!trunk) return;
 		testing = true;
-		testLine = { message: t('trunks.register_waiting'), tone: 'neutral' };
+		testLine = { message: t('lines.testing'), tone: 'neutral' };
 		try {
-			await registerTrunk(trunk.id);
-			// The provider answers after the request; look a few times
-			for (const wait of [1500, 3000, 5000]) {
-				await new Promise((r) => setTimeout(r, wait));
-				await loadStatus();
-				if (status?.registration && status.registration !== 'Unregistered') break;
-			}
-			const s = status;
-			testLine =
-				s?.registered === true
-					? { message: t('trunks.register_ok'), tone: 'ok' }
-					: {
-							message: t('trunks.register_failed', {
-								state: s?.registration || t('trunks.state_unknown')
-							}),
-							tone: 'error'
-						};
+			const res = await testTrunk(trunk.id);
+			const w = testWords(res.result);
+			testLine = { message: t(w.key, { host: res.host || t('lines.provider_address') }), tone: w.tone };
+			void loadStatus();
 		} catch (err) {
 			testLine = {
-				message: err instanceof Error && err.message ? err.message : t('trunks.action_failed'),
+				message: err instanceof Error && err.message ? err.message : t('lines.test_failed'),
 				tone: 'error'
 			};
 		} finally {
@@ -168,17 +300,16 @@
 		}
 	}
 
-	/* ── Changes ── */
+	/* ── On, off, delete ── */
 
-	let editing = $state(false);
-	let assigning = $state(false);
 	let busy = $state('');
+	let assigning = $state(false);
 
 	async function setEnabled(enabled: boolean) {
 		if (!trunk) return;
 		if (!enabled) {
 			const ok = await confirm({
-				title: t('trunks.disable_title'),
+				title: t('lines.off_title'),
 				message: t('trunks.disable_confirm', { name: trunk.name }),
 				confirmLabel: t('trunks.disable'),
 				confirmIcon: ICONS.disable,
@@ -190,6 +321,7 @@
 		try {
 			trunk = await updateTrunk(trunk.id, { enabled });
 			toast.success(t(enabled ? 'trunks.enabled_done' : 'trunks.disabled_done', { name: trunk.name }));
+			testLine = { message: '', tone: 'neutral' };
 			void loadStatus();
 		} catch (err) {
 			toast.error(err instanceof Error && err.message ? err.message : t('trunks.action_failed'));
@@ -201,9 +333,9 @@
 	async function remove() {
 		if (!trunk) return;
 		const ok = await confirm({
-			title: t('trunks.delete_title'),
-			message: t('trunks.delete_confirm', { name: trunk.name }),
-			confirmLabel: t('trunks.delete'),
+			title: t('lines.delete_title'),
+			message: t('lines.delete_confirm', { name: trunk.name }),
+			confirmLabel: t('lines.delete'),
 			confirmIcon: ICONS.delete,
 			danger: true
 		});
@@ -212,6 +344,7 @@
 		try {
 			await deleteTrunk(trunk.id);
 			toast.success(t('trunks.deleted_done', { name: trunk.name }));
+			form.reset(form.values);
 			// eslint-disable-next-line svelte/no-navigation-without-resolve
 			void goto(link('/admin/lines'));
 		} catch (err) {
@@ -221,249 +354,594 @@
 		}
 	}
 
-	/* ── What is shown ── */
-
-	/** The template's variant the trunk uses: its own, else the template's first */
-	const variant = $derived.by(() => {
-		const p = providers.find((x) => x.id === trunk?.template_id);
-		return p?.variants.find((v) => v.id === trunk?.variant) ?? p?.variants[0];
-	});
-	const variantText = $derived.by(() => {
-		const mode = variant?.mode ?? trunk?.settings.mode ?? '';
-		if (!mode) return '';
-		return t(mode === 'address' ? 'trunks.variant_address' : 'trunks.variant_register');
-	});
-	const transportText = $derived((trunk?.transport || defaultTransport(variant)).toUpperCase());
-
-	const facts = $derived.by<Fact[]>(() => {
-		if (!trunk) return [];
-		const tr = trunk;
-		return [
-			{ label: t('trunks.fact_provider'), value: templateName(tr, providers) || t('trunks.generic') },
-			{ label: t('trunks.fact_variant'), value: variantText },
-			{ label: t('trunks.transport'), value: transportText },
-			{ label: t('trunks.fact_main_number'), value: tr.main_number, empty: t('trunks.none') },
-			{
-				label: t('trunks.fact_call_limit'),
-				value: tr.call_limit ? formatNumber(tr.call_limit) : t('trunks.no_limit')
-			},
-			{ label: t('trunks.col_direction'), value: t(directionKey(tr)) },
-			{ label: t('trunks.fact_default'), value: defaultCell },
-			{
-				label: t('trunks.fact_password'),
-				value: tr.has_password ? t('trunks.password_set') : t('trunks.password_none')
-			}
-		];
-	});
-
-	const liveFacts = $derived.by<Fact[]>(() => {
-		const s = status;
-		return [
-			{ label: t('trunks.col_state'), value: stateCell },
-			{ label: t('trunks.fact_registration'), value: s?.registration, empty: t('trunks.none') },
-			{
-				label: t('trunks.fact_reachable'),
-				value: s?.reachable === null || !s ? '' : s.reachable ? t('trunks.yes') : t('trunks.no'),
-				empty: t('trunks.not_known')
-			},
-			{ label: t('trunks.col_calls'), value: s ? formatNumber(s.calls_up) : '' },
-			{
-				label: t('trunks.col_last_error'),
-				value: s?.last_error ? errorCell : '',
-				empty: t('trunks.no_error')
-			}
-		];
-	});
-
-	type Assignment = { department_id: string; call_limit: number };
-	const assignColumns = $derived<Column<Assignment>[]>([
-		{ id: 'department', label: t('trunks.col_department'), cell: deptCell, primary: true },
-		{ id: 'limit', label: t('trunks.fact_call_limit'), cell: limitCell, align: 'num' }
-	]);
+	const deptName = (did: string) => departments.find((d) => d.id === did)?.name ?? did;
+	const transports = $derived(
+		generic ? [...TRANSPORTS] : (variant?.transports ?? (trunk ? [trunk.transport] : []))
+	);
+	const address = $derived(
+		status?.host ? `${status.host}${status.port ? `:${status.port}` : ''}` : (trunk?.settings.host ?? '')
+	);
+	const kindText = $derived(
+		!trunk
+			? ''
+			: generic
+				? t('lines.by_hand')
+				: template
+					? `${template.provider} ${template.product}`
+					: trunk.template_id
+	);
 </script>
 
-{#snippet defaultCell()}{#if fallback}{@const p = destinationParts(fallback)}{t('callrules.dest_option', {
-			kind: p.kindKey ? t(p.kindKey) : p.kind,
-			number: p.number,
-			name: p.name || p.number
-		})}{:else if trunk?.default_destination}{t('callrules.dest_hidden', {
-			kind: trunk.default_destination.kind,
-			id: trunk.default_destination.id
-		})}{:else}<Empty word={t('trunks.default_refuse')} />{/if}{/snippet}
-{#snippet stateCell()}{#if shown}<Status tone={shown.tone} label={t(shown.key)} />{/if}{/snippet}
-{#snippet errorCell()}<span class="mono">{status?.last_error}</span>
-	{#if status?.last_error_at}<span class="sub"><Time value={status.last_error_at} /></span>{/if}{/snippet}
-{#snippet deptCell(a: Assignment)}{deptName(a.department_id)}{/snippet}
-{#snippet limitCell(a: Assignment)}{a.call_limit
-		? formatNumber(a.call_limit)
-		: t('trunks.no_limit')}{/snippet}
+{#snippet bandText()}
+	{#if !trunk || !status}
+		{t('lines.state_loading')}
+	{:else if status.state === 'up'}
+		{#if status.since}{t('lines.up_since')}
+			<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.&#32;{/if}{tn(
+			'lines.calls_now_one',
+			'lines.calls_now_other',
+			status.calls_up
+		)}.
+	{:else if status.state === 'down'}
+		{#if words.reasonKey}{t(words.reasonKey)}.{/if}
+		{#if status.since}{t('lines.down_since')}
+			<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.{/if}
+		{#if status.reason === 'rejected'}{t('lines.down_rejected_hint')}{:else}{t('lines.down_hint')}{/if}
+	{:else if status.state === 'off'}
+		{t('lines.off_text')}
+	{:else if status.state === 'no_engine'}
+		{t(words.reasonKey || 'lines.reason_engine_off')}.
+	{:else}
+		{t('lines.waiting_text')}
+	{/if}
+{/snippet}
+
+{#snippet field(fid: 'login' | 'auth_login' | 'domain' | 'host' | 'proxy')}
+	{@const f0 = fieldOf(fid)}
+	{#if f0}
+		<div class="row">
+			<label for="pr-{fid}">{t(fieldLabelKey(f0.label_key, fid))}</label>
+			<Input
+				id="pr-{fid}"
+				autocomplete="off"
+				readonly={!canEdit}
+				class={fid === 'login' || fid === 'auth_login' ? 'mono' : 'mono'}
+				bind:value={form.values[fid]}
+			/>
+		</div>
+	{/if}
+{/snippet}
 
 {#if !allowed}
 	<NoAccess />
 {:else if notFound}
-	<div class="page">
-		<div class="page-head"><h1>{t('trunks.not_found_title')}</h1></div>
+	<div class="page page-reading">
+		<div class="page-head"><h1>{t('lines.not_found_title')}</h1></div>
 		<p>{t('trunks.not_found')}</p>
-		<p><Button href={link('/admin/lines')} icon={ICONS.open}>{t('trunks.back_to_list')}</Button></p>
+		<p><Button href={link('/admin/lines')} icon={ICONS.open}>{t('lines.back_to_list')}</Button></p>
 	</div>
 {:else if loadError}
-	<div class="page"><States kind="error" message={loadError} onretry={() => void load()} /></div>
+	<div class="page page-reading"><States kind="error" message={loadError} onretry={() => void load()} /></div>
 {:else if !trunk}
-	<div class="page"><States kind="loading" message={t('trunks.loading_one')} /></div>
+	<div class="page page-reading"><States kind="loading" message={t('lines.loading_one')} /></div>
 {:else}
-	<div class="page trunk-page">
-		<div class="page-head">
-			<h1>{trunk.name}</h1>
+	{@const tr = trunk}
+	<div class="page page-reading line-page">
+		<a class="back" href={link('/admin/lines')}>
+			<span aria-hidden="true">←</span>
+			{t('server.nav.entry_lines')}
+		</a>
+		<div class="head">
+			<div class="head-copy">
+				<h1>{tr.name}</h1>
+				<p class="meta">
+					{#if address}<span class="mono">{address}</span>{/if}
+					<span>{kindText}</span>
+				</p>
+			</div>
 			{#if canEdit}
-				<div class="page-actions">
-					<Button class="edit-trunk" variant="primary" icon={ICONS.edit} onclick={() => (editing = true)}
-						>{t('trunks.edit')}</Button
-					>
-				</div>
+				<Switch
+					class="line-enabled"
+					label={t('lines.enabled')}
+					checked={tr.enabled}
+					disabled={busy === 'enable'}
+					onclick={(e: MouseEvent) => {
+						// The switch shows the saved state until the server took the change
+						e.preventDefault();
+						void setEnabled(!tr.enabled);
+					}}
+				/>
 			{/if}
 		</div>
 
-		<section class="section" aria-labelledby="trunk-live-title">
-			<div class="section-head">
-				<h2 id="trunk-live-title">{t('trunks.live_title')}</h2>
-				{#if canEdit && !trunk.enabled}
-					<Button
-						class="enable-trunk"
-						size="sm"
-						icon={ICONS.enable}
-						busy={busy === 'enable'}
-						onclick={() => void setEnabled(true)}>{t('trunks.enable')}</Button
-					>
+		<div
+			class={[
+				'band',
+				words.tone === 'danger' && 'is-danger',
+				words.tone === 'warning' && 'is-warn',
+				(words.tone === 'neutral' || words.tone === 'waiting') && 'is-neutral'
+			]}
+			role="status"
+		>
+			<div class="band-copy">
+				<span class="band-title"><Status tone={words.tone} label={t(words.key)} /></span>
+				<p>{@render bandText()}</p>
+				{#if testLine.message}
+					<p class={['test-line', `is-${testLine.tone}`]}>{testLine.message}</p>
 				{/if}
-				{#if canEdit && trunk.enabled}
-					<Button
-						class="test-registration"
-						size="sm"
-						icon={ICONS.refresh}
-						busy={testing}
-						onclick={() => void testRegistration()}>{t('trunks.register')}</Button
+			</div>
+			{#if canEdit}
+				<Button class="test-connection" size="sm" busy={testing} onclick={() => void runTest()}
+					>{t('lines.test')}</Button
+				>
+			{/if}
+		</div>
+
+		<form id={form.id} onsubmit={form.onsubmit} novalidate>
+			<section class="section" aria-labelledby="line-connection-title">
+				<h2 id="line-connection-title" class="section-title">{t('lines.section_connection')}</h2>
+				<div class="rows">
+					<div class="row">
+						<label for="pr-name">{t('trunks.name')}</label>
+						<div class="control">
+							<Input
+								id="pr-name"
+								readonly={!canEdit}
+								invalid={!!form.errors.name}
+								describedby={form.errors.name ? 'err-name' : undefined}
+								bind:value={form.values.name}
+							/>
+							{#if form.errors.name}<span class="err" id="err-name">{form.errors.name}</span>{/if}
+						</div>
+					</div>
+					{#if generic}
+						<div class="row">
+							<label for="pr-g_host">{t('lines.server')}</label>
+							<Input id="pr-g_host" class="mono" readonly={!canEdit} bind:value={form.values.g_host} />
+						</div>
+						<div class="row">
+							<label for="pr-g_port">{t('lines.port_transport')}</label>
+							<span class="inline">
+								<Input
+									id="pr-g_port"
+									class="short"
+									inputmode="numeric"
+									readonly={!canEdit}
+									placeholder="5060"
+									invalid={!!form.errors.g_port}
+									describedby={form.errors.g_port ? 'err-port' : undefined}
+									bind:value={form.values.g_port}
+								/>
+								{#if form.errors.g_port}<span class="err" id="err-port">{form.errors.g_port}</span>{/if}
+								<Select
+									aria-label={t('trunks.transport')}
+									disabled={!canEdit}
+									options={transports.map((x) => ({ value: x, label: x.toUpperCase() }))}
+									bind:value={form.values.transport}
+								/>
+							</span>
+						</div>
+						{#if canEdit}
+							<div class="row">
+								<label for="pr-g_username">{t('trunks.username')}</label>
+								<Input
+									id="pr-g_username"
+									class="mono"
+									autocomplete="off"
+									bind:value={form.values.g_username}
+								/>
+							</div>
+						{/if}
+					{:else}
+						{@render field('login')}
+						{@render field('auth_login')}
+						{@render field('domain')}
+						{@render field('host')}
+						{@render field('proxy')}
+						{#if transports.length > 1}
+							<div class="row">
+								<label for="pr-transport">{t('trunks.transport')}</label>
+								<Select
+									id="pr-transport"
+									disabled={!canEdit}
+									options={transports.map((x) => ({ value: x, label: x.toUpperCase() }))}
+									bind:value={form.values.transport}
+								/>
+							</div>
+						{/if}
+					{/if}
+					{#if canEdit}
+						<div class="row">
+							<label for="pr-password"
+								>{t('trunks.password_new')}<span class="hint"
+									>{tr.has_password ? t('lines.password_kept') : t('trunks.password_none')}</span
+								></label
+							>
+							<Input
+								id="pr-password"
+								type="password"
+								autocomplete="new-password"
+								bind:value={form.values.password}
+							/>
+						</div>
+					{/if}
+				</div>
+			</section>
+
+			<section class="section" aria-labelledby="line-numbers-title">
+				<h2 id="line-numbers-title" class="section-title">{t('lines.section_numbers')}</h2>
+				<div class="rows">
+					<div class="row">
+						<label for="pr-main"
+							>{t('lines.caller_id')}<span class="hint">{t('lines.caller_id_hint')}</span></label
+						>
+						<div class="control">
+							<Input
+								id="pr-main"
+								inputmode="tel"
+								readonly={!canEdit}
+								invalid={!!form.errors.main_number}
+								describedby={form.errors.main_number ? 'err-main' : undefined}
+								bind:value={form.values.main_number}
+							/>
+							{#if form.errors.main_number}<span class="err" id="err-main">{form.errors.main_number}</span
+								>{/if}
+						</div>
+					</div>
+					<div class="row">
+						<label for="pr-limit"
+							>{t('lines.max_calls')}<span class="hint">{t('lines.max_calls_hint')}</span></label
+						>
+						<div class="control">
+							<Input
+								id="pr-limit"
+								class="short"
+								inputmode="numeric"
+								readonly={!canEdit}
+								invalid={!!form.errors.call_limit}
+								describedby={form.errors.call_limit ? 'err-limit' : undefined}
+								bind:value={form.values.call_limit}
+							/>
+							{#if form.errors.call_limit}<span class="err" id="err-limit">{form.errors.call_limit}</span
+								>{/if}
+						</div>
+					</div>
+					<div class="row">
+						<span class="label">{t('lines.carries')}</span>
+						<span class="checks">
+							<Checkbox label={t('trunks.inbound')} disabled={!canEdit} bind:checked={form.values.inbound} />
+							<Checkbox
+								label={t('trunks.outbound')}
+								disabled={!canEdit}
+								bind:checked={form.values.outbound}
+							/>
+						</span>
+					</div>
+					<div class="row">
+						<span class="label">{t('lines.unknown_numbers')}</span>
+						<DestinationPicker
+							aria-label={t('lines.unknown_numbers')}
+							none={t('trunks.default_refuse')}
+							disabled={!canEdit}
+							bind:value={form.values.default_destination}
+						/>
+					</div>
+				</div>
+			</section>
+
+			{#if canEdit}
+				<SaveBar {form} label={t('lines.save')} />
+			{/if}
+		</form>
+
+		{#if can('number.view')}
+			<section class="section" aria-labelledby="line-dids-title">
+				<div class="section-head">
+					<h2 id="line-dids-title" class="section-title">{t('lines.section_on_line')}</h2>
+					<a class="head-link" href={link(`/admin/incoming-calls?trunk=${encodeURIComponent(tr.id)}`)}
+						>{t('lines.numbers_open')}</a
+					>
+				</div>
+				{#if dids.length}
+					<ul class="numbers">
+						{#each dids as d (d.id)}
+							<li>
+								<span class="num">{formatPhone(d.number)}</span>
+								{#if d.name}<span class="muted">{d.name}</span>{/if}
+							</li>
+						{/each}
+					</ul>
+					{#if didTotal > dids.length}<p class="muted more">
+							{t('trunks.numbers_more', { count: formatNumber(didTotal - dids.length) })}
+						</p>{/if}
+				{:else}
+					<p class="muted more">{t('lines.numbers_empty')}</p>
+				{/if}
+			</section>
+		{/if}
+
+		<section class="section" aria-labelledby="line-depts-title">
+			<div class="section-head">
+				<h2 id="line-depts-title" class="section-title">{t('lines.section_departments')}</h2>
+				{#if canEdit}
+					<Button class="edit-departments" size="sm" variant="ghost" onclick={() => (assigning = true)}
+						>{t('lines.departments_change')}</Button
 					>
 				{/if}
 			</div>
-			<Facts items={liveFacts} label={t('trunks.live_title')} />
-			<FormStatus message={testLine.message} tone={testLine.tone} />
-		</section>
-
-		<section class="section" aria-labelledby="trunk-facts-title">
-			<h2 id="trunk-facts-title">{t('trunks.facts_title')}</h2>
-			<Facts items={facts} label={t('trunks.facts_title')} />
-		</section>
-
-		<section class="section" aria-labelledby="trunk-numbers-title">
-			<div class="section-head">
-				<h2 id="trunk-numbers-title">{t('trunks.numbers_title')}</h2>
-				{#if can('number.view')}
-					<Button
-						size="sm"
-						icon={ICONS.open}
-						href={link(`/admin/incoming-calls?trunk=${encodeURIComponent(trunk.id)}`)}
-						>{t('trunks.numbers_open')}</Button
-					>
-				{/if}
-			</div>
-			{#if dids.length}
+			{#if tr.departments.length}
 				<ul class="numbers">
-					{#each dids as d (d.id)}
-						<li><ValueCopy value={d.number} label={t('trunks.copy_number', { number: d.number })} /></li>
+					{#each tr.departments as a (a.department_id)}
+						<li>
+							<span>{deptName(a.department_id)}</span>
+							<span class="muted"
+								>{a.call_limit
+									? tn('lines.dept_limit_one', 'lines.dept_limit_other', a.call_limit)
+									: t('trunks.no_limit')}</span
+							>
+						</li>
 					{/each}
 				</ul>
-				{#if didTotal > dids.length}<p class="sub">
-						{t('trunks.numbers_more', { count: formatNumber(didTotal - dids.length) })}
-					</p>{/if}
 			{:else}
-				<p class="sub">{t('trunks.numbers_empty')}</p>
+				<p class="muted more">{t('lines.departments_none')}</p>
 			{/if}
 		</section>
 
-		<section class="section" aria-labelledby="trunk-departments-title">
-			<div class="section-head">
-				<h2 id="trunk-departments-title">{t('trunks.departments_title')}</h2>
-				{#if canEdit}
-					<Button class="edit-departments" size="sm" icon={ICONS.edit} onclick={() => (assigning = true)}
-						>{t('trunks.departments_edit')}</Button
-					>
-				{/if}
-			</div>
-			<p class="sub">{t('trunks.departments_note')}</p>
-			<Table
-				rows={trunk.departments}
-				columns={assignColumns}
-				key={(a) => a.department_id}
-				label={t('trunks.departments_title')}
-				emptyText={t('trunks.departments_empty')}
-			/>
+		<section class="section" aria-labelledby="line-history-title">
+			<h2 id="line-history-title" class="section-title">{t('lines.section_history')}</h2>
+			{#if history.length || status?.last_error}
+				<ul class="history">
+					{#if status?.last_error}
+						<li>
+							<span>{t('lines.last_call_failed', { reason: status.last_error })}</span>
+							<span class="muted"><Time value={status.last_error_at} /></span>
+						</li>
+					{/if}
+					{#each history as h (h.at + h.state)}
+						<li>
+							<span
+								>{h.state === 'up'
+									? t('lines.history_up')
+									: h.registration === 'Rejected'
+										? t('lines.history_down_rejected')
+										: t('lines.history_down')}</span
+							>
+							<span class="muted"><Time value={h.at} /></span>
+						</li>
+					{/each}
+				</ul>
+			{:else}
+				<p class="muted more">{t('lines.history_empty')}</p>
+			{/if}
 		</section>
 
 		{#if canEdit}
-			<DangerZone
-				title={t('trunks.danger_title')}
-				rows={[
-					...(trunk.enabled
-						? [
-								{
-									title: t('trunks.disable'),
-									consequence: t('trunks.disable_consequence'),
-									action: t('trunks.disable_menu'),
-									busy: busy === 'enable',
-									onclick: () => void setEnabled(false)
-								}
-							]
-						: []),
-					{
-						title: t('trunks.delete'),
-						consequence: t('trunks.delete_consequence'),
-						action: t('trunks.delete_menu'),
-						busy: busy === 'delete',
-						onclick: () => void remove()
-					}
-				]}
-			/>
+			<div class="danger-row">
+				<Button
+					class="delete-line"
+					variant="danger-quiet"
+					busy={busy === 'delete'}
+					onclick={() => void remove()}>{t('lines.delete')}</Button
+				>
+			</div>
 		{/if}
 	</div>
 
-	{#if editing}
-		<TrunkEditSheet
-			{trunk}
-			{providers}
-			onclose={() => (editing = false)}
-			onsaved={(tr) => {
-				trunk = tr;
-				void load();
-			}}
-		/>
-	{/if}
 	{#if assigning}
 		<TrunkDepartmentsSheet
-			{trunk}
+			trunk={tr}
 			{departments}
 			onclose={() => (assigning = false)}
-			onsaved={(tr) => (trunk = tr)}
+			onsaved={(x) => (trunk = x)}
 		/>
 	{/if}
 {/if}
 
 <style>
-	.sub {
-		margin: 0 0 var(--space-2);
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		max-width: var(--measure);
+	.line-page {
+		max-width: 720px;
 	}
-	.trunk-page :global(.mono) {
-		font-family: var(--mono);
-		font-size: var(--text-sm);
+	.back {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		margin-bottom: 16px;
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
 	}
-	.numbers {
+	.back:hover {
+		color: var(--np-ink);
+	}
+	.head {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 14px;
+		margin-bottom: 16px;
+	}
+	.head h1 {
+		margin: 0;
+	}
+	.meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: var(--space-2) var(--space-4);
-		margin: 0 0 var(--space-2);
+		gap: 4px 12px;
+		margin: 4px 0 0;
+		color: var(--np-ink-2);
+		font-size: 13px;
+	}
+	.mono,
+	.line-page :global(input.mono) {
+		font-family: var(--mono);
+	}
+	.band {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 16px;
+		margin-bottom: 22px;
+		padding: 14px 18px 14px 20px;
+		overflow: hidden;
+		border: 1px solid var(--np-line);
+		border-radius: 10px;
+		background: var(--np-tint);
+	}
+	.band::before {
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 3px;
+		background: var(--np-lime);
+		content: '';
+	}
+	.band.is-warn {
+		background: var(--np-amber-tint);
+	}
+	.band.is-warn::before {
+		background: var(--np-amber);
+	}
+	.band.is-danger {
+		background: var(--np-red-tint, var(--np-amber-tint));
+	}
+	.band.is-danger::before {
+		background: var(--np-red, var(--danger));
+	}
+	.band.is-neutral {
+		background: transparent;
+	}
+	.band.is-neutral::before {
+		background: var(--np-line-strong);
+	}
+	.band-copy {
+		display: grid;
+		gap: 4px;
+	}
+	.band-title {
+		font-size: 15px;
+		font-weight: 600;
+	}
+	.band p {
+		margin: 0;
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.band .test-line {
+		color: var(--np-ink);
+		font-weight: 500;
+	}
+	.band .test-line.is-error {
+		color: var(--danger);
+	}
+	.section-title {
+		margin: 0;
+		padding-bottom: 8px;
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.line-page :global(.section) {
+		margin-top: 28px;
+	}
+	.section-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 8px 16px;
+	}
+	.head-link {
+		font-size: 13px;
+		font-weight: 500;
+	}
+	.rows {
+		border-top: 1px solid var(--np-line);
+	}
+	.row {
+		display: grid;
+		grid-template-columns: minmax(10rem, 15rem) minmax(0, 1fr);
+		align-items: center;
+		gap: 8px 24px;
+		min-height: 50px;
+		padding: 7px 0;
+		border-bottom: 1px solid var(--np-line);
+	}
+	.row > label,
+	.row > .label {
+		display: grid;
+		gap: 2px;
+		font-size: 14px;
+		font-weight: 500;
+	}
+	.hint {
+		color: var(--np-ink-2);
+		font-size: 12px;
+		font-weight: 400;
+	}
+	.inline,
+	.checks {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 8px 16px;
+	}
+	.line-page :global(input.short) {
+		max-width: 8rem;
+	}
+	.row :global(.no-legend .target-label) {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+	.numbers,
+	.history {
+		margin: 0;
 		padding: 0;
 		list-style: none;
+		border-top: 1px solid var(--np-line);
+	}
+	.numbers li,
+	.history li {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 4px 16px;
+		padding: 10px 0;
+		border-bottom: 1px solid var(--np-line);
+		font-size: 14px;
+	}
+	.num {
+		font-variant-numeric: tabular-nums;
+	}
+	.control {
+		display: grid;
+		gap: 4px;
+	}
+	.err {
+		color: var(--danger);
+		font-size: 13px;
+	}
+	.muted {
+		color: var(--np-ink-2);
+		font-size: 13px;
+	}
+	.more {
+		margin: 8px 0 0;
+	}
+	.danger-row {
+		margin-top: 28px;
+		padding-top: 12px;
+		border-top: 1px solid var(--np-line);
+	}
+	@media (max-width: 640px) {
+		.row {
+			grid-template-columns: minmax(0, 1fr);
+			gap: 6px;
+		}
 	}
 </style>

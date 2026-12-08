@@ -611,6 +611,10 @@ jobs:
         working-directory: web-ui
         run: npx playwright test e2e/supervisor/supervisor.spec.ts e2e/supervisor/live.spec.ts e2e/call-pages/live.spec.ts e2e/call-pages/calllog.spec.ts --project firefox --workers=1
 
+      - name: The Lines pages in Firefox
+        working-directory: web-ui
+        run: npx playwright test e2e/lines/lines.spec.ts --project firefox --workers=1
+
       - name: The servers' logs
         if: failure()
         run: |

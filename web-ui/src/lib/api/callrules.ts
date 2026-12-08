@@ -239,7 +239,13 @@ export const Emergency = v.object({
 	numbers: v.array(v.string()),
 	trunk_id: v.string(),
 	caller_id: v.string(),
-	departments: v.array(DepartmentEmergency)
+	departments: v.array(DepartmentEmergency),
+	/** The lines an emergency call of the server's route tries, in the engine's order (only those the person sees) */
+	order: v.array(v.string()),
+	/** How many lines of the order the person does not see */
+	hidden_lines: v.number(),
+	/** What is missing: none, no_trunk_set, trunk_off; '' when the chosen line goes first */
+	gap: v.picklist(['', 'none', 'no_trunk_set', 'trunk_off'])
 });
 export type Emergency = v.InferOutput<typeof Emergency>;
 

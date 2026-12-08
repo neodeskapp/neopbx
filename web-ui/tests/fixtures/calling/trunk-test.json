@@ -1,0 +1,18 @@
+{
+	"success": true,
+	"data": {
+		"result": "engine_off",
+		"registration": "",
+		"reachable": null,
+		"host": "sip.ipfonie.de",
+		"port": 0,
+		"transport": "udp",
+		"state": {
+			"trunk_id": "1",
+			"state": "off",
+			"reason": "",
+			"since": null,
+			"calls_up": 0
+		}
+	}
+}

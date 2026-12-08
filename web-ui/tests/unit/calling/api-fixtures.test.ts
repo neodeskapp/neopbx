@@ -27,8 +27,11 @@ import {
 	Provider,
 	ProviderPage,
 	Trunk,
+	LineStatePage,
+	TrunkEventPage,
 	TrunkPage,
-	TrunkStatus
+	TrunkStatus,
+	TrunkTest
 } from '../../../src/lib/api/trunks.ts';
 import { answerSchema, check, fixtureOf } from '../helpers/openapi.ts';
 
@@ -38,6 +41,9 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['trunks', 'get', '/api/trunks', TrunkPage],
 	['trunk', 'get', '/api/trunks/{id}', Trunk],
 	['trunk-status', 'get', '/api/trunks/{id}/status', TrunkStatus],
+	['line-states', 'get', '/api/trunks/states', LineStatePage],
+	['trunk-test', 'post', '/api/trunks/{id}/test', TrunkTest],
+	['trunk-history', 'get', '/api/trunks/{id}/history', TrunkEventPage],
 	['providers', 'get', '/api/providers', ProviderPage],
 	['provider', 'get', '/api/providers/{id}', Provider],
 	['dids', 'get', '/api/dids', DIDPage],

@@ -12,7 +12,6 @@ import {
 	asDialled,
 	decision,
 	destinationParts,
-	emergencyGap,
 	extensionsOk,
 	moved,
 	patternOk,
@@ -121,28 +120,5 @@ describe('what people type', () => {
 		expect(asDialled(' 030 23125-999 ')).toBe('03023125999');
 		expect(asDialled('+49 (30) 23125.999/0')).toBe('+4930231259990');
 		expect(asDialled('*31#030231259')).toBe('*31#030231259');
-	});
-});
-
-describe('whether emergency calls get out', () => {
-	const trunks = [
-		{ id: '1', enabled: true, outbound: true },
-		{ id: '2', enabled: false, outbound: true },
-		{ id: '3', enabled: true, outbound: false }
-	];
-
-	test('no trunk that is on and calls out: none', () => {
-		expect(emergencyGap({ trunk_id: '1' }, trunks.slice(1))).toBe('none');
-		expect(emergencyGap({ trunk_id: '' }, [])).toBe('none');
-	});
-
-	test('a trunk is on but none is set, or the set one is off', () => {
-		expect(emergencyGap({ trunk_id: '' }, trunks)).toBe('no_trunk_set');
-		expect(emergencyGap({ trunk_id: '2' }, trunks)).toBe('trunk_off');
-		expect(emergencyGap({ trunk_id: '3' }, trunks)).toBe('trunk_off');
-	});
-
-	test('the set trunk is on and calls out', () => {
-		expect(emergencyGap({ trunk_id: '1' }, trunks)).toBe('');
 	});
 });
