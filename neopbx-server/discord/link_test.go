@@ -3,6 +3,7 @@ package discord_test
 import (
 	"context"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -10,6 +11,7 @@ import (
 	"math"
 	"net"
 	"os"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -54,11 +56,12 @@ func waitFor(t *testing.T, what string, d time.Duration, ok func() bool) {
 	}
 }
 
-// phone plays Asterisk's part: it sends a tone as RTP with 16 kHz linear
-// audio to the link and keeps what comes back.
+// phone plays Asterisk's part: it connects to the link over AudioSocket,
+// names the link's UUID, sends a tone as 16 kHz linear audio and keeps
+// what comes back.
 type phone struct {
 	diag  func() string
-	conn  *net.UDPConn
+	conn  net.Conn
 	mu    sync.Mutex
 	heard []int16
 	hz    float64
@@ -66,14 +69,17 @@ type phone struct {
 	stop  chan struct{}
 }
 
-func newPhone(t *testing.T, to string, hz float64) *phone {
+func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
 	t.Helper()
-	raddr, err := net.ResolveUDPAddr("udp", to)
+	conn, err := net.Dial("tcp", l.Address())
 	if err != nil {
 		t.Fatal(err)
 	}
-	conn, err := net.DialUDP("udp", nil, raddr)
-	if err != nil {
+	id, err := hex.DecodeString(strings.ReplaceAll(l.Session(), "-", ""))
+	if err != nil || len(id) != 16 {
+		t.Fatalf("session %q", l.Session())
+	}
+	if _, err := conn.Write(append([]byte{0x01, 0x00, 0x10}, id...)); err != nil {
 		t.Fatal(err)
 	}
 	p := &phone{conn: conn, hz: hz, stop: make(chan struct{}), diag: func() string { return "" }}
@@ -92,8 +98,6 @@ func (p *phone) setMuted(m bool) {
 func (p *phone) send() {
 	tk := time.NewTicker(20 * time.Millisecond)
 	defer tk.Stop()
-	var seq uint16
-	var ts uint32
 	phase := 0.0
 	for {
 		select {
@@ -104,38 +108,39 @@ func (p *phone) send() {
 		p.mu.Lock()
 		muted := p.muted
 		p.mu.Unlock()
-		pkt := make([]byte, 12+discord.FrameLen*2)
-		pkt[0], pkt[1] = 0x80, 118
-		binary.BigEndian.PutUint16(pkt[2:], seq)
-		binary.BigEndian.PutUint32(pkt[4:], ts)
-		binary.BigEndian.PutUint32(pkt[8:], 0x1234)
+		msg := make([]byte, 3+discord.FrameLen*2)
+		msg[0] = 0x12
+		binary.BigEndian.PutUint16(msg[1:3], uint16(discord.FrameLen*2))
 		for i := 0; i < discord.FrameLen; i++ {
 			v := 0.0
 			if !muted {
 				v = 8000 * math.Sin(phase)
 			}
 			phase += 2 * math.Pi * p.hz / discord.SampleRate
-			binary.BigEndian.PutUint16(pkt[12+2*i:], uint16(int16(v)))
+			binary.LittleEndian.PutUint16(msg[3+2*i:], uint16(int16(v)))
 		}
-		seq++
-		ts += discord.FrameLen
-		_, _ = p.conn.Write(pkt)
+		if _, err := p.conn.Write(msg); err != nil {
+			return
+		}
 	}
 }
 
 func (p *phone) recv() {
-	buf := make([]byte, 2048)
+	var h [3]byte
 	for {
-		n, err := p.conn.Read(buf)
-		if err != nil {
+		if _, err := io.ReadFull(p.conn, h[:]); err != nil {
 			return
 		}
-		if n < 12 {
+		buf := make([]byte, binary.BigEndian.Uint16(h[1:3]))
+		if _, err := io.ReadFull(p.conn, buf); err != nil {
+			return
+		}
+		if h[0] != 0x12 {
 			continue
 		}
 		p.mu.Lock()
-		for i := 12; i+1 < n; i += 2 {
-			p.heard = append(p.heard, int16(binary.BigEndian.Uint16(buf[i:])))
+		for i := 0; i+1 < len(buf); i += 2 {
+			p.heard = append(p.heard, int16(binary.LittleEndian.Uint16(buf[i:])))
 		}
 		if len(p.heard) > 3*discord.SampleRate {
 			p.heard = append([]int16(nil), p.heard[len(p.heard)-3*discord.SampleRate:]...)
@@ -215,7 +220,7 @@ func TestAudioFlowsBothWaysThroughDAVE(t *testing.T) {
 				t.Fatalf("the bot's nickname is %q while it is in the channel", got)
 			}
 			waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
-			p := newPhone(t, l.Address(), 1100)
+			p := newPhone(t, l, 1100)
 			p.diag = func() string {
 				toPhone, toDiscord := l.Stats()
 				return fmt.Sprintf("to phone %d, to Discord %d, alice sent %d heard %d", toPhone, toDiscord, alice.Sent(), alice.Frames())
@@ -252,7 +257,7 @@ func TestSilenceOnThePhoneSendsNothing(t *testing.T) {
 	m := startManager(t, f, discordfake.Token)
 	l := open(t, m, discordfake.ChannelSupport)
 	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
-	p := newPhone(t, l.Address(), 1100)
+	p := newPhone(t, l, 1100)
 	speakerHears(t, alice, 1100)
 	p.setMuted(true)
 	time.Sleep(800 * time.Millisecond)
@@ -273,7 +278,7 @@ func TestTheBotFollowsAMovedVoiceServer(t *testing.T) {
 	m := startManager(t, f, discordfake.Token)
 	l := open(t, m, discordfake.ChannelSupport)
 	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
-	p := newPhone(t, l.Address(), 1100)
+	p := newPhone(t, l, 1100)
 	phoneHears(t, p, 700)
 	f.MoveVoiceServer(discordfake.GuildID)
 	p.clear()
@@ -295,7 +300,7 @@ func TestADroppedGatewayIsResumed(t *testing.T) {
 	m := startManager(t, f, discordfake.Token)
 	l := open(t, m, discordfake.ChannelSupport)
 	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
-	p := newPhone(t, l.Address(), 1100)
+	p := newPhone(t, l, 1100)
 	phoneHears(t, p, 700)
 	f.DropGateway()
 	waitFor(t, "a resume", 15*time.Second, func() bool { return f.Resumes() >= 1 })

@@ -15,8 +15,8 @@ import (
 //
 // Each channel with callers is a room: a mixing bridge with the callers'
 // channels and one external media channel that carries the room's audio
-// to the Discord bot and back (16 kHz linear audio over RTP on the
-// loopback). Asterisk mixes: each caller hears the channel and the other
+// to the Discord bot and back (16 kHz linear audio over AudioSocket on
+// the loopback). Asterisk mixes: each caller hears the channel and the other
 // callers, the bot gets the callers' mix without what it sent itself.
 // The bot joins with the first caller and leaves with the last; while it
 // connects the caller hears a short notice and music on hold.
@@ -102,8 +102,10 @@ type DiscordPeer interface {
 
 // DiscordLink is the bot in a channel.
 type DiscordLink interface {
-	// Address is where Asterisk sends the room's audio (host:port).
+	// Address is where Asterisk connects for the room's audio
+	// (host:port), Session the UUID it names there (AudioSocket).
 	Address() string
+	Session() string
 	// Done is closed when the bot left the channel on Discord's side.
 	Done() <-chan struct{}
 	// EndPrompt is the prompt that tells callers why it ended.
@@ -124,7 +126,8 @@ type Discord struct {
 	Peer   DiscordPeer
 	// Speak plays the prompts (discord.*, tone.mute, tone.unmute).
 	Speak Speaker
-	// Format is the external media format; "" is slin16.
+	// Format is the external media format; "" is slin16. The media
+	// channel speaks AudioSocket over TCP.
 	Format string
 	// MusicClass is the music while the bot connects; "" is the call
 	// handling settings' class.
@@ -591,7 +594,8 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 	r.media = asterisk.ChannelID(fmt.Sprintf("discord-media-%s-%d", r.ch.ID, st.seq))
 	st.chans[r.media] = r
 	ctx, cancel := e.command()
-	_, err = e.port.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: r.media, Host: link.Address(), Format: format})
+	_, err = e.port.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: r.media, Host: link.Address(), Format: format,
+		Encapsulation: "audiosocket", Transport: "tcp", Data: link.Session()})
 	if err == nil {
 		err = e.port.AddToBridge(ctx, r.bridge, r.media, asterisk.BridgeOptions{})
 	}

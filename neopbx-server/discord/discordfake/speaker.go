@@ -55,6 +55,9 @@ func (f *Fake) AddSpeaker(guild, channel, userID string, hz float64) *Speaker {
 	s := &Speaker{f: f, guild: guild, UserID: userID, Hz: hz, enc: enc, dec: dec, talking: true,
 		inbox: make(chan func(), 1024), quit: make(chan struct{})}
 	s.tone = toneFrames(enc, hz)
+	f.mu.Lock()
+	f.speakers = append(f.speakers, s)
+	f.mu.Unlock()
 	go s.run()
 	go s.audio()
 	f.setVoice(guild, userID, channel, "speaker-"+userID)
@@ -111,6 +114,14 @@ func (s *Speaker) Leave() {
 		c.leave(s.UserID)
 	}
 	s.f.setVoice(s.guild, s.UserID, "", "")
+	s.f.mu.Lock()
+	for i, x := range s.f.speakers {
+		if x == s {
+			s.f.speakers = append(s.f.speakers[:i], s.f.speakers[i+1:]...)
+			break
+		}
+	}
+	s.f.mu.Unlock()
 	s.once.Do(func() { close(s.quit) })
 }
 

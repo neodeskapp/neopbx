@@ -68,9 +68,11 @@ type Fake struct {
 	gateways   map[*gwConn]bool
 	sessionSeq int
 	nicks      []NickChange
+	speakers   []*Speaker
 	voiceOf    map[string]int // guild -> index of its voice server
 	identifies atomic.Int64
 	resumes    atomic.Int64
+	joins      atomic.Int64
 }
 
 // Guild is a server of the fake.
@@ -203,6 +205,20 @@ func (f *Fake) RemoveBotFromServer(guild string) {
 	}
 }
 
+// Speakers are the people in a server's channels, in the order they
+// came.
+func (f *Fake) Speakers(guild string) []*Speaker {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var out []*Speaker
+	for _, s := range f.speakers {
+		if s.guild == guild {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
 // Nicks are the nicknames the bot set, in order.
 func (f *Fake) Nicks() []NickChange {
 	f.mu.Lock()
@@ -229,6 +245,10 @@ func (f *Fake) BotChannel(guild string) string {
 	}
 	return ""
 }
+
+// BotJoins counts the bot's requests to join a voice channel that the
+// fake let through.
+func (f *Fake) BotJoins() int64 { return f.joins.Load() }
 
 // Identifies counts the gateway identifies, Resumes the resumes.
 func (f *Fake) Identifies() int64 { return f.identifies.Load() }
@@ -577,6 +597,7 @@ func (f *Fake) voiceState(g *gwConn, guild string, channel *string) {
 		return
 	}
 	v := f.voices[idx]
+	f.joins.Add(1)
 	v.expect(guild, *channel)
 	f.setVoice(guild, BotUserID, *channel, g.session)
 	g.dispatch("VOICE_SERVER_UPDATE", map[string]any{"guild_id": guild, "token": v.issueToken(guild), "endpoint": v.endpoint()})

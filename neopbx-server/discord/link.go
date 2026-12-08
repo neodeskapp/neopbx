@@ -2,10 +2,12 @@ package discord
 
 import (
 	"context"
+	crand "crypto/rand"
 	"encoding/binary"
+	"encoding/hex"
 	"errors"
 	"fmt"
-	"math/rand/v2"
+	"io"
 	"net"
 	"sync"
 	"sync/atomic"
@@ -43,8 +45,11 @@ type LinkRequest struct {
 // Link is the bot in one voice channel, bridged to a mixing bridge in
 // Asterisk through one external media channel: Asterisk sends the mix of
 // the callers there and plays what the bridge sends back to all of them.
-// The format both ways is RTP with 16 kHz 16-bit linear audio (Asterisk's
-// slin16), 20 ms per packet.
+// The channel speaks AudioSocket over TCP (Asterisk connects to the
+// link's listener and names the link's UUID first) with 16 kHz 16-bit
+// linear audio (slin16), 20 ms per message. AudioSocket instead of RTP:
+// Asterisk drops slin16 that comes back over RTP, as slin16 has no fixed
+// payload type there (ASTERISK-28751).
 type Link struct {
 	m       *Manager
 	bot     *Bot
@@ -54,18 +59,19 @@ type Link struct {
 	vc   atomic.Pointer[voiceConn]
 	swap chan struct{}
 
-	media *net.UDPConn
-	// peer is where Asterisk's packets come from and where the channel's
-	// audio goes; it is learnt from the first packet.
-	peer atomic.Pointer[net.UDPAddr]
-	pt   atomic.Uint32
+	media net.Listener
+	// session is the AudioSocket UUID Asterisk must name.
+	session string
+	// conn is Asterisk's AudioSocket connection, nil before it connects.
+	connMu sync.Mutex
+	conn   net.Conn
 
 	nickMu  sync.Mutex
 	nick    string
 	nickSet chan struct{}
 
 	stats struct {
-		toPhone, toDiscord atomic.Int64
+		toPhone, toDiscord, fromPhone, fromDiscord atomic.Int64
 	}
 
 	once   sync.Once
@@ -126,12 +132,12 @@ func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link,
 	if host == "" {
 		host = "127.0.0.1"
 	}
-	media, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.ParseIP(host)})
+	media, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
 	if err != nil {
 		return nil, err
 	}
 	lctx, lcancel := context.WithCancel(context.Background())
-	l := &Link{m: m, bot: b, guild: req.GuildID, channel: req.ChannelID, swap: make(chan struct{}, 1), media: media,
+	l := &Link{m: m, bot: b, guild: req.GuildID, channel: req.ChannelID, swap: make(chan struct{}, 1), media: media, session: newUUID(),
 		nick: req.Nick, nickSet: make(chan struct{}, 1), done: make(chan struct{}), ctx: lctx, cancel: lcancel}
 	// Claim the server's voice slot of this bot before joining, so a
 	// second channel of the same server waits for it.
@@ -204,7 +210,10 @@ func (l *Link) unregister() {
 
 // Address is where Asterisk sends the callers' audio (the external
 // media channel's host).
-func (l *Link) Address() string { return l.media.LocalAddr().String() }
+func (l *Link) Address() string { return l.media.Addr().String() }
+
+// Session is the UUID Asterisk names when its AudioSocket connects.
+func (l *Link) Session() string { return l.session }
 
 // Ready reports whether audio flows end-to-end encrypted.
 func (l *Link) Ready() bool {
@@ -293,6 +302,11 @@ func (l *Link) endErr(r Reason, err error) {
 			vc.close()
 		}
 		l.media.Close()
+		l.connMu.Lock()
+		if l.conn != nil {
+			l.conn.Close()
+		}
+		l.connMu.Unlock()
 		if r != ReasonBotRemoved {
 			l.bot.leaveVoice(l.guild)
 		}
@@ -301,7 +315,9 @@ func (l *Link) endErr(r Reason, err error) {
 			l.bot.log.Info("could not take the bot's nickname back", "err", err)
 		}
 		cancel()
-		l.bot.log.Info("left a Discord voice channel", "guild", l.guild, "channel", l.channel, "reason", string(r))
+		l.bot.log.Info("left a Discord voice channel", "guild", l.guild, "channel", l.channel, "reason", string(r), "err", err,
+			"frames_from_asterisk", l.stats.fromPhone.Load(), "frames_to_discord", l.stats.toDiscord.Load(),
+			"frames_from_discord", l.stats.fromDiscord.Load(), "frames_to_asterisk", l.stats.toPhone.Load())
 		close(l.done)
 	})
 }
@@ -367,67 +383,98 @@ func (l *Link) watch() {
 	}
 }
 
-// uplink carries the callers' audio to Discord: RTP from Asterisk, the
-// speech gate, Opus, DAVE, the voice server.
+// uplink carries the callers' audio to Discord: AudioSocket from
+// Asterisk, the speech gate, Opus, DAVE, the voice server.
 func (l *Link) uplink() {
 	enc, err := newEncoder()
 	if err != nil {
 		l.endErr(ReasonLost, err)
 		return
 	}
-	buf := make([]byte, 2048)
+	var g gate
 	pcm := make([]int16, 0, FrameLen*4)
 	frame := make([]int16, FrameLen)
-	var g gate
 	stereo := make([]int16, FrameLen*2)
 	for {
-		n, from, err := l.media.ReadFromUDP(buf)
+		conn, err := l.media.Accept()
 		if err != nil {
 			return
 		}
-		payload, pt, ok := rtpPayload(buf[:n])
-		if !ok {
+		if !l.hello(conn) {
+			conn.Close()
 			continue
 		}
-		if peer := l.peer.Load(); peer == nil || !peer.IP.Equal(from.IP) || peer.Port != from.Port {
-			if peer != nil && !from.IP.IsLoopback() && !peer.IP.Equal(from.IP) {
-				continue // only Asterisk talks to this socket
-			}
-			l.peer.Store(from)
-			l.pt.Store(uint32(pt))
+		l.connMu.Lock()
+		if l.conn != nil {
+			l.conn.Close()
 		}
-		for i := 0; i+1 < len(payload); i += 2 {
-			pcm = append(pcm, int16(binary.BigEndian.Uint16(payload[i:])))
-		}
-		for len(pcm) >= FrameLen {
-			copy(frame, pcm[:FrameLen])
-			pcm = append(pcm[:0], pcm[FrameLen:]...)
-			for i, v := range frame {
-				stereo[2*i], stereo[2*i+1] = v, v
-			}
-			opusFrame, err := enc.Encode(stereo, FrameLen)
+		l.conn = conn
+		l.connMu.Unlock()
+		l.bot.log.Info("Asterisk's audio for a Discord channel connected", "guild", l.guild, "from", conn.RemoteAddr().String())
+		pcm = pcm[:0]
+		for {
+			kind, payload, err := readAudioSocket(conn)
 			if err != nil {
-				continue
+				break
 			}
-			out := g.feed(append([]byte(nil), opusFrame...), rms(frame))
-			vc := l.vc.Load()
-			if vc == nil {
-				continue
-			}
-			if len(out) == 0 {
-				if !g.open {
-					vc.quiet()
-					vc.skip()
+			switch kind {
+			case audioSocketHangup:
+				conn.Close()
+			case audioSocketError:
+				l.bot.log.Warn("Asterisk reported an error on a Discord channel's audio", "guild", l.guild, "code", payload)
+			case audioSocketSlin16:
+				l.stats.fromPhone.Add(1)
+				for i := 0; i+1 < len(payload); i += 2 {
+					pcm = append(pcm, int16(binary.LittleEndian.Uint16(payload[i:])))
 				}
-				continue
 			}
-			for _, f := range out {
-				if err := vc.send(f); err == nil {
-					l.stats.toDiscord.Add(1)
+			for len(pcm) >= FrameLen {
+				copy(frame, pcm[:FrameLen])
+				pcm = append(pcm[:0], pcm[FrameLen:]...)
+				for i, v := range frame {
+					stereo[2*i], stereo[2*i+1] = v, v
+				}
+				opusFrame, err := enc.Encode(stereo, FrameLen)
+				if err != nil {
+					continue
+				}
+				out := g.feed(append([]byte(nil), opusFrame...), rms(frame))
+				vc := l.vc.Load()
+				if vc == nil {
+					continue
+				}
+				if len(out) == 0 {
+					if !g.open {
+						vc.quiet()
+						vc.skip()
+					}
+					continue
+				}
+				for _, f := range out {
+					if err := vc.send(f); err == nil {
+						l.stats.toDiscord.Add(1)
+					}
 				}
 			}
 		}
+		conn.Close()
+		l.connMu.Lock()
+		if l.conn == conn {
+			l.conn = nil
+		}
+		l.connMu.Unlock()
 	}
+}
+
+// hello reads the UUID Asterisk sends first and checks it is the link's.
+func (l *Link) hello(conn net.Conn) bool {
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	defer conn.SetReadDeadline(time.Time{})
+	kind, payload, err := readAudioSocket(conn)
+	if err != nil || kind != audioSocketUUID || len(payload) != 16 {
+		return false
+	}
+	return formatUUID(payload) == l.session
 }
 
 // downlink carries the channel's audio to the callers: frames from the
@@ -437,10 +484,7 @@ func (l *Link) downlink() {
 	mix := newMixer()
 	t := time.NewTicker(FrameMillis * time.Millisecond)
 	defer t.Stop()
-	seq := uint16(rand.Uint32())
-	ts := rand.Uint32()
-	ssrc := rand.Uint32()
-	pkt := make([]byte, 12+FrameLen*2)
+	msg := make([]byte, 3+FrameLen*2)
 	ssrcs := map[string]uint32{}
 	for {
 		vc := l.vc.Load()
@@ -452,6 +496,9 @@ func (l *Link) downlink() {
 			mix = newMixer()
 			ssrcs = map[string]uint32{}
 		case f := <-vc.frames:
+			if l.stats.fromDiscord.Add(1) == 1 {
+				l.bot.log.Info("the Discord channel's audio arrived", "guild", l.guild, "user", f.UserID)
+			}
 			ssrcs[f.UserID] = f.SSRC
 			mix.push(f.SSRC, f.Seq, f.Opus)
 		case user := <-vc.left:
@@ -461,53 +508,62 @@ func (l *Link) downlink() {
 			}
 		case <-t.C:
 			pcm := mix.next()
-			ts += FrameLen
 			if pcm == nil {
 				continue
 			}
-			peer := l.peer.Load()
-			if peer == nil {
+			l.connMu.Lock()
+			conn := l.conn
+			l.connMu.Unlock()
+			if conn == nil {
 				continue
 			}
-			pkt[0], pkt[1] = 0x80, byte(l.pt.Load()&0x7f)
-			binary.BigEndian.PutUint16(pkt[2:4], seq)
-			binary.BigEndian.PutUint32(pkt[4:8], ts)
-			binary.BigEndian.PutUint32(pkt[8:12], ssrc)
-			seq++
+			msg[0] = audioSocketSlin16
+			binary.BigEndian.PutUint16(msg[1:3], uint16(FrameLen*2))
 			for i, v := range pcm {
-				binary.BigEndian.PutUint16(pkt[12+2*i:], uint16(v))
+				binary.LittleEndian.PutUint16(msg[3+2*i:], uint16(v))
 			}
-			if _, err := l.media.WriteToUDP(pkt, peer); err == nil {
+			_ = conn.SetWriteDeadline(time.Now().Add(time.Second))
+			if _, err := conn.Write(msg); err == nil {
 				l.stats.toPhone.Add(1)
 			}
 		}
 	}
 }
 
-// rtpPayload returns an RTP packet's payload and payload type.
-func rtpPayload(b []byte) ([]byte, int, bool) {
-	if len(b) < 12 || b[0]>>6 != 2 {
-		return nil, 0, false
+// The AudioSocket messages: a kind, a 16-bit big-endian length, the
+// payload; audio is 16-bit little-endian samples.
+const (
+	audioSocketHangup = 0x00
+	audioSocketUUID   = 0x01
+	audioSocketSlin16 = 0x12
+	audioSocketError  = 0xff
+)
+
+func readAudioSocket(conn net.Conn) (byte, []byte, error) {
+	var h [3]byte
+	if _, err := io.ReadFull(conn, h[:]); err != nil {
+		return 0, nil, err
 	}
-	pt := int(b[1] & 0x7f)
-	if pt >= 72 && pt <= 76 {
-		return nil, 0, false // RTCP
+	n := int(binary.BigEndian.Uint16(h[1:3]))
+	payload := make([]byte, n)
+	if _, err := io.ReadFull(conn, payload); err != nil {
+		return 0, nil, err
 	}
-	n := 12 + 4*int(b[0]&0x0f)
-	if b[0]&0x10 != 0 {
-		if len(b) < n+4 {
-			return nil, 0, false
-		}
-		n += 4 + 4*int(binary.BigEndian.Uint16(b[n+2:n+4]))
-	}
-	end := len(b)
-	if b[0]&0x20 != 0 && end > n {
-		end -= int(b[end-1])
-	}
-	if n > end {
-		return nil, 0, false
-	}
-	return b[n:end], pt, true
+	return h[0], payload, nil
+}
+
+// newUUID makes a random UUID (version 4) in its text form.
+func newUUID() string {
+	b := make([]byte, 16)
+	_, _ = crand.Read(b)
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return formatUUID(b)
+}
+
+func formatUUID(b []byte) string {
+	h := hex.EncodeToString(b)
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
 }
 
 // Stats counts the frames that went to the phone and to Discord.

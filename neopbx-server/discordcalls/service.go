@@ -470,6 +470,7 @@ type link struct {
 }
 
 func (l *link) Address() string       { return l.l.Address() }
+func (l *link) Session() string       { return l.l.Session() }
 func (l *link) Done() <-chan struct{} { return l.l.Done() }
 func (l *link) Humans() int           { return l.l.Humans() }
 func (l *link) Close()                { l.l.Close() }

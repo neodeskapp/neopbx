@@ -70,6 +70,7 @@ type discordLink struct {
 }
 
 func (l *discordLink) Address() string       { return "127.0.0.1:40000" }
+func (l *discordLink) Session() string       { return "0f6c3b5e-1d2a-4b7c-9e8f-102030405060" }
 func (l *discordLink) Done() <-chan struct{} { return l.done }
 func (l *discordLink) EndPrompt() string     { return l.prompt }
 func (l *discordLink) Humans() int           { return l.humans }
