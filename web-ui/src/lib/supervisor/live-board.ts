@@ -9,11 +9,13 @@ import { formatPhone } from '#lib/i18n/format.ts';
 import type {
 	MonitorSession,
 	SupervisorLiveAgent,
+	SupervisorLiveAgentQueue,
 	SupervisorLiveBoard,
 	SupervisorLiveCall,
+	SupervisorLivePerson,
 	SupervisorLiveQueue,
-	SwitchboardParty,
-	SwitchboardWaiting
+	SupervisorLiveWaiting,
+	SwitchboardParty
 } from '#lib/api/supervisor.ts';
 import type { ConsoleEvent } from '#lib/shell/live-events.svelte.ts';
 
@@ -24,6 +26,13 @@ export function secondsSince(iso: string | null | undefined, nowMs: number): num
 	if (!iso) return 0;
 	const t = Date.parse(iso);
 	return Number.isNaN(t) ? 0 : Math.max(0, Math.floor((nowMs - t) / 1000));
+}
+
+/** Whole seconds until an ISO timestamp, clamped at 0 */
+export function secondsLeft(iso: string | null | undefined, nowMs: number): number {
+	if (!iso) return 0;
+	const t = Date.parse(iso);
+	return Number.isNaN(t) ? 0 : Math.max(0, Math.ceil((t - nowMs) / 1000));
 }
 
 /** MM:SS (or H:MM:SS over an hour) for live timers and wait lengths */
@@ -85,12 +94,87 @@ export function isLiveBoardEvent(e: ConsoleEvent): boolean {
 }
 
 /**
+ * Coalesces the board's reloads. The first change starts a wait of delayMs
+ * and every change during it joins that one reload; a change while a
+ * reload runs asks for one more after it. A steady stream of changes so
+ * reloads once per delayMs: never once per event, never not at all, and
+ * never two requests at once.
+ */
+export function boardSync(load: () => Promise<void>, delayMs = 400) {
+	let timer: ReturnType<typeof setTimeout> | null = null;
+	let running = false;
+	let again = false;
+	async function run() {
+		timer = null;
+		if (running) {
+			again = true;
+			return;
+		}
+		running = true;
+		try {
+			await load();
+		} finally {
+			running = false;
+			if (again) {
+				again = false;
+				schedule();
+			}
+		}
+	}
+	function schedule() {
+		if (timer) return;
+		timer = setTimeout(() => void run(), delayMs);
+	}
+	function cancel() {
+		if (timer) clearTimeout(timer);
+		timer = null;
+		again = false;
+	}
+	return { schedule, cancel };
+}
+
+/**
+ * Every page of a list route, one after the other, up to max items: the
+ * People list shows and searches every extension, not only the first page.
+ */
+export async function everyPage<T>(
+	fetchPage: (offset: number) => Promise<{ items: T[]; total: number }>,
+	max = 10_000
+): Promise<{ items: T[]; total: number }> {
+	const items: T[] = [];
+	for (;;) {
+		const page = await fetchPage(items.length);
+		items.push(...page.items);
+		if (page.items.length === 0 || items.length >= page.total || items.length >= max) {
+			return { items, total: page.total };
+		}
+	}
+}
+
+/** The extension an extension.presence or extension.status event is about */
+function eventExtension(e: ConsoleEvent): string | null {
+	if (e.type === 'extension.presence') {
+		const id = (e.extension as { id?: unknown } | undefined)?.id;
+		return typeof id === 'string' ? id : null;
+	}
+	if (e.type === 'extension.status') {
+		const id = (e.status as { extension_id?: unknown } | undefined)?.extension_id;
+		return typeof id === 'string' ? id : null;
+	}
+	return null;
+}
+
+/**
  * Whether an event warrants a debounced snapshot refresh from
  * GET /api/supervisor/live (for queue counters, parked slots, sessions, or
  * server-side permissions). Plain call.started/ringing/held/resumed bursts
- * update in-place without triggering extra requests.
+ * update in-place without triggering extra requests. A change of an
+ * agent's line or status refreshes too, because whether an agent is free
+ * is the server's call; the same change for anyone else does not.
  */
-export function shouldRefreshBoard(e: ConsoleEvent): boolean {
+export function shouldRefreshBoard(e: ConsoleEvent, board?: SupervisorLiveBoard | null): boolean {
+	const ext = eventExtension(e);
+	if (ext !== null) return !!board?.agents.some((a) => a.extension_id === ext);
 	return (
 		e.type === 'resync' ||
 		e.type === 'pbx.link' ||
@@ -129,7 +213,7 @@ export function applyBoardEvent(
 			{ id?: unknown; state?: unknown; registered_devices?: unknown } | undefined;
 		if (typeof ext?.id !== 'string' || typeof ext.state !== 'string') return board;
 		let changed = false;
-		const agents = board.agents.map((a) => {
+		const patch = <T extends SupervisorLivePerson>(a: T): T => {
 			if (a.extension_id !== ext.id) return a;
 			changed = true;
 			return {
@@ -137,15 +221,17 @@ export function applyBoardEvent(
 				line: ext.state as string,
 				devices_online: typeof ext.registered_devices === 'number' ? ext.registered_devices : a.devices_online
 			};
-		});
-		return changed ? { ...board, agents } : board;
+		};
+		const agents = board.agents.map(patch);
+		const people = board.people.map(patch);
+		return changed ? { ...board, agents, people } : board;
 	}
 
 	if (event.type === 'extension.status') {
 		const st = event.status as { extension_id?: unknown; status?: unknown; message?: unknown } | undefined;
 		if (typeof st?.extension_id !== 'string' || typeof st.status !== 'string') return board;
 		let changed = false;
-		const agents = board.agents.map((a) => {
+		const patch = <T extends SupervisorLivePerson>(a: T): T => {
 			if (a.extension_id !== st.extension_id) return a;
 			changed = true;
 			return {
@@ -153,8 +239,10 @@ export function applyBoardEvent(
 				status: st.status as string,
 				status_message: typeof st.message === 'string' ? st.message : a.status_message
 			};
-		});
-		return changed ? { ...board, agents } : board;
+		};
+		const agents = board.agents.map(patch);
+		const people = board.people.map(patch);
+		return changed ? { ...board, agents, people } : board;
 	}
 
 	if (event.type === 'queue.changed') {
@@ -179,12 +267,18 @@ export function applyBoardEvent(
 		const calls = board.calls.filter((x) => x.id !== c.id);
 		const waiting = board.waiting.filter((x) => x.call_id !== c.id);
 		const sessions = board.sessions.filter((s) => s.call_id !== c.id && s.target_call_id !== c.id);
-		const agents = board.agents.map((a) =>
+		const drop = <T extends SupervisorLivePerson>(a: T): T =>
 			a.calls.some((ac) => ac.call_id === c.id)
 				? { ...a, calls: a.calls.filter((ac) => ac.call_id !== c.id) }
-				: a
-		);
-		return { ...board, calls, waiting, sessions, agents };
+				: a;
+		return {
+			...board,
+			calls,
+			waiting,
+			sessions,
+			agents: board.agents.map(drop),
+			people: board.people.map(drop)
+		};
 	}
 
 	const prev = board.calls.find((x) => x.id === c.id);
@@ -240,7 +334,7 @@ export function applyBoardEvent(
 		c.direction !== 'outbound' &&
 		matchedQueue !== null
 	) {
-		const entry: SwitchboardWaiting = {
+		const entry: SupervisorLiveWaiting = {
 			call_id: c.id,
 			kind: 'queue',
 			from: toSwitchboardParty(c.from),
@@ -248,7 +342,13 @@ export function applyBoardEvent(
 			queue: matchedQueue,
 			department_id: c.department_id,
 			since: prevWait?.since ?? c.started_at,
-			may_divert: prevWait?.may_divert ?? (permissions.canControl || (!!ownId && c.to.extension_id === ownId))
+			may_divert:
+				prevWait?.may_divert ?? (permissions.canControl || (!!ownId && c.to.extension_id === ownId)),
+			// The place and the marks come with the next snapshot
+			position: prevWait?.position ?? null,
+			priority: prevWait?.priority ?? false,
+			sla_breached: prevWait?.sla_breached ?? false,
+			callback: prevWait?.callback ?? false
 		};
 		waiting = [...waiting, entry];
 	}
@@ -259,7 +359,7 @@ export function applyBoardEvent(
 /** Active calls excluding calls currently waiting to be answered in Waiting in queue */
 export function activeCallsForBoard(
 	calls: readonly SupervisorLiveCall[],
-	waiting: readonly SwitchboardWaiting[]
+	waiting: readonly SupervisorLiveWaiting[]
 ): SupervisorLiveCall[] {
 	const waitIds = new Set(waiting.map((w) => w.call_id));
 	return calls.filter((c) => !waitIds.has(c.id));
@@ -289,9 +389,9 @@ export function filterActiveCalls(calls: readonly SupervisorLiveCall[], query: s
 
 /** Filters waiting calls by caller, number, queue or target extension */
 export function filterWaitingCalls(
-	waiting: readonly SwitchboardWaiting[],
+	waiting: readonly SupervisorLiveWaiting[],
 	query: string
-): SwitchboardWaiting[] {
+): SupervisorLiveWaiting[] {
 	const q = query.trim().toLowerCase();
 	if (!q) return [...waiting];
 	return waiting.filter((w) =>
@@ -312,7 +412,7 @@ export function boardWaitingCount(queues: readonly SupervisorLiveQueue[]): numbe
 
 /** Longest current wait in seconds across waiting calls and queue callers */
 export function longestWaitSeconds(
-	waiting: readonly SwitchboardWaiting[],
+	waiting: readonly SupervisorLiveWaiting[],
 	queues: readonly SupervisorLiveQueue[],
 	nowMs: number
 ): number {
@@ -331,25 +431,41 @@ export function longestWaitSeconds(
 	return longest;
 }
 
-/** Presence dot kind for an agent row */
-export function agentPresenceKind(agent: SupervisorLiveAgent, queueId: string): AgentPresenceKind {
-	if (
-		agent.calls.length > 0 ||
-		agent.line === 'on_call' ||
-		agent.line === 'on_hold' ||
-		agent.line === 'ringing'
-	) {
+/** Presence dot kind of anyone on the board, from their line and status */
+export function personPresenceKind(p: SupervisorLivePerson): AgentPresenceKind {
+	if (p.calls.length > 0 || p.line === 'on_call' || p.line === 'on_hold' || p.line === 'ringing') {
 		return 'on-call';
 	}
-	const qMem =
-		queueId !== 'all'
-			? agent.queues.find((q) => q.queue_id === queueId)
-			: (agent.queues.find((q) => q.on_break) ?? agent.queues[0]);
-	if (qMem?.on_break) return 'away';
-	if (queueId !== 'all' && qMem && !qMem.logged_in) return 'offline';
-	if (agent.line === 'offline') return 'offline';
-	if (agent.status !== 'available') return 'away';
+	if (p.line === 'offline') return 'offline';
+	if (p.status !== 'available') return 'away';
 	return 'available';
+}
+
+/** The membership an agent row shows: the selected queue's, or under Everyone the first one */
+export function agentMembership(
+	agent: SupervisorLiveAgent,
+	queueId: string
+): SupervisorLiveAgentQueue | null {
+	if (queueId !== 'all') return agent.queues.find((q) => q.queue_id === queueId) ?? null;
+	return (
+		agent.queues.find((q) => q.on_break) ?? agent.queues.find((q) => q.logged_in) ?? agent.queues[0] ?? null
+	);
+}
+
+/**
+ * Presence dot kind for an agent row. The lime dot means free, the
+ * server's test (free in the selected queue, or in any queue under
+ * Everyone), so the dots, the queue cards and the ribbon agree.
+ */
+export function agentPresenceKind(agent: SupervisorLiveAgent, queueId: string): AgentPresenceKind {
+	const person = personPresenceKind(agent);
+	if (person === 'on-call') return person;
+	const m = agentMembership(agent, queueId);
+	if (m?.on_break) return 'away';
+	if (queueId === 'all' ? agent.free : !!m?.free) return 'available';
+	if (m && (m.state === 'busy' || m.state === 'ringing' || m.state === 'wrap_up')) return 'on-call';
+	if (!agent.queues.some((q) => q.logged_in) || (queueId !== 'all' && m && !m.logged_in)) return 'offline';
+	return person === 'available' ? 'away' : person;
 }
 
 /** Filters agents by queue chip ('all' or queue id) and optional search text */
@@ -364,40 +480,37 @@ export function filterBoardAgents(
 			if (queueFilter !== 'all' && !a.queues.some((m) => m.queue_id === queueFilter)) {
 				return false;
 			}
-			if (!q) return true;
-			return (
-				a.name.toLowerCase().includes(q) ||
-				a.number.toLowerCase().includes(q) ||
-				a.department_name.toLowerCase().includes(q)
-			);
+			return matchesPerson(a, q);
 		})
-		.sort((a, b) => a.number.length - b.number.length || a.number.localeCompare(b.number));
+		.sort(byNumber);
+}
+
+function matchesPerson(p: SupervisorLivePerson, q: string): boolean {
+	return (
+		!q ||
+		p.name.toLowerCase().includes(q) ||
+		p.number.toLowerCase().includes(q) ||
+		p.department_name.toLowerCase().includes(q)
+	);
+}
+
+function byNumber(a: { number: string }, b: { number: string }): number {
+	return a.number.length - b.number.length || a.number.localeCompare(b.number);
+}
+
+/** Filters people (every extension, agent or not) by search text */
+export function filterBoardPeople(
+	people: readonly SupervisorLivePerson[],
+	query: string
+): SupervisorLivePerson[] {
+	const q = query.trim().toLowerCase();
+	return people.filter((p) => matchesPerson(p, q)).sort(byNumber);
 }
 
 /**
- * Whether an agent is free to take a queue call right now (mirrors server
- * isAgentFree): online and idle, status available, not on a call, and logged
- * in (not on break) in the selected queue or at least one visible queue.
- */
-export function isQueueAgentFree(agent: SupervisorLiveAgent, queueId: string): boolean {
-	if (agent.calls.length > 0 || agent.line !== 'idle' || agent.status !== 'available') {
-		return false;
-	}
-	const memberReady = (q: SupervisorLiveAgent['queues'][number]) =>
-		q.logged_in && !q.on_break && (q.state === null || q.state === 'available' || q.state === 'ready');
-	if (queueId !== 'all') {
-		const qm = agent.queues.find((q) => q.queue_id === queueId);
-		return !!qm && memberReady(qm);
-	}
-	if (agent.queues.length === 0) return true;
-	if (agent.queues.some((q) => q.on_break)) return false;
-	return agent.queues.some(memberReady);
-}
-
-/**
- * Counts free vs total agents for the summary figure ribbon. When queues exist,
- * counts unique agents assigned to visible queues (or the selected queue) so
- * the ribbon and queue cards agree on what counts as an agent and as free.
+ * Free and total agents for the ribbon: the selected queue's own counts,
+ * or under Everyone the agents the server marks free. Both come from the
+ * server's one test, so the ribbon, the queue cards and the list agree.
  */
 export function agentAvailability(
 	agents: readonly SupervisorLiveAgent[],
@@ -408,12 +521,49 @@ export function agentAvailability(
 		const q = queues.find((item) => item.id === queueFilter);
 		if (q) return { free: q.free_agents, total: q.total_agents };
 	}
-	const pool = queues.length > 0 ? agents.filter((a) => a.queues.length > 0) : agents;
-	let free = 0;
-	for (const a of pool) {
-		if (isQueueAgentFree(a, 'all')) free++;
+	return { free: agents.filter((a) => a.free).length, total: agents.length };
+}
+
+export type AgentRowAction = { kind: 'pause' | 'resume' | 'log_in'; queueId: string };
+
+/**
+ * The one button an agent row offers. Pause and Resume only for an agent
+ * signed in to a queue the person may manage (a break of someone who takes
+ * no queue calls changes nothing); Log in for one signed out of the
+ * selected queue; nothing when the person may manage none of the queues.
+ */
+export function agentRowAction(agent: SupervisorLiveAgent, queueFilter: string): AgentRowAction | null {
+	if (queueFilter !== 'all') {
+		const m = agent.queues.find((q) => q.queue_id === queueFilter);
+		if (!m?.may_change) return null;
+		if (!m.logged_in) return { kind: 'log_in', queueId: m.queue_id };
+		return { kind: m.on_break ? 'resume' : 'pause', queueId: m.queue_id };
 	}
-	return { free, total: pool.length };
+	const m = agent.queues.find((q) => q.may_change && q.logged_in);
+	if (!m) return null;
+	return { kind: m.on_break ? 'resume' : 'pause', queueId: m.queue_id };
+}
+
+/** Seconds of wrap-up left for a membership, null outside a wrap-up */
+export function wrapUpSecondsLeft(m: SupervisorLiveAgentQueue | null, nowMs: number): number | null {
+	if (!m || m.state !== 'wrap_up' || !m.wrap_up_until) return null;
+	return secondsLeft(m.wrap_up_until, nowMs);
+}
+
+export type WaitingMark = 'priority' | 'sla' | 'callback';
+
+/** The marks a waiting caller carries, in the order the card shows them */
+export function waitingMarks(w: SupervisorLiveWaiting): WaitingMark[] {
+	const out: WaitingMark[] = [];
+	if (w.sla_breached) out.push('sla');
+	if (w.priority) out.push('priority');
+	if (w.callback) out.push('callback');
+	return out;
+}
+
+/** A key for a waiting caller: a booked callback whose caller hung up has no call */
+export function waitingKey(w: SupervisorLiveWaiting): string {
+	return w.call_id || `${w.queue?.id ?? ''}:${w.position ?? ''}:${w.since}`;
 }
 
 /** Active listen-in sessions for a given call */
@@ -423,25 +573,23 @@ export function sessionsForCall(sessions: readonly MonitorSession[], callId: str
 
 /** Candidate extensions for the transfer drawer: free first, then others, excluding current parties */
 export function transferTargets(
-	agents: readonly SupervisorLiveAgent[],
+	people: readonly SupervisorLivePerson[],
 	excludeExtensionIds: readonly string[],
 	query: string
-): SupervisorLiveAgent[] {
+): SupervisorLivePerson[] {
 	const excluded = new Set(excludeExtensionIds.filter(Boolean));
 	const q = query.trim().toLowerCase();
-	const list = agents.filter((a) => {
+	const list = people.filter((a) => {
 		if (excluded.has(a.extension_id)) return false;
 		if (!q) return true;
 		return a.name.toLowerCase().includes(q) || a.number.includes(q);
 	});
-	const rank = (a: SupervisorLiveAgent) => {
-		const kind = agentPresenceKind(a, 'all');
+	const rank = (a: SupervisorLivePerson) => {
+		const kind = personPresenceKind(a);
 		if (kind === 'available') return 0;
 		if (kind === 'away') return 1;
 		if (kind === 'on-call') return 2;
 		return 3;
 	};
-	return list.sort(
-		(a, b) => rank(a) - rank(b) || a.number.length - b.number.length || a.number.localeCompare(b.number)
-	);
+	return list.sort((a, b) => rank(a) - rank(b) || byNumber(a, b));
 }
