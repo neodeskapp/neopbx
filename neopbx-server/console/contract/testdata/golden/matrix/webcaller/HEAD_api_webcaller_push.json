@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/voicemail/boxes/{id}/messages",
+ "id": "HEAD /api/webcaller/push",
  "request": {
   "method": "HEAD",
-  "path": "/api/voicemail/boxes/999999999/messages"
+  "path": "/api/webcaller/push"
  },
  "answers": [
   {
@@ -26,6 +26,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "?data.public_key"
+   ],
    "body": {
     "kind": "empty"
    }
@@ -39,7 +42,7 @@
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -56,6 +59,9 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "?data.public_key"
+   ],
    "body": {
     "kind": "empty"
    }

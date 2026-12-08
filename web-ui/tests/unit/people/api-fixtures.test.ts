@@ -32,7 +32,7 @@ import { Department, DepartmentPage, MemberPage, MemberSet } from '../../../src/
 import { MailSettings, OutboxPage } from '../../../src/lib/api/mail.ts';
 import { Me, StepUp, TotpStart } from '../../../src/lib/api/me.ts';
 import { PasskeyAdded, PasskeyPage } from '../../../src/lib/api/passkeys.ts';
-import { Person, PersonCreated, PersonPage } from '../../../src/lib/api/people.ts';
+import { PersonCreated, PersonDetail, PersonPage } from '../../../src/lib/api/people.ts';
 import { ExtensionStatusPage, Forwarding } from '../../../src/lib/api/forwarding.ts';
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
@@ -59,7 +59,7 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['users', 'get', '/api/users', UserPage],
 	['user', 'get', '/api/users/{id}', User],
 	['people', 'get', '/api/people', PersonPage],
-	['person', 'get', '/api/people/{id}', Person],
+	['person', 'get', '/api/people/{id}', PersonDetail],
 	['extension', 'get', '/api/extensions/{id}', Extension],
 	['forwarding', 'get', '/api/extensions/{id}/forwarding', Forwarding],
 	['statuses', 'get', '/api/statuses', ExtensionStatusPage],

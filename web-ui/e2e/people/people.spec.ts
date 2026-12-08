@@ -9,6 +9,7 @@
  * old account page are still there. The data is tests/fixtures/accounts
  * (people.json, person.json); the steps are in actions.ts.
  */
+import type { WebSocketRoute } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import fs from 'node:fs';
 import {
@@ -81,6 +82,48 @@ test.describe('People', () => {
 		await page.waitForTimeout(4000);
 		for (const [path, n] of asked) expect(n - (settled.get(path) ?? 0), path).toBe(0);
 		expect(asked.get('/api/people')).toBe(1);
+	});
+
+	test('the counts follow a registration on the page, and ask the server when the page cannot know (#814)', async ({
+		page
+	}) => {
+		// The console socket of the fixture server sends nothing: this one
+		// sends what the test says
+		let socket: WebSocketRoute | undefined;
+		await page.routeWebSocket(/\/ws\/console-events/, (ws) => {
+			socket = ws;
+		});
+		const asked: string[] = [];
+		page.on('request', (r) => {
+			if (new URL(r.url()).pathname === '/api/people') asked.push(r.url());
+		});
+		const registers = (device: string, extension: string) =>
+			socket!.send(
+				JSON.stringify({
+					type: 'device.registration',
+					device: { id: device, extension_id: extension, registered: true }
+				})
+			);
+
+		// The page holds all nine people: Lena's desk phone registers and
+		// the counts change here, without the server
+		await open(page, '/admin/people', 'People');
+		await expect(page.getByRole('button', { name: 'Cannot be reached (1)' })).toBeVisible();
+		await expect.poll(() => socket).toBeTruthy();
+		registers('25', '103');
+		await expect(page.getByRole('button', { name: 'Cannot be reached (0)' })).toBeVisible();
+		await page.waitForTimeout(1500);
+		expect(asked).toHaveLength(1);
+
+		// Under the reach filter the counts hold people the list hides: a
+		// registration asks the server once, however many come at once
+		await page.getByRole('button', { name: /^Cannot be reached/ }).click();
+		await expect.poll(() => asked.length).toBe(2);
+		const again = nextRequest(page, 'GET', /^\/api\/people$/);
+		for (const device of ['21', '22', '23', '24']) registers(device, '999');
+		expect(new URL((await again).url()).searchParams.get('reach')).toBe('unreachable');
+		await page.waitForTimeout(1500);
+		expect(asked).toHaveLength(3);
 	});
 
 	test("a person's page sits idle without asking the server again and again", async ({ page }) => {

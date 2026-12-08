@@ -13,7 +13,11 @@ direct number or the role. Search, the department and the filters Cannot be reac
 are in the address (`?q=&department=&reach=&page=`); the server filters, counts and pages. The page
 loads the list once and then follows the console events (`device.registration`,
 `extension.presence`, `extension.status`; `pbx.link` and `resync` load it again), so it never asks
-the server in a loop.
+the server in a loop. The counts above the list cover everyone the search and the department
+keep, the page only fifty of them: a registration of someone not on the page, or a reach that
+changes under the Cannot be reached or No device filter, loads the view again, at most once a
+second (`applyListEvent` in `lib/people/reach.ts`). The person's page takes `engine` from its
+answer.
 
 ## A person's page
 
@@ -85,7 +89,7 @@ The old addresses `/users`, `/extensions`, `/admin/people/extensions` and their 
 | Route | Needs | What it answers |
 |---|---|---|
 | `GET /api/people?q=&department_id=&status=&reach=&limit=&offset=` | account.view | The accounts of the departments account.view reaches, each with its extension, devices, direct numbers, status, voicemail box and reach; `counts` per reach before the reach filter; `engine` says whether registrations are known |
-| `GET /api/people/{id}` | account.view | One person as the list shows them; 404 for an account the caller may not see |
+| `GET /api/people/{id}` | account.view | One person as the list shows them, with `engine` as on the list; 404 for an account the caller may not see |
 | `POST /api/people` | account.create, and per part extension.edit, device.edit (step-up), voicemail.edit in the department | Add a person: the account with its extension, a desk phone and the voicemail box, all or nothing; answers the user, the password link, the extension, the desk phone's id and the box's id |
 
 The answer joins what the separate routes answer, and each part follows the permission of the
@@ -114,6 +118,25 @@ A hidden part is `null` (`""` for the box). The reach is:
 
 Search matches the name, the username, the mail address, the extension's number and the digits
 of a direct number. The command line has `neopbx users reach` and `neopbx users reach-show`.
+
+### How the list reads
+
+An answer reads the same few tables whatever the number of people, and only the page in full:
+
+1. The accounts the department and the status keep, with their extensions, in one query, in the
+   list's order; their devices in one more, and the direct numbers in one.
+2. Each person's reach by `ReachOf`, the rule Admin Home counts with, from the devices that are on
+   and the registrations the phone engine reports now. The search and the reach filter run here,
+   in Go: the reach needs the engine's registrations, which only the engine knows, and the search
+   also matches direct numbers the caller may see. The counts and the total come from the same
+   pass, so they stay exact.
+3. For the page only: the accounts with their memberships and role labels, the devices, the
+   voicemail boxes and the statuses, one query each (`routeutil.UsersOf`, `calling.DevicesOf`).
+
+On a system with 3,000 people, 3,000 extensions and 6,000 devices a page of 50 takes about 50 to
+120 ms on SQLite and PostgreSQL (`TestBigSystemRouteSpeed`, built with `go test -tags bigsystem`).
+`TestListRoutesReadAPageWithTheSameQueriesForAnyNumberOfAccounts` fails when a page needs more
+queries on a bigger system.
 
 ## Tests
 

@@ -3,7 +3,7 @@
  * status, voicemail box and whether calls reach it now (GET /api/people,
  * GET /api/people/{id}), and Add a person in one request (POST /api/people:
  * the account with its extension, desk phone and voicemail box, all or
- * nothing). The shapes are those of openapi.json (Person,
+ * nothing). The shapes are those of openapi.json (Person, PersonDetail,
  * PersonPage, PersonExtension, PersonDevice, PersonPresence); docs/people.md
  * says which permission shows which part. A part the caller may not see is
  * null.
@@ -91,8 +91,12 @@ export function listPeople(query: PeopleQuery, signal?: AbortSignal): Promise<Pe
 	return api(wrapped(PersonPage), '/api/people', { query: { ...query }, signal });
 }
 
-export function getPerson(id: string, signal?: AbortSignal): Promise<Person> {
-	return api(wrapped(Person), `/api/people/${encodeURIComponent(id)}`, { signal });
+/** One person with engine as the list has it (PersonDetail) */
+export const PersonDetail = v.object({ ...Person.entries, engine: v.picklist(ENGINES) });
+export type PersonDetail = v.InferOutput<typeof PersonDetail>;
+
+export function getPerson(id: string, signal?: AbortSignal): Promise<PersonDetail> {
+	return api(wrapped(PersonDetail), `/api/people/${encodeURIComponent(id)}`, { signal });
 }
 
 /** The extension of a new person: its number, a desk phone on it, and whether its voicemail box stays on */

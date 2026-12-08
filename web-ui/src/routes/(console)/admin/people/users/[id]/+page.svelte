@@ -99,12 +99,11 @@
 
 	async function load() {
 		try {
-			const p = await getPerson(id);
+			const { engine: state, ...p } = await getPerson(id);
 			person = p;
+			engine = state;
 			loadError = null;
 			notFound = false;
-			engine = p.reach === 'unknown' && p.devices?.some((d) => d.state !== 'unknown') ? 'connected' : engine;
-			if (p.devices?.some((d) => d.state !== 'unknown')) engine = 'connected';
 			await Promise.all([loadForwarding(p), loadBox(p), loadExtensionVersion(p)]);
 			reset();
 		} catch (err) {

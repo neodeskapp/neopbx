@@ -42,6 +42,13 @@ func From(r *http.Request) *Principal {
 	return p
 }
 
+// FromContext is the principal of the request a context belongs to, nil
+// for nobody.
+func FromContext(ctx context.Context) *Principal {
+	p, _ := ctx.Value(principalKey{}).(*Principal)
+	return p
+}
+
 // WithPrincipal puts a principal into a context, for tests of handlers.
 func WithPrincipal(ctx context.Context, p *Principal) context.Context {
 	return context.WithValue(ctx, principalKey{}, p)

@@ -113,10 +113,14 @@ func Load(ctx context.Context, q store.Querier) (*World, error) {
 	}); err != nil {
 		return nil, fmt.Errorf("read devices: %w", err)
 	}
+	grants, err := access.LoadMany(ctx, q, accounts)
+	if err != nil {
+		return nil, fmt.Errorf("read the grants of the accounts: %w", err)
+	}
 	for _, a := range accounts {
-		g, err := access.Load(ctx, q, a)
-		if err != nil {
-			return nil, fmt.Errorf("read the grants of account %d: %w", a, err)
+		g, ok := grants[a]
+		if !ok {
+			return nil, fmt.Errorf("read the grants of account %d: %w", a, access.ErrNoAccount)
 		}
 		w.grants[a] = g
 	}

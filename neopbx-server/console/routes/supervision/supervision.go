@@ -45,6 +45,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Get("/api/queues/{id}/supervisors", h.supervisors, d.RequirePermission("queue.view"))
 	d.Router.Put("/api/queues/{id}/supervisors", h.setSupervisors, d.RequirePermission("queue.edit"))
 	d.Router.Get("/api/supervisor/live", h.liveBoard, d.RequireAuth)
+	d.Router.Get("/api/supervisor/live/people", h.livePeople, d.RequireAuth)
 	d.Router.Get("/api/supervisor/queues", h.monitorQueues, d.RequireAuth)
 	d.Router.Get("/api/supervisor/queues/{id}", h.monitorQueue, d.RequireAuth)
 	d.Router.Patch("/api/supervisor/queues/{id}/agents/{extension_id}", h.setAgent, d.RequireAuth)

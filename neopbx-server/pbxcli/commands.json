@@ -15594,6 +15594,32 @@
       ]
     },
     {
+      "name": "supervisor people",
+      "summary": "List the extensions you may see on the live board with their status, line and calls: the people and the transfer targets.",
+      "route": "GET /api/supervisor/live/people",
+      "list": true,
+      "flags": [
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "only extensions whose name or number holds this",
+          "field": "q"
+        }
+      ],
+      "columns": [
+        "extension_id",
+        "number",
+        "name",
+        "status",
+        "line"
+      ],
+      "examples": [
+        "neopbx supervisor people",
+        "neopbx supervisor people --search 20"
+      ]
+    },
+    {
       "name": "supervisor queue",
       "summary": "Show a queue's callers and agents with their calls.",
       "route": "GET /api/supervisor/queues/{id}",

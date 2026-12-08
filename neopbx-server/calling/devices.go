@@ -61,6 +61,30 @@ func ListDevices(ctx context.Context, q store.Querier, scope access.Scope, exten
 	return out, total, rows.Err()
 }
 
+// DevicesOf reads the devices of the extensions with one query, by
+// extension, each extension's by id.
+func DevicesOf(ctx context.Context, q store.Querier, extensionIDs []int64) (map[int64][]Device, error) {
+	out := map[int64][]Device{}
+	if len(extensionIDs) == 0 {
+		return out, nil
+	}
+	in, args := store.In(extensionIDs)
+	rows, err := q.Query(ctx, `SELECT `+deviceColumns+` FROM devices d JOIN extensions e ON e.id = d.extension_id
+		WHERE d.extension_id IN `+in+` ORDER BY d.id`, args...)
+	if err != nil {
+		return nil, fmt.Errorf("list devices: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		d, err := scanDevice(rows)
+		if err != nil {
+			return nil, err
+		}
+		out[d.ExtensionID] = append(out[d.ExtensionID], d)
+	}
+	return out, rows.Err()
+}
+
 // GetDevice reads one device.
 func GetDevice(ctx context.Context, q store.Querier, id int64) (Device, error) {
 	d, err := scanDevice(q.QueryRow(ctx, `SELECT `+deviceColumns+` FROM devices d JOIN extensions e ON e.id = d.extension_id WHERE d.id = ?`, id))

@@ -614,6 +614,30 @@ func (s *Service) List(ctx context.Context, g *access.Grants, f Filter, limit, o
 	return page, total, nil
 }
 
+// Visible returns every entry an account with these grants may see, by
+// number, without the extra numbers List adds to its page: the People
+// list, the switchboard and the supervisor's board show none of them, and
+// working them out reads the phonebooks for every entry.
+func (s *Service) Visible(ctx context.Context, g *access.Grants) ([]Entry, error) {
+	all, err := s.Entries(ctx)
+	if err != nil {
+		return nil, err
+	}
+	w, err := s.World(ctx)
+	if err != nil {
+		return nil, err
+	}
+	seen := w.SeenBy(g)
+	out := make([]Entry, 0, len(all))
+	for _, e := range all {
+		if seen.Contains(e.DepartmentID) {
+			e.Numbers = []Number{}
+			out = append(out, e)
+		}
+	}
+	return out, nil
+}
+
 // Get returns one extension's entry when the grants may see it.
 func (s *Service) Get(ctx context.Context, g *access.Grants, extensionID int64) (Entry, bool, error) {
 	all, err := s.Entries(ctx)

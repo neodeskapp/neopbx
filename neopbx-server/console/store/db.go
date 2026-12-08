@@ -56,6 +56,8 @@ type DB struct {
 	pool *pgxpool.Pool
 	// sqliteDSN opens another connection on the SQLite file (CopySQLiteTo)
 	sqliteDSN string
+	// hook sees every statement (SetQueryHook)
+	hook *hookHolder
 }
 
 // SQLiteReaders is the number of read-only connections on SQLite.
@@ -101,7 +103,7 @@ func OpenSQLite(path string) (*DB, error) {
 		_ = write.Close()
 		return nil, fmt.Errorf("open sqlite %q for reading: %w", path, err)
 	}
-	return &DB{write: write, read: read, dialect: SQLite, sqliteDSN: base}, nil
+	return &DB{write: write, read: read, dialect: SQLite, sqliteDSN: base, hook: &hookHolder{}}, nil
 }
 
 // createPrivate makes an empty file at path with mode 0600 when there is
@@ -154,7 +156,7 @@ func OpenPostgresConfig(ctx context.Context, cfg *pgxpool.Config) (*DB, error) {
 		return nil, fmt.Errorf("connect to PostgreSQL at %s: %w", cfg.ConnConfig.Host, err)
 	}
 	handle := stdlib.OpenDBFromPool(pool)
-	return &DB{write: handle, read: handle, dialect: Postgres, pool: pool}, nil
+	return &DB{write: handle, read: handle, dialect: Postgres, pool: pool, hook: &hookHolder{}}, nil
 }
 
 // redact keeps a password that a parse error quotes out of the error.
@@ -238,6 +240,7 @@ var (
 
 // Exec runs a statement that returns no rows.
 func (d *DB) Exec(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	d.hook.see(ctx, query)
 	if d.dialect != SQLite {
 		return d.write.ExecContext(ctx, d.rebind(query), args...)
 	}
@@ -247,17 +250,20 @@ func (d *DB) Exec(ctx context.Context, query string, args ...any) (sql.Result, e
 
 // Query reads rows.
 func (d *DB) Query(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	d.hook.see(ctx, query)
 	return d.read.QueryContext(ctx, d.rebind(query), args...)
 }
 
 // QueryRow reads at most one row.
 func (d *DB) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
+	d.hook.see(ctx, query)
 	return d.read.QueryRowContext(ctx, d.rebind(query), args...)
 }
 
 // Insert runs an INSERT into a table with an integer id column and returns
 // the new id.
 func (d *DB) Insert(ctx context.Context, query string, args ...any) (int64, error) {
+	d.hook.see(ctx, query)
 	if d.dialect != SQLite {
 		return insert(ctx, d.write, d.dialect, query, args)
 	}
@@ -281,6 +287,7 @@ func (d *DB) rebind(query string) string {
 type Tx struct {
 	tx      *sql.Tx
 	dialect Dialect
+	hook    *hookHolder
 }
 
 // InTx runs fn in a transaction: committed when fn returns nil, rolled back
@@ -307,7 +314,7 @@ func (d *DB) InTx(ctx context.Context, fn func(tx *Tx) error) (err error) {
 			err = fmt.Errorf("commit transaction: %w", cErr)
 		}
 	}()
-	return fn(&Tx{tx: sqlTx, dialect: d.dialect})
+	return fn(&Tx{tx: sqlTx, dialect: d.dialect, hook: d.hook})
 }
 
 // InSnapshot runs fn in a read-only transaction that sees one state of the
@@ -325,7 +332,7 @@ func (d *DB) InSnapshot(ctx context.Context, fn func(tx *Tx) error) error {
 		return fmt.Errorf("begin a snapshot: %w", err)
 	}
 	defer func() { _ = sqlTx.Rollback() }()
-	return fn(&Tx{tx: sqlTx, dialect: d.dialect})
+	return fn(&Tx{tx: sqlTx, dialect: d.dialect, hook: d.hook})
 }
 
 // CopySQLiteTo writes a consistent copy of the SQLite database to a new
@@ -362,22 +369,26 @@ func vacuumInto(ctx context.Context, dsn, path string) error {
 
 // Exec runs a statement that returns no rows.
 func (t *Tx) Exec(ctx context.Context, query string, args ...any) (sql.Result, error) {
+	t.hook.see(ctx, query)
 	return t.tx.ExecContext(ctx, t.rebind(query), args...)
 }
 
 // Query runs a statement that returns rows.
 func (t *Tx) Query(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
+	t.hook.see(ctx, query)
 	return t.tx.QueryContext(ctx, t.rebind(query), args...)
 }
 
 // QueryRow runs a statement that returns at most one row.
 func (t *Tx) QueryRow(ctx context.Context, query string, args ...any) *sql.Row {
+	t.hook.see(ctx, query)
 	return t.tx.QueryRowContext(ctx, t.rebind(query), args...)
 }
 
 // Insert runs an INSERT into a table with an integer id column and returns
 // the new id.
 func (t *Tx) Insert(ctx context.Context, query string, args ...any) (int64, error) {
+	t.hook.see(ctx, query)
 	return insert(ctx, t.tx, t.dialect, query, args)
 }
 

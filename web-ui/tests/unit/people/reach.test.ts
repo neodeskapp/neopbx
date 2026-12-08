@@ -15,6 +15,7 @@ import { PersonPage, type Person } from '../../../src/lib/api/people.ts';
 import { suggestUsername } from '../../../src/lib/people/add-person.ts';
 import {
 	applyEvent,
+	applyListEvent,
 	deviceWords,
 	markOf,
 	peopleViewFromParams,
@@ -218,5 +219,55 @@ describe('the suggested username', () => {
 		expect(suggestUsername('', 'Jürgen', 'Weiß')).toBe('jurgen.weiss');
 		expect(suggestUsername('not an address', 'Lea', '')).toBe('lea');
 		expect(suggestUsername('', '', '')).toBe('');
+	});
+});
+
+describe('the counts of the list follow the events (#814)', () => {
+	const desk = withStates('offline', 'offline', 'offline');
+	const deviceId = desk.devices![0]!.id;
+	const extensionId = desk.extension!.id;
+	const registers = (ext: string) => ({
+		type: 'device.registration',
+		device: { id: deviceId, extension_id: ext, registered: true }
+	});
+	const alone = { everyone: 1, reachable: 0, unreachable: 1, no_device: 0 };
+
+	test('a page that holds everyone the counts count follows a registration on its own', () => {
+		const u = applyListEvent([desk], alone, registers(extensionId), 'connected', '');
+		expect(u.changed).toBe(true);
+		expect(u.rows[0]?.reach).toBe('reachable');
+		expect(u.counts).toEqual({ everyone: 1, reachable: 1, unreachable: 0, no_device: 0 });
+		expect(u.reload).toBe(false);
+	});
+
+	test('a registration of someone not on the page asks the server again when the counts hold more people', () => {
+		const more = { everyone: 60, reachable: 20, unreachable: 30, no_device: 10 };
+		const u = applyListEvent([desk], more, registers('999'), 'connected', '');
+		expect(u.changed).toBe(false);
+		expect(u.counts).toBe(more);
+		expect(u.reload).toBe(true);
+		// On page 1 of everyone, nobody else is counted: nothing to ask
+		expect(applyListEvent([desk], alone, registers('999'), 'connected', '').reload).toBe(false);
+	});
+
+	test('under a reach filter every registration asks again: the counts hold people the filter hides', () => {
+		const filtered = { everyone: 1, reachable: 0, unreachable: 1, no_device: 0 };
+		const u = applyListEvent([desk], filtered, registers(extensionId), 'connected', 'unreachable');
+		expect(u.rows[0]?.reach).toBe('reachable');
+		expect(u.reload).toBe(true);
+		expect(applyListEvent([desk], filtered, registers('999'), 'connected', 'unreachable').reload).toBe(true);
+	});
+
+	test('a line or a status changes no reach and asks nothing', () => {
+		const more = { everyone: 60, reachable: 20, unreachable: 30, no_device: 10 };
+		const u = applyListEvent(
+			[desk],
+			more,
+			{ type: 'extension.presence', extension: { id: '999', state: 'ringing' } },
+			'connected',
+			''
+		);
+		expect(u.reload).toBe(false);
+		expect(u.changed).toBe(false);
 	});
 });

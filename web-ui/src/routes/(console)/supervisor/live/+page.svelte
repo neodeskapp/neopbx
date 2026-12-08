@@ -2,7 +2,12 @@
   Supervisor > Live (/supervisor/live): one live board uniting active calls,
   waiting callers, parked calls, queues, ring groups, agents and listen-in
   controls. Loads once from GET /api/supervisor/live and updates exclusively
-  from /ws/console-events (no polling loop).
+  from /ws/console-events (no polling loop). The people (every extension
+  presence.view shows: the transfer targets) load once from
+  GET /api/supervisor/live/people and follow the events; each reload of the
+  board brings only their calls (people_calls), so it stays small on a big
+  system. A reload loads the people again once they are a minute old: no
+  event says that someone was added, renamed, moved or removed.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -14,6 +19,7 @@
 		endMonitorSession,
 		getSupervisorLiveBoard,
 		listMonitorQueues,
+		listSupervisorLivePeople,
 		setMonitorAgent,
 		setMonitorMode,
 		setOwnBreak,
@@ -50,7 +56,10 @@
 		agentPresenceKind,
 		agentRowAction,
 		applyBoardEvent,
+		applyPeopleEvent,
 		boardSync,
+		peopleDue,
+		everyPage,
 		boardWaitingCount,
 		callCounterparty,
 		callTargetExtension,
@@ -68,6 +77,7 @@
 		secondsSince,
 		sessionsForCall,
 		shouldRefreshBoard,
+		withPeopleCalls,
 		waitingKey,
 		waitingMarks,
 		wrapUpSecondsLeft,
@@ -164,13 +174,53 @@
 		}
 	}
 
-	// At most one reload per 400 ms while changes come in, none while idle
-	const sync = boardSync(() => loadBoard(true));
+	// At most one reload per 400 ms while changes come in, none while idle.
+	// No event says that someone was added, renamed, moved or removed, so a
+	// reload also loads the people again once they are a minute old.
+	const sync = boardSync(() => {
+		if (peopleAllowed && peopleDue(peopleLoadedAt, Date.now())) void loadPeople();
+		return loadBoard(true);
+	});
 	function scheduleSync() {
 		sync.schedule();
 	}
 
-	const held = new HeldPushes(() => loadBoard(true));
+	/* ── The people: every page once, then the events ── */
+
+	let people = $state.raw<readonly SupervisorLivePerson[]>([]);
+	let peopleGeneration = 0;
+	let peopleLoadedAt: number | null = null;
+	const peopleAllowed = $derived(!!board?.sections.people);
+
+	async function loadPeople(): Promise<void> {
+		const gen = ++peopleGeneration;
+		peopleLoadedAt = Date.now();
+		try {
+			const page = await everyPage((offset) => listSupervisorLivePeople({ limit: 500, offset }));
+			if (gen === peopleGeneration) people = page.items;
+		} catch {
+			// The board works without them: the transfer sheet offers the agents
+			if (gen === peopleGeneration) people = [];
+		}
+	}
+
+	$effect(() => {
+		if (peopleAllowed) untrack(() => void loadPeople());
+		else {
+			peopleGeneration++;
+			peopleLoadedAt = null;
+			people = [];
+		}
+	});
+
+	// Everyone with the calls of the latest snapshot
+	const boardPeople = $derived(board ? withPeopleCalls(people, board.people_calls) : []);
+
+	async function loadAll(): Promise<void> {
+		await Promise.all([loadBoard(true), peopleAllowed ? loadPeople() : Promise.resolve()]);
+	}
+
+	const held = new HeldPushes(() => loadAll());
 
 	// Initial load + console event subscription (zero polling loop)
 	$effect(() => {
@@ -181,7 +231,7 @@
 		return untrack(() => {
 			void loadBoard(false);
 			const unreg = registerPoller({
-				refresh: () => loadBoard(true),
+				refresh: () => loadAll(),
 				resume: () => {
 					void held.show();
 				}
@@ -198,6 +248,9 @@
 						canListen: can('call.listen')
 					});
 				}
+				people = applyPeopleEvent(people, event);
+				// Events were left out: the people may have changed too
+				if (event.type === 'resync' && peopleAllowed) void loadPeople();
 				if (shouldRefreshBoard(event, board)) scheduleSync();
 			});
 			return () => {
@@ -233,8 +286,8 @@
 	const visibleActive = $derived(filterActiveCalls(allActiveCalls, callQuery));
 	const visibleAgents = $derived(board ? filterBoardAgents(board.agents, queueFilter, agentQuery) : []);
 	// Without a queue to watch there are no agents: the section lists people
-	const peopleOnly = $derived(!!board && board.queues.length === 0 && board.people.length > 0);
-	const visiblePeople = $derived(board && peopleOnly ? filterBoardPeople(board.people, agentQuery) : []);
+	const peopleOnly = $derived(!!board && board.queues.length === 0 && boardPeople.length > 0);
+	const visiblePeople = $derived(board && peopleOnly ? filterBoardPeople(boardPeople, agentQuery) : []);
 	const selectedQueue = $derived(
 		board && queueFilter !== 'all' ? (board.queues.find((q) => q.id === queueFilter) ?? null) : null
 	);
@@ -1286,7 +1339,7 @@
 									<h2 id="sec-agents" class="board-section-title">
 										{peopleOnly ? t('supervisor.live_people') : t('supervisor.live_agents_title')}
 									</h2>
-									{#if board.people.length > 0 && !peopleOnly}
+									{#if boardPeople.length > 0 && !peopleOnly}
 										<button type="button" class="head-link head-btn" onclick={() => (peopleOpen = true)}>
 											{t('supervisor.live_people')}
 										</button>
@@ -1577,7 +1630,7 @@
 		<TransferSheet
 			{callerLabel}
 			{callerSub}
-			people={board.people.length > 0 ? board.people : board.agents}
+			people={boardPeople.length > 0 ? boardPeople : board.agents}
 			excludeExtensionIds={excludeIds}
 			busy={busyKey === 'transfer'}
 			onselect={onTransferSelect}
