@@ -13,7 +13,8 @@ on NeoPBX.
 | Supervisors, settings, wallboards, kiosk links, the permission check, audit | `neopbx-server/supervisor` |
 | The API | `neopbx-server/console/routes/supervision` |
 | The queues' live numbers on the events socket | `neopbx-server/live/queue.go`, `supervisor/push.go` |
-| The console pages | `web-ui/src/routes/(console)/{wallboard,queue-monitor,switchboard}`, `(public)/kiosk`, `web-ui/src/lib/supervisor` |
+| The live board | `console/routes/supervision/live.go`, `web-ui/src/routes/(console)/supervisor/live`, `web-ui/src/lib/supervisor/live-board.ts` |
+| The other console pages | `web-ui/src/routes/(console)/supervisor/wallboard`, `(public)/kiosk`, `web-ui/src/lib/supervisor` |
 
 ## Listen, whisper and barge
 
@@ -125,15 +126,49 @@ needs no sign-in and answers that one board. `DELETE /api/wallboards/{id}/kiosk-
 `wallboard.kiosk_link_revoked` are written; no token is in any entry. The kiosk page polls every
 five seconds; it has no events socket, which takes a session.
 
+## The live board
+
+Supervisor > Live (`/supervisor/live`) is one board for the calls up now, the callers waiting in
+queues, the queues and ring groups, the agents and the parked calls. It loads
+`GET /api/supervisor/live` once and then follows the events socket; an event that changes a count
+the server decides loads the answer again, at most once per 400 ms of changes. Each part follows
+the permission of the page it replaced: calls with call.view, queues with queue.view in the
+queue's department or as the queue's supervisor, people with presence.view and a supervisor's
+role, parking with parking.view.
+
+The server defines the words the board counts with, in `live.go`:
+
+- An **agent** is an extension that is a member of a queue the person may watch. Rooms, door
+  phones and hot desks are extensions but no agents. `agents` lists them, `people` every extension
+  presence.view shows (the targets of a transfer and the People list).
+- An agent is **free** in a queue (`isAgentFree`) when they are signed in to it, not on a break,
+  the queue engine offers them calls and, where presence shows them, their phones are idle and
+  their status is available. An agent is free when free in one of their queues. The ribbon's
+  "agents free", each queue card's free count and the agents list all count this one flag; an
+  event that changes an agent's line or status loads the board again.
+- A caller is **waiting** when they wait in a queue the person may watch; a call that rings a
+  person directly is a call up now. The ribbon's count is the sum of the queues' own counts.
+
+What the old Queue monitor showed sits here: each waiting row has the caller's place in the queue
+and its marks (past the SLA time, a priority caller, a booked callback); a queue's card opens to
+its answered and abandoned calls and its service level since the counters started; an agent's row
+counts down their wrap-up and, with a queue chosen, says how many of its calls they took. An agent
+of a queue without queue.view sees only their own queues ("Your queues": state, how many wait, the
+calls offered to them now).
+
+The People list (from the Agents heading) loads `GET /api/statuses` when it opens: every extension
+with its status, message and end, a filter by status, and a link to an extension's status and
+forwarding for those who may read them.
+
 ## The switchboard
 
-`/supervisor/live/switchboard` (presence.view, `GET /api/switchboard`) shows every extension the person may see
-with its status and line, the calls each has, the calls that wait to be taken (ringing, or waiting
-in a queue; calls an extension makes itself are left out), and the person's own queues as an agent
-with login, state, who waits and the calls offered to them now.
+`GET /api/switchboard` (presence.view) answers every extension the person may see with its status
+and line, the calls each has, the calls that wait to be taken (ringing, or waiting in a queue;
+calls an extension makes itself are left out), and the person's own queues as an agent with
+login, state, who waits and the calls offered to them now. The board's Transfer sheet replaced the
+page's drag and drop.
 
-A call moves by drag and drop onto an extension, or with the keyboard: Pick on a call, then Send
-to on an extension; Escape lets go. A waiting call is diverted (`POST /api/calls/{id}/divert`,
+A waiting call is diverted (`POST /api/calls/{id}/divert`,
 `engine.Divert`): the call leaves where it waited and goes to the number, resolved like a number
 the person's extension dials. A call an extension talks in is transferred blind with the call
 control API (`POST /api/calls/{id}/transfer` with that extension). Pick up diverts a waiting call
