@@ -504,7 +504,7 @@
 							<span class="inline">
 								<Input
 									id="pr-g_port"
-									class="short"
+									width="short"
 									inputmode="numeric"
 									readonly={!canEdit}
 									placeholder="5060"
@@ -514,6 +514,7 @@
 								/>
 								{#if form.errors.g_port}<span class="err" id="err-port">{form.errors.g_port}</span>{/if}
 								<Select
+									width="short"
 									aria-label={t('trunks.transport')}
 									disabled={!canEdit}
 									options={transports.map((x) => ({ value: x, label: x.toUpperCase() }))}
@@ -745,7 +746,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 8px;
-		margin-bottom: 16px;
+		align-self: flex-start;
 		color: var(--np-ink-2);
 		font-size: 13px;
 		font-weight: 500;
@@ -759,7 +760,6 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 14px;
-		margin-bottom: 16px;
 	}
 	.head h1 {
 		margin: 0;
@@ -782,7 +782,6 @@
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 16px;
-		margin-bottom: 22px;
 		padding: 14px 18px 14px 20px;
 		overflow: hidden;
 		border: 1px solid var(--np-line);
@@ -843,7 +842,14 @@
 		font-weight: 600;
 	}
 	.line-page :global(.section) {
-		margin-top: 28px;
+		margin: 0;
+		padding: 0;
+		gap: 0;
+	}
+	.line-page form {
+		display: flex;
+		flex-direction: column;
+		gap: var(--space-6);
 	}
 	.section-head {
 		display: flex;
@@ -934,7 +940,6 @@
 		margin: 8px 0 0;
 	}
 	.danger-row {
-		margin-top: 28px;
 		padding-top: 12px;
 		border-top: 1px solid var(--np-line);
 	}
