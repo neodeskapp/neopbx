@@ -13,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 	"github.com/neodeskapp/neopbx/neopbx-server/providers"
 )
 
@@ -353,6 +354,15 @@ type trunkStatus struct {
 	CallsUp      int         `json:"calls_up"`
 	LastError    string      `json:"last_error"`
 	LastErrorAt  *httpx.Time `json:"last_error_at"`
+	// State, Reason and Since are the line's state in the console's words
+	// (package lines), as GET /api/trunks/states and the admin home say it.
+	State  string      `json:"state"`
+	Reason string      `json:"reason"`
+	Since  *httpx.Time `json:"since"`
+	// Host, Port and Transport are the provider's address the line uses.
+	Host      string `json:"host"`
+	Port      int    `json:"port"`
+	Transport string `json:"transport"`
 }
 
 // trunkStatus answers what Asterisk and the engine know of a trunk:
@@ -364,6 +374,11 @@ func (h *handlers) trunkStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	out := trunkStatus{TrunkID: idText(t.ID), Enabled: t.Enabled, Asterisk: "off"}
+	st := lines.Reader{PBX: h.d.PBX, Live: h.d.Live}.Of(t)
+	out.State, out.Reason, out.Since = st.State, st.Reason, st.Since
+	if at, _, err := calling.TrunkConfig(t, "", nil); err == nil {
+		out.Host, out.Port, out.Transport = at.Host, at.Port, string(at.Transport)
+	}
 	if h.d.PBX != nil {
 		out.Asterisk = "disconnected"
 		if h.d.PBX.Connected() {

@@ -1,34 +1,38 @@
 {
- "id": "HEAD /provisioning/{id}/{token}/{file}",
+ "id": "lines/history-bad-limit",
  "request": {
-  "method": "HEAD",
-  "path": "/provisioning/999999999/999999999/999999999"
+  "method": "GET",
+  "path": "/api/trunks/{line}/history?limit=0"
  },
  "answers": [
   {
    "roles": [
-    "signed-out",
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager",
-    "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 400,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-    "content-type": "text/plain; charset=utf-8",
+    "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
     "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "invalid_page",
+     "error": "limit and offset must be whole numbers in range.",
+     "success": false
+    }
    }
   }
  ]

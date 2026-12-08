@@ -112,7 +112,8 @@ var Catalogue = []EventType{
 	}},
 	{TypeTrunk, groupTrunks, true, func() any {
 		yes := true
-		return live.Trunk{ID: "1", Name: "Main line", State: live.TrunkUp, Registration: "Registered", Reachable: &yes}
+		since := httpx.TimeOf(exampleTime.Add(-2 * time.Hour))
+		return live.Trunk{ID: "1", Name: "Main line", State: live.TrunkUp, Registration: "Registered", Reachable: &yes, Since: &since, CallsUp: 2}
 	}},
 	{TypePresence, groupPresence, true, func() any {
 		return live.Presence{ID: "6", Extension: "301", DepartmentID: "2", State: live.PresenceOnCall, RegisteredDevices: 1, Calls: 1}

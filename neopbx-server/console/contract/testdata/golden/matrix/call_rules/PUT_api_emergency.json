@@ -105,9 +105,14 @@
         "trunk_id": "<id>"
        }
       ],
+      "gap": "trunk_off",
+      "hidden_lines": 0,
       "numbers": [
        "110",
        "112"
+      ],
+      "order": [
+       "3"
       ],
       "trunk_id": "<id>"
      },

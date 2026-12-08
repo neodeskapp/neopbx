@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/webcaller/settings",
+ "id": "lines/history",
  "request": {
-  "method": "HEAD",
-  "path": "/api/webcaller/settings"
+  "method": "GET",
+  "path": "/api/trunks/{line}/history"
  },
  "answers": [
   {
@@ -27,15 +27,18 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -55,11 +58,18 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission trunk.view.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
@@ -81,7 +91,16 @@
     "x-frame-options": "DENY"
    },
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 10,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
    }
   }
  ]

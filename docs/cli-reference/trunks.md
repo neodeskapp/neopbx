@@ -82,6 +82,30 @@ Needs the permission trunk.edit; changes something, so the token needs read and 
 neopbx trunks departments 2 --departments '[{"department_id":"1"}]'
 ```
 
+### neopbx trunks history
+
+List when a trunk went down and came back up.
+
+```sh
+neopbx trunks history <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the trunk's id, from neopbx trunks list |
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission trunk.view; only reads. Calls `GET /api/trunks/{id}/history`.
+
+```sh
+neopbx trunks history 2
+```
+
 ### neopbx trunks list
 
 List the trunks.
@@ -179,6 +203,26 @@ Needs the permission trunk.view; only reads. Calls `GET /api/trunks/{id}`.
 neopbx trunks show 2
 ```
 
+### neopbx trunks states
+
+List the state of every trunk: up, down with the reason, off, and since when.
+
+```sh
+neopbx trunks states [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission trunk.view; only reads. Calls `GET /api/trunks/states`.
+
+```sh
+neopbx trunks states
+```
+
 ### neopbx trunks status
 
 Show whether a trunk is registered, reachable and how many calls it carries.
@@ -195,6 +239,26 @@ Needs the permission trunk.view; only reads. Calls `GET /api/trunks/{id}/status`
 
 ```sh
 neopbx trunks status 2
+```
+
+### neopbx trunks test
+
+Test a trunk's connection and say what failed first.
+
+Looks up the provider's address, has Asterisk send the registration again and waits up to eight seconds for the provider. Nothing is dialled.
+
+```sh
+neopbx trunks test <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the trunk's id, from neopbx trunks list |
+
+Needs the permission trunk.edit; changes something, so the token needs read and write access; runs something on the server or a phone. Calls `POST /api/trunks/{id}/test`.
+
+```sh
+neopbx trunks test 2
 ```
 
 ### neopbx trunks update

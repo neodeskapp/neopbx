@@ -126,11 +126,17 @@
       "asterisk": "off",
       "calls_up": 0,
       "enabled": false,
+      "host": "192.0.2.10",
       "last_error": "",
       "last_error_at": null,
+      "port": 0,
       "reachable": null,
+      "reason": "",
       "registered": null,
       "registration": "",
+      "since": null,
+      "state": "off",
+      "transport": "udp",
       "trunk_id": "{trunk}"
      },
      "success": true

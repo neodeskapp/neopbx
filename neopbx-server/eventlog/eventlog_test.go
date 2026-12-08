@@ -157,3 +157,31 @@ func TestACertificateWithoutAPublicHostIsNamedByItsOwnName(t *testing.T) {
 		t.Errorf("without names: %q", got)
 	}
 }
+
+func TestAFilterByCodesAndOneDetailKeepsOneTrunksEvents(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 8, 6, 0, 0, 0, time.UTC)
+	write := func(code, trunk string) {
+		at = at.Add(time.Minute)
+		if err := Write(ctx, db, code, map[string]string{"trunk_id": trunk, "name": "Line " + trunk, "registration": ""}, at); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(CodeTrunkDown, "5")
+	write(CodeTrunkDown, "15")
+	write(CodeTrunkUp, "5")
+	write(CodeServerStarted, "5")
+	f := Filter{Codes: []string{CodeTrunkUp, CodeTrunkDown}, DetailKey: "trunk_id", DetailValue: "5"}
+	if got := codes(t, db, f); !eq(got, []string{CodeTrunkDown, CodeTrunkUp}) {
+		t.Errorf("trunk 5: %v", got)
+	}
+	f.DetailValue = "1"
+	if got := codes(t, db, f); len(got) != 0 {
+		t.Errorf("trunk 1 matched part of another id: %v", got)
+	}
+	f.DetailValue = "1_"
+	if got := codes(t, db, f); len(got) != 0 {
+		t.Errorf("a wildcard in the value matched: %v", got)
+	}
+}

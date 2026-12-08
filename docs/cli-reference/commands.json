@@ -8216,6 +8216,33 @@
           ]
         },
         {
+          "name": "trunks history",
+          "action": "history",
+          "summary": "List when a trunk went down and came back up.",
+          "usage": "neopbx trunks history \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/trunks/{id}/history",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks history 2"
+          ]
+        },
+        {
           "name": "trunks list",
           "action": "list",
           "summary": "List the trunks.",
@@ -8349,6 +8376,28 @@
           ]
         },
         {
+          "name": "trunks states",
+          "action": "states",
+          "summary": "List the state of every trunk: up, down with the reason, off, and since when.",
+          "usage": "neopbx trunks states [flags]",
+          "method": "GET",
+          "path": "/api/trunks/states",
+          "args": [],
+          "flags": [],
+          "permission": "trunk.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx trunks states"
+          ]
+        },
+        {
           "name": "trunks status",
           "action": "status",
           "summary": "Show whether a trunk is registered, reachable and how many calls it carries.",
@@ -8373,6 +8422,34 @@
           "asks_first": false,
           "examples": [
             "neopbx trunks status 2"
+          ]
+        },
+        {
+          "name": "trunks test",
+          "action": "test",
+          "summary": "Test a trunk's connection and say what failed first.",
+          "description": "Looks up the provider's address, has Asterisk send the registration again and waits up to eight seconds for the provider. Nothing is dialled.",
+          "usage": "neopbx trunks test \u003cid\u003e [flags]",
+          "method": "POST",
+          "path": "/api/trunks/{id}/test",
+          "args": [
+            {
+              "name": "id",
+              "help": "the trunk's id, from neopbx trunks list"
+            }
+          ],
+          "flags": [],
+          "permission": "trunk.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": true,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx trunks test 2"
           ]
         },
         {
@@ -28891,7 +28968,7 @@
     }
   ],
   "counts": {
-    "commands": 675,
+    "commands": 678,
     "excluded": 130,
     "groups": 74
   }

@@ -818,7 +818,9 @@ A trunk went up or down.
   "name": "Main line",
   "state": "up",
   "registration": "Registered",
-  "reachable": true
+  "reachable": true,
+  "since": "2026-12-05T07:14:03.120Z",
+  "calls_up": 2
 }
 ```
 

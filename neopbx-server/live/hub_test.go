@@ -268,3 +268,66 @@ func TestAFullQueueDropsAndCounts(t *testing.T) {
 		t.Error("a nil hub holds something")
 	}
 }
+
+func TestTrunkStateKeepsItsSinceAndCountsItsCalls(t *testing.T) {
+	bus := events.NewBus()
+	now := time.Date(2026, 12, 5, 9, 0, 0, 0, time.UTC)
+	h := NewHub(Options{Bus: bus, Lookup: lookup{}, Now: func() time.Time { return now }})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go h.Run(ctx)
+	ht := &hubTest{t: t, hub: h, bus: bus, sub: bus.SubscribeBuffered(BusType, 1000)}
+
+	h.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered"}})
+	ms := ht.messages()
+	if len(ms) != 1 || ms[0].Trunk.Since == nil || !ms[0].Trunk.Since.Time.Equal(now) {
+		t.Fatalf("first state: %+v", ms)
+	}
+	// The same state later keeps its since
+	now = now.Add(time.Hour)
+	h.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Registered", Reachable: new(true)}})
+	if ms := ht.messages(); len(ms) != 1 || !ms[0].Trunk.Since.Time.Equal(now.Add(-time.Hour)) {
+		t.Errorf("same state, new reach: %+v", ms)
+	}
+	// Down: since moves
+	h.TrunksRegistered(map[string]Registration{"trk-3": {Status: "Rejected", Reachable: new(true)}})
+	if ms := ht.messages(); len(ms) != 1 || !ms[0].Trunk.Since.Time.Equal(now) {
+		t.Errorf("down: %+v", ms)
+	}
+
+	// A call on the trunk: trunk.calls with one call, the state unchanged
+	h.Publish(engine.LiveEvent{Type: engine.LiveCallStarted, Call: snap(engine.CallRinging)})
+	ms = ht.messages()
+	var calls []*Message
+	for _, m := range ms {
+		if m.Type == TypeTrunkCalls {
+			calls = append(calls, m)
+		}
+	}
+	if len(calls) != 1 || calls[0].Trunk.CallsUp != 1 || calls[0].Trunk.State != TrunkDown || calls[0].Trunk.ID != "3" {
+		t.Fatalf("call started: %+v", calls)
+	}
+	if a := calls[0].Audience; a.Permission != "trunk.view" || !slices.Equal(a.Departments, []int64{7, 9}) {
+		t.Errorf("audience of trunk.calls: %+v", a)
+	}
+	// Answered: the count stays, nothing new about the trunk
+	h.Publish(engine.LiveEvent{Type: engine.LiveCallAnswered, Call: snap(engine.CallTalking)})
+	for _, m := range ht.messages() {
+		if m.Trunk != nil {
+			t.Errorf("answered call told about the trunk: %+v", m.Trunk)
+		}
+	}
+	h.Publish(engine.LiveEvent{Type: engine.LiveCallEnded, Call: snap(engine.CallEnded)})
+	calls = nil
+	for _, m := range ht.messages() {
+		if m.Type == TypeTrunkCalls {
+			calls = append(calls, m)
+		}
+	}
+	if len(calls) != 1 || calls[0].Trunk.CallsUp != 0 {
+		t.Errorf("call ended: %+v", calls)
+	}
+	if st, _ := h.TrunkOf("3"); st.CallsUp != 0 || st.State != TrunkDown || !st.Since.Time.Equal(now) {
+		t.Errorf("trunk after the call: %+v", st)
+	}
+}

@@ -12,6 +12,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 )
 
 func (h *handlers) registerRules() {
@@ -688,7 +689,48 @@ func (h *handlers) getEmergency(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	e.Departments = kept
-	kit.OK(w, r, e)
+	out := emergencyAnswer{EmergencySettings: e, Order: []string{}}
+	// What an emergency call does, from the engine's own order
+	dir, err := h.s.Directory().Fresh(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "directory", err)
+		return
+	}
+	routing, err := dir.Routing(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "routing", err)
+		return
+	}
+	out.Gap = lines.EmergencyGap(routing)
+	// Only the lines the person sees, as GET /api/trunks lists them, are
+	// named; the others are counted
+	seen, _, err := calling.ListTrunks(r.Context(), h.d.Store, authn.Grants(r).Scope("trunk.view"), 10000, 0)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	visible := map[string]bool{}
+	for _, t := range seen {
+		visible[idText(t.ID)] = true
+	}
+	for _, id := range routing.EmergencyOrder("") {
+		if visible[id] {
+			out.Order = append(out.Order, id)
+		} else {
+			out.HiddenLines++
+		}
+	}
+	kit.OK(w, r, out)
+}
+
+// emergencyAnswer is the emergency settings with what an emergency call
+// of the server's route does: the lines it tries in order (those the
+// person sees; the others counted) and what is missing (lines.EmergencyGap).
+type emergencyAnswer struct {
+	calling.EmergencySettings
+	Order       []string `json:"order"`
+	HiddenLines int      `json:"hidden_lines"`
+	Gap         string   `json:"gap"`
 }
 
 func (h *handlers) setEmergency(w http.ResponseWriter, r *http.Request) {

@@ -1,0 +1,104 @@
+{
+ "id": "lines/line",
+ "request": {
+  "method": "POST",
+  "path": "/api/trunks",
+  "body": {
+   "name": "Contract test line",
+   "password": "contract-not-a-login",
+   "settings": {
+    "caller_id_mode": "pai",
+    "from_user": "contract-line",
+    "host": "sip.provider.example.com",
+    "mode": "register",
+    "port": 5060,
+    "username": "contract-line"
+   },
+   "template_id": "generic",
+   "transport": "udp"
+  },
+  "notes": [
+   "sent as owner in every role's turn"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out",
+    "user",
+    "receptionist",
+    "group_admin",
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 201,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "call_limit": 0,
+      "created_at": "<time>",
+      "default_destination": null,
+      "departments": [],
+      "enabled": true,
+      "has_password": true,
+      "id": "{line}",
+      "inbound": true,
+      "inputs": {
+       "auth_login": "",
+       "domain": "",
+       "host": "",
+       "login": "",
+       "proxy": ""
+      },
+      "main_number": "",
+      "name": "Contract test line",
+      "outbound": true,
+      "settings": {
+       "auth_username": "",
+       "caller_id_mode": "pai",
+       "codecs": [],
+       "dtmf_mode": "",
+       "from_domain": "",
+       "from_user": "contract-line",
+       "host": "sip.provider.example.com",
+       "inbound_header": "",
+       "inbound_source": "",
+       "match": [],
+       "mode": "register",
+       "number_format": "",
+       "outbound_proxy": "",
+       "outbound_proxy_port": 0,
+       "port": 5060,
+       "srtp": false,
+       "t38": false,
+       "username": "contract-line"
+      },
+      "template_id": "<id>",
+      "transport": "udp",
+      "updated_at": "<time>",
+      "variant": ""
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

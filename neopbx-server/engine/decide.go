@@ -270,6 +270,26 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 	if callerID == "" {
 		callerID = route.CallerID
 	}
+	for _, id := range r.EmergencyOrder(u.DepartmentID) {
+		t := r.Trunks[id]
+		cid := callerID
+		if cid == "" {
+			cid = t.MainNumber
+		}
+		d.Trunks = append(d.Trunks, TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, CallerID: r.Plan.Format(cid, t.CallerIDFormat),
+			For: u, E164: number, Emergency: true})
+	}
+	return d
+}
+
+// EmergencyOrder is the trunks an emergency call of a department tries,
+// in order: the department's emergency trunk, then the server's, then
+// every other trunk that is on, those that can carry the caller ID before
+// those that cannot. A bridge is never one. Department "" is the server's
+// route.
+func (r *Routing) EmergencyOrder(department string) []string {
+	route := r.emergencyRoute(department)
+	var out []string
 	seen := map[string]bool{}
 	add := func(id string) {
 		t, ok := r.Trunks[id]
@@ -279,12 +299,7 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 			return
 		}
 		seen[id] = true
-		cid := callerID
-		if cid == "" {
-			cid = t.MainNumber
-		}
-		d.Trunks = append(d.Trunks, TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, CallerID: r.Plan.Format(cid, t.CallerIDFormat),
-			For: u, E164: number, Emergency: true})
+		out = append(out, id)
 	}
 	add(route.TrunkID)
 	add(r.Emergency.TrunkID)
@@ -297,5 +312,5 @@ func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number s
 	for _, id := range ids {
 		add(id)
 	}
-	return d
+	return out
 }

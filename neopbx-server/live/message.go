@@ -35,7 +35,10 @@ const (
 	TypeCallMove = "call.move"
 	TypeDevice   = "device.registration"
 	TypeTrunk    = "trunk.state"
-	TypePresence = "extension.presence"
+	// TypeTrunkCalls carries a trunk's state when its number of calls
+	// changed; the console's lists of lines count with it.
+	TypeTrunkCalls = "trunk.calls"
+	TypePresence   = "extension.presence"
 	// TypeStatus carries a change to an extension's user-selected status
 	// (available, away, dnd, custom_1, custom_2).
 	TypeStatus = "extension.status"
@@ -280,6 +283,11 @@ type Trunk struct {
 	// Reachable is whether Asterisk reaches the provider, nil when it does
 	// not check.
 	Reachable *bool `json:"reachable"`
+	// Since is when the hub first saw the trunk in this state (since the
+	// server started), nil while the state is unknown.
+	Since *httpx.Time `json:"since"`
+	// CallsUp counts the live calls on the trunk.
+	CallsUp int `json:"calls_up"`
 }
 
 // The presence states of an extension.

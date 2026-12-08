@@ -28,6 +28,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/ivr"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
@@ -379,7 +380,7 @@ func (b *builder) path(d calling.DID) (Path, error) {
 		}
 	}
 	t, ok := b.s.Routing.Trunks[ed.TrunkID]
-	if !ok || !t.Enabled || !t.Inbound {
+	if lines.RefusesIncoming(t, ok) {
 		reason := ReasonLineOff
 		if !b.seesTrunk(t, ok) {
 			reason = ""

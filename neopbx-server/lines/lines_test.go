@@ -1,0 +1,94 @@
+package lines
+
+import (
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
+)
+
+func TestDecideNamesTheStateAndWhy(t *testing.T) {
+	since := httpx.TimeOf(time.Date(2026, 12, 8, 6, 2, 0, 0, time.UTC))
+	yes, no := true, false
+	cases := []struct {
+		name    string
+		enabled bool
+		eng     Engine
+		lt      live.Trunk
+		known   bool
+		state   string
+		reason  string
+		since   bool
+	}{
+		{"off wins over everything", false, EngineConnected, live.Trunk{State: live.TrunkUp, Registration: "Registered", Since: &since}, true, StateOff, "", false},
+		{"engine off", true, EngineOff, live.Trunk{}, false, StateNoEngine, ReasonEngineOff, false},
+		{"engine lost keeps no stale state", true, EngineLost, live.Trunk{State: live.TrunkUp, Since: &since}, true, StateNoEngine, ReasonEngineLost, false},
+		{"nothing said yet", true, EngineConnected, live.Trunk{}, false, StateWaiting, "", false},
+		{"unknown", true, EngineConnected, live.Trunk{State: live.TrunkUnknown}, true, StateWaiting, "", false},
+		{"registered", true, EngineConnected, live.Trunk{State: live.TrunkUp, Registration: "Registered", Since: &since}, true, StateUp, ReasonRegistered, true},
+		{"reached without sign-in", true, EngineConnected, live.Trunk{State: live.TrunkUp, Reachable: &yes, Since: &since}, true, StateUp, ReasonReached, true},
+		{"rejected", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Rejected", Reachable: &yes, Since: &since}, true, StateDown, ReasonRejected, true},
+		{"no answer to the sign-in", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Unregistered", Since: &since}, true, StateDown, ReasonNotRegistered, true},
+		{"not reached and not signed in", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Unregistered", Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
+		{"not reached", true, EngineConnected, live.Trunk{State: live.TrunkDown, Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
+	}
+	for _, c := range cases {
+		c.lt.CallsUp = 2
+		got := Decide("5", c.enabled, c.eng, c.lt, c.known)
+		if got.TrunkID != "5" || got.State != c.state || got.Reason != c.reason || (got.Since != nil) != c.since {
+			t.Errorf("%s: got %+v, want %s %s since %v", c.name, got, c.state, c.reason, c.since)
+		}
+		if c.known && got.CallsUp != 2 {
+			t.Errorf("%s: calls %d", c.name, got.CallsUp)
+		}
+	}
+}
+
+func TestRefusesIncomingMatchesALineThatIsOffOrOutgoingOnly(t *testing.T) {
+	on := engine.Trunk{Enabled: true, Inbound: true}
+	if RefusesIncoming(on, true) {
+		t.Error("a line that is on and takes calls")
+	}
+	for name, tr := range map[string]engine.Trunk{
+		"off":           {Enabled: false, Inbound: true},
+		"outgoing only": {Enabled: true, Inbound: false},
+	} {
+		if !RefusesIncoming(tr, true) {
+			t.Errorf("%s: takes calls", name)
+		}
+	}
+	if !RefusesIncoming(on, false) {
+		t.Error("a line that is gone")
+	}
+}
+
+func TestEmergencyGapFollowsTheEnginesOrder(t *testing.T) {
+	trunks := func(on ...bool) map[string]engine.Trunk {
+		m := map[string]engine.Trunk{}
+		for i, o := range on {
+			id := string(rune('1' + i))
+			m[id] = engine.Trunk{ID: id, Enabled: o}
+		}
+		return m
+	}
+	cases := []struct {
+		name string
+		r    engine.Routing
+		want string
+	}{
+		{"no line at all", engine.Routing{Trunks: trunks()}, EmergencyNoLine},
+		{"every line off", engine.Routing{Trunks: trunks(false, false), Emergency: engine.EmergencyRoute{TrunkID: "1"}}, EmergencyNoLine},
+		{"a bridge is no way out", engine.Routing{Trunks: map[string]engine.Trunk{"1": {ID: "1", Enabled: true, Bridge: &engine.BridgeLink{}}}}, EmergencyNoLine},
+		{"none chosen", engine.Routing{Trunks: trunks(true)}, EmergencyNotChosen},
+		{"the chosen one is off", engine.Routing{Trunks: trunks(false, true), Emergency: engine.EmergencyRoute{TrunkID: "1"}}, EmergencyChosenOff},
+		{"the chosen one is gone", engine.Routing{Trunks: trunks(true), Emergency: engine.EmergencyRoute{TrunkID: "9"}}, EmergencyChosenOff},
+		{"ready", engine.Routing{Trunks: trunks(true, true), Emergency: engine.EmergencyRoute{TrunkID: "2"}}, ""},
+	}
+	for _, c := range cases {
+		if got := EmergencyGap(&c.r); got != c.want {
+			t.Errorf("%s: %q, want %q (order %v)", c.name, got, c.want, c.r.EmergencyOrder(""))
+		}
+	}
+}

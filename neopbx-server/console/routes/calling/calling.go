@@ -44,6 +44,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	h.registerMissed()
 	h.registerCallLog()
 	h.registerTrunkPages()
+	h.registerLines()
 	h.registerControl()
 }
 
