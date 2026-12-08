@@ -289,6 +289,24 @@ func (s *Store) List(ctx context.Context, accountID int64) ([]Session, error) {
 	return out, rows.Err()
 }
 
+// ListActive lists all non-expired sessions across accounts, most recently seen first.
+func (s *Store) ListActive(ctx context.Context) ([]Session, error) {
+	rows, err := s.db.Query(ctx, `SELECT `+columns+` FROM sessions WHERE expires_at > ? ORDER BY last_seen_at DESC, id DESC`, store.TimeValue(s.now().UTC()))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Session
+	for rows.Next() {
+		sess, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, sess)
+	}
+	return out, rows.Err()
+}
+
 // SetStepUp records that the person proved the password again now.
 func (s *Store) SetStepUp(ctx context.Context, id int64) error {
 	_, err := s.db.Exec(ctx, `UPDATE sessions SET step_up_at = ? WHERE id = ?`, store.TimeValue(s.now()), id)

@@ -3721,6 +3721,28 @@
       "summary": "Console sign-ins: the browsers an account is signed in on.",
       "commands": [
         {
+          "name": "sessions all",
+          "action": "all",
+          "summary": "List active browser sessions you may manage.",
+          "usage": "neopbx sessions all [flags]",
+          "method": "GET",
+          "path": "/api/sessions",
+          "args": [],
+          "flags": [],
+          "permission": "account.sessions",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx sessions all"
+          ]
+        },
+        {
           "name": "sessions end",
           "action": "end",
           "summary": "Sign an account out on one browser.",
@@ -28548,7 +28570,7 @@
     }
   ],
   "counts": {
-    "commands": 666,
+    "commands": 667,
     "excluded": 120,
     "groups": 74
   }

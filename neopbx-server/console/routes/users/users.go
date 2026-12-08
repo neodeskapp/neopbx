@@ -46,6 +46,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Put("/api/users/{id}/system-role", h.systemRole, d.RequirePermission("role.assign"))
 	d.Router.Post("/api/users/{id}/password-link", h.passwordLink, d.RequirePermission("account.edit"))
 	d.Router.Delete("/api/users/{id}/second-factor", h.removeFactor, d.RequirePermission("account.edit"), a.RequireStepUp)
+	d.Router.Get("/api/sessions", h.allSessions, d.RequirePermission("account.sessions"))
 	d.Router.Get("/api/users/{id}/sessions", h.sessions, d.RequirePermission("account.sessions"))
 	d.Router.Delete("/api/users/{id}/sessions", h.endSessions, d.RequirePermission("account.sessions"))
 	d.Router.Delete("/api/users/{id}/sessions/{session_id}", h.endSession, d.RequirePermission("account.sessions"))
@@ -639,6 +640,86 @@ func Sessions(list []session.Session, current int64) []SessionView {
 		out = append(out, v)
 	}
 	return out
+}
+
+// ActiveSessionView is a session listed across accounts, with who holds it
+// and whether the caller may end it.
+type ActiveSessionView struct {
+	SessionView
+	AccountID   string `json:"account_id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+	CanEnd      bool   `json:"can_end"`
+}
+
+func (h *handlers) allSessions(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	p := authn.From(r)
+	g := p.Grants
+	var currentID int64
+	if p.Session != nil {
+		currentID = p.Session.ID
+	}
+	all, err := h.a.Sessions().ListActive(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "sessions", err)
+		return
+	}
+	type cachedAccount struct {
+		account authn.Account
+		allowed bool
+	}
+	cache := map[int64]cachedAccount{}
+	filtered := []ActiveSessionView{}
+	for _, s := range all {
+		entry, seen := cache[s.AccountID]
+		if !seen {
+			a, found, err := authn.GetAccount(ctx, h.d.Store, s.AccountID)
+			if err != nil {
+				routeutil.Internal(w, r, "account", err)
+				return
+			}
+			allowed := false
+			if found && a.Status == "active" {
+				if s.AccountID == g.AccountID {
+					allowed = true
+				} else {
+					tg, err := access.Load(ctx, h.d.Store, a.ID)
+					if err != nil {
+						routeutil.Internal(w, r, "grants", err)
+						return
+					}
+					allowed = g.CanManage(tg, "account.sessions")
+				}
+			}
+			entry = cachedAccount{account: a, allowed: allowed}
+			cache[s.AccountID] = entry
+		}
+		if !entry.allowed {
+			continue
+		}
+		v := Sessions([]session.Session{s}, currentID)[0]
+		canEnd := s.AccountID != g.AccountID || (p.Session != nil && s.ID != currentID)
+		filtered = append(filtered, ActiveSessionView{
+			SessionView: v,
+			AccountID:   routeutil.IDText(entry.account.ID),
+			Username:    entry.account.Username,
+			DisplayName: entry.account.DisplayName(),
+			CanEnd:      canEnd,
+		})
+	}
+	total := len(filtered)
+	start := min(offset, total)
+	end := min(start+limit, total)
+	items := filtered[start:end]
+	if items == nil {
+		items = []ActiveSessionView{}
+	}
+	kit.OK(w, r, kit.Page[ActiveSessionView]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
 
 func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {

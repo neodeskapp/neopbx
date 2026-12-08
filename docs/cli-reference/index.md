@@ -27,7 +27,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [pbx](pbx.md) | Asterisk under the server: the link's state, writing its configuration and restarting it. | 4 |
 | [roles](roles.md) | Built-in and custom roles with their permissions. | 7 |
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 7 |
-| [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 3 |
+| [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 4 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 17 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 13 |
 | [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
