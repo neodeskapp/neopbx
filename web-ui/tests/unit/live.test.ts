@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { poll, reloadWhileShown, socket } from '../../src/lib/state/live.ts';
 import { liveUpdates, refreshNow, setLivePaused } from '../../src/lib/state/live-updates.svelte.ts';
+import {
+	onConsoleEvents,
+	resetLiveEvents,
+	startLiveEvents
+} from '../../src/lib/shell/live-events.svelte.ts';
 
 let hidden = false;
 beforeEach(() => {
@@ -229,5 +234,25 @@ describe('socket', () => {
 		setHidden(false);
 		expect(FakeWS.all).toHaveLength(2);
 		s.close();
+	});
+
+	test('console-events dispatches resync upon WebSocket reconnect so live boards never drift', async () => {
+		const seen: string[] = [];
+		const unsub = onConsoleEvents((e) => seen.push(e.type));
+		startLiveEvents();
+		expect(FakeWS.all).toHaveLength(1);
+		// Initial open does NOT fire a spurious resync
+		FakeWS.all[0]!.open();
+		expect(seen).toEqual([]);
+		FakeWS.all[0]!.onmessage?.({ data: '{"type":"queue.changed"}' });
+		expect(seen).toEqual(['queue.changed']);
+		// Simulate drop and reconnect: reopening dispatches { type: 'resync' }
+		FakeWS.all[0]!.close();
+		await vi.advanceTimersByTimeAsync(1300);
+		expect(FakeWS.all).toHaveLength(2);
+		FakeWS.all[1]!.open();
+		expect(seen).toEqual(['queue.changed', 'resync']);
+		unsub();
+		resetLiveEvents();
 	});
 });
