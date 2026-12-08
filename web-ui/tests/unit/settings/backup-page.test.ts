@@ -115,7 +115,7 @@ describe('Backup and updates lists', () => {
 		expect(screen.getByRole('button', { name: 'Back up now' })).toBeDisabled();
 	});
 
-	test('lists what the data takes, with its retention and where it is set', async () => {
+	test('lists each kind of data with its retention and where it is set', async () => {
 		serve();
 		render(BackupPage);
 		const table = await screen.findByRole('table', { name: 'What the data takes' });
@@ -211,7 +211,7 @@ describe('One Save bar for the whole section', () => {
 		);
 	});
 
-	test('saves the alert topics and the extra addresses, one per line, each once', async () => {
+	test('saves the topics and the extra addresses, one per line, each once', async () => {
 		serve();
 		server.reply('PUT /api/settings/alerts', { body: alerts });
 		render(BackupPage);
@@ -239,7 +239,7 @@ describe('One Save bar for the whole section', () => {
 		expect(server.posted('PUT /api/settings/alerts')).toEqual([]);
 	});
 
-	test('says the server is active, and a system admin without backup.restore cannot change the standby', async () => {
+	test('says the server is active, and a system admin without backup.restore gets no save', async () => {
 		session.isOwner = false;
 		session.permissions = ['server.config'];
 		server.reply('GET /api/system/updates', { body: updates });
