@@ -52,11 +52,12 @@ type harness struct {
 	mu       sync.Mutex
 	set      []string
 	wakeable map[string]bool
+	silent   map[string]bool
 }
 
 func newHarness(t *testing.T, change ...func(*engine.Routing)) *harness {
 	t.Helper()
-	h := &harness{t: t, done: make(chan struct{}), wakeable: map[string]bool{}}
+	h := &harness{t: t, done: make(chan struct{}), wakeable: map[string]bool{}, silent: map[string]bool{}}
 	h.clk = clock.NewManual(start)
 	h.ast = fake.New(h.clk, fake.Options{})
 	h.dir = engine.NewMemoryDirectory()
@@ -101,6 +102,7 @@ func newHarness(t *testing.T, change ...func(*engine.Routing)) *harness {
 		Destinations: dests,
 		DialCodes:    features,
 		Wakeable:     func(id string) bool { return h.wakeable[id] },
+		Silent:       func(id string) bool { return h.silent[id] },
 		NewID: func() string {
 			h.ids++
 			return fmt.Sprintf("c%d", h.ids)

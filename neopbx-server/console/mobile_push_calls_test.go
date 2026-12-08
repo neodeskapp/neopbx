@@ -1,0 +1,256 @@
+package console
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/mobilepush"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+	"github.com/neodeskapp/neopbx/relay/protocol"
+)
+
+// fakeRelay answers registrations and records wakes, answering result.
+type fakeRelay struct {
+	srv    *httptest.Server
+	mu     sync.Mutex
+	wakes  []protocol.Wake
+	result atomic.Value
+}
+
+func newFakeRelay(t *testing.T) *fakeRelay {
+	t.Helper()
+	f := &fakeRelay{}
+	f.result.Store(protocol.Sent)
+	serverID := protocol.Handle()
+	key := base64.RawURLEncoding.EncodeToString(make([]byte, sha256.Size))
+	f.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == protocol.RegisterPath {
+			w.WriteHeader(201)
+			_ = json.NewEncoder(w).Encode(protocol.Credential{ServerID: serverID, Key: key})
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		var wake protocol.Wake
+		if protocol.Decode(strings.NewReader(string(body)), &wake) != nil {
+			http.Error(w, "bad wake", 400)
+			return
+		}
+		f.mu.Lock()
+		f.wakes = append(f.wakes, wake)
+		f.mu.Unlock()
+		result := f.result.Load().(protocol.Result)
+		if result != protocol.Sent {
+			w.WriteHeader(502)
+		}
+		_ = json.NewEncoder(w).Encode(protocol.Answer{Result: result})
+	}))
+	t.Cleanup(f.srv.Close)
+	return f
+}
+
+func (f *fakeRelay) sent() []protocol.Wake {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]protocol.Wake(nil), f.wakes...)
+}
+
+func pendingState(t *testing.T, device *client, path, handle string) string {
+	t.Helper()
+	for _, item := range device.do("GET", path+"?handle="+handle, nil).want(t, 200, "pending").items() {
+		m := item.(map[string]any)
+		if m["handle"] == handle {
+			if m["kind"] != "incoming_call" || m["item_id"] != "test" || m["from_name"] != "" || m["from_number"] != "" {
+				t.Fatalf("test call item %v", m)
+			}
+			return m["state"].(string)
+		}
+	}
+	return ""
+}
+
+// A person sends a test call to their own app (#859): the wake goes to the
+// relay after the delay, the pending item says what became of it, and one
+// device may ask once a minute.
+func TestATestCallWakesOnlyThePersonsOwnApp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		relay := newFakeRelay(t)
+		s, _ := mobileServer(t, db, relay.srv, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": relay.srv.URL, "register": true}).want(t, 200, "register relay")
+		department := defaultDepartment(t, owner)
+		nora := s.addUser(owner, "nora", department, "user")
+		ben := s.addUser(owner, "ben", department, "user")
+		phone := s.login("nora", "nora-password", "192.0.2.40")
+		other := s.login("ben", "ben-password", "192.0.2.41")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "204", "name": "Nora", "account_id": nora}).want(t, 201, "extension").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "205", "name": "Ben", "account_id": ben}).want(t, 201, "extension")
+		id, password := mobileDevice(t, owner, ext, "Nora phone")
+		second, secondPassword := mobileDevice(t, owner, ext, "Nora tablet")
+		cred := protocol.Handle() + protocol.Handle()
+		phone.headers["X-Neopbx-Sip-Password"] = password
+		testPath := "/api/me/devices/" + id + "/push/test"
+
+		// No call registration yet.
+		if a := phone.do("POST", testPath, map[string]any{}).want(t, 409, "no call token"); a.code() != "mobile_push_no_call_token" {
+			t.Fatalf("code %q", a.code())
+		}
+		phone.do("PUT", "/api/me/devices/"+id+"/push", pushRegistration(protocol.Android, strings.Repeat("n", 64), cred)).want(t, 200, "register")
+
+		// Only the person's own device, with its SIP password.
+		other.headers["X-Neopbx-Sip-Password"] = password
+		other.do("POST", testPath, map[string]any{}).want(t, 404, "another person's phone")
+		phone.headers["X-Neopbx-Sip-Password"] = "wrong"
+		phone.do("POST", testPath, map[string]any{}).want(t, 401, "wrong SIP password")
+		phone.headers["X-Neopbx-Sip-Password"] = password
+		phone.do("POST", testPath, map[string]any{"delay_seconds": 61}).want(t, 400, "delay too long")
+		if len(relay.sent()) != 0 {
+			t.Fatal("a refused test call reached the relay")
+		}
+
+		test := phone.do("POST", testPath, map[string]any{"delay_seconds": 1}).want(t, 200, "test call").data()
+		handle := test["handle"].(string)
+		device := s.client("192.0.2.42")
+		device.headers["Authorization"] = "Device " + cred
+		pending := "/api/me/devices/" + id + "/push/pending"
+		if state := pendingState(t, device, pending, handle); state != mobilepush.TestWaiting {
+			t.Fatalf("before its time the test call is %q", state)
+		}
+		waitMobile(t, "the test wake", func() bool { return len(relay.sent()) == 1 })
+		if w := relay.sent()[0]; w.Kind != protocol.IncomingCall || w.Handle != handle || w.Platform != protocol.Android {
+			t.Fatalf("wake %+v", w)
+		}
+		waitMobile(t, "the test call sent", func() bool { return pendingState(t, device, pending, handle) == mobilepush.TestSent })
+
+		a := phone.do("POST", testPath, map[string]any{})
+		if a.status != 429 || a.code() != "mobile_push_test_too_soon" || a.header.Get("Retry-After") == "" {
+			t.Fatalf("a second test call at once: %d %s", a.status, a.raw)
+		}
+
+		// A test call the relay refuses says so.
+		relay.result.Store(protocol.Refused)
+		cred2 := protocol.Handle() + protocol.Handle()
+		phone.headers["X-Neopbx-Sip-Password"] = secondPassword
+		phone.do("PUT", "/api/me/devices/"+second+"/push", pushRegistration(protocol.Android, strings.Repeat("m", 64), cred2)).want(t, 200, "register tablet")
+		handle2 := phone.do("POST", "/api/me/devices/"+second+"/push/test", map[string]any{}).want(t, 200, "tablet test").data()["handle"].(string)
+		device2 := s.client("192.0.2.43")
+		device2.headers["Authorization"] = "Device " + cred2
+		waitMobile(t, "the refused test call", func() bool {
+			return pendingState(t, device2, "/api/me/devices/"+second+"/push/pending", handle2) == mobilepush.TestFailed
+		})
+
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "off"}).want(t, 200, "push off")
+		if a := phone.do("POST", "/api/me/devices/"+second+"/push/test", map[string]any{}).want(t, 409, "push off"); a.code() != "mobile_push_off" {
+			t.Fatalf("code %q", a.code())
+		}
+	})
+}
+
+// A phone a wake rang declines the call (#860): it stops being offered,
+// the person's desk phone rings on, and declining twice or with another
+// credential is refused.
+func TestAWokenPhoneDeclinesItsCall(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		relay := newFakeRelay(t)
+		dir := t.TempDir()
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		var mobile *mobilepush.Service
+		var svc *pbx.Service
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.Now = time.Now
+			var err error
+			mobile, err = mobilepush.New(mobilepush.Options{DB: db, Secret: o.Secret, Now: o.Now, HTTP: relay.srv.Client()})
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.MobilePush = mobile
+			svc, err = pbx.New(pbx.Options{ConfigDir: dir, Source: src, Control: &pbxControl{}, Link: controlLink{ast}, Sink: mobile,
+				Tune: func(c *engine.Config) { c.Wakeable = mobile.Wakeable }})
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.PBX = svc
+		})
+		svc.Start(context.Background())
+		t.Cleanup(svc.Stop)
+		ctx, cancel := context.WithCancel(t.Context())
+		done := make(chan struct{})
+		go func() { defer close(done); mobile.Run(ctx) }()
+		t.Cleanup(func() { cancel(); <-done })
+
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": relay.srv.URL, "register": true}).want(t, 200, "register relay")
+		department := defaultDepartment(t, owner)
+		nora := s.addUser(owner, "nora", department, "user")
+		phone := s.login("nora", "nora-password", "192.0.2.50")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "204", "name": "Nora", "account_id": nora}).want(t, 201, "extension").data()["id"].(string)
+		callerExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Caller Example"}).want(t, 201, "caller").data()["id"].(string)
+		app, password := mobileDevice(t, owner, ext, "Nora phone")
+		desk := owner.do("POST", "/api/devices", map[string]any{"extension_id": ext, "name": "Desk", "kind": "desk_phone"}).want(t, 201, "desk").data()["id"].(string)
+		callerDev := owner.do("POST", "/api/devices", map[string]any{"extension_id": callerExt, "name": "Caller desk", "kind": "desk_phone"}).want(t, 201, "caller desk").data()["id"].(string)
+		cred := protocol.Handle() + protocol.Handle()
+		phone.headers["X-Neopbx-Sip-Password"] = password
+		phone.do("PUT", "/api/me/devices/"+app+"/push", pushRegistration(protocol.Android, strings.Repeat("d", 64), cred)).want(t, 200, "register")
+
+		src.mu.Lock()
+		src.users = []engine.Extension{{ID: ext, Number: "204", Name: "Nora", DepartmentID: department}, {ID: callerExt, Number: "201", Name: "Caller Example", DepartmentID: department}}
+		src.devices = []engine.Device{{ID: app, ExtensionID: ext}, {ID: desk, ExtensionID: ext}, {ID: callerDev, ExtensionID: callerExt}}
+		src.mu.Unlock()
+		if _, err := svc.Apply(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		caller := ast.AddPhone("dev-"+callerDev, asterisk.Party{Name: "Caller Example", Number: "201"}, fake.Behaviour{})
+		deskPhone := ast.AddPhone("dev-"+desk, asterisk.Party{Name: "Nora", Number: "204"}, fake.Behaviour{})
+		ast.AddPhone("dev-"+app, asterisk.Party{Name: "Nora", Number: "204"}, fake.Behaviour{}).SetOnline(false)
+
+		caller.Dial("204")
+		waitMobile(t, "the desk rings and the phone is woken", func() bool { return deskPhone.Ringing() && len(relay.sent()) == 1 })
+		handle := relay.sent()[0].Handle
+		declinePath := "/api/me/devices/" + app + "/push/decline"
+		pending := "/api/me/devices/" + app + "/push/pending"
+
+		stranger := s.client("192.0.2.51")
+		stranger.headers["Authorization"] = "Device " + protocol.Handle() + protocol.Handle()
+		stranger.do("POST", declinePath, map[string]any{"handle": handle}).want(t, 401, "another credential")
+		session := s.login("nora", "nora-password", "192.0.2.52")
+		session.do("POST", declinePath, map[string]any{"handle": handle}).want(t, 401, "a session without the device credential")
+
+		device := s.client("192.0.2.53")
+		device.headers["Authorization"] = "Device " + cred
+		device.do("POST", declinePath, map[string]any{"handle": handle}).want(t, 200, "decline")
+		waitMobile(t, "the call leaves the phone's pending items", func() bool {
+			return len(device.do("GET", pending+"?handle="+handle, nil).want(t, 200, "pending").items()) == 0
+		})
+		if !deskPhone.Ringing() {
+			t.Fatal("the desk phone stopped ringing when the woken phone declined")
+		}
+		if a := device.do("POST", declinePath, map[string]any{"handle": handle}).want(t, 409, "declined twice"); a.code() != "call_not_ringing" {
+			t.Fatalf("code %q", a.code())
+		}
+		// Declined here is no missed call here when the caller gives up.
+		caller.HangUp()
+		waitMobile(t, "the caller hung up", func() bool { return caller.Calls() == 0 && !deskPhone.Ringing() })
+		time.Sleep(200 * time.Millisecond)
+		var state string
+		if err := db.QueryRow(t.Context(), `SELECT state FROM mobile_push_pending WHERE handle = ?`, handle).Scan(&state); err != nil || state != "closed" {
+			t.Fatalf("pending state %q, %v", state, err)
+		}
+	})
+}

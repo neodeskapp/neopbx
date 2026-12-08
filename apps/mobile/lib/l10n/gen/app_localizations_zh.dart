@@ -1634,6 +1634,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String get password => '密码';
 
   @override
+  String get pushCheckBattery => 'NeoPBX 在后台时，省电功能可能让来电不响铃。';
+
+  @override
+  String get pushCheckDoNotDisturb => '勿扰模式拦住了来电。允许所有人的来电才能听到响铃。';
+
+  @override
+  String get pushCheckFullScreen => '手机锁定时，来电无法全屏显示。';
+
+  @override
+  String get pushCheckMicrophone => 'NeoPBX 的麦克风已关闭，对方听不到你的声音。';
+
+  @override
+  String get pushCheckNotifications => 'NeoPBX 的通知已关闭。应用关闭时可能不会显示来电。';
+
+  @override
+  String get pushChecksOk => '此手机上没有阻止来电响铃的设置。';
+
+  @override
+  String get pushChecksText => '检查 NeoPBX 关闭时来电能否到达此手机。';
+
+  @override
+  String get pushChecksTitle => '应用关闭时的来电';
+
+  @override
+  String get pushEndedOffline => '此手机离线时通话已结束。';
+
+  @override
   String get pushNewVoicemail => '新语音留言';
 
   @override
@@ -1641,6 +1668,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX 来电';
+
+  @override
+  String get pushTestButton => '向此手机发送测试来电';
+
+  @override
+  String get pushTestCallName => 'NeoPBX 测试来电';
+
+  @override
+  String get pushTestLost => '测试来电已从电话系统发出，但没有到达此手机。请检查上面的各项。';
+
+  @override
+  String get pushTestRang => '测试来电已在此手机上响起。';
+
+  @override
+  String get pushTestRefused => '推送服务拒绝了测试来电。请让管理员检查推送中继。';
+
+  @override
+  String get pushTestSent => '现在关闭应用或锁定手机。测试来电将在 10 秒后响起。';
+
+  @override
+  String get pushTestUnknown => '电话系统无法说明测试来电的结果。';
+
+  @override
+  String get pushTestWaiting => '测试来电正在路上。';
 
   @override
   String get queuesActionFailed => '操作未成功，请重试。';
@@ -4661,6 +4712,33 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get password => '密碼';
 
   @override
+  String get pushCheckBattery => 'NeoPBX 在背景時，省電功能可能讓來電不響鈴。';
+
+  @override
+  String get pushCheckDoNotDisturb => '勿擾模式擋住了來電。允許所有人的來電才能聽到響鈴。';
+
+  @override
+  String get pushCheckFullScreen => '手機鎖定時，來電無法全螢幕顯示。';
+
+  @override
+  String get pushCheckMicrophone => 'NeoPBX 的麥克風已關閉，對方聽不到你的聲音。';
+
+  @override
+  String get pushCheckNotifications => 'NeoPBX 的通知已關閉。App 關閉時可能不會顯示來電。';
+
+  @override
+  String get pushChecksOk => '這支手機上沒有阻止來電響鈴的設定。';
+
+  @override
+  String get pushChecksText => '檢查 NeoPBX 關閉時來電能否到達這支手機。';
+
+  @override
+  String get pushChecksTitle => 'App 關閉時的來電';
+
+  @override
+  String get pushEndedOffline => '這支手機離線時通話已結束。';
+
+  @override
   String get pushNewVoicemail => '新語音留言';
 
   @override
@@ -4668,6 +4746,30 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX 來電';
+
+  @override
+  String get pushTestButton => '向這支手機傳送測試來電';
+
+  @override
+  String get pushTestCallName => 'NeoPBX 測試來電';
+
+  @override
+  String get pushTestLost => '測試來電已從電話系統送出，但沒有到達這支手機。請檢查上面的各項。';
+
+  @override
+  String get pushTestRang => '測試來電已在這支手機上響起。';
+
+  @override
+  String get pushTestRefused => '推播服務拒絕了測試來電。請管理員檢查推播中繼。';
+
+  @override
+  String get pushTestSent => '現在關閉 App 或鎖定手機。測試來電將在 10 秒後響起。';
+
+  @override
+  String get pushTestUnknown => '電話系統無法說明測試來電的結果。';
+
+  @override
+  String get pushTestWaiting => '測試來電正在路上。';
 
   @override
   String get queuesActionFailed => '操作未成功，請再試一次。';

@@ -54,6 +54,11 @@ func (n *Notifier) Wakeable(id string) bool {
 	return n.mobile.Wakeable(id)
 }
 
+// Silent reports a registered device not heard from lately (mobilepush).
+func (n *Notifier) Silent(id string) bool {
+	return n.mobile.Silent(id)
+}
+
 func (n *Notifier) Chat(browser, mobile []int64, id string, at time.Time) {
 	if n.mobile != nil {
 		n.mobile.Message(mobile, id, at)

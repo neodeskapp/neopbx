@@ -37558,6 +37558,216 @@
         }
       }
     },
+    "/api/me/devices/{id}/push/test": {
+      "post": {
+        "operationId": "sendMobilePushTestCall",
+        "tags": [
+          "mobile-push"
+        ],
+        "summary": "Ring the signed-in person's own phone as a test",
+        "description": "Sends this phone an `incoming_call` wake through the push relay after `delay_seconds` (0 to 60, default 0), so the person can close the app or lock the phone first. The wake's pending item has `item_id` `test` and no caller; its state is `test_waiting` until the wake goes out, then `test_sent`, or `test_failed` when the relay or the push service refused it. The session and the device SIP password prove ownership. A device may ask once a minute (`mobile_push_test_too_soon`). Push off or a relay that is not registered returns `mobile_push_off`, a phone without a call registration `mobile_push_no_call_token`. Writes `mobile_push.test_call`.",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          },
+          {
+            "name": "X-Neopbx-Sip-Password",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "writeOnly": true
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "delay_seconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "handle",
+                        "send_at"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "handle": {
+                          "type": "string"
+                        },
+                        "send_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/me/devices/{id}/push/decline": {
+      "post": {
+        "operationId": "declineMobilePushCall",
+        "tags": [
+          "mobile-push"
+        ],
+        "summary": "Decline the call a wake rang on this phone",
+        "description": "Requires the credential of this device. The phone stops being offered the call of the wake's `handle`; the person's other devices keep ringing, and the call is no missed call on this phone. When no other device of the person rings, the person declined the call. A call that no longer rings for this phone returns `call_not_ringing`; a missing or invalid device credential returns `mobile_push_credential_invalid`.",
+        "security": [
+          {
+            "mobileDevice": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "handle"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "handle": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "declined"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "declined": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "503": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
     "/api/webcaller/settings": {
       "get": {
         "operationId": "getWebCallerSettings",
@@ -73561,7 +73771,10 @@
             "enum": [
               "ringing",
               "missed",
-              "new"
+              "new",
+              "test_waiting",
+              "test_sent",
+              "test_failed"
             ]
           },
           "from_name": {

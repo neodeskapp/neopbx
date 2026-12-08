@@ -1656,6 +1656,35 @@ class AppLocalizationsPl extends AppLocalizations {
   String get password => 'Hasło';
 
   @override
+  String get pushCheckBattery => 'Oszczędzanie baterii może blokować dzwonienie połączeń, gdy NeoPBX działa w tle.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Tryb Nie przeszkadzać wstrzymuje połączenia. Zezwól na połączenia od wszystkich, aby dzwoniły.';
+
+  @override
+  String get pushCheckFullScreen => 'Połączenia nie mogą zająć ekranu, gdy telefon jest zablokowany.';
+
+  @override
+  String get pushCheckMicrophone => 'Mikrofon jest wyłączony dla NeoPBX. Rozmówca cię nie słyszy.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Powiadomienia są wyłączone dla NeoPBX. Przy zamkniętej aplikacji połączenia mogą się nie pokazać.';
+
+  @override
+  String get pushChecksOk => 'Nic w tym telefonie nie blokuje dzwonienia połączeń.';
+
+  @override
+  String get pushChecksText => 'Sprawdź, czy połączenia docierają na ten telefon, gdy NeoPBX jest zamknięty.';
+
+  @override
+  String get pushChecksTitle => 'Połączenia przy zamkniętej aplikacji';
+
+  @override
+  String get pushEndedOffline => 'Połączenie zakończyło się, gdy ten telefon był offline.';
+
+  @override
   String get pushNewVoicemail => 'Nowa wiadomość głosowa';
 
   @override
@@ -1664,6 +1693,32 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Połączenie NeoPBX';
+
+  @override
+  String get pushTestButton => 'Wyślij połączenie testowe na ten telefon';
+
+  @override
+  String get pushTestCallName => 'Połączenie testowe NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'Połączenie testowe wyszło z centrali, ale nie dotarło na ten telefon. Sprawdź punkty powyżej.';
+
+  @override
+  String get pushTestRang => 'Połączenie testowe zadzwoniło na tym telefonie.';
+
+  @override
+  String get pushTestRefused =>
+      'Usługa push odrzuciła połączenie testowe. Poproś administratora o sprawdzenie przekaźnika push.';
+
+  @override
+  String get pushTestSent => 'Zamknij teraz aplikację lub zablokuj telefon. Połączenie testowe zadzwoni za 10 sekund.';
+
+  @override
+  String get pushTestUnknown => 'Centrala nie może powiedzieć, co stało się z połączeniem testowym.';
+
+  @override
+  String get pushTestWaiting => 'Połączenie testowe jest w drodze.';
 
   @override
   String get queuesActionFailed => 'To się nie udało. Spróbuj ponownie.';

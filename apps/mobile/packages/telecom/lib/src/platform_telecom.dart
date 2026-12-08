@@ -80,6 +80,7 @@ class PlatformTelecom implements Telecom {
           iconAssetName: config.iconAssetName,
           provisionalCallerName: config.provisionalCallerName,
           carSupportEnabled: config.carSupportEnabled,
+          pushServerIds: config.pushServerIds,
         ),
       ),
     );

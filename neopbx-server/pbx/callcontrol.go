@@ -80,3 +80,11 @@ func (s *Service) AnswerPending(ctx context.Context, req engine.AnswerPendingReq
 	}
 	return s.eng.AnswerPending(ctx, req)
 }
+
+// DeclineWakeOn stops offering a call to one woken phone (engine.DeclineWakeOn).
+func (s *Service) DeclineWakeOn(ctx context.Context, callID, deviceID string) error {
+	if s == nil {
+		return ErrOff
+	}
+	return s.eng.DeclineWakeOn(ctx, callID, deviceID)
+}

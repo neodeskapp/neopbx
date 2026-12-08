@@ -1649,6 +1649,34 @@ class AppLocalizationsUk extends AppLocalizations {
   String get password => 'Пароль';
 
   @override
+  String get pushCheckBattery => 'Економія заряду може заважати дзвінкам дзвонити, коли NeoPBX працює у фоні.';
+
+  @override
+  String get pushCheckDoNotDisturb => 'Режим «Не турбувати» затримує дзвінки. Дозвольте дзвінки від усіх, щоб їх чути.';
+
+  @override
+  String get pushCheckFullScreen => 'Дзвінки не можуть займати весь екран, коли телефон заблоковано.';
+
+  @override
+  String get pushCheckMicrophone => 'Мікрофон для NeoPBX вимкнено. Співрозмовник вас не чує.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Сповіщення для NeoPBX вимкнено. Коли застосунок закрито, дзвінки можуть не з’являтися.';
+
+  @override
+  String get pushChecksOk => 'Ніщо на цьому телефоні не заважає дзвінкам дзвонити.';
+
+  @override
+  String get pushChecksText => 'Перевірте, що дзвінки надходять на цей телефон, коли NeoPBX закрито.';
+
+  @override
+  String get pushChecksTitle => 'Дзвінки, коли застосунок закрито';
+
+  @override
+  String get pushEndedOffline => 'Дзвінок завершився, поки цей телефон був офлайн.';
+
+  @override
   String get pushNewVoicemail => 'Нове голосове повідомлення';
 
   @override
@@ -1657,6 +1685,33 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Дзвінок NeoPBX';
+
+  @override
+  String get pushTestButton => 'Надіслати тестовий дзвінок на цей телефон';
+
+  @override
+  String get pushTestCallName => 'Тестовий дзвінок NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'Тестовий дзвінок вийшов із телефонної системи, але не дійшов до цього телефону. Перевірте пункти вище.';
+
+  @override
+  String get pushTestRang => 'Тестовий дзвінок пролунав на цьому телефоні.';
+
+  @override
+  String get pushTestRefused =>
+      'Служба push відхилила тестовий дзвінок. Попросіть адміністратора перевірити push-ретранслятор.';
+
+  @override
+  String get pushTestSent =>
+      'Закрийте застосунок або заблокуйте телефон зараз. Тестовий дзвінок пролунає через 10 секунд.';
+
+  @override
+  String get pushTestUnknown => 'Телефонна система не може сказати, що сталося з тестовим дзвінком.';
+
+  @override
+  String get pushTestWaiting => 'Тестовий дзвінок у дорозі.';
 
   @override
   String get queuesActionFailed => 'Не вдалося. Спробуйте ще раз.';

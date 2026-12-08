@@ -1648,6 +1648,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get password => 'Password';
 
   @override
+  String get pushCheckBattery => 'Battery saving may keep calls from ringing while NeoPBX is in the background.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Do Not Disturb holds back calls. Let calls from anyone through to hear them ring.';
+
+  @override
+  String get pushCheckFullScreen => 'Calls cannot fill the screen while the phone is locked.';
+
+  @override
+  String get pushCheckMicrophone => 'The microphone is off for NeoPBX. The other side cannot hear you.';
+
+  @override
+  String get pushCheckNotifications => 'Notifications are off for NeoPBX. Calls may not show while the app is closed.';
+
+  @override
+  String get pushChecksOk => 'Nothing on this phone keeps calls from ringing.';
+
+  @override
+  String get pushChecksText => 'Check that calls reach this phone while NeoPBX is closed.';
+
+  @override
+  String get pushChecksTitle => 'Calls when the app is closed';
+
+  @override
+  String get pushEndedOffline => 'The call ended while this phone was offline.';
+
+  @override
   String get pushNewVoicemail => 'New voicemail';
 
   @override
@@ -1655,6 +1683,32 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX call';
+
+  @override
+  String get pushTestButton => 'Send a test call to this phone';
+
+  @override
+  String get pushTestCallName => 'NeoPBX test call';
+
+  @override
+  String get pushTestLost =>
+      'The test call left the phone system but did not reach this phone. Check the points above.';
+
+  @override
+  String get pushTestRang => 'The test call rang on this phone.';
+
+  @override
+  String get pushTestRefused =>
+      'The push service refused the test call. Ask your administrator to check the push relay.';
+
+  @override
+  String get pushTestSent => 'Close the app or lock the phone now. The test call rings in 10 seconds.';
+
+  @override
+  String get pushTestUnknown => 'The phone system cannot say what became of the test call.';
+
+  @override
+  String get pushTestWaiting => 'The test call is on its way.';
 
   @override
   String get queuesActionFailed => 'That did not work. Try again.';

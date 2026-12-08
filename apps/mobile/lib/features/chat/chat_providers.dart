@@ -184,6 +184,13 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
         ref.read(routerProvider).go('/voicemail');
         return;
       }
+      if (conversationId == missedCallNotificationConversation) {
+        if ((ref.read(phoneSystemsProvider).value?.activeId ?? systemId) != systemId) {
+          await ref.read(phoneSystemsProvider.notifier).setActive(systemId);
+        }
+        ref.read(routerProvider).go('/recent');
+        return;
+      }
       PhoneSystems? systems = ref.read(phoneSystemsProvider).value;
       if (systems == null) {
         try {

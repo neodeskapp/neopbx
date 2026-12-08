@@ -1648,6 +1648,34 @@ class AppLocalizationsCs extends AppLocalizations {
   String get password => 'Heslo';
 
   @override
+  String get pushCheckBattery => 'Úspora baterie může bránit vyzvánění hovorů, když běží NeoPBX na pozadí.';
+
+  @override
+  String get pushCheckDoNotDisturb => 'Režim Nerušit zadržuje hovory. Aby zvonily, povolte hovory od kohokoli.';
+
+  @override
+  String get pushCheckFullScreen => 'Hovory nemohou zaplnit obrazovku, když je telefon zamčený.';
+
+  @override
+  String get pushCheckMicrophone => 'Mikrofon je pro NeoPBX vypnutý. Druhá strana vás neuslyší.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Oznámení jsou pro NeoPBX vypnutá. Při zavřené aplikaci se hovory nemusí zobrazit.';
+
+  @override
+  String get pushChecksOk => 'Nic v tomto telefonu nebrání vyzvánění hovorů.';
+
+  @override
+  String get pushChecksText => 'Ověřte, že hovory dorazí na tento telefon, i když je NeoPBX zavřený.';
+
+  @override
+  String get pushChecksTitle => 'Hovory při zavřené aplikaci';
+
+  @override
+  String get pushEndedOffline => 'Hovor skončil, když byl tento telefon offline.';
+
+  @override
   String get pushNewVoicemail => 'Nová hlasová zpráva';
 
   @override
@@ -1656,6 +1684,32 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Hovor NeoPBX';
+
+  @override
+  String get pushTestButton => 'Poslat zkušební hovor na tento telefon';
+
+  @override
+  String get pushTestCallName => 'Zkušební hovor NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'Zkušební hovor opustil telefonní ústřednu, ale na tento telefon nedorazil. Zkontrolujte body výše.';
+
+  @override
+  String get pushTestRang => 'Zkušební hovor na tomto telefonu zazvonil.';
+
+  @override
+  String get pushTestRefused =>
+      'Služba oznámení push zkušební hovor odmítla. Požádejte správce, ať zkontroluje push relay.';
+
+  @override
+  String get pushTestSent => 'Teď zavřete aplikaci nebo zamkněte telefon. Zkušební hovor zazvoní za 10 sekund.';
+
+  @override
+  String get pushTestUnknown => 'Telefonní ústředna nedokáže říct, co se se zkušebním hovorem stalo.';
+
+  @override
+  String get pushTestWaiting => 'Zkušební hovor je na cestě.';
 
   @override
   String get queuesActionFailed => 'To se nepovedlo. Zkuste to znovu.';

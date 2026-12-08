@@ -1655,6 +1655,36 @@ class AppLocalizationsEs extends AppLocalizations {
   String get password => 'Contraseña';
 
   @override
+  String get pushCheckBattery =>
+      'El ahorro de batería puede impedir que suenen las llamadas con NeoPBX en segundo plano.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'No molestar retiene las llamadas. Permite las llamadas de cualquiera para oírlas sonar.';
+
+  @override
+  String get pushCheckFullScreen => 'Las llamadas no pueden ocupar la pantalla con el teléfono bloqueado.';
+
+  @override
+  String get pushCheckMicrophone => 'El micrófono está desactivado para NeoPBX. La otra persona no te oye.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Las notificaciones están desactivadas para NeoPBX. Puede que las llamadas no aparezcan con la app cerrada.';
+
+  @override
+  String get pushChecksOk => 'Nada en este teléfono impide que suenen las llamadas.';
+
+  @override
+  String get pushChecksText => 'Comprueba que las llamadas llegan a este teléfono con NeoPBX cerrado.';
+
+  @override
+  String get pushChecksTitle => 'Llamadas con la app cerrada';
+
+  @override
+  String get pushEndedOffline => 'La llamada terminó mientras este teléfono estaba sin conexión.';
+
+  @override
   String get pushNewVoicemail => 'Nuevo mensaje de voz';
 
   @override
@@ -1663,6 +1693,32 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Llamada de NeoPBX';
+
+  @override
+  String get pushTestButton => 'Enviar una llamada de prueba a este teléfono';
+
+  @override
+  String get pushTestCallName => 'Llamada de prueba de NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'La llamada de prueba salió de la centralita pero no llegó a este teléfono. Revisa los puntos de arriba.';
+
+  @override
+  String get pushTestRang => 'La llamada de prueba sonó en este teléfono.';
+
+  @override
+  String get pushTestRefused =>
+      'El servicio push rechazó la llamada de prueba. Pide a tu administrador que revise el relé push.';
+
+  @override
+  String get pushTestSent => 'Cierra la app o bloquea el teléfono ahora. La llamada de prueba sonará en 10 segundos.';
+
+  @override
+  String get pushTestUnknown => 'La centralita no puede decir qué pasó con la llamada de prueba.';
+
+  @override
+  String get pushTestWaiting => 'La llamada de prueba está en camino.';
 
   @override
   String get queuesActionFailed => 'No ha funcionado. Inténtalo de nuevo.';

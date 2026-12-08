@@ -1651,6 +1651,33 @@ class AppLocalizationsHi extends AppLocalizations {
   String get password => 'पासवर्ड';
 
   @override
+  String get pushCheckBattery => 'NeoPBX बैकग्राउंड में होने पर बैटरी बचत कॉल को बजने से रोक सकती है।';
+
+  @override
+  String get pushCheckDoNotDisturb => 'परेशान न करें कॉल रोक रहा है। कॉल बजती सुनने के लिए सभी की कॉल आने दें।';
+
+  @override
+  String get pushCheckFullScreen => 'फ़ोन लॉक होने पर कॉल पूरी स्क्रीन पर नहीं आ सकतीं।';
+
+  @override
+  String get pushCheckMicrophone => 'NeoPBX के लिए माइक्रोफ़ोन बंद है। दूसरी ओर का व्यक्ति आपको नहीं सुन सकता।';
+
+  @override
+  String get pushCheckNotifications => 'NeoPBX के लिए सूचनाएँ बंद हैं। ऐप बंद होने पर कॉल शायद न दिखें।';
+
+  @override
+  String get pushChecksOk => 'इस फ़ोन पर कुछ भी कॉल को बजने से नहीं रोकता।';
+
+  @override
+  String get pushChecksText => 'जाँचें कि NeoPBX बंद होने पर भी कॉल इस फ़ोन तक पहुँचती हैं।';
+
+  @override
+  String get pushChecksTitle => 'ऐप बंद होने पर कॉल';
+
+  @override
+  String get pushEndedOffline => 'यह फ़ोन ऑफ़लाइन था, तभी कॉल समाप्त हो गई।';
+
+  @override
   String get pushNewVoicemail => 'नया वॉइसमेल';
 
   @override
@@ -1658,6 +1685,30 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX कॉल';
+
+  @override
+  String get pushTestButton => 'इस फ़ोन पर परीक्षण कॉल भेजें';
+
+  @override
+  String get pushTestCallName => 'NeoPBX परीक्षण कॉल';
+
+  @override
+  String get pushTestLost => 'परीक्षण कॉल फ़ोन सिस्टम से निकली, पर इस फ़ोन तक नहीं पहुँची। ऊपर के बिंदु जाँचें।';
+
+  @override
+  String get pushTestRang => 'परीक्षण कॉल इस फ़ोन पर बजी।';
+
+  @override
+  String get pushTestRefused => 'पुश सेवा ने परीक्षण कॉल अस्वीकार कर दी। अपने व्यवस्थापक से पुश रिले जाँचने को कहें।';
+
+  @override
+  String get pushTestSent => 'अभी ऐप बंद करें या फ़ोन लॉक करें। परीक्षण कॉल 10 सेकंड में बजेगी।';
+
+  @override
+  String get pushTestUnknown => 'फ़ोन सिस्टम नहीं बता सकता कि परीक्षण कॉल का क्या हुआ।';
+
+  @override
+  String get pushTestWaiting => 'परीक्षण कॉल रास्ते में है।';
 
   @override
   String get queuesActionFailed => 'यह काम नहीं हुआ। फिर से कोशिश करें।';

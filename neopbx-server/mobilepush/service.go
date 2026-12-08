@@ -59,11 +59,14 @@ type Service struct {
 	relayClient      *protocol.Client
 	refreshMu        sync.Mutex
 	wakeable         atomic.Pointer[map[string]bool]
+	silent           atomic.Pointer[func(string) bool]
 	events           chan notification
 	refresh          chan struct{}
 	deliveries       [16]chan delivery
 	active           map[string]map[int64]waitingCall
 	statusMu         sync.Mutex
+	testMu           sync.Mutex
+	lastTest         map[int64]time.Time
 	status           Status
 }
 
@@ -301,8 +304,29 @@ func (s *Service) TriggerRefresh() {
 	}
 }
 
+// Wakeable reports whether a device may get a wake: it has a call token and
+// is not registered, or it is registered and Silent.
 func (s *Service) Wakeable(id string) bool {
-	return s != nil && s.hasWake(id) && !s.registered(id)
+	return s != nil && s.hasWake(id) && (!s.registered(id) || s.Silent(id))
+}
+
+// SetSilent tells the service which registered devices have not been heard
+// from lately (sipws.Proxy.Silent): a phone may have frozen the app while
+// its socket and registration stay, so the call rings there and a wake goes
+// out as well (#868).
+func (s *Service) SetSilent(silent func(deviceID string) bool) {
+	if s != nil && silent != nil {
+		s.silent.Store(&silent)
+	}
+}
+
+// Silent reports whether a device is registered but not heard from lately.
+func (s *Service) Silent(id string) bool {
+	if s == nil {
+		return false
+	}
+	f := s.silent.Load()
+	return f != nil && (*f)(id)
 }
 
 func (s *Service) hasWake(id string) bool {
@@ -346,10 +370,10 @@ func (s *Service) Pending(ctx context.Context, device int64, credential, handle 
 		var cond string
 		var args []any
 		if appSession.Valid {
-			cond = ` FROM mobile_push_pending WHERE device_id = ? AND app_session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+			cond = ` FROM mobile_push_pending WHERE device_id = ? AND app_session_id = ? AND created_at >= ? AND (state IN ('new', 'missed', 'test_waiting', 'test_sent', 'test_failed') OR (state = 'ringing' AND boot_id = ?))`
 			args = []any{device, appSession.String, store.TimeValue(s.now().Add(-retention)), s.bootID}
 		} else {
-			cond = ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+			cond = ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed', 'test_waiting', 'test_sent', 'test_failed') OR (state = 'ringing' AND boot_id = ?))`
 			args = []any{device, session.Int64, store.TimeValue(s.now().Add(-retention)), s.bootID}
 		}
 		if handle != "" {

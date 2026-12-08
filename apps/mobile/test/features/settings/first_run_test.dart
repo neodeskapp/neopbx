@@ -22,7 +22,7 @@ final _kanzlei = PhoneSystem(
 );
 
 void main() {
-  testWidgets('first sign-in opens the 4-step first run and finishes on the dial pad', (tester) async {
+  testWidgets('first sign-in opens the 5-step first run and finishes on the dial pad', (tester) async {
     final perms = FakeAppPermissions(
       microphone: PermissionState.notDetermined,
       notifications: PermissionState.notDetermined,
@@ -37,7 +37,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FirstRunScreen), findsOneWidget);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
     expect(find.text('Choose your phone system'), findsOneWidget);
     expect(find.text('Fernhill IT'), findsOneWidget);
 
@@ -45,7 +45,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 2: microphone permission with plain reason.
-    expect(find.text('Step 2 of 4'), findsOneWidget);
+    expect(find.text('Step 2 of 5'), findsOneWidget);
     expect(find.text('Allow the microphone'), findsOneWidget);
     await tester.tap(find.text('Allow microphone'));
     await tester.pumpAndSettle();
@@ -56,7 +56,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 3: notification permission.
-    expect(find.text('Step 3 of 4'), findsOneWidget);
+    expect(find.text('Step 3 of 5'), findsOneWidget);
     await tester.tap(find.text('Allow notifications'));
     await tester.pumpAndSettle();
     expect(perms.requestedNotificationsCount, 1);
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Step 4: audio test with level meter and test sound.
-    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.text('Test your audio'), findsOneWidget);
     await tester.tap(find.text('Test the microphone'));
     await tester.pump(const Duration(milliseconds: 200));
@@ -78,6 +78,15 @@ void main() {
     await tester.tap(find.text('Play a test sound'));
     await tester.pumpAndSettle();
     expect(audio.playingTestTone, isTrue);
+
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    // Step 5: what keeps calls from ringing while the app is closed, and the test call (#799, #859).
+    expect(find.text('Step 5 of 5'), findsOneWidget);
+    expect(find.text('Calls when the app is closed'), findsOneWidget);
+    expect(find.text('Nothing on this phone keeps calls from ringing.'), findsOneWidget);
+    expect(find.text('Send a test call to this phone'), findsOneWidget);
 
     await tester.tap(find.text('Start'));
     await tester.pumpAndSettle();
@@ -110,7 +119,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FirstRunScreen), findsOneWidget);
-    expect(find.text('Step 1 of 4'), findsOneWidget);
+    expect(find.text('Step 1 of 5'), findsOneWidget);
   });
 
   testWidgets('blocked microphone shows no-microphone state with one settings button on dial pad and setup', (
@@ -151,7 +160,7 @@ void main() {
     expect(perms.requestedNotificationsCount, 0);
 
     // Step 4 shows the plain microphone reason before any OS prompt is fired.
-    expect(find.text('Step 4 of 4'), findsOneWidget);
+    expect(find.text('Step 4 of 5'), findsOneWidget);
     expect(find.textContaining('NeoPBX needs the microphone to make and take calls'), findsOneWidget);
     expect(find.text('Allow microphone'), findsOneWidget);
 

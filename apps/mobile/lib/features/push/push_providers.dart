@@ -41,7 +41,10 @@ final pushServiceProvider = Provider<PushService>((ref) {
     recordSecretKey: (systemId, key) =>
         PhoneSystemsController.registerSystemSecretKey(ref.read(preferencesProvider), systemId, key),
     alerts: ref.watch(pushAlertSinkProvider),
+    preferences: ref.watch(preferencesProvider),
   );
+
+  calls.pushReachable = service.isRegistered;
 
   void sync(PhoneSystems? systems) {
     if (systems == null) return;
@@ -51,7 +54,11 @@ final pushServiceProvider = Provider<PushService>((ref) {
     ]);
   }
 
-  void name(Locale? chosen) => calls.setProvisionalCallerName(pushL10n(chosen).pushProvisionalCaller);
+  void name(Locale? chosen) {
+    final l10n = pushL10n(chosen);
+    calls.setProvisionalCallerName(l10n.pushProvisionalCaller);
+    service.testCallName = l10n.pushTestCallName;
+  }
 
   sync(ref.read(phoneSystemsProvider).value);
   name(ref.read(localeProvider).value);
@@ -117,6 +124,32 @@ class _AppPushAlertSink implements PushAlertSink {
     await _ref
         .read(chatNotificationHandlerProvider)
         .handleIncomingWake(systemId: systemId, conversationId: conversationId);
+  }
+
+  @override
+  Future<void> callEndedOffline({required String systemId}) async {
+    if (!(await _settings()).missedCalls) return;
+    final l10n = pushL10n(_ref.read(localeProvider).value);
+    final strings = _ref.read(chatNotificationStringsProvider);
+    final notifier = _ref.read(chatLocalNotifierProvider);
+    await notifier.initialize(
+      channelName: strings.channelName,
+      replyLabel: strings.replyLabel,
+      replyHint: strings.replyHint,
+    );
+    // No caller in the text, as for every push; Recent shows who it was.
+    await notifier.showMessage(
+      ChatLocalNotification(
+        systemId: systemId,
+        conversationId: missedCallNotificationConversation,
+        title: 'NeoPBX',
+        body: l10n.pushEndedOffline,
+        messageId: 'offline-${DateTime.now().millisecondsSinceEpoch}',
+        channelName: strings.channelName,
+        publicBody: l10n.pushEndedOffline,
+        hidePreview: true,
+      ),
+    );
   }
 
   @override
