@@ -895,6 +895,18 @@ func TestHomeLargeSystemLatency(t *testing.T) {
 			t.Fatal(err)
 		}
 
+		// 60 numbers on a line that is on, none with a destination: the setup
+		// guide follows every number's path to find that each refuses calls.
+		line := owner.do("POST", "/api/trunks", map[string]any{
+			"name": "Main line", "template_id": "generic", "transport": "udp", "enabled": true,
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.10"},
+		}).want(t, 201, "line").data()["id"].(string)
+		for i := 0; i < 60; i++ {
+			owner.do("POST", "/api/dids", map[string]any{
+				"number": fmt.Sprintf("+4930231253%02d", i), "trunk_id": line, "department_id": deptID,
+			}).want(t, 201, "did")
+		}
+
 		// Warm up once, then measure 5 calls.
 		owner.do("GET", "/api/console/home", nil).want(t, 200, "warmup")
 		start := time.Now()
@@ -907,6 +919,9 @@ func TestHomeLargeSystemLatency(t *testing.T) {
 		t.Logf("GET /api/console/home large-system avg latency (3000 extensions, 6000 devices, 1000 voicemail boxes, 5000 calls): %v", avg)
 		if avg > 400*time.Millisecond {
 			t.Fatalf("GET /api/console/home too slow on large system: %v", avg)
+		}
+		if homeStepMap(t, last)["route_calls"]["done"].(bool) {
+			t.Fatalf("numbers without a destination decide what happens to a call: %v", last["setup"])
 		}
 		if got := last["figures"].(map[string]any)["people"].(map[string]any)["count"]; got != float64(3000) {
 			t.Fatalf("large-system people count = %v, want 3000", got)
@@ -924,11 +939,14 @@ func TestHomeLargeSystemLatency(t *testing.T) {
 
 // newConnectedHomeServer is a server whose phone engine is connected, so
 // the devices' registrations are known (and nobody has registered yet).
+// The engine gets an empty model: Home only needs the registrations, and
+// building Asterisk's configuration for thousands of seeded devices would
+// run beside the latency measurement.
 func newConnectedHomeServer(t *testing.T, db *store.DB) *server {
 	t.Helper()
 	dir := t.TempDir()
 	link := &pbxLink{Fake: fake.New(iclock.Real(), fake.Options{}), out: make(chan asterisk.Event, 16)}
-	svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: &pbxSource{dir: dir}, Control: &pbxControl{}, Link: link})
+	svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: emptyPBXSource{}, Control: &pbxControl{}, Link: link})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -941,7 +959,19 @@ func newConnectedHomeServer(t *testing.T, db *store.DB) *server {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	return newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
+	return newServerWith(t, db, nil, func(o *Options) {
+		o.PBX = svc
+		// The calling directory's job runs as on a server, so a reading is
+		// made once after a change and not on every request.
+		c, err := calling.New(o.Store, o.Secret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		o.Calling = c
+		ctx, cancel := context.WithCancel(context.Background())
+		t.Cleanup(cancel)
+		go c.Directory().Run(ctx)
+	})
 }
 
 func firstDepartment(t *testing.T, owner *client) string {

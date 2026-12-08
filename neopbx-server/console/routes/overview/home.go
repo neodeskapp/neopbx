@@ -24,7 +24,6 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	pbxmail "github.com/neodeskapp/neopbx/neopbx-server/console/mail"
-	incomingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/incoming"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/people"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
@@ -450,7 +449,7 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	routeStepDone := false
 	if routeHref, hasRoutePerm := firstRoutingHref(g); hasRoutePerm {
 		var err error
-		routeStepDone, err = h.hasIncomingRouting(r, g)
+		routeStepDone, err = h.hasIncomingRouting(ctx, g)
 		if err != nil {
 			routeutil.Internal(w, r, "home routing", err)
 			return
@@ -1163,20 +1162,30 @@ func firstRoutingHref(g *access.Grants) (string, bool) {
 // number.view, whether a number's path (GET /api/incoming-paths, the
 // engine's own choice) takes calls while office hours are open; else
 // whether anything a call could be sent to is set up in the reader's scope.
-func (h *homeHandlers) hasIncomingRouting(r *http.Request, g *access.Grants) (bool, error) {
-	ctx := r.Context()
+func (h *homeHandlers) hasIncomingRouting(ctx context.Context, g *access.Grants) (bool, error) {
 	if s := g.Scope("number.view"); !s.None() && h.d.Calling != nil {
-		src, err := incomingroutes.Sources(h.d, nil, r)
-		if err != nil {
-			return false, err
-		}
+		// Whether a number refuses its calls is decided by its line and its
+		// first step, so the paths need only the routing data: not the
+		// statuses, presence or phone apps the Incoming calls page adds.
+		var src *incoming.Sources
 		const page = 50
 		for offset := 0; ; offset += page {
 			dids, total, err := calling.ListDIDsBy(ctx, h.d.Store, s, calling.DIDFilter{}, page, offset)
-			if err != nil {
+			if err != nil || len(dids) == 0 {
 				return false, err
 			}
-			paths, err := incoming.Paths(ctx, src, dids)
+			if src == nil {
+				view, err := h.d.Calling.Directory().Fresh(ctx)
+				if err != nil {
+					return false, err
+				}
+				routing, err := view.Routing(ctx)
+				if err != nil {
+					return false, err
+				}
+				src = &incoming.Sources{Q: h.d.Store, Routing: routing, Grants: g, Now: h.now()}
+			}
+			paths, err := incoming.Paths(ctx, *src, dids)
 			if err != nil {
 				return false, err
 			}
@@ -1186,10 +1195,9 @@ func (h *homeHandlers) hasIncomingRouting(r *http.Request, g *access.Grants) (bo
 				}
 			}
 			if offset+page >= total {
-				break
+				return false, nil
 			}
 		}
-		return false, nil
 	}
 	for _, q := range []struct {
 		perm  string
