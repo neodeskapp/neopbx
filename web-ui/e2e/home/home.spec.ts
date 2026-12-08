@@ -44,9 +44,10 @@ test.describe('Admin Home as owner (running system)', () => {
 			.getByRole('link', { name: 'Home', exact: true });
 		await expect(homeNavLink).toHaveAttribute('data-badge', /^[1-9]\d*$/);
 
-		// Typographic metric ribbon: all four figures for an owner
+		// Figures for an owner. The stack runs without a phone engine, so who
+		// can be reached is unknown and the People page's rule shows no figure.
 		const summary = main.getByRole('navigation', { name: 'System summary' });
-		await expect(summary.getByRole('link', { name: /People reachable/ })).toBeVisible();
+		await expect(summary.getByRole('link', { name: /People reachable/ })).toHaveCount(0);
 		await expect(summary.getByRole('link', { name: /Lines registered/ })).toBeVisible();
 		await expect(summary.getByRole('link', { name: /Live calls now/ })).toBeVisible();
 		await expect(summary.getByRole('link', { name: /Up to date|Update .* ready/ })).toBeVisible();
@@ -65,13 +66,34 @@ test.describe('Admin Home as owner (running system)', () => {
 		await expect(page).toHaveURL(/\/admin\/settings\/network\/phone-engine$/);
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
+		// The people item opens People with the filter that lists them
+		await page.route('**/api/console/home', async (route) => {
+			const res = await route.fetch();
+			const body = (await res.json()) as {
+				data: { attention: unknown[]; figures: Record<string, unknown> };
+			};
+			body.data.figures.people = { reachable: 8, count: 9, href: '/admin/people' };
+			body.data.attention.unshift({
+				kind: 'people_unreachable',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/people?reach=unreachable',
+				details: { offline: '1', no_device: '0', offline_names: 'Ada Kim (302)' }
+			});
+			await route.fulfill({ response: res, body: JSON.stringify(body) });
+		});
+		await page.goto(`${UI}/admin`);
+		await expect(main.getByText('All devices offline: Ada Kim (302).')).toBeVisible();
+		await main.getByRole('link', { name: 'Review in People' }).click();
+		await expect(page).toHaveURL(/\/admin\/people\?reach=unreachable$/);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 		await page.goto(`${UI}/admin`);
 		await main
 			.getByRole('navigation', { name: 'System summary' })
 			.getByRole('link', { name: /People reachable/ })
 			.click();
 		await expect(page).toHaveURL(/\/admin\/people$/);
-		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await page.unroute('**/api/console/home');
 
 		await page.goto(`${UI}/admin`);
 		await main
@@ -217,7 +239,6 @@ test.describe('Admin Home scoping for manager and plain user', () => {
 		const main = page.getByRole('main');
 		await expect(main.getByText('Phone engine is switched off')).toHaveCount(0);
 		const summary = main.getByRole('navigation', { name: 'System summary' });
-		await expect(summary.getByRole('link', { name: /People reachable/ })).toBeVisible();
 		await expect(summary.getByRole('link', { name: /Lines registered/ })).toBeVisible();
 		await expect(summary.getByRole('link', { name: /Up to date|Update .* ready/ })).toHaveCount(0);
 		await expectNoAxeViolations(page);
