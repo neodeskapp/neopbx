@@ -7,6 +7,8 @@ toolchain go1.26.11
 require (
 	filippo.io/age v1.3.2
 	github.com/coder/websocket v1.8.15
+	github.com/darui3018823/opus v1.9.1
+	github.com/disgoorg/godave v0.3.0
 	github.com/emiago/sipgo v1.7.4
 	github.com/go-asn1-ber/asn1-ber v1.5.8
 	github.com/go-jose/go-jose/v4 v4.1.9
@@ -23,6 +25,8 @@ require (
 	github.com/prometheus/client_model v0.6.3
 	github.com/prometheus/common v0.72.0
 	github.com/quic-go/quic-go v0.65.0
+	github.com/thomas-vilte/dave-go v0.5.1
+	github.com/thomas-vilte/mls-go v1.6.0
 	golang.org/x/crypto v0.59.0
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0
