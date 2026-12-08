@@ -453,3 +453,62 @@ func TestAppInvitationPasswordNeedsTheBrowserWhenASecondFactorIsRequired(t *test
 		}
 	})
 }
+
+// Making an invitation needs account.edit on the account and a rank above
+// it, and the code stops working when the maker no longer reaches the
+// account: whoever holds it becomes that account.
+func TestAppInvitationFollowsTheMakersReach(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		d2 := s.department(owner, "Sales")
+		d3 := s.department(owner, "Support")
+		s.addUser(owner, "mia", d2, "manager")
+		mia := s.login("mia", "mia-password", "192.0.2.161")
+		mia.https = true
+		mia.stepUp("mia-password")
+		newIn := func(username, department, role string) string {
+			t.Helper()
+			a := owner.do("POST", "/api/users", map[string]any{"username": username, "department_id": department, "role": role})
+			return a.want(t, 201, "add "+username).data()["user"].(map[string]any)["id"].(string)
+		}
+		outside := newIn("bert", d3, "user")
+		peer := newIn("max", d2, "manager")
+		boss := newIn("sam", d2, "user")
+		owner.do("PUT", "/api/users/"+boss+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "system admin")
+		nora := newIn("nora", d2, "user")
+
+		if a := mia.do("POST", "/api/users/"+outside+"/app-invitations", nil); a.status != 404 {
+			t.Errorf("a manager invites someone of another department: %d %s", a.status, a.raw)
+		}
+		for _, id := range []string{peer, boss} {
+			if a := mia.do("POST", "/api/users/"+id+"/app-invitations", nil); a.status != 403 || a.code() != "permission_denied" {
+				t.Errorf("a manager invites an account of the same or a higher rank: %d %s", a.status, a.raw)
+			}
+		}
+
+		_, secret := invite(t, mia, nora, nil)
+		app := newPhoneApp(s)
+		app.peekInvitation(secret).want(t, 200, "the manager's invitation works")
+		// The owner makes the newcomer a system admin before they ever
+		// signed in: the manager's code must not hand over that account.
+		owner.do("PUT", "/api/users/"+nora+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "promote")
+		app.peekInvitation(secret).want(t, 404, "an invitation for an account above its maker")
+		app.redeemInvitation(secret).want(t, 404, "no session for an account above the maker")
+		secureClient(s, "203.0.113.10").do("POST", "/api/auth/invitation/password",
+			map[string]any{"secret": secret, "password": "a-new-password-1"}).want(t, 404, "and no password in a browser")
+		owner.do("PUT", "/api/users/"+nora+"/system-role", map[string]any{"role": ""}).want(t, 200, "demote")
+		app.peekInvitation(secret).want(t, 200, "back in the manager's reach")
+
+		// A maker who is disabled no longer reaches anyone
+		mid := mia.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"]
+		if mid == nil {
+			mid = mia.do("GET", "/api/me", nil).data()["user"].(map[string]any)["id"]
+		}
+		owner.do("POST", fmt.Sprintf("/api/users/%v/disable", mid), nil).want(t, 200, "disable the maker")
+		app.peekInvitation(secret).want(t, 404, "an invitation of a disabled maker")
+	})
+}
+

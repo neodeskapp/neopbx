@@ -6,7 +6,8 @@
 // active, has never signed in and has neither a password nor a passkey of
 // its own. Every read checks that again, so an invitation ends by itself
 // when the person signs in, an admin sets a password link that gets used,
-// or the account is disabled. It works once, until its end (Lifetimes,
+// or the account is disabled, and while the admin who made it may still
+// manage the account. It works once, until its end (Lifetimes,
 // DefaultLifetime), and a new invitation for the account replaces the open
 // one. The store keeps only the SHA-256 of the secret. Every change of an
 // invitation's state is in the audit log.
@@ -80,6 +81,7 @@ type Invitation struct {
 	UsedInstall string      `json:"used_install"`
 
 	accountID     int64
+	createdBy     sql.NullInt64
 	expiredLogged bool
 }
 
@@ -111,7 +113,7 @@ func Eligible(ctx context.Context, q store.Querier, a authn.Account) error {
 // ValidLifetime reports whether hours is one of Lifetimes.
 func ValidLifetime(hours int) bool { return slices.Contains(Lifetimes, hours) }
 
-const columns = `id, account_id, state, created_by_name, created_at, expires_at, mailed, ended_at, expired_logged,
+const columns = `id, account_id, state, created_by, created_by_name, created_at, expires_at, mailed, ended_at, expired_logged,
 	used_via, used_ip, used_install`
 
 func scan(row interface{ Scan(...any) error }, now time.Time) (Invitation, error) {
@@ -119,7 +121,7 @@ func scan(row interface{ Scan(...any) error }, now time.Time) (Invitation, error
 	var id int64
 	var mailed, logged int
 	var ended httpx.Time
-	err := row.Scan(&id, &inv.accountID, &inv.State, &inv.CreatedBy, &inv.CreatedAt, &inv.ExpiresAt, &mailed, &ended,
+	err := row.Scan(&id, &inv.accountID, &inv.State, &inv.createdBy, &inv.CreatedBy, &inv.CreatedAt, &inv.ExpiresAt, &mailed, &ended,
 		&logged, &inv.UsedVia, &inv.UsedIP, &inv.UsedInstall)
 	inv.ID, inv.Mailed, inv.expiredLogged = strconv.FormatInt(id, 10), mailed != 0, logged != 0
 	if !ended.IsZero() {
@@ -364,7 +366,37 @@ func Peek(ctx context.Context, q store.Querier, secret string, now time.Time) (I
 		}
 		return Invitation{}, authn.Account{}, err
 	}
+	ok, err := makerReaches(ctx, q, inv, a.ID)
+	if err != nil {
+		return Invitation{}, authn.Account{}, err
+	}
+	if !ok {
+		return Invitation{}, authn.Account{}, ErrInvalid
+	}
 	return inv, a, nil
+}
+
+// makerReaches reports whether the admin who made the invitation may still
+// manage its account. Whoever holds the code becomes the account, so a code
+// must not outlive the maker's reach: when the account got a role above the
+// maker's after the invitation was made, or the maker lost theirs, was
+// disabled or deleted, the invitation does not work.
+func makerReaches(ctx context.Context, q store.Querier, inv Invitation, account int64) (bool, error) {
+	if !inv.createdBy.Valid {
+		return false, nil
+	}
+	maker, err := access.Load(ctx, q, inv.createdBy.Int64)
+	if errors.Is(err, access.ErrNoAccount) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	target, err := access.Load(ctx, q, account)
+	if err != nil {
+		return false, err
+	}
+	return maker.CanManage(target, "account.edit"), nil
 }
 
 // Use is what Take records about the use.

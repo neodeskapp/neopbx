@@ -299,6 +299,10 @@ Rules the server holds:
 - An invitation is for one local, active account that has never signed in and has neither a
   password nor a passkey. Every use checks that again, so it stops working when the account gets
   a password through a password link, is disabled, or signs in.
+- Every use also checks that the admin who made it may still manage the account (`account.edit`
+  and a rank above it). It stops working when the account got a higher role since, such as a
+  system role, or when that admin lost the role, was disabled or deleted. Whoever holds the code
+  becomes the account, so a code never reaches further than its maker.
 - It works once. A new invitation for the account ends the open one (`replaced`) and ends a setup
   session an earlier invitation left unfinished. An admin can withdraw an open one with
   `DELETE /api/users/{id}/app-invitations/{invitation_id}`.
@@ -320,9 +324,12 @@ How it differs from what an admin could already do:
 - **Password link.** The link sets a password in a browser and works for any local account; an
   invitation also signs the phone app in, and only for an account that never signed in.
 - **Sign in as.** An admin who signs in as someone acts in the console under their own name,
-  recorded in the audit log, and gets no session of the person's own. An invitation gives the
-  admin nothing: the session goes to whoever holds the code, can do nothing until that holder
-  chooses their own password or passkey, and the admin never learns it.
+  recorded in the audit log, and gets no session of the person's own. An invitation hands a
+  session to whoever uses the code, and that holder chooses the password or passkey. The admin
+  never learns the person's password, but the admin holds the code until it is used, as with a
+  password link: an admin who uses it themselves becomes the account. The use is in the audit
+  log with its address and install, the account's address gets a mail, and the person finds
+  their code already used.
 - **Enrolling someone else's app.** Admins still cannot enrol another person's app: an enrolment
   turns a signed-in person's code into a long-lived session with their rights. An invitation is
   limited to an account with no sign-in of its own, so there is nothing yet to take over, and
