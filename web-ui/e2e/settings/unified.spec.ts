@@ -20,6 +20,7 @@ import { UI, authFile, e2ePassword } from '../roles.ts';
 import { keptSession, signInApi, uniqueName, write } from '../stack.ts';
 import { SEARCH_INDEX } from '../../src/lib/settings/search-index.ts';
 import { placeHref, type PlaceId } from '../../src/lib/settings/tabs.ts';
+import { keepSettings, ownerSteppedUp } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
@@ -210,6 +211,62 @@ test.describe('Active sessions on Sign-in and security', () => {
 		} finally {
 			await extra.ctx.dispose();
 		}
+	});
+});
+
+test.describe('One Save bar over several routes', () => {
+	test.use({ viewport: DESKTOP });
+
+	test('a save refused in a later part says what saved, keeps the rest and sends the saved part once', async ({
+		page,
+		baseURL,
+		problems
+	}) => {
+		problems.allow.push(/http 422: PUT .*\/api\/security\/password-policy$|status of 422/);
+		await keepSettings<{ session_idle_seconds: number }>(
+			baseURL!,
+			'/api/settings/accounts',
+			(v) => ({ session_idle_seconds: v.session_idle_seconds }),
+			async () => {
+				await ownerSteppedUp(baseURL!);
+				const sent = { accounts: 0, policy: 0 };
+				await page.route('**/api/settings/accounts', (route) => {
+					if (route.request().method() === 'PATCH') sent.accounts++;
+					return route.fallback();
+				});
+				await page.route('**/api/security/password-policy', (route) => {
+					if (route.request().method() !== 'PUT') return route.fallback();
+					sent.policy++;
+					return route.fulfill({
+						status: 422,
+						contentType: 'application/json',
+						body: JSON.stringify({ success: false, error: 'The policy was refused.', code: 'invalid' })
+					});
+				});
+				await page.goto(`${UI}/admin/settings/security`);
+				const idle = page.getByLabel('Sign out after idle minutes');
+				const fewest = page.getByLabel('Fewest characters');
+				const idleWas = Number(await idle.inputValue());
+				await idle.fill(String(idleWas + 7));
+				await fewest.fill(String(Number(await fewest.inputValue()) + 1));
+
+				const bar = page.getByRole('region', { name: 'Unsaved changes' });
+				await bar.getByRole('button', { name: 'Save changes' }).click();
+				await expect(
+					page.locator('.toast-message', { hasText: `Saved: Sign out after idle minutes ${idleWas + 7}` })
+				).toBeVisible();
+				await expect(bar).toContainText('Not saved: The policy was refused.');
+				await expect(bar).toContainText('1 unsaved change');
+				await expect(bar).toContainText('Fewest characters');
+				await expect(bar).not.toContainText('Sign out after idle minutes');
+
+				await bar.getByRole('button', { name: 'Save changes' }).click();
+				await expect.poll(() => sent.policy).toBe(2);
+				expect(sent.accounts).toBe(1);
+				await bar.getByRole('button', { name: 'Discard' }).click();
+				await expect(bar).toBeHidden();
+			}
+		);
 	});
 });
 

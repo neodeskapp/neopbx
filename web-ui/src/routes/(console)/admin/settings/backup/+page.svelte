@@ -265,9 +265,12 @@
 					await fn();
 					saved.push(...fields);
 				} catch (err) {
-					if (saved.length > 0 && !(err instanceof Error && err.name === 'StepUpCancelled')) {
+					if (saved.length > 0) {
 						const msg = err instanceof Error && err.message ? err.message : t('settings_ui.save_failed');
-						throw new PartlySaved(msg, saved);
+						const partly = new PartlySaved(msg, saved);
+						// A step-up cancelled after an earlier part saved: that part stays saved
+						if (err instanceof Error && err.name === 'StepUpCancelled') partly.name = err.name;
+						throw partly;
 					}
 					throw err;
 				}
