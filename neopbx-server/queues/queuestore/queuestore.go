@@ -75,6 +75,7 @@ var (
 	ErrPatternInvalid  = problem(http.StatusBadRequest, "queue_pattern_invalid")
 	ErrAgentInvalid    = problem(http.StatusBadRequest, "queue_agent_invalid")
 	ErrNotAnAgent      = problem(http.StatusNotFound, "queue_not_an_agent")
+	ErrAgentSignedOut  = problem(http.StatusConflict, "queue_agent_signed_out")
 	ErrQueueLoop       = problem(http.StatusBadRequest, "queue_loop")
 	ErrMusicInvalid    = problem(http.StatusBadRequest, "queue_music_invalid")
 	ErrLanguageInvalid = problem(http.StatusBadRequest, "queue_language_invalid")
