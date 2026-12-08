@@ -446,7 +446,9 @@ func (c *controlServer) checkTwoWay(ctx context.Context) error {
 	go func() {
 		defer wg.Done()
 		if err := callB.HearsOnly(ctx, engineToneHz); err != nil {
-			errCh <- fmt.Errorf("phone B hearing engine %.0f Hz: %w", engineToneHz, err)
+			st := callB.Stats()
+			errCh <- fmt.Errorf("phone B hearing engine %.0f Hz: %w (RTP: %d packets, %d lost, %d senders from %v)",
+				engineToneHz, err, st.PacketsReceived, st.PacketsLost, st.SSRCs, st.Sources)
 		}
 	}()
 	go func() {
