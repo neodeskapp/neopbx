@@ -1696,6 +1696,91 @@
   "@contactKindWork": {
     "description": "Product key webcaller.contacts.kind_work"
   },
+  "contactsCompany": "Company",
+  "@contactsCompany": {
+    "description": "Product key webcaller.contacts.company"
+  },
+  "contactsEmail": "Email",
+  "@contactsEmail": {
+    "description": "Product key webcaller.contacts.email"
+  },
+  "contactsEmptyText": "Contacts from your phone system's phonebook show up here.",
+  "@contactsEmptyText": {
+    "description": "Product key mobile.contacts.empty_text"
+  },
+  "contactsEmptyTitle": "No contacts yet",
+  "@contactsEmptyTitle": {
+    "description": "Product key mobile.contacts.empty_title"
+  },
+  "contactsLoadFailed": "The phonebook could not be loaded.",
+  "@contactsLoadFailed": {
+    "description": "Product key webcaller.contacts.load_failed"
+  },
+  "contactsMoreThanShown": "Showing the first {count}. Search to find the others.",
+  "@contactsMoreThanShown": {
+    "description": "Product key webcaller.contacts.more_than_shown",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "contactsNoMatch": "Nothing matches the search.",
+  "@contactsNoMatch": {
+    "description": "Product key webcaller.contacts.no_match"
+  },
+  "contactsNotFound": "Contact not found",
+  "@contactsNotFound": {
+    "description": "Product key mobile.contacts.not_found"
+  },
+  "contactsOnPhone": "On this phone",
+  "@contactsOnPhone": {
+    "description": "Product key mobile.contacts.on_phone"
+  },
+  "contactsPermissionAllow": "Allow contacts",
+  "@contactsPermissionAllow": {
+    "description": "Product key mobile.contacts.permission_allow"
+  },
+  "contactsPermissionDeniedText": "Contacts access is turned off in your phone's settings. Contacts stay on this device and are never uploaded.",
+  "@contactsPermissionDeniedText": {
+    "description": "Product key mobile.contacts.permission_denied_text"
+  },
+  "contactsPermissionText": "NeoPBX reads your phone's contacts only on this device and never uploads them.",
+  "@contactsPermissionText": {
+    "description": "Product key mobile.contacts.permission_text"
+  },
+  "contactsPermissionTitle": "Contacts on this phone",
+  "@contactsPermissionTitle": {
+    "description": "Product key mobile.contacts.permission_title"
+  },
+  "contactsPersonal": "Personal",
+  "@contactsPersonal": {
+    "description": "Product key webcaller.contacts.personal"
+  },
+  "contactsPhoneEmptyText": "Contacts with a phone number in your phone's address book show up here.",
+  "@contactsPhoneEmptyText": {
+    "description": "Product key mobile.contacts.phone_empty_text"
+  },
+  "contactsPhoneEmptyTitle": "No contacts on this phone",
+  "@contactsPhoneEmptyTitle": {
+    "description": "Product key mobile.contacts.phone_empty_title"
+  },
+  "contactsPhonebook": "Phonebook",
+  "@contactsPhonebook": {
+    "description": "Product key caller.team.phonebook"
+  },
+  "contactsSearch": "Search contacts",
+  "@contactsSearch": {
+    "description": "Product key webcaller.contacts.search"
+  },
+  "contactsSourceCompany": "Company phonebook",
+  "@contactsSourceCompany": {
+    "description": "Product key mobile.contacts.source_company"
+  },
+  "contactsSourcePersonal": "Personal phonebook",
+  "@contactsSourcePersonal": {
+    "description": "Product key mobile.contacts.source_personal"
+  },
   "dayFriday": "Friday",
   "@dayFriday": {
     "description": "Product key officehours.day_friday"
@@ -1787,6 +1872,14 @@
   "@dialPad": {
     "description": "Product key caller.dial.title"
   },
+  "dialPaste": "Paste",
+  "@dialPaste": {
+    "description": "Product key mobile.dial.paste"
+  },
+  "dialPasteNotANumber": "That does not contain a phone number.",
+  "@dialPasteNotANumber": {
+    "description": "Product key mobile.dial.paste_not_a_number"
+  },
   "dialPlaceholder": "Type a name or number",
   "@dialPlaceholder": {
     "description": "Product key mobile.dial.placeholder"
@@ -1794,6 +1887,14 @@
   "dialPlus": "Add a plus sign",
   "@dialPlus": {
     "description": "Product key mobile.dial.plus"
+  },
+  "dialSmartPasteCallCopied": "Call copied number",
+  "@dialSmartPasteCallCopied": {
+    "description": "Product key mobile.dial.smart_paste_call_copied"
+  },
+  "dialSmartPasteLabel": "Number from clipboard",
+  "@dialSmartPasteLabel": {
+    "description": "Product key mobile.dial.smart_paste_label"
   },
   "dialStar": "Star",
   "@dialStar": {
@@ -3029,6 +3130,14 @@
       }
     }
   },
+  "settingsSmartPaste": "Smart paste",
+  "@settingsSmartPaste": {
+    "description": "Product key mobile.settings.smart_paste"
+  },
+  "settingsSmartPasteHint": "Offer to call or paste when the clipboard holds a phone number.",
+  "@settingsSmartPasteHint": {
+    "description": "Product key mobile.settings.smart_paste_hint"
+  },
   "settingsStopTest": "Stop",
   "@settingsStopTest": {
     "description": "Product key webcaller.settings.stop_test"
@@ -3487,6 +3596,10 @@
   "tabsChat": "Chat",
   "@tabsChat": {
     "description": "Product key mobile.tabs.chat"
+  },
+  "tabsContacts": "Contacts",
+  "@tabsContacts": {
+    "description": "Product key webcaller.nav.contacts"
   },
   "tabsRecent": "Recent",
   "@tabsRecent": {

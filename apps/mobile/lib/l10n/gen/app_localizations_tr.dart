@@ -1130,6 +1130,69 @@ class AppLocalizationsTr extends AppLocalizations {
   String get contactKindWork => 'İş';
 
   @override
+  String get contactsCompany => 'Şirket';
+
+  @override
+  String get contactsEmail => 'E-posta';
+
+  @override
+  String get contactsEmptyText => 'Telefon sisteminin rehberindeki kişiler burada görünür.';
+
+  @override
+  String get contactsEmptyTitle => 'Henüz kişi yok';
+
+  @override
+  String get contactsLoadFailed => 'Rehber yüklenemedi.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'İlk $count kayıt gösteriliyor. Diğerlerini bulmak için ara.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Aramayla eşleşen bir şey yok.';
+
+  @override
+  String get contactsNotFound => 'Kişi bulunamadı';
+
+  @override
+  String get contactsOnPhone => 'Bu telefonda';
+
+  @override
+  String get contactsPermissionAllow => 'Kişilere izin ver';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Kişilere erişim telefon ayarlarında kapalı. Kişiler yalnızca bu cihazda kalır ve asla yüklenmez.';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX telefonundaki kişileri yalnızca bu cihazda okur ve asla yüklemez.';
+
+  @override
+  String get contactsPermissionTitle => 'Bu telefondaki kişiler';
+
+  @override
+  String get contactsPersonal => 'Kişisel';
+
+  @override
+  String get contactsPhoneEmptyText => 'Telefonun adres defterinde numarası olan kişiler burada görünür.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Bu telefonda kişi yok';
+
+  @override
+  String get contactsPhonebook => 'Telefon rehberi';
+
+  @override
+  String get contactsSearch => 'Kişilerde ara';
+
+  @override
+  String get contactsSourceCompany => 'Şirket rehberi';
+
+  @override
+  String get contactsSourcePersonal => 'Kişisel rehber';
+
+  @override
   String get dayFriday => 'Cuma';
 
   @override
@@ -1189,10 +1252,22 @@ class AppLocalizationsTr extends AppLocalizations {
   String get dialPad => 'Tuş takımı';
 
   @override
+  String get dialPaste => 'Yapıştır';
+
+  @override
+  String get dialPasteNotANumber => 'Bu metin bir telefon numarası içermiyor.';
+
+  @override
   String get dialPlaceholder => 'Bir ad veya numara yaz';
 
   @override
   String get dialPlus => 'Artı işareti ekle';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Kopyalanan numarayı ara';
+
+  @override
+  String get dialSmartPasteLabel => 'Panodaki numara';
 
   @override
   String get dialStar => 'Yıldız';
@@ -2080,6 +2155,12 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Akıllı yapıştırma';
+
+  @override
+  String get settingsSmartPasteHint => 'Panoda telefon numarası olduğunda aramayı veya yapıştırmayı öner.';
+
+  @override
   String get settingsStopTest => 'Durdur';
 
   @override
@@ -2399,6 +2480,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get tabsChat => 'Sohbet';
+
+  @override
+  String get tabsContacts => 'Kişiler';
 
   @override
   String get tabsRecent => 'Son aramalar';

@@ -1130,6 +1130,70 @@ class AppLocalizationsIt extends AppLocalizations {
   String get contactKindWork => 'Lavoro';
 
   @override
+  String get contactsCompany => 'Azienda';
+
+  @override
+  String get contactsEmail => 'Email';
+
+  @override
+  String get contactsEmptyText => 'I contatti della rubrica del tuo sistema telefonico compaiono qui.';
+
+  @override
+  String get contactsEmptyTitle => 'Nessun contatto';
+
+  @override
+  String get contactsLoadFailed => 'Non è stato possibile caricare la rubrica.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Sono mostrati i primi $count. Cerca per trovare gli altri.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Nessun risultato per la ricerca.';
+
+  @override
+  String get contactsNotFound => 'Contatto non trovato';
+
+  @override
+  String get contactsOnPhone => 'Su questo telefono';
+
+  @override
+  String get contactsPermissionAllow => 'Consenti contatti';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'L\'accesso ai contatti è disattivato nelle impostazioni del telefono. I contatti restano su questo dispositivo e non vengono mai caricati.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX legge i contatti del telefono solo su questo dispositivo e non li carica mai.';
+
+  @override
+  String get contactsPermissionTitle => 'Contatti su questo telefono';
+
+  @override
+  String get contactsPersonal => 'Personale';
+
+  @override
+  String get contactsPhoneEmptyText => 'I contatti con un numero di telefono nella rubrica del telefono compaiono qui.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Nessun contatto su questo telefono';
+
+  @override
+  String get contactsPhonebook => 'Rubrica';
+
+  @override
+  String get contactsSearch => 'Cerca contatti';
+
+  @override
+  String get contactsSourceCompany => 'Rubrica aziendale';
+
+  @override
+  String get contactsSourcePersonal => 'Rubrica personale';
+
+  @override
   String get dayFriday => 'Venerdì';
 
   @override
@@ -1189,10 +1253,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get dialPad => 'Tastiera';
 
   @override
+  String get dialPaste => 'Incolla';
+
+  @override
+  String get dialPasteNotANumber => 'Non contiene un numero di telefono.';
+
+  @override
   String get dialPlaceholder => 'Digita un nome o un numero';
 
   @override
   String get dialPlus => 'Aggiungi un segno più';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Chiama il numero copiato';
+
+  @override
+  String get dialSmartPasteLabel => 'Numero dagli appunti';
 
   @override
   String get dialStar => 'Asterisco';
@@ -2082,6 +2158,13 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Incolla intelligente';
+
+  @override
+  String get settingsSmartPasteHint =>
+      'Proponi di chiamare o incollare quando negli appunti c\'è un numero di telefono.';
+
+  @override
   String get settingsStopTest => 'Ferma';
 
   @override
@@ -2402,6 +2485,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Contatti';
 
   @override
   String get tabsRecent => 'Recenti';
