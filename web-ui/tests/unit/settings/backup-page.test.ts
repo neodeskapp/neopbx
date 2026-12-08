@@ -1,0 +1,282 @@
+/**
+ * Settings > Backup and updates as the console shows it (the section's
+ * page, not its parts one by one), with the real English strings. The
+ * answers are fixtures recorded from a seeded server, served by a fake
+ * server that keeps what the page sent.
+ *
+ * - the backups, targets and the parts of More are rows inside the column
+ * - every setting of the section, the update channel and the daily look
+ *   included, saves through the one Save bar; there is no second Save
+ * - the schedule, storage, alert and standby checks refuse before asking
+ *   the server
+ */
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import { setCsrfToken } from '../../../src/lib/api/client.ts';
+import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { session } from '../../../src/lib/state/session.svelte.ts';
+import BackupPage from '../../../src/routes/(console)/admin/settings/backup/+page.svelte';
+import { fail, fakeServer, ok } from '../public/fake-server.ts';
+import backups from '../../fixtures/backups/backups.json';
+import operation from '../../fixtures/backups/operation.json';
+import schedule from '../../fixtures/backups/schedule.json';
+import backupStatus from '../../fixtures/backups/status.json';
+import targets from '../../fixtures/backups/targets.json';
+import alerts from '../../fixtures/system/alerts.json';
+import parameters from '../../fixtures/system/parameters.json';
+import standby from '../../fixtures/system/standby.json';
+import storage from '../../fixtures/system/storage.json';
+import updates from '../../fixtures/system/updates.json';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+let server: ReturnType<typeof fakeServer>;
+
+const EMPTY = ok({ items: [], total: 0, limit: 200, offset: 0 });
+
+beforeEach(() => {
+	setStrings('en', 'ltr', en as unknown as Strings);
+	setCsrfToken('t0k');
+	session.isOwner = true;
+	session.permissions = ['backup.view', 'backup.run', 'backup.restore', 'server.config'];
+	server = fakeServer();
+});
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	session.isOwner = false;
+	session.permissions = [];
+});
+
+/** The answers the page and its parts ask for once */
+function serve(over: { backups?: Parameters<typeof server.reply>[1]; status?: unknown } = {}) {
+	server.reply('GET /api/backups', over.backups ?? { body: backups });
+	server.reply('GET /api/backups/status', { body: over.status ?? backupStatus }, { body: backupStatus });
+	server.reply('GET /api/backups/schedule', { body: schedule });
+	server.reply('GET /api/backup-targets', { body: targets }, { body: targets });
+	server.reply('GET /api/system/updates', { body: updates });
+	server.reply('GET /api/system/storage', { body: storage });
+	server.reply('GET /api/settings/alerts', { body: alerts });
+	server.reply('GET /api/system/standby', { body: standby });
+	server.reply('GET /api/system/parameters', { body: parameters });
+	server.reply('GET /api/mail-templates', EMPTY);
+}
+
+const bar = () => screen.findByRole('region', { name: 'Unsaved changes' });
+
+async function saveBar() {
+	await userEvent.click(within(await bar()).getByRole('button', { name: 'Save changes' }));
+}
+
+describe('Backup and updates lists', () => {
+	test('shows the backups and targets as rows, not tables, with what each holds', async () => {
+		serve();
+		render(BackupPage);
+		const list = await screen.findByRole('list', { name: 'Backups' });
+		await waitFor(() => expect(list).toHaveTextContent('Before the phone rollout'));
+		expect(within(list).getByText('Encrypted, with keys')).toBeInTheDocument();
+		expect(within(list).getByText('Without keys')).toBeInTheDocument();
+		expect(list).toHaveTextContent('By the schedule');
+		expect(screen.getByText(/Backups are kept in \/var\/lib\/neopbx\/backups/)).toBeInTheDocument();
+		expect(screen.getByText('A backup made now would hold')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Back up now' })).toBeEnabled();
+		expect(await screen.findByRole('list', { name: 'Targets' })).toHaveTextContent('Fernhill NAS');
+		expect(screen.queryByRole('table', { name: 'Backups' })).toBeNull();
+		expect(screen.queryByRole('table', { name: 'Targets' })).toBeNull();
+		expect(document.querySelector('.is-wide-group')).toBeNull();
+	});
+
+	test('says so when there is none, and offers no buttons without backup.run', async () => {
+		session.isOwner = false;
+		session.permissions = ['backup.view'];
+		serve({ backups: EMPTY });
+		render(BackupPage);
+		expect(await screen.findByText('There are no backups yet.')).toBeInTheDocument();
+		expect(screen.queryByRole('button', { name: 'Back up now' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Upload backup…' })).toBeNull();
+		expect(screen.getByLabelText('Backups to keep')).toBeDisabled();
+		expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();
+	});
+
+	test('a failed load of the backups says so with a retry button', async () => {
+		serve({ backups: fail(500, 'internal') });
+		render(BackupPage);
+		expect(await screen.findByText('The backups could not be loaded.')).toBeInTheDocument();
+		expect(screen.getAllByRole('button', { name: /Retry|Try again/ }).length).toBeGreaterThan(0);
+	});
+
+	test('a running backup shows what it does', async () => {
+		serve({ status: ok({ ...backupStatus.data, running: { ...operation.data, step: 'upload' } }).body });
+		render(BackupPage);
+		expect(await screen.findByText('A backup is being made')).toBeInTheDocument();
+		expect(screen.getByText('Copying to the targets')).toBeInTheDocument();
+		expect(screen.getByRole('button', { name: 'Back up now' })).toBeDisabled();
+	});
+
+	test('lists what the data takes, with its retention and where it is set', async () => {
+		serve();
+		render(BackupPage);
+		const table = await screen.findByRole('table', { name: 'What the data takes' });
+		const recordings = within(table).getByRole('row', { name: /Recordings/ });
+		expect(recordings).toHaveTextContent('Days: 90');
+		expect(within(recordings).getByRole('link', { name: 'Change' })).toHaveAttribute(
+			'href',
+			expect.stringContaining('/admin/settings/recording')
+		);
+		expect(within(table).getByRole('row', { name: /Database/ })).toHaveTextContent('No retention setting');
+		expect(screen.getByText('/var/lib/neopbx/data')).toBeInTheDocument();
+	});
+
+	test('lists the advanced settings as rows with their source', async () => {
+		serve();
+		render(BackupPage);
+		const list = await screen.findByRole('list', { name: 'Advanced settings' });
+		const row = (await within(list).findByText('NEOPBX_DATA_DIR')).closest('li')!;
+		expect(row).toHaveTextContent('Environment');
+	});
+});
+
+describe('One Save bar for the whole section', () => {
+	test('the update channel and the daily look save through the Save bar; the part has no Save of its own', async () => {
+		serve();
+		// The recorded server looks for releases by hand: the switch turns the daily look on
+		server.reply('PUT /api/settings/updates', ok({ channel: 'prerelease', check_enabled: true }));
+		render(BackupPage);
+		const channel = await screen.findByLabelText('Channel');
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+		expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull();
+
+		await userEvent.selectOptions(channel, 'prerelease');
+		await userEvent.click(screen.getByRole('checkbox', { name: 'Look for releases daily' }));
+		expect(await bar()).toHaveTextContent('2 unsaved changes');
+		await saveBar();
+		await waitFor(() =>
+			expect(server.posted('PUT /api/settings/updates')).toEqual([
+				{ channel: 'prerelease', check_enabled: true }
+			])
+		);
+		await waitFor(() => expect(screen.queryByRole('region', { name: 'Unsaved changes' })).toBeNull());
+	});
+
+	test('saves the whole schedule once something changed', async () => {
+		serve();
+		server.reply('PUT /api/backups/schedule', ok({ ...schedule.data, keep_count: 14 }));
+		render(BackupPage);
+		await fireEvent.input(await screen.findByLabelText('Backups to keep'), { target: { value: '14' } });
+		await saveBar();
+		await waitFor(() => expect(server.posted('PUT /api/backups/schedule')).toHaveLength(1));
+		expect(server.posted('PUT /api/backups/schedule')[0]).toEqual({
+			enabled: true,
+			frequency: 'daily',
+			time: '02:30',
+			weekday: 1,
+			keep_count: 14,
+			keep_days: 30,
+			leave_out: [],
+			target_ids: ['1']
+		});
+	});
+
+	test('refuses to keep nothing', async () => {
+		serve();
+		render(BackupPage);
+		await fireEvent.input(await screen.findByLabelText('Backups to keep'), { target: { value: '0' } });
+		await fireEvent.input(screen.getByLabelText('Days to keep'), { target: { value: '0' } });
+		expect(screen.getByText(/Keep a number of backups or a number of days/)).toBeInTheDocument();
+		await saveBar();
+		expect(await screen.findByText(/Fix the marked settings first/)).toBeInTheDocument();
+		expect(server.posted('PUT /api/backups/schedule')).toEqual([]);
+	});
+
+	test('refuses a full limit above the low one without asking the server, and saves good limits', async () => {
+		serve();
+		server.reply('PUT /api/settings/storage', ok({ low_free_percent: 20, full_free_percent: 5 }));
+		server.reply('GET /api/system/storage', { body: storage });
+		render(BackupPage);
+		const full = await screen.findByLabelText(/^Almost full below/);
+		await fireEvent.input(full, { target: { value: '20' } });
+		await saveBar();
+		expect((await screen.findAllByText(/The second limit must be from 1 to 49/)).length).toBeGreaterThan(0);
+		expect(server.posted('PUT /api/settings/storage')).toEqual([]);
+
+		await fireEvent.input(full, { target: { value: '5' } });
+		await fireEvent.input(screen.getByLabelText(/^Getting full below/), { target: { value: '20' } });
+		await saveBar();
+		await waitFor(() =>
+			expect(server.posted('PUT /api/settings/storage')).toEqual([
+				{ low_free_percent: 20, full_free_percent: 5 }
+			])
+		);
+	});
+
+	test('saves the alert topics and the extra addresses, one per line, each once', async () => {
+		serve();
+		server.reply('PUT /api/settings/alerts', { body: alerts });
+		render(BackupPage);
+		const box = await screen.findByLabelText('More addresses');
+		expect(box).toHaveValue('it-alerts@fernhill.example');
+		await userEvent.click(screen.getByRole('checkbox', { name: 'A trunk goes down' }));
+		await fireEvent.input(box, {
+			target: { value: 'it-alerts@fernhill.example\noncall@fernhill.example, IT-alerts@fernhill.example' }
+		});
+		await saveBar();
+		await waitFor(() => expect(server.posted('PUT /api/settings/alerts')).toHaveLength(1));
+		const body = server.posted('PUT /api/settings/alerts')[0]!;
+		expect(body.addresses).toEqual(['it-alerts@fernhill.example', 'oncall@fernhill.example']);
+		expect((body.topics as Record<string, boolean>).trunk_down).toBe(true);
+	});
+
+	test('refuses an alert line that is no address', async () => {
+		serve();
+		render(BackupPage);
+		await fireEvent.input(await screen.findByLabelText('More addresses'), {
+			target: { value: 'not an address' }
+		});
+		await saveBar();
+		expect((await screen.findAllByText('Each line must be one mail address.')).length).toBeGreaterThan(0);
+		expect(server.posted('PUT /api/settings/alerts')).toEqual([]);
+	});
+
+	test('says the server is active, and a system admin without backup.restore cannot change the standby', async () => {
+		session.isOwner = false;
+		session.permissions = ['server.config'];
+		server.reply('GET /api/system/updates', { body: updates });
+		server.reply('GET /api/system/storage', { body: storage });
+		server.reply('GET /api/settings/alerts', { body: alerts });
+		server.reply('GET /api/system/standby', { body: standby });
+		server.reply('GET /api/system/parameters', { body: parameters });
+		render(BackupPage);
+		expect(await screen.findByText('This server is the active server.')).toBeInTheDocument();
+		expect(screen.getByLabelText('Role')).toBeDisabled();
+	});
+
+	test('checks the address of the active server before it saves', async () => {
+		serve();
+		render(BackupPage);
+		await userEvent.selectOptions(await screen.findByLabelText('Role'), 'standby');
+		await fireEvent.input(screen.getByLabelText('Address of the active server'), {
+			target: { value: 'pbx.fernhill.example' }
+		});
+		await saveBar();
+		expect(
+			(await screen.findAllByText('Enter an address that starts with https:// or http://.')).length
+		).toBeGreaterThan(0);
+		expect(server.posted('PUT /api/system/standby')).toEqual([]);
+	});
+});
+
+describe('Help only where the reader needs it', () => {
+	test('the schedule switch and the update channel have no line that repeats their name', async () => {
+		serve();
+		render(BackupPage);
+		const schedule = (await screen.findByLabelText('Make backups by schedule')).closest('.setting-row')!;
+		expect(schedule.querySelector('.setting-help')).toBeNull();
+		const channel = screen.getByLabelText('Channel').closest('.setting-row')!;
+		expect(channel.querySelector('.setting-help')).toBeNull();
+		// A hint that says a consequence stays
+		const daily = screen.getByRole('checkbox', { name: 'Look for releases daily' }).closest('.setting-row')!;
+		expect(daily).toHaveTextContent('A new version goes to the event log and the notifications.');
+	});
+});

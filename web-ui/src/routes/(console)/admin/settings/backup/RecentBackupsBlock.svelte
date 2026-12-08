@@ -21,7 +21,7 @@
 	import BackupSheet from '#lib/backups/BackupSheet.svelte';
 	import RestoreDialog from '#lib/backups/RestoreDialog.svelte';
 	import { KIND_KEY, groupKey, operationFailed, operationLine } from '#lib/backups/backups.ts';
-	import { formatBytes } from '#lib/i18n/format.ts';
+	import { formatBytes, formatDateTime } from '#lib/i18n/format.ts';
 	import { pluralKey, t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -36,11 +36,12 @@
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
+	import States from '#lib/ui/States.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
-	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 
@@ -190,52 +191,10 @@
 		}
 	}
 
-	const columns = $derived<Column<Backup>[]>([
-		{ id: 'created', label: t('backups.col_backup'), cell: nameCell, primary: true, minWidth: '14rem' },
-		{ id: 'kind', label: t('backups.col_kind'), cell: kindCell, class: 'col-nowrap' },
-		{ id: 'keys', label: t('backups.col_keys'), cell: keysCell, class: 'col-nowrap' },
-		{ id: 'size', label: t('backups.col_size'), cell: sizeCell, align: 'num' as const },
-		{
-			id: 'actions',
-			label: t('backups.col_actions'),
-			labelHidden: true,
-			cell: actionsCell,
-			align: 'actions' as const
-		}
-	]);
-
 	const contents = $derived(
 		(status?.contents ?? []).map((g) => ({ ...g, key: groupKey(g.group) })).filter((g) => g.key !== null)
 	);
 </script>
-
-{#snippet nameCell(b: Backup)}<Time value={b.created_at} kind="dateTime" /><span class="cell-sub"
-		>{b.name || t('backups.unnamed')}</span
-	>{/snippet}
-{#snippet kindCell(b: Backup)}{t(KIND_KEY[b.kind])}{/snippet}
-{#snippet keysCell(b: Backup)}<Status
-		tone={b.encrypted ? 'good' : 'neutral'}
-		label={b.encrypted ? t('backups.with_keys') : t('backups.without_keys')}
-		title={b.encrypted ? t('backups.with_keys_hint') : t('backups.without_keys_hint')}
-	/>{/snippet}
-{#snippet sizeCell(b: Backup)}{formatBytes(b.size_bytes)}{/snippet}
-{#snippet actionsCell(b: Backup)}
-	{#if canRun}
-		<MenuButton kebab label={t('backups.actions_for', { name: b.name || b.id })}>
-			{#if canRestore || !b.encrypted}
-				<MenuItem icon={ICONS.download} onselect={() => void download(b)}>{t('backups.download')}</MenuItem>
-			{/if}
-			{#if canRestore}
-				<MenuItem icon={ICONS.history} haspopup="dialog" onselect={() => (restoring = b)}
-					>{t('backups.restore_menu')}</MenuItem
-				>
-			{/if}
-			<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void remove(b)}
-				>{t('backups.delete_menu')}</MenuItem
-			>
-		</MenuButton>
-	{/if}
-{/snippet}
 
 {#if lastFailed && !running}
 	<div class="attention-banner is-critical" role="status">
@@ -283,7 +242,7 @@
 
 {@render between?.()}
 
-<SettingsGroup id="backups-list" title={t('backups.list_title')} level={3} class="is-wide-group">
+<SettingsGroup id="backups-list" title={t('backups.list_title')} level={3}>
 	{#snippet actions()}
 		{#if canRestore}
 			<Button class="upload-backup" size="sm" icon={ICONS.upload} onclick={() => (uploadOpen = true)}
@@ -318,19 +277,47 @@
 				/>
 			</div>
 		{/if}
-		<div class="backups-table">
-			<Table
-				{rows}
-				{columns}
-				key={(b) => b.id}
-				label={t('backups.list_title')}
-				loading={loading && !rows.length}
-				loadingText={t('backups.loading')}
-				error={loadError}
-				onretry={() => void load()}
-				emptyText={t('backups.empty')}
-			/>
-		</div>
+		{#if loadError}
+			<States kind="error" message={loadError} onretry={() => void load()} />
+		{:else if loading && !rows.length}
+			<States kind="loading" message={t('backups.loading')} />
+		{:else}
+			<RowList label={t('backups.list_title')}>
+				{#each rows as b (b.id)}
+					<ListRow title={formatDateTime(b.created_at)}>
+						{#snippet sub()}{b.name || t('backups.unnamed')}, {t(KIND_KEY[b.kind])}, {formatBytes(
+								b.size_bytes
+							)}{/snippet}
+						{#snippet end()}<Status
+								tone={b.encrypted ? 'good' : 'neutral'}
+								label={b.encrypted ? t('backups.with_keys') : t('backups.without_keys')}
+								title={b.encrypted ? t('backups.with_keys_hint') : t('backups.without_keys_hint')}
+							/>{/snippet}
+						{#snippet actions()}
+							{#if canRun}
+								<MenuButton kebab label={t('backups.actions_for', { name: b.name || b.id })}>
+									{#if canRestore || !b.encrypted}
+										<MenuItem icon={ICONS.download} onselect={() => void download(b)}
+											>{t('backups.download')}</MenuItem
+										>
+									{/if}
+									{#if canRestore}
+										<MenuItem icon={ICONS.history} haspopup="dialog" onselect={() => (restoring = b)}
+											>{t('backups.restore_menu')}</MenuItem
+										>
+									{/if}
+									<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void remove(b)}
+										>{t('backups.delete_menu')}</MenuItem
+									>
+								</MenuButton>
+							{/if}
+						{/snippet}
+					</ListRow>
+				{:else}
+					<ListRow empty title={t('backups.empty')} />
+				{/each}
+			</RowList>
+		{/if}
 		{#if contents.length}
 			<dl class="contents">
 				<dt>{t('backups.contents_title')}</dt>
@@ -383,14 +370,6 @@
 	}
 	.list-count {
 		margin-bottom: var(--space-2);
-	}
-	.backups-table :global(.cell-sub) {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-	.backups-table :global(td.col-nowrap) {
-		white-space: nowrap;
 	}
 	.contents {
 		display: flex;

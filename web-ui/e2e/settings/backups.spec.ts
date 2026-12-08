@@ -29,7 +29,7 @@ async function openTab(page: Page) {
 	await expect(page.getByRole('heading', { name: 'Backup and updates', level: 2 })).toBeVisible();
 }
 
-const list = (page: Page) => page.getByRole('table', { name: 'Backups' });
+const list = (page: Page) => page.getByRole('list', { name: 'Backups' });
 
 /** Waits for the step-up dialog or for done, and confirms the password when asked */
 async function stepUpIfAsked(page: Page, done: Locator) {
@@ -46,7 +46,7 @@ test('shows the seeded backups, the schedule and the target, in light and dark, 
 	await expect(list(page).getByText('Encrypted, with keys')).toBeVisible();
 	await expect(list(page).getByText('By the schedule')).toBeVisible();
 	await expect(page.getByRole('checkbox', { name: 'Make backups by schedule' })).toBeChecked();
-	await expect(page.getByRole('table', { name: 'Targets' })).toContainText('Fernhill NAS');
+	await expect(page.getByRole('list', { name: 'Targets' })).toContainText('Fernhill NAS');
 	await expectNoAxeViolations(page);
 	await page.emulateMedia({ colorScheme: 'dark' });
 	await expectNoAxeViolations(page);
@@ -122,7 +122,7 @@ test('adds a folder target, tests it and removes it', async ({ page }) => {
 	await sheet.getByLabel('Path on the server').fill('/tmp/neopbx-e2e-second-copy');
 	await sheet.getByRole('button', { name: 'Add target' }).click();
 	await expect(page.getByText('The target Second copy is saved.').first()).toBeVisible();
-	const targets = page.getByRole('table', { name: 'Targets' });
+	const targets = page.getByRole('list', { name: 'Targets' });
 	await expect(targets).toContainText('/tmp/neopbx-e2e-second-copy');
 	await rowMenu(page, 'Actions for Second copy', 'Test');
 	await expect(page.getByText(/Second copy answers and holds 0 backups/).first()).toBeVisible();
@@ -144,7 +144,7 @@ test.describe('as a system admin', () => {
 		await expect(page.getByRole('menuitem', { name: 'Download' })).toBeHidden();
 		await expect(page.getByRole('menuitem', { name: /Restore/ })).toBeHidden();
 		await page.keyboard.press('Escape');
-		const scheduled = list(page).getByRole('row').filter({ hasText: 'By the schedule' });
+		const scheduled = list(page).getByRole('listitem').filter({ hasText: 'By the schedule' });
 		await scheduled.getByRole('button', { name: /^Actions for/ }).click();
 		await expect(page.getByRole('menuitem', { name: 'Download' })).toBeVisible();
 		await expect(page.getByRole('menuitem', { name: /Restore/ })).toBeHidden();

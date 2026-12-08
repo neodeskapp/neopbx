@@ -3,23 +3,24 @@
   for a release and what it found, and how a release gets installed here.
   A binary or native install installs from here after a confirmation (the
   server restarts, calls end); a Docker install and a binary the server may
-  not replace show the command to run instead. The channel and the daily
-  look are saved below. On the VM image (docs/vm-image.md) the page also
+  not replace show the command to run instead. On the VM image (docs/vm-image.md) the page also
   shows the update service's step, which it reads again after the server's
   restart, goes back to the version before the last update, and takes an
   update file for a server without internet access.
+  The channel and the daily look are settings of the section: the page
+  that holds this part shows and saves them with its Save bar. `status`
+  is bindable, so that page can hand in the answer it already loaded
+  and see a change the part makes.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import {
-		CHANNELS,
 		cancelUpdate,
 		checkUpdates,
 		getUpdates,
 		goBackUpdate,
 		installUpdate,
 		uploadUpdate,
-		saveUpdateSettings,
 		type UpdateStatus
 	} from '#lib/api/system.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -29,32 +30,28 @@
 	import Button from '#lib/ui/Button.svelte';
 	import CodeBlock from '#lib/ui/CodeBlock.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
-	import Field from '#lib/ui/Field.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
-	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Status from '#lib/ui/Status.svelte';
-	import Switch from '#lib/ui/Switch.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 
-	let status = $state.raw<UpdateStatus | null>(null);
+	let { status = $bindable(null) }: { status?: UpdateStatus | null } = $props();
 	let error = $state<string | null>(null);
 	const writable = $derived(canWrite('server.config'));
 
 	async function load() {
 		try {
 			status = await getUpdates();
-			channel = status.channel;
-			daily = status.check_enabled;
 			error = null;
 		} catch (err) {
 			error = failureText(err, t('system.load_failed'));
 		}
 	}
 	$effect(() => {
+		if (untrack(() => status)) return;
 		untrack(() => void load());
 	});
 
@@ -75,7 +72,7 @@
 
 	const said = $derived(status ? updateSummary(status) : null);
 
-	let busy = $state<'' | 'check' | 'install' | 'cancel' | 'save' | 'back' | 'upload'>('');
+	let busy = $state<'' | 'check' | 'install' | 'cancel' | 'back' | 'upload'>('');
 	let line = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({ message: '', tone: 'neutral' });
 
 	async function check() {
@@ -181,33 +178,6 @@
 		} catch (err) {
 			const text = failureText(err, t('system.updates.cancel_failed'));
 			if (text) line = { message: text, tone: 'error' };
-		} finally {
-			busy = '';
-		}
-	}
-
-	// The channel and the daily look
-	let channel = $state<(typeof CHANNELS)[number]>('stable');
-	let daily = $state(true);
-	let saveLine = $state<{ message: string; tone: 'ok' | 'error' | 'neutral' }>({
-		message: '',
-		tone: 'neutral'
-	});
-	const channelOptions = $derived(CHANNELS.map((c) => ({ value: c, label: t(CHANNEL_KEY[c]) })));
-
-	async function save(e: SubmitEvent) {
-		e.preventDefault();
-		busy = 'save';
-		saveLine = { message: '', tone: 'neutral' };
-		try {
-			const s = await withStepUp(() => saveUpdateSettings({ channel, check_enabled: daily }));
-			channel = s.channel;
-			daily = s.check_enabled;
-			saveLine = { message: t('system.saved'), tone: 'ok' };
-			void load();
-		} catch (err) {
-			const text = failureText(err, t('system.save_failed'));
-			if (text) saveLine = { message: text, tone: 'error' };
 		} finally {
 			busy = '';
 		}
@@ -321,37 +291,6 @@
 		{/if}
 		<FormStatus message={line.message} tone={line.tone} />
 	</section>
-
-	<section class="section" aria-labelledby="updates-settings-title">
-		<h2 id="updates-settings-title">{t('system.updates.settings_title')}</h2>
-		<form class="form" onsubmit={save} novalidate>
-			<Field
-				label={t('system.updates.channel')}
-				hint={t('system.updates.channel_hint')}
-				effect={t('settings.applies_now')}
-			>
-				{#snippet children(f)}<Select
-						id={f.id}
-						describedby={f.describedby}
-						options={channelOptions}
-						disabled={!writable}
-						bind:value={channel}
-					/>{/snippet}
-			</Field>
-			<Switch
-				label={t('system.updates.daily')}
-				hint={t('system.updates.daily_hint')}
-				disabled={!writable}
-				bind:checked={daily}
-			/>
-			{#if writable}
-				<div class="actions">
-					<Button type="submit" busy={busy === 'save'}>{t('system.save')}</Button>
-					<FormStatus message={saveLine.message} tone={saveLine.tone} />
-				</div>
-			{/if}
-		</form>
-	</section>
 {/if}
 
 <style>
@@ -377,12 +316,6 @@
 		flex-wrap: wrap;
 		gap: var(--space-2);
 		align-items: center;
-	}
-	.form {
-		display: flex;
-		flex-direction: column;
-		gap: var(--space-3);
-		max-width: var(--measure);
 	}
 	.section {
 		display: flex;

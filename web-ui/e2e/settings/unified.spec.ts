@@ -491,6 +491,63 @@ test.describe('A group admin on the sections that hold parts of several pages', 
 	});
 });
 
+/** Opens every More of the page, so the lists in them are measured too */
+async function openAllMore(page: import('@playwright/test').Page) {
+	await page.evaluate(() => {
+		for (const d of document.querySelectorAll('.settings-unified details'))
+			(d as HTMLDetailsElement).open = true;
+	});
+}
+
+/** Lists and groups that reach past the form column, and tables other than the one that compares sizes */
+async function outsideTheColumn(page: import('@playwright/test').Page) {
+	return page.evaluate(() => {
+		const main = document.querySelector('.settings-unified');
+		if (!main) return ['no section'];
+		const reading = 720;
+		const left = main.getBoundingClientRect().left;
+		const limit = Math.min(left + reading, document.documentElement.clientWidth) + 1;
+		const wide: string[] = [];
+		for (const el of main.querySelectorAll('ul.list, .settings-group, details.disclosure')) {
+			const r = el.getBoundingClientRect();
+			if (r.width && r.right > limit) {
+				wide.push(`${el.id || el.getAttribute('aria-label') || el.className} ends at ${Math.round(r.right)}`);
+			}
+		}
+		for (const table of main.querySelectorAll('table')) {
+			const name = table.getAttribute('aria-label') ?? '';
+			if (name !== 'What the data takes') wide.push(`table ${name}`);
+		}
+		if (document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)
+			wide.push('page scrolls sideways');
+		return wide;
+	});
+}
+
+for (const viewport of [DESKTOP, PHONE]) {
+	test.describe(`Lists inside the column at ${viewport.width}`, () => {
+		test.use({ viewport });
+
+		test('Sign-in and security and Backup and updates show their lists as rows inside the column', async ({
+			page
+		}) => {
+			for (const route of ['/admin/settings/security', '/admin/settings/backup']) {
+				await page.goto(`${UI}${route}`);
+				await expect(page.locator('.settings-unified ul.list').first()).toBeVisible();
+				await openAllMore(page);
+				await page.waitForLoadState('networkidle');
+				expect(await outsideTheColumn(page), route).toEqual([]);
+			}
+			// The providers and the addresses are rows with their state, read in full
+			await page.goto(`${UI}/admin/settings/security`);
+			const providers = page.getByRole('list', { name: 'Identity providers' });
+			await expect(providers.getByRole('listitem').filter({ hasText: 'Fernhill Login' })).toBeVisible();
+			const addresses = page.getByRole('list', { name: 'Blocked and allowed addresses' });
+			await expect(addresses.getByRole('listitem').first()).toContainText(/Ends|Never ends/);
+		});
+	});
+}
+
 test.describe('Phone width (390x844)', () => {
 	test.use({ viewport: PHONE });
 

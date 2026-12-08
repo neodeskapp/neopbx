@@ -124,11 +124,12 @@ export function retentionSaid(a: StorageArea): { key: string; vars?: Record<stri
 	return { key: 'system.storage.retention_days', vars: { days: a.retention_days } };
 }
 
-export const TOPIC_KEY: Readonly<Record<AlertTopicKey, { label: string; hint: string }>> = {
-	trunk_down: { label: 'system.alerts.topic_trunk_down', hint: 'system.alerts.topic_trunk_down_hint' },
+/** Each topic's label, and a hint only where the label alone does not say what the mail is about */
+export const TOPIC_KEY: Readonly<Record<AlertTopicKey, { label: string; hint?: string }>> = {
+	trunk_down: { label: 'system.alerts.topic_trunk_down' },
 	asterisk: { label: 'system.alerts.topic_asterisk', hint: 'system.alerts.topic_asterisk_hint' },
-	disk: { label: 'system.alerts.topic_disk', hint: 'system.alerts.topic_disk_hint' },
-	certificate: { label: 'system.alerts.topic_certificate', hint: 'system.alerts.topic_certificate_hint' },
+	disk: { label: 'system.alerts.topic_disk' },
+	certificate: { label: 'system.alerts.topic_certificate' },
 	backup_failed: {
 		label: 'system.alerts.topic_backup_failed',
 		hint: 'system.alerts.topic_backup_failed_hint'

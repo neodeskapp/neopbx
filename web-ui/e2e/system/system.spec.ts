@@ -136,18 +136,22 @@ test('a changed mail text shows in the preview, is saved and taken back', async 
 	// A step-up and three round trips on a shared machine
 	test.setTimeout(90_000);
 	await openTab(page, 'mail', 'Mail texts');
-	const list = page.getByRole('table', { name: 'Texts of the mails' });
-	const quota = list.getByRole('row', { name: /Voicemail is \{percent\}% full/ });
+	const list = page.getByRole('list', { name: 'Texts of the mails' });
+	const quota = list.getByRole('listitem').filter({ hasText: /Voicemail is \{percent\}% full/ });
 	await expect(quota).toContainText('Default texts');
 	await expectNoAxeViolations(page);
 
 	// The seeded German change counts in the German list only
 	await page.getByLabel('Language').selectOption('de');
-	await expect(list.getByRole('row', { name: /NeoPBX: \{event\}/ })).toContainText(/1 of \d+ changed/);
+	await expect(list.getByRole('listitem').filter({ hasText: /NeoPBX: \{event\}/ })).toContainText(
+		/1 of \d+ changed/
+	);
 	await page.getByLabel('Language').selectOption('en');
-	await expect(list.getByRole('row', { name: /NeoPBX: \{event\}/ })).toContainText('Default texts');
+	await expect(list.getByRole('listitem').filter({ hasText: /NeoPBX: \{event\}/ })).toContainText(
+		'Default texts'
+	);
 
-	await quota.click();
+	await quota.getByRole('button').click();
 	const sheet = dialog(page, 'Voicemail is {percent}% full');
 	await expect(sheet).toBeVisible();
 	const subject = sheet.getByLabel('Subject: subject');
@@ -186,13 +190,16 @@ test('a changed mail text shows in the preview, is saved and taken back', async 
 
 test('the advanced settings find a setting and say where its value comes from', async ({ page }) => {
 	await openTab(page, 'advanced', 'Advanced');
-	const table = page.getByRole('table', { name: 'Advanced settings' });
+	const table = page.getByRole('list', { name: 'Advanced settings' });
 	await expect(table.getByText('NEOPBX_DATA_DIR')).toBeVisible();
 	// The jump leaves rows under the sticky top bar, which axe counts as covered targets
 	await page.evaluate(() => window.scrollTo(0, 0));
 	await expectNoAxeViolations(page);
 	await page.getByRole('searchbox', { name: 'Search settings' }).fill('NEOPBX_SECRET');
-	const row = table.getByRole('row', { name: /NEOPBX_SECRET\b/ }).first();
+	const row = table
+		.getByRole('listitem')
+		.filter({ hasText: /NEOPBX_SECRET\b/ })
+		.first();
 	await expect(row).toContainText(/Set, hidden|Not set/);
 	await expect(row).toContainText('After a restart');
 	await expect(table.getByText('NEOPBX_DATA_DIR')).toHaveCount(0);
