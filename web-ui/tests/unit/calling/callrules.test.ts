@@ -83,9 +83,10 @@ describe('a rule in words', () => {
 			ring_group: 'Ring group',
 			paging_group: 'Paging group',
 			queue: 'Queue',
-			ivr_menu: 'IVR menu',
+			ivr_menu: 'Menu',
 			conference_room: 'Conference room',
-			fax: 'Fax box'
+			fax: 'Fax box',
+			voicemail: 'Voicemail'
 		};
 		for (const [kind, name] of Object.entries(names)) expect(t(KIND_KEY[kind]!)).toBe(name);
 		expect(destinationParts({ kind: 'fax', number: '888', name: 'Office fax' }).kindKey).toBe(

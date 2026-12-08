@@ -246,6 +246,10 @@ export async function createDIDRange(body: DIDRangeFields): Promise<DID[]> {
 	return (await api(wrapped(DIDList), '/api/dids/range', { method: 'POST', body })).items;
 }
 
+export function getDID(id: string, signal?: AbortSignal): Promise<DID> {
+	return api(wrapped(DID), `/api/dids/${encodeURIComponent(id)}`, { signal });
+}
+
 export function updateDID(id: string, body: DIDFields): Promise<DID> {
 	return api(wrapped(DID), `/api/dids/${encodeURIComponent(id)}`, { method: 'PATCH', body });
 }

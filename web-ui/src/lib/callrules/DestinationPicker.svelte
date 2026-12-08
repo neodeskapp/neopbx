@@ -13,7 +13,7 @@
 	import { listDestinations, type Destination, type DestinationOption } from '#lib/api/trunks.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Select from '#lib/ui/Select.svelte';
-	import { destinationParts } from './callrules.ts';
+	import { KIND_KEY, destinationParts } from './callrules.ts';
 
 	interface Props {
 		value: Destination | null;
@@ -24,6 +24,9 @@
 		'aria-label'?: string;
 		describedby?: string | undefined;
 		invalid?: boolean;
+		disabled?: boolean;
+		/** The destinations to pick from, when the page loaded them once for several pickers */
+		choices?: DestinationOption[];
 		onchange?: (value: Destination | null) => void;
 	}
 
@@ -35,6 +38,8 @@
 		'aria-label': ariaLabel,
 		describedby,
 		invalid = false,
+		disabled = false,
+		choices: given,
 		onchange
 	}: Props = $props();
 
@@ -42,6 +47,7 @@
 	let failed = $state(false);
 
 	$effect(() => {
+		if (given) return;
 		const ctrl = new AbortController();
 		const dept = department;
 		listDestinations(dept ? { department_id: dept } : {}, ctrl.signal).then(
@@ -60,21 +66,30 @@
 
 	function label(o: DestinationOption): string {
 		const p = destinationParts(o);
+		const kind = p.kindKey ? t(p.kindKey) : p.kind;
+		if (!p.name || p.name === p.number) return `${kind} ${p.number}`.trim();
 		return t('callrules.dest_option', {
-			kind: p.kindKey ? t(p.kindKey) : p.kind,
+			kind,
 			number: p.number,
-			name: p.name || p.number
+			name: p.name
 		});
 	}
 
-	const choices = $derived.by(() => {
+	const from = $derived(given ?? options);
+
+	const items = $derived.by(() => {
 		const list: { value: string; label: string }[] = [];
 		if (none !== undefined || !value) list.push({ value: '', label: none ?? t('callrules.dest_pick') });
-		for (const o of options) list.push({ value: `${o.kind}:${o.id}`, label: label(o) });
+		for (const o of from) list.push({ value: `${o.kind}:${o.id}`, label: label(o) });
 		// A destination the person cannot see stays shown as it is
 		const v = value;
-		if (v && !options.some((o) => o.kind === v.kind && o.id === v.id))
-			list.push({ value: key(v), label: t('callrules.dest_hidden', { kind: v.kind, id: v.id }) });
+		if (v && !from.some((o) => o.kind === v.kind && o.id === v.id)) {
+			const kindKey = KIND_KEY[v.kind];
+			list.push({
+				value: key(v),
+				label: t('callrules.dest_hidden', { kind: kindKey ? t(kindKey) : v.kind, id: v.id })
+			});
+		}
 		return list;
 	});
 
@@ -93,7 +108,8 @@
 	aria-label={ariaLabel}
 	{describedby}
 	invalid={invalid || failed}
-	options={choices}
+	{disabled}
+	options={items}
 	value={key(value)}
 	onchange={(e) => pick(e.currentTarget.value)}
 />
