@@ -457,8 +457,17 @@ func (c *controlServer) pushMessage(w http.ResponseWriter, r *http.Request) {
 		fail(w, "push-message", fmt.Errorf("no chat person %s", in.To))
 		return
 	}
+	var conv struct {
+		Data struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	if err := sender.postJSON("/api/chat/conversations", map[string]any{"kind": "direct", "account_id": to}, &conv); err != nil || conv.Data.ID == "" {
+		fail(w, "push-message", fmt.Errorf("direct conversation: %w", err))
+		return
+	}
 	skip := len(c.push.wakes())
-	if err := sender.postJSON("/api/chat/conversations", map[string]any{"kind": "direct", "account_id": to, "body": in.Text}, nil); err != nil {
+	if err := sender.postJSON("/api/chat/conversations/"+conv.Data.ID+"/messages", map[string]any{"body": in.Text}, nil); err != nil {
 		fail(w, "push-message", err)
 		return
 	}
