@@ -23,6 +23,7 @@ import (
 	faxroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/forwarding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/identity"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/incoming"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/ivrmenus"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/languages"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/logs"
@@ -89,6 +90,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	forwarding.Register(d, a)
 	officehours.Register(d, a)
 	ivrmenus.Register(d, a)
+	incoming.Register(d, a)
 	callflowroutes.Register(d, a, flows)
 	callfeatures.Register(d, a)
 	presence.Register(d, a)

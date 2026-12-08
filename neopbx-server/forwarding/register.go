@@ -28,15 +28,25 @@ type options struct {
 	confirmTime time.Duration
 }
 
+// DefaultRingTimeout is how long an extension's devices ring when neither
+// the status nor the extension sets a time.
+const DefaultRingTimeout = 30 * time.Second
+
 // ringTime is how long an extension's devices ring in a status.
 func (o *options) ringTime(p Profile, u engine.Extension) time.Duration {
+	return RingTime(p, u, o.ringTimeout)
+}
+
+// RingTime is how long a status rings an extension: the status's own
+// no-answer time, else the extension's ring time, else def.
+func RingTime(p Profile, u engine.Extension, def time.Duration) time.Duration {
 	switch {
 	case p.NoAnswerSeconds > 0:
 		return time.Duration(p.NoAnswerSeconds) * time.Second
 	case u.RingTimeout > 0:
 		return u.RingTimeout
 	}
-	return o.ringTimeout
+	return def
 }
 
 // keyForwardedBy is the call value that names the extension whose rule
@@ -50,7 +60,7 @@ const keyForwardedBy = "forwarding.by"
 func Register(dests *engine.Destinations, o Options) {
 	opts := &options{src: o.Source, ringTimeout: o.RingTimeout, confirmTime: o.ConfirmTimeout}
 	if opts.ringTimeout <= 0 {
-		opts.ringTimeout = 30 * time.Second
+		opts.ringTimeout = DefaultRingTimeout
 	}
 	if opts.confirmTime <= 0 {
 		opts.confirmTime = 15 * time.Second
