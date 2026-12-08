@@ -36,6 +36,8 @@ import { ExtensionStatusPage, Forwarding } from '../../../src/lib/api/forwarding
 import { PermissionCatalog, Role, RolePage } from '../../../src/lib/api/roles.ts';
 import { TokenCreated, TokenPage } from '../../../src/lib/api/tokens.ts';
 import {
+	AppInvitationCreated,
+	AppInvitationPage,
 	AppSessionPage,
 	Ended,
 	PanelAccessRows,
@@ -61,6 +63,8 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['statuses', 'get', '/api/statuses', ExtensionStatusPage],
 	['user-created', 'post', '/api/users', UserCreated],
 	['password-link', 'post', '/api/users/{id}/password-link', PasswordLink],
+	['app-invitations', 'get', '/api/users/{id}/app-invitations', AppInvitationPage],
+	['app-invitation-created', 'post', '/api/users/{id}/app-invitations', AppInvitationCreated],
 	['user-sessions', 'get', '/api/users/{id}/sessions', SessionPage],
 	['ended', 'delete', '/api/users/{id}/sessions', Ended],
 	['user-panel-access', 'get', '/api/users/{id}/panel-access', PanelAccessRows],
