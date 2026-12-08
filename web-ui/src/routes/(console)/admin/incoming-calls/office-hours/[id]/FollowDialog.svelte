@@ -16,6 +16,7 @@
 		type InboundRule,
 		type Schedule
 	} from '#lib/api/schedules.ts';
+	import { formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import HoursRouting from '#lib/ivr/HoursRouting.svelte';
 	import { destOf, destValue, targets } from '#lib/ivr/menu.ts';
@@ -70,17 +71,23 @@
 			label: loading ? t('officehours.follow_loading') : t('officehours.follow_choose'),
 			disabled: true
 		},
-		...dids.map((d) => ({
-			value: `did:${d.id}`,
-			label: t('officehours.follow_did', { number: d.number, name: d.name || d.number })
-		})),
-		...rules.map((r) => ({
-			value: `rule:${r.id}`,
-			label: t('officehours.follow_rule', {
-				name: r.name || r.caller_pattern,
-				number: dids.find((d) => d.id === r.did_id)?.number ?? r.did_id
-			})
-		}))
+		...dids.map((d) => {
+			const formatted = formatPhone(d.number);
+			return {
+				value: `did:${d.id}`,
+				label: t('officehours.follow_did', { number: formatted, name: d.name || formatted })
+			};
+		}),
+		...rules.map((r) => {
+			const num = dids.find((d) => d.id === r.did_id)?.number;
+			return {
+				value: `rule:${r.id}`,
+				label: t('officehours.follow_rule', {
+					name: r.name || r.caller_pattern,
+					number: num ? formatPhone(num) : r.did_id
+				})
+			};
+		})
 	]);
 
 	// A record that follows office hours already shows its destinations.

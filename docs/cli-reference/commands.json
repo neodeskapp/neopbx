@@ -8628,6 +8628,79 @@
           ]
         },
         {
+          "name": "dids path",
+          "action": "path",
+          "summary": "Show what happens when someone calls one DID.",
+          "usage": "neopbx dids path \u003cdid_id\u003e [flags]",
+          "method": "GET",
+          "path": "/api/incoming-paths/{did_id}",
+          "args": [
+            {
+              "name": "did_id",
+              "help": "the DID's id, from neopbx dids list"
+            }
+          ],
+          "flags": [],
+          "permission": "number.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids path 4"
+          ]
+        },
+        {
+          "name": "dids paths",
+          "action": "paths",
+          "summary": "List what happens when someone calls each DID.",
+          "description": "Each DID's path for a caller no caller rule picks out, while office hours are open and outside them, as the engine routes the call.",
+          "usage": "neopbx dids paths [flags]",
+          "method": "GET",
+          "path": "/api/incoming-paths",
+          "args": [],
+          "flags": [
+            {
+              "name": "trunk",
+              "in": "query",
+              "type": "string",
+              "help": "only this trunk's",
+              "field": "trunk_id"
+            },
+            {
+              "name": "department",
+              "in": "query",
+              "type": "string",
+              "help": "only this department's",
+              "field": "department_id"
+            },
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "digits of the number or part of the name",
+              "field": "q"
+            }
+          ],
+          "permission": "number.view",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx dids paths",
+            "neopbx dids paths --search 23125100 --json"
+          ]
+        },
+        {
           "name": "dids show",
           "action": "show",
           "summary": "Show one DID.",
@@ -28177,6 +28250,10 @@
   ],
   "excluded": [
     {
+      "route": "POST /api/incoming-paths/{did_id}/preview",
+      "reason": "The console's editor shows a path with settings that are not saved yet; neopbx dids path shows the saved one."
+    },
+    {
       "route": "GET /api/app/discovery",
       "reason": "The app calls it before choosing a sign-in method."
     },
@@ -28658,8 +28735,8 @@
     }
   ],
   "counts": {
-    "commands": 669,
-    "excluded": 120,
+    "commands": 671,
+    "excluded": 121,
     "groups": 74
   }
 }

@@ -1,51 +1,44 @@
 <!--
-  Numbers (/numbers, number.view): the numbers from outside (DIDs), each
-  on a trunk, owned by a department, with where its calls go. Search, the
-  trunk and the department filters and the page are in the address
-  (?q=&trunk=&department=&page=), so a department's numbers are a link
-  of their own. The server filters and pages (GET /api/dids). Add numbers
-  (number.edit) opens the sheet for one number or a range; the row menu
-  changes and deletes a number. A department role sees and changes its
-  departments' numbers.
+  Incoming calls, Numbers (/admin/incoming-calls, number.view): what
+  happens when someone calls. Per number from outside (DID) its path as a
+  readable line, for open office hours and outside them
+  (GET /api/incoming-paths, docs/incoming-paths.md). A row opens the
+  number's page, where the path is changed in place. Search, the
+  department filter and the page are in the address (?q=&department=&page=).
+  Add number (number.edit) opens the sheet for one number or a range.
+
+  The page loads its list once and then follows the live events that change
+  a path: a person's devices going on- or offline, a status, a line's state.
+  Those reload the list once, after a short pause, never in a loop.
 -->
 <script lang="ts">
-	import EntryTabs from '#lib/shell/EntryTabs.svelte';
-	import { entryTitle } from '#lib/shell/nav-model.ts';
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
-	import {
-		deleteDID,
-		listDIDs,
-		listDestinations,
-		listTrunks,
-		type DID,
-		type DestinationOption,
-		type Trunk
-	} from '#lib/api/trunks.ts';
-	import { destinationParts } from '#lib/callrules/callrules.ts';
+	import { listIncomingPaths, type IncomingPath } from '#lib/api/incoming.ts';
+	import { listTrunks, type Trunk } from '#lib/api/trunks.ts';
+	import { formatPhone } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import PathLine from '#lib/incoming/PathLine.svelte';
+	import { relevantEvent } from '#lib/incoming/live.ts';
 	import { link } from '#lib/nav.ts';
+	import EntryTabs from '#lib/shell/EntryTabs.svelte';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
+	import { entryTitle } from '#lib/shell/nav-model.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import { numberViewFromParams, numberViewSearch, type NumberView } from '#lib/trunks/trunks.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CountLine from '#lib/ui/CountLine.svelte';
-	import Empty from '#lib/ui/Empty.svelte';
-	import MenuButton from '#lib/ui/MenuButton.svelte';
-	import MenuDivider from '#lib/ui/MenuDivider.svelte';
-	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import Pagination from '#lib/ui/Pagination.svelte';
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
 	import SearchField from '#lib/ui/SearchField.svelte';
 	import Select from '#lib/ui/Select.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import States from '#lib/ui/States.svelte';
 	import Toolbar from '#lib/ui/Toolbar.svelte';
-	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
-	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import DIDSheet from './DIDSheet.svelte';
 
@@ -75,7 +68,7 @@
 		});
 	});
 
-	let rows = $state.raw<DID[]>([]);
+	let rows = $state.raw<IncomingPath[]>([]);
 	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
@@ -84,9 +77,9 @@
 	async function load() {
 		const gen = ++generation;
 		const v = view;
-		loading = true;
+		if (!rows.length) loading = true;
 		try {
-			const result = await listDIDs({
+			const result = await listIncomingPaths({
 				q: v.q || undefined,
 				trunk_id: v.trunk || undefined,
 				department_id: v.department || undefined,
@@ -99,7 +92,7 @@
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
-			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('numbers.list_failed');
+			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('incoming.list_failed');
 		} finally {
 			if (gen === generation) loading = false;
 		}
@@ -111,97 +104,55 @@
 		untrack(() => void load());
 	});
 
+	// A live event that changes a path shown here reloads the list once,
+	// after the events of the moment have arrived.
+	$effect(() => {
+		if (!allowed) return;
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const off = onConsoleEvents((e) => {
+			if (
+				!relevantEvent(
+					e,
+					untrack(() => rows)
+				)
+			)
+				return;
+			clearTimeout(timer);
+			timer = setTimeout(() => untrack(() => void load()), 800);
+		});
+		return () => {
+			off();
+			clearTimeout(timer);
+		};
+	});
+
 	let trunks = $state.raw<Trunk[]>([]);
 	let departments = $state.raw<Department[]>([]);
-	let destinations = $state.raw<DestinationOption[]>([]);
 	$effect(() => {
 		if (!allowed) return;
 		const ctrl = new AbortController();
-		if (can('trunk.view'))
-			listTrunks(ctrl.signal).then(
-				(p) => (trunks = p.items),
-				() => (trunks = [])
-			);
-		if (can('department.view'))
-			allDepartments(ctrl.signal).then(
-				(list) => (departments = list),
-				() => (departments = [])
-			);
-		listDestinations({}, ctrl.signal).then(
-			(list) => (destinations = list),
-			() => (destinations = [])
-		);
+		untrack(() => {
+			if (can('trunk.view'))
+				listTrunks(ctrl.signal).then(
+					(p) => (trunks = p.items),
+					() => (trunks = [])
+				);
+			if (can('department.view'))
+				allDepartments(ctrl.signal).then(
+					(list) => (departments = list),
+					() => (departments = [])
+				);
+		});
 		return () => ctrl.abort();
 	});
 
 	const filtered = $derived(!!(view.q || view.trunk || view.department));
-	const trunkName = (id: string) => trunks.find((x) => x.id === id)?.name ?? '';
-	const deptName = (id: string) => departments.find((x) => x.id === id)?.name ?? '';
+	let adding = $state(false);
 
-	let editing = $state<{ did: DID | null } | null>(null);
-
-	async function remove(d: DID) {
-		const ok = await confirm({
-			title: t('numbers.delete_title'),
-			message: t('numbers.delete_confirm', { number: d.number }),
-			confirmLabel: t('numbers.delete'),
-			confirmIcon: ICONS.delete,
-			danger: true
-		});
-		if (!ok) return;
-		try {
-			await deleteDID(d.id);
-			toast.success(t('numbers.deleted_done', { number: d.number }));
-			void load();
-		} catch (err) {
-			toast.error(err instanceof Error && err.message ? err.message : t('numbers.action_failed'));
-		}
+	function open(p: IncomingPath) {
+		return link(`/admin/incoming-calls/numbers/${encodeURIComponent(p.did_id)}`);
 	}
-
-	const columns = $derived<Column<DID>[]>([
-		{ id: 'number', label: t('numbers.number'), cell: numberCell, primary: true, minWidth: '11rem' },
-		{ id: 'trunk', label: t('numbers.trunk'), cell: trunkCell },
-		...(departments.length > 1
-			? [{ id: 'department', label: t('numbers.department'), cell: deptCell } as Column<DID>]
-			: []),
-		{ id: 'destination', label: t('numbers.destination'), cell: destCell, minWidth: '12rem' },
-		...(canEdit
-			? [
-					{
-						id: 'actions',
-						label: t('numbers.actions'),
-						labelHidden: true,
-						cell: actionsCell,
-						align: 'actions'
-					} as Column<DID>
-				]
-			: [])
-	]);
 </script>
-
-{#snippet numberCell(d: DID)}
-	<span class="num">{d.number}</span>
-	{#if d.name}<span class="cell-sub">{d.name}</span>{/if}
-{/snippet}
-{#snippet trunkCell(d: DID)}{trunkName(d.trunk_id) || d.trunk_id}{/snippet}
-{#snippet deptCell(d: DID)}{deptName(d.department_id) || d.department_id}{/snippet}
-{#snippet destCell(d: DID)}
-	{#if d.destination}
-		{@const o = destinations.find((x) => x.kind === d.destination?.kind && x.id === d.destination?.id)}
-		{#if o}{@const p = destinationParts(o)}{t('callrules.dest_option', {
-				kind: p.kindKey ? t(p.kindKey) : p.kind,
-				number: p.number,
-				name: p.name || p.number
-			})}{:else}{t('callrules.dest_hidden', { kind: d.destination.kind, id: d.destination.id })}{/if}
-	{:else}<Empty word={t('numbers.destination_trunk')} />{/if}
-{/snippet}
-{#snippet actionsCell(d: DID)}
-	<MenuButton kebab label={t('numbers.actions_for', { number: d.number })}>
-		<MenuItem icon={ICONS.edit} onselect={() => (editing = { did: d })}>{t('numbers.edit_menu')}</MenuItem>
-		<MenuDivider />
-		<MenuItem icon={ICONS.delete} danger onselect={() => void remove(d)}>{t('numbers.delete_menu')}</MenuItem>
-	</MenuButton>
-{/snippet}
 
 {#if !allowed}
 	<NoAccess />
@@ -211,11 +162,8 @@
 			<h1>{entryTitle(session.nav, 'admin', 'incoming-calls', t('server.nav.numbers'))}</h1>
 			{#if canEdit && trunks.length}
 				<div class="page-actions">
-					<Button
-						class="add-number"
-						variant="primary"
-						icon={ICONS.add}
-						onclick={() => (editing = { did: null })}>{t('numbers.add')}</Button
+					<Button class="add-number" variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
+						>{t('numbers.add')}</Button
 					>
 				</div>
 			{/if}
@@ -224,85 +172,101 @@
 		<ReadOnlyHint writes={['number.edit']} />
 
 		<section class="section" aria-labelledby="numbers-title">
-			<h2 id="numbers-title" class="sr-only">{t('server.nav.numbers')}</h2>
-			<Toolbar class="numbers-filters">
-				{#snippet search()}<SearchField label={t('numbers.search')} bind:value={searchInput} />{/snippet}
-				{#if trunks.length > 1}
-					<Select
-						class="trunk-filter"
-						aria-label={t('numbers.filter_trunk')}
-						options={[
-							{ value: '', label: t('numbers.filter_trunk_any') },
-							...trunks.map((x) => ({ value: x.id, label: x.name }))
-						]}
-						value={view.trunk}
-						onchange={(e) => show({ ...view, trunk: e.currentTarget.value, page: 1 })}
-					/>
-				{/if}
-				{#if departments.length > 1}
-					<Select
-						class="department-filter"
-						aria-label={t('numbers.filter_department')}
-						options={[
-							{ value: '', label: t('numbers.filter_department_any') },
-							...departments.map((x) => ({ value: x.id, label: x.name }))
-						]}
-						value={view.department}
-						onchange={(e) => show({ ...view, department: e.currentTarget.value, page: 1 })}
-					/>
-				{/if}
-				{#if filtered}
-					<Button
-						size="sm"
-						variant="ghost"
-						onclick={() => {
-							searchInput = '';
-							show({ q: '', trunk: '', department: '', page: 1 });
-						}}>{t('numbers.filters_clear')}</Button
-					>
-				{/if}
-			</Toolbar>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('numbers.count_one', 'numbers.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
+			<h2 id="numbers-title" class="sr-only">{t('incoming.paths_title')}</h2>
+			{#if total > 8 || filtered || departments.length > 1 || trunks.length > 1}
+				<Toolbar class="numbers-filters">
+					{#snippet search()}<SearchField label={t('numbers.search')} bind:value={searchInput} />{/snippet}
+					{#if departments.length > 1}
+						<Select
+							class="department-filter"
+							aria-label={t('numbers.filter_department')}
+							options={[
+								{ value: '', label: t('numbers.filter_department_any') },
+								...departments.map((x) => ({ value: x.id, label: x.name }))
+							]}
+							value={view.department}
+							onchange={(e) => show({ ...view, department: e.currentTarget.value, page: 1 })}
+						/>
+					{/if}
+					{#if trunks.length > 1}
+						<Select
+							class="trunk-filter"
+							aria-label={t('numbers.filter_trunk')}
+							options={[
+								{ value: '', label: t('numbers.filter_trunk_any') },
+								...trunks.map((x) => ({ value: x.id, label: x.name }))
+							]}
+							value={view.trunk}
+							onchange={(e) => show({ ...view, trunk: e.currentTarget.value, page: 1 })}
+						/>
+					{/if}
+					{#if filtered}
+						<Button
+							size="sm"
+							variant="ghost"
+							onclick={() => {
+								searchInput = '';
+								show({ q: '', trunk: '', department: '', page: 1 });
+							}}>{t('numbers.filters_clear')}</Button
+						>
+					{/if}
+				</Toolbar>
 			{/if}
-			<div class="numbers-table">
-				<Table
-					rows={loading && !rows.length ? [] : rows}
-					{columns}
-					key={(d) => d.id}
-					label={t('server.nav.numbers')}
-					onrowclick={canEdit ? (d) => (editing = { did: d }) : undefined}
-					loading={loading && !rows.length}
-					loadingText={t('numbers.loading')}
-					error={loadError}
-					onretry={() => void load()}
-					emptyText={filtered ? t('numbers.none_match') : t('numbers.empty')}
-				/>
-			</div>
-			{#if total > PAGE_SIZE}
-				<Pagination
-					page={view.page}
-					{total}
-					pageSize={PAGE_SIZE}
-					label={t('numbers.pages')}
-					onchange={(p) => show({ ...view, page: p })}
-				/>
+
+			{#if loading && !rows.length}
+				<States kind="loading" message={t('incoming.loading')} />
+			{:else if loadError}
+				<States kind="error" message={loadError} onretry={() => void load()} />
+			{:else if !rows.length}
+				<div class="empty">
+					<States kind="empty" message={filtered ? t('numbers.none_match') : t('incoming.empty')} />
+					{#if !filtered && canEdit && trunks.length}
+						<Button icon={ICONS.add} onclick={() => (adding = true)}>{t('numbers.add')}</Button>
+					{/if}
+				</div>
+			{:else}
+				{#if filtered || total > PAGE_SIZE}
+					<div class="list-count" aria-live="polite">
+						<CountLine
+							text={t(pluralKey('numbers.count_one', 'numbers.count_other', total))}
+							values={{ count: total }}
+						/>
+					</div>
+				{/if}
+				<ul class="number-list" aria-label={t('incoming.paths_title')}>
+					{#each rows as p (p.did_id)}
+						<li>
+							<a class="number-row" href={open(p)}>
+								<span class="number-id">
+									<span class="number-digits">{formatPhone(p.number)}</span>
+									{#if p.name}<span class="number-label">{p.name}</span>{/if}
+								</span>
+								<PathLine path={p} />
+								<span class="row-chev" aria-hidden="true"><Icon name="chevron_right" /></span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+				{#if total > PAGE_SIZE}
+					<Pagination
+						page={view.page}
+						{total}
+						pageSize={PAGE_SIZE}
+						label={t('numbers.pages')}
+						onchange={(p) => show({ ...view, page: p })}
+					/>
+				{/if}
 			{/if}
 		</section>
 	</div>
 
-	{#if editing}
+	{#if adding}
 		<DIDSheet
-			did={editing.did}
+			did={null}
 			{trunks}
 			{departments}
 			trunkId={view.trunk}
-			onclose={() => (editing = null)}
+			onclose={() => (adding = false)}
 			onsaved={() => void load()}
 		/>
 	{/if}
@@ -312,27 +276,66 @@
 	.list-count {
 		margin: 0;
 	}
-	.numbers-table :global(.num) {
-		font-variant-numeric: tabular-nums;
+	.empty {
+		display: grid;
+		justify-items: start;
+		gap: var(--space-3);
+	}
+	.number-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--np-line);
+	}
+	.number-row {
+		display: grid;
+		grid-template-columns: 224px minmax(0, 1fr) 24px;
+		align-items: start;
+		gap: 20px;
+		padding: 18px 10px;
+		border-bottom: 1px solid var(--np-line);
+		color: inherit;
+		text-decoration: none;
+		transition: background-color var(--np-motion-fill);
+	}
+	.number-row:hover {
+		background: var(--np-hover);
+	}
+	.number-row:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.number-id {
+		display: grid;
+		gap: 2px;
+	}
+	.number-digits {
+		color: var(--np-ink);
+		font-size: 15px;
 		font-weight: 600;
+		font-variant-numeric: tabular-nums;
 	}
-	.numbers-table :global(.cell-sub) {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		font-weight: 400;
+	.number-label {
+		color: var(--np-ink-2);
+		font-size: 13px;
 	}
-	@media (max-width: 640px) {
-		.numbers-page :global(.numbers-filters > .form-select) {
-			flex: 1 1 100%;
-			width: 100%;
+	.row-chev {
+		display: inline-flex;
+		color: var(--np-ink-2);
+	}
+	@media (max-width: 720px) {
+		.number-row {
+			grid-template-columns: minmax(0, 1fr) 20px;
+			gap: 8px 12px;
+			padding: 14px 4px;
+		}
+		.number-row :global(.path-tracks) {
+			grid-column: 1 / -1;
+			grid-row: 2;
 		}
 	}
 	@media (pointer: coarse) {
-		.numbers-table :global(.row-open) {
-			display: inline-flex;
-			flex-direction: column;
-			justify-content: center;
+		.number-row {
 			min-height: 44px;
 		}
 	}
