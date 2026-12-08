@@ -173,8 +173,13 @@ export interface BoxFields {
 	members?: string[];
 }
 
-export function updateBox(boxId: string, body: BoxFields): Promise<Box> {
-	return api(wrapped(Box), `/api/voicemail/boxes/${id(boxId)}`, { method: 'PATCH', body });
+/** With `version` (the copy's updated_at), a change on an older copy is refused with 412 changed_meanwhile */
+export function updateBox(boxId: string, body: BoxFields, version?: string): Promise<Box> {
+	return api(wrapped(Box), `/api/voicemail/boxes/${id(boxId)}`, {
+		method: 'PATCH',
+		body,
+		...(version ? { headers: { 'If-Match': `"${version}"` } } : {})
+	});
 }
 
 export function deleteBox(boxId: string): Promise<unknown> {

@@ -291,6 +291,7 @@ func New(o Options) (*Server, error) {
 		UserKey:  userKey,
 		API:      cfg.RateLimitAPI, Read: cfg.RateLimitRead, Write: cfg.RateLimitWrite, Login: cfg.RateLimitLogin,
 		SecondFactor: cfg.RateLimitSecondFactor,
+		OnRefused:    func(limit string) { o.Metrics.Auth().RateLimited(limit) },
 	})
 	var house *housekeeping.Service
 	var mailer *mail.Service

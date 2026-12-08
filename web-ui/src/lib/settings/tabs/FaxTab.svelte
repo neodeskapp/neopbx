@@ -270,7 +270,6 @@
 			<SettingRow
 				id="fax-adapter-t38"
 				label={t('settings.fax.adapter_t38')}
-				help={t('settings.fax.adapter_t38_help')}
 				checked={draft.values.adapter_t38}
 				onchange={(on) => draft.set('adapter_t38', on)}
 				changed={draft.isChanged('adapter_t38')}
@@ -331,7 +330,6 @@
 			<SettingRow
 				id="fax-attempts"
 				label={t('settings.fax.attempts')}
-				help={t('settings.fax.attempts_help')}
 				changed={draft.isChanged('attempts')}
 				error={range('attempts', 1, 10)}
 			>
@@ -348,7 +346,6 @@
 			<SettingRow
 				id="fax-max-upload"
 				label={t('settings.fax.max_upload')}
-				help={t('settings.fax.max_upload_help')}
 				changed={draft.isChanged('max_upload_mb')}
 				error={range('max_upload_mb', 1, 50)}
 			>

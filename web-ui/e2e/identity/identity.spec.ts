@@ -101,7 +101,10 @@ test.describe('Settings › Single sign-on', () => {
 
 	test('lists the seeded provider, edits it in the sheet and passes axe', async ({ page }) => {
 		await open(page, '/settings?tab=sso', 'Settings');
-		const row = page.getByRole('row', { name: /Fernhill Login/ });
+		const row = page
+			.getByRole('list', { name: 'Identity providers' })
+			.getByRole('listitem')
+			.filter({ hasText: 'Fernhill Login' });
 		await expect(row.getByText('On the sign-in page')).toBeVisible();
 		await expectNoAxeViolations(page);
 		await rowMenu(page, 'Actions for Fernhill Login', 'Edit');
@@ -135,7 +138,10 @@ test.describe('Settings › Single sign-on', () => {
 		await expect(saved.or(asked)).toBeVisible();
 		if (await asked.isVisible()) await stepUp(page, e2ePassword());
 		await expect(saved).toBeVisible();
-		const row = page.getByRole('row', { name: new RegExp(name) });
+		const row = page
+			.getByRole('list', { name: 'Identity providers' })
+			.getByRole('listitem')
+			.filter({ hasText: name });
 		await expect(row.getByText('Off')).toBeVisible();
 		await rowMenu(page, `Actions for ${name}`, 'Remove…');
 		await confirm(page, 'Remove provider', 'Remove');

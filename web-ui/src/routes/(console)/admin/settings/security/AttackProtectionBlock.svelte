@@ -58,11 +58,12 @@
 	import SegmentedFilter from '#lib/ui/SegmentedFilter.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
+	import States from '#lib/ui/States.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
-	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 
@@ -303,41 +304,6 @@
 		...EVENT_KINDS.map((k) => ({ value: k, label: t(EVENT_KEY[k]) }))
 	]);
 
-	const addrColumns = $derived<Column<SecurityEntry>[]>([
-		{ id: 'address', label: t('security.col_address'), cell: addressCell, primary: true, minWidth: '12rem' },
-		{ id: 'status', label: t('security.col_status'), cell: statusCell, class: 'col-nowrap' },
-		{ id: 'reason', label: t('security.col_reason'), cell: reasonCell, minWidth: '12rem' },
-		{ id: 'expires', label: t('security.col_expires'), cell: expiresCell, class: 'col-nowrap' },
-		{
-			id: 'actions',
-			label: t('security.col_actions'),
-			labelHidden: true,
-			cell: addrActionsCell,
-			align: 'actions' as const
-		}
-	]);
-
-	const feedColumns = $derived<Column<SecurityFeed>[]>([
-		{ id: 'name', label: t('security.col_name'), cell: feedNameCell, primary: true, minWidth: '14rem' },
-		{ id: 'state', label: t('security.col_status'), cell: feedStateCell, class: 'col-nowrap' },
-		{ id: 'entries', label: t('security.col_entries'), cell: feedEntriesCell, align: 'num' as const },
-		{ id: 'fetched', label: t('security.col_fetched'), cell: feedFetchedCell, class: 'col-nowrap' },
-		{
-			id: 'actions',
-			label: t('security.col_actions'),
-			labelHidden: true,
-			cell: feedActionsCell,
-			align: 'actions' as const
-		}
-	]);
-
-	const eventColumns = $derived<Column<SecurityEvent>[]>([
-		{ id: 'at', label: t('security.col_time'), cell: eventAtCell, class: 'col-nowrap' },
-		{ id: 'kind', label: t('security.col_kind'), cell: eventKindCell, class: 'col-nowrap' },
-		{ id: 'address', label: t('security.col_address'), cell: eventAddrCell, primary: true },
-		{ id: 'detail', label: t('security.col_detail'), cell: eventDetailCell, minWidth: '14rem' }
-	]);
-
 	function eventDetail(e: SecurityEvent): string {
 		const parts: string[] = [];
 		if (e.kind === 'blocked' || e.kind === 'spared') {
@@ -354,88 +320,18 @@
 	}
 </script>
 
-{#snippet addressCell(e: SecurityEntry)}<span class="mono">{e.address}</span>{/snippet}
-{#snippet statusCell(e: SecurityEntry)}{@const s = entryStatus(e)}<Status
-		tone={s.tone}
-		label={t(s.key)}
-	/>{/snippet}
-{#snippet reasonCell(e: SecurityEntry)}
-	{#if e.reason}{e.reason}{:else}{t(SOURCE_KEY[e.source])}{/if}
-	<span class="cell-sub">
-		{#if automatic(e.source)}{t('security.added_automatically')}{:else if e.created_by_name}{t(
-				'security.added_by',
-				{ name: e.created_by_name }
-			)}{/if}
-		<Time value={e.created_at} kind="dateTime" relative={false} />
-	</span>
-{/snippet}
-{#snippet expiresCell(e: SecurityEntry)}<Time
-		value={e.expires_at}
-		kind="dateTime"
-		relative={false}
-		empty={t('security.never')}
-	/>{/snippet}
-{#snippet addrActionsCell(e: SecurityEntry)}
-	{#if writable}
-		<MenuButton kebab label={t('security.actions_for', { address: e.address })}>
-			<MenuItem
-				icon={ICONS.edit}
-				haspopup="dialog"
-				onselect={() => {
-					changingAddr = e;
-					changeExpiry = 'never';
-					changeMessage = '';
-				}}>{t('security.change_expiry')}</MenuItem
-			>
-			<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void removeAddress(e)}
-				>{t('security.remove')}</MenuItem
-			>
-		</MenuButton>
-	{/if}
-{/snippet}
-
-{#snippet feedNameCell(f: SecurityFeed)}{f.name}<span class="cell-sub url">{f.url}</span>{/snippet}
-{#snippet feedStateCell(f: SecurityFeed)}
-	{#if !f.enabled}<Status tone="neutral" label={t('security.feed_off')} />{:else if f.last_error}<Status
-			tone="danger"
-			label={t('security.feed_failing')}
-			title={f.last_error}
-		/>{:else}<Status tone="good" label={t('security.feed_on')} />{/if}
-{/snippet}
-{#snippet feedEntriesCell(f: SecurityFeed)}{formatNumber(f.entry_count)}{/snippet}
-{#snippet feedFetchedCell(f: SecurityFeed)}
-	{#if f.fetched_at}<Time value={f.fetched_at} kind="dateTime" />{:else}{t(
-			'security.feed_never_fetched'
+{#snippet addrSub(e: SecurityEntry)}
+	{#if e.reason}{e.reason}{:else}{t(SOURCE_KEY[e.source])}{/if},
+	{#if automatic(e.source)}{t('security.added_automatically')}{:else if e.created_by_name}{t(
+			'security.added_by',
+			{
+				name: e.created_by_name
+			}
 		)}{/if}
+	<Time value={e.created_at} kind="dateTime" relative={false} />,
+	{#if e.expires_at}{t('security.col_expires')}
+		<Time value={e.expires_at} kind="dateTime" relative={false} />{:else}{t('security.ends_never')}{/if}
 {/snippet}
-{#snippet feedActionsCell(f: SecurityFeed)}
-	{#if writable}
-		<MenuButton kebab label={t('security.feed_actions_for', { name: f.name })}>
-			<MenuItem icon={ICONS.refresh} onselect={() => void fetchFeedNow(f)}
-				>{t('security.feed_fetch')}</MenuItem
-			>
-			<MenuItem
-				icon={ICONS.edit}
-				haspopup="dialog"
-				onselect={() => {
-					editingFeed = f;
-					feedSheetOpen = true;
-				}}>{t('security.feed_edit')}</MenuItem
-			>
-			<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void removeFeed(f)}
-				>{t('security.remove')}</MenuItem
-			>
-		</MenuButton>
-	{/if}
-{/snippet}
-
-{#snippet eventAtCell(e: SecurityEvent)}<Time value={e.at} kind="dateTime" relative={false} />{/snippet}
-{#snippet eventKindCell(e: SecurityEvent)}<Status
-		tone={eventTone(e.kind)}
-		label={t(EVENT_KEY[e.kind])}
-	/>{/snippet}
-{#snippet eventAddrCell(e: SecurityEvent)}<span class="mono">{e.address}</span>{/snippet}
-{#snippet eventDetailCell(e: SecurityEvent)}{eventDetail(e)}{/snippet}
 
 <div id="attack-protection" class="attack-block">
 	<h3 class="attack-title">{t('settings.attack_protection')}</h3>
@@ -456,7 +352,7 @@
 		{/if}
 	{/if}
 
-	<SettingsGroup id="addresses-list" title={t('security.addresses_title')} level={3} class="is-wide-group">
+	<SettingsGroup id="addresses-list" title={t('security.addresses_title')} level={3}>
 		{#snippet actions()}
 			{#if writable}
 				<Button class="add-address" size="sm" icon={ICONS.add} onclick={() => (addingAddr = true)}
@@ -491,19 +387,47 @@
 					/>
 				</div>
 			{/if}
-			<div class="data-table">
-				<Table
-					rows={addrRows}
-					columns={addrColumns}
-					key={(e) => e.id}
-					label={t('security.addresses_title')}
-					loading={addrLoading && !addrRows.length}
-					loadingText={t('security.loading')}
-					error={addrError}
-					onretry={() => void loadAddresses()}
-					emptyText={addrFilter || addrSearch.trim() ? t('security.empty_filtered') : t('security.empty')}
-				/>
-			</div>
+			{#if addrError}
+				<States kind="error" message={addrError} onretry={() => void loadAddresses()} />
+			{:else if addrLoading && !addrRows.length}
+				<States kind="loading" message={t('security.loading')} />
+			{:else}
+				<RowList label={t('security.addresses_title')}>
+					{#each addrRows as e (e.id)}
+						{@const st = entryStatus(e)}
+						<ListRow title={e.address}>
+							{#snippet sub()}{@render addrSub(e)}{/snippet}
+							{#snippet end()}<Status tone={st.tone} label={t(st.key)} />{/snippet}
+							{#snippet actions()}
+								{#if writable}
+									<MenuButton kebab label={t('security.actions_for', { address: e.address })}>
+										<MenuItem
+											icon={ICONS.edit}
+											haspopup="dialog"
+											onselect={() => {
+												changingAddr = e;
+												changeExpiry = 'never';
+												changeMessage = '';
+											}}>{t('security.change_expiry')}</MenuItem
+										>
+										<MenuItem
+											class="act-delete"
+											icon={ICONS.delete}
+											danger
+											onselect={() => void removeAddress(e)}>{t('security.remove')}</MenuItem
+										>
+									</MenuButton>
+								{/if}
+							{/snippet}
+						</ListRow>
+					{:else}
+						<ListRow
+							empty
+							title={addrFilter || addrSearch.trim() ? t('security.empty_filtered') : t('security.empty')}
+						/>
+					{/each}
+				</RowList>
+			{/if}
 			{#if addrTotal > PAGE_SIZE}
 				<Pagination
 					page={addrPage}
@@ -520,7 +444,6 @@
 		id="attack-protection-more"
 		title={tf('settings.security.more_protection', 'More attack protection')}
 		level={4}
-		class="is-wide-group"
 		bind:open={moreOpen}
 	>
 		<div class="disclosure-body">
@@ -567,7 +490,7 @@
 				{@render thresholds()}
 			</div>
 
-			<SettingsGroup id="security-feeds" title={t('security.feeds_title')} level={3} class="is-wide-group">
+			<SettingsGroup id="security-feeds" title={t('security.feeds_title')} level={3}>
 				{#snippet actions()}
 					{#if writable}
 						<Button
@@ -581,22 +504,64 @@
 						>
 					{/if}
 				{/snippet}
-				<div class="group-body data-table">
-					<Table
-						rows={feedRows}
-						columns={feedColumns}
-						key={(f) => f.id}
-						label={t('security.feeds_title')}
-						loading={feedLoading && !feedRows.length}
-						loadingText={t('security.feeds_loading')}
-						error={feedError}
-						onretry={() => void loadFeeds()}
-						emptyText={t('security.feeds_empty')}
-					/>
+				<div class="group-body">
+					{#if feedError}
+						<States kind="error" message={feedError} onretry={() => void loadFeeds()} />
+					{:else if feedLoading && !feedRows.length}
+						<States kind="loading" message={t('security.feeds_loading')} />
+					{:else}
+						<RowList label={t('security.feeds_title')}>
+							{#each feedRows as f (f.id)}
+								<ListRow title={f.name}>
+									{#snippet sub()}<span class="url">{f.url}</span>,
+										{t('security.event_feed_entries', { count: formatNumber(f.entry_count) })},
+										{t('security.col_fetched')}
+										{#if f.fetched_at}<Time value={f.fetched_at} kind="dateTime" />{:else}{t(
+												'security.feed_never_fetched'
+											)}{/if}{/snippet}
+									{#snippet end()}
+										{#if !f.enabled}<Status
+												tone="neutral"
+												label={t('security.feed_off')}
+											/>{:else if f.last_error}<Status
+												tone="danger"
+												label={t('security.feed_failing')}
+												title={f.last_error}
+											/>{:else}<Status tone="good" label={t('security.feed_on')} />{/if}
+									{/snippet}
+									{#snippet actions()}
+										{#if writable}
+											<MenuButton kebab label={t('security.feed_actions_for', { name: f.name })}>
+												<MenuItem icon={ICONS.refresh} onselect={() => void fetchFeedNow(f)}
+													>{t('security.feed_fetch')}</MenuItem
+												>
+												<MenuItem
+													icon={ICONS.edit}
+													haspopup="dialog"
+													onselect={() => {
+														editingFeed = f;
+														feedSheetOpen = true;
+													}}>{t('security.feed_edit')}</MenuItem
+												>
+												<MenuItem
+													class="act-delete"
+													icon={ICONS.delete}
+													danger
+													onselect={() => void removeFeed(f)}>{t('security.remove')}</MenuItem
+												>
+											</MenuButton>
+										{/if}
+									{/snippet}
+								</ListRow>
+							{:else}
+								<ListRow empty title={t('security.feeds_empty')} />
+							{/each}
+						</RowList>
+					{/if}
 				</div>
 			</SettingsGroup>
 
-			<SettingsGroup id="security-events" title={t('security.events_title')} level={3} class="is-wide-group">
+			<SettingsGroup id="security-events" title={t('security.events_title')} level={3}>
 				<div class="group-body">
 					<div class="toolbar">
 						<Select
@@ -610,19 +575,24 @@
 							}}
 						/>
 					</div>
-					<div class="data-table">
-						<Table
-							rows={eventRows}
-							columns={eventColumns}
-							key={(e) => e.id}
-							label={t('security.events_title')}
-							loading={eventLoading && !eventRows.length}
-							loadingText={t('security.events_loading')}
-							error={eventError}
-							onretry={() => void loadEvents()}
-							emptyText={t('security.events_empty')}
-						/>
-					</div>
+					{#if eventError}
+						<States kind="error" message={eventError} onretry={() => void loadEvents()} />
+					{:else if eventLoading && !eventRows.length}
+						<States kind="loading" message={t('security.events_loading')} />
+					{:else}
+						<RowList label={t('security.events_title')}>
+							{#each eventRows as e (e.id)}
+								{@const detail = eventDetail(e)}
+								<ListRow title={e.address}>
+									{#snippet sub()}<Time value={e.at} kind="dateTime" relative={false} />{#if detail},
+											{detail}{/if}{/snippet}
+									{#snippet end()}<Status tone={eventTone(e.kind)} label={t(EVENT_KEY[e.kind])} />{/snippet}
+								</ListRow>
+							{:else}
+								<ListRow empty title={t('security.events_empty')} />
+							{/each}
+						</RowList>
+					{/if}
 					{#if eventTotal > PAGE_SIZE}
 						<Pagination
 							page={eventPage}
@@ -729,7 +699,6 @@
 	.escape {
 		margin: 0;
 	}
-	.data-table :global(.cell-sub),
 	.check-result .cell-sub {
 		display: block;
 		color: var(--text-muted);
@@ -737,9 +706,6 @@
 	}
 	.url {
 		overflow-wrap: anywhere;
-	}
-	.data-table :global(td.col-nowrap) {
-		white-space: nowrap;
 	}
 	.check-form {
 		display: flex;

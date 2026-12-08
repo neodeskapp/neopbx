@@ -298,7 +298,6 @@
 			<SettingRow
 				id="theme-in-use"
 				label={t('settings.appearance.theme_in_use')}
-				help={t('settings.appearance.theme_in_use_help')}
 				keyName="branding.theme_id"
 				changed={draft.isChanged('theme_id')}
 			>

@@ -2,6 +2,38 @@
 
 Accounts: create, change, disable, delete, and their system role.
 
+### neopbx users add-person
+
+Add a person with their extension, desk phone and voicemail in one step.
+
+What Add a person in the console makes, all or nothing: the account (as users create), with --extension its extension, a desk phone on it and its voicemail box. A number that is taken or outside the department's range makes nothing. A desk phone needs device.edit, switching voicemail off needs voicemail.edit.
+
+```sh
+neopbx users add-person --username USERNAME [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--username USERNAME` | the sign-in name (required) |
+| `--department-id DEPARTMENT_ID` | the department (default: the default department) |
+| `--role ROLE` | the role in the department: manager, group_admin, receptionist, user or a custom role's key |
+| `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
+| `--password PASSWORD` | the first password; prefer --password-stdin |
+| `--email EMAIL` | the mail address |
+| `--first-name FIRST_NAME` | the first name |
+| `--last-name LAST_NAME` | the last name |
+| `--language LANGUAGE` | the language code (de, en) |
+| `--time-zone TIME_ZONE` | the time zone (Europe/Berlin) |
+| `--send-mail` | mail the password link to the account's address (default true) |
+| `--extension JSON` | the extension as JSON: number, and desk_phone (true adds a desk phone), desk_phone_name, voicemail (false switches the box off) |
+
+Needs the permission account.create; changes something, so the token needs read and write access; changes who may do what; the answer holds secrets. Calls `POST /api/people`.
+
+```sh
+neopbx users add-person --username lena --first-name Lena --department-id 2 --extension '{"number":"205","desk_phone":true}'
+```
+
 ### neopbx users app-invitations
 
 List an account's app invitations, open ones first.
