@@ -231,10 +231,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -309,6 +305,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -1067,10 +1067,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -1145,6 +1141,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -1715,8 +1715,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -2060,10 +2060,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -2138,6 +2134,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -2708,14 +2708,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -2842,6 +2836,12 @@
             "id": "<id>",
             "keywords": "phones provisioning yealink snom fanvil",
             "text": "Desk phones"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/hot-desking",
@@ -3246,10 +3246,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -3324,6 +3320,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -3913,14 +3913,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -4053,6 +4047,12 @@
             "id": "<id>",
             "keywords": "phones provisioning yealink snom fanvil",
             "text": "Desk phones"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/hot-desking",
@@ -4479,10 +4479,6 @@
          "section": "users"
         },
         {
-         "prefix": "/admin/people/extensions",
-         "section": "extensions"
-        },
-        {
          "prefix": "/admin/people/departments",
          "section": "departments"
         },
@@ -4557,6 +4553,10 @@
         {
          "prefix": "/admin/devices",
          "section": "phones"
+        },
+        {
+         "prefix": "/admin/devices/rooms",
+         "section": "extensions"
         },
         {
          "prefix": "/admin/devices/paging",
@@ -5133,14 +5133,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -5273,6 +5267,12 @@
             "id": "<id>",
             "keywords": "phones provisioning yealink snom fanvil",
             "text": "Desk phones"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/hot-desking",
@@ -6012,14 +6012,8 @@
            {
             "href": "/admin/people",
             "id": "<id>",
-            "keywords": "accounts login members",
-            "text": "Users"
-           },
-           {
-            "href": "/admin/people/extensions",
-            "id": "<id>",
-            "keywords": "numbers internal devices plan",
-            "text": "Extensions"
+            "keywords": "users accounts login members extensions reachable offline devices voicemail forwarding",
+            "text": "People"
            },
            {
             "href": "/admin/people/departments",
@@ -6152,6 +6146,12 @@
             "id": "<id>",
             "keywords": "phones provisioning yealink snom fanvil",
             "text": "Desk phones"
+           },
+           {
+            "href": "/admin/devices/rooms",
+            "id": "<id>",
+            "keywords": "extensions without a person meeting room door station lobby number plan",
+            "text": "Rooms and doors"
            },
            {
             "href": "/admin/devices/hot-desking",
