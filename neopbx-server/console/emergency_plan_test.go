@@ -9,9 +9,12 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// emergencyHop is one line an emergency call tries and the number it
-// shows there.
-type emergencyHop struct{ Trunk, CallerID string }
+// emergencyHop is one line an emergency call tries, the number it shows
+// there, and whether it is another company's line tried as a last resort.
+type emergencyHop struct {
+	Trunk, CallerID string
+	LastResort      bool
+}
 
 // emergencyDryRun is what the emergency dry run (the engine's decision)
 // says a call to 112 of an extension, from one of its devices when dev is
@@ -26,7 +29,7 @@ func emergencyDryRun(t *testing.T, c *client, ext, dev string) []emergencyHop {
 	out := []emergencyHop{}
 	for _, it := range got["trunks"].([]any) {
 		h := it.(map[string]any)
-		out = append(out, emergencyHop{h["trunk_id"].(string), h["caller_id_e164"].(string)})
+		out = append(out, emergencyHop{h["trunk_id"].(string), h["caller_id_e164"].(string), h["last_resort"].(bool)})
 	}
 	return out
 }
@@ -68,7 +71,7 @@ func emergencyPagePlan(t *testing.T, ans map[string]any, dept, ext, dev string) 
 		if own != "" {
 			cid = own
 		}
-		out = append(out, emergencyHop{h["trunk_id"].(string), cid})
+		out = append(out, emergencyHop{h["trunk_id"].(string), cid, h["last_resort"].(bool)})
 	}
 	return out
 }
@@ -160,10 +163,35 @@ func TestEmergencyAnswerSaysWhatTheEngineDoes(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("multi-company mode")
+		// A company with a line of its own and no emergency setting tries
+		// it as its own, and the Sales line last, while for the calls
+		// without a route of their own both are other companies' lines:
+		// the answer gives it a route of its own (decision P71).
+		owner.do("PUT", "/api/trunks/"+backup+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": main}}}).
+			want(t, 200, "assign the backup line")
+		check("multi-company mode, a company with a line of its own")
+		ans := owner.do("GET", "/api/emergency", nil).want(t, 200, "emergency").data()
+		var mainRoute map[string]any
+		for _, it := range ans["routes"].([]any) {
+			if r := it.(map[string]any); r["department_id"] == main {
+				mainRoute = r
+			}
+		}
+		if mainRoute == nil {
+			t.Fatalf("no route of the main company in %v", ans["routes"])
+		}
+		var marks []string
+		for _, it := range mainRoute["lines"].([]any) {
+			h := it.(map[string]any)
+			marks = append(marks, fmt.Sprintf("%s:%v", h["trunk_id"], h["last_resort"]))
+		}
+		if want := []string{mainLine + ":false", backup + ":false", salesLine + ":true"}; !reflect.DeepEqual(marks, want) {
+			t.Errorf("the main company's route %v, want %v", marks, want)
+		}
 
 		// What a department role learns: its own department's route and
 		// callers, the lines it sees by id, the others counted in place.
-		ans := gina.do("GET", "/api/emergency", nil).want(t, 200, "sales' emergency").data()
+		ans = gina.do("GET", "/api/emergency", nil).want(t, 200, "sales' emergency").data()
 		routes := ans["routes"].([]any)
 		if len(routes) != 2 || routes[1].(map[string]any)["department_id"] != sales {
 			t.Fatalf("sales sees the routes %v", routes)
