@@ -1,8 +1,10 @@
 /**
  * People and one person, as an owner, against the fixture server
  * (NEOPBX_FIXTURES=1): the list says who can be reached, the filters go to
- * the server and into the address, Add a person makes the account and the
- * extension in one sheet and ends with the sign-in link, the person's page
+ * the server and into the address, Add a person makes the account, the
+ * extension and the desk phone with one request (POST /api/people) and ends
+ * with the sign-in link, a refused number or a cancelled step-up makes
+ * nothing, the person's page
  * saves only what changed through the old routes, and the abilities of the
  * old account page are still there. The data is tests/fixtures/accounts
  * (people.json, person.json); the steps are in actions.ts.
@@ -108,27 +110,27 @@ test.describe('Add a person', () => {
 				}
 			})
 		);
-		await page.route('**/api/extensions', (route) =>
-			route.request().method() === 'POST'
-				? route.fulfill({
-						status: 201,
-						json: { success: true, data: { ...extension, number: '204', account_id: '10' } }
-					})
-				: route.fallback()
-		);
 	});
 
-	test('makes the account and the extension in one sheet and ends with the sign-in link', async ({
+	test('makes the account and the extension with one request and ends with the sign-in link', async ({
 		page
 	}) => {
 		await open(page, '/admin/people', 'People');
-		const user = nextRequest(page, 'POST', /^\/api\/users$/);
-		const ext = nextRequest(page, 'POST', /^\/api\/extensions$/);
+		const others: string[] = [];
+		page.on('request', (r) => {
+			if (r.method() === 'POST' && /\/api\/(users|extensions|devices)$/.test(r.url())) others.push(r.url());
+		});
+		const person = nextRequest(page, 'POST', /^\/api\/people$/);
 		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
-		const account = bodyOf(await user);
-		expect(account).toMatchObject({ username: 'ida', first_name: 'Ida', last_name: 'Krause', role: 'user' });
-		expect(account).not.toHaveProperty('password');
-		expect(bodyOf(await ext)).toMatchObject({ number: '204', name: 'Ida Krause', account_id: '10' });
+		const sent = bodyOf(await person);
+		expect(sent).toMatchObject({
+			username: 'ida',
+			first_name: 'Ida',
+			last_name: 'Krause',
+			role: 'user',
+			extension: { number: '204', desk_phone: false, voicemail: true }
+		});
+		expect(sent).not.toHaveProperty('password');
 		const sheet = dialog(page, 'Ready for Ida Krause');
 		await expect(sheet.getByText('Extension 204 created')).toBeVisible();
 		// The apps get an invitation; the password link stays for a browser
@@ -153,6 +155,35 @@ test.describe('Add a person', () => {
 		await expectNoAxeViolations(page);
 		await sheet.getByRole('button', { name: 'Done' }).click();
 		await expect(sheet).toBeHidden();
+		expect(others).toEqual([]);
+	});
+
+	test('a desk phone asks for the password first, and a cancelled step-up makes nothing', async ({
+		page
+	}) => {
+		let asked = 0;
+		await page.route('**/api/people', (route) => {
+			if (route.request().method() !== 'POST') return route.fallback();
+			asked++;
+			return route.fulfill({
+				status: 403,
+				json: { success: false, error: 'Confirm your password first.', code: 'step_up_required' }
+			});
+		});
+		await open(page, '/admin/people', 'People');
+		await addPerson(page, {
+			firstName: 'Ida',
+			lastName: 'Krause',
+			email: 'ida@fernhill-it.example',
+			devices: /^Desk phone$/
+		});
+		const ask = dialog(page, 'Confirm it is you');
+		await expect(ask).toBeVisible();
+		await ask.getByRole('button', { name: 'Cancel' }).click();
+		// The sheet stays as it was, with nothing made: one refused request, no second
+		await expect(dialog(page, 'Add a person')).toBeVisible();
+		await expect(dialog(page, 'Add a person').getByLabel('First name')).toHaveValue('Ida');
+		expect(asked).toBe(1);
 	});
 
 	test('a number the server refuses keeps the sheet open and makes no account', async ({ page }) => {
@@ -172,7 +203,7 @@ test.describe('Add a person', () => {
 		await open(page, '/admin/people', 'People');
 		let posted = false;
 		page.on('request', (r) => {
-			if (r.method() === 'POST' && /\/api\/(users|extensions)$/.test(r.url())) posted = true;
+			if (r.method() === 'POST' && /\/api\/(users|extensions|people)$/.test(r.url())) posted = true;
 		});
 		await addPerson(page, { firstName: 'Ida', lastName: 'Krause', email: 'ida@fernhill-it.example' });
 		const sheet = dialog(page, 'Add a person');
@@ -184,7 +215,7 @@ test.describe('Add a person', () => {
 		await open(page, '/admin/people', 'People');
 		let posted = false;
 		page.on('request', (r) => {
-			if (r.method() === 'POST' && r.url().endsWith('/api/users')) posted = true;
+			if (r.method() === 'POST' && /\/api\/(users|people)$/.test(r.url())) posted = true;
 		});
 		await page.getByRole('button', { name: 'Add a person' }).first().click();
 		const sheet = dialog(page, 'Add a person');

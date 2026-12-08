@@ -53,6 +53,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Get("/api/users/{id}/panel-access", h.panelAccess, d.RequirePermission("role.view"))
 	d.Router.Put("/api/users/{id}/panel-access", h.setPanelAccess, d.RequirePermission("role.edit"))
 	h.registerInvitations(d, a)
+	h.registerPeople(d)
 }
 
 func notFound(w http.ResponseWriter, r *http.Request) {
@@ -215,40 +216,51 @@ func (h *handlers) linkURL(r *http.Request, token string) string {
 
 // create adds an account to a department with a department role. Without
 // a password the answer carries a password link for the person.
-func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
-	var in struct {
-		Username     string `json:"username"`
-		Email        string `json:"email"`
-		FirstName    string `json:"first_name"`
-		LastName     string `json:"last_name"`
-		Language     string `json:"language"`
-		TimeZone     string `json:"time_zone"`
-		DepartmentID string `json:"department_id"`
-		Role         string `json:"role"`
-		Password     string `json:"password"`
-		// SendMail mails the password link to the new account; on unless
-		// false.
-		SendMail *bool `json:"send_mail"`
-	}
-	if !kit.Bind(w, r, &in) {
-		return
-	}
+// accountFields are the fields of a new account.
+type accountFields struct {
+	Username     string `json:"username"`
+	Email        string `json:"email"`
+	FirstName    string `json:"first_name"`
+	LastName     string `json:"last_name"`
+	Language     string `json:"language"`
+	TimeZone     string `json:"time_zone"`
+	DepartmentID string `json:"department_id"`
+	Role         string `json:"role"`
+	Password     string `json:"password"`
+	// SendMail mails the password link to the new account; on unless
+	// false.
+	SendMail *bool `json:"send_mail"`
+}
+
+// newAccount is a new account that passed the checks of a create: the
+// department and role the actor may give, and the password's hash.
+type newAccount struct {
+	in   accountFields
+	dept int64
+	role string
+	hash string
+}
+
+// checkAccount checks a new account before anything is written: the
+// department, account.create there, the role and the password. It answers
+// the refusal itself.
+func (h *handlers) checkAccount(w http.ResponseWriter, r *http.Request, in accountFields) (newAccount, bool) {
 	ctx := r.Context()
 	g := authn.Grants(r)
 	dept, ok := routeutil.ParseID(in.DepartmentID)
 	if !ok {
 		if dept, _ = access.DefaultDepartment(ctx, h.d.Store); in.DepartmentID != "" || dept == 0 {
 			routeutil.Fail(w, r, http.StatusNotFound, "api_errors.department_not_found", "department_not_found")
-			return
+			return newAccount{}, false
 		}
 	}
 	if !g.HasIn("account.create", dept) {
 		routeutil.Forbidden(w, r)
-		return
+		return newAccount{}, false
 	}
 	if _, found, err := access.GetDepartment(ctx, h.d.Store, dept); err != nil || !found {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.department_not_found", "department_not_found")
-		return
+		return newAccount{}, false
 	}
 	role := in.Role
 	if role == "" {
@@ -257,15 +269,15 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 	info, found, err := access.FindRole(ctx, h.d.Store, role)
 	if err != nil {
 		routeutil.Internal(w, r, "role", err)
-		return
+		return newAccount{}, false
 	}
 	if !found || info.System() {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.role_not_department", "role_invalid")
-		return
+		return newAccount{}, false
 	}
 	if !g.CanAssign(info.Rank(), dept) {
 		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.role_above_yours", "permission_denied")
-		return
+		return newAccount{}, false
 	}
 	hash := ""
 	if in.Password != "" {
@@ -275,50 +287,89 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 				key, code = "api_errors.password_too_long", "password_too_long"
 			}
 			routeutil.Fail(w, r, http.StatusBadRequest, key, code)
-			return
+			return newAccount{}, false
 		}
 		if !secroutes.PasswordAllowed(w, r, h.d.Store, in.Password, in.Username) {
-			return
+			return newAccount{}, false
 		}
 		if hash, err = auth.HashPassword(in.Password); err != nil {
 			routeutil.Internal(w, r, "hash", err)
-			return
+			return newAccount{}, false
 		}
 	}
+	return newAccount{in: in, dept: dept, role: role, hash: hash}, true
+}
+
+// insertAccount writes a checked account in the transaction: the account,
+// its membership, without a password a one-time link (mailed unless the
+// create said not to) and the audit entry.
+func (h *handlers) insertAccount(r *http.Request, tx *store.Tx, n newAccount, sender *securitymail.Sender) (int64, *linkAnswer, error) {
+	ctx := r.Context()
 	now := h.a.Now()
+	in := n.in
+	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: n.hash, Profile: authn.Profile{
+		Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language, TimeZone: in.TimeZone,
+	}}, now)
+	if err != nil {
+		return 0, nil, err
+	}
+	if err := access.SetMembership(ctx, tx, id, n.dept, n.role); err != nil {
+		return 0, nil, err
+	}
+	var link *linkAnswer
+	if n.hash == "" {
+		token, end, err := passwordlinks.Create(ctx, tx, id, authn.Grants(r).AccountID, passwordlinks.MadeWithCreate, now)
+		if err != nil {
+			return 0, nil, err
+		}
+		link = &linkAnswer{URL: h.linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
+		if in.SendMail == nil || *in.SendMail {
+			created, _, err := authn.GetAccount(ctx, tx, id)
+			if err != nil {
+				return 0, nil, err
+			}
+			if link.MailQueued, err = sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindWelcome, Account: created,
+				BaseURL: h.baseURL(r), Link: link.URL, LinkExpires: end}); err != nil {
+				return 0, nil, err
+			}
+		}
+	}
+	err = auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.created", TargetType: "account",
+		TargetID: routeutil.IDText(id), DepartmentID: n.dept, Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "role": n.role}})
+	return id, link, err
+}
+
+// userAnswer reads a new account back as the answer's user.
+func (h *handlers) userAnswer(w http.ResponseWriter, r *http.Request, id int64) (routeutil.User, bool) {
+	a, _, err := authn.GetAccount(r.Context(), h.d.Store, id)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return routeutil.User{}, false
+	}
+	u, err := routeutil.UserOf(r.Context(), r, h.d.Store, a)
+	if err != nil {
+		routeutil.Internal(w, r, "view", err)
+		return routeutil.User{}, false
+	}
+	return u, true
+}
+
+func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
+	var in accountFields
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	n, ok := h.checkAccount(w, r, in)
+	if !ok {
+		return
+	}
 	var id int64
 	var link *linkAnswer
 	sender := securitymail.New(h.d)
-	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		var err error
-		id, err = authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: hash, Profile: authn.Profile{
-			Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language, TimeZone: in.TimeZone,
-		}}, now)
-		if err != nil {
-			return err
-		}
-		if err := access.SetMembership(ctx, tx, id, dept, role); err != nil {
-			return err
-		}
-		if hash == "" {
-			token, end, err := passwordlinks.Create(ctx, tx, id, g.AccountID, passwordlinks.MadeWithCreate, now)
-			if err != nil {
-				return err
-			}
-			link = &linkAnswer{URL: h.linkURL(r, token), ExpiresAt: httpx.TimeOf(end)}
-			if in.SendMail == nil || *in.SendMail {
-				created, _, err := authn.GetAccount(ctx, tx, id)
-				if err != nil {
-					return err
-				}
-				if link.MailQueued, err = sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindWelcome, Account: created,
-					BaseURL: h.baseURL(r), Link: link.URL, LinkExpires: end}); err != nil {
-					return err
-				}
-			}
-		}
-		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.created", TargetType: "account",
-			TargetID: routeutil.IDText(id), DepartmentID: dept, Details: map[string]any{"username": authn.NormalizeUsername(in.Username), "role": role}})
+		id, link, err = h.insertAccount(r, tx, n, sender)
+		return err
 	})
 	if err != nil {
 		if signin.AccountError(w, r, err) {
@@ -328,14 +379,8 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sender.Wake()
-	a, _, err := authn.GetAccount(ctx, h.d.Store, id)
-	if err != nil {
-		routeutil.Internal(w, r, "read", err)
-		return
-	}
-	u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
-	if err != nil {
-		routeutil.Internal(w, r, "view", err)
+	u, ok := h.userAnswer(w, r, id)
+	if !ok {
 		return
 	}
 	kit.Created(w, r, createAnswer{User: u, PasswordLink: link})

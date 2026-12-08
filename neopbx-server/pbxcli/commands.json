@@ -2140,6 +2140,93 @@
       ]
     },
     {
+      "name": "users add-person",
+      "summary": "Add a person with their extension, desk phone and voicemail in one step.",
+      "description": "What Add a person in the console makes, all or nothing: the account (as users create), with --extension its extension, a desk phone on it and its voicemail box. A number that is taken or outside the department's range makes nothing. A desk phone needs device.edit, switching voicemail off needs voicemail.edit.",
+      "route": "POST /api/people",
+      "permission": "account.create",
+      "flags": [
+        {
+          "name": "username",
+          "in": "body",
+          "type": "string",
+          "help": "the sign-in name",
+          "required": true
+        },
+        {
+          "name": "department-id",
+          "in": "body",
+          "type": "string",
+          "help": "the department (default: the default department)",
+          "field": "department_id"
+        },
+        {
+          "name": "role",
+          "in": "body",
+          "type": "string",
+          "help": "the role in the department: manager, group_admin, receptionist, user or a custom role's key"
+        },
+        {
+          "name": "password",
+          "in": "body",
+          "type": "string",
+          "help": "the first password; prefer --password-stdin",
+          "secret": true
+        },
+        {
+          "name": "email",
+          "in": "body",
+          "type": "string",
+          "help": "the mail address"
+        },
+        {
+          "name": "first-name",
+          "in": "body",
+          "type": "string",
+          "help": "the first name",
+          "field": "first_name"
+        },
+        {
+          "name": "last-name",
+          "in": "body",
+          "type": "string",
+          "help": "the last name",
+          "field": "last_name"
+        },
+        {
+          "name": "language",
+          "in": "body",
+          "type": "string",
+          "help": "the language code (de, en)"
+        },
+        {
+          "name": "time-zone",
+          "in": "body",
+          "type": "string",
+          "help": "the time zone (Europe/Berlin)",
+          "field": "time_zone"
+        },
+        {
+          "name": "send-mail",
+          "in": "body",
+          "type": "bool",
+          "help": "mail the password link to the account's address (default true)",
+          "field": "send_mail"
+        },
+        {
+          "name": "extension",
+          "in": "body",
+          "type": "json",
+          "help": "the extension as JSON: number, and desk_phone (true adds a desk phone), desk_phone_name, voicemail (false switches the box off)"
+        }
+      ],
+      "secrets": true,
+      "changes_access": true,
+      "examples": [
+        "neopbx users add-person --username lena --first-name Lena --department-id 2 --extension '{\"number\":\"205\",\"desk_phone\":true}'"
+      ]
+    },
+    {
       "name": "users update",
       "summary": "Change an account's profile. Give only what changes.",
       "description": "Roles change with neopbx departments member-set and neopbx users system-role.",

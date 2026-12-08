@@ -30,6 +30,7 @@ type Route = [method: string, pattern: RegExp, answer: string | null, status?: n
 const ROUTES: Route[] = [
 	['GET', /^\/api\/people$/, 'people'],
 	['GET', /^\/api\/people\/\d+$/, 'person'],
+	['POST', /^\/api\/people$/, 'person-created', 201],
 	// What a person's page loads beside the person (the forwarding and statuses here, voicemail and calling)
 	['GET', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
 	['PATCH', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
