@@ -222,3 +222,31 @@ test('the check finds every palette: light, dark, the themes and the contrast mo
 	expect(ratio(parseColor('#999999')!, parseColor('#ffffff')!)).toBeLessThan(4.5);
 	expect(ratio(parseColor('#000000')!, parseColor('#ffffff')!)).toBeCloseTo(21, 0);
 });
+
+test('Rail --np-ink-3 reaches 4.5:1 on every Rail surface in light and dark and matches design/console/tokens.css', () => {
+	const designCss = read('../design/console/tokens.css');
+	const designBlocks = blocks(designCss);
+	const designLight = declarations(
+		designBlocks
+			.filter((b) => b.selector === ':root')
+			.map((b) => b.body)
+			.join('\n')
+	);
+	const designDark = declarations(
+		designBlocks
+			.filter((b) => b.selector.includes('data-theme="dark"'))
+			.map((b) => b.body)
+			.join('\n')
+	);
+	expect(designLight['--np-ink-3']).toBe(rootTokens['--np-ink-3']);
+	expect(designDark['--np-ink-3']).toBe(darkTokens['--np-ink-3']);
+
+	for (const mode of ['light', 'dark'] as const) {
+		const p = all.find((x) => x.name === mode)!;
+		const fg = color(p, '--np-ink-3');
+		for (const surf of ['--np-bg', '--np-rail', '--np-fill', '--np-hover']) {
+			const bg = color(p, surf);
+			expect(ratio(fg, bg), `${mode} --np-ink-3 on ${surf}`).toBeGreaterThanOrEqual(4.5);
+		}
+	}
+});

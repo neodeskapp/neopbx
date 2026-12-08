@@ -12,12 +12,14 @@
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onImpersonationChange } from '#lib/api/impersonation.ts';
+	import { reloadsHome } from '#lib/home/home.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath } from '#lib/nav.ts';
+	import { homeBadge, refreshHomeBadge } from '#lib/state/home-badge.svelte.ts';
 	import { liveUpdates } from '#lib/state/live-updates.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
 	import DialogHost from '#lib/ui/DialogHost.svelte';
@@ -78,6 +80,26 @@
 
 	$effect(() => {
 		if (!phone) sheetOpen = false;
+	});
+
+	const inAdminArea = $derived(!embedded && shownArea?.id === 'admin');
+	const onAdminHome = $derived(appPath(page.url.pathname) === '/admin');
+
+	$effect(() => {
+		if (!inAdminArea || onAdminHome) return;
+		let badgeTimer: ReturnType<typeof setTimeout> | undefined;
+		if (!homeBadge.loaded) {
+			untrack(() => void refreshHomeBadge());
+		}
+		const off = onConsoleEvents((e) => {
+			if (liveUpdates.paused || !reloadsHome(e.type)) return;
+			clearTimeout(badgeTimer);
+			badgeTimer = setTimeout(() => void refreshHomeBadge(), 500);
+		});
+		return () => {
+			off();
+			clearTimeout(badgeTimer);
+		};
 	});
 
 	beforeNavigate(({ from, to }) => {

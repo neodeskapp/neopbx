@@ -55,7 +55,7 @@ describe('Admin Home API schema and fixtures', () => {
 	});
 });
 
-describe('attentionCopy covers all 9 conditions (14 kinds)', () => {
+describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 	const cases: { item: HomeAttentionItem; title: string; detail: string; action: string }[] = [
 		{
 			item: {
@@ -103,18 +103,6 @@ describe('attentionCopy covers all 9 conditions (14 kinds)', () => {
 			},
 			title: '2 lines are down',
 			detail: 'Main line, Backup line are not registered.',
-			action: 'Open lines'
-		},
-		{
-			item: {
-				kind: 'lines_off',
-				severity: 'warning',
-				count: 1,
-				href: '/admin/lines/providers/2',
-				details: { name: 'Backup line', names: 'Backup line' }
-			},
-			title: 'Backup line is switched off',
-			detail: 'Backup line will not carry calls while switched off.',
 			action: 'Open lines'
 		},
 		{
@@ -195,10 +183,10 @@ describe('attentionCopy covers all 9 conditions (14 kinds)', () => {
 				severity: 'critical',
 				count: 1,
 				href: '/admin/settings/backup/system',
-				details: { free_percent: '2', path: '/var/lib/neopbx' }
+				details: { free_percent: '2', free_bytes: '2000000000', total_bytes: '100000000000' }
 			},
 			title: 'Disk space is full',
-			detail: '2% free on /var/lib/neopbx.',
+			detail: '2 GB free of 100 GB (2%).',
 			action: 'Open system'
 		},
 		{
@@ -207,10 +195,10 @@ describe('attentionCopy covers all 9 conditions (14 kinds)', () => {
 				severity: 'warning',
 				count: 1,
 				href: '/admin/settings/backup/system',
-				details: { free_percent: '11', path: '/var/lib/neopbx' }
+				details: { free_percent: '11' }
 			},
 			title: 'Disk space is running low',
-			detail: '11% free on /var/lib/neopbx.',
+			detail: '11% free.',
 			action: 'Open system'
 		},
 		{
@@ -330,7 +318,11 @@ describe('setup guide and activity helpers', () => {
 
 		expect(reloadsHome('call.started')).toBe(true);
 		expect(reloadsHome('trunk.state')).toBe(true);
-		expect(reloadsHome('voicemail.changed')).toBe(true);
+		expect(reloadsHome('voicemail.message_created')).toBe(true);
+		expect(reloadsHome('voicemail.message_deleted')).toBe(true);
+		expect(reloadsHome('voicemail.box_updated')).toBe(true);
+		expect(reloadsHome('app_enrolment.redeemed')).toBe(true);
+		expect(reloadsHome('voicemail.changed')).toBe(false);
 		expect(reloadsHome('resync')).toBe(true);
 		expect(reloadsHome('chat.message')).toBe(false);
 	});

@@ -6,8 +6,13 @@ import { ApiError } from '../../../src/lib/api/client.ts';
 import type { NavArea } from '../../../src/lib/api/console.ts';
 import type { ConsoleHome } from '../../../src/lib/api/home.ts';
 import { i18n } from '../../../src/lib/i18n/i18n.svelte.ts';
-import { homeBadge, setHomeAttentionCount } from '../../../src/lib/state/home-badge.svelte.ts';
-import { session } from '../../../src/lib/state/session.svelte.ts';
+import {
+	homeBadge,
+	refreshHomeBadge,
+	resetHomeBadge,
+	setHomeAttentionCount
+} from '../../../src/lib/state/home-badge.svelte.ts';
+import { clearSession, session } from '../../../src/lib/state/session.svelte.ts';
 import healthyFixture from '../../fixtures/home/healthy.json';
 import runningFixture from '../../fixtures/home/running.json';
 import setupFixture from '../../fixtures/home/setup.json';
@@ -172,5 +177,61 @@ describe('Admin Home page', () => {
 		for (const fn of listeners) fn({ type: 'trunk.state' });
 		await vi.advanceTimersByTimeAsync(600);
 		await waitFor(() => expect(getConsoleHomeMock).toHaveBeenCalledTimes(2));
+	});
+
+	test('coalesces a rapid burst of 30 device.registration events into one request without starving an in-flight load', async () => {
+		vi.useFakeTimers();
+		let resolveSecond!: (v: ConsoleHome) => void;
+		getConsoleHomeMock
+			.mockResolvedValueOnce(runningFixture.data as unknown as ConsoleHome)
+			.mockImplementationOnce(
+				() =>
+					new Promise<ConsoleHome>((res) => {
+						resolveSecond = res;
+					})
+			)
+			.mockResolvedValueOnce(healthyFixture.data as ConsoleHome);
+
+		const Page = (await import('../../../src/routes/(console)/admin/+page.svelte')).default;
+		render(Page);
+		await waitFor(() => expect(getConsoleHomeMock).toHaveBeenCalledTimes(1));
+
+		// Burst of 30 rapid device registration events within 300 ms -> coalesced into 1 reload
+		for (let i = 0; i < 30; i++) {
+			for (const fn of listeners) fn({ type: 'device.registration' });
+			await vi.advanceTimersByTimeAsync(10);
+		}
+		expect(getConsoleHomeMock).toHaveBeenCalledTimes(1);
+
+		await vi.advanceTimersByTimeAsync(500);
+		expect(getConsoleHomeMock).toHaveBeenCalledTimes(2);
+
+		// More events arriving while request #2 is still in flight do NOT abort request #2;
+		// they queue a single trailing refresh after request #2 finishes.
+		for (let i = 0; i < 10; i++) {
+			for (const fn of listeners) fn({ type: 'device.registration' });
+			await vi.advanceTimersByTimeAsync(100);
+		}
+		expect(getConsoleHomeMock).toHaveBeenCalledTimes(2);
+
+		resolveSecond(runningFixture.data as unknown as ConsoleHome);
+		await vi.advanceTimersByTimeAsync(600);
+		await waitFor(() => expect(getConsoleHomeMock).toHaveBeenCalledTimes(3));
+		expect(homeBadge.count).toBe(0);
+	});
+
+	test('sidebar badge matches GET /api/console/home and resets on clearSession', async () => {
+		resetHomeBadge();
+		expect(homeBadge.loaded).toBe(false);
+		expect(homeBadge.count).toBe(0);
+
+		getConsoleHomeMock.mockResolvedValueOnce(runningFixture.data as unknown as ConsoleHome);
+		await refreshHomeBadge();
+		expect(homeBadge.loaded).toBe(true);
+		expect(homeBadge.count).toBe(2);
+
+		clearSession();
+		expect(homeBadge.loaded).toBe(false);
+		expect(homeBadge.count).toBe(0);
 	});
 });

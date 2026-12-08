@@ -12,7 +12,7 @@ import type {
 	HomeSetupStep,
 	SetupStepKey
 } from '#lib/api/home.ts';
-import { formatNumber } from '#lib/i18n/format.ts';
+import { formatBytes, formatNumber, formatPercent } from '#lib/i18n/format.ts';
 import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 import { AUDIT_AREA_KEY } from '#lib/people/labels.ts';
 import { auditArea } from '#lib/people/people.ts';
@@ -36,7 +36,10 @@ const RELOAD_TYPES = new Set([
 	'device.registration',
 	'trunk.state',
 	'pbx.link',
-	'voicemail.changed',
+	'voicemail.message_created',
+	'voicemail.message_deleted',
+	'voicemail.box_updated',
+	'app_enrolment.redeemed',
 	'resync'
 ]);
 
@@ -70,6 +73,20 @@ function parseCount(raw: string | undefined): number {
 	return Number.isFinite(n) && n > 0 ? n : 0;
 }
 
+function diskDetail(d: Record<string, string>): string {
+	const pct = Number.parseInt(d.free_percent ?? '0', 10);
+	const safePct = Number.isFinite(pct) && pct >= 0 ? pct : 0;
+	const freeBytes = Number.parseInt(d.free_bytes ?? '', 10);
+	const totalBytes = Number.parseInt(d.total_bytes ?? '', 10);
+	if (Number.isFinite(freeBytes) && freeBytes >= 0 && Number.isFinite(totalBytes) && totalBytes > 0) {
+		return `${t('system.storage.free_of', {
+			free: formatBytes(freeBytes),
+			total: formatBytes(totalBytes)
+		})} (${formatPercent(safePct)}).`;
+	}
+	return t('home.att_disk_detail', { percent: formatNumber(safePct) });
+}
+
 /** Plain title, detail sentence and action label for an attention item */
 export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 	const d = item.details;
@@ -98,18 +115,6 @@ export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 					? t('home.att_lines_down_detail_single', { names })
 					: t('home.att_lines_down_detail_many', { names })
 				: t('home.att_lines_down_detail_generic');
-			return { title, detail, actionLabel: t('home.att_lines_action') };
-		}
-		case 'lines_off': {
-			const name = d.name ?? '';
-			const names = d.names ?? '';
-			const title =
-				item.count === 1 && name
-					? t('home.att_lines_off_named', { name })
-					: tn('home.att_lines_off_one', 'home.att_lines_off_other', item.count);
-			const detail = names
-				? t('home.att_lines_off_detail', { names })
-				: t('home.att_lines_off_detail_generic');
 			return { title, detail, actionLabel: t('home.att_lines_action') };
 		}
 		case 'people_unreachable': {
@@ -171,19 +176,13 @@ export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 		case 'disk_full':
 			return {
 				title: t('home.att_disk_full_title'),
-				detail: t('home.att_disk_detail', {
-					percent: formatNumber(parseCount(d.free_percent)),
-					path: d.path ?? '/'
-				}),
+				detail: diskDetail(d),
 				actionLabel: t('home.att_disk_action')
 			};
 		case 'disk_low':
 			return {
 				title: t('home.att_disk_low_title'),
-				detail: t('home.att_disk_detail', {
-					percent: formatNumber(parseCount(d.free_percent)),
-					path: d.path ?? '/'
-				}),
+				detail: diskDetail(d),
 				actionLabel: t('home.att_disk_action')
 			};
 		case 'certificate_expired':
@@ -271,8 +270,17 @@ export function setupStepCopy(step: HomeSetupStep): SetupStepCopy {
 	}
 }
 
-const ADDED_VERBS = new Set(['created', 'added', 'registered', 'uploaded', 'enrolled', 'imported']);
-const REMOVED_VERBS = new Set(['deleted', 'removed', 'revoked', 'purged', 'cleared']);
+const ADDED_VERBS = new Set([
+	'created',
+	'added',
+	'registered',
+	'uploaded',
+	'enrolled',
+	'imported',
+	'paired',
+	'issued'
+]);
+const REMOVED_VERBS = new Set(['deleted', 'removed', 'revoked', 'purged', 'cleared', 'unpaired']);
 const UPDATED_VERBS = new Set([
 	'updated',
 	'changed',
@@ -287,7 +295,17 @@ const UPDATED_VERBS = new Set([
 	'configured',
 	'departments_set',
 	'members_set',
-	'permissions_set'
+	'permissions_set',
+	'locked',
+	'unlocked',
+	'blocked',
+	'unblocked',
+	'paused',
+	'resumed',
+	'rotated',
+	'reset',
+	'moved',
+	'copied'
 ]);
 const RAN_VERBS = new Set([
 	'completed',
@@ -300,7 +318,12 @@ const RAN_VERBS = new Set([
 	'installed',
 	'reloaded',
 	'run',
-	'sent'
+	'sent',
+	'exported',
+	'backed_up',
+	'verified',
+	'synced',
+	'applied'
 ]);
 
 /** Human-readable one-line sentence for a recent audit log entry */

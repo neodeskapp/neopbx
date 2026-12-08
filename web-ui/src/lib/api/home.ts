@@ -18,7 +18,6 @@ export const ATTENTION_KINDS = [
 	'phone_engine_down',
 	'phone_engine_off',
 	'lines_down',
-	'lines_off',
 	'people_unreachable',
 	'voicemail_full',
 	'backup_failed',

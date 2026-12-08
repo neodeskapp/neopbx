@@ -46,10 +46,20 @@
 	let loadError = $state<string | null>(null);
 	let forbidden = $state(false);
 	let generation = 0;
+	let inFlight = false;
+	let reloadQueued = false;
+	let mounted = false;
 	let activeController: AbortController | null = null;
+	let pushTimer: ReturnType<typeof setTimeout> | undefined;
 
-	async function load() {
+	async function load(force = false) {
+		if (inFlight && !force) {
+			reloadQueued = true;
+			return;
+		}
 		const gen = ++generation;
+		inFlight = true;
+		reloadQueued = false;
 		activeController?.abort();
 		const controller = new AbortController();
 		activeController = controller;
@@ -75,15 +85,24 @@
 			const msg = err instanceof ApiError && err.status !== 500 ? err.message : t('home.load_failed');
 			loadError = msg;
 			announce(msg, { assertive: true });
+		} finally {
+			if (gen === generation) {
+				inFlight = false;
+				if (reloadQueued && mounted) {
+					reloadQueued = false;
+					clearTimeout(pushTimer);
+					pushTimer = setTimeout(() => held.push(), 500);
+				}
+			}
 		}
 	}
 
-	const held = new HeldPushes(load);
-	let pushTimer: ReturnType<typeof setTimeout> | undefined;
+	const held = new HeldPushes(() => load(false));
 
 	$effect(() => {
 		if (!allowed) return;
-		untrack(() => void load());
+		mounted = true;
+		untrack(() => void load(true));
 		const off = onConsoleEvents((e) => {
 			if (!reloadsHome(e.type)) return;
 			// Group rapid live bursts into a single reload
@@ -91,6 +110,9 @@
 			pushTimer = setTimeout(() => held.push(), 500);
 		});
 		return () => {
+			mounted = false;
+			reloadQueued = false;
+			inFlight = false;
 			off();
 			clearTimeout(pushTimer);
 			activeController?.abort();
@@ -134,7 +156,7 @@
 					</div>
 					<h2>{t('home.error_title')}</h2>
 					<p class="state-msg">{loadError}</p>
-					<button type="button" class="home-btn home-btn-primary" onclick={() => void load()}>
+					<button type="button" class="home-btn home-btn-primary" onclick={() => void load(true)}>
 						{t('actions.retry')}
 					</button>
 				</div>
