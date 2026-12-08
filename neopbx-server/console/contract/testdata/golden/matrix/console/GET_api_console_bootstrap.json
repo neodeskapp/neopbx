@@ -2568,14 +2568,8 @@
            {
             "href": "/admin/lines/sites",
             "id": "<id>",
-            "keywords": "remote sites sbc gateway",
-            "text": "Sites"
-           },
-           {
-            "href": "/admin/lines/links",
-            "id": "<id>",
-            "keywords": "bridges inter-pbx sites and links",
-            "text": "Links"
+            "keywords": "remote sites sbc gateway bridges links inter-pbx other phone systems",
+            "text": "Sites and links"
            }
           ],
           "text": "Lines"
@@ -3683,14 +3677,8 @@
            {
             "href": "/admin/lines/sites",
             "id": "<id>",
-            "keywords": "remote sites sbc gateway",
-            "text": "Sites"
-           },
-           {
-            "href": "/admin/lines/links",
-            "id": "<id>",
-            "keywords": "bridges inter-pbx sites and links",
-            "text": "Links"
+            "keywords": "remote sites sbc gateway bridges links inter-pbx other phone systems",
+            "text": "Sites and links"
            }
           ],
           "text": "Lines"
@@ -4813,14 +4801,8 @@
            {
             "href": "/admin/lines/sites",
             "id": "<id>",
-            "keywords": "remote sites sbc gateway",
-            "text": "Sites"
-           },
-           {
-            "href": "/admin/lines/links",
-            "id": "<id>",
-            "keywords": "bridges inter-pbx sites and links",
-            "text": "Links"
+            "keywords": "remote sites sbc gateway bridges links inter-pbx other phone systems",
+            "text": "Sites and links"
            }
           ],
           "text": "Lines"
@@ -5658,14 +5640,8 @@
            {
             "href": "/admin/lines/sites",
             "id": "<id>",
-            "keywords": "remote sites sbc gateway",
-            "text": "Sites"
-           },
-           {
-            "href": "/admin/lines/links",
-            "id": "<id>",
-            "keywords": "bridges inter-pbx sites and links",
-            "text": "Links"
+            "keywords": "remote sites sbc gateway bridges links inter-pbx other phone systems",
+            "text": "Sites and links"
            }
           ],
           "text": "Lines"

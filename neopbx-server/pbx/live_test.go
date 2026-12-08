@@ -18,6 +18,7 @@ type liveRecorder struct {
 	devices map[string]bool
 	connect []map[string]bool
 	trunks  map[string]live.Registration
+	testing map[string][]bool
 }
 
 func (r *liveRecorder) DeviceRegistered(resource string, online bool) {
@@ -91,4 +92,13 @@ func TestTheLinkTellsTheLiveStateAboutRegistrations(t *testing.T) {
 	if _, heard := rec.device("trk-7"); heard {
 		t.Error("a trunk was reported as a device")
 	}
+}
+
+func (r *liveRecorder) TrunkTesting(resource string, testing bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.testing == nil {
+		r.testing = map[string][]bool{}
+	}
+	r.testing[resource] = append(r.testing[resource], testing)
 }

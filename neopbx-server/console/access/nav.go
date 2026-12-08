@@ -218,8 +218,7 @@ var navigation = []navAreaDef{
 					{id: "providers", href: "/admin/lines", textKey: "server.nav.providers", keywords: "sip trunks carrier lines", permission: "trunk.view", panel: "trunks"},
 					{id: "outgoing-rules", href: "/admin/lines/outgoing-rules", textKey: "server.nav.outgoing_rules", keywords: "call rules outbound inbound blocked", permission: "route.view", panel: "call_rules"},
 					{id: "emergency", href: "/admin/lines/emergency", textKey: "server.nav.emergency", keywords: "112 911 110 emergency route", permission: "route.view", panel: "call_rules"},
-					{id: "sites", href: "/admin/lines/sites", textKey: "server.nav.sites", keywords: "remote sites sbc gateway", permission: "trunk.view", panel: "trunks"},
-					{id: "links", href: "/admin/lines/links", textKey: "server.nav.links", keywords: "bridges inter-pbx sites and links", permission: "trunk.view", panel: "trunks"},
+					{id: "sites", href: "/admin/lines/sites", textKey: "server.nav.sites_links", keywords: "remote sites sbc gateway bridges links inter-pbx other phone systems", permission: "trunk.view", panel: "trunks"},
 				},
 			},
 			{

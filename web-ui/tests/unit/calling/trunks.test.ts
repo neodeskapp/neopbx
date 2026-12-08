@@ -4,7 +4,7 @@
  */
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
-import type { Provider, Trunk, TrunkStatus } from '../../../src/lib/api/trunks.ts';
+import type { Provider, Trunk } from '../../../src/lib/api/trunks.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 import {
 	FIELD_LABEL_KEYS,
@@ -19,7 +19,6 @@ import {
 	templateBody,
 	toE164,
 	trunkNumbers,
-	trunkState,
 	type GenericValues,
 	type TemplateValues
 } from '../../../src/lib/trunks/trunks.ts';
@@ -172,41 +171,7 @@ describe('the body of a new trunk', () => {
 	});
 });
 
-describe('a trunk in one word', () => {
-	const status = (s: Partial<TrunkStatus>): TrunkStatus => ({
-		trunk_id: '1',
-		enabled: true,
-		asterisk: 'connected',
-		registered: null,
-		registration: '',
-		reachable: null,
-		calls_up: 0,
-		last_error: '',
-		last_error_at: null,
-		...s
-	});
-	const on = { enabled: true };
-
-	test.each([
-		[{ enabled: false }, null, 'trunks.state_off', 'neutral'],
-		[on, null, 'trunks.state_checking', 'waiting'],
-		[on, status({ asterisk: 'off' }), 'trunks.state_no_asterisk', 'neutral'],
-		[on, status({ asterisk: 'disconnected' }), 'trunks.state_asterisk_down', 'warning'],
-		[on, status({ registered: true, registration: 'Registered' }), 'trunks.state_registered', 'good'],
-		[on, status({ registered: false, registration: 'Rejected' }), 'trunks.state_rejected', 'danger'],
-		[
-			on,
-			status({ registered: false, registration: 'Unregistered' }),
-			'trunks.state_not_registered',
-			'warning'
-		],
-		[on, status({ reachable: true }), 'trunks.state_reachable', 'good'],
-		[on, status({ reachable: false }), 'trunks.state_unreachable', 'danger'],
-		[on, status({}), 'trunks.state_unknown', 'waiting']
-	] as const)('%o with %o is %s', (t, s, key, tone) => {
-		expect(trunkState(t, s)).toEqual({ key, tone });
-	});
-
+describe('the numbers of a trunk', () => {
 	test('the numbers of a trunk start with its main number', () => {
 		const dids = ['+493023125002', '+493023125000', '+493023125001'].map((number, i) => ({
 			id: String(i),

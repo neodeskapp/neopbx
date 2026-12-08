@@ -1,9 +1,11 @@
 <!--
-  Remote sites (/sites, trunk.view): offices whose phones reach the server
+  Lines › Sites and links (/admin/lines/sites, trunk.view). Remote sites:
+  offices whose phones reach the server
   through a gateway on their network (docs/sbc.md). A row names the site,
   its department, the gateway's state and version, and its devices. Add
   site (trunk.edit from a system role) opens a sheet; the site's page pairs
-  the gateway and chooses the devices.
+  the gateway and chooses the devices. Below, the links to other phone
+  systems (LinksSection, once Bridges at /admin/lines/links).
 -->
 <script lang="ts">
 	import EntryTabs from '#lib/shell/EntryTabs.svelte';
@@ -30,6 +32,7 @@
 	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
+	import LinksSection from './LinksSection.svelte';
 	import SiteSheet from './SiteSheet.svelte';
 
 	const allowed = can('trunk.view');
@@ -143,7 +146,7 @@
 {:else}
 	<div class="page page-wide sites-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'lines', t('server.nav.sites'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'lines', t('server.nav.sites_links'))}</h1>
 			{#if canEdit}
 				<div class="page-actions">
 					<Button class="add-site" variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
@@ -155,7 +158,7 @@
 		<EntryTabs area="admin" entry="lines" />
 
 		<section class="section" aria-labelledby="sites-title">
-			<h2 id="sites-title" class="sr-only">{t('server.nav.sites')}</h2>
+			<h2 id="sites-title">{t('server.nav.sites')}</h2>
 			{#if !loading && !loadError}
 				<div class="list-count" aria-live="polite">
 					<CountLine
@@ -179,6 +182,8 @@
 			</div>
 			<p class="section-note">{t('sites.how_note')}</p>
 		</section>
+
+		<LinksSection />
 	</div>
 
 	{#if adding}

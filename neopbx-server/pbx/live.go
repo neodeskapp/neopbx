@@ -15,6 +15,10 @@ type LiveListener interface {
 	DeviceRegistered(resource string, online bool)
 	DevicesRegistered(online map[string]bool)
 	TrunksRegistered(regs map[string]live.Registration)
+	// TrunkTesting says a connection test of a trunk started (true) or
+	// ended (false). While it runs the listener hears nothing else of
+	// the trunk.
+	TrunkTesting(resource string, testing bool)
 }
 
 var _ LiveListener = (*live.Hub)(nil)
@@ -67,6 +71,13 @@ func (s *Service) liveTrunks() {
 		out[name] = reg
 	}
 	s.mu.Unlock()
+	// A trunk under a connection test keeps the state it had: the test's
+	// own sign-in drops the registration for a moment, which is no outage.
+	for name := range out {
+		if s.underTest(name) {
+			delete(out, name)
+		}
+	}
 	if len(out) > 0 {
 		s.o.Live.TrunksRegistered(out)
 	}

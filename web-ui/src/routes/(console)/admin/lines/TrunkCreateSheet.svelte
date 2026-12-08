@@ -261,7 +261,7 @@
 
 <Sheet
 	class="trunk-create-sheet"
-	title={t('trunks.add_title')}
+	title={t('lines.add')}
 	subtitle={step === 'provider'
 		? t('trunks.step_provider')
 		: step === 'generic'
@@ -502,7 +502,7 @@
 				type="submit"
 				form={form.id}
 				busy={form.busy}
-				disabled={step === 'template' && (loadingTemplate || !!templateError)}>{t('trunks.add')}</Button
+				disabled={step === 'template' && (loadingTemplate || !!templateError)}>{t('lines.add')}</Button
 			>
 		{/if}
 	{/snippet}

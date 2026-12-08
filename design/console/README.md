@@ -55,8 +55,7 @@ Rail (hidden when the signed-in role has only one area)
 │   │   ├── Providers (/admin/lines)
 │   │   ├── Outgoing rules (/admin/lines/outgoing-rules)
 │   │   ├── Emergency calls (/admin/lines/emergency)
-│   │   ├── Sites (/admin/lines/sites)
-│   │   └── Links (/admin/lines/links)
+│   │   └── Sites and links (/admin/lines/sites, the links to other phone systems below the sites)
 │   ├── Devices (/admin/devices)
 │   │   ├── Desk phones (/admin/devices)
 │   │   ├── Rooms and doors (/admin/devices/rooms, extensions of no person and the number plan)
@@ -82,7 +81,7 @@ Rail (hidden when the signed-in role has only one area)
 └── Account (rail bottom: status, Your account, theme, language, accessibility, sign out)
 ```
 
-Entries whose pages are merged into one place in later rebuild steps use temporary plain-word tabs under the page title (for example Live calls, Queue monitor, Statuses, Switchboard and Parking under Live; Call log, Recordings, Transcripts and Faxes under Calls; Sites and Links under Lines).
+Entries whose pages are merged into one place in later rebuild steps use temporary plain-word tabs under the page title (for example Live calls, Queue monitor, Statuses, Switchboard and Parking under Live; Call log, Recordings, Transcripts and Faxes under Calls).
 
 ## Rules for builders
 

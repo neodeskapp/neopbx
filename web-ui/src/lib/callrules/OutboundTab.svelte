@@ -33,6 +33,7 @@
 	import { ICONS } from '#lib/util/display.ts';
 	import OutboundRuleSheet from './OutboundRuleSheet.svelte';
 	import TryNumber from './TryNumber.svelte';
+	import { ruleSentence } from '#lib/lines/lines.ts';
 	import { moved, ruleChanges, ruleConditions } from './callrules.ts';
 
 	interface Props {
@@ -68,13 +69,20 @@
 	});
 
 	const trunkName = (id: string) => trunks.find((x) => x.id === id)?.name ?? id;
+	/* A line that is off says so in a rule's sentence: the engine skips it (#878) */
+	const ruleLineName = (id: string) => {
+		const line = trunks.find((x) => x.id === id);
+		return line && !line.enabled ? t('callrules.trunk_off_name', { name: line.name }) : trunkName(id);
+	};
 	const deptName = (id: string | null) =>
 		id ? (departments.find((d) => d.id === id)?.name ?? id) : t('callrules.whole_server');
-	/** What a rule matches and what it does to the number, in one line */
-	function ruleLine(r: OutboundRule): string {
-		const when = ruleConditions(r).map((c) => t(c.key, c.values));
+	/** The rest of what a rule matches and what it does to the number, besides its prefix */
+	function ruleDetails(r: OutboundRule): string {
+		const when = ruleConditions(r)
+			.filter((c) => c.key !== 'callrules.cond_prefix')
+			.map((c) => t(c.key, c.values));
 		const what = ruleChanges(r).map((c) => t(c.key, c.values));
-		return [(when.length ? when : [t('callrules.cond_any')]).join(', '), ...what].join('; ');
+		return [...when, ...what].join(', ');
 	}
 	const movable = (r: OutboundRule) => canEdit && (serverWide || r.department_id !== null);
 
@@ -151,7 +159,7 @@
 
 <section class="section" aria-labelledby="outbound-title">
 	<div class="section-head">
-		<h2 id="outbound-title">{t('callrules.outbound_title')}</h2>
+		<h2 id="outbound-title">{t('server.nav.outgoing_rules')}</h2>
 		{#if canEdit && trunks.length}
 			<Button class="add-rule" variant="primary" icon={ICONS.add} onclick={() => (editing = { rule: null })}
 				>{t('callrules.add_rule')}</Button
@@ -168,7 +176,7 @@
 	{:else if !rules.length}
 		<States kind="empty" message={t('callrules.outbound_empty')} />
 	{:else}
-		<ol class="rules" aria-label={t('callrules.outbound_title')} aria-busy={saving}>
+		<ol class="rules" aria-label={t('server.nav.outgoing_rules')} aria-busy={saving}>
 			{#each rules as r, i (r.id)}
 				<li
 					id={`rule-${r.id}`}
@@ -194,13 +202,11 @@
 				>
 					<span class="place" aria-hidden="true">{formatNumber(i + 1)}</span>
 					<div class="body">
-						<div class="title">
+						<p class="sentence">{ruleSentence(r, ruleLineName, t)}</p>
+						<p class="line">
 							<span class="name">{r.name}</span>
-							<span class="dept">{deptName(r.department_id)}</span>
-						</div>
-						<p class="line">{ruleLine(r)}</p>
-						<p class="line trunks">
-							{t('callrules.via', { trunks: r.trunk_ids.map(trunkName).join(', ') })}
+							<span>{deptName(r.department_id)}</span>
+							{#if ruleDetails(r)}<span>{ruleDetails(r)}</span>{/if}
 						</p>
 					</div>
 					<div class="acts">
@@ -296,24 +302,19 @@
 		flex: 1;
 		min-width: 0;
 	}
-	.title {
+	.sentence {
+		margin: 0;
+		font-weight: 600;
+	}
+	.line {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 var(--space-3);
-		align-items: baseline;
-	}
-	.name {
-		font-weight: 600;
-	}
-	.dept,
-	.line {
+		margin: var(--space-1) 0 0;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
-	.line {
-		margin: var(--space-1) 0 0;
-	}
-	.trunks {
+	.name {
 		color: var(--text);
 	}
 	.acts {

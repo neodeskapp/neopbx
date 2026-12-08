@@ -1,47 +1,29 @@
 <!--
-  Outgoing rules (/admin/lines/outgoing-rules, route.view): outbound rules
-  and Try a number, inbound caller rules and blocked numbers. Emergency
-  calls sits in its own tab under Lines (/admin/lines/emergency).
+  Lines › Outgoing rules (/admin/lines/outgoing-rules, route.view): the
+  outgoing rules as readable lines ("Numbers starting with 00 go out over
+  Main line, then Backup line") in the order the engine tries them, with
+  Try a number; below, the rules for calls from certain callers and the
+  blocked numbers, which used to be tabs of Call rules. The old addresses
+  ?tab=inbound and ?tab=blocked open the page at their section. Emergency
+  calls has its own tab under Lines.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
+	import { afterNavigate } from '$app/navigation';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import { listTrunks, type Trunk } from '#lib/api/trunks.ts';
 	import BlockedTab from '#lib/callrules/BlockedTab.svelte';
 	import InboundTab from '#lib/callrules/InboundTab.svelte';
 	import OutboundTab from '#lib/callrules/OutboundTab.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import { link } from '#lib/nav.ts';
 	import EntryTabs from '#lib/shell/EntryTabs.svelte';
 	import { entryTitle } from '#lib/shell/nav-model.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { can, session } from '#lib/state/session.svelte.ts';
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
-	import Tabs from '#lib/ui/Tabs.svelte';
-
-	const TABS = ['outbound', 'inbound', 'blocked'] as const;
-	type Tab = (typeof TABS)[number];
-	const TITLE: Record<Tab, string> = {
-		outbound: 'callrules.tab_outbound',
-		inbound: 'callrules.tab_inbound',
-		blocked: 'callrules.tab_blocked'
-	};
 
 	const allowed = can('route.view');
-	const tab = $derived<Tab>(
-		(TABS as readonly string[]).includes(page.url.searchParams.get('tab') ?? '')
-			? (page.url.searchParams.get('tab') as Tab)
-			: 'outbound'
-	);
-
-	function go(id: string) {
-		const dest = link(
-			id === 'outbound' ? '/admin/lines/outgoing-rules' : `/admin/lines/outgoing-rules?tab=${id}`
-		);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(dest, { reset: false });
-	}
 
 	let trunks = $state.raw<Trunk[]>([]);
 	let departments = $state.raw<Department[]>([]);
@@ -60,6 +42,15 @@
 			);
 		return () => ctrl.abort();
 	});
+
+	// An old link to a tab of Call rules opens the page at its section,
+	// also after a redirect: the router puts the page at the top after a
+	// navigation, so the scroll waits for it (#881)
+	afterNavigate(() => {
+		const tab = page.url.searchParams.get('tab');
+		if (tab !== 'inbound' && tab !== 'blocked') return;
+		void tick().then(() => document.getElementById(`rules-${tab}`)?.scrollIntoView({ block: 'start' }));
+	});
 </script>
 
 {#if !allowed}
@@ -71,20 +62,18 @@
 		</div>
 		<EntryTabs area="admin" entry="lines" />
 		<ReadOnlyHint writes={['route.edit']} />
-		<Tabs
-			tabs={TABS.map((id) => ({ id, label: t(TITLE[id]) }))}
-			value={tab}
-			label={t('callrules.tabs_label')}
-			onchange={go}
-		/>
-		{#key tab}
-			{#if tab === 'outbound'}
-				<OutboundTab {trunks} {departments} />
-			{:else if tab === 'inbound'}
-				<InboundTab />
-			{:else}
-				<BlockedTab {departments} />
-			{/if}
-		{/key}
+		<OutboundTab {trunks} {departments} />
+		<div id="rules-inbound" class="part">
+			<InboundTab />
+		</div>
+		<div id="rules-blocked" class="part">
+			<BlockedTab {departments} />
+		</div>
 	</div>
 {/if}
+
+<style>
+	.part {
+		scroll-margin-top: var(--space-6);
+	}
+</style>

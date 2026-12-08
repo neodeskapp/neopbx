@@ -2,12 +2,12 @@
  * The logic of the call rule pages without a DOM: moving a rule in the
  * order, the words for a dry run's decision and for a skipped trunk, the
  * names of destination kinds, a rule's conditions in one line, caller
- * patterns, and whether emergency calls have a way out. Unit tested in
- * tests/unit/callrules.
+ * patterns. Whether emergency calls have a way out the server says
+ * (GET /api/emergency, gap). Unit tested in tests/unit/callrules.
  */
 
-import type { Emergency, OutboundRule } from '#lib/api/callrules.ts';
-import type { DestinationOption, Trunk } from '#lib/api/trunks.ts';
+import type { OutboundRule } from '#lib/api/callrules.ts';
+import type { DestinationOption } from '#lib/api/trunks.ts';
 import { formatNumber } from '#lib/i18n/format.ts';
 import type { Tone } from '#lib/util/display.ts';
 
@@ -132,22 +132,4 @@ export function extensionsOk(s: string): boolean {
 	return (
 		s.trim() === '' || /^[0-9]{1,8}(-[0-9]{1,8})?(,[0-9]{1,8}(-[0-9]{1,8})?)*$/.test(s.replace(/\s/g, ''))
 	);
-}
-
-/**
- * Whether emergency calls have a way out, as the engine decides it: the
- * department's or the server's emergency trunk, then every other trunk
- * that is on and carries outbound calls. none: no trunk at all;
- * no_trunk_set: calls go out, but on whichever trunk is on; '' when an
- * emergency trunk is set and on.
- */
-export function emergencyGap(
-	e: Pick<Emergency, 'trunk_id'>,
-	trunks: readonly Pick<Trunk, 'id' | 'enabled' | 'outbound'>[]
-): '' | 'none' | 'no_trunk_set' | 'trunk_off' {
-	const usable = trunks.filter((t) => t.enabled && t.outbound);
-	if (!usable.length) return 'none';
-	if (!e.trunk_id) return 'no_trunk_set';
-	if (!usable.some((t) => t.id === e.trunk_id)) return 'trunk_off';
-	return '';
 }

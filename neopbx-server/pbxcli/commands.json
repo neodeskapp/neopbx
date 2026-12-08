@@ -5766,6 +5766,59 @@
       "examples": ["neopbx trunks register 2"]
     },
     {
+      "name": "trunks test",
+      "summary": "Test a trunk's connection and say what failed first.",
+      "route": "POST /api/trunks/{id}/test",
+      "permission": "trunk.edit",
+      "description": "Looks up the provider's address, has Asterisk send the registration again and waits up to eight seconds for the provider. Nothing is dialled.",
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "exec": true,
+      "examples": ["neopbx trunks test 2"]
+    },
+    {
+      "name": "trunks states",
+      "summary": "List the state of every trunk: up, down with the reason, off, and since when.",
+      "route": "GET /api/trunks/states",
+      "permission": "trunk.view",
+      "list": true,
+      "columns": [
+        "trunk_id",
+        "state",
+        "reason",
+        "since",
+        "calls_up"
+      ],
+      "examples": [
+        "neopbx trunks states"
+      ]
+    },
+    {
+      "name": "trunks history",
+      "summary": "List when a trunk went down and came back up.",
+      "route": "GET /api/trunks/{id}/history",
+      "permission": "trunk.view",
+      "list": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the trunk's id, from neopbx trunks list"
+        }
+      ],
+      "columns": [
+        "at",
+        "state",
+        "registration"
+      ],
+      "examples": [
+        "neopbx trunks history 2"
+      ]
+    },
+    {
       "name": "trunks departments",
       "summary": "Set which departments may use a trunk.",
       "route": "PUT /api/trunks/{id}/departments",

@@ -12,8 +12,9 @@ import type {
 	HomeSetupStep,
 	SetupStepKey
 } from '#lib/api/home.ts';
-import { formatBytes, formatNumber, formatPercent } from '#lib/i18n/format.ts';
+import { formatBytes, formatDateTime, formatNumber, formatPercent } from '#lib/i18n/format.ts';
 import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+import { lineWords } from '#lib/lines/lines.ts';
 import { AUDIT_AREA_KEY } from '#lib/people/labels.ts';
 import { auditArea } from '#lib/people/people.ts';
 
@@ -119,12 +120,50 @@ export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 				item.count === 1 && name
 					? t('home.att_lines_down_named', { name })
 					: tn('home.att_lines_down_one', 'home.att_lines_down_other', item.count);
-			const detail = names
-				? item.count === 1
-					? t('home.att_lines_down_detail_single', { names })
-					: t('home.att_lines_down_detail_many', { names })
-				: t('home.att_lines_down_detail_generic');
+			// One line: why and since when, in the words of its page (lib/lines)
+			const why = item.count === 1 ? lineWords({ state: 'down', reason: d.reason ?? '' }).reasonKey : '';
+			const detail = why
+				? `${t(why)}.${d.since ? ` ${t('lines.down_since')} ${formatDateTime(d.since)}.` : ''}`
+				: names
+					? item.count === 1
+						? t('home.att_lines_down_detail_single', { names })
+						: t('home.att_lines_down_detail_many', { names })
+					: t('home.att_lines_down_detail_generic');
 			return { title, detail, actionLabel: t('home.att_lines_action') };
+		}
+		case 'emergency': {
+			// What an emergency call does, as the server reads the engine's order
+			const gap = d.gap ?? '';
+			if (gap === 'none')
+				return {
+					title: t('callrules.gap_none_title'),
+					detail: t('lines.emergency_none'),
+					actionLabel: t('home.att_emergency_action')
+				};
+			if (gap === 'department_trunk_off')
+				return {
+					title: tn(
+						'home.att_emergency_dept_off_title_one',
+						'home.att_emergency_dept_off_title_other',
+						item.count,
+						{
+							department: d.department ?? ''
+						}
+					),
+					detail: t('home.att_emergency_dept_off_detail'),
+					actionLabel: t('home.att_emergency_action')
+				};
+			return gap === 'trunk_off'
+				? {
+						title: t('home.att_emergency_off_title'),
+						detail: t('home.att_emergency_off_detail'),
+						actionLabel: t('home.att_emergency_action')
+					}
+				: {
+						title: t('home.att_emergency_unchosen_title'),
+						detail: t('home.att_emergency_unchosen_detail'),
+						actionLabel: t('home.att_emergency_action')
+					};
 		}
 		case 'people_unreachable': {
 			const offline = parseCount(d.offline);

@@ -1,0 +1,20 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"at": "2026-12-08T06:02:11.000Z",
+				"state": "up",
+				"registration": "Registered"
+			},
+			{
+				"at": "2026-12-08T05:41:30.000Z",
+				"state": "down",
+				"registration": "Rejected"
+			}
+		],
+		"total": 2,
+		"limit": 10,
+		"offset": 0
+	}
+}

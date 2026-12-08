@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/incoming"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/storage"
 	"github.com/neodeskapp/neopbx/neopbx-server/updater"
@@ -80,9 +81,12 @@ const (
 
 // Attention item kinds.
 const (
-	AttentionPhoneEngineDown     = "phone_engine_down"
-	AttentionPhoneEngineOff      = "phone_engine_off"
-	AttentionLinesDown           = "lines_down"
+	AttentionPhoneEngineDown = "phone_engine_down"
+	AttentionPhoneEngineOff  = "phone_engine_off"
+	AttentionLinesDown       = "lines_down"
+	// AttentionEmergency: emergency calls have no line (critical) or no
+	// chosen line (warning); details gap is lines.EmergencyGap's word.
+	AttentionEmergency           = "emergency"
 	AttentionPeopleUnreachable   = "people_unreachable"
 	AttentionVoicemailFull       = "voicemail_full"
 	AttentionBackupFailed        = "backup_failed"
@@ -314,13 +318,15 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		}
 		var downIDs []int64
 		var downNames []string
+		var downStates []lines.State
 		registeredCount := 0
 		enabledCount := 0
 		firstEnabledID := int64(0)
 		firstEnabledName := ""
 		firstUpName := ""
-		for _, t := range trunks {
-			id := idText(t.ID)
+		// A line's state as the Lines pages say it (package lines)
+		states := lines.Reader{PBX: h.d.PBX, Live: h.d.Live}.All(trunks)
+		for i, t := range trunks {
 			if !t.Enabled {
 				continue
 			}
@@ -329,17 +335,16 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 				firstEnabledID = t.ID
 				firstEnabledName = t.Name
 			}
-			if st, ok := h.d.Live.TrunkOf(id); ok {
-				switch st.State {
-				case live.TrunkUp:
-					registeredCount++
-					if firstUpName == "" {
-						firstUpName = t.Name
-					}
-				case live.TrunkDown:
-					downIDs = append(downIDs, t.ID)
-					downNames = append(downNames, t.Name)
+			switch states[i].State {
+			case lines.StateUp:
+				registeredCount++
+				if firstUpName == "" {
+					firstUpName = t.Name
 				}
+			case lines.StateDown:
+				downIDs = append(downIDs, t.ID)
+				downNames = append(downNames, t.Name)
+				downStates = append(downStates, states[i])
 			}
 		}
 		out.Figures.Lines = &LinesFigure{
@@ -355,6 +360,11 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 			details := map[string]string{"names": joinTop(downNames, 3)}
 			if len(downNames) == 1 {
 				details["name"] = downNames[0]
+				// Why and since when, as the line's page says it
+				details["reason"] = downStates[0].Reason
+				if downStates[0].Since != nil {
+					details["since"] = httpx.ISOTime(downStates[0].Since.Time)
+				}
 			}
 			attention = append(attention, AttentionItem{
 				Kind: AttentionLinesDown, Severity: SeverityCritical, Count: len(downIDs),
@@ -372,6 +382,20 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
 			Key: StepConnectLine, Done: enabledCount > 0, Href: lineHref, Summary: lineSummary,
 		})
+	}
+
+	// 3b. Emergency calls (route.view): what an emergency call does, from
+	// the engine's own order (lines.EmergencyGap), as the Emergency calls
+	// page says it. A server without any line has the setup guide's first
+	// step instead.
+	if !g.Scope("route.view").None() && h.d.Calling != nil {
+		item, ok, err := h.emergencyAttention(ctx, g)
+		if err != nil {
+			routeutil.Internal(w, r, "home emergency", err)
+			return
+		} else if ok {
+			attention = append(attention, item)
+		}
 	}
 
 	// 4. Numbers / DIDs (number.view)
@@ -542,7 +566,7 @@ func kindRank(kind string) int {
 	switch kind {
 	case AttentionPhoneEngineDown, AttentionPhoneEngineOff:
 		return 0
-	case AttentionLinesDown:
+	case AttentionLinesDown, AttentionEmergency:
 		return 1
 	case AttentionPeopleUnreachable:
 		return 2
@@ -1351,4 +1375,69 @@ func activitySummary(details map[string]any) string {
 		}
 	}
 	return ""
+}
+
+// emergencyAttention says when emergency calls have no line to go out on
+// (critical, to everyone), when the server's route has no chosen line or
+// its chosen line is off (a warning to someone who can change it), or a
+// department's own line is off (a warning to someone who can change that
+// department's route), from the engine's own order (lines.Warning). A
+// server without any line says nothing here.
+func (h *homeHandlers) emergencyAttention(ctx context.Context, g *access.Grants) (AttentionItem, bool, error) {
+	view, err := h.d.Calling.Directory().Fresh(ctx)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	routing, err := view.Routing(ctx)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	if routing == nil || len(routing.Trunks) == 0 {
+		return AttentionItem{}, false, nil
+	}
+	edits := g.Scope("route.edit")
+	warn, ok := lines.Warning(routing, g.Scope("trunk.edit").All, func(d string) bool {
+		n, err := strconv.ParseInt(d, 10, 64)
+		return err == nil && edits.Contains(n)
+	})
+	if !ok {
+		return AttentionItem{}, false, nil
+	}
+	item := AttentionItem{Kind: AttentionEmergency, Severity: SeverityWarning, Count: 1, Href: "/admin/lines/emergency",
+		Details: map[string]string{"gap": warn.Gap}}
+	if warn.Gap == lines.EmergencyNoLine {
+		item.Severity = SeverityCritical
+	}
+	if len(warn.Departments) > 0 {
+		item.Count = len(warn.Departments)
+		names, err := departmentNames(ctx, h.d.Store, warn.Departments)
+		if err != nil {
+			return AttentionItem{}, false, err
+		}
+		item.Details["department"] = names[0]
+	}
+	return item, true, nil
+}
+
+// departmentNames are the names of departments, by their ids as text, in
+// the same order; a department that is gone keeps its id.
+func departmentNames(ctx context.Context, q store.Querier, ids []string) ([]string, error) {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		n, err := strconv.ParseInt(id, 10, 64)
+		if err != nil {
+			out = append(out, id)
+			continue
+		}
+		d, found, err := access.GetDepartment(ctx, q, n)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			out = append(out, id)
+			continue
+		}
+		out = append(out, d.Name)
+	}
+	return out, nil
 }

@@ -1,0 +1,355 @@
+/**
+ * Lines › Providers against a seeded server (.github/test-stack/up.sh,
+ * phone engine off): the list with each line's state in words, Add
+ * provider from a known provider and by hand, a line's page with its
+ * state, Test connection, one Save, the departments, turning it off and
+ * deleting it, what a department role may do, and that the pages follow
+ * the live events instead of asking the server again and again. Each test
+ * removes what it made. Nothing is dialled and no provider is asked: the
+ * stack has no phone engine, and the live events come from a routed
+ * socket.
+ *
+ *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test lines/lines
+ */
+import type { Page, WebSocketRoute } from '@playwright/test';
+import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
+import { write } from '../stack.ts';
+import {
+	bodyOf,
+	confirm,
+	dialog,
+	nextRequest,
+	open,
+	ownerApi,
+	pickProvider,
+	removeTrunk,
+	toast,
+	trunkId
+} from '../calling/actions.ts';
+
+test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+// One after the other: tests change the seeded lines the others list
+test.describe.configure({ mode: 'default' });
+
+const LIST = /^(Lines|Providers)$/;
+
+/** The list row of a line, by its name */
+const row = (page: Page, name: string) => page.getByRole('link', { name: new RegExp(`^${name}`) });
+
+/** Counts the API requests by path from now on */
+function countRequests(page: Page): Map<string, number> {
+	const asked = new Map<string, number>();
+	page.on('request', (r) => {
+		const path = new URL(r.url()).pathname;
+		if (path.startsWith('/api/')) asked.set(path, (asked.get(path) ?? 0) + 1);
+	});
+	return asked;
+}
+
+test.describe('Providers', () => {
+	test('lists the lines with their state in words, and axe finds nothing', async ({ page }) => {
+		await open(page, '/admin/lines', LIST);
+		await expect(row(page, 'Plusnet main line')).toContainText('Off');
+		await expect(row(page, 'Plusnet main line')).toContainText('Plusnet IPfonie Extended');
+		// On, but the test stack runs without the phone engine
+		await expect(row(page, 'Fernhill backup line')).toContainText('Not known');
+		await expect(row(page, 'Fernhill backup line')).toContainText('The phone engine is off on this server');
+		await expect(page.getByRole('button', { name: 'Add provider' })).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('a list that sits idle does not ask the server again and again', async ({ page }) => {
+		const asked = countRequests(page);
+		await open(page, '/admin/lines', LIST);
+		await expect(row(page, 'Fernhill backup line')).toContainText('Not known');
+		const settled = new Map(asked);
+		// The page used to ask every 15 seconds for each line's state
+		await page.waitForTimeout(16_000);
+		for (const [path, n] of asked) expect(n - (settled.get(path) ?? 0), path).toBe(0);
+		expect(asked.get('/api/trunks/states')).toBe(1);
+		expect([...asked.keys()].filter((p) => /\/api\/trunks\/\d+\/status$/.test(p))).toEqual([]);
+	});
+
+	test('follows the live events: calls from trunk.calls, the state again after trunk.state', async ({
+		page,
+		baseURL
+	}) => {
+		const api = await ownerApi(baseURL!);
+		const id = await trunkId(api, 'Fernhill backup line');
+		let socket: WebSocketRoute | null = null;
+		await page.routeWebSocket(/\/ws\/console-events/, (ws) => {
+			socket = ws;
+		});
+		// The line is up as the server would say with a phone engine
+		let up = {
+			trunk_id: id,
+			state: 'up',
+			reason: 'registered',
+			since: new Date().toISOString(),
+			calls_up: 0
+		};
+		await page.route('**/api/trunks/states*', async (route) => {
+			const res = await route.fetch();
+			const body = (await res.json()) as { data: { items: { trunk_id: string }[] } };
+			body.data.items = body.data.items.map((s) => (s.trunk_id === id ? up : s));
+			await route.fulfill({ response: res, json: body });
+		});
+		const asked = countRequests(page);
+		await open(page, '/admin/lines', LIST);
+		await expect(row(page, 'Fernhill backup line')).toContainText('Registered');
+		await expect(row(page, 'Fernhill backup line')).toContainText('0 calls now');
+		await expect.poll(() => socket).not.toBeNull();
+		socket!.send(JSON.stringify({ type: 'trunk.calls', trunk: { id, state: 'up', calls_up: 2 } }));
+		await expect(row(page, 'Fernhill backup line')).toContainText('2 calls now');
+		expect(asked.get('/api/trunks/states')).toBe(1);
+		up = { ...up, state: 'down', reason: 'rejected', calls_up: 0 };
+		socket!.send(
+			JSON.stringify({ type: 'trunk.state', trunk: { id, state: 'down', registration: 'Rejected' } })
+		);
+		await expect(row(page, 'Fernhill backup line')).toContainText('The provider refused the sign-in');
+		expect(asked.get('/api/trunks/states')).toBe(2);
+	});
+
+	test('adds a line from a known provider with only the fields the provider names', async ({
+		page,
+		baseURL
+	}) => {
+		const name = 'Plusnet basic e2e';
+		const api = await ownerApi(baseURL!);
+		await removeTrunk(api, name);
+		try {
+			await open(page, '/admin/lines', LIST);
+			await page.getByRole('button', { name: 'Add provider' }).click();
+			const sheet = dialog(page, 'Add provider');
+			await expect(sheet.getByText('Step 1 of 2: the provider')).toBeVisible();
+			await expect(sheet.getByLabel('Country')).toHaveValue('DE');
+			await pickProvider(page, 'plusnet basic', /IPfonie Basic/);
+			await expect(sheet.getByLabel('SIP user name')).toBeVisible();
+			await expect(sheet.getByLabel('SIP password')).toBeVisible();
+			await expect(sheet.getByLabel(/^Phone numbers/)).toBeVisible();
+			// The template names no proxy and no domain, so the sheet asks for neither
+			await expect(sheet.getByLabel('Outbound proxy')).toHaveCount(0);
+			await expect(sheet.getByLabel('SIP domain')).toHaveCount(0);
+			await expect(sheet.getByText('Leave the SIP proxy field empty in the standard setup.')).toBeVisible();
+			await expectNoAxeViolations(page);
+
+			await sheet.getByLabel('Name', { exact: true }).fill(name);
+			// A missing login is named before anything is sent
+			await sheet.getByRole('button', { name: 'Add provider' }).click();
+			await expect(sheet.getByText('This field is needed.').first()).toBeVisible();
+
+			await sheet.getByLabel('SIP user name').fill('3023125');
+			await sheet.getByLabel('SIP password').fill('e2e-not-a-login');
+			await sheet.getByLabel(/^Phone numbers/).fill('+49 30 23125 600\n+49 30 23125-601');
+			const sent = nextRequest(page, 'POST', /^\/api\/trunks$/);
+			await sheet.getByRole('button', { name: 'Add provider' }).click();
+			expect(bodyOf(await sent)).toEqual({
+				name,
+				template_id: 'plusnet-ipfonie-basic',
+				variant: 'registration',
+				transport: 'udp',
+				inputs: { login: '3023125' },
+				password: 'e2e-not-a-login',
+				numbers: ['+493023125600', '+493023125601'],
+				main_number: '+493023125600'
+			});
+			await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+			await expect(toast(page, `${name} added.`)).toBeVisible();
+			await expect(page.getByText('+49 30 23125 601')).toBeVisible();
+		} finally {
+			await removeTrunk(api, name);
+		}
+	});
+
+	test('the steps of Add provider go on at the next field with the keyboard', async ({ page }) => {
+		await open(page, '/admin/lines', LIST);
+		await page.getByRole('button', { name: 'Add provider' }).focus();
+		await page.keyboard.press('Enter');
+		const sheet = dialog(page, 'Add provider');
+		const search = sheet.getByRole('searchbox', { name: 'Search providers' });
+		await expect(search).toBeFocused();
+		await page.keyboard.type('plusnet basic');
+		await page.keyboard.press('Tab');
+		await expect(sheet.getByRole('button', { name: /IPfonie Basic/ })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(sheet.getByLabel('Name', { exact: true })).toBeFocused();
+		await sheet.getByRole('button', { name: 'Back' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(search).toBeFocused();
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('button', { name: 'Add provider' })).toBeFocused();
+	});
+
+	test('adds a line by hand and refuses a port that is none', async ({ page, baseURL }) => {
+		const name = 'Generic e2e';
+		const api = await ownerApi(baseURL!);
+		await removeTrunk(api, name);
+		try {
+			await open(page, '/admin/lines', LIST);
+			await page.getByRole('button', { name: 'Add provider' }).click();
+			const sheet = dialog(page, 'Add provider');
+			await sheet.getByRole('button', { name: /Generic SIP trunk/ }).click();
+			await sheet.getByLabel('Name', { exact: true }).fill(name);
+			await sheet.getByRole('radio', { name: /By address/ }).check();
+			await sheet.getByLabel('Server', { exact: true }).fill('192.0.2.40');
+			await sheet.getByLabel('Port', { exact: true }).fill('99999');
+			await sheet.getByRole('button', { name: 'Add provider' }).click();
+			await expect(sheet.getByText('Enter a port from 1 to 65535.')).toBeVisible();
+			await sheet.getByLabel('Port', { exact: true }).fill('5070');
+			const sent = nextRequest(page, 'POST', /^\/api\/trunks$/);
+			await sheet.getByRole('button', { name: 'Add provider' }).click();
+			const body = bodyOf(await sent);
+			expect(body.template_id).toBe('generic');
+			expect(body.settings).toMatchObject({ mode: 'address', host: '192.0.2.40', port: 5070 });
+			await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+			await expect(page.getByText('192.0.2.40:5070')).toBeVisible();
+			await expect(page.getByText('Set up by hand')).toBeVisible();
+		} finally {
+			await removeTrunk(api, name);
+		}
+	});
+});
+
+test.describe("A line's page", () => {
+	test('shows the state, says plainly why the test could not run, and axe finds nothing', async ({
+		page,
+		baseURL
+	}) => {
+		const api = await ownerApi(baseURL!);
+		const id = await trunkId(api, 'Fernhill backup line');
+		await open(page, `/admin/lines/providers/${id}`, 'Fernhill backup line');
+		const band = page.getByRole('status').filter({ hasText: 'Not known' });
+		await expect(band).toContainText('The phone engine is off on this server.');
+		const sent = nextRequest(page, 'POST', /\/api\/trunks\/\d+\/test$/);
+		await band.getByRole('button', { name: 'Test connection' }).click();
+		await sent;
+		await expect(band).toContainText(
+			'The phone engine is off on this server, so the line could not be tested.'
+		);
+		await expect(page.getByRole('heading', { name: 'What happened lately' })).toBeVisible();
+		await expect(page.getByText('No changes yet.')).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('the old address of a trunk opens its page', async ({ page, baseURL }) => {
+		const api = await ownerApi(baseURL!);
+		const id = await trunkId(api, 'Fernhill backup line');
+		await open(page, `/trunks/${id}`, 'Fernhill backup line');
+		await expect(page).toHaveURL(new RegExp(`/admin/lines/providers/${id}$`));
+	});
+
+	test('one Save sends only what changed', async ({ page, baseURL }) => {
+		const name = 'Save me e2e';
+		const api = await ownerApi(baseURL!);
+		await removeTrunk(api, name);
+		const t = await write<{ id: string }>(api, 'POST', '/api/trunks', {
+			name,
+			template_id: 'generic',
+			transport: 'udp',
+			settings: { mode: 'address', host: '192.0.2.42' }
+		});
+		try {
+			await open(page, `/admin/lines/providers/${t.id}`, name);
+			await page.getByLabel('Calls at once').fill('4');
+			await page.getByLabel('Outgoing number').fill('+49 30 23125 100');
+			await expect(page.getByText('Unsaved changes')).toBeVisible();
+			const sent = nextRequest(page, 'PATCH', /\/api\/trunks\/\d+$/);
+			await page.getByRole('button', { name: 'Save changes' }).click();
+			expect(bodyOf(await sent)).toEqual({ call_limit: 4, main_number: '+493023125100' });
+			await expect(toast(page, `${name} saved.`)).toBeVisible();
+			await page.getByLabel('Calls at once').fill('x');
+			await page.getByRole('button', { name: 'Save changes' }).click();
+			await expect(page.getByText('Enter 0 to 10000.')).toBeVisible();
+		} finally {
+			await removeTrunk(api, name);
+		}
+	});
+
+	test('departments and their limits are saved and shown', async ({ page, baseURL }) => {
+		const api = await ownerApi(baseURL!);
+		const id = await trunkId(api, 'Fernhill backup line');
+		try {
+			await open(page, `/admin/lines/providers/${id}`, 'Fernhill backup line');
+			await expect(page.getByText(/No department chosen/)).toBeVisible();
+			await page.getByRole('button', { name: 'Change', exact: true }).click();
+			const sheet = dialog(page, 'Departments and call limits');
+			await sheet.getByRole('checkbox', { name: 'Sales' }).check();
+			await sheet.getByLabel('Call limit of Sales').fill('3');
+			const sent = nextRequest(page, 'PUT', /\/api\/trunks\/\d+\/departments$/);
+			await sheet.getByRole('button', { name: 'Save' }).click();
+			const body = bodyOf(await sent) as { departments: { department_id: string; call_limit: number }[] };
+			expect(body.departments).toHaveLength(1);
+			expect(body.departments[0]!.call_limit).toBe(3);
+			await expect(page.getByRole('listitem').filter({ hasText: 'Sales' })).toContainText('3 calls at once');
+		} finally {
+			await write(api, 'PUT', `/api/trunks/${id}/departments`, { departments: [] });
+		}
+	});
+
+	test('turns a line off with its switch and deletes it after asking', async ({ page, baseURL }) => {
+		const name = 'Delete me e2e';
+		const api = await ownerApi(baseURL!);
+		await removeTrunk(api, name);
+		const t = await write<{ id: string }>(api, 'POST', '/api/trunks', {
+			name,
+			template_id: 'generic',
+			transport: 'udp',
+			settings: { mode: 'address', host: '192.0.2.41' }
+		});
+		try {
+			await open(page, `/admin/lines/providers/${t.id}`, name);
+			const on = page.getByRole('checkbox', { name: 'On' });
+			await expect(on).toBeChecked();
+			await on.click();
+			await confirm(page, 'Turn off this line?', 'Turn off');
+			await expect(toast(page, `${name} is off.`)).toBeVisible();
+			await expect(on).not.toBeChecked();
+			await expect(page.getByRole('status').filter({ hasText: 'Off' })).toContainText(
+				'This line is turned off and carries no calls.'
+			);
+			await page.getByRole('button', { name: 'Delete provider' }).click();
+			await confirm(page, 'Delete this line?', 'Delete provider');
+			await expect(page.getByRole('heading', { level: 1, name: LIST })).toBeVisible();
+			await expect(toast(page, `${name} deleted.`)).toBeVisible();
+			await expect(row(page, name)).toHaveCount(0);
+		} finally {
+			await removeTrunk(api, name);
+		}
+	});
+
+	test("a line's page that sits idle does not ask the server again and again", async ({ page, baseURL }) => {
+		const api = await ownerApi(baseURL!);
+		const id = await trunkId(api, 'Fernhill backup line');
+		const asked = countRequests(page);
+		await open(page, `/admin/lines/providers/${id}`, 'Fernhill backup line');
+		await expect(page.getByText('No changes yet.')).toBeVisible();
+		const settled = new Map(asked);
+		await page.waitForTimeout(16_000);
+		for (const [path, n] of asked) expect(n - (settled.get(path) ?? 0), path).toBe(0);
+		expect(asked.get(`/api/trunks/${id}/status`)).toBe(1);
+	});
+});
+
+test.describe('Lines for a department role', () => {
+	test.use({ role: 'manager' });
+
+	test('a manager sees the lines Support may use and cannot change them', async ({ page, baseURL }) => {
+		await open(page, '/admin/lines', LIST);
+		await expect(row(page, 'Plusnet main line')).toBeVisible();
+		// Telekom sales line is for Sales only
+		await expect(row(page, 'Telekom sales line')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Add provider' })).toHaveCount(0);
+		await expectNoAxeViolations(page);
+
+		const api = await ownerApi(baseURL!);
+		const id = await trunkId(api, 'Plusnet main line');
+		await row(page, 'Plusnet main line').click();
+		await expect(page).toHaveURL(new RegExp(`/admin/lines/providers/${id}$`));
+		await expect(page.getByRole('heading', { level: 1, name: 'Plusnet main line' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Test connection' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Delete provider' })).toHaveCount(0);
+		await expect(page.getByLabel('Name', { exact: true })).toHaveAttribute('readonly', '');
+		await expectNoAxeViolations(page);
+	});
+});
