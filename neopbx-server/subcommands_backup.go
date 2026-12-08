@@ -346,16 +346,20 @@ func afterRestore(ctx context.Context, cfg *config.Config, db *store.DB) *backup
 	if res == nil {
 		return nil
 	}
-	for _, stmt := range []string{
-		`DELETE FROM sessions`,
-		`DELETE FROM app_sessions`,
-		`DELETE FROM app_grants`,
-		`DELETE FROM app_proofs`,
+	now := store.TimeValue(time.Now())
+	for _, stmt := range []struct {
+		sql  string
+		args []any
+	}{
+		{sql: `DELETE FROM sessions`},
+		{sql: `DELETE FROM app_sessions`},
+		{sql: `DELETE FROM app_grants`},
+		{sql: `DELETE FROM app_proofs`},
 		// A restored invitation may have been used after the backup.
-		`UPDATE app_invitations SET state = 'withdrawn' WHERE state = 'open'`,
-		`UPDATE accounts SET app_auth_version = app_auth_version + 1`,
+		{sql: `UPDATE app_invitations SET state = 'withdrawn', ended_at = ? WHERE state = 'open'`, args: []any{now}},
+		{sql: `UPDATE accounts SET app_auth_version = app_auth_version + 1`},
 	} {
-		if _, err := db.Exec(ctx, stmt); err != nil {
+		if _, err := db.Exec(ctx, stmt.sql, stmt.args...); err != nil {
 			log.Printf("ERROR: end the sessions after the restore: %v", err)
 		}
 	}
