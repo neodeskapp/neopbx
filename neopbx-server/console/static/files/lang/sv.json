@@ -4721,6 +4721,7 @@
     "down_hint": "Kontrollera adressen, porten och transporten, och att ingen brandvägg stänger vägen.",
     "down_rejected_hint": "Kontrollera användarnamnet och lösenordet.",
     "down_since": "Nere sedan",
+    "down_since_at_least": "Nere minst sedan",
     "emergency_caller_device": "{device} hos {name} ({extension}) visar {number}.",
     "emergency_caller_ext": "{name} ({extension}) visar {number}.",
     "emergency_callers_more": "{count} till finns inte i listan.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Nummer på den här linjen",
     "server": "Operatörens server",
     "since": "sedan",
+    "since_at_least": "minst sedan",
     "state_connected": "Ansluten",
     "state_down": "Nere",
     "state_loading": "Kontrollerar",
@@ -4819,6 +4821,7 @@
     "testing": "Testar anslutningen. Det kan ta upp till 30 sekunder.",
     "unknown_numbers": "Samtal till nummer som ingen har",
     "up_since": "Uppe sedan",
+    "up_since_at_least": "Uppe minst sedan",
     "waiting_text": "Telefonmotorn har inte sagt något om den här linjen än."
   },
   "live": {

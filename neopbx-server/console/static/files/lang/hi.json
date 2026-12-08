@@ -4721,6 +4721,7 @@
     "down_hint": "पता, पोर्ट और ट्रांसपोर्ट जाँचें, और देखें कि कोई फ़ायरवॉल रास्ता तो नहीं रोक रहा।",
     "down_rejected_hint": "यूज़र नेम और पासवर्ड जाँचें।",
     "down_since": "बंद है, कब से:",
+    "down_since_at_least": "बंद है, कम से कम कब से:",
     "emergency_caller_device": "{name} ({extension}) का {device} {number} दिखाता है।",
     "emergency_caller_ext": "{name} ({extension}) {number} दिखाता है।",
     "emergency_callers_more": "{count} और यहाँ सूची में नहीं हैं।",
@@ -4795,6 +4796,7 @@
     "section_on_line": "इस लाइन के नंबर",
     "server": "प्रदाता का सर्वर",
     "since": "से",
+    "since_at_least": "कम से कम इससे:",
     "state_connected": "जुड़ी हुई",
     "state_down": "बंद",
     "state_loading": "जाँच रहे हैं",
@@ -4819,6 +4821,7 @@
     "testing": "कनेक्शन जाँचा जा रहा है। इसमें 30 सेकंड तक लग सकते हैं।",
     "unknown_numbers": "ऐसे नंबरों पर कॉल जो किसी के नहीं हैं",
     "up_since": "चालू है, कब से:",
+    "up_since_at_least": "चालू है, कम से कम कब से:",
     "waiting_text": "फ़ोन इंजन ने इस लाइन के बारे में अभी कुछ नहीं बताया।"
   },
   "live": {

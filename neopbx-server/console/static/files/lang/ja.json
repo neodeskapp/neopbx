@@ -4721,6 +4721,7 @@
     "down_hint": "アドレス、ポート、トランスポートを確認し、ファイアウォールがふさいでいないか確かめてください。",
     "down_rejected_hint": "ユーザー名とパスワードを確認してください。",
     "down_since": "停止中、開始:",
+    "down_since_at_least": "停止中、遅くとも開始:",
     "emergency_caller_device": "{name} ({extension}) の {device} は {number} を表示します。",
     "emergency_caller_ext": "{name} ({extension}) は {number} を表示します。",
     "emergency_callers_more": "ほかに {count} 件はここに表示されていません。",
@@ -4795,6 +4796,7 @@
     "section_on_line": "この回線の番号",
     "server": "プロバイダーのサーバー",
     "since": "開始:",
+    "since_at_least": "遅くとも開始:",
     "state_connected": "接続済み",
     "state_down": "停止中",
     "state_loading": "確認中",
@@ -4819,6 +4821,7 @@
     "testing": "接続をテストしています。最大 30 秒かかることがあります。",
     "unknown_numbers": "誰のものでもない番号への着信",
     "up_since": "稼働中、開始:",
+    "up_since_at_least": "稼働中、遅くとも開始:",
     "waiting_text": "電話エンジンはこの回線についてまだ何も知らせていません。"
   },
   "live": {

@@ -71,6 +71,24 @@ export function testWords(result: string): { key: string; tone: 'ok' | 'error' |
 	return TEST_RESULT[result] ?? { key: 'lines.test_failed', tone: 'error' };
 }
 
+/**
+ * The words before a line's "since" time: "since", or "since at least"
+ * when the server cannot tell when the state began (it found the state
+ * at its start and the event log does not say), with the same base.
+ */
+const SINCE_AT_LEAST: Readonly<Record<string, string>> = {
+	'lines.since': 'lines.since_at_least',
+	'lines.up_since': 'lines.up_since_at_least',
+	'lines.down_since': 'lines.down_since_at_least'
+};
+
+export function sinceKey(
+	base: 'lines.since' | 'lines.up_since' | 'lines.down_since',
+	atLeast: boolean | undefined
+): string {
+	return atLeast ? (SINCE_AT_LEAST[base] ?? base) : base;
+}
+
 /** How a "since" shows: the time alone on its own day, else the date and time */
 export function sinceKind(value: string, now: Date = new Date()): 'time' | 'dateTime' {
 	const at = new Date(value);

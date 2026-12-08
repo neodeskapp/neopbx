@@ -36,7 +36,7 @@
 	import DestinationPicker from '#lib/callrules/DestinationPicker.svelte';
 	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
-	import { changesState, lineWords, sinceKind, testWords } from '#lib/lines/lines.ts';
+	import { changesState, lineWords, sinceKey, sinceKind, testWords } from '#lib/lines/lines.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
@@ -380,13 +380,13 @@
 		{t('lines.state_loading')}
 	{:else if status.state === 'up'}
 		{#if status.since}<span
-				>{t('lines.up_since')}
+				>{t(sinceKey('lines.up_since', status.since_at_least))}
 				<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.</span
 			>{/if}
 		<span>{tn('lines.calls_now_one', 'lines.calls_now_other', status.calls_up)}.</span>
 	{:else if status.state === 'down'}
 		{#if words.reasonKey}{t(words.reasonKey)}.{/if}
-		{#if status.since}{t('lines.down_since')}
+		{#if status.since}{t(sinceKey('lines.down_since', status.since_at_least))}
 			<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.{/if}
 		{#if status.reason === 'rejected'}{t('lines.down_rejected_hint')}{:else}{t('lines.down_hint')}{/if}
 	{:else if status.state === 'off'}

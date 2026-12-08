@@ -4721,6 +4721,7 @@
     "down_hint": "주소, 포트, 전송 방식을 확인하고 방화벽이 막고 있지 않은지 확인하세요.",
     "down_rejected_hint": "사용자 이름과 비밀번호를 확인하세요.",
     "down_since": "중단됨, 시작:",
+    "down_since_at_least": "중단됨, 늦어도 시작:",
     "emergency_caller_device": "{name} ({extension})의 {device}은 {number}을 표시합니다.",
     "emergency_caller_ext": "{name} ({extension})은 {number}을 표시합니다.",
     "emergency_callers_more": "{count}개는 여기에 나오지 않습니다.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "이 회선의 번호",
     "server": "공급자 서버",
     "since": "시작:",
+    "since_at_least": "늦어도 시작:",
     "state_connected": "연결됨",
     "state_down": "중단됨",
     "state_loading": "확인 중",
@@ -4819,6 +4821,7 @@
     "testing": "연결을 테스트하는 중입니다. 최대 30초 걸릴 수 있습니다.",
     "unknown_numbers": "아무도 갖지 않은 번호로 온 통화",
     "up_since": "연결됨, 시작:",
+    "up_since_at_least": "연결됨, 늦어도 시작:",
     "waiting_text": "전화 엔진이 아직 이 회선에 대해 알려 준 것이 없습니다."
   },
   "live": {

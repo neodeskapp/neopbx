@@ -60,7 +60,7 @@ func (w *Watcher) write(ctx context.Context, code string, details map[string]str
 // Run writes the start, follows the bus and the certificates until ctx
 // ends, then writes the stop.
 func (w *Watcher) Run(ctx context.Context) {
-	w.trunks = map[string]string{}
+	w.loadTrunks(ctx)
 	w.write(ctx, CodeServerStarted, map[string]string{"version": w.Version})
 	var sub *events.Subscriber
 	if w.Bus != nil {
@@ -90,6 +90,22 @@ func (w *Watcher) Run(ctx context.Context) {
 		case <-tick.C:
 			w.checkCerts(ctx)
 		}
+	}
+}
+
+// loadTrunks starts from each line's state as the log last wrote it: a
+// line that is still down after a restart did not go down again (#876).
+func (w *Watcher) loadTrunks(ctx context.Context) {
+	w.trunks = map[string]string{}
+	marks, err := LastTrunkStates(ctx, w.DB)
+	if err != nil {
+		if ctx.Err() == nil {
+			logging.Logf("eventlog", "WARN: could not read the lines' last states: %v", err)
+		}
+		return
+	}
+	for id, m := range marks {
+		w.trunks[id] = m.State
 	}
 }
 

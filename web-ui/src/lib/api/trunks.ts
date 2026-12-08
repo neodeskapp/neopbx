@@ -151,6 +151,8 @@ export const TrunkStatus = v.object({
 	state: v.string(),
 	reason: v.string(),
 	since: v.nullable(v.string()),
+	/** True when nothing tells when the state began: since is when the server first saw it */
+	since_at_least: v.boolean(),
 	/** The provider's address the line uses */
 	host: v.string(),
 	port: v.number(),
@@ -169,6 +171,8 @@ export const LineState = v.object({
 	state: v.string(),
 	reason: v.string(),
 	since: v.nullable(v.string()),
+	/** True when nothing tells when the state began: since is when the server first saw it */
+	since_at_least: v.boolean(),
 	calls_up: v.number()
 });
 export type LineState = v.InferOutput<typeof LineState>;

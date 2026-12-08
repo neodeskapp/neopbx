@@ -19,9 +19,20 @@ Admin home read it from there, so they say the same thing. The pages are describ
 | `testing` | | Testing | a connection test of the line runs; the line still carries calls |
 | `no_engine` | `engine_off`, `engine_lost` | Not known | the phone engine is off (`NEOPBX_ASTERISK`) or not connected; an old registration is not shown as the line's state |
 
-`since` is when the server first saw the line in its state since it started (the live hub keeps
-it); it is null for `off`, `waiting`, `testing` and `no_engine`. A server restart starts it again. `calls_up`
-counts the live calls on the line.
+`since` is when the line's state began (the live hub keeps it); it is null for `off`, `waiting`,
+`testing` and `no_engine`. For a change the server sees, that is when it saw it. For the state a
+line is in when the server starts, it is the time of the line's last `trunk.up` or `trunk.down` in
+the event log when that is the same state (`eventlog.LastTrunkStates`, `live.Hub.SeedTrunks`), so
+a restart does not move it. Otherwise nothing tells when the state began: `since` is when the
+server first saw it, `since_at_least` is true, and the console says "since at least". A line made
+while the server runs starts when the server first sees it. The event log's watcher starts from
+the same last states, so a line still down after a restart writes no second `trunk.down`.
+`calls_up` counts the live calls on the line.
+
+After every connect the server reads from Asterisk's contacts whether it reaches each line's
+provider (`pbx.Service.seedTrunkReach`), as it reads the devices' registrations: Asterisk reports
+reachability only when it changes, so an address line whose provider never answers would stay
+`waiting` after a restart. A line Asterisk does not qualify (NonQual) gets no reachability.
 
 A number whose line is off or carries no incoming calls refuses its calls
 (`lines.RefusesIncoming`); `GET /api/incoming-paths` shows that as "line off".

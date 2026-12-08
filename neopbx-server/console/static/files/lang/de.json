@@ -4721,6 +4721,7 @@
     "down_hint": "Prüfe Adresse, Port und Transport, und ob eine Firewall den Weg sperrt.",
     "down_rejected_hint": "Prüfe Benutzername und Passwort.",
     "down_since": "Gestört seit",
+    "down_since_at_least": "Gestört mindestens seit",
     "emergency_caller_device": "{device} von {name} ({extension}) zeigt {number}.",
     "emergency_caller_ext": "{name} ({extension}) zeigt {number}.",
     "emergency_callers_more": "{count} weitere stehen nicht in der Liste.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Nummern auf dieser Leitung",
     "server": "Server des Anbieters",
     "since": "seit",
+    "since_at_least": "mindestens seit",
     "state_connected": "Verbunden",
     "state_down": "Gestört",
     "state_loading": "Wird geprüft",
@@ -4819,6 +4821,7 @@
     "testing": "Die Verbindung wird getestet. Das kann bis zu 30 Sekunden dauern.",
     "unknown_numbers": "Anrufe an Nummern, die niemand hat",
     "up_since": "Verbunden seit",
+    "up_since_at_least": "Verbunden mindestens seit",
     "waiting_text": "Die Telefonanlage hat zu dieser Leitung noch nichts gemeldet."
   },
   "live": {

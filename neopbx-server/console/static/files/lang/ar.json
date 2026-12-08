@@ -4721,6 +4721,7 @@
     "down_hint": "تحقق من العنوان والمنفذ والنقل، ومن أن جدار الحماية لا يسد الطريق.",
     "down_rejected_hint": "تحقق من اسم المستخدم وكلمة المرور.",
     "down_since": "متعطل منذ",
+    "down_since_at_least": "متعطل منذ على الأقل",
     "emergency_caller_device": "{device} لدى {name} ({extension}) يُظهر {number}.",
     "emergency_caller_ext": "{name} ({extension}) يُظهر {number}.",
     "emergency_callers_more": "غير مدرجة هنا: {count}",
@@ -4795,6 +4796,7 @@
     "section_on_line": "الأرقام على هذا الخط",
     "server": "خادم المزوّد",
     "since": "منذ",
+    "since_at_least": "منذ على الأقل",
     "state_connected": "متصل",
     "state_down": "متعطل",
     "state_loading": "جارٍ الفحص",
@@ -4819,6 +4821,7 @@
     "testing": "جارٍ اختبار الاتصال. قد يستغرق ذلك حتى 30 ثانية.",
     "unknown_numbers": "المكالمات إلى أرقام لا يملكها أحد",
     "up_since": "يعمل منذ",
+    "up_since_at_least": "يعمل منذ على الأقل",
     "waiting_text": "لم يُبلغ محرك الهاتف عن هذا الخط بعد."
   },
   "live": {

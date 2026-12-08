@@ -13,6 +13,7 @@ import {
 	emergencyStatement,
 	lineWords,
 	ruleSentence,
+	sinceKey,
 	sinceKind,
 	testWords,
 	withCalls
@@ -129,6 +130,13 @@ describe('since when', () => {
 		const now = new Date('2026-12-08T15:00:00');
 		expect(sinceKind(new Date('2026-12-08T06:02:00').toISOString(), now)).toBe('time');
 		expect(sinceKind(new Date('2026-12-07T23:59:00').toISOString(), now)).toBe('dateTime');
+	});
+
+	test('"since at least" when the server cannot tell when the state began', () => {
+		expect(t(sinceKey('lines.down_since', true))).toBe('Down since at least');
+		expect(t(sinceKey('lines.up_since', true))).toBe('Up since at least');
+		expect(t(sinceKey('lines.since', true))).toBe('since at least');
+		expect(t(sinceKey('lines.down_since', false))).toBe('Down since');
 	});
 });
 

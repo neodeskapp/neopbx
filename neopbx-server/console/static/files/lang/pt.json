@@ -4721,6 +4721,7 @@
     "down_hint": "Verifique o endereço, a porta e o transporte, e que nenhuma firewall bloqueia o caminho.",
     "down_rejected_hint": "Verifique o nome de utilizador e a palavra-passe.",
     "down_since": "Em baixo desde",
+    "down_since_at_least": "Em baixo pelo menos desde",
     "emergency_caller_device": "{device} de {name} ({extension}) mostra {number}.",
     "emergency_caller_ext": "{name} ({extension}) mostra {number}.",
     "emergency_callers_more": "Mais {count} não aparecem aqui.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Números nesta linha",
     "server": "Servidor do fornecedor",
     "since": "desde",
+    "since_at_least": "pelo menos desde",
     "state_connected": "Ligada",
     "state_down": "Em baixo",
     "state_loading": "A verificar",
@@ -4819,6 +4821,7 @@
     "testing": "A testar a ligação. Pode demorar até 30 segundos.",
     "unknown_numbers": "Chamadas para números que ninguém tem",
     "up_since": "A funcionar desde",
+    "up_since_at_least": "A funcionar pelo menos desde",
     "waiting_text": "O motor telefónico ainda não disse nada sobre esta linha."
   },
   "live": {

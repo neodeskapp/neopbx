@@ -4721,6 +4721,7 @@
     "down_hint": "Ellenőrizze a címet, a portot és az átvitelt, és hogy tűzfal nem zárja-e el az utat.",
     "down_rejected_hint": "Ellenőrizze a felhasználónevet és a jelszót.",
     "down_since": "Nem működik ekkor óta:",
+    "down_since_at_least": "Nem működik legalább ekkor óta:",
     "emergency_caller_device": "{name} ({extension}) {device} eszköze ezt mutatja: {number}.",
     "emergency_caller_ext": "{name} ({extension}) ezt mutatja: {number}.",
     "emergency_callers_more": "További, itt nem listázott: {count}",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Számok ezen a vonalon",
     "server": "A szolgáltató szervere",
     "since": "óta:",
+    "since_at_least": "legalább ekkor óta:",
     "state_connected": "Csatlakozva",
     "state_down": "Nem működik",
     "state_loading": "Ellenőrzés",
@@ -4819,6 +4821,7 @@
     "testing": "A kapcsolat tesztelése. Akár 30 másodpercig is tarthat.",
     "unknown_numbers": "Hívások olyan számokra, amelyek senkié",
     "up_since": "Működik ekkor óta:",
+    "up_since_at_least": "Működik legalább ekkor óta:",
     "waiting_text": "A telefonmotor még semmit sem jelzett erről a vonalról."
   },
   "live": {

@@ -4721,6 +4721,7 @@
     "down_hint": "Vérifiez l'adresse, le port et le transport, et qu'aucun pare-feu ne bloque le passage.",
     "down_rejected_hint": "Vérifiez le nom d'utilisateur et le mot de passe.",
     "down_since": "En panne depuis",
+    "down_since_at_least": "En panne depuis au moins",
     "emergency_caller_device": "{device} de {name} ({extension}) affiche {number}.",
     "emergency_caller_ext": "{name} ({extension}) affiche {number}.",
     "emergency_callers_more": "{count} autres ne sont pas listés ici.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Numéros sur cette ligne",
     "server": "Serveur du fournisseur",
     "since": "depuis",
+    "since_at_least": "depuis au moins",
     "state_connected": "Connectée",
     "state_down": "En panne",
     "state_loading": "Vérification",
@@ -4819,6 +4821,7 @@
     "testing": "Test de la connexion. Cela peut prendre jusqu'à 30 secondes.",
     "unknown_numbers": "Appels vers des numéros attribués à personne",
     "up_since": "En service depuis",
+    "up_since_at_least": "En service depuis au moins",
     "waiting_text": "Le moteur téléphonique n'a encore rien signalé pour cette ligne."
   },
   "live": {

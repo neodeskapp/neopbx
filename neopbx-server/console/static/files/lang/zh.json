@@ -4721,6 +4721,7 @@
     "down_hint": "检查地址、端口和传输方式，并确认没有防火墙挡住。",
     "down_rejected_hint": "检查用户名和密码。",
     "down_since": "中断开始于",
+    "down_since_at_least": "中断最晚开始于",
     "emergency_caller_device": "{name} ({extension}) 的 {device} 显示 {number}。",
     "emergency_caller_ext": "{name} ({extension}) 显示 {number}。",
     "emergency_callers_more": "另有 {count} 个未列在此处。",
@@ -4795,6 +4796,7 @@
     "section_on_line": "这条线路上的号码",
     "server": "运营商服务器",
     "since": "开始于",
+    "since_at_least": "最晚开始于",
     "state_connected": "已连接",
     "state_down": "中断",
     "state_loading": "正在检查",
@@ -4819,6 +4821,7 @@
     "testing": "正在测试连接，最多可能需要 30 秒。",
     "unknown_numbers": "打给无人使用号码的电话",
     "up_since": "连接开始于",
+    "up_since_at_least": "连接最晚开始于",
     "waiting_text": "电话引擎尚未报告这条线路的任何情况。"
   },
   "live": {

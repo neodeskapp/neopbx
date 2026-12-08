@@ -920,6 +920,38 @@ func (s *Service) onConnect(ctx context.Context) {
 	s.st.online = online
 	s.mu.Unlock()
 	s.liveDevices(online)
+	s.seedTrunkReach(ictx)
+}
+
+// seedTrunkReach learns after a connect whether Asterisk reaches each
+// trunk's provider, from its contacts: the endpoint events tell only
+// changes, so after a start a line whose provider never answers would stay
+// unknown (#876). A trunk whose contacts Asterisk does not qualify
+// (NonQual) has no reachability (#428).
+func (s *Service) seedTrunkReach(ctx context.Context) {
+	if s.o.Control == nil {
+		return
+	}
+	text, err := s.o.Control.Command(ctx, "pjsip show contacts")
+	if err != nil {
+		return
+	}
+	seen := false
+	s.mu.Lock()
+	for name, c := range ParseContactLines(text) {
+		if !strings.HasPrefix(name, engine.TrunkEndpointPrefix) || (c.Status != "Avail" && c.Status != "Unavail") {
+			continue
+		}
+		if s.st.trunkReach == nil {
+			s.st.trunkReach = map[string]bool{}
+		}
+		s.st.trunkReach[name] = c.Status == "Avail"
+		seen = true
+	}
+	s.mu.Unlock()
+	if seen {
+		s.liveTrunks()
+	}
 }
 
 // reloader reloads a module over ARI while the connection is up, else

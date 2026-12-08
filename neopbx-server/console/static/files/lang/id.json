@@ -4721,6 +4721,7 @@
     "down_hint": "Periksa alamat, port, dan transport, dan pastikan tidak ada firewall yang menghalangi.",
     "down_rejected_hint": "Periksa nama pengguna dan kata sandi.",
     "down_since": "Mati sejak",
+    "down_since_at_least": "Mati setidaknya sejak",
     "emergency_caller_device": "{device} milik {name} ({extension}) menampilkan {number}.",
     "emergency_caller_ext": "{name} ({extension}) menampilkan {number}.",
     "emergency_callers_more": "{count} lainnya tidak tercantum di sini.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Nomor di saluran ini",
     "server": "Server penyedia",
     "since": "sejak",
+    "since_at_least": "setidaknya sejak",
     "state_connected": "Terhubung",
     "state_down": "Mati",
     "state_loading": "Memeriksa",
@@ -4819,6 +4821,7 @@
     "testing": "Menguji koneksi. Ini bisa memakan waktu hingga 30 detik.",
     "unknown_numbers": "Panggilan ke nomor yang tidak dimiliki siapa pun",
     "up_since": "Hidup sejak",
+    "up_since_at_least": "Hidup setidaknya sejak",
     "waiting_text": "Mesin telepon belum melaporkan apa pun tentang saluran ini."
   },
   "live": {

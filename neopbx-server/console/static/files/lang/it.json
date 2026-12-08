@@ -4721,6 +4721,7 @@
     "down_hint": "Controlla indirizzo, porta e trasporto, e che nessun firewall blocchi il passaggio.",
     "down_rejected_hint": "Controlla nome utente e password.",
     "down_since": "Fuori servizio da",
+    "down_since_at_least": "Fuori servizio almeno da",
     "emergency_caller_device": "{device} di {name} ({extension}) mostra {number}.",
     "emergency_caller_ext": "{name} ({extension}) mostra {number}.",
     "emergency_callers_more": "Altri {count} non sono elencati qui.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Numeri su questa linea",
     "server": "Server del provider",
     "since": "da",
+    "since_at_least": "almeno da",
     "state_connected": "Collegata",
     "state_down": "Fuori servizio",
     "state_loading": "Verifica in corso",
@@ -4819,6 +4821,7 @@
     "testing": "Prova della connessione in corso. Può richiedere fino a 30 secondi.",
     "unknown_numbers": "Chiamate a numeri che nessuno ha",
     "up_since": "In servizio da",
+    "up_since_at_least": "In servizio almeno da",
     "waiting_text": "Il motore telefonico non ha ancora detto nulla su questa linea."
   },
   "live": {

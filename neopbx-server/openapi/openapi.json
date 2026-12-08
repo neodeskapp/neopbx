@@ -67398,6 +67398,7 @@
           "state",
           "reason",
           "since",
+          "since_at_least",
           "host",
           "port",
           "transport",
@@ -67456,7 +67457,11 @@
               "null"
             ],
             "format": "date-time",
-            "description": "When the server first saw the line in this state since it started; null for off, waiting, testing and no_engine."
+            "description": "When the line's state began: when the server saw it change, or, for the state it found at its start, when the event log says it began; null for off, waiting, testing and no_engine."
+          },
+          "since_at_least": {
+            "type": "boolean",
+            "description": "True when nothing tells when the state began: since is then when the server first saw it, and the state began then or earlier."
           },
           "host": {
             "type": "string",
@@ -67482,6 +67487,7 @@
           "state",
           "reason",
           "since",
+          "since_at_least",
           "calls_up"
         ],
         "additionalProperties": false,
@@ -67522,7 +67528,11 @@
               "null"
             ],
             "format": "date-time",
-            "description": "When the server first saw the line in this state since it started (RFC 3339 UTC with milliseconds); null for off, waiting and no_engine."
+            "description": "When the line's state began (RFC 3339 UTC with milliseconds): when the server saw it change, or, for the state it found at its start, when the event log says it began; null for off, waiting, testing and no_engine."
+          },
+          "since_at_least": {
+            "type": "boolean",
+            "description": "True when nothing tells when the state began: since is then when the server first saw it, and the state began then or earlier."
           },
           "calls_up": {
             "type": "integer",

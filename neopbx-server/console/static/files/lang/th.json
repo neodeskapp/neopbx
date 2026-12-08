@@ -4721,6 +4721,7 @@
     "down_hint": "ตรวจสอบที่อยู่ พอร์ต และการส่งข้อมูล และดูว่าไม่มีไฟร์วอลล์ปิดกั้น",
     "down_rejected_hint": "ตรวจสอบชื่อผู้ใช้และรหัสผ่าน",
     "down_since": "ใช้งานไม่ได้ตั้งแต่",
+    "down_since_at_least": "ใช้งานไม่ได้อย่างน้อยตั้งแต่",
     "emergency_caller_device": "{device} ของ {name} ({extension}) แสดง {number}",
     "emergency_caller_ext": "{name} ({extension}) แสดง {number}",
     "emergency_callers_more": "อีก {count} รายการไม่ได้แสดงที่นี่",
@@ -4795,6 +4796,7 @@
     "section_on_line": "หมายเลขบนสายนี้",
     "server": "เซิร์ฟเวอร์ของผู้ให้บริการ",
     "since": "ตั้งแต่",
+    "since_at_least": "อย่างน้อยตั้งแต่",
     "state_connected": "เชื่อมต่อแล้ว",
     "state_down": "ใช้งานไม่ได้",
     "state_loading": "กำลังตรวจสอบ",
@@ -4819,6 +4821,7 @@
     "testing": "กำลังทดสอบการเชื่อมต่อ อาจใช้เวลาถึง 30 วินาที",
     "unknown_numbers": "สายที่โทรถึงหมายเลขที่ไม่มีใครใช้",
     "up_since": "ใช้งานได้ตั้งแต่",
+    "up_since_at_least": "ใช้งานได้อย่างน้อยตั้งแต่",
     "waiting_text": "ระบบโทรศัพท์ยังไม่ได้แจ้งอะไรเกี่ยวกับสายนี้"
   },
   "live": {

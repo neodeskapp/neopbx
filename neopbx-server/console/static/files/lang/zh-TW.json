@@ -4721,6 +4721,7 @@
     "down_hint": "檢查位址、連接埠和傳輸方式，並確認沒有防火牆擋住。",
     "down_rejected_hint": "檢查使用者名稱和密碼。",
     "down_since": "中斷開始於",
+    "down_since_at_least": "中斷最晚開始於",
     "emergency_caller_device": "{name} ({extension}) 的 {device} 顯示 {number}。",
     "emergency_caller_ext": "{name} ({extension}) 顯示 {number}。",
     "emergency_callers_more": "另有 {count} 個未列在此處。",
@@ -4795,6 +4796,7 @@
     "section_on_line": "這條線路上的號碼",
     "server": "服務商伺服器",
     "since": "開始於",
+    "since_at_least": "最晚開始於",
     "state_connected": "已連線",
     "state_down": "中斷",
     "state_loading": "正在檢查",
@@ -4819,6 +4821,7 @@
     "testing": "正在測試連線，最多可能需要 30 秒。",
     "unknown_numbers": "打給無人使用號碼的電話",
     "up_since": "連線開始於",
+    "up_since_at_least": "連線最晚開始於",
     "waiting_text": "電話引擎尚未回報這條線路的任何情況。"
   },
   "live": {

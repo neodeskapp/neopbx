@@ -4721,6 +4721,7 @@
     "down_hint": "Zkontrolujte adresu, port a transport a zda cestu neblokuje firewall.",
     "down_rejected_hint": "Zkontrolujte uživatelské jméno a heslo.",
     "down_since": "Nefunguje od",
+    "down_since_at_least": "Nefunguje nejméně od",
     "emergency_caller_device": "{device} uživatele {name} ({extension}) ukazuje {number}.",
     "emergency_caller_ext": "{name} ({extension}) ukazuje {number}.",
     "emergency_callers_more": "Další, které tu nejsou: {count}",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Čísla na této lince",
     "server": "Server poskytovatele",
     "since": "od",
+    "since_at_least": "nejméně od",
     "state_connected": "Připojeno",
     "state_down": "Nefunguje",
     "state_loading": "Ověřování",
@@ -4819,6 +4821,7 @@
     "testing": "Testuje se připojení. Může to trvat až 30 sekund.",
     "unknown_numbers": "Hovory na čísla, která nikdo nemá",
     "up_since": "Funguje od",
+    "up_since_at_least": "Funguje nejméně od",
     "waiting_text": "Telefonní jádro o této lince zatím nic neohlásilo."
   },
   "live": {

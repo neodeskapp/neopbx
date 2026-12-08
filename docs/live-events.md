@@ -160,7 +160,7 @@ device asked for the call. A done move also changes the call's parties (`call.ch
 registration), `down` (the registration was refused or lapsed, or the provider is not reached) or
 `unknown` (Asterisk has said nothing yet). `registration` is Asterisk's word, empty for a trunk
 that does not register; `reachable` is null when Asterisk does not check the provider. `since` is
-when the server first saw the trunk in this state since it started (null while unknown), and
+when the trunk's state began as [lines.md](lines.md#states) says it (null while unknown), and
 `calls_up` counts its live calls. `testing` is true while a connection test of the trunk runs (left out
 otherwise); the other members keep what they were before it, and `trunk.testing` comes when such a test starts
 and ends. `trunk.calls` has the same member and comes when a call on the

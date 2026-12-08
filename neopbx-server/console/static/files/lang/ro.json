@@ -4721,6 +4721,7 @@
     "down_hint": "Verifică adresa, portul și transportul, și că niciun firewall nu blochează drumul.",
     "down_rejected_hint": "Verifică numele de utilizator și parola.",
     "down_since": "Căzută din",
+    "down_since_at_least": "Căzută cel puțin din",
     "emergency_caller_device": "{device} al lui {name} ({extension}) afișează {number}.",
     "emergency_caller_ext": "{name} ({extension}) afișează {number}.",
     "emergency_callers_more": "Altele care nu sunt în listă: {count}",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Numere pe această linie",
     "server": "Serverul furnizorului",
     "since": "din",
+    "since_at_least": "cel puțin din",
     "state_connected": "Conectată",
     "state_down": "Căzută",
     "state_loading": "Se verifică",
@@ -4819,6 +4821,7 @@
     "testing": "Se testează conexiunea. Poate dura până la 30 de secunde.",
     "unknown_numbers": "Apeluri către numere pe care nu le are nimeni",
     "up_since": "Funcțională din",
+    "up_since_at_least": "Funcțională cel puțin din",
     "waiting_text": "Motorul telefonic nu a spus încă nimic despre această linie."
   },
   "live": {

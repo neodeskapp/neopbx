@@ -4721,6 +4721,7 @@
     "down_hint": "Перевірте адресу, порт і транспорт, а також чи не закриває шлях брандмауер.",
     "down_rejected_hint": "Перевірте ім'я користувача й пароль.",
     "down_since": "Не працює з",
+    "down_since_at_least": "Не працює щонайменше з",
     "emergency_caller_device": "{device} користувача {name} ({extension}) показує {number}.",
     "emergency_caller_ext": "{name} ({extension}) показує {number}.",
     "emergency_callers_more": "Інші, яких тут немає: {count}",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Номери на цій лінії",
     "server": "Сервер провайдера",
     "since": "з",
+    "since_at_least": "щонайменше з",
     "state_connected": "Під'єднано",
     "state_down": "Не працює",
     "state_loading": "Перевірка",
@@ -4819,6 +4821,7 @@
     "testing": "Перевірка з'єднання. Це може тривати до 30 секунд.",
     "unknown_numbers": "Дзвінки на номери, яких ні в кого немає",
     "up_since": "Працює з",
+    "up_since_at_least": "Працює щонайменше з",
     "waiting_text": "Телефонний рушій ще нічого не повідомив про цю лінію."
   },
   "live": {

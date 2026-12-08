@@ -213,3 +213,41 @@ func TestAFilterByCodesAndOneDetailKeepsOneTrunksEvents(t *testing.T) {
 		t.Errorf("a wildcard in the value matched: %v", got)
 	}
 }
+
+// After a restart the watcher starts from each line's last state in the
+// log: a line still down writes no second trunk.down, a line that came
+// back writes trunk.up, and LastTrunkStates names each line's last change
+// (#876).
+func TestARestartDoesNotWriteALinesStateAgain(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	trunk := func(id, state, reg string) events.Event {
+		return events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeTrunk,
+			Trunk: &live.Trunk{ID: id, Name: "Line " + id, State: state, Registration: reg}}}
+	}
+	before := &Watcher{DB: db, Now: func() time.Time { at = at.Add(time.Minute); return at }}
+	for _, ev := range []events.Event{
+		trunk("1", live.TrunkUp, "Registered"), trunk("1", live.TrunkDown, "Rejected"),
+		trunk("2", live.TrunkUp, "Registered"), trunk("2", live.TrunkDown, "Rejected"),
+		trunk("2", live.TrunkUp, "Registered"),
+	} {
+		before.Observe(ctx, ev)
+	}
+	marks, err := LastTrunkStates(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(marks) != 2 || marks["1"].State != live.TrunkDown || !marks["1"].At.Equal(at.Add(-2*time.Minute)) ||
+		marks["2"].State != live.TrunkUp || !marks["2"].At.Equal(at) {
+		t.Errorf("last states %+v (now %s)", marks, at)
+	}
+	after := &Watcher{DB: db}
+	after.loadTrunks(ctx)
+	// Line 1 is still down, line 2 went down while the server was away.
+	after.Observe(ctx, trunk("1", live.TrunkDown, "Rejected"))
+	after.Observe(ctx, trunk("2", live.TrunkDown, "Rejected"))
+	if got := codes(t, db, Filter{}); !eq(got, []string{CodeTrunkDown, CodeTrunkDown, CodeTrunkUp, CodeTrunkDown}) {
+		t.Errorf("events %v", got)
+	}
+}

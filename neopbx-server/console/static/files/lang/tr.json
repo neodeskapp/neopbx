@@ -4721,6 +4721,7 @@
     "down_hint": "Adresi, portu ve aktarımı kontrol edin; bir güvenlik duvarının yolu kapatmadığından emin olun.",
     "down_rejected_hint": "Kullanıcı adını ve parolayı kontrol edin.",
     "down_since": "Şu zamandan beri kapalı:",
+    "down_since_at_least": "En az şu zamandan beri kapalı:",
     "emergency_caller_device": "{name} ({extension}) kullanıcısının {device} cihazı {number} gösterir.",
     "emergency_caller_ext": "{name} ({extension}) {number} gösterir.",
     "emergency_callers_more": "{count} tanesi daha burada listelenmiyor.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Bu hattaki numaralar",
     "server": "Sağlayıcı sunucusu",
     "since": "şu zamandan beri:",
+    "since_at_least": "en az şu zamandan beri:",
     "state_connected": "Bağlı",
     "state_down": "Kapalı",
     "state_loading": "Kontrol ediliyor",
@@ -4819,6 +4821,7 @@
     "testing": "Bağlantı test ediliyor. Bu 30 saniyeye kadar sürebilir.",
     "unknown_numbers": "Kimseye ait olmayan numaralara gelen aramalar",
     "up_since": "Şu zamandan beri açık:",
+    "up_since_at_least": "En az şu zamandan beri açık:",
     "waiting_text": "Telefon motoru bu hat hakkında henüz bir şey bildirmedi."
   },
   "live": {

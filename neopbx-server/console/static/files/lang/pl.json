@@ -4721,6 +4721,7 @@
     "down_hint": "Sprawdź adres, port i transport oraz czy zapora nie blokuje drogi.",
     "down_rejected_hint": "Sprawdź nazwę użytkownika i hasło.",
     "down_since": "Awaria od",
+    "down_since_at_least": "Awaria co najmniej od",
     "emergency_caller_device": "{device} użytkownika {name} ({extension}) pokazuje {number}.",
     "emergency_caller_ext": "{name} ({extension}) pokazuje {number}.",
     "emergency_callers_more": "Pozostałe, których tu nie ma: {count}",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Numery na tej linii",
     "server": "Serwer operatora",
     "since": "od",
+    "since_at_least": "co najmniej od",
     "state_connected": "Połączona",
     "state_down": "Awaria",
     "state_loading": "Sprawdzanie",
@@ -4819,6 +4821,7 @@
     "testing": "Testowanie połączenia. Może to potrwać do 30 sekund.",
     "unknown_numbers": "Połączenia na numery, których nikt nie ma",
     "up_since": "Działa od",
+    "up_since_at_least": "Działa co najmniej od",
     "waiting_text": "Silnik telefonii nie zgłosił jeszcze nic o tej linii."
   },
   "live": {

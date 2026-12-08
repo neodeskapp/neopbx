@@ -4721,6 +4721,7 @@
     "down_hint": "Sjekk adressen, porten og transporten, og at ingen brannmur stenger veien.",
     "down_rejected_hint": "Sjekk brukernavnet og passordet.",
     "down_since": "Nede siden",
+    "down_since_at_least": "Nede minst siden",
     "emergency_caller_device": "{device} hos {name} ({extension}) viser {number}.",
     "emergency_caller_ext": "{name} ({extension}) viser {number}.",
     "emergency_callers_more": "{count} til står ikke i listen.",
@@ -4795,6 +4796,7 @@
     "section_on_line": "Numre på denne linjen",
     "server": "Leverandørens server",
     "since": "siden",
+    "since_at_least": "minst siden",
     "state_connected": "Tilkoblet",
     "state_down": "Nede",
     "state_loading": "Sjekker",
@@ -4819,6 +4821,7 @@
     "testing": "Tester tilkoblingen. Det kan ta opptil 30 sekunder.",
     "unknown_numbers": "Anrop til numre som ingen har",
     "up_since": "Oppe siden",
+    "up_since_at_least": "Oppe minst siden",
     "waiting_text": "Telefonmotoren har ikke meldt noe om denne linjen ennå."
   },
   "live": {
