@@ -7208,6 +7208,39 @@
         }
       }
     },
+    "/api/console/home": {
+      "get": {
+        "operationId": "getConsoleHome",
+        "tags": ["console"],
+        "summary": "What Admin Home shows for the signed-in administrator",
+        "description": "Answers what needs attention now, summary figures, recent changes and which setup steps are done, shaped strictly by the signed-in administrator's permissions and department scope. Refuses accounts without access to the Admin area with 403.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/ConsoleHome" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/console/language": {
       "put": {
         "operationId": "setConsoleLanguage",
@@ -71261,6 +71294,237 @@
               "$ref": "#/components/schemas/CallFilterChoice"
             }
           }
+        }
+      },
+      "ConsoleHome": {
+        "type": "object",
+        "required": [
+          "mode",
+          "server_name",
+          "attention",
+          "figures",
+          "recent_activity",
+          "setup"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "running",
+              "setup"
+            ]
+          },
+          "server_name": {
+            "type": "string"
+          },
+          "attention": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeAttentionItem"
+            }
+          },
+          "figures": {
+            "$ref": "#/components/schemas/HomeFigures"
+          },
+          "recent_activity": {
+            "oneOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/HomeActivityItem"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "setup": {
+            "$ref": "#/components/schemas/HomeSetupGuide"
+          }
+        }
+      },
+      "HomeAttentionItem": {
+        "type": "object",
+        "required": [
+          "kind",
+          "severity",
+          "count",
+          "href",
+          "details"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "phone_engine_down",
+              "phone_engine_off",
+              "lines_down",
+              "people_unreachable",
+              "voicemail_full",
+              "backup_failed",
+              "backup_overdue",
+              "disk_full",
+              "disk_low",
+              "certificate_expired",
+              "certificate_expiring",
+              "mail_failing",
+              "update_ready"
+            ]
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "critical",
+              "warning"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "href": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "HomeFigures": {
+        "type": "object",
+        "required": [
+          "people",
+          "lines",
+          "live_calls",
+          "version"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "people": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/HomePeopleFigure" },
+              { "type": "null" }
+            ]
+          },
+          "lines": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/HomeLinesFigure" },
+              { "type": "null" }
+            ]
+          },
+          "live_calls": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/HomeLiveCallsFigure" },
+              { "type": "null" }
+            ]
+          },
+          "version": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/HomeVersionFigure" },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "HomePeopleFigure": {
+        "type": "object",
+        "required": ["reachable", "count", "href"],
+        "additionalProperties": false,
+        "properties": {
+          "reachable": { "type": "integer", "minimum": 0 },
+          "count": { "type": "integer", "minimum": 0 },
+          "href": { "type": "string" }
+        }
+      },
+      "HomeLinesFigure": {
+        "type": "object",
+        "required": ["registered", "count", "href"],
+        "additionalProperties": false,
+        "properties": {
+          "registered": { "type": "integer", "minimum": 0 },
+          "count": { "type": "integer", "minimum": 0 },
+          "href": { "type": "string" }
+        }
+      },
+      "HomeLiveCallsFigure": {
+        "type": "object",
+        "required": ["count", "href"],
+        "additionalProperties": false,
+        "properties": {
+          "count": { "type": "integer", "minimum": 0 },
+          "href": { "type": "string" }
+        }
+      },
+      "HomeVersionFigure": {
+        "type": "object",
+        "required": ["current", "available", "href"],
+        "additionalProperties": false,
+        "properties": {
+          "current": { "type": "string" },
+          "available": { "type": ["string", "null"] },
+          "href": { "type": "string" }
+        }
+      },
+      "HomeActivityItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "actor_name",
+          "action",
+          "target_type",
+          "target_id",
+          "summary"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "at": { "type": "string", "format": "date-time" },
+          "actor_name": { "type": "string" },
+          "action": { "type": "string" },
+          "target_type": { "type": "string" },
+          "target_id": { "type": "string" },
+          "summary": { "type": "string" }
+        }
+      },
+      "HomeSetupGuide": {
+        "type": "object",
+        "required": ["done", "count", "steps"],
+        "additionalProperties": false,
+        "properties": {
+          "done": { "type": "integer", "minimum": 0 },
+          "count": { "type": "integer", "minimum": 0 },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSetupStep"
+            }
+          }
+        }
+      },
+      "HomeSetupStep": {
+        "type": "object",
+        "required": ["key", "done", "href", "summary"],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string",
+            "enum": [
+              "connect_line",
+              "add_numbers",
+              "add_people",
+              "route_calls"
+            ]
+          },
+          "done": { "type": "boolean" },
+          "href": { "type": "string" },
+          "summary": { "type": "string" }
         }
       },
       "Overview": {

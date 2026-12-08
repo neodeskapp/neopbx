@@ -165,6 +165,7 @@
 	--np-pressed: #e1e6de;
 	--np-ink: var(--text-primary, #1b1e1f);
 	--np-ink-2: var(--text-secondary, #59615d);
+	--np-ink-3: #636c67;
 	--np-inverse: #ffffff;
 	--np-line: #e4e8e2;
 	--np-line-strong: #cdd3cb;
@@ -175,6 +176,7 @@
 	--np-blue-tint: #f0f6ff;
 	--np-on-blue: var(--on-accent, #ffffff);
 	--np-lime: #4d8f06;
+	--np-on-lime: #141616;
 	--np-lime-hover: #58a00b;
 	--np-lime-ink: #3a7104;
 	--np-lime-btn: #3a7104;
@@ -220,6 +222,7 @@
 	--np-fill: #1e2222;
 	--np-hover: #232828;
 	--np-pressed: #2c3232;
+	--np-ink-3: #8a9492;
 	--np-inverse: #141616;
 	--np-line: #29302f;
 	--np-line-strong: #3d4645;

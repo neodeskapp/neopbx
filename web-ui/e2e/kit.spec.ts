@@ -15,10 +15,14 @@ test('the start page: the shell from the bootstrap, the overview, no axe violati
 	await page.goto(`${UI}/`);
 	await expect(page).toHaveURL(/\/admin$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
-	await expect(page.getByRole('heading', { level: 2, name: 'Devices' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Needs attention' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Recent activity' })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Areas', exact: true })).toBeVisible();
 	await expect(page.getByRole('navigation', { name: 'Admin', exact: true })).toBeVisible();
-	await expect(page.getByRole('link', { name: 'People' })).toHaveAttribute('href', '/admin/people');
+	await expect(page.getByRole('link', { name: 'People', exact: true })).toHaveAttribute(
+		'href',
+		'/admin/people'
+	);
 	await expect(page.getByRole('link', { name: 'NeoPBX' }).first()).toBeVisible();
 	await expectNoAxeViolations(page);
 });

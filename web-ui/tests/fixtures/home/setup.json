@@ -1,0 +1,60 @@
+{
+	"success": true,
+	"data": {
+		"mode": "setup",
+		"server_name": "Fernhill IT",
+		"attention": [],
+		"figures": {
+			"people": {
+				"reachable": 0,
+				"count": 0,
+				"href": "/admin/people"
+			},
+			"lines": {
+				"registered": 1,
+				"count": 1,
+				"href": "/admin/lines"
+			},
+			"live_calls": {
+				"count": 0,
+				"href": "/supervisor/live"
+			},
+			"version": {
+				"current": "1.4.2",
+				"available": null,
+				"href": "/admin/settings/backup/system"
+			}
+		},
+		"recent_activity": [],
+		"setup": {
+			"done": 1,
+			"count": 4,
+			"steps": [
+				{
+					"key": "connect_line",
+					"done": true,
+					"href": "/admin/lines/providers/1",
+					"summary": "Main line"
+				},
+				{
+					"key": "add_numbers",
+					"done": false,
+					"href": "/admin/incoming-calls",
+					"summary": ""
+				},
+				{
+					"key": "add_people",
+					"done": false,
+					"href": "/admin/people",
+					"summary": ""
+				},
+				{
+					"key": "route_calls",
+					"done": false,
+					"href": "/admin/incoming-calls/office-hours",
+					"summary": ""
+				}
+			]
+		}
+	}
+}
