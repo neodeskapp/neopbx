@@ -917,7 +917,10 @@ func TestHomeLargeSystemLatency(t *testing.T) {
 		}
 		avg := time.Since(start) / runs
 		t.Logf("GET /api/console/home large-system avg latency (3000 extensions, 6000 devices, 1000 voicemail boxes, 5000 calls): %v", avg)
-		if avg > 400*time.Millisecond {
+		// Here it takes tens of milliseconds; a shared CI runner on SQLite
+		// takes up to a second. Reading per person (as GET /api/people does)
+		// takes several seconds at this size, so the bound still catches it.
+		if avg > 1500*time.Millisecond {
 			t.Fatalf("GET /api/console/home too slow on large system: %v", avg)
 		}
 		if homeStepMap(t, last)["route_calls"]["done"].(bool) {
