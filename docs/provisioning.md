@@ -481,7 +481,7 @@ roles reach it.
 
 ## The console
 
-`/phones` (navigation entry `phones`, `device.view`) has four tabs in the address (`?tab=`):
+`/admin/devices` (Desk phones, `device.view`) has four tabs in the address (`?tab=`):
 
 - **Phones**: model, MAC address, extension and device, last fetch and state (provisioned, waiting for
   its first fetch, window open, window open for its address, no device), searched by MAC address in
@@ -500,9 +500,9 @@ roles reach it.
   certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
   a warning when phones came through an untrusted proxy.
 
-`/phones/<id>` shows the phone's facts, Resync (the primary), **Show URL and QR code** (a step-up,
+`/admin/devices/phones/<id>` shows the phone's facts, Resync (the primary), **Show URL and QR code** (a step-up,
 audited), Edit, Reboot, Open the window, Get a new URL, the redirect service, the keys it gets with a
-link to the device's keys page (`/devices/<id>/keys`), the preview of its next files, its fetch log
+link to the device's keys page (`/admin/devices/<id>/keys`), the preview of its next files, its fetch log
 and Delete. The seed (`cmd/devseed`, step `phones`) gives Fernhill IT four phones, one per vendor,
 and a fetch log.
 

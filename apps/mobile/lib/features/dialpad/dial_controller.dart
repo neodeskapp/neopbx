@@ -89,9 +89,12 @@ void invalidateDialContacts(WidgetRef ref) {
 /// What is typed on the dial pad.
 @immutable
 class DialState {
-  const DialState({this.typed = ''});
+  const DialState({this.typed = '', this.pasteRejected = false});
 
   final String typed;
+
+  /// True after an explicit paste whose clipboard text held no phone number.
+  final bool pasteRejected;
 
   bool get isEmpty => typed.isEmpty;
 
@@ -114,13 +117,19 @@ class DialController extends Notifier<DialState> {
 
   /// A key: a digit, "*", "#", or "+" (only at the start).
   void key(String key) {
-    if (key == '+' && state.typed.isNotEmpty) return;
+    if (key == '+' && state.typed.isNotEmpty) {
+      if (state.pasteRejected) state = DialState(typed: state.typed);
+      return;
+    }
     if (state.typed.length >= maxLength) return;
     state = DialState(typed: state.typed + key);
   }
 
   void erase() {
-    if (state.typed.isEmpty) return;
+    if (state.typed.isEmpty) {
+      if (state.pasteRejected) state = const DialState();
+      return;
+    }
     final chars = state.typed.characters;
     state = DialState(typed: chars.take(chars.length - 1).toString());
   }
@@ -131,6 +140,23 @@ class DialController extends Notifier<DialState> {
   void paste(String text) {
     final normalized = normalizePastedNumber(text);
     state = DialState(typed: normalized.characters.take(maxLength).toString());
+  }
+
+  /// Extracts a phone number from clipboard text, keeping already-typed digits
+  /// untouched and marking [DialState.pasteRejected] when none is found.
+  bool tryPasteNumber(String raw) {
+    final extracted = extractPastedPhoneNumber(raw);
+    if (extracted == null) {
+      state = DialState(typed: state.typed, pasteRejected: true);
+      return false;
+    }
+    state = DialState(typed: extracted.characters.take(maxLength).toString());
+    return true;
+  }
+
+  /// Clears a paste-refusal notice without changing what is typed.
+  void dismissPasteNotice() {
+    if (state.pasteRejected) state = DialState(typed: state.typed);
   }
 
   /// Letters from a hardware keyboard, for searching a name.

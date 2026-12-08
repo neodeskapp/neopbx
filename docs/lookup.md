@@ -14,7 +14,7 @@ The code:
 | `neopbx-server/console/routes/lookup` | The routes |
 | `neopbx-server/engine/callernames.go` | How the call engine names the outside party of a call without waiting |
 | `neopbx-server/internal/fakeneodesk` | A stand-in for NeoDesk's contacts route, for tests and the test stack |
-| `web-ui/src/routes/(console)/lookup-providers` | The console page |
+| `web-ui/src/routes/(console)/admin/settings/integrations/lookup` | The console page |
 | `web-ui/src/lib/webcaller/ContactPanel.svelte` | A contact with its computers in the web caller |
 
 ## What a lookup does
@@ -234,7 +234,7 @@ generic parts:
 
 ## The console
 
-**Lookup providers** (`/lookup-providers`, under integrations, needs `integration.view`) lists the
+**Lookup providers** (`/admin/settings/integrations/lookup`, under **Admin › Settings › Integrations and API**, needs `integration.view`) lists the
 providers in the order the server asks them, with their template, address, departments, whether
 they answer or why not, and the last lookup. With `integration.edit`, **Add provider** opens a sheet
 (template, name, address, sign-in with the secret write-only, departments, timeout, cache time,

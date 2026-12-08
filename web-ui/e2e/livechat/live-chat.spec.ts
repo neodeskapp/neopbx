@@ -31,7 +31,7 @@ test.describe('Live chat as the owner', () => {
 	test('lists the seeded widgets with their sites and destinations, and axe finds nothing', async ({
 		page
 	}) => {
-		await open(page, '/live-chat', 'Live chat');
+		await open(page, '/admin/messaging/live-chat', /^(Messaging|Live chat)$/);
 		const site = page.getByRole('row', { name: /Website/ });
 		await expect(site).toContainText('https://fernhill.example, https://www.fernhill.example');
 		await expect(site).toContainText('700');
@@ -42,7 +42,7 @@ test.describe('Live chat as the owner', () => {
 	});
 
 	test('adds a widget, shows its embed code, and refuses a site without https', async ({ page }) => {
-		await open(page, '/live-chat', 'Live chat');
+		await open(page, '/admin/messaging/live-chat', /^(Messaging|Live chat)$/);
 		await page.getByRole('button', { name: 'Add widget' }).click();
 		const sheet = dialog(page, 'Add a live chat widget');
 		await sheet.getByRole('textbox', { name: /^Name/ }).fill(NAME);
@@ -78,7 +78,7 @@ test.describe('Live chat as the owner', () => {
 	});
 
 	test('changes the look and the German texts of the widget', async ({ page }) => {
-		await open(page, '/live-chat', 'Live chat');
+		await open(page, '/admin/messaging/live-chat', /^(Messaging|Live chat)$/);
 		await page.getByRole('row', { name: new RegExp(NAME) }).click();
 		const sheet = dialog(page, `Edit ${NAME}`);
 		await sheet.getByLabel('Position').selectOption('start');
@@ -98,7 +98,7 @@ test.describe('Live chat as the owner', () => {
 	});
 
 	test('a new key and the delete are confirmed first', async ({ page }) => {
-		await open(page, '/live-chat', 'Live chat');
+		await open(page, '/admin/messaging/live-chat', /^(Messaging|Live chat)$/);
 		await rowMenu(page, `Actions for ${NAME}`, 'New key…');
 		await confirm(page, 'Give the widget a new key?', 'New key');
 		await expect(
@@ -112,7 +112,7 @@ test.describe('Live chat as the owner', () => {
 
 	test('the visitors show what agents may know, as text', async ({ page }) => {
 		await page.goto(`${UI}/live-chat?tab=visitors`);
-		await expect(page.getByRole('heading', { level: 1, name: 'Live chat' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: /^(Messaging|Live chat)$/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Lena Vogt/ })).toContainText('Message left');
 		await expect(page.getByRole('row', { name: /Jonas Keller/ })).toContainText('Ended');
 		await expectNoAxeViolations(page);
@@ -177,7 +177,7 @@ test.describe('Live chat as a user', () => {
 		page
 	}) => {
 		await page.goto(`${UI}/live-chat`);
-		await expect(page.getByRole('heading', { level: 1, name: 'Live chat' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: /^(Messaging|Live chat)$/ })).toBeVisible();
 		await expect(page.getByRole('tab', { name: 'Widgets' })).toHaveCount(0);
 		await expect(page.getByRole('tab', { name: 'Blocked addresses' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Add widget' })).toHaveCount(0);

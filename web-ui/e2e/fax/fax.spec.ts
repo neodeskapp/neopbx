@@ -31,7 +31,7 @@ test.describe('fax as the owner', () => {
 	test('lists the received faxes of the boxes, unread first in tone, and axe finds nothing', async ({
 		page
 	}) => {
-		await open(page, '/fax', 'Fax');
+		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
 		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Office fax' });
 		await expect(page).toHaveURL(/box=\d+/);
 		await expect(page.getByText('4 faxes')).toBeVisible();
@@ -41,7 +41,7 @@ test.describe('fax as the owner', () => {
 	});
 
 	test('a fax is marked as read and its PDF opens', async ({ page }) => {
-		await open(page, '/fax?unread=1', 'Fax');
+		await open(page, '/supervisor/calls/faxes?unread=1', /^(Calls|Faxes|Fax)$/);
 		const row = page.getByRole('row', { name: /\+493023125993/ });
 		const link = row.getByRole('link', { name: /Open PDF \(Fax/ });
 		const href = await link.getAttribute('href');
@@ -58,7 +58,7 @@ test.describe('fax as the owner', () => {
 	});
 
 	test('the sent list shows why a fax failed, and it goes again', async ({ page }) => {
-		await open(page, '/fax?tab=sent', 'Fax');
+		await open(page, '/supervisor/calls/faxes?tab=sent', /^(Calls|Faxes|Fax)$/);
 		const row = page.getByRole('row', { name: /Hotel am See/ });
 		await expect(row).toContainText('Failed');
 		await expect(row).toContainText('The line was busy.');
@@ -72,7 +72,7 @@ test.describe('fax as the owner', () => {
 	});
 
 	test('a fax to another box of the server arrives there with its cover page', async ({ page }) => {
-		await open(page, '/fax', 'Fax');
+		await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
 		await page.getByRole('button', { name: 'Send a fax' }).click();
 		const sheet = dialog(page, 'Send a fax');
 		await sheet
@@ -103,7 +103,7 @@ test.describe('fax as the owner', () => {
 		test.use({ allowProblems: /http 415: POST .*\/api\/faxes|status of 415/ });
 
 		test('a file that is no fax is refused with the reason', async ({ page }) => {
-			await open(page, '/fax', 'Fax');
+			await open(page, '/supervisor/calls/faxes', /^(Calls|Faxes|Fax)$/);
 			await page.getByRole('button', { name: 'Send a fax' }).click();
 			const sheet = dialog(page, 'Send a fax');
 			await sheet.getByRole('textbox', { name: 'To' }).fill('030 23125950');
@@ -118,7 +118,7 @@ test.describe('fax as the owner', () => {
 	});
 
 	test('a box is added and deleted', async ({ page }) => {
-		await open(page, '/fax?tab=boxes', 'Fax');
+		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
 		await expect(page.getByRole('row', { name: /^Office fax/ })).toContainText('+493023125009');
 		// The main number listens for fax machines and sends them to the office box
 		await expect(page.getByRole('row', { name: /^\+493023125000/ })).toContainText('Office fax');
@@ -139,7 +139,7 @@ test.describe('fax as the owner', () => {
 	});
 
 	test('a voice number starts and stops listening for fax machines', async ({ page }) => {
-		await open(page, '/fax?tab=boxes', 'Fax');
+		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
 		const row = page.getByRole('row', { name: /^\+493023125005/ });
 		await expect(row).toHaveCount(0);
 		await page.getByRole('button', { name: 'Add a number' }).click();
@@ -186,6 +186,38 @@ test.describe('fax as the owner', () => {
 			await page.reload();
 			await expect(page.getByLabel('Tries per fax')).toHaveValue('4');
 		});
+
+		test('mail to fax saves its own settings and never shows the password', async ({ page }) => {
+			await open(page, '/settings?tab=fax', 'Settings');
+			await expect(page.getByRole('heading', { name: 'Mail to fax' })).toBeVisible();
+			await page.getByLabel('Address of the fax mailbox').fill('fax@fernhill.example.com');
+			await page.getByLabel('IMAP server').fill('imap.fernhill.example.com');
+			await page.getByLabel('User name', { exact: true }).fill('fax@fernhill.example.com');
+			await page.getByLabel('Password', { exact: true }).fill('e2e-imap-password');
+			await page.getByLabel('Trusted mail server').fill('mx.fernhill.example.com');
+			const sent = nextRequest(page, 'PATCH', /^\/api\/fax\/mail-to-fax$/);
+			const saved = page.waitForResponse(
+				(r) => r.request().method() === 'PATCH' && r.url().endsWith('/api/fax/mail-to-fax') && r.ok()
+			);
+			await page.getByRole('button', { name: /^Save/ }).click();
+			const ask = dialog(page, 'Confirm it is you');
+			await Promise.race([saved, ask.waitFor()]);
+			if (await ask.isVisible()) await stepUp(page, e2ePassword());
+			const answer = await saved;
+			expect(bodyOf(await sent)).toEqual({
+				address: 'fax@fernhill.example.com',
+				host: 'imap.fernhill.example.com',
+				username: 'fax@fernhill.example.com',
+				password: 'e2e-imap-password',
+				authserv_id: 'mx.fernhill.example.com'
+			});
+			expect(await answer.text()).not.toContain('e2e-imap-password');
+			await page.reload();
+			await expect(page.getByLabel('IMAP server')).toHaveValue('imap.fernhill.example.com');
+			await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+			await expect(page.getByText('A password is stored. Type a new one to replace it.')).toBeVisible();
+			await expectNoAxeViolations(page);
+		});
 	});
 });
 
@@ -193,7 +225,7 @@ test.describe('fax as a user', () => {
 	test.use({ role: 'user' });
 
 	test('sees the faxes of the own box only and cannot change boxes', async ({ page }) => {
-		await open(page, '/fax?tab=sent', 'Fax');
+		await open(page, '/phone/fax?tab=sent', 'Fax');
 		await expect(page.getByRole('row', { name: /Nordlicht Logistik/ })).toContainText('Sent');
 		await expect(page.getByRole('combobox', { name: 'Box', exact: true }).locator('option')).toHaveText([
 			'All boxes',

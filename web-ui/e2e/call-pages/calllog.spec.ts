@@ -14,7 +14,7 @@ import { main, open, rows } from './actions.ts';
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 
 test('the call log filters by direction and shows a call with its timeline', async ({ page }) => {
-	await open(page, '/calls', 'Call log');
+	await open(page, '/supervisor/calls', /^(Calls|Call log)$/);
 	await expect(main(page).getByText(/^\d+ calls$/)).toBeVisible();
 	await expect(rows(page).first()).toBeVisible();
 	await expectNoAxeViolations(page);
@@ -54,13 +54,13 @@ test("a web caller's call shows the quality its browser measured", async ({ page
 	// Extension 302 calls only from its web caller; the seed put quality
 	// summaries on the newest web caller legs (cmd/devseed, step call-quality),
 	// the newest one fair for packet loss.
-	await open(page, '/calls', 'Call log');
+	await open(page, '/supervisor/calls', /^(Calls|Call log)$/);
 	const filters = (await (await page.request.get('/api/calls/filters')).json()) as {
 		data: { extensions: { id: string; number: string }[] };
 	};
 	const ext = filters.data.extensions.find((x) => x.number === '302');
 	expect(ext, 'extension 302 of the seed').toBeTruthy();
-	await open(page, `/calls?extension=${ext!.id}&outcome=answered`, 'Call log');
+	await open(page, `/supervisor/calls?extension=${ext!.id}&outcome=answered`, /^(Calls|Call log)$/);
 	await rows(page).first().getByRole('button').first().click();
 	const sheet = page.getByRole('dialog', { name: / to / });
 	await expect(sheet.getByRole('heading', { name: 'Call quality' })).toBeVisible();
@@ -71,15 +71,15 @@ test("a web caller's call shows the quality its browser measured", async ({ page
 });
 
 test('a number finds its calls and a day without calls says so', async ({ page }) => {
-	await open(page, '/calls?number=23125991', 'Call log');
+	await open(page, '/supervisor/calls?number=23125991', /^(Calls|Call log)$/);
 	await expect(rows(page)).toHaveCount(1);
 	await expect(rows(page).first()).toContainText('+493023125991');
-	await open(page, '/calls?from=2020-01-01&to=2020-01-01', 'Call log');
+	await open(page, '/supervisor/calls?from=2020-01-01&to=2020-01-01', /^(Calls|Call log)$/);
 	await expect(main(page).getByText('No calls match these filters.')).toBeVisible();
 });
 
 test('the export writes the filtered calls into a CSV file and says how many', async ({ page }) => {
-	await open(page, '/calls?direction=outbound', 'Call log');
+	await open(page, '/supervisor/calls?direction=outbound', /^(Calls|Call log)$/);
 	await expect(rows(page).first()).toBeVisible();
 	const download = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Export CSV' }).click();
@@ -96,10 +96,10 @@ test('the export writes the filtered calls into a CSV file and says how many', a
 });
 
 test.describe('a user without call.view', () => {
-	test.use({ role: 'user' });
+	test.use({ role: 'user', allowProblems: /\/ws\/sip|WebSocket connection/ });
 
 	test('sees only the calls of their own extension', async ({ page }) => {
-		await open(page, '/calls', 'Call log');
+		await open(page, '/phone/calls', 'Call log');
 		await expect(rows(page).first()).toBeVisible();
 		const texts = await rows(page).allTextContents();
 		expect(texts.length).toBeGreaterThan(0);
@@ -107,19 +107,20 @@ test.describe('a user without call.view', () => {
 		await expect(page.getByRole('combobox', { name: 'Department' })).toHaveCount(0);
 	});
 
-	test('the overview shows their own devices and no trunks', async ({ page }) => {
-		await open(page, '/', 'Overview');
-		await expect(page.getByRole('heading', { name: 'Devices' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Trunks' })).toHaveCount(0);
-		const texts = await rows(page).allTextContents();
-		expect(texts.length).toBeGreaterThan(0);
-		expect(texts.every((r) => r.includes('301'))).toBe(true);
-		await expect(page.getByRole('link', { name: 'Show the call log' })).toBeVisible();
+	test('lands on Phone and cannot open Admin Home', async ({ page }) => {
+		await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+		await page.goto('/');
+		await expect(page).toHaveURL(/\/phone$/);
+		await expect(page.locator('.np-app')).toBeVisible();
+		await page.goto('/admin');
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
 	});
 });
 
 test('the overview says that the server runs without Asterisk', async ({ page }) => {
-	await open(page, '/', 'Overview');
+	await open(page, '/admin', 'Home');
 	await expect(main(page).getByText('Switched off', { exact: true })).toBeVisible();
 	await expect(
 		main(page).getByText('This server runs without Asterisk, so it makes no calls.')

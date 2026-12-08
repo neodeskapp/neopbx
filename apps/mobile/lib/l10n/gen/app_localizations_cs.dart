@@ -1146,6 +1146,69 @@ class AppLocalizationsCs extends AppLocalizations {
   String get contactKindWork => 'Práce';
 
   @override
+  String get contactsCompany => 'Firma';
+
+  @override
+  String get contactsEmail => 'E-mail';
+
+  @override
+  String get contactsEmptyText => 'Zde se zobrazí kontakty z telefonního seznamu vaší ústředny.';
+
+  @override
+  String get contactsEmptyTitle => 'Zatím žádné kontakty';
+
+  @override
+  String get contactsLoadFailed => 'Telefonní seznam se nepodařilo načíst.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Zobrazeno prvních položek: $count. Vyhledáváním najdete ostatní.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Vyhledávání nic nenašlo.';
+
+  @override
+  String get contactsNotFound => 'Kontakt nebyl nalezen';
+
+  @override
+  String get contactsOnPhone => 'V tomto telefonu';
+
+  @override
+  String get contactsPermissionAllow => 'Povolit kontakty';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'Přístup ke kontaktům je v nastavení telefonu vypnutý. Kontakty zůstávají v tomto zařízení a nikdy se nenahrávají.';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX čte kontakty telefonu pouze v tomto zařízení a nikdy je nenahrává.';
+
+  @override
+  String get contactsPermissionTitle => 'Kontakty v tomto telefonu';
+
+  @override
+  String get contactsPersonal => 'Osobní';
+
+  @override
+  String get contactsPhoneEmptyText => 'Zde se zobrazí kontakty s telefonním číslem z adresáře tohoto telefonu.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'V tomto telefonu nejsou žádné kontakty';
+
+  @override
+  String get contactsPhonebook => 'Telefonní seznam';
+
+  @override
+  String get contactsSearch => 'Hledat kontakty';
+
+  @override
+  String get contactsSourceCompany => 'Firemní telefonní seznam';
+
+  @override
+  String get contactsSourcePersonal => 'Osobní telefonní seznam';
+
+  @override
   String get dayFriday => 'Pátek';
 
   @override
@@ -1205,10 +1268,22 @@ class AppLocalizationsCs extends AppLocalizations {
   String get dialPad => 'Číselník';
 
   @override
+  String get dialPaste => 'Vložit';
+
+  @override
+  String get dialPasteNotANumber => 'Text neobsahuje telefonní číslo.';
+
+  @override
   String get dialPlaceholder => 'Zadej jméno nebo číslo';
 
   @override
   String get dialPlus => 'Přidat znaménko plus';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Zavolat zkopírované číslo';
+
+  @override
+  String get dialSmartPasteLabel => 'Číslo ze schránky';
 
   @override
   String get dialStar => 'Hvězdička';
@@ -2100,6 +2175,12 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Chytré vkládání';
+
+  @override
+  String get settingsSmartPasteHint => 'Nabídnout volání nebo vložení, když je ve schránce telefonní číslo.';
+
+  @override
   String get settingsStopTest => 'Zastavit';
 
   @override
@@ -2417,6 +2498,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Kontakty';
 
   @override
   String get tabsRecent => 'Nedávné';

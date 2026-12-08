@@ -63,7 +63,7 @@ func (s *Service) SessionOfSocket(r *http.Request) (ss SocketSession, reason str
 	if !allowfrom.Allowed(set.AllowFrom, ip) {
 		return SocketSession{}, SocketAddressNotAllowed, false
 	}
-	sess, state, err := s.sessions.Lookup(ctx, cookie, set.Session)
+	sess, state, err := s.sessions.Peek(ctx, cookie, set.Session)
 	if err != nil {
 		logging.Logf("authn", "ERROR: %v", err)
 		return SocketSession{}, SocketUnavailable, false
@@ -112,7 +112,7 @@ func (s *Service) SocketSessionActive(ctx context.Context, ss SocketSession) boo
 	if err != nil {
 		return true
 	}
-	sess, state, err := s.sessions.Lookup(ctx, ss.cookie, set.Session)
+	sess, state, err := s.sessions.Peek(ctx, ss.cookie, set.Session)
 	if err != nil {
 		return true
 	}

@@ -3,6 +3,7 @@ package fax
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
@@ -53,6 +55,12 @@ type Options struct {
 	Now        func() time.Time
 	// Concurrent is how many faxes go out at once; zero means two.
 	Concurrent int
+	// Sealer seals the password of the fax mailbox and the persons'
+	// secrets of mail to fax; nil keeps mail to fax off.
+	Sealer *auth.Sealer
+	// MailRootCAs are the certificates the fax mailbox's must chain to;
+	// nil is the system's. Tests set their own.
+	MailRootCAs *x509.CertPool
 }
 
 // Service runs fax: the boxes the engine resolves, the faxes received,
@@ -69,6 +77,9 @@ type Service struct {
 	changed []func()
 
 	running sync.WaitGroup
+
+	mail     mailState
+	mailWake chan struct{}
 }
 
 type senderBox struct{ s Sender }
@@ -113,7 +124,7 @@ func New(o Options) *Service {
 	if o.Zone == nil {
 		o.Zone = time.UTC
 	}
-	s := &Service{o: o, wake: make(chan struct{}, 1)}
+	s := &Service{o: o, wake: make(chan struct{}, 1), mailWake: make(chan struct{}, 1)}
 	s.cache.Store(&cache{settings: DefaultSettings(), boxes: map[int64]Box{}, detect: map[string]int64{}})
 	return s
 }
@@ -544,6 +555,7 @@ func (s *Service) sweep(ctx context.Context) {
 		}
 	}
 	s.removeOrphans(ctx, now)
+	s.pruneMail(ctx)
 }
 
 // removeOrphans removes folders in the media folder and files in the

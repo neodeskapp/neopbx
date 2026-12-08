@@ -12,7 +12,7 @@
 
 <p class="multi-company-line">
 	{on ? t('departments.multi_on') : t('departments.multi_off')}
-	<a href={link('/settings#multi-company')}>{t('departments.multi_change')}</a>
+	<a href={link('/admin/settings/server#multi-company')}>{t('departments.multi_change')}</a>
 </p>
 
 <style>

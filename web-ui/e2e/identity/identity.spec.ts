@@ -16,9 +16,9 @@ import { uniqueName } from '../stack.ts';
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.skip(!stackSecret('fake_idp_client_secret'), 'needs the fake provider of the test stack');
 
-/** The console's start page has drawn (the shell is there) */
+/** The console's start page has drawn (the shell or web caller is there) */
 async function expectConsole(page: Page) {
-	await expect(page.getByRole('navigation', { name: 'Main', exact: true })).toBeVisible({ timeout: 15_000 });
+	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
 }
 
 /** The toast with this sentence (the live region says it too, out of sight) */
@@ -30,7 +30,10 @@ async function account(page: Page) {
 
 test.describe('the sign-in page', () => {
 	// The refused password is part of the test; Chromium logs it as a console error too
-	test.use({ role: 'anonymous', allowProblems: /http 401: POST .*\/api\/auth\/login|status of 401/ });
+	test.use({
+		role: 'anonymous',
+		allowProblems: /http 401: POST .*\/api\/auth\/login|status of 401|\/ws\/sip|WebSocket connection/
+	});
 
 	test('signs a new person in through the provider and gives the mapped role', async ({ page }) => {
 		await page.goto(`${UI}/login?return=%2Faccount`);
@@ -159,7 +162,7 @@ test.describe('Settings › Directory', () => {
 		const ctx = await browser.newContext({ storageState: 'e2e/.auth/manager.json' });
 		const page = await ctx.newPage();
 		await page.goto(`${UI}/settings?tab=sso`);
-		await expect(page.getByRole('tab', { name: 'Single sign-on' })).toBeHidden();
+		await expect(page.getByRole('link', { name: 'Single sign-on' })).toBeHidden();
 		await ctx.close();
 	});
 });

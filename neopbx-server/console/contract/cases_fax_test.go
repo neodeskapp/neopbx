@@ -78,6 +78,40 @@ func init() {
 			Name: "settings-back", Method: "PATCH", Path: "/api/fax/settings",
 			Body: map[string]any{"retry_minutes": 5, "cover_template": ""}, Roles: admin, Headers: bearer, NoCookies: true,
 		},
+		// Mail to fax: the settings with the token (no step-up reaches the
+		// groups after this one), a check while no mailbox is stored, a
+		// person's address. The mailbox is stored but stays off: once on,
+		// the server would try it in the background, and when it last did
+		// would vary from run to run.
+		contract.Case{Name: "mail-settings", Path: "/api/fax/mail-to-fax", Roles: admins},
+		contract.Case{Name: "mail-check-without-mailbox", Method: "POST", Path: "/api/fax/mail-to-fax/check", Roles: admins},
+		contract.Case{Name: "mail-me-off", Path: "/api/fax/mail-to-fax/me"},
+		contract.Case{Name: "mail-secret-off", Method: "POST", Path: "/api/fax/mail-to-fax/me/secret", Roles: contract.Roles("user")},
+		contract.Case{
+			Name: "mail-settings-without-step-up", Method: "PATCH", Path: "/api/fax/mail-to-fax",
+			Body: map[string]any{"max_per_hour": 9}, Roles: admins,
+		},
+		contract.Case{
+			Name: "mail-settings-without-proof", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"enabled": true, "host": "imap.example.com", "username": "fax@example.com", "password": "contract-imap-password",
+				"address": "fax@example.com", "secrets": false},
+		},
+		contract.Case{
+			Name: "mail-settings-save", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"enabled": false, "host": "imap.example.com", "username": "fax@example.com", "password": "contract-imap-password",
+				"address": "fax@example.com", "authserv_id": "mx.example.com", "max_per_hour": 9},
+		},
+		contract.Case{
+			Name: "mail-settings-new-host", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"host": "imap2.example.com"},
+		},
+		contract.Case{Name: "mail-me", Path: "/api/fax/mail-to-fax/me", Volatile: []string{"data.personal_address"}},
+		contract.Case{Name: "mail-secret", Method: "POST", Path: "/api/fax/mail-to-fax/me/secret", Roles: contract.Roles("user", "owner"),
+			Volatile: []string{"data.personal_address"}},
+		contract.Case{
+			Name: "mail-settings-back", Method: "PATCH", Path: "/api/fax/mail-to-fax", Roles: admin, Headers: bearer, NoCookies: true,
+			Body: map[string]any{"enabled": false, "max_per_hour": 20},
+		},
 		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{fax_token_id}", Roles: admin},
 
 		contract.Case{

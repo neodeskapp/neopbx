@@ -19,7 +19,7 @@ The live calls page itself needs `call.view` (its navigation entry and the page)
 it sees their own calls in the call log. A call's department is the caller's extension's, or the
 DID's for a call from outside. A call of a department the permission does not reach answers 404.
 
-## The call log (`/calls`)
+## The call log (`/supervisor/calls`, `/phone/calls`)
 
 The journal, newest first, 50 calls a page. Each row: when it started, who called (name and
 number), who was called, the direction, the talk time, how it ended and the trunk. A call that is
@@ -50,7 +50,7 @@ the number of rows).
 When a call ends, the first page loads again a moment later. While live updates are paused it
 says "New entries, show them" instead.
 
-## Live calls (`/calls/live`)
+## Live calls (`/supervisor/live`)
 
 The calls up now: the caller, who was called (who answered, once someone did), the state
 (connecting, ringing, talking, on hold), the trunk ("Internal" without one), since when, and a

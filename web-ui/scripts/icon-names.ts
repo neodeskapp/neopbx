@@ -400,6 +400,8 @@ export function collectCandidateIcons(): Map<string, Set<string>> {
 		if (!fs.existsSync(dir)) continue;
 		for (const file of fs.statSync(dir).isDirectory() ? walkFiles(dir) : [dir]) {
 			const rel = path.relative(UI, file).split(path.sep).join('/');
+			// RailIcon renders inline SVGs for the shell chrome, not Material Symbols font ligatures
+			if (rel === 'src/lib/shell/RailIcon.svelte') continue;
 			// The Icon component turns meanings ("copy") into glyphs; files under static/ write glyphs
 			const writesGlyphs = rel.startsWith('static/');
 			const glyph = writesGlyphs ? (n: string) => n : (n: string) => meanings[n] ?? n;

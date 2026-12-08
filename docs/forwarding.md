@@ -186,12 +186,12 @@ neopbx dial-codes set 3 --code "*78"
 
 ## The console
 
-- **My status** (`/status`, every signed-in account): the status with its message and end, the
+- **Status and forwarding** (`/phone/status`, every signed-in account): the status with its message and end, the
   form that sets a new one for a while, the rules per status (one tab each), my mobile, the names
   of the own statuses, the exceptions and the status schedule.
-- **Statuses** (`/statuses`, presence.view): who is available, away or busy, filtered by status,
+- **Statuses** (`/supervisor/live/statuses`, presence.view): who is available, away or busy, filtered by status,
   every 15 seconds. An account with status.edit, extension.view or extension.edit opens an
-  extension's page (`/statuses/{id}`), the same parts for that extension.
+  extension's page (`/supervisor/live/statuses/{id}`), the same parts for that extension.
 
 ## Seams for later parts
 

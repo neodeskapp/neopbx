@@ -19,7 +19,7 @@ test.describe.configure({ mode: 'serial' });
 test("lists Fernhill's desk phones with their extension, last fetch and state, and axe finds nothing", async ({
 	page
 }) => {
-	await open(page, '/phones', 'Phones');
+	await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
 	await expect(page.getByText('4 phones')).toBeVisible();
 	const yealink = page.getByRole('row', { name: /80:5e:c0:a1:b2:01/ });
 	await expect(yealink).toContainText('T54W');
@@ -41,7 +41,7 @@ test.describe('a new phone', () => {
 	test('adds a phone with a scanned MAC address on a new desk phone device, then deletes it', async ({
 		page
 	}) => {
-		await open(page, '/phones', 'Phones');
+		await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
 		await page.getByRole('button', { name: 'Add phone' }).click();
 		const sheet = dialog(page, 'Add a desk phone');
 		await sheet.getByRole('combobox', { name: 'Vendor' }).selectOption({ label: 'Snom' });
@@ -76,7 +76,7 @@ test.describe('a new phone', () => {
 		const removed = nextRequest(page, 'DELETE', /^\/api\/phones\/\d+$/);
 		await confirm(page, 'Delete the phone?', 'Delete');
 		await removed;
-		await expect(page.getByRole('heading', { level: 1, name: 'Phones' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: /^(Devices|Desk phones)$/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /00:04:13:e2:e0:01/ })).toHaveCount(0);
 	});
 });
@@ -89,7 +89,7 @@ test.describe('a phone of its own', () => {
 	});
 
 	test("shows a phone's facts and keys, and its URL only after the password again", async ({ page }) => {
-		await open(page, '/phones', 'Phones');
+		await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
 		await page
 			.getByRole('row', { name: /80:5e:c0:a1:b2:01/ })
 			.getByText('T54W')
@@ -139,7 +139,7 @@ test.describe('a phone of its own', () => {
 test('lists the supported phones with their capabilities and what each vendor leaves unconfirmed', async ({
 	page
 }) => {
-	await open(page, '/phones?tab=models', 'Phones');
+	await open(page, '/admin/devices?tab=models', /^(Devices|Desk phones)$/);
 	const snom = page.locator('[data-vendor="snom"]');
 	await expect(snom.getByRole('heading', { name: 'Snom' })).toBeVisible();
 	await expect(
@@ -154,7 +154,7 @@ test('lists the supported phones with their capabilities and what each vendor le
 });
 
 test('shows the fetch log with the reasons in words', async ({ page }) => {
-	await open(page, '/phones?tab=log', 'Phones');
+	await open(page, '/admin/devices?tab=log', /^(Devices|Desk phones)$/);
 	await expect(page.getByText('No phone has this URL or MAC address.')).toBeVisible();
 	await expect(
 		page
@@ -167,7 +167,7 @@ test.describe('the provisioning settings', () => {
 	test.use({ allowProblems: /http 403: PATCH .*\/provisioning\/settings$|status of 403/ });
 
 	test('saves a provisioning setting after the password again', async ({ page }) => {
-		await open(page, '/phones?tab=settings', 'Phones');
+		await open(page, '/admin/devices?tab=settings', /^(Devices|Desk phones)$/);
 		await page.getByRole('textbox', { name: /Resync every/ }).fill('120');
 		const saved = nextRequest(page, 'PATCH', /^\/api\/provisioning\/settings$/);
 		await page.getByRole('button', { name: 'Save settings' }).click();

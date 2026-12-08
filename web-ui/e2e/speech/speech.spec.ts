@@ -32,7 +32,7 @@ test.describe('Transcripts', () => {
 	test('finds a voicemail by what the caller said and shows its transcript and summary; axe finds nothing', async ({
 		page
 	}) => {
-		await open(page, '/transcripts', 'Transcripts');
+		await open(page, '/supervisor/calls/transcripts', /^(Calls|Transcripts)$/);
 		await expect(page.getByText('Enter at least 2 characters to search.')).toBeVisible();
 		await page.getByRole('searchbox', { name: 'Search transcripts' }).fill('VPN');
 		await expect(page).toHaveURL(/q=VPN/);
@@ -48,13 +48,13 @@ test.describe('Transcripts', () => {
 		await expect(s.getByText(/Made on this server with small\./)).toBeVisible();
 		await expect(s.getByRole('link', { name: 'Open the message' })).toHaveAttribute(
 			'href',
-			/\/voicemail\?box=/
+			/\/phone\/voicemail\/manage\?box=/
 		);
 		await expectNoAxeViolations(page);
 	});
 
 	test('keeps to recordings when asked, and names the speaker of each channel', async ({ page }) => {
-		await open(page, '/transcripts?q=printer&source=recording', 'Transcripts');
+		await open(page, '/supervisor/calls/transcripts?q=printer&source=recording', /^(Calls|Transcripts)$/);
 		await expect(page.getByText('1 transcript', { exact: true })).toBeVisible();
 		await page.getByRole('row', { name: /guest network|printer/ }).click();
 		const s = page.getByRole('dialog');
@@ -66,7 +66,7 @@ test.describe('Transcripts', () => {
 	});
 
 	test("the recording's sheet shows its transcript under the player", async ({ page }) => {
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ }).click();
 		const s = page.getByRole('dialog');
 		await expect(s.getByRole('heading', { name: 'Transcript' })).toBeVisible();
@@ -75,7 +75,7 @@ test.describe('Transcripts', () => {
 	});
 
 	test('asking for a transcript without an engine says why next to the button', async ({ page }) => {
-		await open(page, '/recordings', 'Recordings');
+		await open(page, '/supervisor/calls/recordings', /^(Calls|Recordings)$/);
 		await page.getByRole('row', { name: /Caller from Berlin \(\+493023125992\)/ }).click();
 		const s = page.getByRole('dialog');
 		await s.getByRole('button', { name: 'Transcribe again' }).click();
@@ -89,9 +89,9 @@ test.describe('Transcripts for a user', () => {
 	test("Ben finds what was said in the shared box he listens to, not in the owner's box", async ({
 		page
 	}) => {
-		await open(page, '/transcripts?q=VPN', 'Transcripts');
+		await open(page, '/phone/transcripts?q=VPN', 'Transcripts');
 		await expect(page.getByRole('row', { name: /Tobias Reuter/ })).toBeVisible();
-		await open(page, '/transcripts?q=invoice', 'Transcripts');
+		await open(page, '/phone/transcripts?q=invoice', 'Transcripts');
 		await expect(page.getByText('No transcript has these words.').first()).toBeVisible();
 		await expect(page.getByRole('row', { name: /Lena Brandt/ })).toHaveCount(0);
 	});

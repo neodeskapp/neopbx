@@ -208,7 +208,7 @@
 		{/if}
 		<p class="rules-link">
 			{t('settings.recordings.rules_note')}
-			<a href={link('/recording-rules')}>{t('server.nav.recording_rules')}</a>
+			<a href={link('/admin/settings/recording/rules')}>{t('server.nav.recording_rules')}</a>
 		</p>
 
 		<SettingsGroup

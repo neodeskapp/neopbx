@@ -1,0 +1,123 @@
+package imap_test
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail/imap"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/mail/imaptest"
+)
+
+func TestTheClientReadsAndFlagsMails(t *testing.T) {
+	for _, starttls := range []bool{false, true} {
+		srv := imaptest.Start(t, imaptest.Options{User: "fax@example.com", Password: `p"w\ü`, StartTLS: starttls})
+		a := srv.Add([]byte("Subject: one\r\n\r\nfirst\r\n"))
+		b := srv.Add([]byte("Subject: two\r\n\r\nsecond\r\n"))
+		security := imap.SecurityTLS
+		if starttls {
+			security = imap.SecurityStartTLS
+		}
+		c, err := imap.Dial(context.Background(), imap.Options{Host: srv.Host, Port: srv.Port, Security: security, RootCAs: srv.Roots})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Login("fax@example.com", "wrong"); !errors.Is(err, imap.ErrLogin) {
+			t.Fatalf("wrong password: %v", err)
+		}
+		if err := c.Login("fax@example.com", `p"w\ü`); err != nil {
+			t.Fatalf("login: %v", err)
+		}
+		if _, err := c.Select("Faxes"); !errors.Is(err, imap.ErrFolder) {
+			t.Fatalf("missing folder: %v", err)
+		}
+		mb, err := c.Select("INBOX")
+		if err != nil || mb.Exists != 2 || mb.UIDValidity != 7 {
+			t.Fatalf("select %+v %v", mb, err)
+		}
+		uids, err := c.SearchUnseen()
+		if err != nil || len(uids) != 2 || uids[0] != a || uids[1] != b {
+			t.Fatalf("search %v %v", uids, err)
+		}
+		sizes, err := c.Sizes(uids)
+		if err != nil || sizes[a] != len("Subject: one\r\n\r\nfirst\r\n") {
+			t.Fatalf("sizes %v %v", sizes, err)
+		}
+		raw, err := c.Fetch(b, false)
+		if err != nil || !strings.Contains(string(raw), "second") {
+			t.Fatalf("fetch %q %v", raw, err)
+		}
+		head, err := c.Fetch(b, true)
+		if err != nil || strings.Contains(string(head), "second") || !strings.Contains(string(head), "Subject: two") {
+			t.Fatalf("header %q %v", head, err)
+		}
+		if err := c.Flag(a, `\Seen`, `\Deleted`); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Expunge(); err != nil {
+			t.Fatal(err)
+		}
+		if err := c.Logout(); err != nil {
+			t.Fatal(err)
+		}
+		if left := srv.Mails(); len(left) != 1 || left[0].UID != b || left[0].Seen {
+			t.Fatalf("left %+v", left)
+		}
+	}
+}
+
+func TestALiteralOverTheLimitEndsTheConnection(t *testing.T) {
+	srv := imaptest.Start(t, imaptest.Options{User: "u", Password: "p"})
+	uid := srv.Add([]byte("Subject: big\r\n\r\n" + strings.Repeat("x", 4096)))
+	c, err := imap.Dial(context.Background(), imap.Options{Host: srv.Host, Port: srv.Port, Security: imap.SecurityTLS, RootCAs: srv.Roots, MaxLiteral: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.Login("u", "p"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Select("INBOX"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Fetch(uid, false); !errors.Is(err, imap.ErrTooLarge) {
+		t.Fatalf("fetch over the limit: %v", err)
+	}
+}
+
+func TestTheCertificateIsChecked(t *testing.T) {
+	srv := imaptest.Start(t, imaptest.Options{User: "u", Password: "p"})
+	if _, err := imap.Dial(context.Background(), imap.Options{Host: srv.Host, Port: srv.Port, Security: imap.SecurityTLS}); err == nil {
+		t.Fatal("a certificate of no known authority was taken")
+	}
+	plain := imaptest.Start(t, imaptest.Options{User: "u", Password: "p", StartTLS: true})
+	if _, err := imap.Dial(context.Background(), imap.Options{Host: plain.Host, Port: plain.Port, Security: imap.SecurityStartTLS}); err == nil {
+		t.Fatal("STARTTLS with a certificate of no known authority was taken")
+	}
+}
+
+func TestLinkLocalAddressesAreRefused(t *testing.T) {
+	if _, err := imap.Dial(context.Background(), imap.Options{Host: "169.254.169.254", Port: 993, Security: imap.SecurityTLS}); !errors.Is(err, imap.ErrAddress) {
+		t.Fatalf("metadata address: %v", err)
+	}
+}
+
+func TestAnAnswerOverItsRoomEndsTheConnection(t *testing.T) {
+	// Many literals under the limit add up: 8 MiB in one answer.
+	srv := imaptest.Start(t, imaptest.Options{User: "u", Password: "p", Flood: 8 << 10})
+	c, err := imap.Dial(context.Background(), imap.Options{Host: srv.Host, Port: srv.Port, Security: imap.SecurityTLS, RootCAs: srv.Roots, MaxLiteral: 1024})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if err := c.Login("u", "p"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Select("INBOX"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.SearchUnseen(); !errors.Is(err, imap.ErrTooLarge) {
+		t.Fatalf("an answer of 8 MiB: %v", err)
+	}
+}

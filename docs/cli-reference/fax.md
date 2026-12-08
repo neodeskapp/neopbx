@@ -302,6 +302,99 @@ neopbx fax list --box 3 --direction in
 neopbx fax list --status failed --all
 ```
 
+### neopbx fax mail
+
+Show the settings of mail to fax and the last reading of the mailbox.
+
+```sh
+neopbx fax mail [flags]
+```
+
+Needs the permission server.config; only reads. Calls `GET /api/fax/mail-to-fax`.
+
+```sh
+neopbx fax mail
+```
+
+### neopbx fax mail-address
+
+Show the address you send faxes by mail to, with your secret.
+
+```sh
+neopbx fax mail-address [flags]
+```
+
+Needs a signed-in account; only reads; the answer holds secrets. Calls `GET /api/fax/mail-to-fax/me`.
+
+```sh
+neopbx fax mail-address
+```
+
+### neopbx fax mail-check
+
+Sign in to the fax mailbox with the stored settings and open its folder.
+
+```sh
+neopbx fax mail-check [flags]
+```
+
+Needs the permission server.config; changes something, so the token needs read and write access. Calls `POST /api/fax/mail-to-fax/check`.
+
+```sh
+neopbx fax mail-check
+```
+
+### neopbx fax mail-new-secret
+
+Make a new secret for your faxes by mail; the old one stops working.
+
+```sh
+neopbx fax mail-new-secret [flags]
+```
+
+Needs a signed-in account; changes something, so the token needs read and write access; the answer holds secrets. Calls `POST /api/fax/mail-to-fax/me/secret`.
+
+```sh
+neopbx fax mail-new-secret
+```
+
+### neopbx fax mail-set
+
+Change the settings of mail to fax. Give only what changes.
+
+A mail becomes a fax only when it comes from the address of an account that reads a fax box and has an extension, and when the receiving mail server's checks (--authserv-id) or the person's secret prove the address. A new host, port, security or user name needs the password again.
+
+```sh
+neopbx fax mail-set [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--enabled` | read the mailbox and send its mails as faxes |
+| `--host HOST` | the IMAP server |
+| `--port N` | the IMAP port: 993 for TLS, 143 for STARTTLS |
+| `--security tls\|starttls` | how the connection is encrypted |
+| `--username USERNAME` | the mailbox's user name |
+| `--password-stdin` | read the password from standard input (its first line), so it stays out of the command line |
+| `--password-fd N` | read the password from the open file descriptor N, 3 or higher (its first line) |
+| `--password PASSWORD` | the mailbox's password; prefer --password-stdin |
+| `--folder FOLDER` | the folder to read, INBOX by default |
+| `--address ADDRESS` | the mailbox's address, such as fax@example.com |
+| `--number-in address\|subject` | where the fax number is |
+| `--authserv-id AUTHSERV_ID` | the receiving server's name in its Authentication-Results header; empty trusts none |
+| `--secrets` | a person's secret in the address proves their mails |
+| `--cover` | the mail's text becomes the cover page |
+| `--max-per-hour N` | the most faxes a person sends by mail in an hour |
+| `--poll-seconds N` | how often the mailbox is read |
+| `--delete` | delete handled mails; false only marks them read |
+
+Needs the permission server.config; changes something, so the token needs read and write access. Calls `PATCH /api/fax/mail-to-fax`.
+
+```sh
+neopbx fax mail-set --host imap.example.com --username fax@example.com --password-stdin --address fax@example.com --authserv-id mx.example.com --enabled
+neopbx fax mail-set --enabled=false
+```
+
 ### neopbx fax mark-read
 
 Mark a received fax read.

@@ -184,7 +184,7 @@ describe('icon font subset', () => {
 
 	test('the scan covers the shell and the components', () => {
 		const files = new Set([...scanned.values()].flatMap((f) => [...f]));
-		expect(files).toContain('src/lib/shell/Topbar.svelte');
+		expect(files).toContain('src/lib/shell/AccountMenu.svelte');
 		expect(files).toContain('src/lib/ui/Notice.svelte');
 	});
 

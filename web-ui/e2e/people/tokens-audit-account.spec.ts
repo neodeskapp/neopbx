@@ -10,14 +10,14 @@ test.skip(process.env.NEOPBX_FIXTURES !== '1', 'the sample data is the fixture s
 
 test.describe('API tokens', () => {
 	test('lists the tokens with what they may do, and axe finds nothing', async ({ page }) => {
-		await open(page, '/tokens', 'API tokens');
+		await open(page, '/admin/settings/integrations/tokens', 'Settings');
 		await expect(page.getByRole('row', { name: /Backup script/ })).toContainText('All my permissions');
 		await expect(page.getByRole('row', { name: /Wallboard/ })).toContainText('2 permissions');
 		await expectNoAxeViolations(page);
 	});
 
 	test('a scoped token is sent with its permissions and its secret is shown once', async ({ page }) => {
-		await open(page, '/tokens', 'API tokens');
+		await open(page, '/admin/settings/integrations/tokens', 'Settings');
 		const sent = nextRequest(page, 'POST', /^\/api\/tokens$/);
 		await createToken(page, 'Reports export', ['Run reports']);
 		expect(bodyOf(await sent)).toMatchObject({
@@ -33,15 +33,15 @@ test.describe('API tokens', () => {
 	});
 
 	test("Everyone's goes into the address and asks the server for all", async ({ page }) => {
-		await open(page, '/tokens', 'API tokens');
+		await open(page, '/admin/settings/integrations/tokens', 'Settings');
 		const sent = nextRequest(page, 'GET', /^\/api\/tokens$/);
 		await page.getByRole('button', { name: "Everyone's" }).click();
 		expect(new URL((await sent).url()).searchParams.get('all')).toBe('1');
-		await expect(page).toHaveURL(/\/tokens\?all=1$/);
+		await expect(page).toHaveURL(/\/admin\/settings\/integrations\/tokens\?all=1$/);
 	});
 
 	test('revoke asks first', async ({ page }) => {
-		await open(page, '/tokens', 'API tokens');
+		await open(page, '/admin/settings/integrations/tokens', 'Settings');
 		await rowMenu(page, 'Actions for Wallboard', 'Revoke…');
 		const sent = nextRequest(page, 'DELETE', /^\/api\/tokens\/[a-z0-9]+$/);
 		await confirm(page, 'Revoke this token?', 'Revoke');
@@ -54,7 +54,7 @@ test.describe('Audit log', () => {
 	test('the area filter asks the server for the actions under it; an entry opens with its details', async ({
 		page
 	}) => {
-		await open(page, '/audit', 'Audit log');
+		await open(page, '/admin/settings/logs', 'Settings');
 		await expect(page.getByText('21 entries')).toBeVisible();
 		await expect(page.getByRole('table', { name: 'Audit log' }).getByRole('row')).toHaveCount(11);
 		const sent = nextRequest(page, 'GET', /^\/api\/audit-log$/);

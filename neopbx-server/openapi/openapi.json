@@ -45701,6 +45701,388 @@
         }
       }
     },
+    "/api/fax/mail-to-fax": {
+      "get": {
+        "operationId": "getFaxMailSettings",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Read the settings of mail to fax",
+        "description": "The mailbox the server reads and who may send through it, with the last reading. 409 `fax_mail_off` on a server without a secret to seal the password with.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxMailSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateFaxMailSettings",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Change the settings of mail to fax",
+        "description": "Changes the fields given. A browser session needs a step-up; an API token does not (decision P26). The password is sealed and never answered. 422 `fax_mail_settings_invalid`, `fax_mail_proof_required` (on without a trusted server and without secrets), `fax_mail_password_required` (a new host, port, security or user name without the password).",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean",
+                    "description": "The server reads the mailbox and sends the mails of people it knows as faxes."
+                  },
+                  "host": {
+                    "type": "string",
+                    "description": "The IMAP server: a host name or an address."
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535,
+                    "description": "993 for TLS, 143 for STARTTLS by default."
+                  },
+                  "security": {
+                    "type": "string",
+                    "enum": [
+                      "tls",
+                      "starttls"
+                    ],
+                    "description": "TLS from the first byte, or STARTTLS. The certificate is always checked."
+                  },
+                  "username": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "folder": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The folder the server reads; INBOX by default."
+                  },
+                  "address": {
+                    "type": "string",
+                    "description": "The mailbox's address, without a + part. People write to it with the number in the address or the subject."
+                  },
+                  "number_in": {
+                    "type": "string",
+                    "enum": [
+                      "address",
+                      "subject"
+                    ],
+                    "description": "Where the fax number is: in the address (fax+03023125417@...) or as the subject."
+                  },
+                  "authserv_id": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "The name the receiving mail server writes into its Authentication-Results header. Only that header's DMARC, DKIM and SPF results prove a sender; empty trusts no header."
+                  },
+                  "secrets": {
+                    "type": "boolean",
+                    "description": "A person's secret in the address (GET /api/fax/mail-to-fax/me) proves their mails."
+                  },
+                  "cover": {
+                    "type": "boolean",
+                    "description": "The mail's text becomes the cover page."
+                  },
+                  "max_per_hour": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500,
+                    "description": "The most faxes a person sends by mail in an hour."
+                  },
+                  "poll_seconds": {
+                    "type": "integer",
+                    "minimum": 15,
+                    "maximum": 3600,
+                    "description": "How often the server reads the mailbox."
+                  },
+                  "delete": {
+                    "type": "boolean",
+                    "description": "Handled mails are deleted; false only marks them read."
+                  },
+                  "password": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Left out keeps the stored one, which only works while host, port, security and user name stay the same."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxMailSettings"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/mail-to-fax/check": {
+      "post": {
+        "operationId": "checkFaxMailbox",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Sign in to the fax mailbox",
+        "description": "Signs in with the stored settings and opens the folder, without reading mail. 409 `fax_mail_off` without stored settings; 502 `fax_mail_connect_failed`, `fax_mail_login_failed` or `fax_mail_folder_missing`.",
+        "x-permission": "server.config",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "ok"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "ok": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fax/mail-to-fax/me": {
+      "get": {
+        "operationId": "getMyFaxMail",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Read how I send faxes by mail",
+        "description": "The address the signed-in person writes to, with their secret, made on first use. 409 `fax_mail_off` on a server without a secret.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxMailMe"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/mail-to-fax/me/secret": {
+      "post": {
+        "operationId": "renewMyFaxMailSecret",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Make a new secret for faxes by mail",
+        "description": "The old secret stops working at once. 409 `fax_mail_off` while mail to fax or secrets are off; 403 for a person who cannot send by mail.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxMailMe"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/fax/settings": {
       "get": {
         "operationId": "getFaxSettings",
@@ -60003,33 +60385,44 @@
           }
         }
       },
-      "NavPage": {
+      "NavTab": {
         "type": "object",
-        "required": ["page", "href", "text", "group", "core", "keywords", "external", "icon", "bottom"],
+        "required": ["id", "href", "text", "keywords"],
         "additionalProperties": false,
         "properties": {
-          "page": { "type": "string" },
+          "id": { "type": "string" },
           "href": { "type": "string" },
           "text": { "type": "string" },
-          "group": { "type": "string" },
-          "core": { "type": "boolean" },
-          "keywords": { "type": "string" },
-          "external": { "type": "boolean" },
-          "icon": { "type": "string" },
-          "bottom": { "type": "boolean" }
+          "keywords": { "type": "string" }
         }
       },
-      "NavSection": {
+      "NavEntry": {
         "type": "object",
-        "required": ["id", "icon", "text", "pages"],
+        "required": ["id", "href", "text", "keywords", "tabs"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "href": { "type": "string" },
+          "text": { "type": "string" },
+          "keywords": { "type": "string" },
+          "tabs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/NavTab" }
+          }
+        }
+      },
+      "NavArea": {
+        "type": "object",
+        "required": ["id", "icon", "text", "href", "entries"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "icon": { "type": "string" },
           "text": { "type": "string" },
-          "pages": {
+          "href": { "type": "string" },
+          "entries": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/NavPage" }
+            "items": { "$ref": "#/components/schemas/NavEntry" }
           }
         }
       },
@@ -60137,7 +60530,7 @@
           "is_owner": { "type": "boolean" },
           "nav": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/NavSection" }
+            "items": { "$ref": "#/components/schemas/NavArea" }
           },
           "lang": {
             "type": "object",
@@ -76381,6 +76774,172 @@
           }
         },
         "unevaluatedProperties": false
+      },
+      "FaxMailMe": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "can_send",
+          "address",
+          "personal_address",
+          "number_in",
+          "box_name",
+          "fax_number"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Mail to fax is on."
+          },
+          "can_send": {
+            "type": "boolean",
+            "description": "The person may send faxes by mail: they read a fax box and have an extension."
+          },
+          "address": {
+            "type": "string",
+            "description": "The fax mailbox; empty while mail to fax is off."
+          },
+          "personal_address": {
+            "type": "string",
+            "description": "The address the person writes to: <number> stands for the fax number, and the + part after it is their secret when secrets prove mails. Empty when they cannot send."
+          },
+          "number_in": {
+            "type": "string",
+            "enum": [
+              "address",
+              "subject"
+            ]
+          },
+          "box_name": {
+            "type": "string",
+            "description": "The box faxes by mail go out from: the person's own, else the first box they read."
+          },
+          "fax_number": {
+            "type": "string",
+            "description": "The box's fax number, the caller ID of the faxes."
+          }
+        }
+      },
+      "FaxMailSettings": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "host",
+          "port",
+          "security",
+          "username",
+          "password_set",
+          "folder",
+          "address",
+          "number_in",
+          "authserv_id",
+          "secrets",
+          "cover",
+          "max_per_hour",
+          "poll_seconds",
+          "delete",
+          "last_poll_at",
+          "last_error"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "The server reads the mailbox and sends the mails of people it knows as faxes."
+          },
+          "host": {
+            "type": "string",
+            "description": "The IMAP server: a host name or an address."
+          },
+          "port": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 65535,
+            "description": "993 for TLS, 143 for STARTTLS by default."
+          },
+          "security": {
+            "type": "string",
+            "enum": [
+              "tls",
+              "starttls"
+            ],
+            "description": "TLS from the first byte, or STARTTLS. The certificate is always checked."
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "password_set": {
+            "type": "boolean",
+            "description": "A password is stored. No answer carries it."
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The folder the server reads; INBOX by default."
+          },
+          "address": {
+            "type": "string",
+            "description": "The mailbox's address, without a + part. People write to it with the number in the address or the subject."
+          },
+          "number_in": {
+            "type": "string",
+            "enum": [
+              "address",
+              "subject"
+            ],
+            "description": "Where the fax number is: in the address (fax+03023125417@...) or as the subject."
+          },
+          "authserv_id": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The name the receiving mail server writes into its Authentication-Results header. Only that header's DMARC, DKIM and SPF results prove a sender; empty trusts no header."
+          },
+          "secrets": {
+            "type": "boolean",
+            "description": "A person's secret in the address (GET /api/fax/mail-to-fax/me) proves their mails."
+          },
+          "cover": {
+            "type": "boolean",
+            "description": "The mail's text becomes the cover page."
+          },
+          "max_per_hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "The most faxes a person sends by mail in an hour."
+          },
+          "poll_seconds": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 3600,
+            "description": "How often the server reads the mailbox."
+          },
+          "delete": {
+            "type": "boolean",
+            "description": "Handled mails are deleted; false only marks them read."
+          },
+          "last_poll_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds; null before the first reading since the server started."
+          },
+          "last_error": {
+            "type": "string",
+            "enum": [
+              "",
+              "fax_mail_connect_failed",
+              "fax_mail_login_failed",
+              "fax_mail_folder_missing",
+              "fax_mail_off"
+            ],
+            "description": "Why the last reading failed; empty when it worked."
+          }
+        }
       },
       "FaxSettings": {
         "type": "object",

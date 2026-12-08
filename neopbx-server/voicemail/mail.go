@@ -201,7 +201,7 @@ func (ms *MailSender) render(r recipient, b Box, m Message, wav []byte, base str
 		c.Note = []string{t("server.mail.voicemail.too_large", nil)}
 	}
 	if base != "" && b.Delivery != DeliveryAttachDelete {
-		c.Button, c.URL = t("server.mail.voicemail.action", nil), fmt.Sprintf("%s/voicemail?message=%d", base, m.ID)
+		c.Button, c.URL = t("server.mail.voicemail.action", nil), fmt.Sprintf("%s/phone/voicemail/manage?message=%d", base, m.ID)
 	}
 	c.Preheader = c.Paragraphs[0]
 	text, html, err := brandmail.Render(c)

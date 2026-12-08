@@ -29,7 +29,7 @@ async function stepUpIfAsked(page: Page, done: Locator) {
 
 test.describe('Webhooks', () => {
 	test('lists the seeded webhooks with their state; axe finds nothing', async ({ page }) => {
-		await open(page, '/integrations', 'Integrations');
+		await open(page, '/admin/settings/integrations', 'Settings');
 		const tickets = page.getByRole('row', { name: /Ticket system/ });
 		await expect(tickets).toContainText('3 events');
 		await expect(tickets).toContainText('On');
@@ -41,7 +41,7 @@ test.describe('Webhooks', () => {
 	test('the delivery log shows a failed delivery with its request and answer, and sends it again', async ({
 		page
 	}) => {
-		await open(page, '/integrations', 'Integrations');
+		await open(page, '/admin/settings/integrations', 'Settings');
 		await page
 			.getByRole('rowheader', { name: /Ticket system/ })
 			.getByRole('button')
@@ -67,7 +67,7 @@ test.describe('Webhooks', () => {
 	});
 
 	test('adds a webhook after a step-up and shows its secret once', async ({ page }) => {
-		await open(page, '/integrations', 'Integrations');
+		await open(page, '/admin/settings/integrations', 'Settings');
 		await page.getByRole('button', { name: 'Add webhook' }).click();
 		const s = dialog(page, 'New webhook');
 		await s.getByRole('textbox', { name: 'Name' }).fill('Status board');
@@ -94,14 +94,14 @@ test.describe('Webhooks', () => {
 
 	test('a test delivery to an address that cannot be reached says why', async ({ page }) => {
 		test.setTimeout(60_000);
-		await open(page, '/integrations', 'Integrations');
+		await open(page, '/admin/settings/integrations', 'Settings');
 		await rowMenu(page, 'Actions for Status board', 'Send test');
 		// the address is in an allowed private network nobody answers on: the attempt may wait for its time-out
 		await expect(page.getByText(/The test to Status board failed/).first()).toBeVisible({ timeout: 25_000 });
 	});
 
 	test('deletes the webhook after asking', async ({ page }) => {
-		await open(page, '/integrations', 'Integrations');
+		await open(page, '/admin/settings/integrations', 'Settings');
 		await rowMenu(page, 'Actions for Status board', 'Delete…');
 		await confirm(page, 'Delete webhook', 'Delete');
 		await stepUpIfAsked(page, page.getByText('Status board was deleted.').first());
@@ -112,7 +112,7 @@ test.describe('Webhooks', () => {
 
 test.describe('API page', () => {
 	test('links the description and shows every event with an example; axe finds nothing', async ({ page }) => {
-		await open(page, '/developer', 'API');
+		await open(page, '/admin/settings/integrations/api', 'Settings');
 		await expect(page.getByRole('link', { name: 'OpenAPI description' })).toHaveAttribute(
 			'href',
 			/\/api\/openapi\.json$/
@@ -124,7 +124,7 @@ test.describe('API page', () => {
 	});
 
 	test('adds a route point with a fallback and deletes it', async ({ page }) => {
-		await open(page, '/developer', 'API');
+		await open(page, '/admin/settings/integrations/api', 'Settings');
 		await expect(page.getByRole('row', { name: /^265 Hotline router/ })).toBeVisible();
 		await page.getByRole('button', { name: 'Add route point' }).click();
 		const s = dialog(page, 'New route point');
@@ -150,9 +150,9 @@ test.describe('A manager', () => {
 	test.use({ role: 'manager' });
 
 	test('sees the API page without route points to change, and no webhooks', async ({ page }) => {
-		await open(page, '/developer', 'API');
+		await open(page, '/admin/settings/integrations/api', 'Settings');
 		await expect(page.getByRole('button', { name: 'Add route point' })).toHaveCount(0);
-		await page.goto('/integrations');
-		await expect(page.getByRole('link', { name: 'Integrations' })).toHaveCount(0);
+		await page.goto('/admin/settings/integrations');
+		await expect(page.getByRole('heading', { level: 2, name: 'Integrations' })).toHaveCount(0);
 	});
 });

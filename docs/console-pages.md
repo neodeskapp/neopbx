@@ -1,7 +1,7 @@
 # How a console page is built
 
 This page is for people who add a page to the web console. It walks through one page that exists,
-Users (`/users`), from the navigation entry to the browser test. The rules every page follows are
+Users (`/admin/people`), from the navigation entry to the browser test. The rules every page follows are
 in [web-ui/README.md](../web-ui/README.md); the model behind accounts is in
 [accounts.md](accounts.md).
 
@@ -9,12 +9,12 @@ in [web-ui/README.md](../web-ui/README.md); the model behind accounts is in
 
 | Part | Where | Users as the example |
 |---|---|---|
-| Navigation entry | `neopbx-server/console/access/nav.go` | `{page: "users", href: "/users", permission: "account.view", panel: "users"}` |
+| Navigation entry | `neopbx-server/console/access/nav.go` | `{id: "users", href: "/admin/people", textKey: "server.nav.users", permission: "account.view", panel: "users"}` |
 | Routes and shapes | `console/routes/<area>`, `openapi/openapi.json` | `GET /api/users`, `User`, `UserPage` |
 | API calls | `web-ui/src/lib/api/<area>.ts` | `src/lib/api/users.ts` |
 | Logic without DOM | `web-ui/src/lib/<area>/*.ts` | `src/lib/people/people.ts` (`userViewFromParams`, `accountStatus`) |
 | Shared parts | `web-ui/src/lib/<area>/*.svelte` | `SessionsList`, `PanelAccessEditor`, `StepUpHost` |
-| The page | `web-ui/src/routes/(console)/<path>/+page.svelte` | `routes/(console)/users/+page.svelte` |
+| The page | `web-ui/src/routes/(console)/<path>/+page.svelte` | `routes/(console)/admin/people/+page.svelte` |
 | Sheets and dialogs of the page | next to the page | `UserSheet.svelte`, `[id]/MembershipDialog.svelte` |
 | Texts | `neopbx-server/console/static/files/lang/*.json` | `users.*`, `perm.*`, all 26 files |
 | Unit tests | `web-ui/tests/unit/<area>/` | `tests/unit/people/*.test.ts` |
@@ -23,10 +23,11 @@ in [web-ui/README.md](../web-ui/README.md); the model behind accounts is in
 
 ## 1. The navigation entry
 
-The server builds the navigation; the web app never adds a page to it. A page is one line in
-`navigation` in `console/access/nav.go` with the permission that shows it and the panel section
-that can hide it. Its name is the language key `server.nav.<page>`. The Users entry was there
-before the page; a new area adds both in the same change.
+The server builds the Rail navigation (`Phone`, `Supervisor`, `Admin`); the web app never adds a
+page to it. Each area lists flat entries in `console/access/nav.go`, and entries with multiple
+sub-pages define tabs rendered in one horizontal row under `h1` (hidden when only one tab is
+visible). Each entry or tab declares the permission that shows it and the panel section that can
+hide it, with its label in `server.nav.*`.
 
 ## 2. The API file
 
@@ -55,7 +56,7 @@ the server's data changes shape.
 
 ## 4. The page
 
-`routes/(console)/users/+page.svelte` follows the same order as every list page:
+`routes/(console)/admin/people/+page.svelte` follows the same order as every list page:
 
 1. **Permissions.** `can('account.view')` decides whether the page shows at all (`NoAccess`
    otherwise); `canWrite('account.create')` and the others decide which buttons appear. The

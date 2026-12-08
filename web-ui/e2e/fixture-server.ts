@@ -88,6 +88,7 @@ const TYPES: Record<string, string> = {
 	'.css': 'text/css; charset=utf-8',
 	'.json': 'application/json',
 	'.svg': 'image/svg+xml',
+	'.ttf': 'font/ttf',
 	'.woff2': 'font/woff2',
 	'.png': 'image/png',
 	'.txt': 'text/plain; charset=utf-8'

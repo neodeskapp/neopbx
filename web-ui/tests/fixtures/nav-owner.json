@@ -1,132 +1,444 @@
 [
 	{
 		"id": "phone",
-		"icon": "call_split",
-		"text": "Phone system",
-		"pages": [
+		"icon": "phone",
+		"text": "Phone",
+		"href": "/phone",
+		"entries": [
 			{
-				"page": "home",
-				"href": "/",
-				"text": "Overview",
-				"group": "",
-				"core": true,
-				"keywords": "start dashboard",
-				"external": false,
-				"icon": "home",
-				"bottom": true
+				"id": "phone",
+				"href": "/phone",
+				"text": "Phone",
+				"keywords": "web caller keypad dial calls",
+				"tabs": []
 			},
 			{
-				"page": "extensions",
-				"href": "/extensions",
-				"text": "Extensions",
-				"group": "",
-				"core": true,
-				"keywords": "users numbers phones",
-				"external": false,
-				"icon": "person",
-				"bottom": true
+				"id": "meetings",
+				"href": "/phone/meetings",
+				"text": "Meetings",
+				"keywords": "video conference room",
+				"tabs": []
 			},
 			{
-				"page": "ring-groups",
-				"href": "/ring-groups",
-				"text": "Ring groups",
-				"group": "",
-				"core": true,
-				"keywords": "hunt group",
-				"external": false,
-				"icon": "group",
-				"bottom": false
+				"id": "queues",
+				"href": "/phone/queues",
+				"text": "My queues",
+				"keywords": "agent pause",
+				"tabs": []
 			},
 			{
-				"page": "trunks",
-				"href": "/trunks",
-				"text": "Trunks",
-				"group": "Lines",
-				"core": false,
-				"keywords": "sip provider",
-				"external": false,
-				"icon": "router",
-				"bottom": false
+				"id": "status",
+				"href": "/phone/status",
+				"text": "Status and forwarding",
+				"keywords": "presence away dnd",
+				"tabs": []
 			},
 			{
-				"page": "numbers",
-				"href": "/numbers",
-				"text": "Numbers",
-				"group": "Lines",
-				"core": false,
-				"keywords": "did inbound",
-				"external": false,
-				"icon": "pin",
-				"bottom": false
+				"id": "voicemail",
+				"href": "/phone/voicemail/manage",
+				"text": "Voicemail settings",
+				"keywords": "greeting pin mailbox",
+				"tabs": []
 			},
 			{
-				"page": "calls",
-				"href": "/calls",
+				"id": "fax",
+				"href": "/phone/fax",
+				"text": "Fax",
+				"keywords": "pdf send receive",
+				"tabs": []
+			},
+			{
+				"id": "recordings",
+				"href": "/phone/recordings",
+				"text": "Recordings",
+				"keywords": "audio playback",
+				"tabs": []
+			},
+			{
+				"id": "transcripts",
+				"href": "/phone/transcripts",
+				"text": "Transcripts",
+				"keywords": "speech text",
+				"tabs": []
+			},
+			{
+				"id": "calls",
+				"href": "/phone/calls",
 				"text": "Call log",
-				"group": "Records",
-				"core": false,
 				"keywords": "history cdr",
-				"external": false,
-				"icon": "history",
-				"bottom": true
+				"tabs": []
+			},
+			{
+				"id": "click-to-call",
+				"href": "/phone/click-to-call",
+				"text": "Click to call",
+				"keywords": "browser extension pair",
+				"tabs": []
 			}
 		]
 	},
 	{
-		"id": "system",
-		"icon": "settings",
-		"text": "System",
-		"pages": [
+		"id": "supervisor",
+		"icon": "supervisor",
+		"text": "Supervisor",
+		"href": "/supervisor/live",
+		"entries": [
 			{
-				"page": "settings",
-				"href": "/settings",
+				"id": "live",
+				"href": "/supervisor/live",
+				"text": "Live",
+				"keywords": "active monitor",
+				"tabs": [
+					{
+						"id": "calls",
+						"href": "/supervisor/live",
+						"text": "Calls",
+						"keywords": "live active"
+					},
+					{
+						"id": "queues",
+						"href": "/supervisor/live/queues",
+						"text": "Queues",
+						"keywords": "queue monitor agents"
+					},
+					{
+						"id": "statuses",
+						"href": "/supervisor/live/statuses",
+						"text": "Statuses",
+						"keywords": "presence team"
+					},
+					{
+						"id": "switchboard",
+						"href": "/supervisor/live/switchboard",
+						"text": "Switchboard",
+						"keywords": "receptionist panel"
+					},
+					{
+						"id": "parking",
+						"href": "/supervisor/live/parking",
+						"text": "Parking",
+						"keywords": "parked calls"
+					}
+				]
+			},
+			{
+				"id": "wallboard",
+				"href": "/supervisor/wallboard",
+				"text": "Wallboard",
+				"keywords": "tv kiosk display",
+				"tabs": []
+			},
+			{
+				"id": "calls",
+				"href": "/supervisor/calls",
+				"text": "Calls",
+				"keywords": "history cdr",
+				"tabs": [
+					{
+						"id": "log",
+						"href": "/supervisor/calls",
+						"text": "Call log",
+						"keywords": "history cdr"
+					},
+					{
+						"id": "recordings",
+						"href": "/supervisor/calls/recordings",
+						"text": "Recordings",
+						"keywords": "audio playback"
+					},
+					{
+						"id": "transcripts",
+						"href": "/supervisor/calls/transcripts",
+						"text": "Transcripts",
+						"keywords": "speech text"
+					},
+					{
+						"id": "faxes",
+						"href": "/supervisor/calls/faxes",
+						"text": "Faxes",
+						"keywords": "fax"
+					}
+				]
+			},
+			{
+				"id": "reports",
+				"href": "/supervisor/reports",
+				"text": "Reports",
+				"keywords": "statistics csv schedule",
+				"tabs": []
+			}
+		]
+	},
+	{
+		"id": "admin",
+		"icon": "admin",
+		"text": "Admin",
+		"href": "/admin",
+		"entries": [
+			{
+				"id": "home",
+				"href": "/admin",
+				"text": "Home",
+				"keywords": "start dashboard overview",
+				"tabs": []
+			},
+			{
+				"id": "people",
+				"href": "/admin/people",
+				"text": "People",
+				"keywords": "users accounts staff",
+				"tabs": [
+					{
+						"id": "users",
+						"href": "/admin/people",
+						"text": "Users",
+						"keywords": "accounts"
+					},
+					{
+						"id": "extensions",
+						"href": "/admin/people/extensions",
+						"text": "Extensions",
+						"keywords": "numbers internal"
+					},
+					{
+						"id": "departments",
+						"href": "/admin/people/departments",
+						"text": "Departments",
+						"keywords": "teams groups"
+					},
+					{
+						"id": "roles",
+						"href": "/admin/people/roles",
+						"text": "Roles",
+						"keywords": "permissions"
+					}
+				]
+			},
+			{
+				"id": "incoming-calls",
+				"href": "/admin/incoming-calls",
+				"text": "Incoming calls",
+				"keywords": "inbound routing",
+				"tabs": [
+					{
+						"id": "numbers",
+						"href": "/admin/incoming-calls",
+						"text": "Numbers",
+						"keywords": "did inbound"
+					},
+					{
+						"id": "office-hours",
+						"href": "/admin/incoming-calls/office-hours",
+						"text": "Office hours",
+						"keywords": "schedules holidays"
+					},
+					{
+						"id": "menus",
+						"href": "/admin/incoming-calls/menus",
+						"text": "Menus",
+						"keywords": "ivr receptionist"
+					},
+					{
+						"id": "ring-groups",
+						"href": "/admin/incoming-calls/ring-groups",
+						"text": "Ring groups",
+						"keywords": "hunt group"
+					},
+					{
+						"id": "queues",
+						"href": "/admin/incoming-calls/queues",
+						"text": "Queues",
+						"keywords": "call queue"
+					},
+					{
+						"id": "call-flows",
+						"href": "/admin/incoming-calls/call-flows",
+						"text": "Call flows",
+						"keywords": "flow builder"
+					},
+					{
+						"id": "announcements",
+						"href": "/admin/incoming-calls/announcements",
+						"text": "Announcements",
+						"keywords": "prompts music on hold"
+					},
+					{
+						"id": "voicemail",
+						"href": "/admin/incoming-calls/voicemail",
+						"text": "Shared voicemail",
+						"keywords": "mailboxes"
+					},
+					{
+						"id": "fax",
+						"href": "/admin/incoming-calls/fax",
+						"text": "Fax",
+						"keywords": "fax boxes"
+					}
+				]
+			},
+			{
+				"id": "lines",
+				"href": "/admin/lines",
+				"text": "Lines",
+				"keywords": "trunks sip",
+				"tabs": [
+					{
+						"id": "providers",
+						"href": "/admin/lines",
+						"text": "Providers",
+						"keywords": "sip trunk"
+					},
+					{
+						"id": "outgoing-rules",
+						"href": "/admin/lines/outgoing-rules",
+						"text": "Outgoing rules",
+						"keywords": "outbound dial rules"
+					},
+					{
+						"id": "emergency",
+						"href": "/admin/lines/emergency",
+						"text": "Emergency",
+						"keywords": "112 911"
+					},
+					{
+						"id": "sites",
+						"href": "/admin/lines/sites",
+						"text": "Sites",
+						"keywords": "remote sbc"
+					},
+					{
+						"id": "links",
+						"href": "/admin/lines/links",
+						"text": "Links",
+						"keywords": "bridges peering"
+					}
+				]
+			},
+			{
+				"id": "devices",
+				"href": "/admin/devices",
+				"text": "Devices",
+				"keywords": "phones hardware",
+				"tabs": [
+					{
+						"id": "phones",
+						"href": "/admin/devices",
+						"text": "Desk phones",
+						"keywords": "provisioning"
+					},
+					{
+						"id": "hot-desking",
+						"href": "/admin/devices/hot-desking",
+						"text": "Hot desking",
+						"keywords": "shared desk"
+					},
+					{
+						"id": "paging",
+						"href": "/admin/devices/paging",
+						"text": "Paging",
+						"keywords": "intercom"
+					},
+					{
+						"id": "parking",
+						"href": "/admin/devices/parking",
+						"text": "Parking",
+						"keywords": "park slots"
+					},
+					{
+						"id": "conferences",
+						"href": "/admin/devices/conferences",
+						"text": "Conference rooms",
+						"keywords": "audio bridge"
+					}
+				]
+			},
+			{
+				"id": "messaging",
+				"href": "/admin/messaging",
+				"text": "Messaging",
+				"keywords": "chat sms meetings",
+				"tabs": [
+					{
+						"id": "team-chat",
+						"href": "/admin/messaging",
+						"text": "Team chat",
+						"keywords": "chat settings"
+					},
+					{
+						"id": "live-chat",
+						"href": "/admin/messaging/live-chat",
+						"text": "Live chat",
+						"keywords": "website widget"
+					},
+					{
+						"id": "sms",
+						"href": "/admin/messaging/sms",
+						"text": "SMS",
+						"keywords": "text messages"
+					},
+					{
+						"id": "meetings",
+						"href": "/admin/messaging/meetings",
+						"text": "Meetings",
+						"keywords": "video settings"
+					}
+				]
+			},
+			{
+				"id": "settings",
+				"href": "/admin/settings",
 				"text": "Settings",
-				"group": "",
-				"core": true,
-				"keywords": "options",
-				"external": false,
-				"icon": "settings",
-				"bottom": false
-			},
-			{
-				"page": "settings-mail",
-				"href": "/settings?tab=mail",
-				"text": "Mail",
-				"group": "",
-				"core": true,
-				"keywords": "smtp",
-				"external": false,
-				"icon": "email",
-				"bottom": false
-			},
-			{
-				"page": "docs",
-				"href": "https://neopbx.org/docs",
-				"text": "Documentation",
-				"group": "",
-				"core": false,
-				"keywords": "",
-				"external": true,
-				"icon": "menu_book",
-				"bottom": false
-			}
-		]
-	},
-	{
-		"id": "developer",
-		"icon": "build",
-		"text": "Developer",
-		"pages": [
-			{
-				"page": "kit",
-				"href": "/kit",
-				"text": "Component kit",
-				"group": "",
-				"core": true,
-				"keywords": "components ui",
-				"external": false,
-				"icon": "apps",
-				"bottom": false
+				"keywords": "options configuration",
+				"tabs": [
+					{
+						"id": "server",
+						"href": "/admin/settings/server",
+						"text": "Server",
+						"keywords": "general appearance calling"
+					},
+					{
+						"id": "network",
+						"href": "/admin/settings/network",
+						"text": "Network",
+						"keywords": "media certificates sip"
+					},
+					{
+						"id": "security",
+						"href": "/admin/settings/security",
+						"text": "Security",
+						"keywords": "sign-in sso ldap firewall"
+					},
+					{
+						"id": "mail",
+						"href": "/admin/settings/mail",
+						"text": "Mail",
+						"keywords": "smtp"
+					},
+					{
+						"id": "recording",
+						"href": "/admin/settings/recording",
+						"text": "Recording",
+						"keywords": "rules speech"
+					},
+					{
+						"id": "backup",
+						"href": "/admin/settings/backup",
+						"text": "Backup",
+						"keywords": "restore updates storage"
+					},
+					{
+						"id": "integrations",
+						"href": "/admin/settings/integrations",
+						"text": "Integrations",
+						"keywords": "lookup tokens api"
+					},
+					{
+						"id": "logs",
+						"href": "/admin/settings/logs",
+						"text": "Logs",
+						"keywords": "audit events"
+					}
+				]
 			}
 		]
 	}

@@ -72,7 +72,7 @@ async function cannedPeople(page: Page, id: string, answer = people(id)) {
 }
 
 test('lists the seeded rooms, opens one with its settings, and axe finds nothing', async ({ page }) => {
-	await open(page, '/conference-rooms', 'Conference rooms');
+	await open(page, '/admin/devices/conferences', /^(Devices|Conference rooms)$/);
 	await expect(said(page, '3 rooms')).toBeVisible();
 	const weekly = page.getByRole('row', { name: /Weekly team call/ });
 	await expect(weekly).toContainText('850');
@@ -90,7 +90,7 @@ test('lists the seeded rooms, opens one with its settings, and axe finds nothing
 });
 
 test('adds a room with a PIN, refuses a simple one first, and deletes the room', async ({ page }) => {
-	await open(page, '/conference-rooms', 'Conference rooms');
+	await open(page, '/admin/devices/conferences', /^(Devices|Conference rooms)$/);
 	await page.getByRole('button', { name: 'Add room' }).click();
 	const sheet = dialog(page, 'Add a conference room');
 	await sheet.getByRole('textbox', { name: /^Number/ }).fill('890');
@@ -124,7 +124,7 @@ test('adds a room with a PIN, refuses a simple one first, and deletes the room',
 	await page.getByRole('button', { name: 'Delete room…' }).click();
 	await confirm(page, 'Delete the room?', 'Delete room');
 	await expect(said(page, 'E2E review was deleted.')).toBeVisible();
-	await expect(page.getByRole('heading', { level: 1, name: 'Conference rooms' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: /^(Devices|Conference rooms)$/ })).toBeVisible();
 	await expect(page.getByRole('row', { name: /E2E review/ })).toHaveCount(0);
 });
 

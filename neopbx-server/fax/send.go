@@ -38,6 +38,10 @@ type SendInput struct {
 	// Upload is the document: a PDF or an image. A fax with a cover page
 	// may go without one.
 	Upload []byte
+	// Uploads are several documents in order, in place of Upload (a mail
+	// with several attachments). The size and page limits apply to all
+	// of them together.
+	Uploads [][]byte
 }
 
 // normalDial keeps what can be dialled of a typed number: digits, a
@@ -74,12 +78,24 @@ func senderExtension(ctx context.Context, q store.Querier, accountID int64) (cal
 // pagesOf turns an upload and the cover into pages.
 func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext calling.Extension, number string) ([]*document.Page, error) {
 	var pages []*document.Page
-	if len(in.Upload) > 0 {
-		if len(in.Upload) > set.MaxUploadBytes {
-			return nil, ErrUploadTooLarge
+	uploads := in.Uploads
+	if len(uploads) == 0 && len(in.Upload) > 0 {
+		uploads = [][]byte{in.Upload}
+	}
+	total := 0
+	for _, u := range uploads {
+		total += len(u)
+	}
+	if total > set.MaxUploadBytes {
+		return nil, ErrUploadTooLarge
+	}
+	for _, u := range uploads {
+		room := set.MaxPages - len(pages)
+		if room <= 0 {
+			return nil, ErrUploadTooManyPage
 		}
-		got, err := document.FromUpload(ctx, in.Upload, document.UploadOptions{
-			MaxBytes: set.MaxUploadBytes, MaxPages: set.MaxPages, YRes: set.YRes(), Rasterizer: s.o.Rasterizer,
+		got, err := document.FromUpload(ctx, u, document.UploadOptions{
+			MaxBytes: set.MaxUploadBytes, MaxPages: room, YRes: set.YRes(), Rasterizer: s.o.Rasterizer,
 		})
 		switch {
 		case errors.Is(err, document.ErrTooLarge):
@@ -93,7 +109,7 @@ func (s *Service) pagesOf(ctx context.Context, in SendInput, set Settings, ext c
 		case err != nil:
 			return nil, err
 		}
-		pages = got
+		pages = append(pages, got...)
 	}
 	if in.Cover {
 		text := s.coverText(set.CoverTemplate, in.Language, CoverFields{

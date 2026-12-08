@@ -153,7 +153,7 @@ Changes write the audit entries `device.keys_updated` and `department.presence_u
 command line has `neopbx presence list|show`, `neopbx devices keys|set-keys|key-targets` and
 `neopbx departments presence|set-presence`.
 
-The console shows a device's keys at `/devices/<id>/keys` and a department's rules on its page,
+The console shows a device's keys at `/admin/devices/<id>/keys` (or `/phone/devices/<id>/keys` for a person's own phone) and a department's rules on its page,
 under "Presence and pickup".
 
 ## Tests

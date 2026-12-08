@@ -196,7 +196,7 @@ type bootstrap struct {
 	Permissions    []string             `json:"permissions"`
 	Access         *access.PanelPolicy  `json:"access"`
 	IsOwner        bool                 `json:"is_owner"`
-	Nav            []access.NavSection  `json:"nav"`
+	Nav            []access.NavArea     `json:"nav"`
 	Lang           langInfo             `json:"lang"`
 	Branding       brandingInfo         `json:"branding"`
 	Palettes       branding.Palettes    `json:"palettes"`
@@ -437,8 +437,8 @@ type SearchItem struct {
 	Icon  string `json:"icon"`
 }
 
-// search finds the people the person may see: accounts in departments
-// account.view reaches, by username, name or email.
+// search finds people, extensions and inbound numbers the person may see,
+// each scoped to the departments its permission reaches.
 func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 8, 50)
 	if !ok {
@@ -446,41 +446,117 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 	}
 	q := strings.TrimSpace(r.URL.Query().Get("q"))
 	page := kit.Page[SearchItem]{Items: []SearchItem{}, Limit: limit, Offset: offset}
-	g := authn.Grants(r)
-	scope := g.Scope("account.view")
-	if len([]rune(q)) < 2 || scope.None() {
+	if len([]rune(q)) < 2 {
 		kit.OK(w, r, page)
 		return
 	}
-	cond, args := scope.SQL("m.department_id")
-	where := `(a.id IN (SELECT m.account_id FROM memberships m WHERE ` + cond + `)`
-	if scope.All {
-		where = `(1=1`
-	}
+	g := authn.Grants(r)
 	like := "%" + store.EscapeLike(strings.ToLower(q)) + "%"
-	where += `) AND (a.username LIKE ? ESCAPE '\' OR lower(a.first_name || ' ' || a.last_name) LIKE ? ESCAPE '\' OR lower(a.email) LIKE ? ESCAPE '\')`
-	args = append(args, like, like, like)
 	ctx := r.Context()
-	if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM accounts a WHERE `+where, args...).Scan(&page.Total); err != nil {
-		routeutil.Internal(w, r, "search", err)
-		return
-	}
-	rows, err := h.d.Store.Query(ctx, `SELECT a.id, a.username, a.first_name, a.last_name FROM accounts a WHERE `+where+
-		` ORDER BY a.username LIMIT ? OFFSET ?`, append(args, limit, offset)...)
-	if err != nil {
-		routeutil.Internal(w, r, "search", err)
-		return
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id int64
-		var user, first, last string
-		if err := rows.Scan(&id, &user, &first, &last); err != nil {
+	var all []SearchItem
+
+	// 1. People (accounts)
+	if scope := g.Scope("account.view"); !scope.None() {
+		cond, args := scope.SQL("m.department_id")
+		where := `(a.id IN (SELECT m.account_id FROM memberships m WHERE ` + cond + `)`
+		if scope.All {
+			where = `(1=1`
+		}
+		where += `) AND (a.username LIKE ? ESCAPE '\' OR lower(a.first_name || ' ' || a.last_name) LIKE ? ESCAPE '\' OR lower(a.email) LIKE ? ESCAPE '\')`
+		args = append(args, like, like, like)
+		rows, err := h.d.Store.Query(ctx, `SELECT a.id, a.username, a.first_name, a.last_name FROM accounts a WHERE `+where+
+			` ORDER BY a.username LIMIT 50`, args...)
+		if err != nil {
 			routeutil.Internal(w, r, "search", err)
 			return
 		}
-		page.Items = append(page.Items, SearchItem{Title: access.DisplayName(first, last, user), Sub: user,
-			Href: "/users/" + routeutil.IDText(id), Icon: "person"})
+		for rows.Next() {
+			var id int64
+			var user, first, last string
+			if err := rows.Scan(&id, &user, &first, &last); err != nil {
+				rows.Close()
+				routeutil.Internal(w, r, "search", err)
+				return
+			}
+			all = append(all, SearchItem{
+				Title: access.DisplayName(first, last, user),
+				Sub:   user,
+				Href:  "/admin/people/users/" + routeutil.IDText(id),
+				Icon:  "person",
+			})
+		}
+		rows.Close()
+	}
+
+	// 2. Extensions
+	if scope := g.Scope("extension.view"); !scope.None() {
+		cond, args := scope.SQL("e.department_id")
+		where := `(` + cond + `) AND (lower(e.number) LIKE ? ESCAPE '\' OR lower(e.name) LIKE ? ESCAPE '\')`
+		args = append(args, like, like)
+		rows, err := h.d.Store.Query(ctx, `SELECT e.id, e.number, e.name FROM extensions e WHERE `+where+
+			` ORDER BY e.number LIMIT 50`, args...)
+		if err != nil {
+			routeutil.Internal(w, r, "search", err)
+			return
+		}
+		for rows.Next() {
+			var id int64
+			var num, name string
+			if err := rows.Scan(&id, &num, &name); err != nil {
+				rows.Close()
+				routeutil.Internal(w, r, "search", err)
+				return
+			}
+			title := num
+			if name != "" {
+				title = name + " (" + num + ")"
+			}
+			all = append(all, SearchItem{
+				Title: title,
+				Sub:   kit.T(r, "server.nav.extensions", nil),
+				Href:  "/admin/people/extensions/" + routeutil.IDText(id),
+				Icon:  "dialpad",
+			})
+		}
+		rows.Close()
+	}
+
+	// 3. Inbound numbers (DIDs)
+	if scope := g.Scope("number.view"); !scope.None() {
+		cond, args := scope.SQL("d.department_id")
+		where := `(` + cond + `) AND (lower(d.number) LIKE ? ESCAPE '\' OR lower(d.name) LIKE ? ESCAPE '\')`
+		args = append(args, like, like)
+		rows, err := h.d.Store.Query(ctx, `SELECT d.number, d.name FROM dids d WHERE `+where+
+			` ORDER BY d.number LIMIT 50`, args...)
+		if err != nil {
+			routeutil.Internal(w, r, "search", err)
+			return
+		}
+		for rows.Next() {
+			var num, name string
+			if err := rows.Scan(&num, &name); err != nil {
+				rows.Close()
+				routeutil.Internal(w, r, "search", err)
+				return
+			}
+			sub := name
+			if sub == "" {
+				sub = kit.T(r, "server.nav.numbers", nil)
+			}
+			all = append(all, SearchItem{
+				Title: num,
+				Sub:   sub,
+				Href:  "/admin/incoming-calls",
+				Icon:  "pin",
+			})
+		}
+		rows.Close()
+	}
+
+	page.Total = len(all)
+	if offset < len(all) {
+		end := min(offset+limit, len(all))
+		page.Items = all[offset:end]
 	}
 	kit.OK(w, r, page)
 }
@@ -500,27 +576,47 @@ func (h *handlers) avatar(w http.ResponseWriter, r *http.Request) {
 	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.avatar_not_found", "avatar_not_found")
 }
 
-// builtPages leaves out navigation entries whose page the web app's build
-// does not have, and sections that then hold nothing. Links to other sites
-// stay. Without a list of the build's pages the navigation stays whole.
-func (h *handlers) builtPages(nav []access.NavSection) []access.NavSection {
+// builtPages leaves out navigation tabs and entries whose page the web
+// app's build does not have, and areas that then hold nothing. Without a
+// list of the build's pages the navigation stays whole.
+func (h *handlers) builtPages(nav []access.NavArea) []access.NavArea {
 	if h.d.HasPage == nil {
 		return nav
 	}
-	out := make([]access.NavSection, 0, len(nav))
-	for _, s := range nav {
-		pages := make([]access.NavPage, 0, len(s.Pages))
-		for _, p := range s.Pages {
-			if !p.External {
-				if has, known := h.d.HasPage(p.Href); known && !has {
+	hasBuilt := func(href string) bool {
+		if has, known := h.d.HasPage(href); known && !has {
+			return false
+		}
+		return true
+	}
+	out := make([]access.NavArea, 0, len(nav))
+	for _, a := range nav {
+		entries := make([]access.NavEntry, 0, len(a.Entries))
+		for _, e := range a.Entries {
+			if len(e.Tabs) > 0 {
+				tabs := make([]access.NavTab, 0, len(e.Tabs))
+				for _, tab := range e.Tabs {
+					if hasBuilt(tab.Href) {
+						tabs = append(tabs, tab)
+					}
+				}
+				if len(tabs) == 0 {
 					continue
 				}
+				e.Tabs = tabs
+				e.Href = tabs[0].Href
+				entries = append(entries, e)
+				continue
 			}
-			pages = append(pages, p)
+			if !hasBuilt(e.Href) {
+				continue
+			}
+			entries = append(entries, e)
 		}
-		if len(pages) > 0 {
-			s.Pages = pages
-			out = append(out, s)
+		if len(entries) > 0 {
+			a.Entries = entries
+			a.Href = entries[0].Href
+			out = append(out, a)
 		}
 	}
 	return out

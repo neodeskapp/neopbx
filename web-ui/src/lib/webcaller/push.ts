@@ -138,6 +138,10 @@ export async function forgetPush(current: () => Promise<PushSubscription | null>
 /** The service worker's push subscription, null without one or without push */
 export async function browserPushSubscription(): Promise<PushSubscription | null> {
 	if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
-	const reg = await navigator.serviceWorker.getRegistration();
-	return (await reg?.pushManager?.getSubscription()) ?? null;
+	try {
+		const reg = await navigator.serviceWorker.getRegistration();
+		return (await reg?.pushManager?.getSubscription()) ?? null;
+	} catch {
+		return null;
+	}
 }

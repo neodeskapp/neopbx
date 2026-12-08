@@ -105,7 +105,7 @@ abandoned since the counters' reset (today with the default daily reset), the sh
 within the SLA time, and every agent of its queues in the state that says most about them (busy
 before ringing before wrap-up before available before on a break before logged out).
 
-The page (`/wallboard/{id}`) is read across a room: plain large sentences and rows, no tiles and
+The page (`/supervisor/wallboard/{id}`) is read across a room: plain large sentences and rows, no tiles and
 no charts, text that grows with the screen from the type tokens, Full screen through the browser's
 fullscreen. It loads again when the events socket says one of its queues changed (`queue.changed`,
 below) and every five seconds.
@@ -127,7 +127,7 @@ five seconds; it has no events socket, which takes a session.
 
 ## The switchboard
 
-`/switchboard` (presence.view, `GET /api/switchboard`) shows every extension the person may see
+`/supervisor/live/switchboard` (presence.view, `GET /api/switchboard`) shows every extension the person may see
 with its status and line, the calls each has, the calls that wait to be taken (ringing, or waiting
 in a queue; calls an extension makes itself are left out), and the person's own queues as an agent
 with login, state, who waits and the calls offered to them now.

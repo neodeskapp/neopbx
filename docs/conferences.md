@@ -14,7 +14,7 @@ The code:
 | `neopbx-server/conferences` | The rooms in the store, the PINs as keyed hashes, the engine's source, the directory |
 | `neopbx-server/pinhash` | The stored form of PINs people dial |
 | `neopbx-server/console/routes/callfeatures` (`conferences.go`) | The API |
-| `web-ui/src/routes/(console)/conference-rooms` | The console pages |
+| `web-ui/src/routes/(console)/admin/devices/conferences` | The console pages |
 
 ## Rooms
 
@@ -111,7 +111,7 @@ Every change writes an audit entry: `conference_room.created`, `conference_room.
 
 ## The console
 
-The page Conference rooms (`/conference-rooms`) lists the rooms with their number, whether they
+The page Conference rooms (`/admin/devices/conferences`, under **Admin › Devices**) lists the rooms with their number, whether they
 ask for a PIN, how many people are in them now and whether they are locked. A room's page shows
 the people in it live, with who speaks, and the moderator's actions: mute one or all, remove, lock,
 call in, end. Admins with conference.edit add and change rooms in a sheet.

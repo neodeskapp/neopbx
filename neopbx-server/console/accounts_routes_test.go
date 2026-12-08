@@ -318,13 +318,21 @@ func TestShellAnswersFollowTheConsolesFixtures(t *testing.T) {
 		if b["is_owner"] != false || b["access"] == nil || b["user"].(map[string]any)["role"] != "user" {
 			t.Errorf("a user's bootstrap: owner %v, access %v, role %v", b["is_owner"], b["access"] != nil, b["user"])
 		}
-		for _, sec := range b["nav"].([]any) {
-			for _, p := range sec.(map[string]any)["pages"].([]any) {
-				if p.(map[string]any)["page"] == "users" {
-					t.Error("a user's navigation shows users")
+		for _, area := range b["nav"].([]any) {
+			am := area.(map[string]any)
+			if am["id"] != "phone" {
+				t.Errorf("a plain user's navigation shows area %v", am["id"])
+			}
+			if text := am["text"].(string); strings.HasPrefix(text, "server.") {
+				t.Errorf("an untranslated area: %s", text)
+			}
+			for _, e := range am["entries"].([]any) {
+				em := e.(map[string]any)
+				if em["id"] == "people" {
+					t.Error("a user's navigation shows people")
 				}
-				if text := p.(map[string]any)["text"].(string); strings.HasPrefix(text, "server.") {
-					t.Errorf("an untranslated page: %s", text)
+				if text := em["text"].(string); strings.HasPrefix(text, "server.") {
+					t.Errorf("an untranslated entry: %s", text)
 				}
 			}
 		}

@@ -15,7 +15,7 @@ The code:
 | `neopbx-server/engine/fax.go` | Receiving, fax detection and sending in the call engine |
 | `neopbx-server/asterisk/astconf/fax.go` | The dialplan helpers and T.38 on device endpoints |
 | `neopbx-server/console/routes/fax` | The API |
-| `web-ui/src/routes/(console)/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
+| `web-ui/src/routes/(console)/supervisor/calls/faxes`, `web-ui/src/routes/(console)/phone/fax`, `web-ui/src/routes/(console)/admin/incoming-calls/fax`, `web-ui/src/lib/settings/tabs/FaxTab.svelte` | The console pages |
 | `neopbx-server/carriersim` | The carrier simulator's fax peer for the call tests |
 
 ## Fax boxes
@@ -159,6 +159,134 @@ it, each in their own language (the server's default language for plain addresse
 attached up to 10 MiB; a larger fax says to open it in the console. Mails need the mail settings
 ([mail.md](mail.md)); without them faxes are only in the console.
 
+## Mail to fax
+
+A person sends a fax by writing a mail with the document attached. The server reads a mailbox over
+IMAP (`fax/mailfax.go`, the client in `console/mail/imap`, the reader of the mail in
+`console/mail/inbound`) and sends each mail of a person it knows as a fax from their box, through the
+same `Submit` and queue as a fax from the console. It is off until an admin turns it on under Settings,
+Mail and fax, Fax (`/admin/settings/mail/fax`).
+
+### The address
+
+The mailbox has one address, such as `fax@example.com`. The setting `number_in` says where the fax
+number is:
+
+| `number_in` | People write to | Example |
+|---|---|---|
+| `address` (default) | `fax+<number>@example.com`, or `<number>@example.com` when every address of the domain reaches the mailbox | `fax+03023125417@example.com` |
+| `subject` | `fax@example.com` with the number as the whole subject, written as in the console | subject `030 23125-417` |
+
+The number in the address takes digits only: national numbers start with 0, international ones with
+00 (`fax+004930...`), as the dialling plan reads them. The server looks for the mailbox's domain in
+`Delivered-To` and `X-Original-To` (which the receiving server writes) first, then in `To` and `Cc`.
+A person's secret, when secrets are on, comes after the number (`fax+03023125417+k7m2q9xwab3d@...`)
+or after the name (`fax+k7m2q9xwab3d@...` with the number in the subject).
+
+### Who may send
+
+A mail becomes a fax only when all of this holds, in this order:
+
+1. It has one sender in `From`, and the mail is proven to come from that address's domain:
+   - the receiving mail server's checks: the top `Authentication-Results` header written by the
+     trusted server (`authserv_id`) says `dmarc=pass` for the From domain, or `dkim=pass` with
+     `header.d` equal to it, or `spf=pass` with `smtp.mailfrom` in it. Headers of other servers
+     and every header below the trusted server's top one are ignored, since the receiving server
+     writes its header above the ones a mail arrives with. The mail server must write that header
+     on every mail and remove ones with its own name that a mail arrives with (RFC 8601);
+   - or the person's secret in the address (`secrets`), compared in constant time.
+
+   A From line alone proves nothing. Turning the mailbox on needs at least one of the two.
+
+   What each proof is worth:
+   - The server's checks prove the domain, not the person. Whoever may send mail for the domain can
+     send a fax in the name of any person of it: every mailbox of the domain, and for SPF every
+     server the domain's SPF record allows, shared mail services included. A DKIM signature can be
+     replayed: whoever has a signed mail of a person with an attachment can send it again to the
+     fax address, and with the number in the address the signature does not cover the number. Trust
+     the checks only for domains whose mail you run or trust.
+   - The secret proves the mail on its own, whatever the server's checks say. It is in the To line
+     of every mail to the fax address, so the person's sent mail, every mail server on the way and
+     anyone in copy see it, and whoever knows it can send faxes in the person's name. A new secret
+     (`POST /api/fax/mail-to-fax/me/secret`) ends the old one.
+   - The mailbox's server is trusted with both: whoever controls it can put any mail with any
+     header into the mailbox.
+2. It is no automatic mail: `Auto-Submitted` other than `no`, `Precedence` bulk, list or junk,
+   `List-Id`, `List-Unsubscribe`, an auto-reply header or an empty `Return-Path` (a bounce).
+3. The address belongs to exactly one active account (compared without case).
+4. The account reads a fax box and has an extension, as for sending from the console. The fax goes
+   out from their own box, else from the first box by id they read. `fax.send` alone, without a box
+   one reads, does not send by mail.
+5. The person sent fewer faxes by mail in the last hour than `max_per_hour`.
+
+Mails that fail 1 or 2 are only logged by the server: anyone can send them, and an answer would mail
+strangers or start a loop. Every later refusal is answered by mail, in the person's language (the
+server's default for an unknown address), at most once an hour per sender, with the reason in a
+sentence and how to send a fax. An answer goes only to an address that passed the proof.
+
+### What is sent
+
+Every attachment, in order, the way the console reads an upload: PDF (drawn by poppler under the
+limits of [Drawing PDFs](#drawing-pdfs)) and PNG, JPEG, GIF, WebP, BMP and TIFF. The upload limits
+of the settings (`max_upload_bytes`, `max_pages`) apply to all attachments together. A mail with an
+attachment of any other kind is refused whole, so nobody gets half a fax. Parts marked inline inside
+`multipart/related` (the pictures of an HTML body, such as a logo in a signature) are not
+attachments.
+
+With `cover` on, the first `text/plain` part becomes the note of the cover page (up to 2000 bytes)
+and the subject its subject; an HTML-only mail has no note. With it off the text is left out. A mail
+without attachments and without text has nothing to send and is refused.
+
+Before the fax is queued, the number goes through the call engine's routing for the sender's
+extension without dialling (`Engine.CheckFax`): emergency numbers, the outbound rules, barring and
+blocked numbers refuse it with an answer at once. The queue checks again when it dials, as for every
+fax. The caller ID is the box's fax number.
+
+### What the person hears
+
+The fax shows in their list of sent faxes with them as sender, like one from the console, and the
+delivery report goes to their address when it was sent (pages, time, number) or failed (the reason).
+The audit log names `fax.queued` with `mail: true` and the person as actor.
+
+### Reading the mailbox
+
+The job `fax mail` reads the mailbox every `poll_seconds` while mail to fax is on: it signs in,
+takes up to 50 unread mails (the rest wait for the next reading) and marks each read, and with
+`delete` deletes it. A mail larger than the upload limit in base64 plus 2 MiB is not fetched whole:
+its header is enough to refuse it. Every mail taken is remembered for 30 days in `fax_mail_messages`: by a hash of
+the mail itself while its sender is unproven, and once proven by its Message-ID with the sender and
+the number (the mail itself without a Message-ID). A mail fetched twice, because another program
+marked it unread or it arrived twice, is sent once; a mail to two fax addresses that arrives once
+for each is two faxes; and a stranger's mail with the same Message-ID does not stop a person's fax.
+The row is written in the same transaction as the fax.
+
+The password is sealed with the server secret like the SMTP password ([mail.md](mail.md)), never
+answered, never logged. A save that changes the host, the port, the security or the user name needs
+the password again. TLS from the first byte (993) or STARTTLS (143); the certificate is always
+checked, and link-local addresses are refused.
+
+Taking mail over SMTP directly, without a mailbox, is #775.
+
+| Field | Default | What it does |
+|---|---|---|
+| `enabled` | off | Read the mailbox |
+| `host`, `port`, `security`, `username`, `password`, `folder` | `993`, `tls`, `INBOX` | The mailbox |
+| `address` | | The mailbox's address, without a `+` part |
+| `number_in` | `address` | Where the number is: `address` or `subject` |
+| `authserv_id` | empty | The trusted server's name in `Authentication-Results`; empty trusts no header |
+| `secrets` | on | A person's secret in the address proves their mails |
+| `cover` | on | The text of the mail becomes the cover page |
+| `max_per_hour` | 20 | Faxes per person and hour by mail (1 to 500) |
+| `poll_seconds` | 60 | Seconds between readings (15 to 3600) |
+| `delete` | on | Delete handled mails; off only marks them read |
+
+`GET/PATCH /api/fax/mail-to-fax` (`server.config`, step-up for sessions) also answers the last
+reading (`last_poll_at`, `last_error`). `POST /api/fax/mail-to-fax/check` signs in and opens the
+folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address with their secret
+(made on first use), which the console shows in the form to send a fax;
+`POST /api/fax/mail-to-fax/me/secret` makes a new one and ends the old. The CLI has them as
+`neopbx fax mail`, `mail-set`, `mail-check`, `mail-address` and `mail-new-secret`.
+
 ## Settings
 
 `GET/PATCH /api/fax/settings` (`server.config`, step-up for sessions), stored as `fax.settings`:
@@ -189,12 +317,15 @@ attached up to 10 MiB; a larger fax says to open it in the console. Mails need t
 | `GET /api/fax/limits` | What uploads may be: size, pages, types, whether PDFs are read, the cover placeholders |
 | `GET /api/fax/detection`, `PUT/DELETE /api/fax/detection/{did}` | Fax detection of DIDs |
 | `GET/PATCH /api/fax/settings` | The settings |
+| `GET/PATCH /api/fax/mail-to-fax`, `POST /api/fax/mail-to-fax/check` | Mail to fax: the mailbox and a check of it |
+| `GET /api/fax/mail-to-fax/me`, `POST /api/fax/mail-to-fax/me/secret` | The signed-in person's address for faxes by mail, and a new secret |
 
 The CLI has the same as `neopbx fax ...` ([cli-reference/fax.md](cli-reference/fax.md)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
 `fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` and
-`fax_settings.updated` for people, and `fax.received`, `fax.receive_failed`, `fax.sent`,
-`fax.retry_scheduled` and `fax.send_failed` for the server.
+`fax_settings.updated`, `fax_settings.mail_updated` and `fax.mail_secret_renewed` for people,
+`fax.queued` and `fax.mail_refused` for faxes by mail with the person as actor, and `fax.received`,
+`fax.receive_failed`, `fax.sent`, `fax.retry_scheduled` and `fax.send_failed` for the server.
 
 ## Tests
 
@@ -202,6 +333,8 @@ log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`,
 |---|---|
 | `fax/ccitt`, `fax/document` | The codings against the Go x/image test files, round trips, TIFF and PDF output, hostile files (truncated, looping offsets, huge sizes), uploads and the limits of the rasterizer |
 | `fax` | The store, the queue with retries, cancel and retry, internal delivery, mails, retention, the resolver |
+| `fax/mailfax_test.go` | Mail to fax against the fake IMAP server `console/mail/imaptest`: a proven mail becomes a fax, each refusal (unknown sender, no box or extension, failed proof, forged headers, outbound rules, emergency numbers, too many pages, too large, an attachment of another kind, no number, nothing to send, automatic mails), a mail bomb, a mail fetched twice, the secret, STARTTLS |
+| `console/mail/imap`, `console/mail/inbound` | The IMAP client against the fake server (limits, certificates, link-local addresses); reading mails, `Authentication-Results` and automatic mails |
 | `engine` | Receiving, detection and sending against the fake Asterisk, the hangup during a fax |
 | `asterisk/astconf` | The helpers and T.38 on adapters in the generated configuration |
 | `console` | The routes, permissions and audit entries |

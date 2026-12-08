@@ -73,6 +73,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	// A browser session proves the password again before a change; an API
 	// token with server.config does not (decision P26).
 	r.Patch("/api/fax/settings", h.setSettings, need, a.StepUpForSessions)
+	registerMail(d, h)
 }
 
 // fail answers an error: a refusal of the fax or calling store with its

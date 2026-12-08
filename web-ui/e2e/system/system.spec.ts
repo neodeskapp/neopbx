@@ -23,7 +23,11 @@ test.use({
 
 /** Opens a tab of the System page */
 async function openTab(page: Page, tab: string, name: string): Promise<void> {
-	await open(page, tab === 'updates' ? '/system' : `/system?tab=${tab}`, 'System');
+	await open(
+		page,
+		tab === 'updates' ? '/admin/settings/backup/system' : `/admin/settings/backup/system?tab=${tab}`,
+		'Settings'
+	);
 	await expect(page.getByRole('tab', { name, selected: true })).toBeVisible();
 }
 

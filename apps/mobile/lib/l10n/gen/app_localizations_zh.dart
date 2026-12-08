@@ -1142,6 +1142,68 @@ class AppLocalizationsZh extends AppLocalizations {
   String get contactKindWork => '工作';
 
   @override
+  String get contactsCompany => '公司';
+
+  @override
+  String get contactsEmail => '电子邮件';
+
+  @override
+  String get contactsEmptyText => '电话系统通讯录中的联系人会显示在这里。';
+
+  @override
+  String get contactsEmptyTitle => '还没有联系人';
+
+  @override
+  String get contactsLoadFailed => '无法加载电话簿。';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return '显示前 $count 个。搜索以找到其他联系人。';
+  }
+
+  @override
+  String get contactsNoMatch => '没有与搜索匹配的结果。';
+
+  @override
+  String get contactsNotFound => '未找到联系人';
+
+  @override
+  String get contactsOnPhone => '此手机上';
+
+  @override
+  String get contactsPermissionAllow => '允许访问联系人';
+
+  @override
+  String get contactsPermissionDeniedText => '手机设置中已关闭联系人权限。联系人仅保留在此设备上，绝不会上传。';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX 仅在此设备上读取手机联系人，绝不会上传。';
+
+  @override
+  String get contactsPermissionTitle => '此手机上的联系人';
+
+  @override
+  String get contactsPersonal => '个人';
+
+  @override
+  String get contactsPhoneEmptyText => '手机通讯录中带有电话号码的联系人会显示在这里。';
+
+  @override
+  String get contactsPhoneEmptyTitle => '此手机上没有联系人';
+
+  @override
+  String get contactsPhonebook => '电话簿';
+
+  @override
+  String get contactsSearch => '搜索联系人';
+
+  @override
+  String get contactsSourceCompany => '公司通讯录';
+
+  @override
+  String get contactsSourcePersonal => '个人通讯录';
+
+  @override
   String get dayFriday => '星期五';
 
   @override
@@ -1201,10 +1263,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dialPad => '拨号盘';
 
   @override
+  String get dialPaste => '粘贴';
+
+  @override
+  String get dialPasteNotANumber => '其中不包含电话号码。';
+
+  @override
   String get dialPlaceholder => '输入姓名或号码';
 
   @override
   String get dialPlus => '添加加号';
+
+  @override
+  String get dialSmartPasteCallCopied => '拨打已复制的号码';
+
+  @override
+  String get dialSmartPasteLabel => '剪贴板中的号码';
 
   @override
   String get dialStar => '星号';
@@ -2083,6 +2157,12 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => '智能粘贴';
+
+  @override
+  String get settingsSmartPasteHint => '剪贴板中有电话号码时，提供拨打或粘贴选项。';
+
+  @override
   String get settingsStopTest => '停止';
 
   @override
@@ -2394,6 +2474,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get tabsChat => '聊天';
+
+  @override
+  String get tabsContacts => '联系人';
 
   @override
   String get tabsRecent => '最近';
@@ -4030,6 +4113,68 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get contactKindWork => '公司';
 
   @override
+  String get contactsCompany => '公司';
+
+  @override
+  String get contactsEmail => '電子郵件';
+
+  @override
+  String get contactsEmptyText => '電話系統通訊錄中的聯絡人會顯示在這裡。';
+
+  @override
+  String get contactsEmptyTitle => '還沒有聯絡人';
+
+  @override
+  String get contactsLoadFailed => '無法載入電話簿。';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return '顯示前 $count 位。搜尋即可找到其他聯絡人。';
+  }
+
+  @override
+  String get contactsNoMatch => '沒有符合搜尋的結果。';
+
+  @override
+  String get contactsNotFound => '找不到聯絡人';
+
+  @override
+  String get contactsOnPhone => '在此手機上';
+
+  @override
+  String get contactsPermissionAllow => '允許存取聯絡人';
+
+  @override
+  String get contactsPermissionDeniedText => '手機設定中已關閉聯絡人權限。聯絡人只會留在此裝置上，絕不會上傳。';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX 只會在此裝置上讀取手機聯絡人，絕不會上傳。';
+
+  @override
+  String get contactsPermissionTitle => '此手機上的聯絡人';
+
+  @override
+  String get contactsPersonal => '個人';
+
+  @override
+  String get contactsPhoneEmptyText => '手機通訊錄中含有電話號碼的聯絡人會顯示在這裡。';
+
+  @override
+  String get contactsPhoneEmptyTitle => '此手機上沒有聯絡人';
+
+  @override
+  String get contactsPhonebook => '電話簿';
+
+  @override
+  String get contactsSearch => '搜尋聯絡人';
+
+  @override
+  String get contactsSourceCompany => '公司通訊錄';
+
+  @override
+  String get contactsSourcePersonal => '個人通訊錄';
+
+  @override
   String get dayFriday => '星期五';
 
   @override
@@ -4089,10 +4234,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dialPad => '撥號鍵盤';
 
   @override
+  String get dialPaste => '貼上';
+
+  @override
+  String get dialPasteNotANumber => '其中不包含電話號碼。';
+
+  @override
   String get dialPlaceholder => '輸入姓名或號碼';
 
   @override
   String get dialPlus => '新增加號';
+
+  @override
+  String get dialSmartPasteCallCopied => '撥打已複製的號碼';
+
+  @override
+  String get dialSmartPasteLabel => '剪貼簿中的號碼';
 
   @override
   String get dialStar => '星號';
@@ -4971,6 +5128,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   }
 
   @override
+  String get settingsSmartPaste => '智慧貼上';
+
+  @override
+  String get settingsSmartPasteHint => '剪貼簿中有電話號碼時，提供撥打或貼上選項。';
+
+  @override
   String get settingsStopTest => '停止';
 
   @override
@@ -5282,6 +5445,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get tabsChat => '聊天';
+
+  @override
+  String get tabsContacts => '聯絡人';
 
   @override
   String get tabsRecent => '最近';

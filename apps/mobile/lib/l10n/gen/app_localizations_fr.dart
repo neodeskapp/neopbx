@@ -1152,6 +1152,71 @@ class AppLocalizationsFr extends AppLocalizations {
   String get contactKindWork => 'Travail';
 
   @override
+  String get contactsCompany => 'Entreprise';
+
+  @override
+  String get contactsEmail => 'E-mail';
+
+  @override
+  String get contactsEmptyText => 'Les contacts de l\'annuaire de votre système téléphonique s\'affichent ici.';
+
+  @override
+  String get contactsEmptyTitle => 'Aucun contact pour le moment';
+
+  @override
+  String get contactsLoadFailed => 'L\'annuaire n\'a pas pu être chargé.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return 'Les $count premiers sont affichés. Faites une recherche pour trouver les autres.';
+  }
+
+  @override
+  String get contactsNoMatch => 'Rien ne correspond à la recherche.';
+
+  @override
+  String get contactsNotFound => 'Contact introuvable';
+
+  @override
+  String get contactsOnPhone => 'Sur ce téléphone';
+
+  @override
+  String get contactsPermissionAllow => 'Autoriser les contacts';
+
+  @override
+  String get contactsPermissionDeniedText =>
+      'L\'accès aux contacts est désactivé dans les réglages du téléphone. Les contacts restent sur cet appareil et ne sont jamais envoyés.';
+
+  @override
+  String get contactsPermissionText =>
+      'NeoPBX lit les contacts du téléphone uniquement sur cet appareil et ne les envoie jamais.';
+
+  @override
+  String get contactsPermissionTitle => 'Contacts sur ce téléphone';
+
+  @override
+  String get contactsPersonal => 'Personnel';
+
+  @override
+  String get contactsPhoneEmptyText =>
+      'Les contacts avec un numéro dans le carnet d\'adresses du téléphone s\'affichent ici.';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'Aucun contact sur ce téléphone';
+
+  @override
+  String get contactsPhonebook => 'Annuaire';
+
+  @override
+  String get contactsSearch => 'Rechercher des contacts';
+
+  @override
+  String get contactsSourceCompany => 'Annuaire de l\'entreprise';
+
+  @override
+  String get contactsSourcePersonal => 'Annuaire personnel';
+
+  @override
   String get dayFriday => 'Vendredi';
 
   @override
@@ -1211,10 +1276,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get dialPad => 'Clavier de numérotation';
 
   @override
+  String get dialPaste => 'Coller';
+
+  @override
+  String get dialPasteNotANumber => 'Ce texte ne contient pas de numéro de téléphone.';
+
+  @override
   String get dialPlaceholder => 'Saisissez un nom ou un numéro';
 
   @override
   String get dialPlus => 'Ajouter un signe plus';
+
+  @override
+  String get dialSmartPasteCallCopied => 'Appeler le numéro copié';
+
+  @override
+  String get dialSmartPasteLabel => 'Numéro du presse-papiers';
 
   @override
   String get dialStar => 'Étoile';
@@ -2112,6 +2189,13 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'Collage intelligent';
+
+  @override
+  String get settingsSmartPasteHint =>
+      'Proposer d\'appeler ou de coller lorsque le presse-papiers contient un numéro de téléphone.';
+
+  @override
   String get settingsStopTest => 'Arrêter';
 
   @override
@@ -2432,6 +2516,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tabsChat => 'Chat';
+
+  @override
+  String get tabsContacts => 'Contacts';
 
   @override
   String get tabsRecent => 'Récents';

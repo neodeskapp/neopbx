@@ -1142,6 +1142,68 @@ class AppLocalizationsJa extends AppLocalizations {
   String get contactKindWork => '勤務先';
 
   @override
+  String get contactsCompany => '会社';
+
+  @override
+  String get contactsEmail => 'メール';
+
+  @override
+  String get contactsEmptyText => '電話システムの電話帳の連絡先がここに表示されます。';
+
+  @override
+  String get contactsEmptyTitle => '連絡先はまだありません';
+
+  @override
+  String get contactsLoadFailed => '電話帳を読み込めませんでした。';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return '最初の $count 件を表示しています。ほかは検索してください。';
+  }
+
+  @override
+  String get contactsNoMatch => '検索に一致するものはありません。';
+
+  @override
+  String get contactsNotFound => '連絡先が見つかりません';
+
+  @override
+  String get contactsOnPhone => 'この端末内';
+
+  @override
+  String get contactsPermissionAllow => '連絡先を許可';
+
+  @override
+  String get contactsPermissionDeniedText => '端末の設定で連絡先へのアクセスがオフになっています。連絡先はこの端末内にとどまり、アップロードされることはありません。';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX はこの端末内でのみ連絡先を読み取り、アップロードすることはありません。';
+
+  @override
+  String get contactsPermissionTitle => 'この端末の連絡先';
+
+  @override
+  String get contactsPersonal => '個人';
+
+  @override
+  String get contactsPhoneEmptyText => '端末のアドレス帳にある電話番号付きの連絡先がここに表示されます。';
+
+  @override
+  String get contactsPhoneEmptyTitle => 'この端末に連絡先はありません';
+
+  @override
+  String get contactsPhonebook => '電話帳';
+
+  @override
+  String get contactsSearch => '連絡先を検索';
+
+  @override
+  String get contactsSourceCompany => '会社の電話帳';
+
+  @override
+  String get contactsSourcePersonal => '個人の電話帳';
+
+  @override
   String get dayFriday => '金曜日';
 
   @override
@@ -1201,10 +1263,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get dialPad => 'ダイヤルパッド';
 
   @override
+  String get dialPaste => '貼り付け';
+
+  @override
+  String get dialPasteNotANumber => '電話番号が含まれていません。';
+
+  @override
   String get dialPlaceholder => '名前または番号を入力';
 
   @override
   String get dialPlus => 'プラス記号を入力';
+
+  @override
+  String get dialSmartPasteCallCopied => 'コピーした番号に発信';
+
+  @override
+  String get dialSmartPasteLabel => 'クリップボードの番号';
 
   @override
   String get dialStar => 'スター';
@@ -2083,6 +2157,12 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => 'スマート貼り付け';
+
+  @override
+  String get settingsSmartPasteHint => 'クリップボードに電話番号があるときに発信や貼り付けを提案します。';
+
+  @override
   String get settingsStopTest => '停止';
 
   @override
@@ -2394,6 +2474,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get tabsChat => 'チャット';
+
+  @override
+  String get tabsContacts => '連絡先';
 
   @override
   String get tabsRecent => '履歴';

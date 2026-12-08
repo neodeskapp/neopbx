@@ -1,0 +1,106 @@
+[
+	{
+		"id": "phone",
+		"icon": "phone",
+		"text": "Phone",
+		"href": "/phone",
+		"entries": [
+			{
+				"id": "phone",
+				"href": "/phone",
+				"text": "Phone",
+				"keywords": "web caller keypad",
+				"tabs": []
+			},
+			{
+				"id": "meetings",
+				"href": "/phone/meetings",
+				"text": "Meetings",
+				"keywords": "video",
+				"tabs": []
+			},
+			{
+				"id": "status",
+				"href": "/phone/status",
+				"text": "Status and forwarding",
+				"keywords": "presence",
+				"tabs": []
+			},
+			{
+				"id": "calls",
+				"href": "/phone/calls",
+				"text": "Call log",
+				"keywords": "history",
+				"tabs": []
+			}
+		]
+	},
+	{
+		"id": "supervisor",
+		"icon": "supervisor",
+		"text": "Supervisor",
+		"href": "/supervisor/live",
+		"entries": [
+			{
+				"id": "live",
+				"href": "/supervisor/live",
+				"text": "Live",
+				"keywords": "active monitor",
+				"tabs": [
+					{
+						"id": "calls",
+						"href": "/supervisor/live",
+						"text": "Calls",
+						"keywords": "live"
+					},
+					{
+						"id": "queues",
+						"href": "/supervisor/live/queues",
+						"text": "Queues",
+						"keywords": "queue monitor"
+					},
+					{
+						"id": "statuses",
+						"href": "/supervisor/live/statuses",
+						"text": "Statuses",
+						"keywords": "presence"
+					}
+				]
+			},
+			{
+				"id": "wallboard",
+				"href": "/supervisor/wallboard",
+				"text": "Wallboard",
+				"keywords": "tv display",
+				"tabs": []
+			},
+			{
+				"id": "calls",
+				"href": "/supervisor/calls",
+				"text": "Calls",
+				"keywords": "history",
+				"tabs": [
+					{
+						"id": "log",
+						"href": "/supervisor/calls",
+						"text": "Call log",
+						"keywords": "history cdr"
+					},
+					{
+						"id": "recordings",
+						"href": "/supervisor/calls/recordings",
+						"text": "Recordings",
+						"keywords": "audio"
+					}
+				]
+			},
+			{
+				"id": "reports",
+				"href": "/supervisor/reports",
+				"text": "Reports",
+				"keywords": "statistics",
+				"tabs": []
+			}
+		]
+	}
+]

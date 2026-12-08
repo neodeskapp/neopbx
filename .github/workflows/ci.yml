@@ -551,11 +551,12 @@ jobs:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
-      - name: Install dependencies and Chromium
+      - name: Install dependencies, Chromium and Firefox
         working-directory: web-ui
         run: |
           npx -y npm@11.6.2 ci --no-audit --no-fund
           npx playwright install --with-deps chromium
+          npx playwright install --with-deps firefox
 
       # One build for both runs: the kit (/kit) is in it for the fixture server
       - name: Build the web app, the server and devseed
@@ -595,6 +596,10 @@ jobs:
       - name: Every flow against the seeded servers
         working-directory: web-ui
         run: npx playwright test --project chromium
+
+      - name: The web caller and shell in Firefox
+        working-directory: web-ui
+        run: npx playwright test e2e/shell/caller-shell.spec.ts --project firefox
 
       - name: The servers' logs
         if: failure()

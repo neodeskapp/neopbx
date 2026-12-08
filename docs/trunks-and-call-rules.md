@@ -7,10 +7,11 @@ them (trunks, DIDs, rules, the emergency route, the engine's dry run) is in
 
 | Page | Address | Shown with | Changes need |
 |---|---|---|---|
-| Trunks | `/trunks`, `/trunks/<id>` | trunk.view | trunk.edit from a system role |
-| Numbers | `/numbers` | number.view | number.edit |
-| Call rules | `/call-rules?tab=outbound\|inbound\|blocked\|emergency` | route.view | route.edit; server records from a system role |
-| Settings › Calling | `/settings?tab=calling` | server.config | server.config |
+| Providers (trunks) | `/admin/lines`, `/admin/lines/providers/<id>` | trunk.view | trunk.edit from a system role |
+| Numbers | `/admin/incoming-calls` | number.view | number.edit |
+| Outgoing rules | `/admin/lines/outgoing-rules?tab=outbound\|inbound\|blocked` | route.view | route.edit; server records from a system role |
+| Emergency | `/admin/lines/emergency` | route.view | route.edit; server records from a system role |
+| Settings › Server › Calling | `/admin/settings/server/calling` | server.config | server.config |
 
 A department role sees the trunks its departments may use, and the numbers, rules and blocks of
 its departments. It changes those of its departments, and only on trunks they may use; the server

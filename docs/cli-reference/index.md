@@ -76,7 +76,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [sites](sites.md) | Remote sites whose phones reach the server through a gateway: pairing codes, devices, the tunnel's state. | 12 |
 | [media](media.md) | Media settings: codecs, SRTP, TLS, DTMF and NAT per device kind, for trunks and per device or trunk; STUN, TURN and the tone zone. | 8 |
 | [music](music.md) | Music on hold: classes, their files, how they play, and the class of each department. | 11 |
-| [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 20 |
+| [fax](fax.md) | Fax: boxes, faxes received and sent, fax detection and the settings. | 25 |
 | [reports](reports.md) | Reports over the calls, queues, agents, groups, trunks and the audit log, as tables, CSV and PDF. | 4 |
 | [report-schedules](report-schedules.md) | Reports mailed on a schedule as CSV or PDF, and their runs. | 7 |
 | [event-log](event-log.md) | The server's event log and how long the logs are kept. | 5 |

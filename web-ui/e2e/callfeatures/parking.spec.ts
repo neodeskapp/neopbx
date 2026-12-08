@@ -31,7 +31,7 @@ test.beforeAll(async ({ baseURL }) => {
 test('lists the seeded slots, no parked calls and the dial codes, and axe finds nothing', async ({
 	page
 }) => {
-	await open(page, '/parking', 'Parking');
+	await open(page, '/admin/devices/parking', /^(Devices|Parking)$/);
 	await expect(said(page, 'No calls are parked.')).toBeVisible();
 	await expect(said(page, '3 slots')).toBeVisible();
 	const slots = page.getByRole('table', { name: 'Slots' });
@@ -46,7 +46,7 @@ test('lists the seeded slots, no parked calls and the dial codes, and axe finds 
 });
 
 test('adds a slot, changes how many calls it holds and deletes it', async ({ page }) => {
-	await open(page, '/parking', 'Parking');
+	await open(page, '/admin/devices/parking', /^(Devices|Parking)$/);
 	await page.getByRole('button', { name: 'Add slot' }).click();
 	const sheet = dialog(page, 'Add a parking slot');
 	await sheet.getByRole('textbox', { name: /^Number/ }).fill('790');
@@ -81,7 +81,7 @@ test('adds a slot, changes how many calls it holds and deletes it', async ({ pag
 });
 
 test('a number with a leading 0 is refused before it is sent', async ({ page }) => {
-	await open(page, '/parking', 'Parking');
+	await open(page, '/admin/devices/parking', /^(Devices|Parking)$/);
 	let sent = false;
 	page.on('request', (r) => {
 		if (r.method() === 'POST' && r.url().endsWith('/api/park-slots')) sent = true;
@@ -103,7 +103,7 @@ test.describe('the dial codes and the limit', () => {
 	test('codes that start each other are refused; the limit is saved after the password again', async ({
 		page
 	}) => {
-		await open(page, '/parking', 'Parking');
+		await open(page, '/admin/devices/parking', /^(Devices|Parking)$/);
 		await page.getByRole('button', { name: 'Change dial codes…' }).click();
 		const d = dialog(page, 'Dial codes and limit');
 		await d.getByRole('textbox', { name: /^Retrieve code/ }).fill('*00*1');
@@ -160,7 +160,7 @@ test.describe('a waiting call', () => {
 			];
 			await route.fulfill({ response: res, json: body });
 		});
-		await open(page, '/parking', 'Parking');
+		await open(page, '/admin/devices/parking', /^(Devices|Parking)$/);
 		const waiting = page.getByRole('table', { name: 'Parked calls' });
 		const row = waiting.getByRole('row', { name: /\+493023125992/ });
 		await expect(row).toContainText('770 Front desk');
@@ -179,7 +179,7 @@ test.describe('as the receptionist', () => {
 	test.use({ role: 'receptionist' });
 
 	test('sees the slots of their department but cannot add, change or delete them', async ({ page }) => {
-		await open(page, '/parking', 'Parking');
+		await open(page, '/supervisor/live/parking', /^(Live|Parking)$/);
 		await expect(said(page, '2 slots')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Front desk/ })).toBeVisible();
 		await expect(page.getByRole('row', { name: /Support hand-over/ })).toHaveCount(0);

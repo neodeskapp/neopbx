@@ -35,6 +35,24 @@ async function openCaller(page: Page, path: string): Promise<void> {
 	await expect(page.locator('.np-app')).toBeVisible();
 }
 
+test('an idle caller does not ask the server again and again', async ({ page }) => {
+	// The page once loaded its recent calls and the status in a loop (thousands
+	// of requests a minute), which used up the person's request limit
+	const asked = new Map<string, number>();
+	page.on('request', (r) => {
+		const path = new URL(r.url()).pathname;
+		if (path.endsWith('/api/calls') || path.endsWith('/api/me/status'))
+			asked.set(path, (asked.get(path) ?? 0) + 1);
+	});
+	await page.setViewportSize(DESKTOP);
+	await openCaller(page, '/phone');
+	await expect(page.getByRole('heading', { name: 'Recent' })).toBeVisible();
+	await page.waitForTimeout(4000);
+	const counts = [...asked.values()];
+	expect(counts.length).toBeGreaterThan(0);
+	for (const n of counts) expect(n).toBeLessThanOrEqual(3);
+});
+
 interface DemoSession {
 	did: string[];
 	dtmf: string;

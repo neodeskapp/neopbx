@@ -21,132 +21,121 @@
 		"nav": [
 			{
 				"id": "phone",
-				"icon": "call_split",
-				"text": "Phone system",
-				"pages": [
+				"icon": "phone",
+				"text": "Phone",
+				"href": "/phone",
+				"entries": [
 					{
-						"page": "home",
-						"href": "/",
-						"text": "Overview",
-						"group": "",
-						"core": true,
-						"keywords": "start dashboard",
-						"external": false,
-						"icon": "home",
-						"bottom": true
+						"id": "phone",
+						"href": "/phone",
+						"text": "Phone",
+						"keywords": "web caller keypad",
+						"tabs": []
 					},
 					{
-						"page": "extensions",
-						"href": "/extensions",
-						"text": "Extensions",
-						"group": "",
-						"core": true,
-						"keywords": "users numbers phones",
-						"external": false,
-						"icon": "person",
-						"bottom": true
+						"id": "meetings",
+						"href": "/phone/meetings",
+						"text": "Meetings",
+						"keywords": "video",
+						"tabs": []
 					},
 					{
-						"page": "ring-groups",
-						"href": "/ring-groups",
-						"text": "Ring groups",
-						"group": "",
-						"core": true,
-						"keywords": "hunt group",
-						"external": false,
-						"icon": "group",
-						"bottom": false
-					},
-					{
-						"page": "trunks",
-						"href": "/trunks",
-						"text": "Trunks",
-						"group": "Lines",
-						"core": false,
-						"keywords": "sip provider",
-						"external": false,
-						"icon": "router",
-						"bottom": false
-					},
-					{
-						"page": "numbers",
-						"href": "/numbers",
-						"text": "Numbers",
-						"group": "Lines",
-						"core": false,
-						"keywords": "did inbound",
-						"external": false,
-						"icon": "pin",
-						"bottom": false
-					},
-					{
-						"page": "calls",
-						"href": "/calls",
+						"id": "calls",
+						"href": "/phone/calls",
 						"text": "Call log",
-						"group": "Records",
-						"core": false,
 						"keywords": "history cdr",
-						"external": false,
-						"icon": "history",
-						"bottom": true
+						"tabs": []
 					}
 				]
 			},
 			{
-				"id": "system",
-				"icon": "settings",
-				"text": "System",
-				"pages": [
+				"id": "supervisor",
+				"icon": "supervisor",
+				"text": "Supervisor",
+				"href": "/supervisor/live",
+				"entries": [
 					{
-						"page": "settings",
-						"href": "/settings",
+						"id": "live",
+						"href": "/supervisor/live",
+						"text": "Live",
+						"keywords": "active monitor",
+						"tabs": [
+							{
+								"id": "calls",
+								"href": "/supervisor/live",
+								"text": "Calls",
+								"keywords": "live"
+							}
+						]
+					},
+					{
+						"id": "calls",
+						"href": "/supervisor/calls",
+						"text": "Calls",
+						"keywords": "history cdr",
+						"tabs": [
+							{
+								"id": "log",
+								"href": "/supervisor/calls",
+								"text": "Call log",
+								"keywords": "history cdr"
+							}
+						]
+					}
+				]
+			},
+			{
+				"id": "admin",
+				"icon": "admin",
+				"text": "Admin",
+				"href": "/admin",
+				"entries": [
+					{
+						"id": "home",
+						"href": "/admin",
+						"text": "Home",
+						"keywords": "start dashboard",
+						"tabs": []
+					},
+					{
+						"id": "people",
+						"href": "/admin/people",
+						"text": "People",
+						"keywords": "users accounts",
+						"tabs": [
+							{
+								"id": "users",
+								"href": "/admin/people",
+								"text": "Users",
+								"keywords": "accounts"
+							},
+							{
+								"id": "extensions",
+								"href": "/admin/people/extensions",
+								"text": "Extensions",
+								"keywords": "users numbers phones"
+							}
+						]
+					},
+					{
+						"id": "settings",
+						"href": "/admin/settings",
 						"text": "Settings",
-						"group": "",
-						"core": true,
 						"keywords": "options",
-						"external": false,
-						"icon": "settings",
-						"bottom": false
-					},
-					{
-						"page": "settings-mail",
-						"href": "/settings?tab=mail",
-						"text": "Mail",
-						"group": "",
-						"core": true,
-						"keywords": "smtp",
-						"external": false,
-						"icon": "email",
-						"bottom": false
-					},
-					{
-						"page": "docs",
-						"href": "https://neopbx.org/docs",
-						"text": "Documentation",
-						"group": "",
-						"core": false,
-						"keywords": "",
-						"external": true,
-						"icon": "menu_book",
-						"bottom": false
-					}
-				]
-			},
-			{
-				"id": "developer",
-				"icon": "build",
-				"text": "Developer",
-				"pages": [
-					{
-						"page": "kit",
-						"href": "/kit",
-						"text": "Component kit",
-						"group": "",
-						"core": true,
-						"keywords": "components ui",
-						"external": false,
-						"icon": "apps",
-						"bottom": false
+						"tabs": [
+							{
+								"id": "server",
+								"href": "/admin/settings/server",
+								"text": "Server",
+								"keywords": "general"
+							},
+							{
+								"id": "mail",
+								"href": "/admin/settings/mail",
+								"text": "Mail",
+								"keywords": "smtp"
+							}
+						]
 					}
 				]
 			}

@@ -45,7 +45,7 @@ function toneWAV(): Buffer {
 
 test.describe('My voicemail', () => {
 	test("lists Clara's messages with new and heard; axe finds nothing", async ({ page }) => {
-		await open(page, '/voicemail', 'Voicemail');
+		await open(page, '/phone/voicemail/manage', 'Voicemail settings');
 		const lena = page.getByRole('row', { name: /Lena Brandt/ });
 		await expect(lena).toContainText('New');
 		await expect(lena).toContainText('0:14');
@@ -55,7 +55,7 @@ test.describe('My voicemail', () => {
 	});
 
 	test('a message opens with its player; playing it marks it heard', async ({ page }) => {
-		await open(page, '/voicemail', 'Voicemail');
+		await open(page, '/phone/voicemail/manage', 'Voicemail settings');
 		await page.getByRole('row', { name: /Lena Brandt/ }).click();
 		const s = sheet(page, 'Lena Brandt');
 		const player = s.locator('audio');
@@ -74,7 +74,7 @@ test.describe('My voicemail', () => {
 	});
 
 	test('the new filter, mark as new, and forwarding a copy to the shared mailbox', async ({ page }) => {
-		await open(page, '/voicemail', 'Voicemail');
+		await open(page, '/phone/voicemail/manage', 'Voicemail settings');
 		await rowMenu(page, 'Actions for the message from Lena Brandt', 'Mark as new');
 		await expectToast(page, 'Marked as new.');
 		await page.getByRole('group', { name: 'Show' }).getByRole('button', { name: 'New' }).click();
@@ -90,7 +90,7 @@ test.describe('My voicemail', () => {
 	});
 
 	test('deletes a message after asking', async ({ page }) => {
-		await open(page, '/voicemail', 'Voicemail');
+		await open(page, '/phone/voicemail/manage', 'Voicemail settings');
 		await rowMenu(page, /Actions for the message from Unknown caller/, 'Delete…');
 		await confirm(page, 'Delete this message?', 'Delete message');
 		await expectToast(page, 'The message was deleted.');
@@ -98,7 +98,7 @@ test.describe('My voicemail', () => {
 	});
 
 	test('uploads a busy greeting, then deletes it; the default plays again', async ({ page }) => {
-		await open(page, '/voicemail?tab=greetings', 'Voicemail');
+		await open(page, '/phone/voicemail/manage?tab=greetings', 'Voicemail settings');
 		const busy = page.getByRole('row', { name: /On a call/ });
 		await expect(busy).toContainText('Default prompt');
 		await rowMenu(page, 'Actions for On a call', 'Upload…');
@@ -116,7 +116,7 @@ test.describe('My voicemail', () => {
 	});
 
 	test('changes the mail and refuses a trivial PIN before it takes a good one', async ({ page }) => {
-		await open(page, '/voicemail?tab=settings', 'Voicemail');
+		await open(page, '/phone/voicemail/manage?tab=settings', 'Voicemail settings');
 		await page.getByRole('combobox', { name: 'Mail about new messages' }).selectOption('attach');
 		const saved = nextRequest(page, 'PATCH', /^\/api\/voicemail\/boxes\/\d+$/);
 		await page.getByRole('button', { name: /Save/ }).first().click();
@@ -137,7 +137,7 @@ test.describe('My voicemail', () => {
 
 test.describe('Mailboxes', () => {
 	test('lists the boxes, adds a shared mailbox with a member and deletes it', async ({ page }) => {
-		await open(page, '/voicemail/boxes', 'Mailboxes');
+		await open(page, '/admin/incoming-calls/voicemail', /^(Incoming calls|Shared voicemail)$/);
 		await expect(page.getByRole('row', { name: /^690 Support mailbox/ })).toContainText('Shared mailbox');
 		await expect(page.getByRole('row', { name: /^200 Clara Fernhill/ })).toContainText(
 			'Mailbox of an extension'
@@ -161,7 +161,7 @@ test.describe('Mailboxes', () => {
 	});
 
 	test('the settings tab saves how long messages stay', async ({ page }) => {
-		await open(page, '/voicemail/boxes?tab=settings', 'Mailboxes');
+		await open(page, '/admin/incoming-calls/voicemail?tab=settings', /^(Incoming calls|Shared voicemail)$/);
 		const field = page.getByRole('spinbutton', { name: 'Keep messages for days' });
 		await expect(field).toHaveValue('365');
 		await field.fill('90');
@@ -186,20 +186,22 @@ test.describe('As a user', () => {
 	test('Ben sees his own box and the shared box he listens to, and no list of all boxes', async ({
 		page
 	}) => {
-		await open(page, '/voicemail', 'Voicemail');
+		await open(page, '/phone/voicemail/manage', 'Voicemail settings');
 		const picker = page.getByRole('group', { name: 'Mailbox' });
 		await expect(picker.getByRole('button', { name: /^301/ })).toHaveAttribute('aria-pressed', 'true');
 		await expect(page.getByRole('row', { name: /Ines Kowalski/ })).toBeVisible();
 		await picker.getByRole('button', { name: /^690 Support mailbox/ }).click();
 		await expect(page.getByRole('row', { name: /Tobias Reuter/ })).toBeVisible();
 		await expect(page.getByRole('tab', { name: 'Settings' })).toHaveCount(0);
-		await page.goto(page.url().replace(/\/voicemail.*$/, '/voicemail/boxes'));
-		await expect(page.getByRole('heading', { level: 1, name: 'Mailboxes' })).toHaveCount(0);
+		await page.goto('/admin/incoming-calls/voicemail');
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 
 	test('Ben forwards calls nobody answers to the shared mailbox, and back', async ({ page }) => {
-		await open(page, '/status', 'My status');
+		await open(page, '/phone/status', 'Status and forwarding');
 		const rules = page.locator('.forwarding-form');
 		await rules.getByRole('checkbox', { name: 'Same for all callers' }).first().check();
 		const noAnswer = rules.getByRole('combobox', {

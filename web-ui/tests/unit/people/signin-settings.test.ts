@@ -51,7 +51,9 @@ describe('the Sign-in tab of Settings', () => {
 		expect(TABS).toContain('signin');
 		expect(parseTab('SignIn')).toBe('signin');
 		expect(tabSearch('signin')).toBe('?tab=signin');
-		expect(placeHref('signin', 'require-second-factor')).toBe('/settings?tab=signin#require-second-factor');
+		expect(placeHref('signin', 'require-second-factor')).toBe(
+			'/admin/settings/security#require-second-factor'
+		);
 		expect(tabDescKey('signin')).toBe('settings.page.signin_desc');
 		expect(tabSearch('general')).toBe('');
 	});

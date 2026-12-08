@@ -1,0 +1,64 @@
+{
+ "id": "fax/mail-settings-back",
+ "request": {
+  "method": "PATCH",
+  "path": "/api/fax/mail-to-fax",
+  "body": {
+   "enabled": false,
+   "max_per_hour": 20
+  },
+  "notes": [
+   "header Authorization: Bearer {secret:fax_token}",
+   "no cookies"
+  ]
+ },
+ "answers": [
+  {
+   "roles": [
+    "system_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "address": "fax@example.com",
+      "authserv_id": "<id>",
+      "cover": true,
+      "delete": true,
+      "enabled": false,
+      "folder": "INBOX",
+      "host": "imap.example.com",
+      "last_error": "",
+      "last_poll_at": null,
+      "max_per_hour": 20,
+      "number_in": "address",
+      "password_set": true,
+      "poll_seconds": 60,
+      "port": 993,
+      "secrets": true,
+      "security": "tls",
+      "username": "fax@example.com"
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

@@ -134,7 +134,7 @@ func TestStorageShowsTheAreasAndSavesTheThresholds(t *testing.T) {
 			t.Fatal("no disk")
 		}
 		rec := areas[1].(map[string]any)
-		if rec["retention_days"].(float64) != 90 || rec["settings_path"] != "/settings?tab=recordings#recording-retention" || rec["retention_count"] != nil {
+		if rec["retention_days"].(float64) != 90 || rec["settings_path"] != "/admin/settings/recording#recording-retention" || rec["retention_count"] != nil {
 			t.Fatalf("recordings %v", rec)
 		}
 		if p := areas[5].(map[string]any); p["retention_days"] != nil {

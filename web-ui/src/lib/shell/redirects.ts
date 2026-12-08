@@ -1,0 +1,208 @@
+/**
+ * Legacy console address redirects: every address from the old console moves
+ * cleanly to its new Rail address, keeping query parameters, deep links and
+ * fragment hashes intact. Pure functions, tested without a DOM.
+ */
+
+import type { NavArea } from '#lib/api/console.ts';
+import { defaultHref, navHasHref } from './nav-model.ts';
+
+/** Static /settings?tab=<x> mappings into the eight-section Settings layout */
+export const SETTINGS_TAB_MAP: Readonly<Record<string, string>> = {
+	general: '/admin/settings/server',
+	appearance: '/admin/settings/server/appearance',
+	calling: '/admin/settings/server/calling',
+	network: '/admin/settings/network',
+	media: '/admin/settings/network/media',
+	certificates: '/admin/settings/network/certificates',
+	'sign-in': '/admin/settings/security',
+	signin: '/admin/settings/security',
+	sso: '/admin/settings/security/sso',
+	directory: '/admin/settings/security/directory',
+	mail: '/admin/settings/mail',
+	fax: '/admin/settings/mail/fax',
+	recordings: '/admin/settings/recording',
+	speech: '/admin/settings/recording/speech',
+	backups: '/admin/settings/backup',
+	backup: '/admin/settings/backup'
+};
+
+/** Exact legacy path -> new path mappings */
+export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
+	'/users': '/admin/people',
+	'/extensions': '/admin/people/extensions',
+	'/extensions/plan': '/admin/people/extensions/plan',
+	'/departments': '/admin/people/departments',
+	'/roles': '/admin/people/roles',
+	'/numbers': '/admin/incoming-calls',
+	'/office-hours': '/admin/incoming-calls/office-hours',
+	'/receptionists': '/admin/incoming-calls/menus',
+	'/ring-groups': '/admin/incoming-calls/ring-groups',
+	'/queues': '/admin/incoming-calls/queues',
+	'/call-flows': '/admin/incoming-calls/call-flows',
+	'/music-on-hold': '/admin/incoming-calls/announcements',
+	'/prompts': '/admin/incoming-calls/announcements',
+	'/voicemail/boxes': '/admin/incoming-calls/voicemail',
+	'/voicemail/settings': '/admin/incoming-calls/voicemail?tab=settings',
+	'/trunks': '/admin/lines',
+	'/call-rules': '/admin/lines/outgoing-rules',
+	'/sites': '/admin/lines/sites',
+	'/bridges': '/admin/lines/links',
+	'/phones': '/admin/devices',
+	'/hot-desking': '/admin/devices/hot-desking',
+	'/paging-groups': '/admin/devices/paging',
+	'/conference-rooms': '/admin/devices/conferences',
+	'/chat': '/phone/chat/manage',
+	'/chat/settings': '/admin/messaging',
+	'/live-chat': '/admin/messaging/live-chat',
+	'/meetings': '/phone/meetings',
+	'/my-queues': '/phone/queues',
+	'/status': '/phone/status',
+	'/calls/live': '/supervisor/live',
+	'/queue-monitor': '/supervisor/live/queues',
+	'/statuses': '/supervisor/live/statuses',
+	'/switchboard': '/supervisor/live/switchboard',
+	'/parking': '/supervisor/live/parking',
+	'/wallboard': '/supervisor/wallboard',
+	'/reports': '/supervisor/reports',
+	'/phone-system': '/admin/settings/network/phone-engine',
+	'/security': '/admin/settings/security/protection',
+	'/recording-rules': '/admin/settings/recording/rules',
+	'/system': '/admin/settings/backup/system',
+	'/backups': '/admin/settings/backup',
+	'/integrations': '/admin/settings/integrations',
+	'/lookup-providers': '/admin/settings/integrations/lookup',
+	'/tokens': '/admin/settings/integrations/tokens',
+	'/developer': '/admin/settings/integrations/api',
+	'/audit': '/admin/settings/logs',
+	'/logs': '/admin/settings/logs/events'
+};
+
+/** Parameterised prefix redirects: old prefix -> new prefix (preserving the trailing segment) */
+const PREFIX_MAP: ReadonlyArray<readonly [string, string]> = [
+	['/users/', '/admin/people/users/'],
+	['/extensions/', '/admin/people/extensions/'],
+	['/departments/', '/admin/people/departments/'],
+	['/roles/', '/admin/people/roles/'],
+	['/office-hours/', '/admin/incoming-calls/office-hours/'],
+	['/receptionists/', '/admin/incoming-calls/menus/'],
+	['/call-flows/', '/admin/incoming-calls/call-flows/'],
+	['/trunks/', '/admin/lines/providers/'],
+	['/sites/', '/admin/lines/sites/'],
+	['/phones/', '/admin/devices/phones/'],
+	['/conference-rooms/', '/admin/devices/conferences/'],
+	['/statuses/', '/supervisor/live/statuses/'],
+	['/wallboard/', '/supervisor/wallboard/']
+];
+
+function appendRest(dest: string, params: URLSearchParams, hash: string): string {
+	const [destPath, existingQuery] = dest.split('?');
+	const merged = new URLSearchParams(existingQuery ?? '');
+	for (const [k, v] of params) {
+		if (!merged.has(k)) merged.append(k, v);
+	}
+	const qs = merged.toString();
+	return `${destPath}${qs ? `?${qs}` : ''}${hash || ''}`;
+}
+
+/**
+ * Resolve a legacy address to its new Rail address, preserving query strings
+ * and fragment hashes. Dual-use personal/supervisor paths pick the destination
+ * that matches what the signed-in account can see in `nav`.
+ */
+export function resolveLegacyRedirect(
+	pathname: string,
+	search: Pick<URLSearchParams, 'toString'> | string = '',
+	hash = '',
+	nav: readonly NavArea[] = []
+): string {
+	const clean = pathname.replace(/\/+$/, '') || '/';
+	const params = new URLSearchParams(typeof search === 'string' ? search : search.toString());
+
+	// Root "/" -> highest available area
+	if (clean === '/') {
+		return appendRest(defaultHref(nav), params, hash);
+	}
+
+	// /settings?tab=<x> -> exact new Settings section/sub-page
+	if (clean === '/settings') {
+		const tab = (params.get('tab') ?? '').toLowerCase();
+		const mapped = tab && Object.hasOwn(SETTINGS_TAB_MAP, tab) ? SETTINGS_TAB_MAP[tab] : undefined;
+		if (mapped) {
+			params.delete('tab');
+			return appendRest(mapped, params, hash);
+		}
+		return appendRest('/admin/settings', params, hash);
+	}
+
+	// /chat/settings?tab=sms -> /admin/messaging/sms
+	if (clean === '/chat/settings' && params.get('tab') === 'sms') {
+		params.delete('tab');
+		return appendRest('/admin/messaging/sms', params, hash);
+	}
+
+	// /call-rules?tab=emergency -> /admin/lines/emergency
+	if (clean === '/call-rules' && params.get('tab') === 'emergency') {
+		params.delete('tab');
+		return appendRest('/admin/lines/emergency', params, hash);
+	}
+
+	// /voicemail: links with box/tab/message go to the full Voicemail settings/management view;
+	// bare /voicemail opens Phone > Voicemail in the Quiet web caller
+	if (clean === '/voicemail') {
+		if (params.has('box') || params.has('tab') || params.has('message')) {
+			return appendRest('/phone/voicemail/manage', params, hash);
+		}
+		return appendRest('/phone/voicemail', params, hash);
+	}
+
+	// Dual-use personal/supervisor or admin pages
+	if (clean === '/calls') {
+		const dest = navHasHref(nav, '/supervisor/calls') ? '/supervisor/calls' : '/phone/calls';
+		return appendRest(dest, params, hash);
+	}
+	if (clean === '/recordings') {
+		const dest = navHasHref(nav, '/supervisor/calls/recordings')
+			? '/supervisor/calls/recordings'
+			: '/phone/recordings';
+		return appendRest(dest, params, hash);
+	}
+	if (clean === '/transcripts') {
+		const dest = navHasHref(nav, '/supervisor/calls/transcripts')
+			? '/supervisor/calls/transcripts'
+			: '/phone/transcripts';
+		return appendRest(dest, params, hash);
+	}
+	if (clean === '/fax') {
+		const dest = navHasHref(nav, '/supervisor/calls/faxes') ? '/supervisor/calls/faxes' : '/phone/fax';
+		return appendRest(dest, params, hash);
+	}
+	if (clean === '/click-to-call') {
+		// Pairing codes and personal setup live in Phone > Click to call; admins also have it in Settings
+		const dest = navHasHref(nav, '/phone/click-to-call')
+			? '/phone/click-to-call'
+			: '/admin/settings/integrations/click-to-call';
+		return appendRest(dest, params, hash);
+	}
+
+	// /devices/:id/keys -> Admin > Devices when the account can open it, else Phone
+	if (/^\/devices\/[^/]+\/keys$/.test(clean)) {
+		const prefix = navHasHref(nav, '/admin/devices') ? '/admin' : '/phone';
+		return appendRest(`${prefix}${clean}`, params, hash);
+	}
+
+	// Exact static redirects
+	const exact = Object.hasOwn(LEGACY_EXACT_MAP, clean) ? LEGACY_EXACT_MAP[clean] : undefined;
+	if (exact) {
+		return appendRest(exact, params, hash);
+	}
+
+	// Prefix deep links (/users/12 -> /admin/people/users/12, etc.)
+	for (const [oldPrefix, newPrefix] of PREFIX_MAP) {
+		if (clean.startsWith(oldPrefix)) {
+			return appendRest(newPrefix + clean.slice(oldPrefix.length), params, hash);
+		}
+	}
+
+	return appendRest(defaultHref(nav), params, hash);
+}

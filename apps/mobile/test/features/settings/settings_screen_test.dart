@@ -123,6 +123,8 @@ void main() {
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Open phone settings'), 200);
+    await tester.ensureVisible(find.text('Open phone settings'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Open phone settings'));
     await tester.pumpAndSettle();
     expect(perms.openedSettingsCount, 1);
@@ -158,6 +160,8 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Hide sender and message text'), 200);
+    await tester.ensureVisible(find.text('Hide sender and message text'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Hide sender and message text'));
     await tester.pumpAndSettle();
 

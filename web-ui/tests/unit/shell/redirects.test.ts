@@ -1,0 +1,199 @@
+import { describe, expect, test } from 'vitest';
+import ownerNav from '../../fixtures/nav-owner.json';
+import supervisorNav from '../../fixtures/nav-supervisor.json';
+import userNav from '../../fixtures/nav-user.json';
+import type { NavArea } from '../../../src/lib/api/console.ts';
+import { resolveLegacyRedirect } from '../../../src/lib/shell/redirects.ts';
+
+const owner = ownerNav as NavArea[];
+const supervisor = supervisorNav as NavArea[];
+const user = userNav as NavArea[];
+
+describe('resolveLegacyRedirect', () => {
+	test('root "/" lands on each role\'s highest area', () => {
+		expect(resolveLegacyRedirect('/', '', '', owner)).toBe('/admin');
+		expect(resolveLegacyRedirect('/', '', '', supervisor)).toBe('/supervisor/live');
+		expect(resolveLegacyRedirect('/', '', '', user)).toBe('/phone');
+	});
+
+	test.each([
+		['/users', '/admin/people'],
+		['/extensions', '/admin/people/extensions'],
+		['/extensions/plan', '/admin/people/extensions/plan'],
+		['/departments', '/admin/people/departments'],
+		['/roles', '/admin/people/roles'],
+		['/numbers', '/admin/incoming-calls'],
+		['/office-hours', '/admin/incoming-calls/office-hours'],
+		['/receptionists', '/admin/incoming-calls/menus'],
+		['/ring-groups', '/admin/incoming-calls/ring-groups'],
+		['/queues', '/admin/incoming-calls/queues'],
+		['/call-flows', '/admin/incoming-calls/call-flows'],
+		['/music-on-hold', '/admin/incoming-calls/announcements'],
+		['/prompts', '/admin/incoming-calls/announcements'],
+		['/voicemail/boxes', '/admin/incoming-calls/voicemail'],
+		['/voicemail/settings', '/admin/incoming-calls/voicemail?tab=settings'],
+		['/trunks', '/admin/lines'],
+		['/call-rules', '/admin/lines/outgoing-rules'],
+		['/sites', '/admin/lines/sites'],
+		['/bridges', '/admin/lines/links'],
+		['/phones', '/admin/devices'],
+		['/hot-desking', '/admin/devices/hot-desking'],
+		['/paging-groups', '/admin/devices/paging'],
+		['/conference-rooms', '/admin/devices/conferences'],
+		['/chat', '/phone/chat/manage'],
+		['/chat/settings', '/admin/messaging'],
+		['/live-chat', '/admin/messaging/live-chat'],
+		['/meetings', '/phone/meetings'],
+		['/my-queues', '/phone/queues'],
+		['/status', '/phone/status'],
+		['/calls/live', '/supervisor/live'],
+		['/queue-monitor', '/supervisor/live/queues'],
+		['/statuses', '/supervisor/live/statuses'],
+		['/switchboard', '/supervisor/live/switchboard'],
+		['/parking', '/supervisor/live/parking'],
+		['/wallboard', '/supervisor/wallboard'],
+		['/reports', '/supervisor/reports'],
+		['/phone-system', '/admin/settings/network/phone-engine'],
+		['/security', '/admin/settings/security/protection'],
+		['/recording-rules', '/admin/settings/recording/rules'],
+		['/system', '/admin/settings/backup/system'],
+		['/backups', '/admin/settings/backup'],
+		['/integrations', '/admin/settings/integrations'],
+		['/lookup-providers', '/admin/settings/integrations/lookup'],
+		['/tokens', '/admin/settings/integrations/tokens'],
+		['/developer', '/admin/settings/integrations/api'],
+		['/audit', '/admin/settings/logs'],
+		['/logs', '/admin/settings/logs/events']
+	])('exact legacy path %s redirects to %s', (oldPath, expected) => {
+		expect(resolveLegacyRedirect(oldPath, '', '', owner)).toBe(expected);
+	});
+
+	test.each([
+		['general', '/admin/settings/server'],
+		['appearance', '/admin/settings/server/appearance'],
+		['calling', '/admin/settings/server/calling'],
+		['network', '/admin/settings/network'],
+		['media', '/admin/settings/network/media'],
+		['certificates', '/admin/settings/network/certificates'],
+		['sign-in', '/admin/settings/security'],
+		['signin', '/admin/settings/security'],
+		['sso', '/admin/settings/security/sso'],
+		['directory', '/admin/settings/security/directory'],
+		['mail', '/admin/settings/mail'],
+		['fax', '/admin/settings/mail/fax'],
+		['recordings', '/admin/settings/recording'],
+		['speech', '/admin/settings/recording/speech'],
+		['backups', '/admin/settings/backup'],
+		['backup', '/admin/settings/backup']
+	])('/settings?tab=%s redirects to %s and preserves hash and extra params', (tab, expected) => {
+		expect(resolveLegacyRedirect('/settings', `?tab=${tab}&foo=1`, '#field-id', owner)).toBe(
+			`${expected}?foo=1#field-id`
+		);
+	});
+
+	test('/settings without a known tab redirects to /admin/settings', () => {
+		expect(resolveLegacyRedirect('/settings', '', '', owner)).toBe('/admin/settings');
+		expect(resolveLegacyRedirect('/settings', '?tab=unknown', '#top', owner)).toBe(
+			'/admin/settings?tab=unknown#top'
+		);
+	});
+
+	test('split tabs move cleanly to their new sibling tabs', () => {
+		expect(resolveLegacyRedirect('/call-rules', '?tab=emergency&dept=2', '#e911', owner)).toBe(
+			'/admin/lines/emergency?dept=2#e911'
+		);
+		expect(resolveLegacyRedirect('/call-rules', '?tab=inbound', '', owner)).toBe(
+			'/admin/lines/outgoing-rules?tab=inbound'
+		);
+		expect(resolveLegacyRedirect('/call-rules', '?tab=blocked', '', owner)).toBe(
+			'/admin/lines/outgoing-rules?tab=blocked'
+		);
+		expect(resolveLegacyRedirect('/chat/settings', '?tab=sms', '#provider', owner)).toBe(
+			'/admin/messaging/sms#provider'
+		);
+		expect(resolveLegacyRedirect('/chat/settings', '?tab=quick-replies', '', owner)).toBe(
+			'/admin/messaging?tab=quick-replies'
+		);
+		expect(resolveLegacyRedirect('/logs', '?tab=retention', '#days', owner)).toBe(
+			'/admin/settings/logs/events?tab=retention#days'
+		);
+		expect(resolveLegacyRedirect('/voicemail/boxes', '?tab=settings', '', owner)).toBe(
+			'/admin/incoming-calls/voicemail?tab=settings'
+		);
+		expect(resolveLegacyRedirect('/phones', '?tab=supported', '', owner)).toBe(
+			'/admin/devices?tab=supported'
+		);
+		expect(resolveLegacyRedirect('/extensions/plan', '?department=2', '', owner)).toBe(
+			'/admin/people/extensions/plan?department=2'
+		);
+	});
+
+	test('parameterised detail deep links preserve their ids, query params and hashes', () => {
+		expect(resolveLegacyRedirect('/users/42', '', '', owner)).toBe('/admin/people/users/42');
+		expect(resolveLegacyRedirect('/extensions/201', '?tab=devices', '#creds', owner)).toBe(
+			'/admin/people/extensions/201?tab=devices#creds'
+		);
+		expect(resolveLegacyRedirect('/departments/3', '', '', owner)).toBe('/admin/people/departments/3');
+		expect(resolveLegacyRedirect('/roles/supervisor', '', '', owner)).toBe('/admin/people/roles/supervisor');
+		expect(resolveLegacyRedirect('/office-hours/5', '', '', owner)).toBe(
+			'/admin/incoming-calls/office-hours/5'
+		);
+		expect(resolveLegacyRedirect('/receptionists/7', '', '', owner)).toBe('/admin/incoming-calls/menus/7');
+		expect(resolveLegacyRedirect('/call-flows/9', '', '', owner)).toBe('/admin/incoming-calls/call-flows/9');
+		expect(resolveLegacyRedirect('/trunks/2', '', '', owner)).toBe('/admin/lines/providers/2');
+		expect(resolveLegacyRedirect('/sites/8', '', '', owner)).toBe('/admin/lines/sites/8');
+		expect(resolveLegacyRedirect('/phones/11', '', '', owner)).toBe('/admin/devices/phones/11');
+		expect(resolveLegacyRedirect('/devices/11/keys', '', '', owner)).toBe('/admin/devices/11/keys');
+		expect(resolveLegacyRedirect('/devices/11/keys', '', '', user)).toBe('/phone/devices/11/keys');
+		expect(resolveLegacyRedirect('/conference-rooms/4', '', '', owner)).toBe('/admin/devices/conferences/4');
+		expect(resolveLegacyRedirect('/statuses/6', '', '', owner)).toBe('/supervisor/live/statuses/6');
+		expect(resolveLegacyRedirect('/wallboard/3', '', '', owner)).toBe('/supervisor/wallboard/3');
+	});
+
+	test('query params and hashes survive ordinary legacy redirects', () => {
+		expect(resolveLegacyRedirect('/reports', '?schedule=4', '#run', owner)).toBe(
+			'/supervisor/reports?schedule=4#run'
+		);
+		expect(resolveLegacyRedirect('/voicemail/settings', '?box=2', '#greeting', owner)).toBe(
+			'/admin/incoming-calls/voicemail?tab=settings&box=2#greeting'
+		);
+	});
+
+	test('/voicemail splits bare visits (Quiet caller) from box/message/tab deep links (Voicemail settings)', () => {
+		expect(resolveLegacyRedirect('/voicemail', '', '', user)).toBe('/phone/voicemail');
+		expect(resolveLegacyRedirect('/voicemail', '?box=1&message=9', '', user)).toBe(
+			'/phone/voicemail/manage?box=1&message=9'
+		);
+		expect(resolveLegacyRedirect('/voicemail', '?tab=greetings', '', owner)).toBe(
+			'/phone/voicemail/manage?tab=greetings'
+		);
+	});
+
+	test('dual-use routes pick Supervisor for supervisors/owners and Phone for plain users', () => {
+		expect(resolveLegacyRedirect('/calls', '?from=2026-12-01', '', owner)).toBe(
+			'/supervisor/calls?from=2026-12-01'
+		);
+		expect(resolveLegacyRedirect('/calls', '?from=2026-12-01', '', supervisor)).toBe(
+			'/supervisor/calls?from=2026-12-01'
+		);
+		expect(resolveLegacyRedirect('/calls', '?from=2026-12-01', '', user)).toBe(
+			'/phone/calls?from=2026-12-01'
+		);
+
+		expect(resolveLegacyRedirect('/recordings', '', '', owner)).toBe('/supervisor/calls/recordings');
+		expect(resolveLegacyRedirect('/recordings', '', '', user)).toBe('/phone/recordings');
+
+		expect(resolveLegacyRedirect('/transcripts', '', '', owner)).toBe('/supervisor/calls/transcripts');
+		expect(resolveLegacyRedirect('/transcripts', '', '', user)).toBe('/phone/transcripts');
+
+		expect(resolveLegacyRedirect('/fax', '', '', owner)).toBe('/supervisor/calls/faxes');
+		expect(resolveLegacyRedirect('/fax', '', '', user)).toBe('/phone/fax');
+
+		expect(resolveLegacyRedirect('/click-to-call', '?code=AB12', '', owner)).toBe(
+			'/phone/click-to-call?code=AB12'
+		);
+		expect(resolveLegacyRedirect('/click-to-call', '', '', [])).toBe(
+			'/admin/settings/integrations/click-to-call'
+		);
+	});
+});

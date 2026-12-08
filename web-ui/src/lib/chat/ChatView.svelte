@@ -197,7 +197,7 @@
 				{/if}
 				{#if settingsHref && can('chat.edit')}
 					<MenuDivider />
-					<MenuItem icon="settings" href={link(settingsHref)}>{t('server.nav.chat_settings')}</MenuItem>
+					<MenuItem icon="settings" href={link(settingsHref)}>{t('server.nav.team_chat')}</MenuItem>
 				{/if}
 			</MenuButton>
 		</div>

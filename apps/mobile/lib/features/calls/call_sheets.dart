@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -339,41 +341,62 @@ class _KeypadSheetState extends State<KeypadSheet> {
           onPressed: () => Navigator.of(context).pop(),
         ),
       ],
-      body: Column(
-        children: [
-          Semantics(
-            liveRegion: true,
-            label: l10n.callTonesSent,
-            value: _sent,
-            excludeSemantics: true,
-            child: SizedBox(
-              height: NeoType.line4,
-              child: Text(
-                _sent,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final screenH = MediaQuery.sizeOf(context).height;
+          final targetHeight = constraints.maxHeight.isFinite
+              ? math.max(180.0, constraints.maxHeight - NeoType.line4 - NeoSpace.s2)
+              : (screenH * 0.86 - 200.0).clamp(210.0, 440.0);
+          final metrics = DialPadLayout.compute(
+            maxWidth: constraints.maxWidth,
+            maxHeight: targetHeight,
+            includeCallButton: false,
+            allowSmallKeysRow: false,
+          );
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                liveRegion: true,
+                label: l10n.callTonesSent,
+                value: _sent,
+                excludeSemantics: true,
+                child: SizedBox(
+                  height: NeoType.line4,
+                  child: Center(
+                    child: Text(
+                      _sent,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textDirection: TextDirection.ltr,
+                      style: NeoText.typedNumber(NeoType.size4).copyWith(color: context.neo.ink, letterSpacing: 1),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: NeoSpace.s2),
+              Directionality(
                 textDirection: TextDirection.ltr,
-                style: NeoText.typedNumber(NeoType.size4).copyWith(color: context.neo.ink, letterSpacing: 1),
+                child: DialPad(
+                  keySize: metrics.keySize,
+                  columnGapOverride: metrics.columnGap,
+                  rowGapOverride: metrics.rowGap,
+                  smallKeys: false,
+                  labels: DialPadLabels(
+                    star: l10n.dialStar,
+                    hash: l10n.dialHash,
+                    plus: l10n.dialPlus,
+                    erase: l10n.dialErase,
+                  ),
+                  onKey: (k) {
+                    setState(() => _sent += k);
+                    widget.actions.sendTone(k);
+                  },
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: NeoSpace.s2),
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: DialPad(
-              keySize: 64,
-              smallKeys: false,
-              labels: DialPadLabels(
-                star: l10n.dialStar,
-                hash: l10n.dialHash,
-                plus: l10n.dialPlus,
-                erase: l10n.dialErase,
-              ),
-              onKey: (k) {
-                setState(() => _sent += k);
-                widget.actions.sendTone(k);
-              },
-            ),
-          ),
-        ],
+            ],
+          );
+        },
       ),
     );
   }

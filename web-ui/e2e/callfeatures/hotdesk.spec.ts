@@ -22,7 +22,7 @@ test.describe.configure({ mode: 'serial' });
 test('lists the shared phones, who is logged in and the dial code, and axe finds nothing', async ({
 	page
 }) => {
-	await open(page, '/hot-desking', 'Hot desking');
+	await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 	await expect(said(page, '2 shared phones')).toBeVisible();
 	const window = page.getByRole('row', { name: /Desk by the window/ });
 	await expect(window).toContainText('Mira Novak (300)');
@@ -38,7 +38,7 @@ test.describe('the dial code', () => {
 	test.use({ allowProblems: /http 403: PATCH .*\/api\/hotdesk\/settings$|status of 403/ });
 
 	test('changes after the password again and goes back', async ({ page }) => {
-		await open(page, '/hot-desking', 'Hot desking');
+		await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 		const region = page.getByRole('region', { name: 'Logging in by phone' });
 		await page.getByRole('button', { name: 'Change dial code…' }).click();
 		const d = dialog(page, 'Logging in by phone');
@@ -62,7 +62,7 @@ test.describe('the dial code', () => {
 });
 
 test('logs Jonas in at the free desk and out again', async ({ page }) => {
-	await open(page, '/hot-desking', 'Hot desking');
+	await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 	await rowMenu(page, 'Actions for Desk by the door', 'Log someone in…');
 	const d = dialog(page, 'Log someone in at Desk by the door');
 	await pick(d.getByRole('combobox', { name: /^Extension/ }), /^201 /);
@@ -81,7 +81,7 @@ test('logs Jonas in at the free desk and out again', async ({ page }) => {
 });
 
 test('shows a login made elsewhere at once, because the server pushes it', async ({ page, baseURL }) => {
-	await open(page, '/hot-desking', 'Hot desking');
+	await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 	const door = page.getByRole('row', { name: /Desk by the door/ });
 	await expect(door).toContainText('Nobody');
 	const desks = await read<{ items: { device_id: string; name: string }[] }>(
@@ -101,7 +101,7 @@ test('shows a login made elsewhere at once, because the server pushes it', async
 });
 
 test('changes the logout time of a desk', async ({ page }) => {
-	await open(page, '/hot-desking', 'Hot desking');
+	await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 	await rowMenu(page, 'Actions for Desk by the door', 'Change logout time…');
 	const d = dialog(page, 'Logout time of Desk by the door');
 	await d.getByLabel(/^Logs out at/).fill('19:30');
@@ -120,7 +120,7 @@ test('changes the logout time of a desk', async ({ page }) => {
 test('shares a new desk phone and stops sharing it', async ({ page, baseURL }) => {
 	const id = await makeDeskPhone(baseURL!, '290', 'E2E spare desk');
 	try {
-		await open(page, '/hot-desking', 'Hot desking');
+		await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 		await page.getByRole('button', { name: 'Share a phone' }).click();
 		const d = dialog(page, 'Share a desk phone');
 		await pick(d.getByRole('combobox', { name: /^Phone/ }), /E2E spare desk/);
@@ -140,7 +140,7 @@ test('shares a new desk phone and stops sharing it', async ({ page, baseURL }) =
 });
 
 test('a simple PIN is refused before it is sent', async ({ page }) => {
-	await open(page, '/hot-desking', 'Hot desking');
+	await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
 	let sent = false;
 	page.on('request', (r) => {
 		if (r.method() === 'PATCH' && r.url().endsWith('/hotdesk')) sent = true;
@@ -160,7 +160,7 @@ test.describe('as Mira, who may log in at shared phones', () => {
 	test.use({ role: 'manager' });
 
 	test('sets her own PIN on My status', async ({ page }) => {
-		await open(page, '/status', 'My status');
+		await open(page, '/phone/status', 'Status and forwarding');
 		const part = page.getByRole('region', { name: 'PIN for shared phones' });
 		await expect(part.getByText(/You have a PIN/)).toBeVisible();
 		await part.getByLabel(/^New PIN/).fill('1234');

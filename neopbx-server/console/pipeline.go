@@ -88,7 +88,10 @@ func (s *Server) csrfProvider(protector *csrf.Protector) kit.Middleware {
 }
 
 // csrfGate is the CSRF gate, which lets a write without cookies to a
-// route another server calls (kit.MachineCall) through.
+// route another server calls (kit.MachineCall) through. When a write's
+// session cookie just ended, its token was bound to that session and
+// answering 401 with the session's end reason tells the browser why
+// instead of hiding it behind 403 csrf_invalid.
 func (s *Server) csrfGate(protector *csrf.Protector) kit.Middleware {
 	return func(next http.Handler) http.Handler {
 		gated := protector.Gate(next)
@@ -96,6 +99,10 @@ func (s *Server) csrfGate(protector *csrf.Protector) kit.Middleware {
 			p := authn.From(r)
 			if p != nil && p.App != nil || len(r.Cookies()) == 0 && s.deps.Router.MachineCallOf(r) {
 				next.ServeHTTP(w, r)
+				return
+			}
+			if protector.Check(r) != nil && protector.DoubleSubmitted(r) && kit.SessionEnded(r) != "" {
+				kit.SignInRequired(w, r)
 				return
 			}
 			gated.ServeHTTP(w, r)
