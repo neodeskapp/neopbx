@@ -10,27 +10,43 @@
 
   onsave runs the save (usually draft.save(...) plus the toast); Discard
   puts every field back as it was loaded.
+
+  Inside a Settings section built from several parts
+  (lib/settings/section.svelte.ts) a part's bar shows nothing: it hands its
+  draft and its save to the section, which shows one bar for all parts.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { formatNumber } from '#lib/i18n/format.ts';
 	import { tf } from '#lib/i18n/i18n.svelte.ts';
+	import { useSection, type DraftLike } from '#lib/settings/section.svelte.ts';
 	import Button from '../Button.svelte';
-	import type { SettingsDraft } from './draft.svelte.ts';
 
 	interface Props {
-		draft: SettingsDraft;
+		draft: DraftLike;
 		onsave: () => unknown;
 		/** The save button's words; "Save changes" by default */
 		saveLabel?: string;
+		/** One sentence saying when saved changes take effect */
+		applies?: string;
 		/** Changes listed before "Show all" */
 		visible?: number;
 	}
 
-	let { draft, onsave, saveLabel, visible = 3 }: Props = $props();
+	let { draft, onsave, saveLabel, applies, visible = 3 }: Props = $props();
+
+	const section = useSection();
+	/* A part of a section: the section's own bar shows its changes */
+	const delegated = $derived(!!section && draft !== section);
+	$effect(() => {
+		if (!section || draft === section) return;
+		const part = { draft, save: () => onsave() };
+		return untrack(() => section.register(part));
+	});
 
 	let open = $state(false);
 	const changes = $derived(draft.changes);
-	const show = $derived(changes.length > 0 || draft.busy || !!draft.error);
+	const show = $derived(!delegated && (changes.length > 0 || draft.busy || !!draft.error));
 	const listed = $derived(open ? changes : changes.slice(0, visible));
 	const count = $derived(
 		changes.length === 1
@@ -85,6 +101,7 @@
 			{/if}
 			{#if changes.length}
 				<p class="changes-count">{count}</p>
+				{#if applies}<p class="changes-applies">{applies}</p>{/if}
 				<ul class="changes-list">
 					{#each listed as c (c.field)}
 						<li><span class="change-name">{c.label}:</span> {c.from} → {c.to}</li>
@@ -142,6 +159,10 @@
 	}
 	.changes-count {
 		font-weight: 600;
+	}
+	.changes-applies {
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 	.changes-error {
 		color: var(--danger);

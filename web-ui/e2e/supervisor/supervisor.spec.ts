@@ -13,6 +13,7 @@ import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { confirm, dialog, rowMenu, stepUp } from '../people/actions.ts';
 import { UI, e2ePassword, stackSecret } from '../roles.ts';
 import { nextRequest, openPage } from './actions.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -270,6 +271,7 @@ test.describe('The listen-in setting', () => {
 
 	test('the tone is switched with a step-up and back again', async ({ page }) => {
 		await openPage(page, '/settings?tab=calling', 'Settings');
+		await openMore(page, 'More calling settings');
 		const tone = page.getByRole('checkbox', { name: 'Tone when someone listens in' });
 		await expect(tone).toBeVisible();
 		const before = await tone.isChecked();
@@ -284,6 +286,7 @@ test.describe('The listen-in setting', () => {
 		if (await ask.isVisible()) await stepUp(page, e2ePassword());
 		await expect(done).toBeVisible();
 		await page.reload();
+		await openMore(page, 'More calling settings');
 		await expect(tone).toBeChecked({ checked: !before });
 		await tone.setChecked(before);
 		await page.getByRole('button', { name: 'Save changes' }).click();

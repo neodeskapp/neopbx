@@ -59,6 +59,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
@@ -271,250 +272,252 @@
 			</Notice>
 		{/if}
 
-		{#each TARGETS as target (target)}
-			{@const warnings = warningsFor(settings, target)}
+		<SettingsMore id="media-more" title={t('media.more')}>
+			{#each TARGETS as target (target)}
+				{@const warnings = warningsFor(settings, target)}
+				<SettingsGroup
+					id={`media-${target}`}
+					title={t(TARGET_KEY[target])}
+					description={t(DESC_KEY[target])}
+					consequence={t('media.after_save')}
+				>
+					{#snippet note()}
+						{#each warnings as w (w.code)}
+							<Notice tone="warning" message={w.message} />
+						{/each}
+					{/snippet}
+					<SettingRow
+						id={`media-${target}-codecs`}
+						label={t('media.codecs')}
+						help={t(target === 'trunk' ? 'media.codecs_help_trunk' : 'media.codecs_help')}
+						changed={draft.isChanged(field(target, 'codecs'))}
+					>
+						{#snippet control(c)}
+							<CodecOrder
+								id={c.id}
+								describedby={c.describedby}
+								value={draft.values[field(target, 'codecs')] as string[]}
+								codecs={settings?.codecs ?? []}
+								browsersOnly={target === 'web' || target === 'app'}
+								onchange={(next) => draft.set(field(target, 'codecs'), next)}
+							/>
+						{/snippet}
+					</SettingRow>
+					{#if target === 'web'}
+						<p class="fixed">{t('media.web_fixed')}</p>
+					{:else}
+						{@render selectRow(target, 'srtp', modeOptions(target))}
+						{@render selectRow(target, 'tls', modeOptions(target))}
+						{@render selectRow(target, 'dtmf', dtmfOptions(target))}
+						{@render selectRow(target, 'nat', natOptions(target))}
+					{/if}
+				</SettingsGroup>
+			{/each}
+
 			<SettingsGroup
-				id={`media-${target}`}
-				title={t(TARGET_KEY[target])}
-				description={t(DESC_KEY[target])}
+				id="media-ice"
+				title={t('media.ice_title')}
+				description={t('media.ice_desc')}
 				consequence={t('media.after_save')}
 			>
-				{#snippet note()}
-					{#each warnings as w (w.code)}
-						<Notice tone="warning" message={w.message} />
-					{/each}
-				{/snippet}
 				<SettingRow
-					id={`media-${target}-codecs`}
-					label={t('media.codecs')}
-					help={t(target === 'trunk' ? 'media.codecs_help_trunk' : 'media.codecs_help')}
-					changed={draft.isChanged(field(target, 'codecs'))}
-				>
-					{#snippet control(c)}
-						<CodecOrder
-							id={c.id}
-							describedby={c.describedby}
-							value={draft.values[field(target, 'codecs')] as string[]}
-							codecs={settings?.codecs ?? []}
-							browsersOnly={target === 'web' || target === 'app'}
-							onchange={(next) => draft.set(field(target, 'codecs'), next)}
-						/>
-					{/snippet}
-				</SettingRow>
-				{#if target === 'web'}
-					<p class="fixed">{t('media.web_fixed')}</p>
-				{:else}
-					{@render selectRow(target, 'srtp', modeOptions(target))}
-					{@render selectRow(target, 'tls', modeOptions(target))}
-					{@render selectRow(target, 'dtmf', dtmfOptions(target))}
-					{@render selectRow(target, 'nat', natOptions(target))}
-				{/if}
-			</SettingsGroup>
-		{/each}
-
-		<SettingsGroup
-			id="media-ice"
-			title={t('media.ice_title')}
-			description={t('media.ice_desc')}
-			consequence={t('media.after_save')}
-		>
-			<SettingRow
-				id="media-stun"
-				label={t('media.stun')}
-				help={t('media.stun_help')}
-				changed={draft.isChanged('stun_server')}
-				error={serverOk(String(draft.values.stun_server)) ? '' : t('media.server_invalid')}
-			>
-				{#snippet control(c)}<Input
-						id={c.id}
-						describedby={c.describedby}
-						width="host"
-						value={String(draft.values.stun_server)}
-						oninput={(e) => draft.set('stun_server', e.currentTarget.value)}
-					/>{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="media-turn"
-				label={t('media.turn')}
-				help={t('media.turn_help')}
-				changed={draft.isChanged('turn_server')}
-				error={serverOk(String(draft.values.turn_server)) ? '' : t('media.server_invalid')}
-			>
-				{#snippet control(c)}<Input
-						id={c.id}
-						describedby={c.describedby}
-						width="host"
-						value={String(draft.values.turn_server)}
-						oninput={(e) => draft.set('turn_server', e.currentTarget.value)}
-					/>{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="media-turn-secret"
-				label={t('media.turn_secret')}
-				help={t('media.turn_secret_help')}
-				changed={draft.isChanged('turn_secret')}
-			>
-				{#snippet control(c)}<Input
-						id={c.id}
-						describedby={c.describedby}
-						type="password"
-						autocomplete="new-password"
-						width="medium"
-						placeholder={settings?.has_turn_secret ? t('media.saved_unchanged') : ''}
-						value={String(draft.values.turn_secret)}
-						oninput={(e) => draft.set('turn_secret', e.currentTarget.value)}
-					/>{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="media-turn-transports"
-				label={t('media.turn_transports')}
-				help={t('media.turn_transports_help')}
-				group
-				changed={draft.isChanged('turn_transports')}
-				error={(draft.values.turn_transports as string[]).length ? '' : t('media.turn_transports_needed')}
-			>
-				{#snippet control(c)}
-					<ChoiceList
-						type="checkbox"
-						labelledby={c.labelledby}
-						describedby={c.describedby}
-						name="media-turn-transports"
-						selected={draft.values.turn_transports as string[]}
-						choices={TURN_TRANSPORTS.map((x, i) => ({
-							value: x,
-							id: i === 0 ? c.id : undefined,
-							title: t(TURN_TRANSPORT_KEY[x])
-						}))}
-						onchange={(v, on) => {
-							const list = (draft.values.turn_transports as string[]).filter((x) => x !== v);
-							draft.set('turn_transports', on ? [...list, v] : list);
-						}}
-					/>
-				{/snippet}
-			</SettingRow>
-			{#if (draft.values.turn_transports as string[]).includes('tls')}
-				<SettingRow
-					id="media-turn-tls"
-					label={t('media.turn_tls_server')}
-					help={t('media.turn_tls_server_help')}
-					changed={draft.isChanged('turn_tls_server')}
-					error={serverOk(String(draft.values.turn_tls_server)) ? '' : t('media.server_invalid')}
+					id="media-stun"
+					label={t('media.stun')}
+					help={t('media.stun_help')}
+					changed={draft.isChanged('stun_server')}
+					error={serverOk(String(draft.values.stun_server)) ? '' : t('media.server_invalid')}
 				>
 					{#snippet control(c)}<Input
 							id={c.id}
 							describedby={c.describedby}
 							width="host"
-							value={String(draft.values.turn_tls_server)}
-							oninput={(e) => draft.set('turn_tls_server', e.currentTarget.value)}
+							value={String(draft.values.stun_server)}
+							oninput={(e) => draft.set('stun_server', e.currentTarget.value)}
 						/>{/snippet}
 				</SettingRow>
-			{/if}
-			<SettingRow
-				id="media-turn-user"
-				label={t('media.turn_user')}
-				help={t('media.turn_user_help')}
-				changed={draft.isChanged('turn_username')}
-			>
-				{#snippet control(c)}<Input
-						id={c.id}
-						describedby={c.describedby}
-						width="medium"
-						autocomplete="off"
-						value={String(draft.values.turn_username)}
-						oninput={(e) => draft.set('turn_username', e.currentTarget.value)}
-					/>{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="media-turn-password"
-				label={t('media.turn_password')}
-				changed={draft.isChanged('turn_password')}
-			>
-				{#snippet control(c)}<Input
-						id={c.id}
-						describedby={c.describedby}
-						type="password"
-						autocomplete="new-password"
-						width="medium"
-						placeholder={settings?.has_turn_password ? t('media.saved_unchanged') : ''}
-						value={String(draft.values.turn_password)}
-						oninput={(e) => draft.set('turn_password', e.currentTarget.value)}
-					/>{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="media-ice-hosts"
-				label={t('media.ice_hosts')}
-				help={t('media.ice_hosts_help')}
-				changed={draft.isChanged('ice_hosts')}
-			>
-				{#snippet control(c)}
-					<ListEditor
-						id={c.id}
-						describedby={c.describedby}
-						items={draft.values.ice_hosts as string[]}
-						onchange={(items) => draft.set('ice_hosts', items)}
-						itemLabel={(n) => t('media.ice_host_entry', { n: formatNumber(n) })}
-						check={(entry) => (parseICEEntry(entry, false) ? '' : t('media.ice_host_invalid'))}
-						addLabel={t('media.ice_host_add')}
-					/>
-				{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="media-ice-keep-local"
-				label={t('media.ice_keep_local')}
-				help={t('media.ice_keep_local_help')}
-				checked={!!draft.values.ice_keep_local}
-				onchange={(on) => draft.set('ice_keep_local', on)}
-				changed={draft.isChanged('ice_keep_local')}
-			/>
-		</SettingsGroup>
-
-		<SettingsGroup
-			id="media-tones"
-			title={t('media.tones_title')}
-			description={t('media.tones_desc')}
-			consequence={t('media.after_save')}
-		>
-			<SettingRow
-				id="media-tone-zone"
-				label={t('media.tone_zone')}
-				help={t('media.tone_zone_help')}
-				changed={draft.isChanged('tone_zone')}
-			>
-				{#snippet control(c)}<Select
-						id={c.id}
-						describedby={c.describedby}
-						width="medium"
-						options={zoneOptions}
-						value={String(draft.values.tone_zone)}
-						onchange={(e: Event) => draft.set('tone_zone', (e.currentTarget as HTMLSelectElement).value)}
-					/>{/snippet}
-			</SettingRow>
-		</SettingsGroup>
-
-		<SettingsGroup
-			id="media-overrides"
-			title={t('media.overrides_title')}
-			description={t('media.overrides_desc')}
-		>
-			{#snippet actions()}
-				<Button class="add-override" icon={ICONS.add} onclick={() => (editing = 'new')}
-					>{t('media.override_add')}</Button
+				<SettingRow
+					id="media-turn"
+					label={t('media.turn')}
+					help={t('media.turn_help')}
+					changed={draft.isChanged('turn_server')}
+					error={serverOk(String(draft.values.turn_server)) ? '' : t('media.server_invalid')}
 				>
-			{/snippet}
-			<div class="overrides">
-				<Table
-					rows={overrides}
-					columns={overrideColumns}
-					key={(o) => o.target + o.id}
-					label={t('media.overrides_title')}
-					loading={overridesLoading && !overrides.length}
-					loadingText={t('media.overrides_loading')}
-					error={overridesError}
-					onretry={() => void loadOverrides()}
-					emptyText={t('media.overrides_empty')}
+					{#snippet control(c)}<Input
+							id={c.id}
+							describedby={c.describedby}
+							width="host"
+							value={String(draft.values.turn_server)}
+							oninput={(e) => draft.set('turn_server', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="media-turn-secret"
+					label={t('media.turn_secret')}
+					help={t('media.turn_secret_help')}
+					changed={draft.isChanged('turn_secret')}
+				>
+					{#snippet control(c)}<Input
+							id={c.id}
+							describedby={c.describedby}
+							type="password"
+							autocomplete="new-password"
+							width="medium"
+							placeholder={settings?.has_turn_secret ? t('media.saved_unchanged') : ''}
+							value={String(draft.values.turn_secret)}
+							oninput={(e) => draft.set('turn_secret', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="media-turn-transports"
+					label={t('media.turn_transports')}
+					help={t('media.turn_transports_help')}
+					group
+					changed={draft.isChanged('turn_transports')}
+					error={(draft.values.turn_transports as string[]).length ? '' : t('media.turn_transports_needed')}
+				>
+					{#snippet control(c)}
+						<ChoiceList
+							type="checkbox"
+							labelledby={c.labelledby}
+							describedby={c.describedby}
+							name="media-turn-transports"
+							selected={draft.values.turn_transports as string[]}
+							choices={TURN_TRANSPORTS.map((x, i) => ({
+								value: x,
+								id: i === 0 ? c.id : undefined,
+								title: t(TURN_TRANSPORT_KEY[x])
+							}))}
+							onchange={(v, on) => {
+								const list = (draft.values.turn_transports as string[]).filter((x) => x !== v);
+								draft.set('turn_transports', on ? [...list, v] : list);
+							}}
+						/>
+					{/snippet}
+				</SettingRow>
+				{#if (draft.values.turn_transports as string[]).includes('tls')}
+					<SettingRow
+						id="media-turn-tls"
+						label={t('media.turn_tls_server')}
+						help={t('media.turn_tls_server_help')}
+						changed={draft.isChanged('turn_tls_server')}
+						error={serverOk(String(draft.values.turn_tls_server)) ? '' : t('media.server_invalid')}
+					>
+						{#snippet control(c)}<Input
+								id={c.id}
+								describedby={c.describedby}
+								width="host"
+								value={String(draft.values.turn_tls_server)}
+								oninput={(e) => draft.set('turn_tls_server', e.currentTarget.value)}
+							/>{/snippet}
+					</SettingRow>
+				{/if}
+				<SettingRow
+					id="media-turn-user"
+					label={t('media.turn_user')}
+					help={t('media.turn_user_help')}
+					changed={draft.isChanged('turn_username')}
+				>
+					{#snippet control(c)}<Input
+							id={c.id}
+							describedby={c.describedby}
+							width="medium"
+							autocomplete="off"
+							value={String(draft.values.turn_username)}
+							oninput={(e) => draft.set('turn_username', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="media-turn-password"
+					label={t('media.turn_password')}
+					changed={draft.isChanged('turn_password')}
+				>
+					{#snippet control(c)}<Input
+							id={c.id}
+							describedby={c.describedby}
+							type="password"
+							autocomplete="new-password"
+							width="medium"
+							placeholder={settings?.has_turn_password ? t('media.saved_unchanged') : ''}
+							value={String(draft.values.turn_password)}
+							oninput={(e) => draft.set('turn_password', e.currentTarget.value)}
+						/>{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="media-ice-hosts"
+					label={t('media.ice_hosts')}
+					help={t('media.ice_hosts_help')}
+					changed={draft.isChanged('ice_hosts')}
+				>
+					{#snippet control(c)}
+						<ListEditor
+							id={c.id}
+							describedby={c.describedby}
+							items={draft.values.ice_hosts as string[]}
+							onchange={(items) => draft.set('ice_hosts', items)}
+							itemLabel={(n) => t('media.ice_host_entry', { n: formatNumber(n) })}
+							check={(entry) => (parseICEEntry(entry, false) ? '' : t('media.ice_host_invalid'))}
+							addLabel={t('media.ice_host_add')}
+						/>
+					{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="media-ice-keep-local"
+					label={t('media.ice_keep_local')}
+					help={t('media.ice_keep_local_help')}
+					checked={!!draft.values.ice_keep_local}
+					onchange={(on) => draft.set('ice_keep_local', on)}
+					changed={draft.isChanged('ice_keep_local')}
 				/>
-			</div>
-		</SettingsGroup>
+			</SettingsGroup>
+
+			<SettingsGroup
+				id="media-tones"
+				title={t('media.tones_title')}
+				description={t('media.tones_desc')}
+				consequence={t('media.after_save')}
+			>
+				<SettingRow
+					id="media-tone-zone"
+					label={t('media.tone_zone')}
+					help={t('media.tone_zone_help')}
+					changed={draft.isChanged('tone_zone')}
+				>
+					{#snippet control(c)}<Select
+							id={c.id}
+							describedby={c.describedby}
+							width="medium"
+							options={zoneOptions}
+							value={String(draft.values.tone_zone)}
+							onchange={(e: Event) => draft.set('tone_zone', (e.currentTarget as HTMLSelectElement).value)}
+						/>{/snippet}
+				</SettingRow>
+			</SettingsGroup>
+
+			<SettingsGroup
+				id="media-overrides"
+				title={t('media.overrides_title')}
+				description={t('media.overrides_desc')}
+			>
+				{#snippet actions()}
+					<Button class="add-override" icon={ICONS.add} onclick={() => (editing = 'new')}
+						>{t('media.override_add')}</Button
+					>
+				{/snippet}
+				<div class="overrides">
+					<Table
+						rows={overrides}
+						columns={overrideColumns}
+						key={(o) => o.target + o.id}
+						label={t('media.overrides_title')}
+						loading={overridesLoading && !overrides.length}
+						loadingText={t('media.overrides_loading')}
+						error={overridesError}
+						onretry={() => void loadOverrides()}
+						emptyText={t('media.overrides_empty')}
+					/>
+				</div>
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	{#if editing}

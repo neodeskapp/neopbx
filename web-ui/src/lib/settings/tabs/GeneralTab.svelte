@@ -28,8 +28,8 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '../SettingsMore.svelte';
 	import { PartlySaved, SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
-	import MobilePushSettings from './MobilePushSettings.svelte';
 	import { checkPublicUrl } from './general.ts';
 	import { generalChange, generalValues, type GeneralValues } from './server-values.ts';
 
@@ -220,72 +220,73 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="formats-group"
-			title={t('settings.general.formats_title')}
-			description={t('settings.general.formats_desc')}
-			consequence={t('settings.applies_now')}
-		>
-			<SettingRow
-				id="default-formats"
-				label={t('settings.general.formats')}
-				help={t('settings.general.formats_help')}
-				keyName="formats.default"
-				changed={draft.isChanged('default_formats')}
+		<SettingsMore id="general-more" title={t('settings.general.more')}>
+			<SettingsGroup
+				id="formats-group"
+				title={t('settings.general.formats_title')}
+				description={t('settings.general.formats_desc')}
+				consequence={t('settings.applies_now')}
 			>
-				{#snippet control(f)}
-					<Select
-						id={f.id}
-						describedby={f.describedby}
-						width="host"
-						options={formatOptions}
-						value={draft.values.default_formats}
-						onchange={(e) => draft.set('default_formats', e.currentTarget.value)}
-					/>
-				{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="default-clock"
-				label={t('settings.general.clock')}
-				keyName="formats.clock"
-				changed={draft.isChanged('default_clock')}
-			>
-				{#snippet control(f)}
-					<Select
-						id={f.id}
-						describedby={f.describedby}
-						width="medium"
-						options={clockOptions}
-						value={draft.values.default_clock}
-						onchange={(e) => draft.set('default_clock', e.currentTarget.value)}
-					/>
-				{/snippet}
-			</SettingRow>
-		</SettingsGroup>
+				<SettingRow
+					id="default-formats"
+					label={t('settings.general.formats')}
+					help={t('settings.general.formats_help')}
+					keyName="formats.default"
+					changed={draft.isChanged('default_formats')}
+				>
+					{#snippet control(f)}
+						<Select
+							id={f.id}
+							describedby={f.describedby}
+							width="host"
+							options={formatOptions}
+							value={draft.values.default_formats}
+							onchange={(e) => draft.set('default_formats', e.currentTarget.value)}
+						/>
+					{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="default-clock"
+					label={t('settings.general.clock')}
+					keyName="formats.clock"
+					changed={draft.isChanged('default_clock')}
+				>
+					{#snippet control(f)}
+						<Select
+							id={f.id}
+							describedby={f.describedby}
+							width="medium"
+							options={clockOptions}
+							value={draft.values.default_clock}
+							onchange={(e) => draft.set('default_clock', e.currentTarget.value)}
+						/>
+					{/snippet}
+				</SettingRow>
+			</SettingsGroup>
 
-		<SettingsGroup
-			id="companies"
-			title={t('settings.companies')}
-			description={t('settings.companies_desc')}
-			consequence={t('settings.applies_now')}
-		>
-			<SettingRow
-				id="multi-company"
-				label={t('settings.multi_company')}
-				help={t('settings.multi_company_help')}
-				keyName="accounts.multi_company"
-				checked={draft.values.multi_company}
-				changed={draft.isChanged('multi_company')}
-				onchange={(on) => draft.set('multi_company', on)}
+			<SettingsGroup
+				id="companies"
+				title={t('settings.companies')}
+				description={t('settings.companies_desc')}
+				consequence={t('settings.applies_now')}
 			>
-				<p class="row-note">
-					<a href={link('/admin/people/departments')}>{t('settings.multi_company_departments')}</a>
-				</p>
-			</SettingRow>
-		</SettingsGroup>
+				<SettingRow
+					id="multi-company"
+					label={t('settings.multi_company')}
+					help={t('settings.multi_company_help')}
+					keyName="accounts.multi_company"
+					checked={draft.values.multi_company}
+					changed={draft.isChanged('multi_company')}
+					onchange={(on) => draft.set('multi_company', on)}
+				>
+					<p class="row-note">
+						<a href={link('/admin/people/departments')}>{t('settings.multi_company_departments')}</a>
+					</p>
+				</SettingRow>
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
-	<MobilePushSettings />
 	<StepUpHost />
 {/if}
 

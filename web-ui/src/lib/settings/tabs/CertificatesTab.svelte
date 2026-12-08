@@ -44,6 +44,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 	import UploadDialog from './UploadCertificateDialog.svelte';
 	import {
@@ -526,29 +527,31 @@
 			</ShowWhen>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="certificate-use"
-			title={t('certs.use_title')}
-			description={t('certs.use_desc')}
-			consequence={t('certs.use_consequence')}
-		>
-			<SettingRow
-				id="cert-sip-tls"
-				label={t('certs.sip_tls')}
-				help={t('certs.sip_tls_help', { port: formatNumber(current.sip_tls.port, { useGrouping: false }) })}
-				keyName="NEOPBX_SIP_TLS"
-				checked={draft.values.sip_tls}
-				changed={draft.isChanged('sip_tls')}
-				onchange={(on) => draft.set('sip_tls', on)}
-			/>
-			<div class="source-actions">
-				<p class="source-line" id="cert-https-state">
-					{current.https.enabled
-						? t('certs.https_on', { port: formatNumber(current.https.port, { useGrouping: false }) })
-						: t('certs.https_off')}
-				</p>
-			</div>
-		</SettingsGroup>
+		<SettingsMore id="certificates-more" title={t('certs.more')}>
+			<SettingsGroup
+				id="certificate-use"
+				title={t('certs.use_title')}
+				description={t('certs.use_desc')}
+				consequence={t('certs.use_consequence')}
+			>
+				<SettingRow
+					id="cert-sip-tls"
+					label={t('certs.sip_tls')}
+					help={t('certs.sip_tls_help', { port: formatNumber(current.sip_tls.port, { useGrouping: false }) })}
+					keyName="NEOPBX_SIP_TLS"
+					checked={draft.values.sip_tls}
+					changed={draft.isChanged('sip_tls')}
+					onchange={(on) => draft.set('sip_tls', on)}
+				/>
+				<div class="source-actions">
+					<p class="source-line" id="cert-https-state">
+						{current.https.enabled
+							? t('certs.https_on', { port: formatNumber(current.https.port, { useGrouping: false }) })
+							: t('certs.https_off')}
+					</p>
+				</div>
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	{#if uploading}

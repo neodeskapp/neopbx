@@ -9,8 +9,9 @@
 # bigger than the image, so the test also sees the appliance grow its file
 # system. The checks:
 #
-#   - the server answers on HTTP and on HTTPS with its own certificate,
-#     names VERSION, and is connected to Asterisk
+#   - the server answers on HTTPS with its own certificate, names VERSION
+#     and is connected to Asterisk; the plain HTTP port (3376) is closed
+#     from outside the VM
 #   - the serial port shows the address and a setup code, SSH is closed
 #   - the first-run setup refuses no code and a wrong one, and makes the
 #     owner with the code; the owner signs in, the root file system was
@@ -99,21 +100,24 @@ wait_for() {
 	fail "$what (waited $seconds s)"
 }
 
-health() { curl -fsS --max-time 5 "$HTTP/api/health"; }
+# The VM's certificate is its own self-signed one, so curl does not check
+# it (-k); the plain port must not answer from outside the VM (#839).
+health() { curl -fsSk --max-time 5 "$HTTPS/api/health"; }
+plain_answers() { curl -sS -o /dev/null --max-time 5 "$HTTP/api/health"; }
 connected() { grep -q '"asterisk":"connected"' <<<"$(health)"; }
 serial() { tr -d '\r' <"$work/serial-$run.log"; }
 setup_code() { serial | sed -n 's/^Setup code for the first owner: \([A-Z0-9-]*\).*/\1/p' | tail -n 1; }
 
 # state: GET /api/auth/state with the cookie jar; prints the answer
-state() { curl -fsS -c "$work/jar" -b "$work/jar" "$HTTP/api/auth/state"; }
+state() { curl -fsSk -c "$work/jar" -b "$work/jar" "$HTTPS/api/auth/state"; }
 csrf_of() { sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$1"; }
 
 # post PATH JSON: status code, answer in $work/answer
 post() {
 	local csrf
 	csrf=$(csrf_of "$(state)")
-	curl -sS -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
-		-H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" --data-binary "$2" "$HTTP$1"
+	curl -sSk -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
+		-H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" --data-binary "$2" "$HTTPS$1"
 }
 
 password=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
@@ -141,10 +145,11 @@ if [ -n "$want_version" ]; then
 	grep -q "\"version\":\"$want_version\"" <<<"$h" || fail "the server is not $want_version: $h"
 	pass "version $want_version"
 fi
-curl -fsS -k --max-time 10 "$HTTPS/api/health" >/dev/null || fail "no answer on HTTPS (443)"
 issuer=$(curl -sS -k -v --max-time 10 "$HTTPS/api/health" 2>&1 | sed -n 's/^\*  *issuer: *//p' | head -n 1)
 [ -n "$issuer" ] || fail "HTTPS shows no certificate"
 pass "HTTPS on 443 with the server's own certificate ($issuer)"
+! plain_answers 2>/dev/null || fail "the plain HTTP port 3376 answers from outside the VM"
+pass "the plain HTTP port 3376 is closed from outside"
 
 step "the console and SSH"
 wait_for "the serial port shows the address" 60 grep -a -q 'NeoPBX: open https://' "$work/serial-$run.log"
@@ -171,9 +176,9 @@ c=$(post /api/setup "$owner,\"setup_code\":\"$code\"}")
 [[ $c == 20? ]] || fail "the setup with the code answered $c: $(cat "$work/answer")"
 pass "the setup with the code makes the owner"
 sign_in
-curl -fsS -b "$work/jar" "$HTTP/api/pbx/status" | grep -q '"connected":true' || fail "GET /api/pbx/status is not connected"
+curl -fsSk -b "$work/jar" "$HTTPS/api/pbx/status" | grep -q '"connected":true' || fail "GET /api/pbx/status is not connected"
 pass "GET /api/pbx/status is connected"
-total=$(curl -fsS -b "$work/jar" "$HTTP/api/system/storage" | grep -o '"total_bytes":[0-9]*' | head -n 1 | cut -d: -f2)
+total=$(curl -fsSk -b "$work/jar" "$HTTPS/api/system/storage" | grep -o '"total_bytes":[0-9]*' | head -n 1 | cut -d: -f2)
 [ -n "$total" ] && [ "$total" -gt "$image_bytes" ] || fail "the root file system has $total bytes, the image's disk $image_bytes"
 pass "the root file system grew to the bigger disk ($((total / 1024 / 1024 / 1024)) GiB)"
 
@@ -184,6 +189,7 @@ start_vm
 wait_for "the server answers after the new start" 300 health
 wait_for "the server is connected to Asterisk after the new start" 300 connected
 pass "the server is up and connected to Asterisk again"
+! plain_answers 2>/dev/null || fail "the plain HTTP port 3376 answers from outside the VM after the new start"
 sign_in
 wait_for "the serial port shows the address after the new start" 60 grep -a -q 'NeoPBX: open https://' "$work/serial-$run.log"
 [ -z "$(setup_code)" ] || fail "the serial port still shows a setup code"

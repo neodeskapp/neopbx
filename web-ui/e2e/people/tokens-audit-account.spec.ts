@@ -5,6 +5,7 @@
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, createToken, dialog, nextRequest, open, rowMenu, stepUp } from './actions.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES !== '1', 'the sample data is the fixture server’s');
 
@@ -34,10 +35,16 @@ test.describe('API tokens', () => {
 
 	test("Everyone's goes into the address and asks the server for all", async ({ page }) => {
 		await open(page, '/admin/settings/integrations/tokens', 'Settings');
-		const sent = nextRequest(page, 'GET', /^\/api\/tokens$/);
+		// Click to call on the same page lists the person's own tokens too: wait for the one with all=1
+		const sent = page.waitForRequest(
+			(r) =>
+				r.method() === 'GET' &&
+				new URL(r.url()).pathname === '/api/tokens' &&
+				new URL(r.url()).searchParams.get('all') === '1'
+		);
 		await page.getByRole('button', { name: "Everyone's" }).click();
-		expect(new URL((await sent).url()).searchParams.get('all')).toBe('1');
-		await expect(page).toHaveURL(/\/admin\/settings\/integrations\/tokens\?all=1$/);
+		await sent;
+		await expect(page).toHaveURL(/\/admin\/settings\/integrations\?tokens=all#api-tokens$/);
 	});
 
 	test('revoke asks first', async ({ page }) => {
@@ -131,6 +138,7 @@ test.describe('Settings › Sign-in', () => {
 
 	test('General has the multi-company switch', async ({ page }) => {
 		await open(page, '/settings', 'Settings');
+		await openMore(page, 'More general settings');
 		await expect(page.getByRole('checkbox', { name: 'Multi-company mode' })).not.toBeChecked();
 	});
 });

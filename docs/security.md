@@ -249,10 +249,12 @@ every command.
 
 ## The console page
 
-Attack protection (`/admin/settings/security/protection`, server.config, under Settings, Sign-in and security) has six tabs: Addresses (the state of
-the protection, the list with its filters, adding, changing the end and removing entries, and a
-check of one address), Automatic blocks, Feeds, Events, Passwords (the rules and the flagged
-accounts) and Call limits (the server's limits and each department's own).
+Attack protection is part of Settings, Sign-in and security (`/admin/settings/security#attack-protection`,
+server.config), next to the password rules and the call limits on the same page: the state of the
+protection, the list of addresses with its filters, adding, changing the end and removing
+entries; under its More a check of one address, the automatic blocks, the feeds and the events.
+The password rules (with the flagged accounts) and the call limits (the server's and each
+department's own) follow as their own groups.
 
 ## Mobile push privacy
 

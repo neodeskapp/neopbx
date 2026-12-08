@@ -12,6 +12,7 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, rowMenu, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -118,6 +119,7 @@ test.describe('API page', () => {
 			/\/api\/openapi\.json$/
 		);
 		await expect(page.getByText(/\/ws\/api-events$/)).toBeVisible();
+		await openMore(page, 'Events');
 		await page.getByRole('heading', { level: 4, name: 'call.record' }).click();
 		await expect(page.getByText(/"talk_ms": 83000/)).toBeVisible();
 		await expectNoAxeViolations(page);
@@ -153,6 +155,7 @@ test.describe('A manager', () => {
 		await open(page, '/admin/settings/integrations/api', 'Settings');
 		await expect(page.getByRole('button', { name: 'Add route point' })).toHaveCount(0);
 		await page.goto('/admin/settings/integrations');
-		await expect(page.getByRole('heading', { level: 2, name: 'Integrations' })).toHaveCount(0);
+		await expect(page.getByRole('heading', { level: 3, name: 'Webhooks' })).toHaveCount(0);
+		await expect(page.locator('#webhooks')).toHaveCount(0);
 	});
 });

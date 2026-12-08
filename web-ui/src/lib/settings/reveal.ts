@@ -23,7 +23,7 @@ import Notice from '#lib/ui/Notice.svelte';
 const FOUND_MS = 2400;
 /** The block a target is outlined as: a setting row of the settings pattern, or the older blocks */
 const BLOCK =
-	'.setting-row, .form-group, .check-field, .choice, .facts, .settings-subgroup, .section, .danger-zone';
+	'.setting-row, .form-group, .check-field, .choice, .facts, .settings-group, .settings-subgroup, .section, .danger-zone';
 
 interface Revealed {
 	note: ReturnType<typeof mount>;
@@ -46,24 +46,40 @@ function setToken(el: Element, attr: string, token: string, add: boolean): void 
 	else el.removeAttribute(attr);
 }
 
-/** The inputs that show or hide this block (aria-controls points at it) */
-export function controlsOf(group: HTMLElement): HTMLInputElement[] {
+type RevealControl = HTMLInputElement | HTMLSelectElement;
+
+/** The inputs or selects that show or hide this block (aria-controls points at it) */
+export function controlsOf(group: HTMLElement): RevealControl[] {
 	if (!group.id) return [];
-	return [...document.querySelectorAll<HTMLInputElement>('input[aria-controls]')].filter((el) =>
-		tokens(el, 'aria-controls').has(group.id)
+	return [...document.querySelectorAll<RevealControl>('input[aria-controls], select[aria-controls]')].filter(
+		(el) => tokens(el, 'aria-controls').has(group.id)
 	);
 }
 
-/** The visible name of a checkbox or radio */
-export function controlLabel(input: HTMLInputElement): string {
+/** The visible name of a checkbox, radio or select */
+export function controlLabel(input: RevealControl): string {
+	if (input.id) {
+		const explicit = document.querySelector<HTMLLabelElement>(`label[for="${CSS.escape(input.id)}"]`);
+		if (explicit && explicit !== input.closest('label')) {
+			const text = explicit.textContent?.replace(/\s+/g, ' ').trim();
+			if (text) return text;
+		}
+	}
 	const label = input.closest('label');
 	const named = label?.querySelector('.check-label, .choice-title')?.textContent ?? label?.textContent ?? '';
 	return named.replace(/\s+/g, ' ').trim();
 }
 
 /** "Shown when "X" is on." / "… is off." / "Shown only for: A, B." */
-export function noteFor(group: HTMLElement, controls: HTMLInputElement[]): string {
-	const radios = controls.filter((c) => c.type === 'radio');
+export function noteFor(group: HTMLElement, controls: RevealControl[]): string {
+	if (group.dataset.whenLabel) {
+		return tf('settings.page.shown_when_only', 'Shown only for: {choices}.', {
+			choices: group.dataset.whenLabel
+		});
+	}
+	const radios = controls.filter(
+		(c): c is HTMLInputElement => c instanceof HTMLInputElement && c.type === 'radio'
+	);
 	if (radios.length) {
 		const choices = radios.map(controlLabel).filter(Boolean).join(', ');
 		return tf('settings.page.shown_when_only', 'Shown only for: {choices}.', { choices });
@@ -88,9 +104,9 @@ export function clearAllReveals(): void {
 	for (const g of [...revealed.keys()]) clearReveal(g);
 }
 
-/** A switch changed: blocks it controls lose their note (and follow the switch again) */
+/** A switch or choice changed: blocks it controls lose their note (and follow the control again) */
 export function onControlChange(target: EventTarget | null): void {
-	if (!(target instanceof HTMLInputElement)) return;
+	if (!(target instanceof HTMLInputElement || target instanceof HTMLSelectElement)) return;
 	for (const [group, r] of revealed) if (r.controls.includes(target)) clearReveal(group);
 }
 

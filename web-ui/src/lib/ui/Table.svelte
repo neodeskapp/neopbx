@@ -725,9 +725,11 @@
 	   with a percentage max-width would let its column shrink below its
 	   text (the name then ran over the next column); min-width keeps the
 	   column at least as wide as the name's longest unbreakable part */
+	/* 24 px high at least: a target of WCAG 2.2 (2.5.8) when rows sit close together */
 	.row-open {
 		min-width: min-content;
 		max-width: 100%;
+		min-height: 24px;
 		padding: 0;
 		border: 0;
 		background: transparent;

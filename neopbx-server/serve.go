@@ -470,7 +470,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	ln, err := net.Listen("tcp", cfg.Addr())
 	if err != nil {
-		log.Printf("FATAL: listen on %s (NEOPBX_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)
+		log.Printf("FATAL: listen on %s (NEOPBX_HOST or NEOPBX_PLAIN_HOST, NEOPBX_PORT): %v", cfg.Addr(), err)
 		return exitFailed
 	}
 	httpSrv := &http.Server{

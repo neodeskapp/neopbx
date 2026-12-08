@@ -247,10 +247,10 @@ var navigation = []navAreaDef{
 					{id: "settings-server", href: "/admin/settings/server", textKey: "server.nav.settings_server", keywords: "general appearance branding calling", permission: "server.config", panel: "settings"},
 					{id: "settings-network", href: "/admin/settings/network", textKey: "server.nav.settings_network", keywords: "sip ports media tls certificates asterisk phone engine", permission: "server.config", panel: "settings"},
 					{
-						id: "settings-security", href: "/admin/settings/security", textKey: "server.nav.settings_security", keywords: "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
+						id: "settings-security", href: "/admin/settings/security", textKey: "server.nav.settings_security", keywords: "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
 						anyOf: []navCheck{
 							{permission: "server.config", panel: "settings", href: "/admin/settings/security"},
-							{permission: "integration.view", panel: "integrations", href: "/admin/settings/security/sso"},
+							{permission: "integration.view", panel: "integrations", href: "/admin/settings/security"},
 						},
 					},
 					{id: "settings-mail", href: "/admin/settings/mail", textKey: "server.nav.settings_mail", keywords: "smtp email outbox fax", permission: "server.config", panel: "settings"},
@@ -258,29 +258,29 @@ var navigation = []navAreaDef{
 						id: "settings-recording", href: "/admin/settings/recording", textKey: "server.nav.settings_recording", keywords: "recordings rules speech transcription",
 						anyOf: []navCheck{
 							{permission: "server.config", panel: "settings", href: "/admin/settings/recording"},
-							{permission: "recording.edit", panel: "recordings", href: "/admin/settings/recording/rules"},
+							{permission: "recording.edit", panel: "recordings", href: "/admin/settings/recording"},
 						},
 					},
 					{
 						id: "settings-backup", href: "/admin/settings/backup", textKey: "server.nav.settings_backup", keywords: "backups restore updates storage alerts mail texts standby",
 						anyOf: []navCheck{
 							{permission: "backup.view", panel: "backup", href: "/admin/settings/backup"},
-							{permission: "server.config", panel: "settings", href: "/admin/settings/backup/system"},
+							{permission: "server.config", panel: "settings", href: "/admin/settings/backup"},
 						},
 					},
 					{
 						id: "settings-integrations", href: "/admin/settings/integrations", textKey: "server.nav.settings_integrations", keywords: "webhooks lookup providers api tokens developer mcp click to call",
 						anyOf: []navCheck{
 							{permission: "integration.view", panel: "integrations", href: "/admin/settings/integrations"},
-							{permission: "token.create", panel: "tokens", href: "/admin/settings/integrations/tokens"},
-							{permission: "server.config", panel: "settings", href: "/admin/settings/integrations/api"},
+							{permission: "token.create", panel: "tokens", href: "/admin/settings/integrations"},
+							{permission: "server.config", panel: "settings", href: "/admin/settings/integrations"},
 						},
 					},
 					{
 						id: "settings-logs", href: "/admin/settings/logs", textKey: "server.nav.settings_logs", keywords: "audit log event log retention",
 						anyOf: []navCheck{
 							{permission: "audit.view", panel: "audit", href: "/admin/settings/logs"},
-							{permission: "log.view", panel: "logs", href: "/admin/settings/logs/events"},
+							{permission: "log.view", panel: "logs", href: "/admin/settings/logs"},
 						},
 					},
 				},
@@ -325,24 +325,10 @@ var panelPages = []PanelPage{
 	// Admin > Messaging
 	{Prefix: "/admin/messaging", Section: "chat"},
 	{Prefix: "/admin/messaging/meetings", Section: "meetings"},
-	// Admin > Settings
+	// Admin > Settings (multi-panel sections enforce per-group panel access in the page)
 	{Prefix: "/admin/settings/server", Section: "settings"},
 	{Prefix: "/admin/settings/network", Section: "settings"},
-	{Path: "/admin/settings/security", Section: "settings"},
-	{Prefix: "/admin/settings/security/protection", Section: "settings"},
-	{Prefix: "/admin/settings/security/sso", Section: "integrations"},
-	{Prefix: "/admin/settings/security/directory", Section: "integrations"},
 	{Prefix: "/admin/settings/mail", Section: "settings"},
-	{Path: "/admin/settings/recording", Section: "settings"},
-	{Prefix: "/admin/settings/recording/speech", Section: "settings"},
-	{Prefix: "/admin/settings/recording/rules", Section: "recordings"},
-	{Path: "/admin/settings/backup", Section: "backup"},
-	{Prefix: "/admin/settings/backup/system", Section: "settings"},
-	{Path: "/admin/settings/integrations", Section: "integrations"},
-	{Prefix: "/admin/settings/integrations/lookup", Section: "integrations"},
-	{Prefix: "/admin/settings/integrations/tokens", Section: "tokens"},
-	{Path: "/admin/settings/logs", Section: "audit"},
-	{Prefix: "/admin/settings/logs/events", Section: "logs"},
 	// Supervisor (Live and Calls combine multiple panel-controlled views,
 	// so each section enforces its own panel access.)
 	{Prefix: "/supervisor/wallboard", Section: "queues"},

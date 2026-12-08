@@ -22,7 +22,7 @@
 			"version": {
 				"current": "1.4.2",
 				"available": null,
-				"href": "/admin/settings/backup/system"
+				"href": "/admin/settings/backup#system-updates"
 			}
 		},
 		"recent_activity": [],

@@ -91,6 +91,21 @@ const ROUTES: Route[] = [
 	['POST', /^\/api\/me\/second-factor\/totp$/, 'totp-start'],
 	['GET', /^\/api\/settings\/accounts$/, 'account-settings'],
 	['PATCH', /^\/api\/settings\/accounts$/, 'account-settings'],
+	['GET', /^\/api\/settings\/oidc\/providers$/, '../identity/providers'],
+	['GET', /^\/api\/settings\/ldap$/, '../identity/ldap'],
+	['GET', /^\/api\/security\/status$/, '../security/status'],
+	['GET', /^\/api\/security\/addresses$/, '../security/addresses'],
+	['GET', /^\/api\/security\/settings$/, '../security/settings'],
+	['GET', /^\/api\/security\/feeds$/, '../security/feeds'],
+	['GET', /^\/api\/security\/events$/, '../security/events'],
+	['GET', /^\/api\/security\/password-policy$/, '../security/password-policy'],
+	['GET', /^\/api\/security\/call-limits$/, '../security/call-limits'],
+	// The other parts of the Settings sections the people pages' tests open
+	['GET', /^\/api\/lookup\/providers$/, '../lookup/providers'],
+	['GET', /^\/api\/lookup\/templates$/, '../lookup/templates'],
+	['GET', /^\/api\/calling\/countries$/, '../calling/countries'],
+	['GET', /^\/api\/calling\/settings$/, '../calling/calling-settings'],
+	['GET', /^\/api\/destinations$/, '../calling/destinations'],
 	// The settings pages and the Asterisk page: tests/fixtures/settings
 	['GET', /^\/api\/settings\/general$/, '../settings/general'],
 	['PATCH', /^\/api\/settings\/general$/, '../settings/general'],
@@ -158,6 +173,76 @@ export async function accountsAnswer(
 	}
 	if (method === 'DELETE' && /^\/api\/users\/\d+\/second-factor$/.test(p)) {
 		send(res, 200, read('user'));
+		return true;
+	}
+	if (method === 'GET' && p === '/api/sessions') {
+		send(res, 200, {
+			success: true,
+			data: {
+				items: [
+					{
+						id: '1',
+						account_id: '1',
+						username: 'erika',
+						display_name: 'Erika Mustermann',
+						ip: '127.0.0.1',
+						user_agent: 'Mozilla/5.0 Chrome/120.0 Linux',
+						created_at: '2026-12-08T08:00:00.000Z',
+						last_seen_at: '2026-12-08T09:00:00.000Z',
+						expires_at: '2026-12-09T09:00:00.000Z',
+						remember: false,
+						impersonating_id: null,
+						current: true,
+						can_end: false
+					}
+				],
+				total: 1,
+				limit: 50,
+				offset: 0
+			}
+		});
+		return true;
+	}
+	const emptyPage = { success: true, data: { items: [], total: 0, limit: 50, offset: 0 } };
+	if (method === 'GET' && (p === '/api/webhooks' || p === '/api/route-points' || p === '/api/event-types')) {
+		send(res, 200, emptyPage);
+		return true;
+	}
+	if (method === 'GET' && p === '/api/clicktocall/me') {
+		send(res, 200, {
+			success: true,
+			data: {
+				account: { username: 'e2e_owner', name: 'Clara Fernhill' },
+				extension: null,
+				devices: [],
+				calling: false
+			}
+		});
+		return true;
+	}
+	if (method === 'GET' && p === '/api/settings/monitor') {
+		send(res, 200, { success: true, data: { tone: true } });
+		return true;
+	}
+	if (method === 'GET' && p === '/api/settings/logs') {
+		send(res, 200, {
+			success: true,
+			data: {
+				event_retention_days: 90,
+				agent_state_retention_days: 90,
+				report_run_retention_days: 90,
+				min_days: 1,
+				max_days: 3650
+			}
+		});
+		return true;
+	}
+	if (method === 'GET' && p === '/api/security/weak-passwords') {
+		send(res, 200, { success: true, data: { items: [], total: 0, limit: 500, offset: 0 } });
+		return true;
+	}
+	if (method === 'GET' && p === '/api/security/countries') {
+		send(res, 200, { success: true, data: [{ code: '49', regions: ['DE'] }] });
 		return true;
 	}
 	const route = ROUTES.find(([m, re]) => m === method && re.test(p));

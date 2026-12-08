@@ -2,6 +2,26 @@
 
 Console sign-ins: the browsers an account is signed in on.
 
+### neopbx sessions all
+
+List active browser sessions you may manage.
+
+```sh
+neopbx sessions all [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs the permission account.sessions; only reads. Calls `GET /api/sessions`.
+
+```sh
+neopbx sessions all
+```
+
 ### neopbx sessions end
 
 Sign an account out on one browser.

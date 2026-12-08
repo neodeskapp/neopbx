@@ -13,6 +13,7 @@ import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
 import { sheet } from '../recordings/actions.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -121,13 +122,17 @@ test.describe('Settings › Speech', () => {
 		await expect(
 			page.getByText('Nothing leaves this server: no audio or text is sent to a service.')
 		).toBeVisible();
+		await openMore(page, 'More speech settings');
 		await expect(page.getByText(/The engine is not installed yet/)).toBeVisible();
 		await expect(page.getByRole('button', { name: /^Install small/ })).toBeVisible();
+		// The jump leaves rows under the sticky top bar, which axe counts as covered targets
+		await page.evaluate(() => window.scrollTo(0, 0));
 		await expectNoAxeViolations(page);
 	});
 
 	test('sending audio to a service warns with its host and is saved after the step-up', async ({ page }) => {
 		await open(page, '/settings?tab=speech', 'Settings');
+		await openMore(page, 'More speech settings');
 		await page.getByLabel('Address', { exact: true }).fill('https://llm.example.com/v1');
 		await page.getByLabel('Speech to text model', { exact: true }).fill('whisper-1');
 		await page

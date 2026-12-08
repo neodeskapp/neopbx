@@ -32,9 +32,9 @@ export function parseTab(raw: string | null | undefined): TabId {
 	return (TABS as readonly string[]).includes(name) ? (name as TabId) : 'updates';
 }
 
-/** The address of a tab */
+/** The address of a part of Backup and updates (the old System tabs) */
 export function tabHref(tab: TabId): string {
-	return tab === 'updates' ? '/admin/settings/backup/system' : `/admin/settings/backup/system?tab=${tab}`;
+	return `/admin/settings/backup#system-${tab === 'mail' ? 'mail-texts' : tab}`;
 }
 
 type Tone = 'good' | 'waiting' | 'neutral' | 'warning' | 'danger';

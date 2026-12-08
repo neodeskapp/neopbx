@@ -1,7 +1,5 @@
 <script lang="ts">
-	import CallingTab from '#lib/settings/tabs/CallingTab.svelte';
-	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can } from '#lib/state/session.svelte.ts';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-{#if can('server.config')}<CallingTab />{:else}<NoAccess />{/if}
+<Redirect />

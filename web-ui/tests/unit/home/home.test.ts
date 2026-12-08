@@ -63,7 +63,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'phone_engine_down',
 				severity: 'critical',
 				count: 1,
-				href: '/admin/settings/network/phone-engine',
+				href: '/admin/settings/network#phone-engine',
 				details: {}
 			},
 			title: 'Phone engine is not connected',
@@ -75,7 +75,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'phone_engine_off',
 				severity: 'warning',
 				count: 1,
-				href: '/admin/settings/network/phone-engine',
+				href: '/admin/settings/network#phone-engine',
 				details: {}
 			},
 			title: 'Phone engine is switched off',
@@ -183,7 +183,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'disk_full',
 				severity: 'critical',
 				count: 1,
-				href: '/admin/settings/backup/system',
+				href: '/admin/settings/backup#system-storage',
 				details: { free_percent: '2', free_bytes: '2000000000', total_bytes: '100000000000' }
 			},
 			title: 'Disk space is full',
@@ -195,7 +195,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'disk_low',
 				severity: 'warning',
 				count: 1,
-				href: '/admin/settings/backup/system',
+				href: '/admin/settings/backup#system-storage',
 				details: { free_percent: '11' }
 			},
 			title: 'Disk space is running low',
@@ -207,7 +207,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'certificate_expired',
 				severity: 'critical',
 				count: 1,
-				href: '/admin/settings/network/certificates',
+				href: '/admin/settings/network#certificate-in-use',
 				details: { host: 'pbx.example.com' }
 			},
 			title: 'TLS certificate has expired',
@@ -219,7 +219,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'certificate_expiring',
 				severity: 'warning',
 				count: 1,
-				href: '/admin/settings/network/certificates',
+				href: '/admin/settings/network#certificate-in-use',
 				details: { days: '9', host: 'pbx.example.com' }
 			},
 			title: 'TLS certificate expires in 9 days',
@@ -243,7 +243,7 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 				kind: 'update_ready',
 				severity: 'warning',
 				count: 1,
-				href: '/admin/settings/backup/system',
+				href: '/admin/settings/backup#system-updates',
 				details: { current: '1.4.2', available: '1.4.3' }
 			},
 			title: 'Update 1.4.3 is ready',

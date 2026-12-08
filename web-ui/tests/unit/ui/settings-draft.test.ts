@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest';
 import { PartlySaved, SettingsDraft } from '../../../src/lib/ui/settings/draft.svelte.ts';
 import { anyDirty } from '../../../src/lib/settings/dirty.ts';
+import { dismissAll, toasts } from '../../../src/lib/ui/toasts.svelte.ts';
 
 function draft() {
 	return new SettingsDraft(
@@ -130,5 +131,31 @@ describe('SettingsDraft', () => {
 		expect(d.changes.map((c) => c.field)).toEqual(['device.view']);
 		expect(d.lastSaved.map((c) => c.field)).toEqual(['keep']);
 		expect(d.error).toBe('Saved: Keep. Not saved: View devices.');
+	});
+	test('a partial save names in a toast what did save', async () => {
+		dismissAll();
+		const d = draft();
+		d.set('keep', 7);
+		d.set('device.view', false);
+		await d.save(() => Promise.reject(new PartlySaved('The directory did not answer.', ['keep'])));
+		expect(toasts.items.map((x) => [x.type, x.message])).toEqual([
+			['success', 'Saved: Keep this many 7 copies.']
+		]);
+		expect(d.error).toBe('The directory did not answer.');
+		dismissAll();
+	});
+
+	test('a step-up cancelled after one part saved keeps that part saved and shows no error', async () => {
+		dismissAll();
+		const d = draft();
+		d.set('keep', 7);
+		d.set('device.view', false);
+		const partly = new PartlySaved('cancelled', ['keep']);
+		partly.name = 'StepUpCancelled';
+		expect(await d.save(() => Promise.reject(partly))).toBe(false);
+		expect(d.loaded.keep).toBe(7);
+		expect(d.changes.map((c) => c.field)).toEqual(['device.view']);
+		expect(d.error).toBe('');
+		dismissAll();
 	});
 });
