@@ -729,6 +729,17 @@
         "value": "<volatile>"
        },
        {
+        "about": "Private networks (CIDR, comma separated) where an own push relay may be; the server reaches no private address for push otherwise.",
+        "default": "",
+        "name": "NEOPBX_PUSH_RELAY_NETWORKS",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
         "about": "SIP over TLS on NEOPBX_SIP_TLS_PORT with the server's certificate.",
         "default": "on",
         "name": "NEOPBX_SIP_TLS",
@@ -1270,7 +1281,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 105
+      "total": 106
      },
      "success": true
     }
