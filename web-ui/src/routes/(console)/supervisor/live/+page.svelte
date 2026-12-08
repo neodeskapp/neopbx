@@ -287,9 +287,10 @@
 		const other = callCounterparty(c);
 		const extNum = other.extension || (other.extension_id ? other.number : '');
 		if (extNum) parts.push(t('supervisor.live_ext_short', { number: extNum }));
+		// The queue and the line a call came in on: a misbehaving line shows here
 		if (c.queue?.name) parts.push(c.queue.name);
-		else if (c.trunk_name) parts.push(c.trunk_name);
-		else if (c.direction === 'internal') parts.push(t('live_calls.internal'));
+		if (c.trunk_name) parts.push(c.trunk_name);
+		else if (!c.queue?.name && c.direction === 'internal') parts.push(t('live_calls.internal'));
 		if (c.on_hold) parts.push(t('live_calls.state_on_hold'));
 		else if (c.state === 'ringing') parts.push(t('live_calls.state_ringing'));
 		else if (c.state === 'routing') parts.push(t('live_calls.state_routing'));
