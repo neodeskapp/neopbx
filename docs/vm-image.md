@@ -136,7 +136,8 @@ Updates is on.
 
 **Go back** on the same page puts the version before the last update back, together with the
 database as it was before that update. Changes made since the update are lost, and the page says
-so before it asks for the step-up.
+so before it asks for the step-up. When the update also brought a new Asterisk build, that build
+stays (#823).
 
 Who may: accounts with the permission `server.config` (the owner and system admins), always with
 a step-up. Every install, rollback and upload is in the audit log.
@@ -160,7 +161,7 @@ kernel, the VM restarts right after it in the same window. Calls that are up end
 a window without calls.
 
 NeoPBX's console will show the waiting updates, the last run and a waiting restart, and set the
-window, under the same page; until then the window is the one above.
+window, under the same page (#818); until then the window is the one above.
 
 ### What the appliance looks after
 
@@ -174,7 +175,8 @@ window, under the same page; until then the window is the one above.
 | Security updates | See above. |
 
 Each of these will show under "what needs attention" on the Admin home page once that page lists
-the appliance's items; the disk, certificates and backups show there through the server already.
+the appliance's items (#819); the disk, certificates and backups show there through the server
+already.
 
 ### Moving, resizing, restoring
 
@@ -199,17 +201,18 @@ the appliance's items; the disk, certificates and backups show there through the
 - **VirtualBox or VMware shows nothing after GRUB.** Use the OVA's settings as they are
   (BIOS firmware, LSI Logic controller).
 - **Locked out of the console.** Menu, New password for an account, with the owner's user name.
-- **Anything else.** Switch SSH on in the console (once that is there, see below) or boot the
+- **Anything else.** Switch SSH on in the console (once that is there, #820) or boot the
   VM's rescue mode from the hypervisor's console, and read the logs:
   `journalctl -u neopbx-server -u neopbx-asterisk -u neopbx-update`.
 
 ### Not there yet
 
-- The release itself: the workflow that builds and publishes the images and the bundle with each
-  release, and the signature of `SHA256SUMS` (see [What a release needs](#what-a-release-needs)).
-- The console's page for the system's security updates and their window, the attention items of
-  the appliance on the Admin home page, and switching SSH on with a key from the console.
-- A call placed through the test tools in the boot test.
+- The release itself: the Release workflow building, signing and attaching the images and the
+  update bundle (#821), which waits for the release key (#605).
+- The console's page for the system's security updates and their window (#818), the appliance's
+  items on the Admin home page (#819), and switching SSH on with a key from the console (#820).
+- Go back to the Asterisk build before (#823), and a call placed through the test tools in the
+  boot test (#822).
 
 ## For developers
 
