@@ -44,9 +44,10 @@ test.describe('Outbound rules', () => {
 		await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
 		expect(await ruleOrder(page)).toEqual(SEEDED);
 		const mobile = page.getByRole('listitem', { name: 'Rule 2: Mobile numbers' });
-		// As a readable line: which numbers, and the lines in the order they are tried
+		// As a readable line: which numbers, and the lines in the order they are
+		// tried; the seeded main line is off and says so (#878)
 		await expect(mobile).toContainText(
-			'Numbers starting with 01 go out over Plusnet main line, then Fernhill backup line'
+			'Numbers starting with 01 go out over Plusnet main line (off), then Fernhill backup line'
 		);
 		await expect(mobile).toContainText('11 to 12 digits');
 		await expectNoAxeViolations(page);

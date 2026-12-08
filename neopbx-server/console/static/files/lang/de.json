@@ -4074,7 +4074,7 @@
     "att_disk_full_title": "Speicherplatz voll",
     "att_disk_low_title": "Speicherplatz wird knapp",
     "att_emergency_action": "Notrufe öffnen",
-    "att_emergency_dept_off_detail": "Ihre Notrufe nehmen die anderen eingeschalteten Leitungen.",
+    "att_emergency_dept_off_detail": "Notrufe von dort nehmen die anderen eingeschalteten Leitungen.",
     "att_emergency_dept_off_title_one": "Die Notrufleitung von {department} ist ausgeschaltet",
     "att_emergency_dept_off_title_other": "Die Notrufleitungen von {count} Abteilungen sind ausgeschaltet",
     "att_emergency_off_detail": "Notrufe nehmen die anderen eingeschalteten Leitungen.",

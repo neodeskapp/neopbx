@@ -177,7 +177,13 @@ export function emergencyStatement(
 	let top = '';
 	if (server && server.lines.length) {
 		const lines = emergencyLinesText(server, lineName, t, tn);
-		const key = `lines.emergency_goes_${server.caller_id ? 'number' : 'own'}${others ? '_unless' : ''}`;
+		const key = server.caller_id
+			? others
+				? 'lines.emergency_goes_number_unless'
+				: 'lines.emergency_goes_number'
+			: others
+				? 'lines.emergency_goes_own_unless'
+				: 'lines.emergency_goes_own';
 		top = t(key, { numbers, lines, number: server.caller_id ? phone(server.caller_id) : '' });
 	}
 	return {
