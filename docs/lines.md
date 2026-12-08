@@ -11,8 +11,8 @@ Admin home read it from there, so they say the same thing. The pages are describ
 |---|---|---|---|
 | `up` | `registered` | Registered | the provider took the line's sign-in |
 | `up` | `reached` | Connected | the line does not sign in and the provider answers Asterisk's checks |
-| `down` | `rejected` | Down: the provider refused the sign-in | Asterisk's registration says Rejected (user name or password) |
-| `down` | `unreachable` | Down: the provider does not answer | the provider is not reached, with or without a sign-in |
+| `down` | `rejected` | Down: the provider refused the sign-in | Asterisk's registration says Rejected and the provider answers Asterisk's checks (user name or password) |
+| `down` | `unreachable` | Down: the provider does not answer | the provider is not reached, with or without a sign-in; Asterisk also says Rejected when it gave up on a provider that never answered or whose name does not resolve |
 | `down` | `not_registered` | Down: no answer to the sign-in | the registration lapsed and nothing says the provider is unreachable |
 | `off` | | Off | the line is turned off; it carries no calls |
 | `waiting` | | Waiting for the phone engine | Asterisk has said nothing about the line yet |
