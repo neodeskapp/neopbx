@@ -13,7 +13,7 @@
 	import { listDestinations, type Destination, type DestinationOption } from '#lib/api/trunks.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Select from '#lib/ui/Select.svelte';
-	import { destinationParts } from './callrules.ts';
+	import { KIND_KEY, destinationParts } from './callrules.ts';
 
 	interface Props {
 		value: Destination | null;
@@ -84,7 +84,10 @@
 		// A destination the person cannot see stays shown as it is
 		const v = value;
 		if (v && !from.some((o) => o.kind === v.kind && o.id === v.id))
-			list.push({ value: key(v), label: t('callrules.dest_hidden', { kind: v.kind, id: v.id }) });
+			list.push({
+				value: key(v),
+				label: t('callrules.dest_hidden', { kind: KIND_KEY[v.kind] ? t(KIND_KEY[v.kind]) : v.kind, id: v.id })
+			});
 		return list;
 	});
 

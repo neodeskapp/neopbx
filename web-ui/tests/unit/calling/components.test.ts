@@ -91,6 +91,13 @@ describe('DestinationPicker', () => {
 		expect(await screen.findByRole('option', { name: 'voicemail_box 600, Hotline' })).toBeInTheDocument();
 		expect(screen.getByRole('combobox')).toHaveValue('voicemail_box:9');
 	});
+
+	test('a destination the person cannot see is named by its kind in words', async () => {
+		serve(at('GET', '/api/destinations', () => destinations));
+		render(DestinationPicker, { value: { kind: 'ivr_menu', id: '77' } });
+		expect(await screen.findByRole('option', { name: 'Menu 77' })).toBeInTheDocument();
+		expect(screen.getByRole('combobox')).toHaveValue('ivr_menu:77');
+	});
 });
 
 describe('TryNumber', () => {
