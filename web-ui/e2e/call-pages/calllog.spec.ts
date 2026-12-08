@@ -158,16 +158,6 @@ test('idle Calls and Call detail pages do not poll the server', async ({ page })
 });
 
 async function checkResponsiveAxeAndOverflow(page: Page, path: string, heading: string): Promise<void> {
-	// Colours fade on a theme switch: let the fades end before axe reads them
-	const settle = () =>
-		page.evaluate(() =>
-			Promise.all(
-				document
-					.getAnimations()
-					.filter((a) => a instanceof CSSTransition)
-					.map((a) => a.finished.catch(() => undefined))
-			)
-		);
 	const checkNoOverflow = async (label: string) => {
 		const overflow = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -178,22 +168,21 @@ async function checkResponsiveAxeAndOverflow(page: Page, path: string, heading: 
 	await page.setViewportSize({ width: 1440, height: 900 });
 	await page.emulateMedia({ colorScheme: 'light' });
 	await open(page, path, heading);
+	// Colours fade on a theme switch; axe must read the end colours
+	await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
 	await expectNoAxeViolations(page);
 	await checkNoOverflow(`${path} desktop light`);
 
 	await page.emulateMedia({ colorScheme: 'dark' });
-	await settle();
 	await expectNoAxeViolations(page);
 	await checkNoOverflow(`${path} desktop dark`);
 
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.emulateMedia({ colorScheme: 'light' });
-	await settle();
 	await expectNoAxeViolations(page);
 	await checkNoOverflow(`${path} phone light`);
 
 	await page.emulateMedia({ colorScheme: 'dark' });
-	await settle();
 	await expectNoAxeViolations(page);
 	await checkNoOverflow(`${path} phone dark`);
 }
