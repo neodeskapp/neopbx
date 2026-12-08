@@ -106,7 +106,8 @@
        "state": "no_engine",
        "trunk_id": "{line}"
       },
-      "transport": "udp"
+      "transport": "udp",
+      "waited_ms": 0
      },
      "success": true
     }

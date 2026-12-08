@@ -104,6 +104,7 @@
       "reachable": null,
       "reason": "engine_off",
       "registered": null,
+      "registers": true,
       "registration": "",
       "since": null,
       "state": "no_engine",

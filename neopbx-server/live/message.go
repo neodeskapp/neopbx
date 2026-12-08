@@ -291,9 +291,10 @@ type Trunk struct {
 	Since *httpx.Time `json:"since"`
 	// CallsUp counts the live calls on the trunk.
 	CallsUp int `json:"calls_up"`
-	// Testing is true while a connection test of the trunk runs; State,
-	// Registration, Reachable and Since keep what they were before it.
-	Testing bool `json:"testing"`
+	// Testing is true while a connection test of the trunk runs (left out
+	// otherwise; webhooks never hear it); State, Registration, Reachable
+	// and Since keep what they were before it.
+	Testing bool `json:"testing,omitempty"`
 }
 
 // The presence states of an extension.
