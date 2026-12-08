@@ -88,9 +88,25 @@ func TestQueueSupervisorsWatchTheirQueueAndChangeItsAgents(t *testing.T) {
 		if r := a.do("PATCH", "/api/supervisor/queues/"+other+"/agents/"+ben, map[string]any{"logged_in": false}); r.status != 404 {
 			t.Fatalf("an agent of another queue: %d %s", r.status, r.raw)
 		}
-		got := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"logged_in": false, "on_break": true}).want(t, 200, "agent").data()
+		// A break holds in every queue of the agent: she starts or ends it
+		// only while Ben is signed in to her queue, never together with
+		// signing him out, and nothing changes when she is refused.
+		if r := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"logged_in": false, "on_break": true}); r.status != 409 || r.code() != "queue_agent_signed_out" {
+			t.Fatalf("a break while signing out: %d %s", r.status, r.raw)
+		}
+		got := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"on_break": true}).want(t, 200, "break").data()
+		if got["logged_in"] != true || got["on_break"] != true {
+			t.Fatalf("agent %v", got)
+		}
+		got = a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"logged_in": false}).want(t, 200, "agent").data()
 		if got["logged_in"] != false || got["on_break"] != true {
 			t.Fatalf("agent %v", got)
+		}
+		if r := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+ben, map[string]any{"on_break": false}); r.status != 409 || r.code() != "queue_agent_signed_out" {
+			t.Fatalf("a break of an agent signed out of the queue: %d %s", r.status, r.raw)
+		}
+		if got := a.do("GET", "/api/supervisor/queues/"+q, nil).want(t, 200, "after").data()["agents"].([]any)[0].(map[string]any); got["on_break"] != true {
+			t.Fatalf("a refused change ended the break: %v", got)
 		}
 		if r := a.do("PATCH", "/api/supervisor/queues/"+q+"/agents/"+anna, map[string]any{"logged_in": true}); r.status != 404 || r.code() != "queue_not_an_agent" {
 			t.Fatalf("someone who is no agent: %d %s", r.status, r.raw)
@@ -531,6 +547,15 @@ func TestSupervisorLiveBoardEnforcesPermissionsDepartmentsAndCompanies(t *testin
 	})
 }
 
+// boardNumbers joins the numbers of a list of board rows.
+func boardNumbers(list []any) string {
+	out := make([]string, 0, len(list))
+	for _, it := range list {
+		out = append(out, it.(map[string]any)["number"].(string))
+	}
+	return strings.Join(out, ",")
+}
+
 // TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessions
 // exercises GET /api/supervisor/live and every live call/queue/parking action
 // against a running call engine (fake Asterisk) with active talking calls,
@@ -681,8 +706,11 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 
 		// Queues, ring groups and park slots in both departments.
 		// Agents of qA start logged_out so callers placed into qA stay waiting.
+		// Rec A (207) is a priority caller of qA, whose service level is one
+		// second, and its agents wrap up for three seconds after a call.
 		qA := owner.do("POST", "/api/queues", map[string]any{
 			"number": "701", "name": "Support A", "department_id": deptA,
+			"sla_seconds": 1, "wrap_up_seconds": 3, "priority_callers": []string{"207"},
 			"agents": []any{
 				map[string]any{"extension_id": extQAgent, "logged_in": false},
 				map[string]any{"extension_id": extQAgentPark, "logged_in": false},
@@ -804,6 +832,24 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		if bAgentPark["own_agent"] == nil {
 			t.Fatal("qagent_park missing own_agent panel")
 		}
+		// The dial codes of parking come with parking.view, as on the old
+		// Parking page
+		if codes, ok := bAgentPark["park_codes"].(map[string]any); !ok || codes["park_code"] == "" || codes["retrieve_code"] == "" {
+			t.Fatalf("qagent_park park codes: %v", bAgentPark["park_codes"])
+		}
+		// An agent of qA without queue.view: their own queue with the
+		// reduced fields (how many wait), never the callers, their marks or
+		// the other agents.
+		if len(bAgentPark["agents"].([]any)) != 0 {
+			t.Fatalf("qagent_park saw agents: %v", bAgentPark["agents"])
+		}
+		ownQs := bAgentPark["own_agent"].(map[string]any)["queues"].([]any)
+		if len(ownQs) != 1 || ownQs[0].(map[string]any)["number"] != "701" || ownQs[0].(map[string]any)["waiting"] != float64(1) {
+			t.Fatalf("qagent_park own queues: %v", ownQs)
+		}
+		if strings.Contains(string(qagentPark.do("GET", "/api/supervisor/live", nil).raw), `"position"`) {
+			t.Fatal("qagent_park got the waiting callers' places")
+		}
 
 		// 3. Manager of Dept A: numbers agree.
 		// - 1 caller waiting in qA -> waiting has 1 item (kind=queue), qA.waiting == 1.
@@ -849,6 +895,45 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		if len(parkedA) != 1 {
 			t.Fatalf("mgra parked: %v", parkedA)
 		}
+		// The queue monitor's details of the waiting caller: place 1, a
+		// priority caller, over the one-second service level soon, no
+		// callback booked; the queue's counts of the day.
+		w0 := waitA[0].(map[string]any)
+		if w0["position"] != float64(1) || w0["priority"] != true || w0["callback"] != false {
+			t.Fatalf("mgra waiting caller marks: %v", w0)
+		}
+		for _, k := range []string{"answered", "abandoned", "service_level_percent"} {
+			if _, ok := queuesA[0].(map[string]any)[k]; !ok {
+				t.Fatalf("mgra queue card without %s: %v", k, queuesA[0])
+			}
+		}
+		deadline = time.Now().Add(5 * time.Second)
+		for {
+			b := mgra.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgra sla").data()
+			if w := b["waiting"].([]any); len(w) == 1 && w[0].(map[string]any)["sla_breached"] == true {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("the caller never went over the service level: %v", b["waiting"])
+			}
+			time.Sleep(50 * time.Millisecond)
+		}
+		// Agents are the members of the queues mgra may watch (203 and 204
+		// of qA), never a colleague who takes no queue calls; people are
+		// every extension of her company presence shows.
+		if got := boardNumbers(bMgrA["agents"].([]any)); got != "203,204" {
+			t.Errorf("mgra agents: %s", got)
+		}
+		people := boardNumbers(bMgrA["people"].([]any))
+		if !strings.Contains(people, "201") || !strings.Contains(people, "209") || strings.Contains(people, "301") {
+			t.Errorf("mgra people: %s", people)
+		}
+		for _, raw := range bMgrA["agents"].([]any) {
+			am := raw.(map[string]any)
+			if am["free"] != false {
+				t.Errorf("an agent signed out of every queue counts as free: %v", am)
+			}
+		}
 		if strings.Contains(string(mgra.do("GET", "/api/supervisor/live", nil).raw), "Mgr B") ||
 			strings.Contains(string(mgra.do("GET", "/api/supervisor/live", nil).raw), "Support B") {
 			t.Fatal("mgra board leaked Company B data")
@@ -858,6 +943,12 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		bMgrB := mgrb.do("GET", "/api/supervisor/live", nil).want(t, 200, "mgrb live").data()
 		if len(bMgrB["waiting"].([]any)) != 0 || len(bMgrB["parked"].([]any)) != 0 {
 			t.Fatalf("mgrb saw Company A waiting or parked calls: waiting=%v parked=%v", bMgrB["waiting"], bMgrB["parked"])
+		}
+		if got := boardNumbers(bMgrB["agents"].([]any)); got != "301" {
+			t.Errorf("mgrb agents: %s", got)
+		}
+		if people := boardNumbers(bMgrB["people"].([]any)); strings.Contains(people, "20") || strings.Contains(people, "21") {
+			t.Errorf("mgrb people from Company A: %s", people)
 		}
 		callsB := bMgrB["calls"].([]any)
 		if len(callsB) != 1 || callsB[0].(map[string]any)["id"] != talkBID {
@@ -890,6 +981,21 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		}
 		if len(bQSup["waiting"].([]any)) != 1 || bQSup["waiting"].([]any)[0].(map[string]any)["may_divert"] != false {
 			t.Fatalf("qsup waiting mismatch: %v", bQSup["waiting"])
+		}
+		// A supervisor of the queue gets the caller's marks as the queue
+		// monitor gave them, the queue's agents and nobody else: no
+		// presence.view, so no people.
+		if w := bQSup["waiting"].([]any)[0].(map[string]any); w["position"] != float64(1) || w["priority"] != true {
+			t.Errorf("qsup waiting caller marks: %v", w)
+		}
+		if got := boardNumbers(bQSup["agents"].([]any)); got != "203,204" {
+			t.Errorf("qsup agents: %s", got)
+		}
+		if len(bQSup["people"].([]any)) != 0 {
+			t.Errorf("qsup people without presence.view: %v", bQSup["people"])
+		}
+		if bQSup["park_codes"] != nil {
+			t.Errorf("qsup park codes without parking.view: %v", bQSup["park_codes"])
 		}
 		// qsup cannot monitor a non-queue call (talkAID), nor divert/hangup/transfer/park (P23: 404 without call.view).
 		if r := qsup.do("POST", "/api/calls/"+talkAID+"/monitor", map[string]any{"mode": "listen", "extension_id": extPlain}); r.status != 404 && r.status != 403 && r.status != 409 {
@@ -988,13 +1094,46 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		qsup.do("PATCH", "/api/monitor/sessions/"+monID, map[string]any{"mode": "whisper"}).want(t, 200, "qsup whisper")
 		qsup.do("PATCH", "/api/monitor/sessions/"+monID, map[string]any{"mode": "barge"}).want(t, 200, "qsup barge")
 		qsup.do("DELETE", "/api/monitor/sessions/"+monID, nil).want(t, 200, "qsup stop")
-		// Once waitCallID ends, signed-in QAgent becomes available and qA.free_agents reports 1 (never 0).
+		// Once waitCallID ends, signed-in QAgent wraps up for three seconds:
+		// the countdown's end is on the board and the agent is not free.
 		mgra.do("POST", "/api/calls/"+waitCallID+"/hangup", nil).want(t, 200, "end queue call")
-		deadline = time.Now().Add(5 * time.Second)
+		deadline = time.Now().Add(3 * time.Second)
+		for {
+			b := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup wrap-up").data()
+			var agent map[string]any
+			for _, raw := range b["agents"].([]any) {
+				if raw.(map[string]any)["extension_id"] == extQAgent {
+					agent = raw.(map[string]any)
+				}
+			}
+			m := agent["queues"].([]any)[0].(map[string]any)
+			if m["state"] == "wrap_up" {
+				if m["wrap_up_until"] == nil || m["free"] != false || agent["free"] != false {
+					t.Fatalf("an agent wrapping up: %v", agent)
+				}
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("the agent never wrapped up: %v", agent)
+			}
+			time.Sleep(15 * time.Millisecond)
+		}
+		// After it QAgent becomes available and qA.free_agents reports 1
+		// (never 0), and the agent's own row agrees.
+		deadline = time.Now().Add(10 * time.Second)
 		for {
 			bIdle := qsup.do("GET", "/api/supervisor/live", nil).want(t, 200, "qsup idle").data()
 			q0 := bIdle["queues"].([]any)[0].(map[string]any)
 			if int(q0["free_agents"].(float64)) == 1 && int(q0["total_agents"].(float64)) == 2 {
+				free := 0
+				for _, raw := range bIdle["agents"].([]any) {
+					if raw.(map[string]any)["free"] == true {
+						free++
+					}
+				}
+				if free != 1 || len(bIdle["agents"].([]any)) != 2 {
+					t.Fatalf("the agents list counts %d of %d free, the queue card 1 of 2", free, len(bIdle["agents"].([]any)))
+				}
 				break
 			}
 			if time.Now().After(deadline) {

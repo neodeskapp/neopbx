@@ -74,31 +74,57 @@ type liveBoardRingGroup struct {
 	TotalMembers int      `json:"total_members"`
 }
 
-// liveBoardAgentQueue is one queue membership of a person on the board.
+// liveBoardAgentQueue is one queue membership of an agent on the board.
 type liveBoardAgentQueue struct {
-	QueueID   string  `json:"queue_id"`
-	LoggedIn  bool    `json:"logged_in"`
-	OnBreak   bool    `json:"on_break"`
-	State     *string `json:"state"`
-	Answered  int     `json:"answered"`
-	MayChange bool    `json:"may_change"`
+	QueueID  string  `json:"queue_id"`
+	LoggedIn bool    `json:"logged_in"`
+	OnBreak  bool    `json:"on_break"`
+	State    *string `json:"state"`
+	// WrapUpUntil is when the agent's wrap-up after a queue call ends;
+	// null outside it.
+	WrapUpUntil *httpx.Time `json:"wrap_up_until"`
+	Answered    int         `json:"answered"`
+	// Free is isAgentFree for this queue: the one test the ribbon, the
+	// queue's card and the agent's row count with.
+	Free      bool `json:"free"`
+	MayChange bool `json:"may_change"`
 }
 
-// liveBoardAgent is one person (extension) shown in the Agents list on the
-// live board, with their presence, visible active calls and queue state.
+// liveBoardPerson is one extension the person may see through
+// presence.view: the transfer targets and the people list of the board.
+// Rooms, door phones and hot desks are extensions too, so they are here.
+type liveBoardPerson struct {
+	ExtensionID    string      `json:"extension_id"`
+	Number         string      `json:"number"`
+	Name           string      `json:"name"`
+	DepartmentID   string      `json:"department_id"`
+	DepartmentName string      `json:"department_name"`
+	Status         string      `json:"status"`
+	StatusMessage  string      `json:"status_message"`
+	Line           string      `json:"line"`
+	DevicesOnline  int         `json:"devices_online"`
+	Calls          []boardCall `json:"calls"`
+	MayOpenStatus  bool        `json:"may_open_status"`
+}
+
+// liveBoardAgent is one agent on the board: an extension that is a member
+// of at least one queue the person may watch, with each of those
+// memberships. Free is true when the agent is free in one of them.
 type liveBoardAgent struct {
-	ExtensionID    string                `json:"extension_id"`
-	Number         string                `json:"number"`
-	Name           string                `json:"name"`
-	DepartmentID   string                `json:"department_id"`
-	DepartmentName string                `json:"department_name"`
-	Status         string                `json:"status"`
-	StatusMessage  string                `json:"status_message"`
-	Line           string                `json:"line"`
-	DevicesOnline  int                   `json:"devices_online"`
-	Calls          []boardCall           `json:"calls"`
-	Queues         []liveBoardAgentQueue `json:"queues"`
-	MayOpenStatus  bool                  `json:"may_open_status"`
+	liveBoardPerson
+	Free   bool                  `json:"free"`
+	Queues []liveBoardAgentQueue `json:"queues"`
+}
+
+// liveBoardWaiting is one caller waiting in a queue the person may watch,
+// with the marks the queue monitor showed for each caller.
+type liveBoardWaiting struct {
+	waitingCall
+	// Position is the caller's place in the queue, 1 for the next one.
+	Position    int  `json:"position"`
+	Priority    bool `json:"priority"`
+	SLABreached bool `json:"sla_breached"`
+	Callback    bool `json:"callback"`
 }
 
 // liveBoardParkSlot is one parking slot visible to the signed-in person.
@@ -125,6 +151,13 @@ type liveBoardParkedCall struct {
 	MayRetrieve  bool          `json:"may_retrieve"`
 }
 
+// liveBoardParkCodes are the dial codes that park a call and take it back
+// ("" when off), what the old Parking page showed with parking.view.
+type liveBoardParkCodes struct {
+	ParkCode     string `json:"park_code"`
+	RetrieveCode string `json:"retrieve_code"`
+}
+
 type liveBoardOut struct {
 	Live           bool                  `json:"live"`
 	OwnExtension   *boardParty           `json:"own_extension"`
@@ -132,12 +165,14 @@ type liveBoardOut struct {
 	Sections       liveSections          `json:"sections"`
 	MayEditParking bool                  `json:"may_edit_parking"`
 	Calls          []liveBoardCall       `json:"calls"`
-	Waiting        []waitingCall         `json:"waiting"`
+	Waiting        []liveBoardWaiting    `json:"waiting"`
 	Parked         []liveBoardParkedCall `json:"parked"`
 	ParkSlots      []liveBoardParkSlot   `json:"park_slots"`
+	ParkCodes      *liveBoardParkCodes   `json:"park_codes"`
 	Queues         []liveBoardQueue      `json:"queues"`
 	RingGroups     []liveBoardRingGroup  `json:"ring_groups"`
 	Agents         []liveBoardAgent      `json:"agents"`
+	People         []liveBoardPerson     `json:"people"`
 	Sessions       []sessionOut          `json:"sessions"`
 	At             httpx.Time            `json:"at"`
 }
@@ -199,12 +234,13 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		},
 		MayEditParking: g.Has("parking.edit"),
 		Calls:          []liveBoardCall{},
-		Waiting:        []waitingCall{},
+		Waiting:        []liveBoardWaiting{},
 		Parked:         []liveBoardParkedCall{},
 		ParkSlots:      []liveBoardParkSlot{},
 		Queues:         []liveBoardQueue{},
 		RingGroups:     []liveBoardRingGroup{},
 		Agents:         []liveBoardAgent{},
+		People:         []liveBoardPerson{},
 		Sessions:       []sessionOut{},
 		At:             httpx.TimeOf(h.now()),
 	}
@@ -346,17 +382,20 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 					}
 					supervisedAgentsByQueueID[qid][ma.ExtensionID] = true
 				}
-				agentQueuesByExt[ma.ExtensionID] = append(agentQueuesByExt[ma.ExtensionID], liveBoardAgentQueue{
-					QueueID:   mq.ID,
-					LoggedIn:  ma.LoggedIn,
-					OnBreak:   ma.OnBreak,
-					State:     ma.State,
-					Answered:  ma.Answered,
-					MayChange: mq.MayChangeAgents,
-				})
-				if isAgentFree(*ma, presenceByExt[ma.ExtensionID], mq.Live) {
+				isFree := isAgentFree(*ma, presenceByExt[ma.ExtensionID], mq.Live)
+				if isFree {
 					free++
 				}
+				agentQueuesByExt[ma.ExtensionID] = append(agentQueuesByExt[ma.ExtensionID], liveBoardAgentQueue{
+					QueueID:     mq.ID,
+					LoggedIn:    ma.LoggedIn,
+					OnBreak:     ma.OnBreak,
+					State:       ma.State,
+					WrapUpUntil: ma.WrapUpUntil,
+					Answered:    ma.Answered,
+					Free:        isFree,
+					MayChange:   mq.MayChangeAgents,
+				})
 			}
 			if h.d.Queues != nil && h.d.Queues.Manager != nil {
 				if lq, lqErr := h.d.Queues.Manager.Live(ctx, qid); lqErr == nil {
@@ -365,14 +404,20 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 						if cl.CallID != "" && waitingInVisibleQueue[cl.CallID] {
 							continue
 						}
-						wc := waitingCall{
-							CallID:       cl.CallID,
-							Kind:         "queue",
-							From:         boardParty{Number: cl.Number, Name: cl.Name},
-							To:           boardParty{Number: x.Number, Name: x.Name},
-							Queue:        qRef,
-							DepartmentID: idText(x.DepartmentID),
-							Since:        httpx.TimeOf(cl.Since),
+						wc := liveBoardWaiting{
+							waitingCall: waitingCall{
+								CallID:       cl.CallID,
+								Kind:         "queue",
+								From:         boardParty{Number: cl.Number, Name: cl.Name},
+								To:           boardParty{Number: x.Number, Name: x.Name},
+								Queue:        qRef,
+								DepartmentID: idText(x.DepartmentID),
+								Since:        httpx.TimeOf(cl.Since),
+							},
+							Position:    cl.Position,
+							Priority:    cl.Priority,
+							SLABreached: cl.SLABreached,
+							Callback:    cl.Callback,
 						}
 						if cl.CallID != "" {
 							waitingInVisibleQueue[cl.CallID] = true
@@ -446,6 +491,12 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 			routeutil.Internal(w, r, "park slots", err)
 			return
 		}
+		codes, err := parking.GetSettings(ctx, h.d.Store)
+		if err != nil {
+			routeutil.Internal(w, r, "park codes", err)
+			return
+		}
+		out.ParkCodes = &liveBoardParkCodes{ParkCode: codes.ParkCode, RetrieveCode: codes.RetrieveCode}
 		var parked map[string][]engine.ParkedCall
 		if h.d.PBX != nil {
 			if eng := h.d.PBX.Engine(); eng != nil {
@@ -609,43 +660,48 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 6. Agents list.
+	// 6. People and agents. People are every extension presence.view
+	// shows (rooms and door phones too): the transfer targets. An agent is
+	// an extension that is a member of a queue the person may watch, the
+	// same set the queue cards count, never a room or a door phone.
+	personOf := func(e presence.Entry) liveBoardPerson {
+		id := idText(e.ExtensionID)
+		calls := byExt[id]
+		if calls == nil {
+			calls = []boardCall{}
+		}
+		return liveBoardPerson{
+			ExtensionID:    id,
+			Number:         e.Number,
+			Name:           e.Name,
+			DepartmentID:   idText(e.DepartmentID),
+			DepartmentName: e.DepartmentName,
+			Status:         e.Status,
+			StatusMessage:  e.StatusMessage,
+			Line:           e.Line,
+			DevicesOnline:  e.DevicesOnline,
+			Calls:          calls,
+			MayOpenStatus:  mayOpenStatusOf(id, e.DepartmentID),
+		}
+	}
 	if canPresence {
 		for _, e := range entries {
-			id := idText(e.ExtensionID)
-			agentCalls := byExt[id]
-			if agentCalls == nil {
-				agentCalls = []boardCall{}
-			}
-			qs := agentQueuesByExt[id]
-			if qs == nil {
-				qs = []liveBoardAgentQueue{}
-			}
-			out.Agents = append(out.Agents, liveBoardAgent{
-				ExtensionID:    id,
-				Number:         e.Number,
-				Name:           e.Name,
-				DepartmentID:   idText(e.DepartmentID),
-				DepartmentName: e.DepartmentName,
-				Status:         e.Status,
-				StatusMessage:  e.StatusMessage,
-				Line:           e.Line,
-				DevicesOnline:  e.DevicesOnline,
-				Calls:          agentCalls,
-				Queues:         qs,
-				MayOpenStatus:  mayOpenStatusOf(id, e.DepartmentID),
-			})
+			out.People = append(out.People, personOf(e))
 		}
-	} else if canQueues {
-		// Queue-only viewers or queue supervisors without presence.view see
-		// only the agents of the queues they may watch.
-		seenAgent := map[string]bool{}
-		for _, q := range out.Queues {
-			for _, ma := range q.Agents {
-				if seenAgent[ma.ExtensionID] {
-					continue
-				}
-				seenAgent[ma.ExtensionID] = true
+	}
+	seenAgent := map[string]bool{}
+	for _, q := range out.Queues {
+		for _, ma := range q.Agents {
+			if seenAgent[ma.ExtensionID] {
+				continue
+			}
+			seenAgent[ma.ExtensionID] = true
+			var person liveBoardPerson
+			if pe, ok := presenceByExt[ma.ExtensionID]; ok {
+				person = personOf(pe)
+			} else {
+				// Without presence.view (or for an agent presence does not
+				// show) the queue engine's state says what the line does.
 				line := live.PresenceOffline
 				if ma.State != nil {
 					switch *ma.State {
@@ -657,16 +713,12 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 						line = live.PresenceRinging
 					}
 				}
-				qs := agentQueuesByExt[ma.ExtensionID]
-				if qs == nil {
-					qs = []liveBoardAgentQueue{}
-				}
 				agentDept := extDeptOf(ma.ExtensionID)
 				agentDeptStr := q.DepartmentID
 				if agentDept != 0 {
 					agentDeptStr = idText(agentDept)
 				}
-				out.Agents = append(out.Agents, liveBoardAgent{
+				person = liveBoardPerson{
 					ExtensionID:   ma.ExtensionID,
 					Number:        ma.Number,
 					Name:          ma.Name,
@@ -674,24 +726,23 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 					Status:        "available",
 					Line:          line,
 					Calls:         []boardCall{},
-					Queues:        qs,
 					MayOpenStatus: mayOpenStatusOf(ma.ExtensionID, agentDept),
-				})
+				}
 			}
+			qs := agentQueuesByExt[ma.ExtensionID]
+			if qs == nil {
+				qs = []liveBoardAgentQueue{}
+			}
+			out.Agents = append(out.Agents, liveBoardAgent{
+				liveBoardPerson: person,
+				Free:            slices.ContainsFunc(qs, func(m liveBoardAgentQueue) bool { return m.Free }),
+				Queues:          qs,
+			})
 		}
-		slices.SortStableFunc(out.Agents, func(a, b liveBoardAgent) int {
-			if len(a.Number) != len(b.Number) {
-				return len(a.Number) - len(b.Number)
-			}
-			if a.Number < b.Number {
-				return -1
-			}
-			if a.Number > b.Number {
-				return 1
-			}
-			return 0
-		})
 	}
+	slices.SortStableFunc(out.Agents, func(a, b liveBoardAgent) int {
+		return byNumber(a.Number, b.Number)
+	})
 
 	// 7. Active monitor sessions visible to caller.
 	sessList, sessOwn, err := h.visibleSessions(r)
@@ -751,6 +802,24 @@ func unionScopes(a, b access.Scope) access.Scope {
 	return access.Scope{IDs: ids}
 }
 
+// byNumber orders extension and queue numbers: shorter first, then as text.
+func byNumber(a, b string) int {
+	if len(a) != len(b) {
+		return len(a) - len(b)
+	}
+	if a < b {
+		return -1
+	}
+	if a > b {
+		return 1
+	}
+	return 0
+}
+
+// isAgentFree is the board's one test of a free agent in a queue: signed
+// in, not on a break, the queue engine offers them calls (available) and,
+// where presence shows them, their phones are idle and their status is
+// available. Without the engine only presence can say so.
 func isAgentFree(ma monitorAgent, pe presence.Entry, isLive bool) bool {
 	if !ma.LoggedIn || ma.OnBreak {
 		return false

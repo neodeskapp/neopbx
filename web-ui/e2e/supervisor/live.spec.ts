@@ -10,7 +10,7 @@ import type { BrowserContext } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { confirm } from '../people/actions.ts';
 import { ROLES } from '../roles.ts';
-import { signInApi, type ApiSession } from '../stack.ts';
+import { signInApi, write, type ApiSession } from '../stack.ts';
 import {
 	LIVE,
 	LIVE_PASSWORD,
@@ -111,4 +111,114 @@ test('the wallboard follows the queue live', async ({ page, context }) => {
 	await expect(page.getByText('Nobody is waiting')).toBeVisible();
 	await expect(page.getByRole('heading', { name: 'Agents' })).toBeVisible();
 	await expectNoAxeViolations(page);
+});
+
+/** The board as the owner gets it */
+async function board(): Promise<{
+	queues: { id: string; number: string; total_agents: number }[];
+	agents: { extension_id: string; number: string; queues: { queue_id: string; logged_in: boolean }[] }[];
+	waiting: unknown[];
+}> {
+	const res = await owner.ctx.get('/api/supervisor/live');
+	return ((await res.json()) as { data: Awaited<ReturnType<typeof board>> }).data;
+}
+
+/**
+ * The details the old Queue monitor showed (#826) and the agents list
+ * (#827): two callers wait in the support line while its agents are on a
+ * break. Each waiting row says its place and, after the 30 second service
+ * level, that it is over it; the queue's card opens to its counts; an
+ * agent signed out of the queue gets Log in, not Pause; Everyone lists
+ * only agents (no meeting room, door phone, warehouse or hot desk) and
+ * the ribbon counts the same rows. The board asks the server once per
+ * burst of changes and never while nothing happens.
+ */
+test('waiting callers show their place and marks, and the agents list holds only agents', async ({
+	page,
+	context
+}) => {
+	test.setTimeout(150_000);
+	const before = await board();
+	const support = before.queues.find((q) => q.number === '700');
+	if (!support) throw new Error('no support line');
+	// A break only for the agents signed in to the queue: the server refuses the others
+	const onBreak = before.agents.filter((a) => a.queues.some((m) => m.queue_id === support.id && m.logged_in));
+	const setBreak = async (on: boolean) => {
+		for (const a of onBreak) {
+			await write(owner, 'PATCH', `/api/supervisor/queues/${support.id}/agents/${a.extension_id}`, {
+				on_break: on
+			});
+		}
+	};
+	await setBreak(true);
+	try {
+		await signIn(context, 'owner');
+		const requests: string[] = [];
+		page.on('request', (r) => {
+			if (new URL(r.url()).pathname === '/api/supervisor/live') requests.push(r.method());
+		});
+		await open(page, '/supervisor/live', 'Live');
+		await expect(page.getByRole('heading', { name: 'Active calls' })).toBeVisible();
+		await page.waitForTimeout(800);
+		const loaded = requests.length;
+
+		// A burst: two callers come into the queue
+		const started = Date.now();
+		await makeCall(owner, '700', await extensionId(owner, '400'));
+		await makeCall(owner, '700', await extensionId(owner, '500'));
+		await expect.poll(async () => (await board()).waiting.length, { timeout: 30_000 }).toBe(2);
+		const first = page.locator('.waiting-card', { hasText: 'place 1' });
+		const second = page.locator('.waiting-card', { hasText: 'place 2' });
+		await expect(first).toContainText('waiting on Support line, place 1', { timeout: 15_000 });
+		await expect(second).toContainText('waiting on Support line, place 2');
+		const burst = requests.length - loaded;
+		const seconds = (Date.now() - started) / 1000;
+		// At most one snapshot per 400 ms of changes, never a loop
+		expect(burst).toBeLessThanOrEqual(Math.ceil(seconds / 0.4) + 2);
+		await expectNoAxeViolations(page);
+
+		// Idle: the board asks nothing while the callers wait
+		const idleFrom = requests.length;
+		await page.waitForTimeout(6_000);
+		expect(requests.length - idleFrom, 'requests while two callers wait quietly').toBeLessThanOrEqual(0);
+
+		// Over the service level of 30 seconds the row says so
+		await expect(first.getByText('Past the SLA time')).toBeVisible({ timeout: 40_000 });
+
+		// The queue's card opens to its counts
+		const row = page.locator('.queue-row', { hasText: 'Support line' }).filter({ hasText: '700' });
+		await row.locator('button[aria-expanded]').click();
+		await expect(row.locator('button[aria-expanded]')).toHaveAttribute('aria-expanded', 'true');
+		await expect(row.getByText(/answered and \d+ abandoned since the counters started/)).toBeVisible();
+
+		// Jonas Weber (201) is signed out of the support line: Log in, no Pause
+		const agents = page.getByRole('region', { name: 'Agents' });
+		const jonas = agents.locator('.agent-row', { hasText: 'Jonas Weber' });
+		await expect(jonas.getByRole('button', { name: 'Log in' })).toBeVisible();
+		await expect(jonas.getByRole('button', { name: 'Pause' })).toHaveCount(0);
+		const lea = agents.locator('.agent-row', { hasText: 'Lea Brandt' });
+		await expect(lea.getByRole('button', { name: 'Resume' })).toBeVisible();
+
+		// Everyone: agents only, and the ribbon counts the same rows
+		await page.getByRole('button', { name: 'Everyone' }).click();
+		const rows = agents.locator('.agent-row');
+		const total = (await board()).agents.length;
+		await expect(rows).toHaveCount(total);
+		for (const thing of ['Meeting room', 'Door phone', 'Warehouse', 'Hot desk']) {
+			await expect(agents.getByText(thing, { exact: true })).toHaveCount(0);
+		}
+		await expect(page.locator('.figure', { hasText: 'Agents free' })).toContainText(
+			new RegExp(`of ${total}`)
+		);
+
+		// The people list still has every extension, rooms too
+		await page.getByRole('button', { name: 'People', exact: true }).click();
+		const people = page.getByRole('dialog', { name: 'People' });
+		await expect(people.getByText('Meeting room', { exact: true })).toBeVisible();
+		await expectNoAxeViolations(page);
+		await page.keyboard.press('Escape');
+	} finally {
+		await endAll(owner);
+		await setBreak(false);
+	}
 });

@@ -225,16 +225,29 @@ test.describe('Supervisor live board: queues, supervisors and agents', () => {
 test.describe('Supervisor live board: receptionist agents and own queues', () => {
 	test.use({ role: 'receptionist' });
 
-	test('shows the agents, filters by search and logs out of her queue and back in', async ({ page }) => {
+	test('shows the agents and the people, searches them and logs out of her queue and back in', async ({
+		page
+	}) => {
 		await openPage(page, '/supervisor/live/switchboard', 'Live');
 		await expect(page).toHaveURL(/\/supervisor\/live$/);
+		// The agents of the support line, never a room or a door phone
 		const list = page.getByRole('region', { name: 'Agents' });
 		await expect(list.getByText('Clara Fernhill')).toBeVisible();
-		await page.getByLabel('Search extensions').fill('Lukas');
-		await expect(list.getByText('Clara Fernhill')).toHaveCount(0);
 		await expect(list.getByText('Lukas Meyer')).toBeVisible();
+		await expect(list.getByText('Meeting room')).toHaveCount(0);
 		await expect(page.getByText('No callers waiting')).toBeVisible();
 		await expectNoAxeViolations(page);
+
+		// Every extension, as the old switchboard and statuses listed them
+		await page.getByRole('button', { name: 'People', exact: true }).click();
+		const people = dialog(page, 'People');
+		await expect(people.getByText('Meeting room', { exact: true })).toBeVisible();
+		await people.getByLabel('Search extensions').fill('Lukas');
+		await expect(people.getByText('Clara Fernhill')).toHaveCount(0);
+		await expect(people.getByText('Lukas Meyer')).toBeVisible();
+		await expectNoAxeViolations(page);
+		await page.keyboard.press('Escape');
+		await expect(people).toHaveCount(0);
 
 		const agent = page.locator('.own-agent-bar');
 		await expect(agent.getByText('Support line')).toBeVisible();

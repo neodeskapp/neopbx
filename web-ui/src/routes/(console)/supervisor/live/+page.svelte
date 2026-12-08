@@ -24,10 +24,11 @@
 		type SupervisorLiveAgent,
 		type SupervisorLiveBoard,
 		type SupervisorLiveCall,
-		type SwitchboardWaiting
+		type SupervisorLivePerson,
+		type SupervisorLiveWaiting
 	} from '#lib/api/supervisor.ts';
 	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
-	import { i18n, t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { i18n, pluralKey, t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import RailIcon from '#lib/shell/RailIcon.svelte';
@@ -39,25 +40,38 @@
 	import TransferSheet from '#lib/supervisor/TransferSheet.svelte';
 	import { MODE_KEY } from '#lib/supervisor/forms.ts';
 	import { listenIn } from '#lib/supervisor/listen.ts';
+	import PeopleSheet from '#lib/supervisor/PeopleSheet.svelte';
+	import { AGENT_STATE_KEY } from '#lib/queues/queues.ts';
+	import type { AgentState } from '#lib/api/queues.ts';
 	import {
 		activeCallsForBoard,
 		agentAvailability,
+		agentMembership,
 		agentPresenceKind,
+		agentRowAction,
 		applyBoardEvent,
+		boardSync,
 		boardWaitingCount,
 		callCounterparty,
 		callTargetExtension,
 		filterActiveCalls,
 		filterBoardAgents,
+		filterBoardPeople,
 		filterWaitingCalls,
 		formatTimer,
 		isLiveBoardEvent,
 		longestWaitSeconds,
 		partyLabel,
 		partyNumber,
+		personPresenceKind,
+		secondsLeft,
 		secondsSince,
 		sessionsForCall,
-		shouldRefreshBoard
+		shouldRefreshBoard,
+		waitingKey,
+		waitingMarks,
+		wrapUpSecondsLeft,
+		type WaitingMark
 	} from '#lib/supervisor/live-board.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -109,13 +123,13 @@
 
 	let activeCallsEl = $state<HTMLElement | null>(null);
 	let supervisorsFor = $state<{ id: string; name: string } | null>(null);
+	let peopleOpen = $state(false);
 	let transferState = $state<
-		| { kind: 'waiting'; call: SwitchboardWaiting }
+		| { kind: 'waiting'; call: SupervisorLiveWaiting }
 		| { kind: 'active'; call: SupervisorLiveCall; actingExtensionId: string }
 		| null
 	>(null);
 
-	let syncTimer: ReturnType<typeof setTimeout> | null = null;
 	let inFlight: AbortController | null = null;
 
 	async function loadBoard(silent = false): Promise<void> {
@@ -150,12 +164,10 @@
 		}
 	}
 
+	// At most one reload per 400 ms while changes come in, none while idle
+	const sync = boardSync(() => loadBoard(true));
 	function scheduleSync() {
-		if (syncTimer) clearTimeout(syncTimer);
-		syncTimer = setTimeout(() => {
-			syncTimer = null;
-			void loadBoard(true);
-		}, 400);
+		sync.schedule();
 	}
 
 	const held = new HeldPushes(() => loadBoard(true));
@@ -186,10 +198,10 @@
 						canListen: can('call.listen')
 					});
 				}
-				if (shouldRefreshBoard(event)) scheduleSync();
+				if (shouldRefreshBoard(event, board)) scheduleSync();
 			});
 			return () => {
-				if (syncTimer) clearTimeout(syncTimer);
+				sync.cancel();
 				inFlight?.abort();
 				unreg();
 				unsub();
@@ -204,7 +216,9 @@
 			(board.calls.length > 0 ||
 				board.waiting.length > 0 ||
 				board.parked.length > 0 ||
-				board.queues.some((q) => q.waiting > 0));
+				board.queues.some((q) => q.waiting > 0) ||
+				board.agents.some((a) => a.queues.some((m) => m.wrap_up_until !== null)) ||
+				!!board.own_agent?.queues.some((q) => q.offered.length > 0));
 		if (!hasTimers) return;
 		now = Date.now();
 		const id = setInterval(() => {
@@ -218,6 +232,9 @@
 	const visibleWaiting = $derived(board ? filterWaitingCalls(board.waiting, callQuery) : []);
 	const visibleActive = $derived(filterActiveCalls(allActiveCalls, callQuery));
 	const visibleAgents = $derived(board ? filterBoardAgents(board.agents, queueFilter, agentQuery) : []);
+	// Without a queue to watch there are no agents: the section lists people
+	const peopleOnly = $derived(!!board && board.queues.length === 0 && board.people.length > 0);
+	const visiblePeople = $derived(board && peopleOnly ? filterBoardPeople(board.people, agentQuery) : []);
 	const selectedQueue = $derived(
 		board && queueFilter !== 'all' ? (board.queues.find((q) => q.id === queueFilter) ?? null) : null
 	);
@@ -270,9 +287,10 @@
 		const other = callCounterparty(c);
 		const extNum = other.extension || (other.extension_id ? other.number : '');
 		if (extNum) parts.push(t('supervisor.live_ext_short', { number: extNum }));
+		// The queue and the line a call came in on: a misbehaving line shows here
 		if (c.queue?.name) parts.push(c.queue.name);
-		else if (c.trunk_name) parts.push(c.trunk_name);
-		else if (c.direction === 'internal') parts.push(t('live_calls.internal'));
+		if (c.trunk_name) parts.push(c.trunk_name);
+		else if (!c.queue?.name && c.direction === 'internal') parts.push(t('live_calls.internal'));
 		if (c.on_hold) parts.push(t('live_calls.state_on_hold'));
 		else if (c.state === 'ringing') parts.push(t('live_calls.state_ringing'));
 		else if (c.state === 'routing') parts.push(t('live_calls.state_routing'));
@@ -280,18 +298,11 @@
 		return parts.join(', ');
 	}
 
-	function agentQueueForRow(a: SupervisorLiveAgent) {
-		if (queueFilter !== 'all') {
-			return a.queues.find((q) => q.queue_id === queueFilter) ?? null;
-		}
-		return a.queues.find((q) => q.may_change) ?? a.queues[0] ?? null;
-	}
-
 	function queueNameById(id: string): string {
 		return board?.queues.find((q) => q.id === id)?.name ?? '';
 	}
 
-	function agentStatusWord(a: SupervisorLiveAgent): string {
+	function agentStatusWord(a: SupervisorLivePerson): string {
 		if (a.calls.length > 0 || a.line === 'on_call' || a.line === 'on_hold' || a.line === 'ringing') {
 			return t('supervisor.live_agent_on_call');
 		}
@@ -301,24 +312,51 @@
 		return t('supervisor.live_agent_free');
 	}
 
-	function agentSubline(a: SupervisorLiveAgent): string {
+	function personSubline(a: SupervisorLivePerson): string {
 		const activeCall = a.calls[0];
-		if (activeCall) {
-			const peer = activeCall.peer.name || formatPhone(activeCall.peer.number) || t('switchboard.anonymous');
-			const dur = formatTimer(secondsSince(activeCall.since, now));
-			const key = activeCall.on_hold
-				? 'switchboard.call_held'
-				: activeCall.state === 'ringing' || activeCall.state === 'routing'
-					? 'switchboard.call_ringing'
-					: 'switchboard.call_talking';
-			return t(key, { name: peer, duration: dur });
+		if (activeCall) return callLineOf(activeCall);
+		const base = agentStatusWord(a);
+		if (a.status_message) return `${base}, ${a.status_message}`;
+		if (a.department_name) return `${base}, ${a.department_name}`;
+		return base;
+	}
+
+	function callLineOf(activeCall: SupervisorLivePerson['calls'][number]): string {
+		const peer = activeCall.peer.name || formatPhone(activeCall.peer.number) || t('switchboard.anonymous');
+		const dur = formatTimer(secondsSince(activeCall.since, now));
+		const key = activeCall.on_hold
+			? 'switchboard.call_held'
+			: activeCall.state === 'ringing' || activeCall.state === 'routing'
+				? 'switchboard.call_ringing'
+				: 'switchboard.call_talking';
+		return t(key, { name: peer, duration: dur });
+	}
+
+	function agentSubline(a: SupervisorLiveAgent): string {
+		const line = agentStateLine(a);
+		const qm = queueFilter !== 'all' ? agentMembership(a, queueFilter) : null;
+		// With a queue chosen, the row also says how many calls of it the agent took
+		return qm && qm.answered > 0
+			? `${line}, ${t(pluralKey('supervisor.live_answered_one', 'supervisor.live_answered_other', qm.answered), { count: formatNumber(qm.answered) })}`
+			: line;
+	}
+
+	function agentStateLine(a: SupervisorLiveAgent): string {
+		const activeCall = a.calls[0];
+		if (activeCall) return callLineOf(activeCall);
+		const qm = agentMembership(a, queueFilter);
+		const wrapLeft = wrapUpSecondsLeft(qm, now);
+		if (wrapLeft !== null && wrapLeft > 0) {
+			return t('supervisor.live_wrap_up_left', { duration: formatTimer(wrapLeft) });
 		}
-		const qm = agentQueueForRow(a);
+		if (qm?.state === 'wrap_up' || qm?.state === 'ringing') {
+			return t(AGENT_STATE_KEY[qm.state as AgentState]);
+		}
 		if (qm?.on_break) {
 			const qn = queueNameById(qm.queue_id);
 			return qn ? t('supervisor.live_paused_in', { name: qn }) : t('supervisor.live_agent_away');
 		}
-		if (qm && !qm.logged_in) {
+		if (qm && !qm.logged_in && (queueFilter !== 'all' || !a.queues.some((m) => m.logged_in))) {
 			return t('switchboard.agent_off');
 		}
 		const base = agentStatusWord(a);
@@ -447,7 +485,7 @@
 		}
 	}
 
-	async function onPickUpWaiting(w: SwitchboardWaiting) {
+	async function onPickUpWaiting(w: SupervisorLiveWaiting) {
 		const own = board?.own_extension;
 		if (!own) return;
 		const caller = w.from.name || formatPhone(w.from.number) || t('switchboard.anonymous');
@@ -564,6 +602,26 @@
 		} finally {
 			busyKey = null;
 		}
+	}
+
+	function waitingPlace(w: SupervisorLiveWaiting): string {
+		const name = w.queue?.name ?? '';
+		return w.position !== null
+			? t('supervisor.live_waiting_on_place', { name, position: formatNumber(w.position) })
+			: t('supervisor.live_waiting_on', { name });
+	}
+
+	const MARK_KEY: Record<WaitingMark, string> = {
+		sla: 'queues.caller_sla',
+		priority: 'queues.caller_priority',
+		callback: 'queues.caller_callback'
+	};
+
+	function queueCounts(q: SupervisorLiveBoard['queues'][number]): string {
+		const values = { answered: formatNumber(q.answered), abandoned: formatNumber(q.abandoned) };
+		return q.service_level_percent !== null
+			? t('queue_monitor.day_sla', { ...values, percent: formatNumber(q.service_level_percent) })
+			: t('queue_monitor.day', values);
 	}
 
 	async function onToggleAgentLogin(queueId: string, a: SupervisorLiveAgent, loggedIn: boolean) {
@@ -808,14 +866,15 @@
 									</span>
 								</div>
 								<div class="call-stack">
-									{#each visibleWaiting as w (w.call_id)}
+									{#each visibleWaiting as w (waitingKey(w))}
 										{@const formattedFromNum = formatPhone(w.from.number)}
 										{@const caller = w.from.name || formattedFromNum || t('switchboard.anonymous')}
 										{@const targetText = w.queue
-											? t('supervisor.live_waiting_on', { name: w.queue.name })
+											? waitingPlace(w)
 											: t('supervisor.live_ringing_at', {
 													name: w.to.name || formatPhone(w.to.number)
 												})}
+										{@const marks = waitingMarks(w)}
 										<div class="call-card waiting-card" data-call-id={w.call_id}>
 											<div class="call-card-top">
 												<div class="call-parties">
@@ -825,12 +884,19 @@
 															? `${formattedFromNum}, `
 															: ''}{targetText}
 													</span>
+													{#if marks.length > 0}
+														<span class="wait-marks">
+															{#each marks as m (m)}
+																<span class={['wait-mark', m === 'sla' && 'warn']}>{t(MARK_KEY[m])}</span>
+															{/each}
+														</span>
+													{/if}
 												</div>
 												<div class="call-timer-col">
 													<span class="call-timer warn num">{formatTimer(secondsSince(w.since, now))}</span>
 												</div>
 											</div>
-											{#if w.may_divert}
+											{#if w.may_divert && w.call_id}
 												<div class="call-actions-row">
 													{#if board.own_extension}
 														<button
@@ -1077,6 +1143,11 @@
 															{t('supervisor.live_slot_caller', { slot: pk.slot_number, caller })}
 														</strong>
 														<span>{t('supervisor.live_parked_by', { name: parker })}</span>
+														<span class="num">
+															{t('supervisor.live_comes_back', {
+																duration: formatTimer(secondsLeft(pk.returns_at, now))
+															})}
+														</span>
 													</div>
 													<div class="call-timer-col">
 														<span class="call-timer num">
@@ -1109,6 +1180,14 @@
 										</p>
 									{/if}
 								{/if}
+								{#if board.park_codes?.park_code && board.park_codes.retrieve_code && board.park_slots.length > 0}
+									<p class="slots-summary num">
+										{t('supervisor.live_park_codes', {
+											park: board.park_codes.park_code,
+											retrieve: board.park_codes.retrieve_code
+										})}
+									</p>
+								{/if}
 							</section>
 						{/if}
 					</div>
@@ -1129,7 +1208,8 @@
 												<button
 													type="button"
 													class="row-main row-pick"
-													aria-pressed={selected}
+													aria-expanded={selected}
+													aria-controls={`queue-detail-${q.id}`}
 													onclick={() => (queueFilter = selected ? 'all' : q.id)}
 												>
 													<span class="row-title-line">
@@ -1169,6 +1249,9 @@
 														</button>
 													{/if}
 												</div>
+												{#if selected}
+													<p class="queue-detail num" id={`queue-detail-${q.id}`}>{queueCounts(q)}</p>
+												{/if}
 											</div>
 										{/each}
 
@@ -1200,7 +1283,14 @@
 						{#if board.sections.agents}
 							<section class="board-section" aria-labelledby="sec-agents">
 								<div class="board-section-head">
-									<h2 id="sec-agents" class="board-section-title">{t('supervisor.live_agents_title')}</h2>
+									<h2 id="sec-agents" class="board-section-title">
+										{peopleOnly ? t('supervisor.live_people') : t('supervisor.live_agents_title')}
+									</h2>
+									{#if board.people.length > 0 && !peopleOnly}
+										<button type="button" class="head-link head-btn" onclick={() => (peopleOpen = true)}>
+											{t('supervisor.live_people')}
+										</button>
+									{/if}
 									{#if board.queues.length > 0}
 										<div class="agent-chips" role="group" aria-label={t('supervisor.live_queues_title')}>
 											{#each board.queues as q (q.id)}
@@ -1241,9 +1331,38 @@
 										<ul class="own-queue-list">
 											{#each board.own_agent.queues as aq (aq.queue_id)}
 												<li class="own-queue-item">
-													<span class="own-queue-name">
-														{aq.name}
-														<span class="row-ext num">{aq.number}</span>
+													<span class="own-queue-main">
+														<span class="own-queue-name">
+															{aq.name}
+															<span class="row-ext num">{aq.number}</span>
+														</span>
+														<span class="own-queue-sub num">
+															{[
+																aq.logged_in && aq.state
+																	? t(AGENT_STATE_KEY[aq.state as AgentState])
+																	: t('switchboard.agent_off'),
+																aq.waiting !== null
+																	? t(
+																			pluralKey(
+																				'switchboard.queue_waiting_one',
+																				'switchboard.queue_waiting_other',
+																				aq.waiting
+																			),
+																			{ count: formatNumber(aq.waiting) }
+																		)
+																	: ''
+															]
+																.filter(Boolean)
+																.join(', ')}
+														</span>
+														{#each aq.offered as o (o.since + o.number)}
+															<span class="own-queue-offered num">
+																{t('switchboard.offered', {
+																	name: o.name || formatPhone(o.number) || t('switchboard.anonymous'),
+																	duration: formatTimer(secondsSince(o.since, now))
+																})}
+															</span>
+														{/each}
 													</span>
 													<button
 														type="button"
@@ -1259,7 +1378,7 @@
 									</div>
 								{/if}
 
-								{#if board.agents.length > 5 || agentQuery}
+								{#if board.agents.length > 5 || visiblePeople.length > 5 || agentQuery}
 									<div class="agent-search">
 										<label class="sr-only" for="live-agents-search">{t('switchboard.search')}</label>
 										<input
@@ -1272,7 +1391,38 @@
 									</div>
 								{/if}
 
-								{#if visibleAgents.length > 0}
+								{#if peopleOnly}
+									{#if visiblePeople.length > 0}
+										<div class="rail-list agents-list" role="region" aria-label={t('supervisor.live_people')}>
+											{#each visiblePeople as p (p.extension_id)}
+												<div class="rail-row agent-row" data-extension={p.number}>
+													<span class="rail-avatar" aria-hidden="true">
+														{initials(p.name, i18n.lang)}
+														<span class={`pm pm-${personPresenceKind(p)}`}></span>
+													</span>
+													<div class="row-main">
+														<span class="row-title-line">
+															{#if p.may_open_status}
+																<a
+																	class="agent-link"
+																	href={link(`/supervisor/live/statuses/${p.extension_id}`)}
+																>
+																	{p.name}
+																</a>
+															{:else}
+																<span class="row-title">{p.name}</span>
+															{/if}
+															<span class="row-ext num">{p.number}</span>
+														</span>
+														<span class="row-sub">{personSubline(p)}</span>
+													</div>
+												</div>
+											{/each}
+										</div>
+									{:else}
+										<p class="empty-line">{t('switchboard.none_match')}</p>
+									{/if}
+								{:else if visibleAgents.length > 0}
 									<div
 										class="rail-list agents-list"
 										role="region"
@@ -1280,7 +1430,11 @@
 									>
 										{#each visibleAgents as a (a.extension_id)}
 											{@const kind = agentPresenceKind(a, queueFilter)}
-											{@const qm = agentQueueForRow(a)}
+											{@const action = agentRowAction(a, queueFilter)}
+											{@const managed = a.queues.filter(
+												(m) => m.may_change && (queueFilter === 'all' || m.queue_id === queueFilter)
+											)}
+											{@const onBreak = a.queues.some((m) => m.on_break)}
 											{@const supCallId = agentSupervisedCallId(a)}
 											<div class="rail-row agent-row" data-extension={a.number}>
 												<span class="rail-avatar" aria-hidden="true">
@@ -1304,15 +1458,22 @@
 													<span class="row-sub">{agentSubline(a)}</span>
 												</div>
 												<div class="agent-actions">
-													{#if qm?.may_change || supCallId}
-														{#if qm?.may_change}
+													{#if managed.length > 0 || supCallId}
+														{#if action}
 															<button
 																type="button"
 																class="rail-btn sm"
 																disabled={busyKey === `agent:${a.extension_id}`}
-																onclick={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
+																onclick={() =>
+																	void (action.kind === 'log_in'
+																		? onToggleAgentLogin(action.queueId, a, true)
+																		: onToggleAgentBreak(action.queueId, a, action.kind === 'pause'))}
 															>
-																{qm.on_break ? t('supervisor.live_resume') : t('supervisor.live_pause')}
+																{action.kind === 'log_in'
+																	? t('switchboard.log_in')
+																	: action.kind === 'resume'
+																		? t('supervisor.live_resume')
+																		: t('supervisor.live_pause')}
 															</button>
 														{/if}
 														<MenuButton kebab label={t('queue_monitor.actions_for', { name: a.name })}>
@@ -1327,20 +1488,27 @@
 																	{t('supervisor.live_join')}
 																</MenuItem>
 															{/if}
-															{#if qm?.may_change}
+															{#if action && action.kind !== 'log_in'}
 																<MenuItem
-																	onselect={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
+																	onselect={() => void onToggleAgentBreak(action.queueId, a, !onBreak)}
 																>
-																	{qm.on_break
-																		? t('queue_monitor.end_break')
-																		: t('queue_monitor.start_break')}
-																</MenuItem>
-																<MenuItem
-																	onselect={() => void onToggleAgentLogin(qm.queue_id, a, !qm.logged_in)}
-																>
-																	{qm.logged_in ? t('switchboard.log_out') : t('switchboard.log_in')}
+																	{onBreak ? t('queue_monitor.end_break') : t('queue_monitor.start_break')}
 																</MenuItem>
 															{/if}
+															{#each managed as m (m.queue_id)}
+																{@const qn = queueNameById(m.queue_id)}
+																<MenuItem
+																	onselect={() => void onToggleAgentLogin(m.queue_id, a, !m.logged_in)}
+																>
+																	{queueFilter !== 'all'
+																		? m.logged_in
+																			? t('switchboard.log_out')
+																			: t('switchboard.log_in')
+																		: m.logged_in
+																			? t('supervisor.live_log_out_of', { name: qn })
+																			: t('supervisor.live_log_in_to', { name: qn })}
+																</MenuItem>
+															{/each}
 															{#if a.may_open_status}
 																<MenuItem href={link(`/supervisor/live/statuses/${a.extension_id}`)}>
 																	{t('supervisor.live_edit_status')}
@@ -1378,6 +1546,10 @@
 		/>
 	{/if}
 
+	{#if peopleOpen}
+		<PeopleSheet onclose={() => (peopleOpen = false)} />
+	{/if}
+
 	{#if transferState && board}
 		{@const formattedWaitingFrom =
 			transferState.kind === 'waiting' ? formatPhone(transferState.call.from.number) : ''}
@@ -1405,7 +1577,7 @@
 		<TransferSheet
 			{callerLabel}
 			{callerSub}
-			agents={board.agents}
+			people={board.people.length > 0 ? board.people : board.agents}
 			excludeExtensionIds={excludeIds}
 			busy={busyKey === 'transfer'}
 			onselect={onTransferSelect}
@@ -1506,6 +1678,16 @@
 	.head-link:hover {
 		color: var(--np-ink);
 		text-decoration: underline;
+	}
+	.head-btn {
+		min-height: 32px;
+		padding: 0 4px;
+		border: 0;
+		background: none;
+		font: inherit;
+		font-size: 13px;
+		font-weight: 500;
+		cursor: pointer;
 	}
 	.head-search {
 		width: 210px;
@@ -1772,6 +1954,30 @@
 	.queue-row {
 		grid-template-columns: minmax(0, 1fr) auto;
 	}
+	.queue-detail {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: 13px;
+		color: var(--np-ink-2);
+	}
+	.wait-marks {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
+		margin-top: 4px;
+	}
+	.call-parties .wait-mark {
+		padding: 1px 7px;
+		border: 1px solid var(--np-line-strong);
+		border-radius: 999px;
+		font-size: 12px;
+		color: var(--np-ink-2);
+	}
+	.call-parties .wait-mark.warn {
+		border-color: var(--np-amber);
+		color: var(--np-amber);
+		font-weight: 500;
+	}
 	.queue-row.is-selected {
 		background: var(--np-fill);
 		margin-inline: -8px;
@@ -1924,11 +2130,23 @@
 		gap: 8px;
 		font-size: 13px;
 	}
+	.own-queue-main {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
 	.own-queue-name {
 		display: inline-flex;
 		align-items: baseline;
 		gap: 6px;
 		color: var(--np-ink);
+		font-weight: 500;
+	}
+	.own-queue-sub {
+		color: var(--np-ink-2);
+	}
+	.own-queue-offered {
+		color: var(--np-lime-ink);
 		font-weight: 500;
 	}
 
