@@ -87,7 +87,8 @@ The phone app (`apps/mobile/lib/features/push/`, [mobile.md](mobile.md#push)) re
 every signed-in phone system once the server issued its calling device and SIP password, and
 again when the platform gives it a new token. It keeps one device credential per sign-in in the
 phone's secure storage, and the server id the registration answers to find the phone system a
-wake belongs to. A wake for a server id the app does not know (any more) does not ring. For a
+wake belongs to. A wake for a server id the app does not know (any more) ends its call as soon
+as Dart reads it; until then the call screen shows it, as on iOS every VoIP push must. For a
 call, the app reads the pending item by its handle, shows the caller, follows the item while the
 call rings and answers with `POST /api/me/calls/{id}/answer`. Signing out or removing the phone
 system ends the app session, and the server removes the registration with it; the app deletes

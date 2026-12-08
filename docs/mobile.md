@@ -768,7 +768,8 @@ in one sentence that calls arrive only while the app is open (`pushAvailableProv
 
 Races: a second push for the same call rings once; a SIP call from the same caller that rings
 while the push call shows is joined to it, not shown twice; a wake for a phone system signed out
-meanwhile or unknown to the phone ends its call at once and asks no server; a wake that comes late
+meanwhile or unknown to the phone ends its call as soon as Dart reads it (the call screen shows it
+until then, a few seconds when the push starts the app) and asks no server; a wake that comes late
 finds the call gone and ends it. Declining a push call ends it on this phone only: the server has
 no route for a woken phone to decline yet, so it rings on the person's other devices.
 
@@ -820,7 +821,7 @@ Once the keys exist, with a build from above, signed in to a phone system that u
    shows it, with reply. Turn Messages off in Settings, Notifications: no notification. Turn
    hidden previews on: "New message" only.
 4. Leave a voicemail: "New voicemail" shows.
-5. Sign out of the phone system and call: the phone does not ring.
+5. Sign out of the phone system while the phone is online and call: the phone does not ring.
 6. Android: put the phone in battery saver and leave it for an hour, then call. With "Optimised"
    battery use on a Samsung, also try "Unrestricted". Save diagnostics right after a failure.
 
