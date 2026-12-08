@@ -531,11 +531,18 @@ jobs:
 
   # The console in Chromium: the kit and the console pages against the
   # fixture server, then every flow against seeded servers of the test stack (docs/test-stack.md),
-  # built once from this commit with the web app embedded
+  # built once from this commit with the web app embedded. Three parts on
+  # their own runners, each with its own servers: the specs of every flow
+  # split by Playwright's --shard, the fixture server's runs in part 1, the
+  # Firefox runs in parts 2 and 3. As one job it took 17 to 20 minutes.
   e2e:
-    name: browser tests against a seeded server
+    name: browser tests against a seeded server (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -569,12 +576,14 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
       - name: The kit and the console pages against the fixture server
+        if: matrix.part == 1
         working-directory: web-ui
         env:
           NEOPBX_FIXTURES: '1'
         run: npx playwright test --project chromium
 
       - name: The People pages and a refused start in Firefox against the fixture server
+        if: matrix.part == 1
         working-directory: web-ui
         env:
           NEOPBX_FIXTURES: '1'
@@ -600,19 +609,24 @@ jobs:
             echo "E2E_LIVE_SECRETS_DIR=$($s secrets live)"
           } >> "$GITHUB_ENV"
 
-      - name: Every flow against the seeded servers
+      - name: Every flow against the seeded servers, part ${{ matrix.part }} of 3
         working-directory: web-ui
-        run: npx playwright test --project chromium
+        env:
+          PART: ${{ matrix.part }}
+        run: npx playwright test --project chromium --shard="$PART/3"
 
       - name: The web caller, the shell, People, Incoming calls, Admin Home and Settings in Firefox
+        if: matrix.part == 2
         working-directory: web-ui
         run: npx playwright test e2e/shell/caller-shell.spec.ts e2e/shell/rate-limited.spec.ts e2e/people/people-stack.spec.ts e2e/people/invitation-stack.spec.ts e2e/incoming e2e/officehours e2e/home/home.spec.ts e2e/settings/unified.spec.ts --project firefox
 
       - name: The supervisor pages in Firefox
+        if: matrix.part == 3
         working-directory: web-ui
         run: npx playwright test e2e/supervisor/supervisor.spec.ts e2e/supervisor/live.spec.ts e2e/call-pages/live.spec.ts e2e/call-pages/calllog.spec.ts --project firefox --workers=1
 
       - name: The Lines pages in Firefox
+        if: matrix.part == 3
         working-directory: web-ui
         run: npx playwright test e2e/lines/lines.spec.ts --project firefox --workers=1
 
@@ -628,7 +642,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.part }}
           path: |
             web-ui/test-results
             !web-ui/test-results/**/trace.zip
