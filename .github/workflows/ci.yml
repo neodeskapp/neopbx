@@ -931,7 +931,7 @@ jobs:
         run: |
           f=neopbx-server-$VERSION-linux-amd64
           mv dist/bin/neopbx-server "dist/$f"
-          rmdir dist/bin
+          rm -rf dist/bin
           chmod 0755 "dist/$f"
           (cd dist && sha256sum "$f" > "$f.sha256")
           docker/fetch-sounds.sh neopbx-server/prompts/packs.json dist/sounds

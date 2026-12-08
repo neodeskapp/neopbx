@@ -52,6 +52,7 @@ void main() {
       'csrf_token': 'abc',
       'password_reset': true,
       'passkey_sign_in': false,
+      'setup_code_required': false,
     });
     final state = await NeoPbxApi(caller).getAuthState();
     expect(state.signedIn, isTrue);

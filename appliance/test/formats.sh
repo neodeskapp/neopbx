@@ -62,6 +62,7 @@ if [ -f "$name.vhdx" ]; then
 fi
 if [ -f "$name.raw.xz" ]; then
 	# cp writes the zeros as holes: unpacked, the disk is 32 GB
+	# shellcheck disable=SC2216 # cp reads the pipe through /dev/stdin
 	xz -d -c "$name.raw.xz" | cp --sparse=always /dev/stdin "$work/disk.raw"
 	same raw "$work/disk.raw"
 	rm -f "$work/disk.raw"
