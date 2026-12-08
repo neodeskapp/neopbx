@@ -50,11 +50,21 @@ func (h *handlers) exportCalls(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	acc, err := h.callNameAccess(r)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	allowedQueue, err := h.queueFilterAllowed(r, f.QueueID, acc)
+	if err != nil {
+		routeutil.Internal(w, r, "queue filter", err)
+		return
+	}
 	scope := authn.Grants(r).Scope("call.view")
 	ctx := r.Context()
 	var rows [][]string
 	total := 0
-	for offset := 0; offset < ExportMax; offset += exportBatch {
+	for offset := 0; allowedQueue && offset < ExportMax; offset += exportBatch {
 		batch, n, err := calling.ListCalls(ctx, h.d.Store, scope, f, min(exportBatch, ExportMax-offset), offset)
 		if err != nil {
 			routeutil.Internal(w, r, "export", err)
@@ -100,11 +110,17 @@ func filterDetails(f calling.CallFilter) map[string]string {
 	out := map[string]string{}
 	for k, v := range map[string]string{
 		"extension_id": f.ExtensionID, "direction": f.Direction, "outcome": f.Outcome, "trunk_id": f.TrunkID,
-		"number": f.Number, "department_id": f.DepartmentID, "ended_by": f.EndedBy,
+		"number": f.Number, "q": f.Query, "queue_id": f.QueueID, "department_id": f.DepartmentID, "ended_by": f.EndedBy,
 	} {
 		if v != "" {
 			out[k] = v
 		}
+	}
+	if f.Missed {
+		out["missed"] = "true"
+	}
+	if f.Recorded {
+		out["recorded"] = "true"
 	}
 	if !f.From.IsZero() {
 		out["from"] = exportfile.Time(f.From)
@@ -126,19 +142,25 @@ type callFilters struct {
 	Departments []choice `json:"departments"`
 	Extensions  []choice `json:"extensions"`
 	Trunks      []choice `json:"trunks"`
+	Queues      []choice `json:"queues"`
 }
 
 // filterMax bounds each list of choices.
 const filterMax = 1000
 
-// callFilters answers the departments, extensions and trunks the call log
+// callFilters answers the departments, extensions, trunks and queues the call log
 // can filter by and names in its rows: those of the departments call.view
-// reaches, one's own extension, and the trunks for anyone who sees calls
-// of a department.
+// reaches, one's own extension, the trunks for anyone who sees calls of a
+// department, and the queues the person may see.
 func (h *handlers) callFilters(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	scope := authn.Grants(r).Scope("call.view")
-	out := callFilters{Departments: []choice{}, Extensions: []choice{}, Trunks: []choice{}}
+	acc, err := h.callNameAccess(r)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
+	out := callFilters{Departments: []choice{}, Extensions: []choice{}, Trunks: []choice{}, Queues: []choice{}}
 	if !scope.None() {
 		deps, _, err := access.ListDepartments(ctx, h.d.Store, scope, filterMax, 0)
 		if err != nil {
@@ -148,7 +170,7 @@ func (h *handlers) callFilters(w http.ResponseWriter, r *http.Request) {
 		for _, d := range deps {
 			out.Departments = append(out.Departments, choice{ID: idText(d.ID), Name: d.Name})
 		}
-		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, access.Scope{All: true}, filterMax, 0)
+		trunks, _, err := calling.ListTrunks(ctx, h.d.Store, acc.TrunkScope, filterMax, 0)
 		if err != nil {
 			routeutil.Internal(w, r, "filters", err)
 			return
@@ -169,6 +191,17 @@ func (h *handlers) callFilters(w http.ResponseWriter, r *http.Request) {
 	}
 	if own, ok := h.ownExtension(r); ok && !seen[idText(own.ID)] {
 		out.Extensions = append([]choice{{ID: idText(own.ID), Name: own.Name, Number: own.Number}}, out.Extensions...)
+	}
+	queues, err := calling.ListVisibleQueues(ctx, h.d.Store, acc.OwnExtensionID, acc.MaySeeQueue)
+	if err != nil {
+		routeutil.Internal(w, r, "queues", err)
+		return
+	}
+	for _, q := range queues {
+		if len(out.Queues) >= filterMax {
+			break
+		}
+		out.Queues = append(out.Queues, choice{ID: idText(q.ID), Name: q.Name, Number: q.Number})
 	}
 	kit.OK(w, r, out)
 }

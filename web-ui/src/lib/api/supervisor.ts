@@ -10,7 +10,9 @@
  */
 
 import * as v from 'valibot';
+import { LiveCall } from './calls.ts';
 import { Ok, api, wrapped } from './client.ts';
+import { ParkedParty } from './parking.ts';
 import { AGENT_STATES } from './queues.ts';
 import { pageOf } from './users.ts';
 
@@ -393,4 +395,129 @@ export async function setOwnQueueLogin(queueId: string, loggedIn: boolean): Prom
 /** Starts or ends the signed-in agent's break (PATCH /api/me/agent) */
 export async function setOwnBreak(onBreak: boolean): Promise<void> {
 	await api(Ok, '/api/me/agent', { method: 'PATCH', body: { on_break: onBreak } });
+}
+
+/* ── Unified Supervisor Live Board ── */
+
+export const SupervisorLiveSections = v.object({
+	calls: v.boolean(),
+	queues: v.boolean(),
+	ring_groups: v.boolean(),
+	agents: v.boolean(),
+	parking: v.boolean(),
+	wallboards: v.boolean()
+});
+export type SupervisorLiveSections = v.InferOutput<typeof SupervisorLiveSections>;
+
+export const SupervisorLiveCall = v.object({
+	...LiveCall.entries,
+	queue: v.nullable(v.object({ id: v.string(), number: v.string(), name: v.string() })),
+	recording: v.boolean(),
+	may_control: v.boolean(),
+	may_listen: v.boolean(),
+	may_park: v.boolean()
+});
+export type SupervisorLiveCall = v.InferOutput<typeof SupervisorLiveCall>;
+
+export const SupervisorLiveQueue = v.object({
+	id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	sla_seconds: v.number(),
+	...rights,
+	may_edit_supervisors: v.boolean(),
+	waiting: v.number(),
+	longest_waiting_since: NullableTime,
+	answered: v.number(),
+	abandoned: v.number(),
+	service_level_percent: v.nullable(v.number()),
+	free_agents: v.number(),
+	total_agents: v.number(),
+	callers: v.array(MonitorCaller),
+	agents: v.array(MonitorAgent)
+});
+export type SupervisorLiveQueue = v.InferOutput<typeof SupervisorLiveQueue>;
+
+export const SupervisorLiveRingGroup = v.object({
+	id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	member_ids: v.array(v.string()),
+	free_members: v.number(),
+	total_members: v.number()
+});
+export type SupervisorLiveRingGroup = v.InferOutput<typeof SupervisorLiveRingGroup>;
+
+export const SupervisorLiveAgentQueue = v.object({
+	queue_id: v.string(),
+	logged_in: v.boolean(),
+	on_break: v.boolean(),
+	state: v.nullable(v.string()),
+	answered: v.number(),
+	may_change: v.boolean()
+});
+export type SupervisorLiveAgentQueue = v.InferOutput<typeof SupervisorLiveAgentQueue>;
+
+export const SupervisorLiveAgent = v.object({
+	extension_id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	department_name: v.string(),
+	status: v.string(),
+	status_message: v.string(),
+	line: v.string(),
+	devices_online: v.number(),
+	calls: v.array(SwitchboardCall),
+	queues: v.array(SupervisorLiveAgentQueue),
+	may_open_status: v.boolean()
+});
+export type SupervisorLiveAgent = v.InferOutput<typeof SupervisorLiveAgent>;
+
+export const SupervisorLiveParkSlot = v.object({
+	id: v.string(),
+	number: v.string(),
+	name: v.string(),
+	department_id: v.string(),
+	capacity: v.number(),
+	may_retrieve: v.boolean()
+});
+export type SupervisorLiveParkSlot = v.InferOutput<typeof SupervisorLiveParkSlot>;
+
+export const SupervisorLiveParkedCall = v.object({
+	call_id: v.string(),
+	slot_id: v.string(),
+	slot_number: v.string(),
+	slot_name: v.string(),
+	department_id: v.string(),
+	party: ParkedParty,
+	parker: ParkedParty,
+	parked_at: v.string(),
+	returns_at: v.string(),
+	may_retrieve: v.boolean()
+});
+export type SupervisorLiveParkedCall = v.InferOutput<typeof SupervisorLiveParkedCall>;
+
+export const SupervisorLiveBoard = v.object({
+	live: v.boolean(),
+	own_extension: v.nullable(SwitchboardParty),
+	own_agent: v.nullable(SwitchboardAgent),
+	sections: SupervisorLiveSections,
+	may_edit_parking: v.boolean(),
+	calls: v.array(SupervisorLiveCall),
+	waiting: v.array(SwitchboardWaiting),
+	parked: v.array(SupervisorLiveParkedCall),
+	park_slots: v.array(SupervisorLiveParkSlot),
+	queues: v.array(SupervisorLiveQueue),
+	ring_groups: v.array(SupervisorLiveRingGroup),
+	agents: v.array(SupervisorLiveAgent),
+	sessions: v.array(MonitorSession),
+	at: v.string()
+});
+export type SupervisorLiveBoard = v.InferOutput<typeof SupervisorLiveBoard>;
+
+export function getSupervisorLiveBoard(signal?: AbortSignal): Promise<SupervisorLiveBoard> {
+	return api(wrapped(SupervisorLiveBoard), '/api/supervisor/live', { signal });
 }

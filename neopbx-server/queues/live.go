@@ -76,6 +76,7 @@ type LiveSummary struct {
 
 // LiveCaller is one caller waiting.
 type LiveCaller struct {
+	CallID      string
 	Position    int
 	Number      string
 	Name        string
@@ -238,7 +239,11 @@ func (m *Manager) Live(ctx context.Context, queueID string) (LiveQueue, error) {
 				continue
 			}
 			pos++
-			lc := LiveCaller{Position: pos, Number: cl.number, Name: cl.name, Since: cl.arrived,
+			callID := ""
+			if cl.call != nil {
+				callID = cl.call.ID
+			}
+			lc := LiveCaller{CallID: callID, Position: pos, Number: cl.number, Name: cl.name, Since: cl.arrived,
 				Priority: cl.priority > 0, SLABreached: cl.slaBreached, Callback: cl.callback != nil, Ringing: []string{}}
 			for ext := range cl.ringers {
 				lc.Ringing = append(lc.Ringing, ext)

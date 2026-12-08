@@ -20884,6 +20884,29 @@
       "summary": "The live queue monitor: queues, their agents and who waits.",
       "commands": [
         {
+          "name": "supervisor live",
+          "action": "live",
+          "summary": "Show the live board: the calls up now you may see, with callers waiting, queues, agents and parked calls in the answer.",
+          "usage": "neopbx supervisor live [flags]",
+          "method": "GET",
+          "path": "/api/supervisor/live",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx supervisor live",
+            "neopbx supervisor live --json"
+          ]
+        },
+        {
           "name": "supervisor queue",
           "action": "queue",
           "summary": "Show a queue's callers and agents with their calls.",
@@ -28868,7 +28891,7 @@
     }
   ],
   "counts": {
-    "commands": 674,
+    "commands": 675,
     "excluded": 130,
     "groups": 74
   }

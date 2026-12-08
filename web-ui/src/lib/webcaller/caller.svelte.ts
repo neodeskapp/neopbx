@@ -104,7 +104,9 @@ class Caller {
 		this.phone = phone;
 		const own = new OwnCalls(
 			{
-				list: async () => (await listMyCalls()).items,
+				// Listed once the profile says there is an extension (or could not be read)
+				list: async () =>
+					(this.profile ? this.profile.extension : this.profileFailed) ? (await listMyCalls()).items : [],
 				move: moveMyCall,
 				take: takeMyCall
 			},
@@ -114,8 +116,7 @@ class Caller {
 		this.stops.push(own.subscribe((s) => (this.own = s)));
 		this.stops.push(phone.phone.subscribe((s) => this.follow(s)));
 		phone.start();
-		void this.ownCalls.refresh();
-		void this.loadProfile();
+		void this.loadProfile().then(() => this.ownCalls?.refresh());
 		startLiveEvents();
 		this.stops.push(poll(() => this.loadColleagues(), { every: 15_000 }));
 		this.stops.push(poll(() => this.ownCalls?.refresh() ?? Promise.resolve(), { every: 30_000 }));

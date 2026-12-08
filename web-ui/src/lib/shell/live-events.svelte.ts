@@ -30,6 +30,7 @@ export function onConsoleEvents(fn: Listener): () => void {
 }
 
 let sock: LiveSocket | null = null;
+let openedOnce = false;
 
 /** Hand a frame of the socket to the listeners (exported for tests) */
 export function dispatch(data: unknown): void {
@@ -46,12 +47,22 @@ export function dispatch(data: unknown): void {
 /** Open the socket (the shell calls it once) */
 export function startLiveEvents(): void {
 	if (sock) return;
-	sock = socket(EVENTS_PATH, { onmessage: dispatch });
+	openedOnce = false;
+	sock = socket(EVENTS_PATH, {
+		onmessage: dispatch,
+		onstatus: (status) => {
+			if (status === 'open') {
+				if (openedOnce) dispatch({ type: 'resync' });
+				openedOnce = true;
+			}
+		}
+	});
 }
 
 export function stopLiveEvents(): void {
 	sock?.close();
 	sock = null;
+	openedOnce = false;
 }
 
 /** Close the socket and forget the listeners (sign-out) */

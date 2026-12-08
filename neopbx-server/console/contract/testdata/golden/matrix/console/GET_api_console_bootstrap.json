@@ -403,28 +403,8 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -1243,28 +1223,8 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -1639,38 +1599,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -1688,7 +1617,7 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
            },
            {
@@ -2240,28 +2169,8 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -2636,38 +2545,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -2685,7 +2563,7 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
            },
            {
@@ -3430,28 +3308,8 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -3826,38 +3684,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -3875,20 +3702,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/recordings",
-            "id": "<id>",
-            "keywords": "audio listen download",
-            "text": "Recordings"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -4667,28 +4482,8 @@
          "section": "logs"
         },
         {
-         "path": "/supervisor/live",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/live/queues",
-         "section": "queues"
-        },
-        {
-         "prefix": "/supervisor/live/parking",
-         "section": "parking"
-        },
-        {
          "prefix": "/supervisor/wallboard",
          "section": "queues"
-        },
-        {
-         "path": "/supervisor/calls",
-         "section": "live_calls"
-        },
-        {
-         "prefix": "/supervisor/calls/recordings",
-         "section": "recordings"
         },
         {
          "prefix": "/supervisor/calls/faxes",
@@ -5063,38 +4858,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -5112,14 +4876,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",
@@ -5929,38 +5687,7 @@
           "href": "/supervisor/live",
           "id": "<id>",
           "keywords": "live calls queues agents switchboard parking statuses",
-          "tabs": [
-           {
-            "href": "/supervisor/live",
-            "id": "<id>",
-            "keywords": "active listen whisper barge",
-            "text": "Live calls"
-           },
-           {
-            "href": "/supervisor/live/queues",
-            "id": "<id>",
-            "keywords": "agents waiting supervisors",
-            "text": "Queue monitor"
-           },
-           {
-            "href": "/supervisor/live/statuses",
-            "id": "<id>",
-            "keywords": "presence dnd forwarding",
-            "text": "Statuses"
-           },
-           {
-            "href": "/supervisor/live/switchboard",
-            "id": "<id>",
-            "keywords": "receptionist transfer divert pickup",
-            "text": "Switchboard"
-           },
-           {
-            "href": "/supervisor/live/parking",
-            "id": "<id>",
-            "keywords": "parked calls slots",
-            "text": "Parking"
-           }
-          ],
+          "tabs": [],
           "text": "Live"
          },
          {
@@ -5978,20 +5705,8 @@
            {
             "href": "/supervisor/calls",
             "id": "<id>",
-            "keywords": "history cdr export",
+            "keywords": "history cdr export recordings transcripts speech summary",
             "text": "Call log"
-           },
-           {
-            "href": "/supervisor/calls/recordings",
-            "id": "<id>",
-            "keywords": "audio listen download",
-            "text": "Recordings"
-           },
-           {
-            "href": "/supervisor/calls/transcripts",
-            "id": "<id>",
-            "keywords": "speech summary search",
-            "text": "Transcripts"
            },
            {
             "href": "/supervisor/calls/faxes",

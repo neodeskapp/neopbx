@@ -295,6 +295,7 @@ describe('relative times', () => {
 		['ja-JP', '5 分前', '2 日後'],
 		['ar-EG', 'قبل ٥ دقائق', 'خلال يومين']
 	])('%s', (locale, ago, ahead) => {
+		setStrings(locale.split('-')[0]!, 'ltr', STRINGS);
 		as(locale);
 		expect(formatRelative('2026-11-09T11:55:00Z', { now })).toBe(ago);
 		expect(formatRelative('2026-11-11T12:00:00Z', { now })).toBe(ahead);
@@ -302,6 +303,12 @@ describe('relative times', () => {
 		// A week or more: the date
 		expect(formatRelative('2026-10-01T12:00:00Z', { now })).toBe(formatDate('2026-10-01T12:00:00Z'));
 		expect(formatRelative(null, { now, empty: '' })).toBe('');
+	});
+	test('relative times and duration words follow the console language when Formats uses another region', () => {
+		setStrings('en', 'ltr', STRINGS);
+		as('de-DE');
+		expect(formatRelative('2026-11-09T10:00:00Z', { now })).toBe('2 hours ago');
+		expect(formatDuration(32)).toBe('32 secs');
 	});
 });
 
@@ -352,6 +359,7 @@ describe('durations and clocks', () => {
 		['ja-JP', '2 時間 5 分', '2 日', '0 秒', '26 時間 42 分'],
 		['ar-EG', '٢ س ٥ د', 'يومان', '٠ ث', '٢٦ س ٤٢ د']
 	])('%s', (locale, twoUnits, days, zero, hours) => {
+		setStrings(locale.split('-')[0]!, 'ltr', STRINGS);
 		as(locale);
 		expect(formatDuration(7500)).toBe(twoUnits);
 		// The next unit only when it isn't zero

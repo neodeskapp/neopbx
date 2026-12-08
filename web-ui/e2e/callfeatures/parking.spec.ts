@@ -178,14 +178,13 @@ test.describe('a waiting call', () => {
 test.describe('as the receptionist', () => {
 	test.use({ role: 'receptionist' });
 
-	test('sees the slots of their department but cannot add, change or delete them', async ({ page }) => {
-		await open(page, '/supervisor/live/parking', /^(Live|Parking)$/);
-		await expect(said(page, '2 slots')).toBeVisible();
-		await expect(page.getByRole('row', { name: /Front desk/ })).toBeVisible();
-		await expect(page.getByRole('row', { name: /Support hand-over/ })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Add slot' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Actions for Front desk' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Change dial codes…' })).toHaveCount(0);
+	test('sees the slots of their department on Live but cannot manage them', async ({ page }) => {
+		await open(page, '/supervisor/live/parking', 'Live');
+		await expect(page).toHaveURL(/\/supervisor\/live$/);
+		await expect(page.getByText('2 slots')).toBeVisible();
+		await expect(page.getByText(/Front desk/)).toBeVisible();
+		await expect(page.getByText(/Support hand-over/)).toHaveCount(0);
+		await expect(page.getByRole('link', { name: 'Manage slots' })).toHaveCount(0);
 	});
 });
 

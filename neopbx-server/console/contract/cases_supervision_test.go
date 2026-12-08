@@ -89,6 +89,7 @@ func init() {
 			Headers: map[string]string{"X-NeoPBX-Kiosk": "npk_000000000000_0000000000000000000000000000000000000000"},
 		},
 
+		contract.Case{Name: "live-board", Path: "/api/supervisor/live", Volatile: []string{"data.at"}},
 		contract.Case{Name: "switchboard", Path: "/api/switchboard", Volatile: []string{"data.at"}},
 	)
 }

@@ -97,6 +97,17 @@ export function retrieveCall(slotId: string, callId: string): Promise<{ call_id:
 	);
 }
 
+/** Parks a live call on a slot (or the first free slot when slotId is empty) */
+export function parkCall(callId: string, extensionId = '', slotId = ''): Promise<ParkedCall> {
+	const body: Record<string, string> = {};
+	if (extensionId) body.extension_id = extensionId;
+	if (slotId) body.slot_id = slotId;
+	return api(wrapped(ParkedCall), `/api/calls/${encodeURIComponent(callId)}/park`, {
+		method: 'POST',
+		body
+	});
+}
+
 export function getParkingSettings(signal?: AbortSignal): Promise<ParkingSettings> {
 	return api(wrapped(ParkingSettings), '/api/parking/settings', { signal });
 }
