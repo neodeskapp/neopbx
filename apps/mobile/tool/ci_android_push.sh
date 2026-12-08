@@ -35,6 +35,8 @@ cleanup() {
   local rc=$?
   rm -f "$driver_script"
   if [ "$rc" -ne 0 ]; then
+    echo "=== Dart (flutter) log ===" >&2
+    adb logcat -d -s flutter | tail -n 150 >&2 || true
     echo "=== Android logcat (push, calls, tail) ===" >&2
     adb logcat -d | grep -E "flutter|neopbx|Telecom|DebugPush|ActivityManager.*(neopbx|Foreground)" | tail -n 200 >&2 || true
     echo "=== Notifications ===" >&2

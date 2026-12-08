@@ -260,7 +260,7 @@ func screenShows(ctx context.Context, text string, shade bool) error {
 			}
 		}
 		if err := sleepCtx(ctx, time.Second); err != nil {
-			return fmt.Errorf("the screen never showed %q: %w", text, err)
+			return fmt.Errorf("the screen never showed %q (it shows %q): %w", text, screenTexts(), err)
 		}
 	}
 }
@@ -482,4 +482,26 @@ func (c *controlServer) pushMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	adbLog("the closed app showed the message")
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// screenTexts lists the texts on screen now, for a failure message.
+func screenTexts() []string {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	if _, err := adbShell(ctx, "uiautomator", "dump", "/sdcard/neopbx-ui.xml"); err != nil {
+		return nil
+	}
+	xml, err := adbShell(ctx, "cat", "/sdcard/neopbx-ui.xml")
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for _, node := range uiNodeRe.FindAllString(xml, -1) {
+		for _, m := range uiAttrRe.FindAllStringSubmatch(node, -1) {
+			if (m[1] == "text" || m[1] == "content-desc") && strings.TrimSpace(m[2]) != "" {
+				out = append(out, m[2])
+			}
+		}
+	}
+	return out
 }

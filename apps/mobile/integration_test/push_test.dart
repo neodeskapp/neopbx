@@ -57,6 +57,7 @@ Future<void> _post(String path, [Map<String, Object?> body = const {}]) async {
 
 void main() {
   if (File(_appMode).existsSync()) {
+    debugPrint('NeoPBX push test: starting the app');
     app.main();
     return;
   }

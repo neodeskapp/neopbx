@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show debugPrint, kDebugMode;
 import 'package:telecom/telecom.dart' as tc;
 
 import '../../core/api/api_caller.dart';
@@ -90,6 +91,12 @@ class PushService {
   bool _disposed = false;
 
   static String stateKey(String systemId) => 'push.$systemId';
+
+  // What happened to a wake, for `adb logcat` in debug builds: kinds,
+  // states and error codes only, never a caller, a number or a token.
+  static void _trace(String what) {
+    if (kDebugMode) debugPrint('NeoPBX push: $what');
+  }
 
   /// The platform's push tokens, null until the platform answered.
   tc.PushTokens? get tokens => _tokens;
@@ -187,11 +194,13 @@ class PushService {
           registration: registration,
         );
         _registered.add(key);
+        _trace('registered ${registration.platform}, relay id ${serverId.isNotEmpty}');
         if (serverId.isNotEmpty && serverId != state!.serverId) {
           state = state.withServerId(serverId);
           await _saveState(systemId, state);
         }
-      } on ApiException {
+      } on ApiException catch (e) {
+        _trace('registration ${registration.platform}: ${e.failure.name} ${e.status} ${e.code}');
         // Tried again with the next credentials or token.
       }
     }
@@ -246,6 +255,7 @@ class PushService {
   }
 
   Future<void> _onWake(tc.PushWakePayload payload, String? provisionalCallId) async {
+    _trace('wake ${payload.kind.name}, ringing ${provisionalCallId != null}, systems ${_signedIn.length}');
     switch (payload.kind) {
       case tc.PushWakeKind.incomingCall:
         if (provisionalCallId == null || payload.alreadyEnded) return;
@@ -263,6 +273,7 @@ class PushService {
     final target = await _systemFor(payload.serverId);
     if (_disposed) return;
     if (target == null) {
+      _trace('wake for no signed-in phone system');
       // Not a phone system signed in on this phone (any more).
       await _calls.dropPushCall(provisionalCallId);
       return;
@@ -283,6 +294,7 @@ class PushService {
     final state = await _state(systemId);
     final api = await _apiFor(systemId);
     if (state == null || api == null || !_signedIn.contains(systemId)) {
+      _trace('call wake without state ${state != null} or connection ${api != null}');
       _handles.remove(provisionalCallId);
       await _calls.dropPushCall(provisionalCallId);
       return;
@@ -291,6 +303,7 @@ class PushService {
     try {
       items = await api.pending(deviceId: state.deviceId, deviceCredential: state.credential, handle: handle);
     } on ApiException catch (e) {
+      _trace('pending items: ${e.failure.name} ${e.status} ${e.code}');
       if (e.failure == ApiFailure.refused && (e.status == 401 || e.status == 404)) {
         // The credential belongs to a sign-in that ended.
         _handles.remove(provisionalCallId);
@@ -300,6 +313,7 @@ class PushService {
       return;
     }
     final item = items.where((i) => i.kind == 'incoming_call' && i.handle == handle).firstOrNull;
+    _trace('call item ${item?.state ?? 'gone'}');
     await _calls.resolvePushCall(
       provisionalCallId,
       callId: item?.itemId,
