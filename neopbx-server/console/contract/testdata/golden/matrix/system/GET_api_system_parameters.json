@@ -29,7 +29,8 @@
    "volatile": [
     "data.items[*].set",
     "data.items[*].source",
-    "data.items[*].value"
+    "data.items[*].value",
+    "data.total"
    ],
    "body": {
     "kind": "json",
@@ -67,7 +68,8 @@
    "volatile": [
     "data.items[*].set",
     "data.items[*].source",
-    "data.items[*].value"
+    "data.items[*].value",
+    "data.total"
    ],
    "body": {
     "kind": "json",
@@ -105,7 +107,8 @@
    "volatile": [
     "data.items[*].set",
     "data.items[*].source",
-    "data.items[*].value"
+    "data.items[*].value",
+    "data.total"
    ],
    "body": {
     "kind": "json",
@@ -1303,7 +1306,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 108
+      "total": 0
      },
      "success": true
     }
