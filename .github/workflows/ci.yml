@@ -29,6 +29,9 @@ jobs:
   checks:
     name: repo checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 15
     env:
       # Change both together: the SHA-256 of the linux_x64 tarball is in
@@ -64,9 +67,27 @@ jobs:
         working-directory: neopbx-server
         run: go run ./cmd/repotool parity --check
 
+      # A pull request whose quick check failed has its run cancelled from
+      # here, so the jobs of 10 to 20 minutes don't hold runners only to end
+      # red anyway. "CI passed" counts cancelled jobs as failed; the nightly
+      # run goes on, so its issue lists every failure.
+      - name: Stop the run, a quick check failed
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          echo "::error::A quick check failed, so the run is cancelled. Fix it and push, or re-run the failed jobs."
+          # A pull request from a fork has a token that may not cancel
+          gh run cancel "$RUN" || echo "::warning::The run could not be cancelled; it goes on."
+
   go:
     name: go vet and test (${{ matrix.part }})
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 30
     # The packages' tests with the race detector take 40 to 50 minutes of
     # a runner's four cores together. They run in five parts on their own
@@ -127,6 +148,21 @@ jobs:
           fi
           # shellcheck disable=SC2086
           go test -race -count=1 $pkgs
+
+      # A pull request whose quick check failed has its run cancelled from
+      # here, so the jobs of 10 to 20 minutes don't hold runners only to end
+      # red anyway. "CI passed" counts cancelled jobs as failed; the nightly
+      # run goes on, so its issue lists every failure.
+      - name: Stop the run, a quick check failed
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          echo "::error::A quick check failed, so the run is cancelled. Fix it and push, or re-run the failed jobs."
+          # A pull request from a fork has a token that may not cancel
+          gh run cancel "$RUN" || echo "::warning::The run could not be cancelled; it goes on."
 
   phonefarm:
     name: phone farm
@@ -328,6 +364,9 @@ jobs:
   web:
     name: web ${{ matrix.check.name }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -359,6 +398,21 @@ jobs:
         env:
           CHECK: ${{ matrix.check.run }}
         run: eval "$CHECK"
+
+      # A pull request whose quick check failed has its run cancelled from
+      # here, so the jobs of 10 to 20 minutes don't hold runners only to end
+      # red anyway. "CI passed" counts cancelled jobs as failed; the nightly
+      # run goes on, so its issue lists every failure.
+      - name: Stop the run, a quick check failed
+        if: failure() && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.run_id }}
+        run: |
+          echo "::error::A quick check failed, so the run is cancelled. Fix it and push, or re-run the failed jobs."
+          # A pull request from a fork has a token that may not cancel
+          gh run cancel "$RUN" || echo "::warning::The run could not be cancelled; it goes on."
 
   calls:
     name: calls through Asterisk
@@ -2778,30 +2832,6 @@ jobs:
           .github/test-stack/up.sh stop mobile-push >/dev/null 2>&1 || true
           pulseaudio --kill >/dev/null 2>&1 || true
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
-
-  # A pull request whose quick checks fail (formatting, vet, the unit tests
-  # of the Go packages, lint and the web unit tests, the repo checks: all
-  # done in about five minutes) has its run cancelled, so the jobs of 10 to
-  # 20 minutes don't keep runners from other pull requests only to end red
-  # anyway. "CI passed" counts cancelled jobs as failed. The nightly run
-  # goes on, so its issue lists every failure.
-  stop-early:
-    name: stop the run when a quick check failed
-    needs: [checks, go, web]
-    if: failure() && github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: write
-    steps:
-      - name: Cancel this run
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN: ${{ github.run_id }}
-        run: |
-          echo "::error::A quick check failed; the run is cancelled. Fix it and push, or re-run the failed jobs."
-          gh run cancel "$RUN"
 
   passed:
     needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image-changes, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-push-android]
