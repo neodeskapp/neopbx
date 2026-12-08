@@ -6,9 +6,9 @@
  * people and checked against openapi.json by the api-fixtures tests.
  *
  * Reads answer their fixture. Writes answer the fixture of what the server
- * sends back and change nothing. Two writes need a step-up, as on the
- * server: removing a second factor and saving the sign-in settings answer
- * 403 step_up_required until POST /api/auth/step-up took the password
+ * sends back and change nothing. Three writes need a step-up, as on the
+ * server: removing a second factor, a password link for someone and saving
+ * the sign-in settings answer 403 step_up_required until POST /api/auth/step-up took the password
  * "correct horse"; the step-up is kept in a cookie, so each browser
  * context starts without one.
  */
@@ -105,6 +105,7 @@ const ROUTES: Route[] = [
 /** Writes the server answers with step_up_required without a recent step-up */
 const NEEDS_STEP_UP: [string, RegExp][] = [
 	['DELETE', /^\/api\/users\/\d+\/second-factor$/],
+	['POST', /^\/api\/users\/\d+\/password-link$/],
 	['PATCH', /^\/api\/settings\/accounts$/]
 ];
 

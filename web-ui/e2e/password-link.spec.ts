@@ -4,8 +4,8 @@
  * devseed) are refused, and the token leaves the address bar.
  */
 import { test, expect, expectNoAxeViolations } from './fixtures.ts';
-import { UI, authFile, stackSecret } from './roles.ts';
-import { keptSession, makeAccount, passwordLinkToken, signInApi, uniqueName } from './stack.ts';
+import { UI, authFile, e2ePassword, stackSecret } from './roles.ts';
+import { keptSession, makeAccount, passwordLinkToken, signInApi, uniqueName, write } from './stack.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // A link the server does not know is answered 404; Chromium logs it as a console error too
@@ -18,6 +18,8 @@ async function newLink(baseURL: string): Promise<{ username: string; token: stri
 	const owner = await keptSession(baseURL, authFile('owner'));
 	const username = uniqueName('link');
 	const id = await makeAccount(owner, { username, first_name: 'Lina', last_name: 'Berg' });
+	// A link for someone else needs the password proven again
+	await write(owner, 'POST', '/api/auth/step-up', { password: e2ePassword() });
 	const token = await passwordLinkToken(owner, id);
 	await owner.ctx.dispose();
 	return { username, token };
