@@ -19684,6 +19684,390 @@
         }
       }
     },
+    "/api/incoming-paths": {
+      "get": {
+        "operationId": "listIncomingPaths",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "List what happens when someone calls each number",
+        "description": "For each DID the permission reaches, by number: its path for a caller no caller rule picks out, while office hours are open and outside them. The first step is the engine's own choice over its routing data; the step after it is what that destination does when nobody answers. A destination outside the departments the destination pickers show is told by its kind only, and what a menu, ring group, queue or extension does next only with the view permission of its page in its department.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this department's."
+          },
+          {
+            "name": "trunk_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only this trunk's."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Digits of the number, or part of the name."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomingPathPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/incoming-paths/{did_id}": {
+      "get": {
+        "operationId": "getIncomingPath",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Read what happens when someone calls one number",
+        "description": "The path of one DID, as in the list. A DID outside the departments the permission reaches answers 404.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The DID's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomingPath"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/incoming-paths/{did_id}/preview": {
+      "post": {
+        "operationId": "previewIncomingPath",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Show a number's path with settings that are not saved yet",
+        "description": "The path one DID would have with the destination, office hours and the menu's, ring group's or queue's settings sent, as an editor shows it before saving. Nothing is saved. A member that is missing keeps what is saved; null clears a destination. A menu, ring group or queue the person may not see answers 404.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "did_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The DID's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "schedule_id": {
+                    "type": "string",
+                    "description": "The office hours the number follows; empty for none, which clears the destinations below."
+                  },
+                  "closed_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "break_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "holiday_destination": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Destination"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "menu": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "options": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/IVROption"
+                        }
+                      },
+                      "timeout_seconds": {
+                        "type": "integer"
+                      },
+                      "timeout_destination": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Destination"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "ring_group": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "ring_seconds": {
+                        "type": "integer"
+                      },
+                      "no_answer_destination": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Destination"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "queue": {
+                    "type": "object",
+                    "required": [
+                      "id"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "max_wait_seconds": {
+                        "type": "integer"
+                      },
+                      "timeout_destination": {
+                        "anyOf": [
+                          {
+                            "$ref": "#/components/schemas/Destination"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/IncomingPath"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/dids/{id}": {
       "get": {
         "operationId": "getDID",
@@ -66188,6 +66572,258 @@
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
           }
         }
+      },
+      "IncomingStep": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "number",
+          "name",
+          "hidden",
+          "offline",
+          "when",
+          "after_seconds",
+          "reason",
+          "keys"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "A destination kind (extension, ring_group, queue, ivr_menu, voicemail, external_number, my_mobile, ...), or end (the call ends), refuse (the number refuses the call), hang_up, repeat, back and language (what a menu key does), personal_voicemail (an extension's own box; name is the person's)."
+          },
+          "id": {
+            "type": "string",
+            "description": "The destination's id; empty when hidden or when the kind has none."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number, or the outside number of external_number."
+          },
+          "name": {
+            "type": "string"
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The destination lies outside the departments the person sees: only its kind is told."
+          },
+          "offline": {
+            "type": "boolean",
+            "description": "An extension without a device online, when the person sees its presence."
+          },
+          "when": {
+            "type": "string",
+            "enum": [
+              "",
+              "no_answer",
+              "at_once",
+              "no_key"
+            ],
+            "description": "How the call gets here from the step before: after after_seconds without an answer, at once because nothing rings, or when the caller pressed no key; empty for the first step."
+          },
+          "after_seconds": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "not_set",
+              "line_off"
+            ],
+            "description": "Why a refuse step refuses: nothing is set for the number, or its line is off (told with trunk.view)."
+          },
+          "keys": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingKey"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A menu's keys, when the person may see the menu; null otherwise."
+          }
+        },
+        "description": "One place on a call's path."
+      },
+      "IncomingKey": {
+        "type": "object",
+        "required": [
+          "key",
+          "step"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "step": {
+            "$ref": "#/components/schemas/IncomingStep"
+          }
+        },
+        "description": "What a key of a menu does."
+      },
+      "IncomingSchedule": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "hidden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "",
+              "open",
+              "closed",
+              "break",
+              "holiday"
+            ],
+            "description": "The state now; empty when hidden."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "The person may not see these office hours (officehours.view): name and state are empty."
+          }
+        },
+        "description": "The office hours a number follows."
+      },
+      "IncomingPath": {
+        "type": "object",
+        "required": [
+          "did_id",
+          "number",
+          "name",
+          "department_id",
+          "trunk_id",
+          "schedule",
+          "open",
+          "closed",
+          "break",
+          "holiday",
+          "caller_rules",
+          "fax_detect"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "did_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "E.164."
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "trunk_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IncomingSchedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IncomingStep"
+            },
+            "description": "The path while office hours are open, or always when it does not depend on them."
+          },
+          "closed": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingStep"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path outside office hours; null when it is the open path."
+          },
+          "break": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingStep"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path during a break; null when it is the closed path."
+          },
+          "holiday": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/IncomingStep"
+                }
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The path on a holiday; null when it is the closed path."
+          },
+          "caller_rules": {
+            "type": "integer",
+            "description": "Inbound rules that send some callers of the number elsewhere."
+          },
+          "fax_detect": {
+            "type": "boolean",
+            "description": "The number listens for fax machines first."
+          }
+        },
+        "description": "What happens when someone calls one number."
+      },
+      "IncomingPathPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/IncomingPath"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "DID": {
         "type": "object",

@@ -105,18 +105,6 @@
        },
        {
         "changed": 0,
-        "keys": 5,
-        "name": "app_invitation",
-        "subject": "Set up NeoPBX"
-       },
-       {
-        "changed": 0,
-        "keys": 4,
-        "name": "app_invitation_used",
-        "subject": "Your account was set up"
-       },
-       {
-        "changed": 0,
         "keys": 6,
         "name": "backup_failed",
         "subject": "A backup did not work"
@@ -238,7 +226,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 23
+      "total": 21
      },
      "success": true
     }

@@ -1,0 +1,366 @@
+{
+ "id": "incoming/list",
+ "request": {
+  "method": "GET",
+  "path": "/api/incoming-paths?limit=3"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "?data.items[*].schedule.state",
+    "?data.schedule.state"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "?data.items[*].schedule.state",
+    "?data.schedule.state"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission number.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "?data.items[*].schedule.state",
+    "?data.schedule.state"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "break": null,
+        "caller_rules": 0,
+        "closed": null,
+        "department_id": "<id>",
+        "did_id": "<id>",
+        "fax_detect": false,
+        "holiday": null,
+        "name": "Line of 400",
+        "number": "+493023125100",
+        "open": [
+         {
+          "after_seconds": 0,
+          "hidden": false,
+          "id": "",
+          "keys": null,
+          "kind": "refuse",
+          "name": "",
+          "number": "",
+          "offline": false,
+          "reason": "line_off",
+          "when": ""
+         }
+        ],
+        "schedule": {
+         "hidden": true,
+         "id": "<id>",
+         "name": "",
+         "state": "<volatile>"
+        },
+        "trunk_id": "<id>"
+       },
+       {
+        "break": null,
+        "caller_rules": 0,
+        "closed": null,
+        "department_id": "<id>",
+        "did_id": "<id>",
+        "fax_detect": false,
+        "holiday": null,
+        "name": "",
+        "number": "+493023125101",
+        "open": [
+         {
+          "after_seconds": 0,
+          "hidden": false,
+          "id": "",
+          "keys": null,
+          "kind": "refuse",
+          "name": "",
+          "number": "",
+          "offline": false,
+          "reason": "line_off",
+          "when": ""
+         }
+        ],
+        "schedule": null,
+        "trunk_id": "<id>"
+       },
+       {
+        "break": null,
+        "caller_rules": 0,
+        "closed": null,
+        "department_id": "<id>",
+        "did_id": "<id>",
+        "fax_detect": false,
+        "holiday": null,
+        "name": "",
+        "number": "+493023125102",
+        "open": [
+         {
+          "after_seconds": 0,
+          "hidden": false,
+          "id": "",
+          "keys": null,
+          "kind": "refuse",
+          "name": "",
+          "number": "",
+          "offline": false,
+          "reason": "line_off",
+          "when": ""
+         }
+        ],
+        "schedule": null,
+        "trunk_id": "<id>"
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 10
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "?data.items[*].schedule.state",
+    "?data.schedule.state"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 3,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "?data.items[*].schedule.state",
+    "?data.schedule.state"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "break": null,
+        "caller_rules": 1,
+        "closed": null,
+        "department_id": "<id>",
+        "did_id": "<id>",
+        "fax_detect": false,
+        "holiday": null,
+        "name": "Main number",
+        "number": "+493023125000",
+        "open": [
+         {
+          "after_seconds": 0,
+          "hidden": false,
+          "id": "",
+          "keys": null,
+          "kind": "refuse",
+          "name": "",
+          "number": "",
+          "offline": false,
+          "reason": "line_off",
+          "when": ""
+         }
+        ],
+        "schedule": null,
+        "trunk_id": "<id>"
+       },
+       {
+        "break": null,
+        "caller_rules": 0,
+        "closed": null,
+        "department_id": "<id>",
+        "did_id": "<id>",
+        "fax_detect": false,
+        "holiday": null,
+        "name": "Line of 200",
+        "number": "+493023125001",
+        "open": [
+         {
+          "after_seconds": 0,
+          "hidden": false,
+          "id": "",
+          "keys": null,
+          "kind": "refuse",
+          "name": "",
+          "number": "",
+          "offline": false,
+          "reason": "line_off",
+          "when": ""
+         }
+        ],
+        "schedule": null,
+        "trunk_id": "<id>"
+       },
+       {
+        "break": null,
+        "caller_rules": 0,
+        "closed": null,
+        "department_id": "<id>",
+        "did_id": "<id>",
+        "fax_detect": false,
+        "holiday": null,
+        "name": "Line of 201",
+        "number": "+493023125002",
+        "open": [
+         {
+          "after_seconds": 0,
+          "hidden": false,
+          "id": "",
+          "keys": null,
+          "kind": "refuse",
+          "name": "",
+          "number": "",
+          "offline": false,
+          "reason": "line_off",
+          "when": ""
+         }
+        ],
+        "schedule": null,
+        "trunk_id": "<id>"
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 20
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

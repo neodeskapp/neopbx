@@ -28,7 +28,10 @@ describe('WeekEditor', () => {
 		const from = screen.getByLabelText('Monday, open from') as HTMLInputElement;
 		expect(from.value).toBe('08:00');
 		expect((screen.getByLabelText('Monday, open until') as HTMLInputElement).value).toBe('17:00');
-		await fireEvent.click(screen.getByRole('button', { name: 'Add hours on Tuesday' }));
+		// A closed day opens with its switch
+		const tuesday = screen.getByRole('switch', { name: 'Tuesday open' });
+		expect(tuesday.getAttribute('aria-checked')).toBe('false');
+		await fireEvent.click(tuesday);
 		expect(props.hours).toEqual([
 			{ day: 'monday', start: '08:00', end: '17:00' },
 			{ day: 'tuesday', start: '08:00', end: '17:00' }
@@ -36,7 +39,25 @@ describe('WeekEditor', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Add break on Monday' }));
 		expect(props.breaks).toEqual([{ day: 'monday', start: '12:00', end: '12:30' }]);
 		await fireEvent.click(screen.getByRole('button', { name: 'Remove these hours on Monday' }));
-		expect(props.hours).toEqual([{ day: 'tuesday', start: '08:00', end: '17:00' }]);
+		expect(props.hours).toEqual([{ day: 'tuesday', start: '08:00', end: '17:00' }]); // Switching a day off clears its hours and its breaks
+		await fireEvent.click(screen.getByRole('button', { name: 'Add break on Tuesday' }));
+		await fireEvent.click(screen.getByRole('switch', { name: 'Tuesday open' }));
+		expect(props.hours).toEqual([]);
+		expect(props.breaks).toEqual([{ day: 'monday', start: '12:00', end: '12:30' }]);
+	});
+
+	test("today's row is marked and its bar shows the time now", () => {
+		const { container } = render(WeekEditor, {
+			props: {
+				hours: [{ day: 'wednesday', start: '08:00', end: '17:00' }] as ScheduleRange[],
+				breaks: [] as ScheduleRange[],
+				now: { day: 'wednesday' as const, minutes: 720 }
+			}
+		});
+		const row = container.querySelector('tr[data-day="wednesday"]');
+		expect(row?.textContent).toContain('(today)');
+		expect((row?.querySelector('.now') as HTMLElement | null)?.style.insetInlineStart).toBe('50%');
+		expect(container.querySelectorAll('.now')).toHaveLength(1);
 	});
 
 	test('an end before the start says so, and 00:00 as the end is midnight', async () => {

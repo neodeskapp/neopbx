@@ -38,7 +38,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [devices](devices.md) | Devices of extensions: phones, web callers and apps, each with its own SIP login. | 11 |
 | [numbers](numbers.md) | The number space: which internal numbers are taken and which are free. | 4 |
 | [trunks](trunks.md) | Trunks to providers, the provider templates they are made from, and the departments that may use them. | 10 |
-| [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 6 |
+| [dids](dids.md) | DIDs: the providers' numbers that reach the server, and where their calls go. | 8 |
 | [call-rules](call-rules.md) | Inbound and outbound rules, blocked numbers and refused ranges, with the dry run of a number. | 19 |
 | [emergency](emergency.md) | The emergency route and the calling settings: country, area code, journal retention. | 7 |
 | [calls](calls.md) | The call journal, the calls up now, and making, holding, transferring, merging and ending calls. | 18 |

@@ -247,6 +247,10 @@
          "section": "numbers"
         },
         {
+         "prefix": "/admin/incoming-calls/numbers",
+         "section": "numbers"
+        },
+        {
          "prefix": "/admin/incoming-calls/office-hours",
          "section": "office_hours"
         },
@@ -1080,6 +1084,10 @@
         },
         {
          "path": "/admin/incoming-calls",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/admin/incoming-calls/numbers",
          "section": "numbers"
         },
         {
@@ -2073,6 +2081,10 @@
         },
         {
          "path": "/admin/incoming-calls",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/admin/incoming-calls/numbers",
          "section": "numbers"
         },
         {
@@ -3259,6 +3271,10 @@
         },
         {
          "path": "/admin/incoming-calls",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/admin/incoming-calls/numbers",
          "section": "numbers"
         },
         {
@@ -4492,6 +4508,10 @@
         },
         {
          "path": "/admin/incoming-calls",
+         "section": "numbers"
+        },
+        {
+         "prefix": "/admin/incoming-calls/numbers",
          "section": "numbers"
         },
         {
