@@ -376,7 +376,9 @@ func (h *handlers) trunkStatus(w http.ResponseWriter, r *http.Request) {
 	out := trunkStatus{TrunkID: idText(t.ID), Enabled: t.Enabled, Asterisk: "off"}
 	st := lines.Reader{PBX: h.d.PBX, Live: h.d.Live}.Of(t)
 	out.State, out.Reason, out.Since = st.State, st.Reason, st.Since
-	if at, _, err := calling.TrunkConfig(t, "", nil); err == nil {
+	// A template builds the address from the account's fields, which only
+	// trunk.edit of a system role reads (hideLogin)
+	if at, err := lineAddress(t); err == nil && (t.TemplateID == calling.GenericTemplate || authn.Grants(r).Scope("trunk.edit").All) {
 		out.Host, out.Port, out.Transport = at.Host, at.Port, string(at.Transport)
 	}
 	if h.d.PBX != nil {

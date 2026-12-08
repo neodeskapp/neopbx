@@ -67,6 +67,23 @@ func TestLineRoutesKeepDepartmentsApart(t *testing.T) {
 		if res["result"] != "engine_off" || res["host"] != "sip.sales.example.com" {
 			t.Errorf("test without the engine: %v", res)
 		}
+		// A line from a provider's template: its address comes from the
+		// template, without the saved password, and only a role that reads
+		// the account's fields gets it
+		plusnet := owner.do("POST", "/api/trunks", map[string]any{"name": "Plusnet line", "template_id": "plusnet-ipfonie-extended",
+			"enabled": false, "inputs": map[string]any{"login": "3023125"}, "password": "test-only-trunk-password"}).want(t, 201, "plusnet").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+plusnet+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales}}}).
+			want(t, 200, "assign plusnet")
+		if res := owner.do("POST", "/api/trunks/"+plusnet+"/test", nil).want(t, 200, "test plusnet").data(); res["result"] != "engine_off" || res["host"] != "sip.ipfonie.de" {
+			t.Errorf("test of a template's line: %v", res)
+		}
+		if st := owner.do("GET", "/api/trunks/"+plusnet+"/status", nil).want(t, 200, "plusnet status").data(); st["host"] != "sip.ipfonie.de" {
+			t.Errorf("the owner's status of a template's line: %v", st)
+		}
+		if st := gina.do("GET", "/api/trunks/"+plusnet+"/status", nil).want(t, 200, "plusnet status for sales").data(); st["host"] != "" || st["port"] != 0.0 {
+			t.Errorf("sales reads the address of a template's line: %v", st)
+		}
+		owner.do("DELETE", "/api/trunks/"+plusnet, nil).want(t, 200, "delete plusnet")
 		if a := gina.do("POST", "/api/trunks/"+salesLine+"/test", nil); a.status != 403 {
 			t.Errorf("a department role tested a line: %d %s", a.status, a.raw)
 		}

@@ -66,7 +66,7 @@ func (h *handlers) testTrunk(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	at, _, err := calling.TrunkConfig(t, "", nil)
+	at, err := lineAddress(t)
 	if err != nil {
 		fail(w, r, "config", err)
 		return
@@ -100,6 +100,18 @@ func (h *handlers) testTrunk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, trunkTest{Result: res, Host: at.Host, Port: at.Port, Transport: string(at.Transport), State: rd.Of(t)})
+}
+
+// addressPassword stands in for a line's password where only its address
+// is wanted: a provider's template refuses to build a line without one, and
+// the address does not depend on it.
+const addressPassword = "address-only"
+
+// lineAddress is the line as Asterisk gets it, for its address, mode and
+// transport; the password in it is not the line's.
+func lineAddress(t calling.Trunk) (astconf.Trunk, error) {
+	at, _, err := calling.TrunkConfig(t, addressPassword, nil)
+	return at, err
 }
 
 // trunkEvent is one change of a line's state the event log holds.
