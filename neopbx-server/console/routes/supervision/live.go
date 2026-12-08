@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"slices"
-	"strconv"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -17,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/monitor"
 	"github.com/neodeskapp/neopbx/neopbx-server/parking"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues/queuestore"
 	"github.com/neodeskapp/neopbx/neopbx-server/ringgroups"
 )
@@ -217,6 +217,12 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		calls, err = h.d.PBX.Calls(ctx)
 		out.Live = err == nil
 	}
+	callByID := make(map[string]engine.CallSnapshot, len(calls))
+	for _, c := range calls {
+		if c.Monitor == nil {
+			callByID[c.ID] = c
+		}
+	}
 
 	// 1. Presence entries (scoped by presence.List -> SeenBy(g), enforcing
 	// department and multi-company visibility).
@@ -233,11 +239,49 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 2. Queues (queue.view scope + queues the person's extension supervises).
+	extDeptCache := map[string]int64{}
+	extDeptOf := func(extID string) int64 {
+		if extID == "" {
+			return 0
+		}
+		if d, ok := extDeptCache[extID]; ok {
+			return d
+		}
+		if pe, ok := presenceByExt[extID]; ok {
+			extDeptCache[extID] = pe.DepartmentID
+			return pe.DepartmentID
+		}
+		id, ok := routeutil.ParseID(extID)
+		if !ok {
+			extDeptCache[extID] = 0
+			return 0
+		}
+		var dept int64
+		if err := h.d.Store.QueryRow(ctx, `SELECT department_id FROM extensions WHERE id = ?`, id).Scan(&dept); err == nil {
+			extDeptCache[extID] = dept
+			return dept
+		}
+		extDeptCache[extID] = 0
+		return 0
+	}
+	mayOpenStatusOf := func(extID string, deptID int64) bool {
+		if hasOwn && extID == ownID {
+			return true
+		}
+		if deptID == 0 {
+			return false
+		}
+		return g.HasIn("status.edit", deptID) || g.HasIn("extension.view", deptID) || g.HasIn("extension.edit", deptID)
+	}
+
+	// 2. Queues (queue.view scope + queues the person's extension supervises)
+	// and callers currently waiting in those queues.
+	queueByID := map[string]queuestore.Queue{}
 	queueByNumber := map[string]queuestore.Queue{}
 	supervisedQueues := map[int64]bool{}
 	agentQueuesByExt := map[string][]liveBoardAgentQueue{}
-	supervisedAgentsByQueueNum := map[string]map[string]bool{}
+	supervisedAgentsByQueueID := map[string]map[string]bool{}
+	waitingInVisibleQueue := map[string]bool{}
 	if canQueues {
 		qList, _, err := queuestore.List(ctx, h.d.Store, g.Scope("queue.view"), queuestore.Filter{}, 500, 0)
 		if err != nil {
@@ -266,6 +310,8 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 			return 0
 		})
 		for _, x := range qList {
+			qid := idText(x.ID)
+			queueByID[qid] = x
 			queueByNumber[x.Number] = x
 			isSup := supervisedQueues[x.ID]
 			mq, err := h.monitorQueueOf(r, x, isSup)
@@ -274,12 +320,31 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			free := 0
-			for _, ma := range mq.Agents {
-				if isSup {
-					if supervisedAgentsByQueueNum[x.Number] == nil {
-						supervisedAgentsByQueueNum[x.Number] = map[string]bool{}
+			for i := range mq.Agents {
+				ma := &mq.Agents[i]
+				if ma.CallID != nil {
+					agentDept := extDeptOf(ma.ExtensionID)
+					allowedCall := agentDept != 0 && (g.HasIn("call.listen", agentDept) || g.HasIn("call.view", agentDept))
+					if !allowedCall {
+						if c, ok := callByID[*ma.CallID]; ok && !c.Emergency {
+							for _, cqid := range c.Queues {
+								if qidInt, ok := routeutil.ParseID(cqid); ok && supervisedQueues[qidInt] {
+									allowedCall = true
+									break
+								}
+							}
+						}
 					}
-					supervisedAgentsByQueueNum[x.Number][ma.ExtensionID] = true
+					if !allowedCall {
+						ma.CallID = nil
+						ma.MonitorCallID = nil
+					}
+				}
+				if isSup {
+					if supervisedAgentsByQueueID[qid] == nil {
+						supervisedAgentsByQueueID[qid] = map[string]bool{}
+					}
+					supervisedAgentsByQueueID[qid][ma.ExtensionID] = true
 				}
 				agentQueuesByExt[ma.ExtensionID] = append(agentQueuesByExt[ma.ExtensionID], liveBoardAgentQueue{
 					QueueID:   mq.ID,
@@ -289,8 +354,37 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 					Answered:  ma.Answered,
 					MayChange: mq.MayChangeAgents,
 				})
-				if isAgentFree(ma, presenceByExt[ma.ExtensionID], mq.Live) {
+				if isAgentFree(*ma, presenceByExt[ma.ExtensionID], mq.Live) {
 					free++
+				}
+			}
+			if h.d.Queues != nil && h.d.Queues.Manager != nil {
+				if lq, lqErr := h.d.Queues.Manager.Live(ctx, qid); lqErr == nil {
+					qRef := &boardQueueRef{ID: qid, Number: x.Number, Name: x.Name}
+					for _, cl := range lq.Callers {
+						if cl.CallID != "" && waitingInVisibleQueue[cl.CallID] {
+							continue
+						}
+						wc := waitingCall{
+							CallID:       cl.CallID,
+							Kind:         "queue",
+							From:         boardParty{Number: cl.Number, Name: cl.Name},
+							To:           boardParty{Number: x.Number, Name: x.Name},
+							Queue:        qRef,
+							DepartmentID: idText(x.DepartmentID),
+							Since:        httpx.TimeOf(cl.Since),
+						}
+						if cl.CallID != "" {
+							waitingInVisibleQueue[cl.CallID] = true
+							if c, ok := callByID[cl.CallID]; ok {
+								wc.From = partyOf(c.From)
+								callDept, _ := routeutil.ParseID(c.DepartmentID)
+								wc.DepartmentID = c.DepartmentID
+								wc.MayDivert = g.HasIn("call.control", callDept) || (ownID != "" && c.To.ExtensionID == ownID)
+							}
+						}
+						out.Waiting = append(out.Waiting, wc)
+					}
 				}
 			}
 			out.Queues = append(out.Queues, liveBoardQueue{
@@ -391,38 +485,13 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 5. Active calls, waiting calls, and per-extension call overlays.
+	// 5. Active calls (talking and non-queue ringing calls) and per-extension call overlays.
 	byExt := map[string][]boardCall{}
 	if canCalls {
 		trunkNames, err := h.visibleTrunkNames(r, g)
 		if err != nil {
 			routeutil.Internal(w, r, "trunks", err)
 			return
-		}
-		extDeptCache := map[string]int64{}
-		extDeptOf := func(extID string) int64 {
-			if extID == "" {
-				return 0
-			}
-			if d, ok := extDeptCache[extID]; ok {
-				return d
-			}
-			if pe, ok := presenceByExt[extID]; ok {
-				extDeptCache[extID] = pe.DepartmentID
-				return pe.DepartmentID
-			}
-			id, ok := routeutil.ParseID(extID)
-			if !ok {
-				extDeptCache[extID] = 0
-				return 0
-			}
-			var dept int64
-			if err := h.d.Store.QueryRow(ctx, `SELECT department_id FROM extensions WHERE id = ?`, id).Scan(&dept); err == nil {
-				extDeptCache[extID] = dept
-				return dept
-			}
-			extDeptCache[extID] = 0
-			return 0
 		}
 
 		for _, c := range calls {
@@ -437,26 +506,44 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				continue
 			}
 
-			var qRef *boardQueueRef
-			if q, ok := queueByNumber[c.To.Number]; ok && c.To.ExtensionID == "" {
-				qRef = &boardQueueRef{ID: idText(q.ID), Number: q.Number, Name: q.Name}
+			addOverlay := func(ext string, peer engine.Party) {
+				if ext == "" {
+					return
+				}
+				byExt[ext] = append(byExt[ext], boardCall{
+					CallID: c.ID, State: string(c.State), Direction: string(c.Direction),
+					OnHold: c.Held, Emergency: c.Emergency, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt),
+				})
+			}
+			if c.State == engine.CallTalking && len(c.Parties) > 0 {
+				for i, p := range c.Parties {
+					peer := c.Parties[(i+1)%len(c.Parties)]
+					addOverlay(p.ExtensionID, peer)
+				}
+			} else {
+				addOverlay(c.From.ExtensionID, c.To)
+				if c.To.ExtensionID != c.From.ExtensionID {
+					addOverlay(c.To.ExtensionID, c.From)
+				}
 			}
 
-			if (c.State == engine.CallRinging || c.State == engine.CallRouting) && !c.Emergency && c.Direction != engine.DirectionOutbound {
-				wc := waitingCall{
-					CallID:       c.ID,
-					Kind:         "ringing",
-					From:         partyOf(c.From),
-					To:           partyOf(c.To),
-					Queue:        qRef,
-					DepartmentID: c.DepartmentID,
-					Since:        httpx.TimeOf(c.StartedAt),
-					MayDivert:    g.HasIn("call.control", dept) || (ownID != "" && c.To.ExtensionID == ownID),
+			// Callers currently waiting in a visible queue appear in out.Waiting,
+			// not duplicated in Active calls ("up now").
+			if waitingInVisibleQueue[c.ID] {
+				continue
+			}
+
+			var qRef *boardQueueRef
+			for i := len(c.Queues) - 1; i >= 0; i-- {
+				if q, ok := queueByID[c.Queues[i]]; ok {
+					qRef = &boardQueueRef{ID: idText(q.ID), Number: q.Number, Name: q.Name}
+					break
 				}
-				if qRef != nil {
-					wc.Kind = "queue"
+			}
+			if qRef == nil && c.To.ExtensionID == "" {
+				if q, ok := queueByNumber[c.To.Number]; ok {
+					qRef = &boardQueueRef{ID: idText(q.ID), Number: q.Number, Name: q.Name}
 				}
-				out.Waiting = append(out.Waiting, wc)
 			}
 
 			lc := live.CallOf(c, func(id string) string { return trunkNames[id] })
@@ -474,8 +561,20 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 					targetDept := extDeptOf(targetExt)
 					if targetDept != 0 && g.HasIn("call.listen", targetDept) {
 						mayListen = true
-					} else if agents, ok := supervisedAgentsByQueueNum[c.To.Number]; ok && agents[targetExt] {
-						mayListen = true
+					} else {
+						for _, qid := range c.Queues {
+							if agents, ok := supervisedAgentsByQueueID[qid]; ok && agents[targetExt] {
+								mayListen = true
+								break
+							}
+						}
+						if !mayListen && c.To.ExtensionID == "" {
+							if q, ok := queueByNumber[c.To.Number]; ok {
+								if agents, ok := supervisedAgentsByQueueID[idText(q.ID)]; ok && agents[targetExt] {
+									mayListen = true
+								}
+							}
+						}
 					}
 				}
 			}
@@ -507,27 +606,6 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				MayListen:  mayListen,
 				MayPark:    mayPark,
 			})
-
-			addOverlay := func(ext string, peer engine.Party) {
-				if ext == "" {
-					return
-				}
-				byExt[ext] = append(byExt[ext], boardCall{
-					CallID: c.ID, State: string(c.State), Direction: string(c.Direction),
-					OnHold: c.Held, Emergency: c.Emergency, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt),
-				})
-			}
-			if c.State == engine.CallTalking && len(c.Parties) > 0 {
-				for i, p := range c.Parties {
-					peer := c.Parties[(i+1)%len(c.Parties)]
-					addOverlay(p.ExtensionID, peer)
-				}
-			} else {
-				addOverlay(c.From.ExtensionID, c.To)
-				if c.To.ExtensionID != c.From.ExtensionID {
-					addOverlay(c.To.ExtensionID, c.From)
-				}
-			}
 		}
 	}
 
@@ -555,7 +633,7 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				DevicesOnline:  e.DevicesOnline,
 				Calls:          agentCalls,
 				Queues:         qs,
-				MayOpenStatus:  (hasOwn && e.ExtensionID == own.ID) || g.HasIn("status.edit", e.DepartmentID),
+				MayOpenStatus:  mayOpenStatusOf(id, e.DepartmentID),
 			})
 		}
 	} else if canQueues {
@@ -571,11 +649,11 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				line := live.PresenceOffline
 				if ma.State != nil {
 					switch *ma.State {
-					case "ready":
+					case string(queues.AgentAvailable), "ready":
 						line = live.PresenceIdle
-					case "on_call", "wrap_up":
+					case string(queues.AgentBusy), string(queues.AgentWrapUp), "on_call":
 						line = live.PresenceOnCall
-					case "ringing":
+					case string(queues.AgentRinging):
 						line = live.PresenceRinging
 					}
 				}
@@ -583,16 +661,21 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 				if qs == nil {
 					qs = []liveBoardAgentQueue{}
 				}
+				agentDept := extDeptOf(ma.ExtensionID)
+				agentDeptStr := q.DepartmentID
+				if agentDept != 0 {
+					agentDeptStr = idText(agentDept)
+				}
 				out.Agents = append(out.Agents, liveBoardAgent{
 					ExtensionID:   ma.ExtensionID,
 					Number:        ma.Number,
 					Name:          ma.Name,
-					DepartmentID:  q.DepartmentID,
+					DepartmentID:  agentDeptStr,
 					Status:        "available",
 					Line:          line,
 					Calls:         []boardCall{},
 					Queues:        qs,
-					MayOpenStatus: (hasOwn && ma.ExtensionID == ownID) || g.HasIn("status.edit", parseDeptID(q.DepartmentID)),
+					MayOpenStatus: mayOpenStatusOf(ma.ExtensionID, agentDept),
 				})
 			}
 		}
@@ -673,7 +756,13 @@ func isAgentFree(ma monitorAgent, pe presence.Entry, isLive bool) bool {
 		return false
 	}
 	if isLive && ma.State != nil {
-		return *ma.State == "ready"
+		if *ma.State != string(queues.AgentAvailable) && *ma.State != "ready" {
+			return false
+		}
+		if pe.ExtensionID != 0 {
+			return pe.Line == live.PresenceIdle && pe.Status == "available"
+		}
+		return true
 	}
 	if pe.ExtensionID != 0 {
 		return pe.Line == live.PresenceIdle && pe.Status == "available"
@@ -701,9 +790,4 @@ func listenTargetExtension(c engine.CallSnapshot, ownID string) string {
 		}
 	}
 	return ""
-}
-
-func parseDeptID(s string) int64 {
-	n, _ := strconv.ParseInt(s, 10, 64)
-	return n
 }
