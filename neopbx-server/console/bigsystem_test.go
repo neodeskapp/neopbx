@@ -290,9 +290,10 @@ func TestBigSystemRouteSpeed(t *testing.T) {
 			"/api/sessions?limit=50",
 			"/api/sessions?limit=50&offset=4000",
 			"/api/supervisor/live",
+			"/api/supervisor/live/people?limit=500",
+			"/api/supervisor/live/people?limit=50&q=1001",
 			"/api/switchboard",
 		}
-		routes = append(routes, bigSystemExtraRoutes...)
 		for _, path := range routes {
 			owner.do("GET", path, nil).want(t, 200, "warm up "+path)
 			var times []time.Duration
@@ -309,6 +310,3 @@ func TestBigSystemRouteSpeed(t *testing.T) {
 		}
 	})
 }
-
-// bigSystemExtraRoutes are routes the measurement adds when they exist.
-var bigSystemExtraRoutes []string
