@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
@@ -132,10 +133,29 @@ func Load(ctx context.Context, q store.Querier, accountID int64) (*Grants, error
 	return g, nil
 }
 
+// loadBatch is how many accounts LoadMany reads with one set of queries:
+// a statement takes a bounded number of parameters (SQLite 32,766,
+// PostgreSQL 65,535), and the query of the panel rows names every account
+// and role of the batch.
+const loadBatch = 5000
+
 // LoadMany is Load for many accounts with the same five queries for one
-// account or thousands, by account id. An id without an account is left
-// out.
+// account or thousands (five per 5,000 accounts), by account id. An id
+// without an account is left out.
 func LoadMany(ctx context.Context, q store.Querier, ids []int64) (map[int64]*Grants, error) {
+	out := make(map[int64]*Grants, len(ids))
+	for start := 0; start < len(ids); start += loadBatch {
+		part, err := loadMany(ctx, q, ids[start:min(start+loadBatch, len(ids))])
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(out, part)
+	}
+	return out, nil
+}
+
+// loadMany is LoadMany for one batch.
+func loadMany(ctx context.Context, q store.Querier, ids []int64) (map[int64]*Grants, error) {
 	out := make(map[int64]*Grants, len(ids))
 	if len(ids) == 0 {
 		return out, nil

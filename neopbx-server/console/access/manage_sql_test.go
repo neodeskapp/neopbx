@@ -31,6 +31,31 @@ func TestLoadManyGivesEachAccountWhatLoadGives(t *testing.T) {
 	})
 }
 
+// LoadMany reads more accounts than one statement takes parameters
+// (SQLite takes 32,766, PostgreSQL 65,535): presence loads the grants of
+// every account with an extension at once.
+func TestLoadManyReadsMoreAccountsThanAStatementTakes(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w, ids := mixedWorld(t, db)
+		many := slices.Clone(ids)
+		for i := range 70000 {
+			many = append(many, int64(10_000_000+i))
+		}
+		all, err := LoadMany(w.ctx, db, many)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(all) != len(ids) {
+			t.Fatalf("LoadMany read %d accounts of %d", len(all), len(ids))
+		}
+		for _, id := range ids {
+			if one := w.grants(id); !reflect.DeepEqual(one, all[id]) {
+				t.Errorf("account %d: Load %+v, LoadMany %+v", id, one, all[id])
+			}
+		}
+	})
+}
+
 // ManageSQL must pick exactly the accounts CanManage allows, for every
 // actor and every target of a world with built-in and custom roles, a
 // role key that names nothing, a system role held as a membership, panel
