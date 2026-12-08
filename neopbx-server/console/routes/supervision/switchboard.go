@@ -101,8 +101,9 @@ func partyOf(p engine.Party) boardParty {
 }
 
 // switchboard answers the receptionist's view: every extension the person
-// may see with its presence and calls, the calls that wait to be taken,
-// and the person's own queues as an agent.
+// may see with its presence and calls (all of them: no cap leaves any
+// out), the calls that wait to be taken, and the person's own queues as
+// an agent.
 func (h *handlers) switchboard(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	g := authn.Grants(r)
@@ -123,7 +124,7 @@ func (h *handlers) switchboard(w http.ResponseWriter, r *http.Request) {
 	}
 	var entries []presence.Entry
 	if h.d.Presence != nil {
-		entries, _, err = h.d.Presence.List(ctx, g, presence.Filter{}, 2000, 0)
+		entries, err = h.d.Presence.Visible(ctx, g)
 		if err != nil {
 			routeutil.Internal(w, r, "presence", err)
 			return

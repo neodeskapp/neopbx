@@ -158,6 +158,20 @@ func run() error {
 		speaker: speaker,
 		audio:   newAudioKeeper(),
 	}
+	// The phone app's push test: the relay with a fake Google service, on an
+	// address the server reaches (NEOPBX_PUSH_RELAY_NETWORKS) with a
+	// certificate it trusts (SSL_CERT_FILE).
+	if addr := os.Getenv("NEOPBX_PUSH_RELAY_ADDR"); addr != "" {
+		rig, err := startPushRig(addr, os.Getenv("NEOPBX_PUSH_RELAY_CERT"), os.Getenv("NEOPBX_PUSH_RELAY_KEY"))
+		if err != nil {
+			return fmt.Errorf("push relay: %w", err)
+		}
+		defer rig.close()
+		if err := api.configurePushRelay(rig.url); err != nil {
+			return fmt.Errorf("push relay settings: %w", err)
+		}
+		ctl.push = rig
+	}
 	ctlURL, ctlPort, closeCtl, err := ctl.start(controlListen)
 	if err != nil {
 		return fmt.Errorf("control server: %w", err)
@@ -262,6 +276,11 @@ type controlServer struct {
 	mu              sync.Mutex
 	activeCallB     *phonefarm.Call
 	pendingDialDone <-chan error
+
+	// push is the relay with the fake Google service (push_steps.go), nil
+	// without NEOPBX_PUSH_RELAY_ADDR; appDeviceID is the app's calling device.
+	push        *pushRig
+	appDeviceID string
 }
 
 func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
@@ -278,6 +297,7 @@ func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
 	mux.HandleFunc("POST /step/verify-transfer", c.verifyTransfer)
 	mux.HandleFunc("POST /step/verify-b-ended", c.verifyBEnded)
 	c.addAndroidSteps(mux)
+	c.addPushSteps(mux)
 
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {

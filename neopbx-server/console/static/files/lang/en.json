@@ -5720,6 +5720,11 @@
       "smart_paste_label": "Number from clipboard",
       "star": "Star"
     },
+    "push": {
+      "new_voicemail": "New voicemail",
+      "only_while_open": "This build has no push service, so calls arrive only while NeoPBX is open.",
+      "provisional_caller": "NeoPBX call"
+    },
     "recent": {
       "add_contact": "Add to contacts",
       "contacts_denied": "Allow contacts in the phone's settings to save this number.",

@@ -27,6 +27,18 @@ class PlatformTelecom implements Telecom {
       binaryMessenger: _binaryMessenger,
       messageChannelSuffix: _messageChannelSuffix,
     );
+    // Android sends events only once Dart listens (TelecomPlugin.kt).
+    unawaited(_listen());
+  }
+
+  Future<void> _listen() async {
+    try {
+      await _androidChannel.invokeMethod<void>('listen');
+    } on MissingPluginException {
+      // iOS delivers events as soon as its engine runs.
+    } on PlatformException {
+      // A host without the Android plugin.
+    }
   }
 
   final TelecomHostApi _hostApi;
@@ -274,6 +286,38 @@ class PlatformTelecom implements Telecom {
       await _androidChannel.invokeMethod<void>('stopTone');
     } on MissingPluginException {
       // No native tone player on this platform.
+    }
+  }
+
+  @override
+  Future<List<PushWakeReceivedEvent>> takeRecentWakes() async {
+    try {
+      final raw = await _androidChannel.invokeListMethod<Object?>(
+        'takeRecentWakes',
+      );
+      return [
+        for (final item in raw ?? const <Object?>[])
+          if (item is Map &&
+              item['handle'] is String &&
+              item['serverId'] is String)
+            PushWakeReceivedEvent(
+              payload: PushWakePayload(
+                handle: item['handle'] as String,
+                serverId: item['serverId'] as String,
+                kind: switch (item['kind']) {
+                  'INCOMING_CALL' => PushWakeKind.incomingCall,
+                  'CALL_ENDED_ELSEWHERE' => PushWakeKind.callEndedElsewhere,
+                  _ => PushWakeKind.alert,
+                },
+                hasVideo: item['hasVideo'] == true,
+              ),
+              provisionalCallId: item['provisionalCallId'] as String?,
+            ),
+      ];
+    } on MissingPluginException {
+      return const <PushWakeReceivedEvent>[];
+    } on PlatformException {
+      return const <PushWakeReceivedEvent>[];
     }
   }
 

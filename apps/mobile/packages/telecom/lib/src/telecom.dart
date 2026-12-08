@@ -71,6 +71,12 @@ abstract interface class Telecom {
   /// line each starting with an RFC 3339 time. Empty where there is none.
   Future<List<String>> callDiagnostics();
 
+  /// Android: the wakes of the last two minutes that the platform handled,
+  /// each handed out once. A wake that starts the app can reach the engine
+  /// before Dart listens to [events]; Dart takes them when it starts. Empty
+  /// on iOS, which reports through [events] only.
+  Future<List<PushWakeReceivedEvent>> takeRecentWakes();
+
   /// Android: the texts the phone shows itself (the screen over the lock
   /// screen, the call notifications and their channels), in the person's
   /// language. Keys: answer, decline, incomingCall, incomingVideoCall,

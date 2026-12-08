@@ -23,12 +23,14 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	"github.com/neodeskapp/neopbx/neopbx-server/presence"
 )
@@ -131,135 +133,298 @@ type Page struct {
 	Engine string `json:"engine"`
 }
 
-// world is what one answer needs of the whole server, read once.
-type world struct {
-	g        *access.Grants
-	engine   string
-	online   map[string]bool
-	presence map[int64]presence.Entry
-	numbers  map[int64][]string
-	depts    map[int64]string
+// PersonAnswer is the answer of GET /api/people/{id}: the person and
+// whether the registrations of the devices are known.
+type PersonAnswer struct {
+	Person
+	// Engine is off, connected or disconnected, as on the list.
+	Engine string `json:"engine"`
 }
 
-func (h *handlers) world(ctx context.Context, r *http.Request) (*world, error) {
-	g := authn.Grants(r)
-	w := &world{g: g, numbers: map[int64][]string{}, depts: map[int64]string{}}
-	var err error
-	if w.engine, w.online, err = EngineState(h.d.PBX); err != nil {
+// candidate is what the list reads of every account it may show before
+// it pages: enough to search, count and filter it. The rest of a person
+// is read for the page only.
+type candidate struct {
+	id                                   int64
+	username, email, first, last, status string
+	// ext is the extension the caller may see, nil for none.
+	ext *Extension
+	// extID and dept are ext's, 0 without one.
+	extID, dept int64
+	// devicesOn and devicesOnline count the devices that are on and the
+	// ones of those that are registered, when the caller may see them.
+	devicesOn, devicesOnline int
+	numbers                  []string
+	reach                    string
+}
+
+// people reads what the list needs of the accounts the condition picks,
+// with one query each for the accounts with their extensions, their
+// devices and the direct numbers, whatever the number of accounts.
+// Filtering by reach and by the search happens after it, in Go: the reach
+// needs the engine's registrations, which only the engine knows, and the
+// search also matches direct numbers the caller may see.
+func (h *handlers) people(ctx context.Context, g *access.Grants, where string, args []any, engine string, online map[string]bool) ([]candidate, error) {
+	rows, err := h.d.Store.Query(ctx, `SELECT a.id, a.username, a.email, a.first_name, a.last_name, a.status,
+		e.id, e.number, e.name, e.department_id, e.enabled, e.outbound_caller_id
+		FROM accounts a LEFT JOIN extensions e ON e.account_id = a.id
+		WHERE `+where+` ORDER BY lower(a.first_name || ' ' || a.last_name), a.username`, args...)
+	if err != nil {
 		return nil, err
 	}
-	if h.d.Presence != nil {
-		items, _, err := h.d.Presence.List(ctx, g, presence.Filter{}, 1<<30, 0)
+	var list []candidate
+	byExt := map[int64]int{}
+	seesExtensions := !g.Scope("extension.view").None()
+	for rows.Next() {
+		var c candidate
+		var extID, dept sql.NullInt64
+		var number, name, outbound sql.NullString
+		var enabled sql.NullInt64
+		if err := rows.Scan(&c.id, &c.username, &c.email, &c.first, &c.last, &c.status,
+			&extID, &number, &name, &dept, &enabled, &outbound); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		if seesExtensions && extID.Valid && g.HasIn("extension.view", dept.Int64) {
+			c.extID, c.dept = extID.Int64, dept.Int64
+			c.ext = &Extension{ID: routeutil.IDText(extID.Int64), Number: number.String, Name: name.String,
+				DepartmentID: routeutil.IDText(dept.Int64), Enabled: enabled.Int64 == 1, OutboundCallerID: outbound.String}
+			byExt[c.extID] = len(list)
+		}
+		list = append(list, c)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if len(byExt) > 0 {
+		devRows, err := h.d.Store.Query(ctx, `SELECT d.id, d.extension_id, d.enabled
+			FROM devices d JOIN extensions e ON e.id = d.extension_id JOIN accounts a ON a.id = e.account_id
+			WHERE `+where, args...)
 		if err != nil {
 			return nil, err
 		}
-		w.presence = make(map[int64]presence.Entry, len(items))
-		for _, e := range items {
-			w.presence[e.ExtensionID] = e
+		for devRows.Next() {
+			var id, ext int64
+			var enabled int
+			if err := devRows.Scan(&id, &ext, &enabled); err != nil {
+				devRows.Close()
+				return nil, err
+			}
+			i, ok := byExt[ext]
+			if !ok || enabled != 1 {
+				continue
+			}
+			list[i].devicesOn++
+			if engine == "connected" && online[astconf.DeviceEndpoint(routeutil.IDText(id))] {
+				list[i].devicesOnline++
+			}
+		}
+		devRows.Close()
+		if err := devRows.Err(); err != nil {
+			return nil, err
 		}
 	}
-	if scope := g.Scope("number.view"); !scope.None() {
-		dids, _, err := calling.ListDIDsBy(ctx, h.d.Store, scope, calling.DIDFilter{}, 1<<30, 0)
+	if scope := g.Scope("number.view"); len(byExt) > 0 && !scope.None() {
+		cond, cargs := scope.SQL("d.department_id")
+		didRows, err := h.d.Store.Query(ctx, `SELECT d.number, d.destination_id FROM dids d
+			WHERE d.destination_kind = ? AND `+cond+` ORDER BY d.number`, append([]any{calling.KindExtension}, cargs...)...)
 		if err != nil {
 			return nil, err
 		}
-		for _, d := range dids {
-			if d.Destination != nil && d.Destination.Kind == calling.KindExtension {
-				if id, ok := routeutil.ParseID(d.Destination.ID); ok {
-					w.numbers[id] = append(w.numbers[id], d.Number)
+		for didRows.Next() {
+			var number, dest string
+			if err := didRows.Scan(&number, &dest); err != nil {
+				didRows.Close()
+				return nil, err
+			}
+			ext, ok := routeutil.ParseID(dest)
+			if !ok {
+				continue
+			}
+			if i, ok := byExt[ext]; ok && g.HasIn("number.view", list[i].dept) {
+				list[i].numbers = append(list[i].numbers, number)
+			}
+		}
+		didRows.Close()
+		if err := didRows.Err(); err != nil {
+			return nil, err
+		}
+	}
+	for i := range list {
+		c := &list[i]
+		if c.numbers == nil && c.ext != nil && g.HasIn("number.view", c.dept) {
+			c.numbers = []string{}
+		}
+		c.reach = reachOfCandidate(g, *c, engine)
+	}
+	return list, nil
+}
+
+// reachOfCandidate is the reach the person's row shows, by ReachOf, as far
+// as the caller may see the parts it needs.
+func reachOfCandidate(g *access.Grants, c candidate, engine string) string {
+	disabled := c.status == "disabled"
+	switch {
+	case g.Scope("extension.view").None():
+		if disabled {
+			return ReachDisabled
+		}
+		return ReachUnknown
+	case c.ext == nil:
+		// As GET /api/extensions?account_id= answers: an extension
+		// outside the scope is not there
+		if disabled {
+			return ReachDisabled
+		}
+		return ReachNoExtension
+	case !g.HasIn("device.view", c.dept):
+		if disabled {
+			return ReachDisabled
+		}
+		return ReachUnknown
+	}
+	return ReachOf(disabled, c.ext.Enabled, c.devicesOn, c.devicesOnline, engine)
+}
+
+// rows builds the rows of the page's people: their accounts, devices,
+// status and voicemail boxes, each read once for the whole page.
+func (h *handlers) rows(ctx context.Context, r *http.Request, g *access.Grants, page []candidate, engine string, online map[string]bool) ([]Person, error) {
+	out := make([]Person, 0, len(page))
+	if len(page) == 0 {
+		return out, nil
+	}
+	ids := make([]int64, 0, len(page))
+	var exts, deviceExts, boxExts []int64
+	depts := map[int64]bool{}
+	for _, c := range page {
+		ids = append(ids, c.id)
+		if c.ext == nil {
+			continue
+		}
+		exts = append(exts, c.extID)
+		depts[c.dept] = true
+		if g.HasIn("device.view", c.dept) {
+			deviceExts = append(deviceExts, c.extID)
+		}
+		if g.HasIn("voicemail.view", c.dept) {
+			boxExts = append(boxExts, c.extID)
+		}
+	}
+	accounts, err := authn.GetAccounts(ctx, h.d.Store, ids)
+	if err != nil {
+		return nil, err
+	}
+	found := make([]authn.Account, 0, len(page))
+	kept := make([]candidate, 0, len(page))
+	for _, c := range page {
+		if a, ok := accounts[c.id]; ok {
+			found = append(found, a)
+			kept = append(kept, c)
+		}
+	}
+	users, err := routeutil.UsersOf(ctx, r, h.d.Store, found)
+	if err != nil {
+		return nil, err
+	}
+	names := map[int64]string{}
+	if len(depts) > 0 {
+		list := make([]int64, 0, len(depts))
+		for d := range depts {
+			list = append(list, d)
+		}
+		in, args := store.In(list)
+		if err := eachRow(ctx, h.d.Store, `SELECT id, name FROM departments WHERE id IN `+in, args, func(s scanner) error {
+			var id int64
+			var name string
+			if err := s.Scan(&id, &name); err != nil {
+				return err
+			}
+			names[id] = name
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+	}
+	devices, err := calling.DevicesOf(ctx, h.d.Store, deviceExts)
+	if err != nil {
+		return nil, err
+	}
+	boxes := map[int64]int64{}
+	if len(boxExts) > 0 {
+		in, args := store.In(boxExts)
+		if err := eachRow(ctx, h.d.Store, `SELECT id, extension_id FROM voicemail_boxes WHERE extension_id IN `+in, args, func(s scanner) error {
+			var id, ext int64
+			if err := s.Scan(&id, &ext); err != nil {
+				return err
+			}
+			boxes[ext] = id
+			return nil
+		}); err != nil {
+			return nil, err
+		}
+	}
+	presences := map[int64]presence.Entry{}
+	if h.d.Presence != nil && len(exts) > 0 {
+		entries, err := h.d.Presence.Visible(ctx, g)
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range entries {
+			presences[e.ExtensionID] = e
+		}
+	}
+	for i, c := range kept {
+		p := Person{User: users[i], Reach: c.reach}
+		if c.ext != nil {
+			x := *c.ext
+			x.DepartmentName = names[c.dept]
+			p.Extension = &x
+			if c.numbers != nil {
+				p.DirectNumbers = append([]string{}, c.numbers...)
+				sort.Strings(p.DirectNumbers)
+			}
+			if e, ok := presences[c.extID]; ok {
+				p.Presence = &Presence{Status: e.Status, StatusMessage: e.StatusMessage, Line: e.Line}
+			}
+			if id, ok := boxes[c.extID]; ok {
+				p.VoicemailBoxID = routeutil.IDText(id)
+			}
+			if g.HasIn("device.view", c.dept) {
+				p.Devices = make([]Device, 0, len(devices[c.extID]))
+				for _, d := range devices[c.extID] {
+					state := "unknown"
+					if engine == "connected" {
+						state = "offline"
+						if online[d.Username] {
+							state = "online"
+						}
+					}
+					p.Devices = append(p.Devices, Device{ID: routeutil.IDText(d.ID), Name: d.Name, Kind: d.Kind,
+						ClientKind: d.ClientKind, Enabled: d.Enabled, State: state, LastSeenAt: d.LastSeenAt})
 				}
 			}
 		}
+		out = append(out, p)
 	}
-	rows, err := h.d.Store.Query(ctx, `SELECT id, name FROM departments`)
+	return out, nil
+}
+
+type scanner interface{ Scan(...any) error }
+
+// eachRow runs a query and hands each row to fn.
+func eachRow(ctx context.Context, q store.Querier, query string, args []any, fn func(scanner) error) error {
+	rows, err := q.Query(ctx, query, args...)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var id int64
-		var name string
-		if err := rows.Scan(&id, &name); err != nil {
-			return nil, err
-		}
-		w.depts[id] = name
-	}
-	return w, rows.Err()
-}
-
-// person builds the row of one account the caller may see.
-func (h *handlers) person(ctx context.Context, r *http.Request, w *world, a authn.Account) (Person, error) {
-	u, err := routeutil.UserOf(ctx, r, h.d.Store, a)
-	if err != nil {
-		return Person{}, err
-	}
-	p := Person{User: u, Reach: ReachUnknown}
-	if a.Status == "disabled" {
-		p.Reach = ReachDisabled
-	}
-	if w.g.Scope("extension.view").None() {
-		return p, nil
-	}
-	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, a.ID)
-	if err != nil {
-		return p, err
-	}
-	if !found || !w.g.HasIn("extension.view", x.DepartmentID) {
-		// As GET /api/extensions?account_id= answers: an extension
-		// outside the scope is not there
-		if p.Reach != ReachDisabled {
-			p.Reach = ReachNoExtension
-		}
-		return p, nil
-	}
-	p.Extension = &Extension{ID: routeutil.IDText(x.ID), Number: x.Number, Name: x.Name,
-		DepartmentID: routeutil.IDText(x.DepartmentID), DepartmentName: w.depts[x.DepartmentID],
-		Enabled: x.Enabled, OutboundCallerID: x.OutboundCallerID}
-	if w.g.HasIn("number.view", x.DepartmentID) {
-		p.DirectNumbers = append([]string{}, w.numbers[x.ID]...)
-		sort.Strings(p.DirectNumbers)
-	}
-	if e, ok := w.presence[x.ID]; ok {
-		p.Presence = &Presence{Status: e.Status, StatusMessage: e.StatusMessage, Line: e.Line}
-	}
-	if w.g.HasIn("voicemail.view", x.DepartmentID) {
-		var id int64
-		err := h.d.Store.QueryRow(ctx, `SELECT id FROM voicemail_boxes WHERE extension_id = ?`, x.ID).Scan(&id)
-		if err != nil && !errors.Is(err, sql.ErrNoRows) {
-			return p, err
-		}
-		if id != 0 {
-			p.VoicemailBoxID = routeutil.IDText(id)
+		if err := fn(rows); err != nil {
+			return err
 		}
 	}
-	if !w.g.HasIn("device.view", x.DepartmentID) {
-		return p, nil
-	}
-	devices, _, err := calling.ListDevices(ctx, h.d.Store, access.Scope{All: true}, x.ID, 1000, 0)
-	if err != nil {
-		return p, err
-	}
-	p.Devices = make([]Device, 0, len(devices))
-	on, any := 0, 0
-	for _, d := range devices {
-		state := "unknown"
-		if w.engine == "connected" {
-			state = "offline"
-			if w.online[d.Username] {
-				state = "online"
-			}
-		}
-		p.Devices = append(p.Devices, Device{ID: routeutil.IDText(d.ID), Name: d.Name, Kind: d.Kind,
-			ClientKind: d.ClientKind, Enabled: d.Enabled, State: state, LastSeenAt: d.LastSeenAt})
-		if d.Enabled {
-			any++
-			if state == "online" {
-				on++
-			}
-		}
-	}
-	p.Reach = ReachOf(p.Reach == ReachDisabled, x.Enabled, any, on, w.engine)
-	return p, nil
+	return rows.Err()
 }
 
 // EngineState says whether the devices' registrations are known: "off"
@@ -341,49 +506,24 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	if len(conds) > 0 {
 		where = strings.Join(conds, " AND ")
 	}
-	rows, err := h.d.Store.Query(ctx, `SELECT a.id FROM accounts a WHERE `+where+
-		` ORDER BY lower(a.first_name || ' ' || a.last_name), a.username`, args...)
-	if err != nil {
-		routeutil.Internal(w, r, "list", err)
-		return
-	}
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			rows.Close()
-			routeutil.Internal(w, r, "list", err)
-			return
-		}
-		ids = append(ids, id)
-	}
-	rows.Close()
-	wd, err := h.world(ctx, r)
+	engine, online, err := EngineState(h.d.PBX)
 	if err != nil {
 		routeutil.Internal(w, r, "people", err)
 		return
 	}
-	out.Engine = wd.engine
-	matched := []Person{}
-	for _, id := range ids {
-		a, found, err := authn.GetAccount(ctx, h.d.Store, id)
-		if err != nil {
-			routeutil.Internal(w, r, "read", err)
-			return
-		}
-		if !found {
-			continue
-		}
-		p, err := h.person(ctx, r, wd, a)
-		if err != nil {
-			routeutil.Internal(w, r, "person", err)
-			return
-		}
-		if text != "" && !matches(p, text) {
+	out.Engine = engine
+	all, err := h.people(ctx, g, where, args, engine, online)
+	if err != nil {
+		routeutil.Internal(w, r, "people", err)
+		return
+	}
+	matched := []candidate{}
+	for _, c := range all {
+		if text != "" && !matches(c, text) {
 			continue
 		}
 		out.Counts.Everyone++
-		switch p.Reach {
+		switch c.reach {
 		case ReachReachable:
 			out.Counts.Reachable++
 		case ReachUnreachable:
@@ -391,15 +531,18 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 		case ReachNoDevice:
 			out.Counts.NoDevice++
 		}
-		if reach != "" && p.Reach != reach {
+		if reach != "" && c.reach != reach {
 			continue
 		}
-		matched = append(matched, p)
+		matched = append(matched, c)
 	}
 	out.Total = len(matched)
 	if offset < len(matched) {
 		end := min(offset+limit, len(matched))
-		out.Items = matched[offset:end]
+		if out.Items, err = h.rows(ctx, r, g, matched[offset:end], engine, online); err != nil {
+			routeutil.Internal(w, r, "person", err)
+			return
+		}
 	}
 	kit.OK(w, r, out)
 }
@@ -409,21 +552,21 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 // direct number matches by its digits when the search is written as a
 // number ("+49 30 23125-201", "(030) 23125201"); digits inside a word, such
 // as a username's, do not.
-func matches(p Person, text string) bool {
-	u := p.User
-	for _, s := range []string{u.DisplayName, u.FirstName + " " + u.LastName, u.Username, u.Email} {
+func matches(c candidate, text string) bool {
+	name := authn.Account{Username: c.username, FirstName: c.first, LastName: c.last}.DisplayName()
+	for _, s := range []string{name, c.first + " " + c.last, c.username, c.email} {
 		if strings.Contains(strings.ToLower(s), text) {
 			return true
 		}
 	}
-	if p.Extension != nil && strings.Contains(p.Extension.Number, text) {
+	if c.ext != nil && strings.Contains(c.ext.Number, text) {
 		return true
 	}
 	digits, ok := numberDigits(text)
 	if !ok {
 		return false
 	}
-	for _, n := range p.DirectNumbers {
+	for _, n := range c.numbers {
 		if d, _ := numberDigits(n); strings.Contains(d, digits) {
 			return true
 		}
@@ -471,15 +614,25 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.account_not_found", "account_not_found")
 		return
 	}
-	wd, err := h.world(ctx, r)
+	engine, online, err := EngineState(h.d.PBX)
 	if err != nil {
 		routeutil.Internal(w, r, "people", err)
 		return
 	}
-	p, err := h.person(ctx, r, wd, a)
+	list, err := h.people(ctx, g, "a.id = ?", []any{a.ID}, engine, online)
+	if err != nil {
+		routeutil.Internal(w, r, "people", err)
+		return
+	}
+	rows, err := h.rows(ctx, r, g, list, engine, online)
 	if err != nil {
 		routeutil.Internal(w, r, "person", err)
 		return
 	}
-	kit.OK(w, r, p)
+	if len(rows) == 0 {
+		// Removed between the two reads
+		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.account_not_found", "account_not_found")
+		return
+	}
+	kit.OK(w, r, PersonAnswer{Person: rows[0], Engine: engine})
 }

@@ -10397,7 +10397,7 @@
           "people"
         ],
         "summary": "Read a person with their reach",
-        "description": "One account as GET /api/people shows it. 404 for an account the caller may not see.",
+        "description": "One account as GET /api/people shows it, with engine as the list has it. 404 for an account the caller may not see.",
         "x-permission": "account.view",
         "security": [
           {
@@ -10435,7 +10435,7 @@
                       "const": true
                     },
                     "data": {
-                      "$ref": "#/components/schemas/Person"
+                      "$ref": "#/components/schemas/PersonDetail"
                     }
                   }
                 }
@@ -59605,7 +59605,7 @@
           "supervision"
         ],
         "summary": "Read the supervisor live board",
-        "description": "One permission-scoped snapshot of active calls, waiting callers, parked calls, queues, ring groups, agents and listen-in sessions. Each section enforces its own permission, department scope and multi-company boundary.",
+        "description": "One permission-scoped snapshot of active calls, waiting callers, parked calls, queues, ring groups, agents, listen-in sessions and the calls of the people. Each section enforces its own permission, department scope and multi-company boundary. The people themselves come from GET /api/supervisor/live/people, so a reload does not grow with the number of extensions.",
         "security": [
           {
             "session": []
@@ -59637,6 +59637,90 @@
                 }
               }
             }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/supervisor/live/people": {
+      "get": {
+        "operationId": "listSupervisorLivePeople",
+        "tags": [
+          "supervision"
+        ],
+        "summary": "List the people of the supervisor live board",
+        "description": "Needs presence.view and a supervisor's role. Every extension presence.view shows the person, agents or not, rooms and door phones too: the people list of the board and the targets of a transfer, ordered by number, with their status, line and calls. Nothing is left out: page through them. The board loads them once and follows their line and status in the console events and their calls in people_calls of GET /api/supervisor/live.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Text in the name or digits of the number."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to 1000; 500 when left out."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SupervisorLivePersonPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
           },
           "401": {
             "$ref": "#/components/responses/SignInRequired"
@@ -63011,6 +63095,94 @@
               "unknown"
             ],
             "description": "Whether a call rings somewhere now: reachable (a device is registered), unreachable (no device is), no_device (no device is on), no_extension, extension_off, disabled (the account), unknown (the devices are hidden from the caller or the phone engine is not connected)."
+          }
+        }
+      },
+      "PersonDetail": {
+        "type": "object",
+        "description": "A person of the People page as GET /api/people/{id} answers it: the row of the list and whether the server knows the registrations of the devices.",
+        "required": [
+          "user",
+          "extension",
+          "devices",
+          "direct_numbers",
+          "presence",
+          "voicemail_box_id",
+          "reach",
+          "engine"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "extension": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonExtension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the person has no extension the caller may see."
+          },
+          "devices": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PersonDevice"
+            },
+            "description": "null when the caller may not see the extension's devices."
+          },
+          "direct_numbers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers (DIDs) that lead to the extension, E.164; null when the caller may not see numbers."
+          },
+          "presence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonPresence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null outside the caller's presence directory."
+          },
+          "voicemail_box_id": {
+            "type": "string",
+            "description": "The extension's voicemail box; empty without one or without voicemail.view."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "reachable",
+              "unreachable",
+              "no_device",
+              "no_extension",
+              "extension_off",
+              "disabled",
+              "unknown"
+            ],
+            "description": "Whether a call rings somewhere now: reachable (a device is registered), unreachable (no device is), no_device (no device is on), no_extension, extension_off, disabled (the account), unknown (the devices are hidden from the caller or the phone engine is not connected)."
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connected",
+              "disconnected"
+            ],
+            "description": "Whether the server knows the registrations: off without a phone engine, as on the list."
           }
         }
       },
@@ -87074,7 +87246,7 @@
           "queues",
           "ring_groups",
           "agents",
-          "people",
+          "people_calls",
           "sessions",
           "at"
         ],
@@ -87164,12 +87336,15 @@
             },
             "description": "The agents: every extension that is a member of a queue in queues, ordered by number. Rooms, door phones and hot desks are no agents."
           },
-          "people": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupervisorLivePerson"
+          "people_calls": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SwitchboardCall"
+              }
             },
-            "description": "Every extension presence.view shows the person (with a supervisor's role), agents or not: the targets of a transfer. Empty without presence.view."
+            "description": "The calls of the people (GET /api/supervisor/live/people) who are in one now, by extension id: the board loads the people once and takes their calls from each reload. Empty without presence.view."
           },
           "sessions": {
             "type": "array",
@@ -87363,6 +87538,22 @@
           }
         },
         "description": "One agent on the supervisor live board: a member of a queue the person may watch."
+      },
+      "SupervisorLivePersonPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLivePerson"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "SupervisorLivePerson": {
         "type": "object",
@@ -87835,7 +88026,8 @@
           "ring_groups",
           "agents",
           "parking",
-          "wallboards"
+          "wallboards",
+          "people"
         ],
         "additionalProperties": false,
         "properties": {
@@ -87856,6 +88048,10 @@
           },
           "wallboards": {
             "type": "boolean"
+          },
+          "people": {
+            "type": "boolean",
+            "description": "The person may list the extensions presence.view shows them with GET /api/supervisor/live/people: presence.view and a supervisor's role."
           }
         },
         "description": "Which parts of the supervisor live board the signed-in person may view."

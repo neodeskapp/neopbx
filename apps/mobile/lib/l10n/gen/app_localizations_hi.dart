@@ -1651,6 +1651,15 @@ class AppLocalizationsHi extends AppLocalizations {
   String get password => 'पासवर्ड';
 
   @override
+  String get pushNewVoicemail => 'नया वॉइसमेल';
+
+  @override
+  String get pushOnlyWhileOpen => 'इस बिल्ड में पुश सेवा नहीं है, इसलिए कॉल केवल तभी आती हैं जब NeoPBX खुला हो।';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX कॉल';
+
+  @override
   String get queuesActionFailed => 'यह काम नहीं हुआ। फिर से कोशिश करें।';
 
   @override

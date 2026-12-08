@@ -1,0 +1,2 @@
+# The binary `go build` leaves in this folder
+/call-engine-asterisk-test

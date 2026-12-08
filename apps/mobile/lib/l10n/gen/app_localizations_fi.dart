@@ -1652,6 +1652,16 @@ class AppLocalizationsFi extends AppLocalizations {
   String get password => 'Salasana';
 
   @override
+  String get pushNewVoicemail => 'Uusi vastaajaviesti';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Tässä versiossa ei ole push-palvelua, joten puhelut tulevat vain, kun NeoPBX on auki.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX-puhelu';
+
+  @override
   String get queuesActionFailed => 'Se ei onnistunut. Yritä uudelleen.';
 
   @override

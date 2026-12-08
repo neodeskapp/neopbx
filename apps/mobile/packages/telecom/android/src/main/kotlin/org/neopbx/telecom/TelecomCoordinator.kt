@@ -50,6 +50,8 @@ class TelecomCoordinator(
     private val tonePort: CallTonePort = NoCallTones,
     private val timeoutScheduler: CallTimeoutScheduler = NoCallTimeoutScheduler,
     private val unconnectedCallTimeoutMs: Long = DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS,
+    private val configStore: TelecomConfigStore = NoTelecomConfigStore,
+    private val clockMs: () -> Long = System::currentTimeMillis,
 ) {
     private val lock = Any()
     private val notificationSyncLock = Any()
@@ -57,6 +59,10 @@ class TelecomCoordinator(
     private val pushKeyToCallId = LinkedHashMap<String, String>()
     private val unconnectedTimeouts = HashMap<String, AutoCloseable>()
     private val bufferedEvents = ArrayList<TelecomEvent>()
+
+    // Wakes of the last minutes, which Dart takes when it starts: a wake that
+    // starts the process may reach the engine before Dart listens.
+    private val recentWakes = ArrayDeque<Pair<Long, TelecomEvent.PushWakeReceived>>()
 
     // Calls Android Telecom carries. Telecom then owns the audio mode, focus and route of the
     // call; the app's own AudioManager focus and routing are only for calls Telecom refused.
@@ -81,6 +87,10 @@ class TelecomCoordinator(
         carSupportEnabled = true,
     )
 
+    // Whether Dart configured the call system in this process. A push that starts the process
+    // rings with the stored configuration and registers the phone account itself.
+    private var configuredInProcess = false
+
     private var eventSink: ((TelecomEvent) -> Unit)? = null
     private var activeSinkId: UUID? = null
     private val callStateListeners = LinkedHashMap<UUID, (String, ManagedCall?) -> Unit>()
@@ -88,6 +98,7 @@ class TelecomCoordinator(
     private var audioFocusHeld: Boolean = false
 
     init {
+        configStore.load()?.let { config = it }
         audioRouterPort.setOnRoutesChanged { routes, current ->
             // While Telecom carries a call or reports its routes, AudioManager's view is not the call's.
             val hasTelecomCall = synchronized(lock) { telecomBacked.isNotEmpty() }
@@ -165,9 +176,24 @@ class TelecomCoordinator(
     fun configure(newConfig: WireTelecomConfig) {
         synchronized(lock) {
             config = newConfig
+            configuredInProcess = true
         }
+        configStore.save(newConfig)
         notificationPort.ensureChannels(newConfig)
         telecomPort.registerPhoneAccount(newConfig)
+    }
+
+    /** Whether Dart listens for events (its engine runs and attached the plugin). */
+    fun hasEventSink(): Boolean = synchronized(lock) { eventSink != null }
+
+    private fun ensureConfiguredForPush() {
+        val stored = synchronized(lock) {
+            if (configuredInProcess) return
+            configuredInProcess = true
+            config
+        }
+        notificationPort.ensureChannels(stored)
+        telecomPort.registerPhoneAccount(stored)
     }
 
     fun reportIncomingCall(request: WireIncomingCallRequest) {
@@ -692,6 +718,22 @@ class TelecomCoordinator(
         handlePushPayload(payload)
     }
 
+    /** The wakes of the last [RECENT_WAKE_MS], each handed out once. */
+    fun takeRecentWakes(): List<TelecomEvent.PushWakeReceived> = synchronized(lock) {
+        val oldest = clockMs() - RECENT_WAKE_MS
+        val out = recentWakes.filter { it.first >= oldest }.map { it.second }
+        recentWakes.clear()
+        out
+    }
+
+    private fun emitWake(event: TelecomEvent.PushWakeReceived) {
+        synchronized(lock) {
+            recentWakes.addLast(clockMs() to event)
+            while (recentWakes.size > MAX_RECENT_WAKES) recentWakes.removeFirst()
+        }
+        emit(event)
+    }
+
     fun simulatePush(payload: WirePushWakePayload) {
         handlePushPayload(payload)
     }
@@ -733,17 +775,20 @@ class TelecomCoordinator(
                     return
                 }
 
+                ensureConfiguredForPush()
                 reportIncomingCall(
                     WireIncomingCallRequest(
                         callId = callId,
-                        handle = payload.handle,
+                        // The wake's handle is an opaque id, not the caller: the call shows
+                        // no number until Dart names the caller from the server.
+                        handle = "",
                         handleType = WireHandleType.GENERIC,
                         displayName = provisionalName,
                         hasVideo = payload.hasVideo,
                         serverId = payload.serverId,
                     ),
                 )
-                emit(TelecomEvent.PushWakeReceived(payload, callId))
+                emitWake(TelecomEvent.PushWakeReceived(payload, callId))
             }
 
             WirePushWakeKind.CALL_ENDED_ELSEWHERE -> {
@@ -757,7 +802,7 @@ class TelecomCoordinator(
             }
 
             WirePushWakeKind.ALERT -> {
-                emit(TelecomEvent.PushWakeReceived(payload, null))
+                emitWake(TelecomEvent.PushWakeReceived(payload, null))
             }
         }
     }
@@ -1010,5 +1055,7 @@ class TelecomCoordinator(
 
     companion object {
         const val DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS = 120_000L
+        const val RECENT_WAKE_MS = 120_000L
+        const val MAX_RECENT_WAKES = 20
     }
 }

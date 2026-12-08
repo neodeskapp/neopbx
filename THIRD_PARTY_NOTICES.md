@@ -214,6 +214,7 @@ package.
 | androidx.core:core-ktx 1.15.0 | Apache-2.0 | Android CallStyle notifications, foreground service helpers and permission checks |
 | org.jetbrains.kotlinx:kotlinx-coroutines-android 1.10.2 | Apache-2.0 | Kotlin coroutine support for Pigeon async platform channels |
 | com.google.firebase:firebase-messaging 24.1.2 (optional) | Apache-2.0 | Android push wake receiver; compiled in only when the host app supplies `google-services.json` |
+| com.google.gms:google-services 4.4.3 (optional, build only) | Apache-2.0 | Gradle plugin that reads a self-built app's `google-services.json` for Firebase Messaging; applied only when that file exists, not part of the app |
 
 Built and tested with tools that do not ship in the plugin: pigeon 29.2.0 (BSD-3-Clause),
 flutter_lints 6.0.0 (BSD-3-Clause), material_ui 1.12.0 (BSD-3-Clause, example app only),

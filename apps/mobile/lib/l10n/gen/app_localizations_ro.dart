@@ -1655,6 +1655,16 @@ class AppLocalizationsRo extends AppLocalizations {
   String get password => 'Parolă';
 
   @override
+  String get pushNewVoicemail => 'Mesaj vocal nou';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Această versiune nu are serviciu push, așa că apelurile sosesc doar cât timp NeoPBX este deschis.';
+
+  @override
+  String get pushProvisionalCaller => 'Apel NeoPBX';
+
+  @override
   String get queuesActionFailed => 'Nu a funcționat. Încearcă din nou.';
 
   @override

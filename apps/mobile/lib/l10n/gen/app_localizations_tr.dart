@@ -1651,6 +1651,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get password => 'Parola';
 
   @override
+  String get pushNewVoicemail => 'Yeni sesli mesaj';
+
+  @override
+  String get pushOnlyWhileOpen =>
+      'Bu sürümde anlık bildirim hizmeti yok, bu yüzden aramalar yalnızca NeoPBX açıkken gelir.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX araması';
+
+  @override
   String get queuesActionFailed => 'Bu olmadı. Yeniden deneyin.';
 
   @override

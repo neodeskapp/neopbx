@@ -61,5 +61,9 @@ angeben. Wähle anschließend in der Telefonanlage Eigenes Relay, gib seine HTTP
 und registriere den Server. Bei geschlossener Registrierung brauchst du den Registrierungsschlüssel.
 Ein Browser verlangt für diese Änderung eine erneute Anmeldung.
 
+Steht das Relay in einem privaten Netz, etwa `10.0.0.0/8`, erreicht die Telefonanlage es nur,
+wenn du dieses Netz in `NEOPBX_PUSH_RELAY_NETWORKS` angibst (CIDR, mit Komma getrennt). Andere
+private Adressen bleiben gesperrt.
+
 Die [englische Dokumentation](push-relay.md) beschreibt die Umgebungsvariablen, das Protokoll,
 die Schlüsselrotation und die Schnittstellen der App.

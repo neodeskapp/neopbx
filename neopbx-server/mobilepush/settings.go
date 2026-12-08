@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -207,12 +208,12 @@ func (s *Service) client(url string) *protocol.Client {
 	return s.relayClient
 }
 
-func clientWithNoRedirect(src *http.Client) *http.Client {
+func clientWithNoRedirect(src *http.Client, networks []netip.Prefix) *http.Client {
 	var client http.Client
 	if src != nil {
 		client = *src
 	} else {
-		client = *ssrfguard.Policy{}.HTTPClient(5 * time.Second)
+		client = *ssrfguard.Policy{Allowed: networks}.HTTPClient(5 * time.Second)
 	}
 	client.Timeout = 5 * time.Second
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }

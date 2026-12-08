@@ -1634,6 +1634,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get password => '비밀번호';
 
   @override
+  String get pushNewVoicemail => '새 음성 메시지';
+
+  @override
+  String get pushOnlyWhileOpen => '이 빌드에는 푸시 서비스가 없어 NeoPBX가 열려 있을 때만 전화가 옵니다.';
+
+  @override
+  String get pushProvisionalCaller => 'NeoPBX 전화';
+
+  @override
   String get queuesActionFailed => '실패했습니다. 다시 시도하세요.';
 
   @override
