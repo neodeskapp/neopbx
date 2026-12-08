@@ -1,6 +1,6 @@
 /**
  * Office hours against a seeded server (.github/test-stack/up.sh): the
- * list with the state of each schedule, Fernhill IT's office hours with
+ * list with the state and the week of each schedule, Fernhill IT's office hours with
  * their week, holidays and what follows them, changing the week, closing
  * by hand and opening again, adding office hours with a holiday and
  * deleting them, a number sent by office hours, and what a receptionist
@@ -20,16 +20,16 @@ const SEEDED = 'Fernhill IT office hours';
 
 async function openSeeded(page: import('@playwright/test').Page) {
 	await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
-	await page.getByRole('row', { name: new RegExp(SEEDED) }).click();
+	await page.getByRole('link', { name: new RegExp(SEEDED) }).click();
 	await expect(page.getByRole('heading', { level: 1, name: SEEDED })).toBeVisible();
 }
 
 test.describe('Office hours as the owner', () => {
 	test('lists the seeded office hours with their state, and axe finds nothing', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
-		const row = page.getByRole('row', { name: new RegExp(SEEDED) });
+		const row = page.getByRole('link', { name: new RegExp(SEEDED) });
 		await expect(row).toContainText(/Open|Closed|On a break|Holiday/);
-		await expect(page.getByRole('row', { name: /Support hotline/ })).toBeVisible();
+		await expect(page.getByRole('link', { name: /Support hotline/ })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 
@@ -58,7 +58,10 @@ test.describe('Office hours as the owner', () => {
 
 	test('the week grid takes a break on Saturday and saves it with the holidays', async ({ page }) => {
 		await openSeeded(page);
-		await page.getByRole('button', { name: 'Add hours on Saturday' }).click();
+		// Firefox runs after Chromium on the same server: start from a closed Saturday
+		const saturday = page.getByRole('switch', { name: 'Saturday open' });
+		if ((await saturday.getAttribute('aria-checked')) === 'true') await saturday.click();
+		await saturday.click();
 		await page.getByLabel('Saturday, open from').fill('10:00');
 		await page.getByLabel('Saturday, open until').fill('09:00');
 		await expect(page.getByRole('row', { name: /Saturday/ }).getByRole('alert')).toHaveText(
@@ -123,12 +126,12 @@ test.describe('Office hours as the owner', () => {
 		await expect(
 			page.getByRole('heading', { level: 1, name: /^(Incoming calls|Office hours)$/ })
 		).toBeVisible();
-		await expect(page.getByRole('row', { name: /Warehouse/ })).toHaveCount(0);
+		await expect(page.getByRole('link', { name: /Warehouse/ })).toHaveCount(0);
 	});
 
 	test('a number is sent by the office hours to a menu while they are closed', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/office-hours', /^(Incoming calls|Office hours)$/);
-		await page.getByRole('row', { name: /Support hotline/ }).click();
+		await page.getByRole('link', { name: /Support hotline/ }).click();
 		await page.getByRole('button', { name: 'Send a number by these hours…' }).click();
 		const d = dialog(page, 'Send a number by these hours');
 		await d

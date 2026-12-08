@@ -6,7 +6,7 @@
  */
 
 import { DAYS, type Day, type HoursState, type ScheduleRange } from '#lib/api/schedules.ts';
-import { dayKey, dayStart, shiftDay } from '#lib/i18n/format.ts';
+import { dayKey, dayStart, shiftDay, wallClockText } from '#lib/i18n/format.ts';
 
 const CLOCK = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const END = /^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/;
@@ -211,4 +211,12 @@ export function weekSummary(
 		i = j + 1;
 	}
 	return parts.join(', ');
+}
+
+/** The weekday and the minute after midnight at an instant on the wall clock of zone (the reader's when empty) */
+export function zoneNow(zone: string, at: number = Date.now()): { day: Day; minutes: number } {
+	const wall = wallClockText(at, zone);
+	const [y, mo, d] = wall.slice(0, 10).split('-').map(Number) as [number, number, number];
+	const weekday = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+	return { day: DAYS[(weekday + 6) % 7] ?? 'monday', minutes: minutes(wall.slice(11, 16)) };
 }

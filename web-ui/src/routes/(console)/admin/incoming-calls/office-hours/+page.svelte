@@ -1,6 +1,7 @@
 <!--
-  Office hours (/office-hours, officehours.view): the schedules the
-  permission reaches, with their state now. Add office hours
+  Office hours (/admin/incoming-calls/office-hours, officehours.view): the
+  schedules the permission reaches, one row each with its state now and
+  its week in one line. Add office hours
   (officehours.edit) opens the sheet and then the new schedule's page; a
   click on a row opens its page with the week grid, the holidays and what
   follows it.
@@ -21,13 +22,14 @@
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CountLine from '#lib/ui/CountLine.svelte';
-	import Empty from '#lib/ui/Empty.svelte';
 	import Pagination from '#lib/ui/Pagination.svelte';
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import States from '#lib/ui/States.svelte';
 	import Tag from '#lib/ui/Tag.svelte';
-	import type { Column } from '#lib/ui/table.ts';
 	import { ICONS } from '#lib/util/display.ts';
+	import { formatWeekday } from '#lib/i18n/format.ts';
+	import { weekSummary } from '#lib/officehours/hours.ts';
 	import ScheduleSheet from './ScheduleSheet.svelte';
 
 	const PAGE_SIZE = 50;
@@ -94,22 +96,8 @@
 		void goto(dest, { reset: false });
 	}
 
-	const columns = $derived<Column<Schedule>[]>([
-		{ id: 'name', label: t('officehours.name'), cell: nameCell, primary: true, minWidth: '12rem' },
-		{ id: 'state', label: t('officehours.state_now'), cell: stateCell, minWidth: '14rem' },
-		{ id: 'department', label: t('officehours.department'), cell: departmentCell },
-		{ id: 'code', label: t('officehours.code'), cell: codeCell, class: 'col-nowrap' }
-	]);
+	const week = (s: Schedule) => weekSummary(s.hours, (i) => formatWeekday((i + 1) % 7, { short: true }), t);
 </script>
-
-{#snippet nameCell(s: Schedule)}{s.name}{#if s.department_hours}
-		<Tag label={t('officehours.department_hours_tag')} />{/if}{/snippet}
-{#snippet stateCell(s: Schedule)}<HoursStatus value={s.state} compact />{/snippet}
-{#snippet departmentCell(s: Schedule)}{#if departmentName(s.department_id)}{departmentName(
-			s.department_id
-		)}{:else}<Empty />{/if}{/snippet}
-{#snippet codeCell(s: Schedule)}{#if s.code}{t('officehours.code_short', { code: s.code })}{:else}<Empty
-		/>{/if}{/snippet}
 
 {#if !allowed}
 	<NoAccess />
@@ -138,18 +126,36 @@
 					/>
 				</div>
 			{/if}
-			<Table
-				{rows}
-				{columns}
-				key={(s) => s.id}
-				label={t('server.nav.office_hours')}
-				onrowclick={open}
-				loading={loading && !rows.length}
-				loadingText={t('officehours.loading')}
-				error={loadError}
-				onretry={() => void load()}
-				emptyText={t('officehours.empty')}
-			/>
+			{#if loading && !rows.length}
+				<States kind="loading" message={t('officehours.loading')} />
+			{:else if loadError}
+				<States kind="error" message={loadError} onretry={() => void load()} />
+			{:else if !rows.length}
+				<States kind="empty" message={t('officehours.empty')} />
+			{:else}
+				<ul class="schedule-list" aria-label={t('server.nav.office_hours')}>
+					{#each rows as s (s.id)}
+						<li>
+							<a class="schedule-row" href={link(`/admin/incoming-calls/office-hours/${encodeURIComponent(s.id)}`)}>
+								<span class="row-main">
+									<span class="row-title"
+										>{s.name}{#if s.department_hours}
+											<Tag label={t('officehours.department_hours_tag')} />{/if}</span
+									>
+									<span class="row-sub">{week(s) || t('officehours.week_closed')}</span>
+								</span>
+								<span class="row-state"><HoursStatus value={s.state} compact /></span>
+								<span class="row-meta"
+									>{departmentName(s.department_id)}{#if s.code}{departmentName(s.department_id)
+											? ' '
+											: ''}{t('officehours.code_short', { code: s.code })}{/if}</span
+								>
+								<span class="row-chev" aria-hidden="true"><Icon name="chevron_right" /></span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 			{#if total > PAGE_SIZE}
 				<Pagination
 					page={pageNo}
@@ -171,7 +177,59 @@
 	.list-count {
 		margin: 0;
 	}
-	.office-hours-page :global(td.col-nowrap) {
-		white-space: nowrap;
+	.schedule-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--np-line);
+	}
+	.schedule-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(10rem, auto) minmax(0, 12rem) 24px;
+		align-items: center;
+		gap: 16px;
+		min-height: 62px;
+		padding: 10px;
+		border-bottom: 1px solid var(--np-line);
+		color: inherit;
+		text-decoration: none;
+	}
+	.schedule-row:hover {
+		background: var(--np-hover);
+	}
+	.schedule-row:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.row-main {
+		display: grid;
+		gap: 2px;
+		min-width: 0;
+	}
+	.row-title {
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.row-sub,
+	.row-meta {
+		color: var(--np-ink-2);
+		font-size: 13px;
+	}
+	.row-chev {
+		display: inline-flex;
+		color: var(--np-ink-2);
+	}
+	@media (max-width: 720px) {
+		.schedule-row {
+			grid-template-columns: minmax(0, 1fr) 20px;
+		}
+		.row-state,
+		.row-meta {
+			grid-column: 1;
+		}
+		.row-chev {
+			grid-column: 2;
+			grid-row: 1;
+		}
 	}
 </style>

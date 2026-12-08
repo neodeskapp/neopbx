@@ -30,12 +30,13 @@
 		type ScheduleHoliday,
 		type ScheduleUse
 	} from '#lib/api/schedules.ts';
-	import { formatDate, regionName } from '#lib/i18n/format.ts';
+	import { formatDate, formatDateTime, formatPhone, regionName } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
-	import HoursStatus from '#lib/officehours/HoursStatus.svelte';
 	import WeekEditor from '#lib/officehours/WeekEditor.svelte';
-	import { groupSets, overlaps, rangeProblem } from '#lib/officehours/hours.ts';
+	import { groupSets, overlaps, rangeProblem, stateTone, zoneNow } from '#lib/officehours/hours.ts';
+	import { minuteNow } from '#lib/ui/clock.svelte.ts';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { failureText } from '#lib/people/step-up.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
@@ -230,6 +231,33 @@
 		}
 	}
 
+	/** Today and the minute now in the schedule's zone, for the week's bars */
+	const now = $derived(schedule ? zoneNow(schedule.state.time_zone, minuteNow()) : null);
+	const STATUS_KEY: Record<string, string> = {
+		open: 'officehours.status_open',
+		closed: 'officehours.status_closed',
+		break: 'officehours.status_break',
+		holiday: 'officehours.status_holiday'
+	};
+	const statusDetail = $derived.by(() => {
+		if (!schedule) return '';
+		const st = schedule.state;
+		const parts: string[] = [];
+		if (st.state === 'holiday' && st.holiday) parts.push(st.holiday);
+		if (st.reason === 'override') parts.push(t('officehours.by_hand'));
+		if (st.until)
+			parts.push(
+				t(st.state === 'open' ? 'officehours.closes_at' : 'officehours.opens_at', {
+					time: formatDateTime(st.until)
+				})
+			);
+		return parts.join(', ');
+	});
+	/** The numbers that follow these hours, for the line by the save button */
+	const usedNumbers = $derived(
+		(schedule?.used_by ?? []).filter((u) => u.kind === 'did').map((u) => formatPhone(u.name))
+	);
+
 	const facts = $derived(
 		schedule
 			? [
@@ -261,22 +289,6 @@
 			: []
 	);
 
-	const holidayColumns = $derived<Column<ScheduleHoliday>[]>([
-		{ id: 'name', label: t('officehours.holiday_name'), cell: hName, primary: true },
-		{ id: 'dates', label: t('officehours.holiday_dates'), cell: hDates },
-		{ id: 'yearly', label: t('officehours.holiday_yearly'), cell: hYearly },
-		...(canEdit
-			? [
-					{
-						id: 'remove',
-						label: t('officehours.remove'),
-						labelHidden: true,
-						cell: hRemove,
-						align: 'actions' as const
-					}
-				]
-			: [])
-	]);
 	const calendarColumns = $derived<Column<HolidayDate>[]>([
 		{ id: 'date', label: t('officehours.holiday_date'), cell: cDate, class: 'col-nowrap' },
 		{ id: 'name', label: t('officehours.holiday_name'), cell: cName, primary: true },
@@ -288,11 +300,9 @@
 	]);
 </script>
 
-{#snippet hName(h: ScheduleHoliday)}{h.name}{/snippet}
 {#snippet hDates(h: ScheduleHoliday)}{h.end_date
 		? t('officehours.date_range', { from: formatDate(h.date), to: formatDate(h.end_date) })
 		: formatDate(h.date)}{/snippet}
-{#snippet hYearly(h: ScheduleHoliday)}{h.yearly ? t('officehours.yes') : t('officehours.no')}{/snippet}
 {#snippet hRemove(h: ScheduleHoliday)}<IconButton
 		icon={ICONS.delete}
 		class="remove-holiday"
@@ -325,6 +335,10 @@
 	<div class="page"><States kind="loading" message={t('officehours.loading_one')} /></div>
 {:else}
 	<div class="page schedule-page">
+		<a class="back-link" href={link('/admin/incoming-calls/office-hours')}>
+			<Icon name="arrow_back" />
+			<span>{t('server.nav.office_hours')}</span>
+		</a>
 		<div class="page-head">
 			<h1>{schedule.name}</h1>
 			{#if canEdit}
@@ -336,20 +350,32 @@
 			{/if}
 		</div>
 
-		<section class="section now" aria-labelledby="now-title">
-			<h2 id="now-title">{t('officehours.now_title')}</h2>
-			<p class="state"><HoursStatus value={schedule.state} /></p>
+		<section
+			class={['hours-status-bar', `is-${stateTone(schedule.state.state)}`]}
+			aria-labelledby="now-title"
+		>
+			<h2 id="now-title" class="sr-only">{t('officehours.now_title')}</h2>
+			<div class="status-main">
+				<span class="status-dot" aria-hidden="true"></span>
+				<strong
+					>{t(STATUS_KEY[schedule.state.state] ?? 'officehours.status_closed', {
+						name: schedule.name
+					})}</strong
+				>
+				{#if statusDetail}<span class="muted">{statusDetail}</span>{/if}
+			</div>
+			<span class="muted zone">{schedule.state.time_zone.replace(/_/g, ' ')}</span>
 			{#if canOverride}
 				<div class="override-actions">
 					{#if schedule.override}
-						<Button class="resume" icon={ICONS.reset} onclick={() => void resume()}
+						<Button size="sm" class="resume" icon={ICONS.reset} onclick={() => void resume()}
 							>{t('officehours.resume')}</Button
 						>
 					{:else}
-						<Button class="close-now" icon={ICONS.stop} onclick={() => (overriding = 'closed')}
+						<Button size="sm" class="close-now" icon={ICONS.stop} onclick={() => (overriding = 'closed')}
 							>{t('officehours.close_now')}</Button
 						>
-						<Button class="open-now" icon={ICONS.start} onclick={() => (overriding = 'open')}
+						<Button size="sm" class="open-now" icon={ICONS.start} onclick={() => (overriding = 'open')}
 							>{t('officehours.open_now')}</Button
 						>
 					{/if}
@@ -358,16 +384,15 @@
 			<FormStatus message={line.message} tone={line.tone} />
 		</section>
 
-		<section class="section" aria-labelledby="facts-title">
-			<h2 id="facts-title">{t('officehours.facts_title')}</h2>
-			<Facts items={facts} />
-		</section>
-
 		<form id={form.id} onsubmit={form.onsubmit} novalidate>
 			<section class="section" aria-labelledby="week-title">
 				<h2 id="week-title">{t('officehours.week_title')}</h2>
-				<p class="note">{t('officehours.week_note')}</p>
-				<WeekEditor bind:hours={form.values.hours} bind:breaks={form.values.breaks} disabled={!canEdit} />
+				<WeekEditor
+					bind:hours={form.values.hours}
+					bind:breaks={form.values.breaks}
+					disabled={!canEdit}
+					{now}
+				/>
 				{#if form.errors.hours}<p class="error" role="alert">{form.errors.hours}</p>{/if}
 			</section>
 
@@ -380,13 +405,26 @@
 						>
 					{/if}
 				</div>
-				<Table
-					rows={form.values.holidays}
-					columns={holidayColumns}
-					key={(h) => h.name + h.date}
-					label={t('officehours.holidays_title')}
-					emptyText={t('officehours.holidays_empty')}
-				/>
+				{#if form.values.holidays.length}
+					<ul class="holiday-list" aria-label={t('officehours.holidays_title')}>
+						{#each form.values.holidays as h (h.name + h.date)}
+							<li class="holiday-row">
+								<span class="holiday-main">
+									<span class="holiday-name">{h.name}</span>
+									<span class="muted"
+										>{h.yearly
+											? t('officehours.holiday_closed_yearly')
+											: t('officehours.holiday_closed')}</span
+									>
+								</span>
+								<span class="holiday-dates">{@render hDates(h)}</span>
+								{#if canEdit}{@render hRemove(h)}{/if}
+							</li>
+						{/each}
+					</ul>
+				{:else}
+					<p class="muted">{t('officehours.holidays_empty')}</p>
+				{/if}
 				<h3 class="sets-title">{t('officehours.sets_title')}</h3>
 				<p class="note">{t('officehours.sets_note')}</p>
 				{#each groupSets(sets) as group (group.country)}
@@ -411,8 +449,19 @@
 					</Disclosure>
 				{/each}
 			</section>
-			{#if canEdit}<SaveBar {form} label={t('officehours.save_week')} />{/if}
+			{#if canEdit}
+				<SaveBar {form} label={t('officehours.save_week')}>
+					{#if usedNumbers.length && !form.dirty && form.status.state === 'idle'}
+						<span class="save-note">{t('officehours.used_by', { numbers: usedNumbers.join(', ') })}</span>
+					{/if}
+				</SaveBar>
+			{/if}
 		</form>
+
+		<section class="section" aria-labelledby="facts-title">
+			<h2 id="facts-title">{t('officehours.facts_title')}</h2>
+			<Facts items={facts} />
+		</section>
 
 		<section class="section" aria-labelledby="calendar-title">
 			<div class="section-head">
@@ -508,6 +557,104 @@
 {/if}
 
 <style>
+	.back-link {
+		align-self: start;
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		margin-block-end: calc(-1 * var(--space-4));
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-weight: 500;
+		text-decoration: none;
+	}
+	.back-link:hover {
+		color: var(--np-ink);
+	}
+	.hours-status-bar {
+		position: relative;
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 10px 16px;
+		padding: 13px 18px 13px 20px;
+		overflow: hidden;
+		border: 1px solid var(--np-line);
+		border-radius: var(--np-radius-m);
+		background: var(--np-tint);
+	}
+	.hours-status-bar::before {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		inset-inline-start: 0;
+		width: 3px;
+		background: var(--np-line-strong);
+	}
+	.hours-status-bar.is-good::before,
+	.is-good .status-dot {
+		background: var(--np-lime);
+	}
+	.hours-status-bar.is-warning::before,
+	.hours-status-bar.is-waiting::before,
+	.is-warning .status-dot,
+	.is-waiting .status-dot {
+		background: var(--np-amber);
+	}
+	.status-main {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 4px 10px;
+	}
+	.status-dot {
+		width: 8px;
+		height: 8px;
+		border-radius: 50%;
+		background: var(--np-ink-2);
+	}
+	.muted {
+		color: var(--np-ink-2);
+		font-size: 13px;
+	}
+	.zone {
+		justify-self: end;
+	}
+	.hours-status-bar .override-actions {
+		grid-column: 1 / -1;
+	}
+	.holiday-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		border-top: 1px solid var(--np-line);
+	}
+	.holiday-row {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto auto;
+		align-items: center;
+		gap: 12px;
+		min-height: 54px;
+		border-bottom: 1px solid var(--np-line);
+	}
+	.holiday-main {
+		display: grid;
+		gap: 2px;
+	}
+	.holiday-name {
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.holiday-dates {
+		color: var(--np-ink-2);
+		font-size: 13px;
+		font-variant-numeric: tabular-nums;
+	}
+	.save-note {
+		margin-inline-end: auto;
+		color: var(--np-ink-2);
+		font-size: 13px;
+	}
 	.schedule-page > form {
 		display: flex;
 		flex-direction: column;
