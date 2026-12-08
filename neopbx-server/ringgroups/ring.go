@@ -229,6 +229,10 @@ func (a *ringGroupApp) ring(c *engine.Call, id string, timeout time.Duration) bo
 	for _, dev := range online {
 		leg, _ := c.Dial(dev, timeout)
 		m.legs = append(m.legs, leg)
+		// A registered phone app that has been silent may be frozen (#868).
+		if c.OfferSilentWake(dev) {
+			m.wake = append(m.wake, dev.ID)
+		}
 	}
 	if !m.alive() {
 		m.closed = true
