@@ -253,7 +253,10 @@ class PushService {
         );
         _registered.add(key);
         _trace('registered ${registration.platform}, relay id ${serverId.isNotEmpty}');
-        if (serverId.isNotEmpty && serverId != state!.serverId) {
+        // No relay id: push is off on that server now. The id an earlier
+        // registration kept must go, or the app would leave SIP with
+        // nothing to wake it (#868).
+        if (serverId != state!.serverId) {
           state = state.withServerId(serverId);
           await _saveState(systemId, state);
           unawaited(_publishServerIds());

@@ -1754,6 +1754,23 @@ void main() {
         expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
       });
 
+      test('a phone system that turned push off keeps the app registered, after an earlier relay id (#868)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        expect(push.isRegistered('fernhill'), isTrue);
+
+        // The admin turns push off; the app starts again and registers anew.
+        await push.dispose();
+        pushApi.serverId = '';
+        await startPush();
+        service.pushReachable = push.isRegistered;
+        expect(push.isRegistered('fernhill'), isFalse);
+        expect(telecom.config.pushServerIds, isEmpty);
+        service.setScreenShown(false);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      });
+
       test('a push call the server also rings over SIP shows once and Answer takes the SIP call (#868)', () async {
         final api = _FakeApiCaller();
         callers['fernhill'] = api;
