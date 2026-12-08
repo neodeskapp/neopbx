@@ -95,6 +95,8 @@ by `lines.Plan`:
   sees with route.view. Its gap is `trunk_off` when its own line is off (`lines.DepartmentGap`).
 - `callers` are the extensions and devices whose emergency calls show another number than their
   department's (at most 200, `callers_total` counts them all), in the departments the person sees.
+  Only extensions the person may also see with extension.view are named, and their devices only
+  with device.view.
 
 A line the person may not see (`GET /api/trunks` does not list it) keeps its place in a route with
 an empty `trunk_id` and is counted in `hidden_lines`. Sites have no emergency route of their own.

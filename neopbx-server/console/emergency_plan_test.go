@@ -201,3 +201,46 @@ func TestEmergencyAnswerSaysWhatTheEngineDoes(t *testing.T) {
 		check("no line on")
 	})
 }
+
+// The callers with a number of their own name extensions and devices: a
+// role that reads the call rules of a department but not its extensions
+// or phones learns none of them, one that reads extensions but not
+// phones learns the extensions only, as GET /api/extensions and GET
+// /api/devices would show them.
+func TestEmergencyCallersNeedTheRightToSeeExtensionsAndPhones(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		sales := s.department(owner, "Sales")
+		x := owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Sven", "department_id": sales,
+			"emergency_caller_id": "+493023125007"}).want(t, 201, "extension").data()["id"].(string)
+		owner.do("POST", "/api/devices", map[string]any{"extension_id": x, "name": "Lobby phone", "kind": "desk_phone",
+			"emergency_caller_id": "+493023125008"}).want(t, 201, "device")
+		role := func(key string, perms ...string) {
+			owner.do("POST", "/api/roles", map[string]any{"key": key, "name": key, "base_role": "user", "permissions": perms}).
+				want(t, 201, "role "+key)
+		}
+		role("rules_only", "route.view")
+		role("rules_and_extensions", "route.view", "extension.view")
+		role("rules_extensions_phones", "route.view", "extension.view", "device.view")
+		want := map[string][2]int{"rules_only": {0, 0}, "rules_and_extensions": {1, 0}, "rules_extensions_phones": {1, 1}}
+		for i, key := range []string{"rules_only", "rules_and_extensions", "rules_extensions_phones"} {
+			s.addUser(owner, key, sales, key)
+			c := s.login(key, key+"-password", fmt.Sprintf("192.0.2.%d", 191+i))
+			ans := c.do("GET", "/api/emergency", nil).want(t, 200, "emergency "+key).data()
+			exts, devs := 0, 0
+			for _, it := range ans["callers"].([]any) {
+				if it.(map[string]any)["device_id"] == "" {
+					exts++
+				} else {
+					devs++
+				}
+			}
+			if got := [2]int{exts, devs}; got != want[key] || ans["callers_total"] != float64(exts+devs) {
+				t.Errorf("%s learns of %d extensions and %d devices (total %v), want %v: %v", key, exts, devs,
+					ans["callers_total"], want[key], ans["callers"])
+			}
+		}
+	})
+}

@@ -68422,7 +68422,7 @@
           "callers": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/EmergencyCaller" },
-            "description": "The extensions that are on, and their devices, in departments the person may see with route.view, whose emergency calls show another number than their department's; at most 200."
+            "description": "The extensions that are on, and their devices, in departments the person may see with route.view, whose emergency calls show another number than their department's; at most 200. Only extensions the person may also see with extension.view are named, and their devices only with device.view."
           },
           "callers_total": { "type": "integer", "description": "How many such callers there are, also those past the first 200." }
         }

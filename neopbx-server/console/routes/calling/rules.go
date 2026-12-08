@@ -744,7 +744,10 @@ func (h *handlers) emergencyPlan(r *http.Request) (emergencyPlanned, error) {
 		visible[idText(t.ID)] = true
 	}
 	scope := g.Scope("route.view")
-	callers, err := emergencyCallers(ctx, h.d.Store, scope)
+	// The callers name extensions and phones: only those the person may
+	// also see in the lists of extensions and phones.
+	extScope := bothScopes(scope, g.Scope("extension.view"))
+	callers, err := emergencyCallers(ctx, h.d.Store, extScope, bothScopes(extScope, g.Scope("device.view")))
 	if err != nil {
 		return emergencyPlanned{}, err
 	}
@@ -765,15 +768,15 @@ func (h *handlers) emergencyPlan(r *http.Request) (emergencyPlanned, error) {
 }
 
 // emergencyCallers are the extensions that are on in a scope, with their
-// devices that are on, where the extension or a device has an emergency
-// caller ID of its own: the callers whose emergency calls may show
-// another number than their department's.
-func emergencyCallers(ctx context.Context, q store.Querier, scope access.Scope) ([]lines.CallerSource, error) {
+// devices that are on in devScope, where the extension or a device has an
+// emergency caller ID of its own: the callers whose emergency calls may
+// show another number than their department's.
+func emergencyCallers(ctx context.Context, q store.Querier, scope, devScope access.Scope) ([]lines.CallerSource, error) {
 	exts, _, err := calling.ListExtensions(ctx, q, scope, calling.ExtensionFilter{}, 1000000, 0)
 	if err != nil {
 		return nil, err
 	}
-	devs, _, err := calling.ListDevices(ctx, q, scope, 0, 1000000, 0)
+	devs, _, err := calling.ListDevices(ctx, q, devScope, 0, 1000000, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -971,4 +974,21 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.getSettings(w, r)
+}
+
+// bothScopes is the departments both scopes reach.
+func bothScopes(a, b access.Scope) access.Scope {
+	switch {
+	case a.All:
+		return b
+	case b.All:
+		return a
+	}
+	out := access.Scope{IDs: []int64{}}
+	for _, id := range a.IDs {
+		if b.Contains(id) {
+			out.IDs = append(out.IDs, id)
+		}
+	}
+	return out
 }
