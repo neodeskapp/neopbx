@@ -10,6 +10,8 @@ installs in one of two ways:
   `install/neopbx.sh`. See [The native install](#the-native-install).
 
 Both use the same Asterisk build ([asterisk-build.md](asterisk-build.md)) and the same server.
+The VM image for Proxmox VE, VMware, Hyper-V and VirtualBox is the native install on Debian 13,
+ready to import ([vm-image.md](vm-image.md)).
 
 What is there today, plainly:
 

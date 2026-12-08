@@ -36,7 +36,7 @@ func (s Source) Download(ctx context.Context, rel *Release, dir, goos, goarch st
 	path := filepath.Join(dir, Product)
 	tmp := path + ".part"
 	_ = os.Remove(tmp)
-	body, err := s.open(ctx, address)
+	body, err := s.open(ctx, s.client(), address)
 	if err != nil {
 		return "", err
 	}

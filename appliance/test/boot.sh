@@ -1,0 +1,193 @@
+#!/bin/bash
+#
+# Boots the NeoPBX VM image in QEMU and checks it from the outside, the way
+# an admin meets it (docs/vm-image.md):
+#
+#   appliance/test/boot.sh IMAGE.qcow2 [VERSION]
+#
+# The image stays as it is: the VM writes to an overlay, which is 8 GB
+# bigger than the image, so the test also sees the appliance grow its file
+# system. The checks:
+#
+#   - the server answers on HTTP and on HTTPS with its own certificate,
+#     names VERSION, and is connected to Asterisk
+#   - the serial port shows the address and a setup code, SSH is closed
+#   - the first-run setup refuses no code and a wrong one, and makes the
+#     owner with the code; the owner signs in, the root file system was
+#     grown to the bigger disk
+#   - after a clean shutdown and a new start the owner still signs in, the
+#     server is connected to Asterisk again and the setup code is gone
+#
+# It needs qemu-system-x86_64, qemu-img and curl; /dev/kvm makes it fast.
+# APPLIANCE_TEST_PORT (default 18000) is the first of four ports on
+# 127.0.0.1 it forwards into the VM.
+
+set -Eeuo pipefail
+
+image=$(readlink -f "${1:?usage: boot.sh IMAGE.qcow2 [VERSION]}")
+want_version=${2:-}
+port=${APPLIANCE_TEST_PORT:-18000}
+P_HTTP=$port P_HTTPS=$((port + 1)) P_SSH=$((port + 2)) P_MON=$((port + 3))
+HTTP=http://127.0.0.1:$P_HTTP
+HTTPS=https://127.0.0.1:$P_HTTPS
+work=$(mktemp -d "${TMPDIR:-/tmp}/neopbx-vm-image-test.XXXXXX")
+run=0
+pid=""
+
+step() { printf '\n=== %s\n' "$*"; }
+pass() { printf 'ok   %s\n' "$*"; }
+fail() {
+	printf 'FAIL %s\n' "$*" >&2
+	for f in "$work"/serial-*.log; do
+		[ -f "$f" ] || continue
+		printf -- '--- the last lines of %s\n' "${f##*/}" >&2
+		tail -n 40 "$f" | tr -d '\r' >&2
+	done
+	exit 1
+}
+
+cleanup() {
+	[ -z "$pid" ] || kill "$pid" 2>/dev/null || true
+	rm -rf "$work"
+}
+trap cleanup EXIT
+
+accel=(-accel tcg -cpu max)
+[ -w /dev/kvm ] && accel=(-accel kvm -cpu host)
+
+start_vm() {
+	run=$((run + 1))
+	qemu-system-x86_64 -machine q35 "${accel[@]}" -smp 2 -m 3072 -display none \
+		-serial "file:$work/serial-$run.log" \
+		-monitor "tcp:127.0.0.1:$P_MON,server=on,wait=off" \
+		-drive "file=$work/disk.qcow2,if=virtio,format=qcow2" \
+		-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$P_HTTP-:3376,hostfwd=tcp:127.0.0.1:$P_HTTPS-:443,hostfwd=tcp:127.0.0.1:$P_SSH-:22" \
+		-pidfile "$work/qemu.pid" -daemonize
+	pid=$(cat "$work/qemu.pid")
+}
+
+# stop_vm: a clean shutdown, as the hypervisor's "shut down" button asks.
+# logind ignores the power button for 30 seconds after it starts, so the
+# button is pressed again every 15 seconds until the VM is off.
+stop_vm() {
+	local i
+	for i in $(seq 0 179); do
+		if [ $((i % 15)) = 0 ]; then
+			exec 3<>"/dev/tcp/127.0.0.1/$P_MON"
+			printf 'system_powerdown\n' >&3
+			sleep 1
+			exec 3>&-
+		fi
+		kill -0 "$pid" 2>/dev/null || {
+			pid=""
+			return 0
+		}
+		sleep 1
+	done
+	fail "the VM did not shut down within three minutes"
+}
+
+# wait_for WHAT SECONDS COMMAND...
+wait_for() {
+	local what=$1 seconds=$2 i
+	shift 2
+	for ((i = 0; i < seconds; i++)); do
+		"$@" >/dev/null 2>&1 && return 0
+		kill -0 "$pid" 2>/dev/null || fail "the VM stopped while waiting: $what"
+		sleep 1
+	done
+	fail "$what (waited $seconds s)"
+}
+
+health() { curl -fsS --max-time 5 "$HTTP/api/health"; }
+connected() { grep -q '"asterisk":"connected"' <<<"$(health)"; }
+serial() { tr -d '\r' <"$work/serial-$run.log"; }
+setup_code() { serial | sed -n 's/^Setup code for the first owner: \([A-Z0-9-]*\).*/\1/p' | tail -n 1; }
+
+# state: GET /api/auth/state with the cookie jar; prints the answer
+state() { curl -fsS -c "$work/jar" -b "$work/jar" "$HTTP/api/auth/state"; }
+csrf_of() { sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$1"; }
+
+# post PATH JSON: status code, answer in $work/answer
+post() {
+	local csrf
+	csrf=$(csrf_of "$(state)")
+	curl -sS -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
+		-H 'Content-Type: application/json' -H "X-CSRF-Token: $csrf" --data-binary "$2" "$HTTP$1"
+}
+
+password=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
+
+sign_in() {
+	rm -f "$work/jar"
+	local code
+	code=$(post /api/auth/login "{\"username\":\"owner\",\"password\":\"$password\"}")
+	[ "$code" = 200 ] || fail "sign-in as owner answered $code: $(cat "$work/answer")"
+	pass "the owner signs in"
+}
+
+step "the VM starts"
+qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$work/disk.qcow2"
+image_bytes=$(qemu-img info "$image" | sed -n 's/^virtual size: .*(\([0-9]*\) bytes).*/\1/p')
+qemu-img resize -q "$work/disk.qcow2" "+8G"
+started=$(date +%s)
+start_vm
+wait_for "the server answers GET /api/health" 600 health
+pass "the server answers after $(($(date +%s) - started)) s"
+wait_for "the server is connected to Asterisk" 300 connected
+pass "connected to Asterisk after $(($(date +%s) - started)) s"
+h=$(health)
+if [ -n "$want_version" ]; then
+	grep -q "\"version\":\"$want_version\"" <<<"$h" || fail "the server is not $want_version: $h"
+	pass "version $want_version"
+fi
+curl -fsS -k --max-time 10 "$HTTPS/api/health" >/dev/null || fail "no answer on HTTPS (443)"
+issuer=$(curl -sS -k -v --max-time 10 "$HTTPS/api/health" 2>&1 | sed -n 's/^\*  *issuer: *//p' | head -n 1)
+[ -n "$issuer" ] || fail "HTTPS shows no certificate"
+pass "HTTPS on 443 with the server's own certificate ($issuer)"
+
+step "the console and SSH"
+wait_for "the serial port shows the address" 60 grep -a -q 'NeoPBX: open https://' "$work/serial-$run.log"
+pass "the serial port shows where to open NeoPBX"
+code=$(setup_code)
+[[ $code =~ ^[A-Z0-9]{4}-[A-Z0-9]{4}$ ]] || fail "the serial port shows no setup code"
+pass "the serial port shows a setup code"
+banner=$(timeout 5 bash -c "exec 3<>/dev/tcp/127.0.0.1/$P_SSH && head -c 4 <&3" 2>/dev/null || true)
+[ "$banner" != "SSH-" ] || fail "SSH answers on port 22"
+pass "SSH is closed"
+
+step "the first owner"
+s=$(state)
+grep -q '"setup_needed":true' <<<"$s" || fail "the setup is not open on a new VM: $s"
+grep -q '"setup_code_required":true' <<<"$s" || fail "the setup does not ask for the code: $s"
+pass "the setup is open and asks for the code"
+owner="{\"username\":\"owner\",\"password\":\"$password\""
+c=$(post /api/setup "$owner}")
+[ "$c" = 403 ] || fail "the setup without a code answered $c: $(cat "$work/answer")"
+c=$(post /api/setup "$owner,\"setup_code\":\"AAAA-AAAA\"}")
+[ "$c" = 403 ] || fail "the setup with a wrong code answered $c: $(cat "$work/answer")"
+pass "the setup refuses no code and a wrong one"
+c=$(post /api/setup "$owner,\"setup_code\":\"$code\"}")
+[[ $c == 20? ]] || fail "the setup with the code answered $c: $(cat "$work/answer")"
+pass "the setup with the code makes the owner"
+sign_in
+curl -fsS -b "$work/jar" "$HTTP/api/pbx/status" | grep -q '"connected":true' || fail "GET /api/pbx/status is not connected"
+pass "GET /api/pbx/status is connected"
+total=$(curl -fsS -b "$work/jar" "$HTTP/api/system/storage" | grep -o '"total_bytes":[0-9]*' | head -n 1 | cut -d: -f2)
+[ -n "$total" ] && [ "$total" -gt "$image_bytes" ] || fail "the root file system has $total bytes, the image's disk $image_bytes"
+pass "the root file system grew to the bigger disk ($((total / 1024 / 1024 / 1024)) GiB)"
+
+step "a clean shutdown and a new start"
+stop_vm
+pass "the VM shut down"
+start_vm
+wait_for "the server answers after the new start" 300 health
+wait_for "the server is connected to Asterisk after the new start" 300 connected
+pass "the server is up and connected to Asterisk again"
+sign_in
+wait_for "the serial port shows the address after the new start" 60 grep -a -q 'NeoPBX: open https://' "$work/serial-$run.log"
+[ -z "$(setup_code)" ] || fail "the serial port still shows a setup code"
+pass "the setup code is gone"
+stop_vm
+
+step "passed"

@@ -70,11 +70,27 @@ func CheckBase(raw string) error {
 	return errors.New("not https")
 }
 
+// apiTimeout bounds a request to the source's API and the download of a
+// manifest, its signature or a server binary. Tests make it shorter.
+var apiTimeout = 2 * time.Minute
+
 func (s Source) client() *http.Client {
 	if s.Client != nil {
 		return s.Client
 	}
-	return &http.Client{Timeout: 2 * time.Minute}
+	return &http.Client{Timeout: apiTimeout}
+}
+
+// bundleClient downloads an appliance bundle, a hundred megabytes and
+// more, which a slow line does not fetch in apiTimeout: only the wait for
+// the answer is bounded here, the whole by the root unit's context.
+func (s Source) bundleClient() *http.Client {
+	if s.Client != nil {
+		return s.Client
+	}
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.ResponseHeaderTimeout = apiTimeout
+	return &http.Client{Transport: t}
 }
 
 type ghRelease struct {
@@ -205,7 +221,7 @@ func (s Source) fetch(ctx context.Context, rel *Release, name string, limit int6
 	if !ok {
 		return nil, fmt.Errorf("%w: the release has no %s", ErrBadManifest, name)
 	}
-	body, err := s.open(ctx, address)
+	body, err := s.open(ctx, s.client(), address)
 	if err != nil {
 		return nil, err
 	}
@@ -222,7 +238,7 @@ func (s Source) fetch(ctx context.Context, rel *Release, name string, limit int6
 
 // open starts a download; the address must be https (or loopback http,
 // like the source).
-func (s Source) open(ctx context.Context, address string) (io.ReadCloser, error) {
+func (s Source) open(ctx context.Context, c *http.Client, address string) (io.ReadCloser, error) {
 	if err := CheckBase(address); err != nil && !strings.HasPrefix(address, "https://") {
 		return nil, fmt.Errorf("%w: download address %v", ErrSource, err)
 	}
@@ -231,7 +247,7 @@ func (s Source) open(ctx context.Context, address string) (io.ReadCloser, error)
 		return nil, fmt.Errorf("%w: %v", ErrSource, err)
 	}
 	req.Header.Set("User-Agent", "neopbx-server")
-	res, err := s.client().Do(req)
+	res, err := c.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrSource, err)
 	}

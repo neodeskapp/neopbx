@@ -1103,9 +1103,20 @@
         "value": "<volatile>"
        },
        {
-        "about": "How this server is installed and updated: auto, binary, native or docker.",
+        "about": "How this server is installed and updated: auto, binary, native, docker or appliance.",
         "default": "auto",
         "name": "NEOPBX_INSTALL_KIND",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
+        "about": "File with the code the first-run setup asks for, which the VM image shows on its console; empty asks for no code.",
+        "default": "",
+        "name": "NEOPBX_SETUP_CODE_FILE",
         "restart": true,
         "saved_key": "",
         "secret": false,
@@ -1259,7 +1270,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 104
+      "total": 105
      },
      "success": true
     }

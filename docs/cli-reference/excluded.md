@@ -124,6 +124,10 @@ Takes a backup file as the raw body. On the server, neopbx-server restore FILE t
 
 - `POST /api/backups/upload`
 
+Takes an update file of the VM image (up to 2 GiB) as the raw body; a script sends it with curl --data-binary @FILE -H 'Content-Type: application/x-tar'. The console's System page uploads it too.
+
+- `POST /api/system/updates/upload`
+
 Tells the other readers that someone types right now; only the chat apps show it.
 
 - `POST /api/chat/conversations/{id}/typing`

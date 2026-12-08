@@ -1,0 +1,10 @@
+# Written by the NeoPBX appliance. The console screen's Network menu writes
+# it again; docs/vm-image.md describes it.
+[Match]
+Type=ether
+Name=en* eth*
+
+[Network]
+DHCP=yes
+IPv6AcceptRA=yes
+LinkLocalAddressing=ipv6

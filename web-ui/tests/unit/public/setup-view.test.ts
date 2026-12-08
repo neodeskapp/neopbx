@@ -115,3 +115,38 @@ describe('first-run setup', () => {
 		expect(screen.getByText('setup.done_text')).toBeInTheDocument();
 	});
 });
+
+describe('first-run setup on the VM image', () => {
+	test('asks for the setup code first and sends it', async () => {
+		server.reply('GET /api/auth/state', authState({ setup_needed: true, setup_code_required: true }));
+		server.reply('POST /api/setup', { status: 201, body: owner.body });
+		const go = await form();
+		await fill();
+		await userEvent.click(screen.getByRole('button', { name: 'setup.save' }));
+		expect(screen.getByText('setup.enter_code')).toBeInTheDocument();
+		expect(field('setup.code')).toHaveFocus();
+		expect(server.posted('POST /api/setup')).toHaveLength(0);
+		await userEvent.type(field('setup.code'), ' k7qm-4xpd ');
+		await userEvent.click(screen.getByRole('button', { name: 'setup.save' }));
+		await waitFor(() => expect(go).toHaveBeenCalledWith('/'));
+		expect(server.sent.find((s) => s.url === '/api/setup')!.body).toMatchObject({ setup_code: 'k7qm-4xpd' });
+	});
+
+	test('a wrong code is shown at the code field', async () => {
+		server.reply('GET /api/auth/state', authState({ setup_needed: true, setup_code_required: true }));
+		server.reply('POST /api/setup', fail(403, 'setup_code_wrong', 'The setup code is wrong.'));
+		const go = await form();
+		await userEvent.type(field('setup.code'), 'AAAA-AAAA');
+		await fill();
+		await userEvent.click(screen.getByRole('button', { name: 'setup.save' }));
+		await waitFor(() => expect(field('setup.code')).toHaveAttribute('aria-invalid', 'true'));
+		expect(field('setup.code')).toHaveAccessibleDescription(/The setup code is wrong/);
+		expect(go).not.toHaveBeenCalled();
+	});
+
+	test('without the setting there is no code field', async () => {
+		server.reply('GET /api/auth/state', authState({ setup_needed: true }));
+		await form();
+		expect(screen.queryByLabelText(/^setup\.code/)).toBeNull();
+	});
+});

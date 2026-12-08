@@ -1,0 +1,128 @@
+#!/bin/bash
+#
+# The screen on the NeoPBX appliance's console (docs/vm-image.md). It runs
+# on tty1 in place of the login prompt and shows where to open NeoPBX, the
+# setup code while no owner exists, and whether the server and Asterisk
+# run. Enter opens a menu: network, time zone, a new password, restart,
+# shut down. It asks for nothing secret; neopbx-appliance checks every
+# value.
+
+set -uo pipefail
+
+AGENT=/usr/lib/neopbx-appliance/neopbx-appliance
+TITLE="NeoPBX"
+export NEWT_COLORS='root=,black window=,black border=white,black textbox=white,black button=black,white'
+
+version() {
+	/opt/neopbx/bin/neopbx-server version 2>/dev/null | awk '{print $2}'
+}
+
+unit_state() {
+	if systemctl is-active -q "$1"; then
+		echo "running"
+	else
+		echo "not running"
+	fi
+}
+
+screen() {
+	local addresses code
+	addresses=$("$AGENT" address 2>/dev/null)
+	code=$("$AGENT" setup-code 2>/dev/null)
+	clear
+	printf '\n  NeoPBX %s\n\n' "$(version)"
+	if [ -n "$addresses" ]; then
+		printf '  Open NeoPBX in a browser:\n\n'
+		while read -r a; do
+			printf '    %s\n' "$a"
+		done <<<"$addresses"
+	else
+		printf '  This machine has no network address yet.\n'
+		printf '  Press Enter and choose Network to set one.\n'
+	fi
+	if [ -n "$code" ]; then
+		printf '\n  Setup code for the first owner:  %s\n' "$code"
+	fi
+	printf '\n  Server: %s    Asterisk: %s\n' "$(unit_state neopbx-server.service)" "$(unit_state neopbx-asterisk.service)"
+	printf '  Time zone: %s    Host name: %s\n' "$("$AGENT" timezone show 2>/dev/null)" "$(hostname)"
+	printf '\n  Press Enter for the menu.\n'
+}
+
+message() {
+	whiptail --title "$TITLE" --msgbox "$1" 12 70
+}
+
+network_menu() {
+	local choice current addr gw dns out
+	current=$("$AGENT" network show 2>/dev/null | sed 's/^/  /')
+	choice=$(whiptail --title "$TITLE: network" --menu "Now:\n$current" 18 70 3 \
+		dhcp "Get the address by DHCP" \
+		static "Set a fixed address" \
+		back "Back" 3>&1 1>&2 2>&3) || return
+	case "$choice" in
+	dhcp)
+		if out=$("$AGENT" network dhcp 2>&1); then
+			message "The network asks for its address by DHCP."
+		else
+			message "$out"
+		fi
+		;;
+	static)
+		addr=$(whiptail --title "$TITLE: fixed address" --inputbox "Address with prefix length, such as 192.168.1.20/24" 10 70 3>&1 1>&2 2>&3) || return
+		gw=$(whiptail --title "$TITLE: fixed address" --inputbox "Gateway, such as 192.168.1.1" 10 70 3>&1 1>&2 2>&3) || return
+		dns=$(whiptail --title "$TITLE: fixed address" --inputbox "DNS servers, separated by commas" 10 70 "$gw" 3>&1 1>&2 2>&3) || return
+		if out=$("$AGENT" network static "$addr" "$gw" "$dns" 2>&1); then
+			message "The network uses $addr now."
+		else
+			message "$out"
+		fi
+		;;
+	esac
+}
+
+timezone_menu() {
+	local zone out
+	zone=$(whiptail --title "$TITLE: time zone" --inputbox "Time zone, such as Europe/Berlin. The update window follows it." 10 70 \
+		"$("$AGENT" timezone show 2>/dev/null)" 3>&1 1>&2 2>&3) || return
+	if out=$("$AGENT" timezone set "$zone" 2>&1); then
+		message "The time zone is $zone now."
+	else
+		message "$out"
+	fi
+}
+
+password_menu() {
+	local user pw
+	user=$(whiptail --title "$TITLE: new password" --inputbox "User name of the account that gets a new password. Its sessions end." 10 70 owner 3>&1 1>&2 2>&3) || return
+	if pw=$("$AGENT" new-password "$user" 2>&1); then
+		message "The new password of $user:\n\n    $pw\n\nSign in with it and change it at once. It is shown only here."
+	else
+		message "$pw"
+	fi
+}
+
+menu() {
+	local choice
+	choice=$(whiptail --title "$TITLE" --menu "" 16 60 6 \
+		network "Network" \
+		timezone "Time zone" \
+		password "New password for an account" \
+		restart "Restart" \
+		shutdown "Shut down" \
+		back "Back" 3>&1 1>&2 2>&3) || return
+	case "$choice" in
+	network) network_menu ;;
+	timezone) timezone_menu ;;
+	password) password_menu ;;
+	restart) whiptail --title "$TITLE" --yesno "Restart now? Calls that are up end." 8 60 && systemctl reboot ;;
+	shutdown) whiptail --title "$TITLE" --yesno "Shut down now? Calls that are up end, and NeoPBX stays off until the VM is started." 9 60 && systemctl poweroff ;;
+	esac
+}
+
+# The screen refreshes every 30 seconds, so a new address shows by itself
+while true; do
+	screen
+	if read -r -s -t 30 _; then
+		menu
+	fi
+done

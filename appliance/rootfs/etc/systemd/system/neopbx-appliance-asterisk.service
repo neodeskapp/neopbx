@@ -1,0 +1,16 @@
+# The NeoPBX appliance (docs/vm-image.md): Asterisk starts only once the
+# server wrote its configuration. On the first start of a new VM that
+# takes a few seconds; afterwards the configuration is there at boot.
+[Unit]
+Description=Start Asterisk for NeoPBX once its configuration is written
+After=neopbx-server.service
+Wants=neopbx-server.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/neopbx-appliance/neopbx-appliance start-asterisk
+TimeoutStartSec=6min
+
+[Install]
+WantedBy=multi-user.target
