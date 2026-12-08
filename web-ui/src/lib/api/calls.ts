@@ -183,7 +183,7 @@ export const CallFilters = v.object({
 	departments: v.array(CallFilterChoice),
 	extensions: v.array(CallFilterChoice),
 	trunks: v.array(CallFilterChoice),
-	queues: v.optional(v.array(CallFilterChoice))
+	queues: v.array(CallFilterChoice)
 });
 export type CallFilters = v.InferOutput<typeof CallFilters>;
 

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { formatDuration } from '../../../src/lib/i18n/format.ts';
 import type { Call, CallFilters } from '../../../src/lib/api/calls.ts';
 import {
 	EMPTY_SUPERVISOR_CALLS_VIEW,
@@ -38,7 +39,12 @@ const T = (key: string, vars?: Record<string, string>) => {
 		'calls.direction_outbound': 'Outbound',
 		'calls.outcome_no_answer': 'No answer',
 		'calls.outcome_voicemail': 'Voicemail',
+		'calls.result_no_answer': 'not answered',
 		'calls.result_vm_message': 'Left a message',
+		'live_calls.state_on_hold': 'On hold',
+		'audit.target_conference_room': 'Conference room',
+		'officehours.state_open': 'Open',
+		'queues.callback': 'Callback',
 		'supervisor.calls_via_direct': `Direct ${vars?.number ?? ''}`,
 		'supervisor.calls_tag_recording': 'Recording',
 		'supervisor.calls_tag_transcript': 'Transcript',
@@ -147,7 +153,7 @@ describe('call presentation helpers', () => {
 		expect(isMissedCall(c)).toBe(false);
 		expect(callPrimaryParty(c, 'Anonymous')).toEqual({
 			name: 'Nordlicht Bäckerei',
-			number: '+493023125417'
+			number: '+49 30 23125 417'
 		});
 		expect(callHandlerLabel(c, NAMES)).toBe('Mira Novak 300');
 		expect(callBackNumber(c)).toBe('+493023125417');
@@ -174,7 +180,7 @@ describe('call presentation helpers', () => {
 		});
 		expect(callPrimaryParty(out, 'Anonymous')).toEqual({
 			name: 'Spreeblick GmbH',
-			number: '+493023125993'
+			number: '+49 30 23125 993'
 		});
 		expect(callHandlerLabel(out, NAMES)).toBe('Tobias Lang 400');
 		expect(callBackNumber(out)).toBe('+493023125993');
@@ -274,7 +280,7 @@ describe('buildCallPath', () => {
 		});
 		const steps = buildCallPath(c, NAMES, T);
 		expect(steps.map((s) => s.title)).toEqual([
-			'+493023125100',
+			'+49 30 23125 100',
 			'Main menu',
 			'Support line 700',
 			'Mira Novak 300',
@@ -309,7 +315,115 @@ describe('buildCallPath', () => {
 			]
 		});
 		const steps = buildCallPath(missed, NAMES, T);
-		expect(steps.map((s) => s.title)).toEqual(['+493023125100', 'Mira Novak 300', 'Call ended']);
+		expect(steps.map((s) => s.title)).toEqual(['+49 30 23125 100', 'Mira Novak 300', 'Call ended']);
+	});
+
+	test('represents queue offers, holds, transfers, conferences and ring-group fan-outs accurately', () => {
+		const queueWithMissedOffer = sampleCall({
+			segments: [
+				{
+					kind: 'queue',
+					extension_id: '',
+					device_id: '',
+					trunk_id: '',
+					target_kind: 'queue',
+					target_id: '5',
+					target_name: 'Support line',
+					target_number: '700',
+					started_at: '2026-12-07T11:14:00.000Z',
+					ended_at: '2026-12-07T11:14:10.000Z',
+					duration_ms: 10000,
+					result: '',
+					detail: '',
+					recording_id: ''
+				},
+				{
+					kind: 'queue_offer',
+					extension_id: '11',
+					device_id: '',
+					trunk_id: '',
+					target_kind: 'queue',
+					target_id: '5',
+					target_name: 'Support line',
+					target_number: '700',
+					started_at: '2026-12-07T11:14:10.000Z',
+					ended_at: '2026-12-07T11:14:22.000Z',
+					duration_ms: 12000,
+					result: 'no_answer',
+					detail: '',
+					recording_id: ''
+				},
+				{
+					kind: 'queue_offer',
+					extension_id: '10',
+					device_id: '',
+					trunk_id: '',
+					target_kind: 'queue',
+					target_id: '5',
+					target_name: 'Support line',
+					target_number: '700',
+					started_at: '2026-12-07T11:14:22.000Z',
+					ended_at: '2026-12-07T11:14:30.000Z',
+					duration_ms: 8000,
+					result: 'answered',
+					detail: '',
+					recording_id: ''
+				},
+				{
+					kind: 'talk',
+					extension_id: '10',
+					device_id: '50',
+					device_name: 'Desk phone',
+					trunk_id: '',
+					target_kind: '',
+					target_id: '',
+					started_at: '2026-12-07T11:14:30.000Z',
+					ended_at: '2026-12-07T11:15:30.000Z',
+					duration_ms: 60000,
+					result: 'held',
+					detail: '',
+					recording_id: ''
+				},
+				{
+					kind: 'hold',
+					extension_id: '10',
+					device_id: '',
+					trunk_id: '',
+					target_kind: '',
+					target_id: '',
+					started_at: '2026-12-07T11:15:30.000Z',
+					ended_at: '2026-12-07T11:16:00.000Z',
+					duration_ms: 30000,
+					result: 'merged',
+					detail: '',
+					recording_id: ''
+				},
+				{
+					kind: 'conference',
+					extension_id: '',
+					device_id: '',
+					trunk_id: '',
+					target_kind: '',
+					target_id: '',
+					started_at: '2026-12-07T11:16:00.000Z',
+					ended_at: '2026-12-07T11:18:00.000Z',
+					duration_ms: 120000,
+					result: 'left',
+					detail: '',
+					recording_id: ''
+				}
+			]
+		});
+		const steps = buildCallPath(queueWithMissedOffer, NAMES, T);
+		expect(steps.map((s) => `${s.title} | ${s.detail}`)).toEqual([
+			'+49 30 23125 100 | Main line',
+			`Support line 700 | Waited ${formatDuration(30)}`,
+			`Tobias Lang 400 | Rang ${formatDuration(12)}, not answered`,
+			'Mira Novak 300 | Desk phone, 01:00',
+			`Mira Novak 300 | On hold, ${formatDuration(30)}`,
+			'Conference room | 02:00',
+			'Call ended | Caller hung up'
+		]);
 	});
 });
 

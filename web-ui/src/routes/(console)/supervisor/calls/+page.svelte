@@ -14,7 +14,7 @@
 	import { getRecording, listRecordings, type Recording } from '#lib/api/recordings.ts';
 	import { searchTranscripts, type SpeechHit } from '#lib/api/speech.ts';
 	import { DIRECTION_KEY, OUTCOME_KEY, textDir } from '#lib/calls/calllog.ts';
-	import { formatClock, formatNumber } from '#lib/i18n/format.ts';
+	import { formatClock, formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { i18n, pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath, link } from '#lib/nav.ts';
 	import { partyText, playable, stateTone, STATE_KEY } from '#lib/recordings/recordings.ts';
@@ -363,8 +363,8 @@
 		...Object.entries(OUTCOME_KEY).map(([value, key]) => ({ value, label: t(key) }))
 	]);
 
-	const hitFrom = (h: SpeechHit) => h.from_name || h.from_number || t('speech.unknown_caller');
-	const hitTo = (h: SpeechHit) => [h.to_number, h.to_name].filter(Boolean).join(' ');
+	const hitFrom = (h: SpeechHit) => h.from_name || formatPhone(h.from_number) || t('speech.unknown_caller');
+	const hitTo = (h: SpeechHit) => [formatPhone(h.to_number), h.to_name].filter(Boolean).join(' ');
 </script>
 
 {#snippet openedHitAt()}{#if openedHit}<Time value={openedHit.at} kind="dateTime" />{/if}{/snippet}
@@ -1409,6 +1409,22 @@
 		.chip {
 			min-height: 40px;
 			padding: 0 11px;
+		}
+	}
+	@media (max-width: 767px) {
+		.calls-search {
+			flex: 1 1 100%;
+		}
+		.filter-chips,
+		.source-bar {
+			flex-wrap: nowrap;
+			overflow-x: auto;
+			max-width: 100%;
+			scrollbar-width: none;
+		}
+		.filter-chips::-webkit-scrollbar,
+		.source-bar::-webkit-scrollbar {
+			display: none;
 		}
 	}
 </style>

@@ -187,12 +187,16 @@ describe('resolveLegacyRedirect', () => {
 		);
 
 		expect(resolveLegacyRedirect('/recordings', '', '', owner)).toBe('/supervisor/calls?recorded=1');
+		expect(resolveLegacyRedirect('/recordings', '', '', supervisor)).toBe('/supervisor/calls?recorded=1');
 		expect(resolveLegacyRedirect('/recordings', '?direction=outbound', '', owner)).toBe(
 			'/supervisor/calls?recorded=1&direction=outbound'
 		);
 		expect(resolveLegacyRedirect('/recordings', '', '', user)).toBe('/phone/recordings');
 
 		expect(resolveLegacyRedirect('/transcripts', '', '', owner)).toBe('/supervisor/calls?transcript=1');
+		expect(resolveLegacyRedirect('/transcripts', '', '', supervisor)).toBe(
+			'/supervisor/calls?transcript=1'
+		);
 		expect(resolveLegacyRedirect('/transcripts', '?q=VPN', '', owner)).toBe(
 			'/supervisor/calls?transcript=1&q=VPN'
 		);

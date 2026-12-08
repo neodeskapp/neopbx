@@ -37,6 +37,7 @@
 		formatMilliseconds,
 		formatNumber,
 		formatPercent,
+		formatPhone,
 		formatTime,
 		languageName
 	} from '#lib/i18n/format.ts';
@@ -124,7 +125,7 @@
 			filters = f;
 
 			const hasRecSegment = (detail.segments ?? []).some((s) => Boolean(s.recording_id));
-			if (can('recording.view') || detail.has_recording || hasRecSegment) {
+			if (detail.has_recording || hasRecSegment) {
 				try {
 					const recPage = await listRecordings({ call_id: detail.id, limit: 10, offset: 0 });
 					if (gen !== generation) return;
@@ -284,9 +285,9 @@
 			{ label: t('calls.col_talk'), value: call.talk_ms > 0 ? formatDuration(seconds(call.talk_ms)) : '' },
 			{ label: t('calls.department'), value: names.department(call.department_id) },
 			{ label: t('calls.col_trunk'), value: call.trunk_name || names.trunk(call.trunk_id) },
-			{ label: t('calls.did'), value: call.did },
-			{ label: t('calls.caller_id_received'), value: call.caller_id_received },
-			{ label: t('calls.caller_id_presented'), value: call.caller_id_presented },
+			{ label: t('calls.did'), value: formatPhone(call.did) },
+			{ label: t('calls.caller_id_received'), value: formatPhone(call.caller_id_received) },
+			{ label: t('calls.caller_id_presented'), value: formatPhone(call.caller_id_presented) },
 			{ label: t('calls.cause'), value: call.cause ? formatNumber(call.cause) : '' },
 			{ label: t('calls.call_id'), value: idSnippet }
 		];
@@ -448,14 +449,20 @@
 							src={audioHref(primaryRec.id)}
 							preload="metadata"
 							onloadedmetadata={() => {
-								if (audioEl && Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
-									audioDuration = audioEl.duration;
+								if (audioEl) {
+									audioEl.playbackRate = playbackRate;
+									if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
+										audioDuration = audioEl.duration;
+									}
 								}
 							}}
 							ontimeupdate={() => {
 								if (audioEl) currentTime = audioEl.currentTime;
 							}}
-							onplay={() => (playing = true)}
+							onplay={() => {
+								if (audioEl) audioEl.playbackRate = playbackRate;
+								playing = true;
+							}}
 							onpause={() => (playing = false)}
 							onended={() => (playing = false)}
 							onerror={() => (audioFailed = true)}
@@ -779,7 +786,7 @@
 									<strong>{word(ROLE_KEY, leg.role, t)}</strong>
 									<span class="num">
 										{(leg.extension_id && names.extension(leg.extension_id)) ||
-											leg.number ||
+											formatPhone(leg.number) ||
 											leg.trunk_name ||
 											names.trunk(leg.trunk_id)}
 									</span>
@@ -1421,12 +1428,21 @@
 			border-bottom: 0;
 		}
 
+		.audio-player {
+			flex-wrap: nowrap;
+			gap: 8px;
+			padding: 12px;
+		}
+		.scrubber-col {
+			flex: 1 1 0;
+		}
 		.play-circle {
-			width: 44px;
-			height: 44px;
+			width: 40px;
+			height: 40px;
 		}
 		.rail-btn.sm {
-			min-height: 40px;
+			min-height: 36px;
+			padding: 0 10px;
 		}
 	}
 </style>

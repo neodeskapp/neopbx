@@ -56,7 +56,7 @@ test('the call log filters by chips, advanced filters and search, and opens a ca
 
 	await page.getByRole('searchbox', { name: 'Search caller, person or number' }).fill('23125010');
 	await expect(page).toHaveURL(/q=23125010/);
-	await expect(callRows(page).first()).toContainText('+493023125010');
+	await expect(callRows(page).first()).toContainText('+49 30 23125 010');
 
 	// Clicking a row navigates to the dedicated Call detail page
 	await callRows(page).first().click();
@@ -107,7 +107,9 @@ test("a web caller's call shows the Call quality strip and worst 10 seconds", as
 test('a number finds its calls and a day without calls says so', async ({ page }) => {
 	await open(page, '/supervisor/calls?number=23125991', 'Calls');
 	await expect(callRows(page)).toHaveCount(1);
-	await expect(callRows(page).first()).toContainText('+493023125991');
+	await expect(callRows(page).first()).toContainText('+49 30 23125 991');
+	await open(page, '/supervisor/calls?q=%2B49+30+23125+991', 'Calls');
+	await expect(callRows(page)).toHaveCount(1);
 	await open(page, '/supervisor/calls?from=2020-01-01&to=2020-01-01', 'Calls');
 	await expect(main(page).getByText('No calls match these filters.')).toBeVisible();
 });

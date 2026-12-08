@@ -7,7 +7,7 @@
 
 import type { Call, CallFilters, CallLeg, CallQuality, CallQuery, CallSegment } from '#lib/api/calls.ts';
 import { DIRECTION_KEY, OUTCOME_KEY, RESULT_KEY } from '#lib/calls/calllog.ts';
-import { dayStart, formatClock, formatDuration, shiftDay } from '#lib/i18n/format.ts';
+import { dayStart, formatClock, formatDuration, formatPhone, shiftDay } from '#lib/i18n/format.ts';
 
 export type TranscriptSourceFilter = '' | 'recording' | 'voicemail';
 
@@ -178,15 +178,17 @@ export interface CallPartySummary {
 /** Primary external/other party displayed as the call's headline */
 export function callPrimaryParty(c: Call, anonymousLabel: string): CallPartySummary {
 	if (c.direction === 'outbound' || c.direction === 'emergency') {
-		const name = c.to_name.trim() || c.to_number.trim() || anonymousLabel;
-		const number = c.to_name.trim() ? c.to_number.trim() : '';
+		const fmt = formatPhone(c.to_number.trim());
+		const name = c.to_name.trim() || fmt || anonymousLabel;
+		const number = c.to_name.trim() ? fmt : '';
 		return { name, number };
 	}
 	if (c.anonymous && !c.from_name.trim() && !c.from_number.trim()) {
 		return { name: anonymousLabel, number: '' };
 	}
-	const name = c.from_name.trim() || c.from_number.trim() || anonymousLabel;
-	const number = c.from_name.trim() ? c.from_number.trim() : '';
+	const fmt = formatPhone(c.from_number.trim());
+	const name = c.from_name.trim() || fmt || anonymousLabel;
+	const number = c.from_name.trim() ? fmt : '';
 	return { name, number };
 }
 
@@ -197,7 +199,9 @@ export function callHandlerLabel(c: Call, names: CallNameLookup): string {
 			const ext = names.extension(c.from_extension_id);
 			if (ext) return ext;
 		}
-		return [c.from_name.trim(), c.from_number.trim()].filter((v, i, a) => v && a.indexOf(v) === i).join(' ');
+		return [c.from_name.trim(), formatPhone(c.from_number.trim())]
+			.filter((v, i, a) => v && a.indexOf(v) === i)
+			.join(' ');
 	}
 	const extId = c.answered_extension_id || c.to_extension_id;
 	if (extId) {
@@ -205,7 +209,7 @@ export function callHandlerLabel(c: Call, names: CallNameLookup): string {
 		if (ext) return ext;
 	}
 	const toName = c.to_name.trim();
-	const toNum = c.to_number.trim();
+	const toNum = formatPhone(c.to_number.trim());
 	if (toName) return toName;
 	return toNum;
 }
@@ -249,7 +253,7 @@ export function callRowSummaryParts(
 	} else if (c.ring_group_name) {
 		parts.push([c.ring_group_name, c.ring_group_number].filter(Boolean).join(' '));
 	} else if (c.did && c.direction === 'inbound') {
-		parts.push(t('supervisor.calls_via_direct', { number: c.did }));
+		parts.push(t('supervisor.calls_via_direct', { number: formatPhone(c.did) }));
 	} else if (c.trunk_name) {
 		parts.push(c.trunk_name);
 	} else if (c.trunk_id && names.trunk(c.trunk_id)) {
@@ -300,6 +304,12 @@ function endedReason(c: Call, t: (key: string, vars?: Record<string, string>) =>
 	return '';
 }
 
+const HOURS_RESULT_KEY: Readonly<Record<string, string>> = {
+	open: 'officehours.state_open',
+	closed: 'officehours.state_closed',
+	holiday: 'officehours.state_holiday'
+};
+
 export function buildCallPath(
 	c: Call,
 	names: CallNameLookup,
@@ -310,14 +320,17 @@ export function buildCallPath(
 
 	// 1. Entry step
 	if (c.direction === 'inbound') {
-		const entryTitle = c.did || c.to_number || c.trunk_name || names.trunk(c.trunk_id);
+		const entryTitle =
+			formatPhone(c.did || c.to_number) || c.trunk_name || names.trunk(c.trunk_id);
 		const entryDetail = c.trunk_name || names.trunk(c.trunk_id) || t('supervisor.path_inbound_line');
 		if (entryTitle) {
 			steps.push({ at: c.started_at, title: entryTitle, detail: entryDetail, kind: 'start' });
 		}
 	} else {
 		const callerTitle =
-			(c.from_extension_id && names.extension(c.from_extension_id)) || c.from_name || c.from_number;
+			(c.from_extension_id && names.extension(c.from_extension_id)) ||
+			c.from_name ||
+			formatPhone(c.from_number);
 		const callerDetail =
 			c.from_device_name ||
 			(c.direction === 'outbound' ? t('calls.direction_outbound') : t('calls.direction_internal'));
@@ -326,12 +339,14 @@ export function buildCallPath(
 		}
 	}
 
-	// Track whether a talk segment covers the same extension as an immediately preceding ring
+	// Track whether a talk segment covers the same extension as an answered ring/offer
 	const hasTalkFor = new Set(
 		segs.filter((s) => s.kind === 'talk' && s.extension_id).map((s) => s.extension_id)
 	);
+	const hasAnyTalk = segs.some((s) => s.kind === 'talk');
 
-	for (const s of segs) {
+	for (let i = 0; i < segs.length; i++) {
+		const s = segs[i]!;
 		const durSec = Math.max(0, Math.round(s.duration_ms / 1000));
 		const durText = durSec > 0 ? formatDuration(durSec) : '';
 		const clockText = durSec > 0 ? formatCallClock(durSec) : '';
@@ -339,7 +354,8 @@ export function buildCallPath(
 		switch (s.kind) {
 			case 'hours': {
 				const title = s.target_name || t('supervisor.path_hours');
-				const detail = s.result || '';
+				const hKey = HOURS_RESULT_KEY[s.result];
+				const detail = hKey ? t(hKey) : s.result || '';
 				steps.push({ at: s.started_at, title, detail, kind: 'step' });
 				break;
 			}
@@ -354,18 +370,51 @@ export function buildCallPath(
 				steps.push({ at: s.started_at, title, detail, kind: 'step' });
 				break;
 			}
-			case 'queue':
-			case 'queue_offer':
+			case 'queue': {
+				const qLabel = [s.target_name || s.queue_name || t('supervisor.path_queue'), s.target_number]
+					.filter(Boolean)
+					.join(' ');
+				let totalWaitMs = s.duration_ms;
+				for (let j = i + 1; j < segs.length; j++) {
+					const next = segs[j]!;
+					if (next.kind === 'queue_offer' && (!s.target_id || next.target_id === s.target_id)) {
+						totalWaitMs += next.duration_ms;
+					} else {
+						break;
+					}
+				}
+				const waitSec = Math.max(0, Math.round(totalWaitMs / 1000));
+				const waitText = waitSec > 0 ? formatDuration(waitSec) : '';
+				const resKey = RESULT_KEY[s.result];
+				const detail = waitText
+					? t('supervisor.path_waited', { duration: waitText })
+					: resKey
+						? t(resKey)
+						: s.result;
+				steps.push({ at: s.started_at, title: qLabel, detail, kind: 'step' });
+				break;
+			}
+			case 'queue_offer': {
+				if (s.extension_id && hasTalkFor.has(s.extension_id) && s.result === 'answered') {
+					continue;
+				}
+				const qLabel = [s.target_name || s.queue_name || t('supervisor.path_queue'), s.target_number]
+					.filter(Boolean)
+					.join(' ');
+				const who = segmentExtensionLabel(s, c, names) || qLabel;
+				const resKey = RESULT_KEY[s.result];
+				const resLabel = resKey ? t(resKey) : s.result === 'abandoned' ? t('calls.result_cancelled') : '';
+				const detail = [durText ? t('supervisor.path_rang', { duration: durText }) : '', resLabel]
+					.filter(Boolean)
+					.join(', ');
+				steps.push({ at: s.started_at, title: who, detail, kind: 'step' });
+				break;
+			}
 			case 'queue_callback': {
 				const qLabel = [s.target_name || s.queue_name || t('supervisor.path_queue'), s.target_number]
 					.filter(Boolean)
 					.join(' ');
-				const resKey = RESULT_KEY[s.result];
-				const detail = durText
-					? t('supervisor.path_waited', { duration: durText })
-					: resKey
-						? t(resKey)
-						: s.result;
+				const detail = [t('queues.callback'), durText].filter(Boolean).join(', ');
 				steps.push({ at: s.started_at, title: qLabel, detail, kind: 'step' });
 				break;
 			}
@@ -373,7 +422,32 @@ export function buildCallPath(
 				const rgLabel = [s.target_name || t('supervisor.path_ring_group'), s.target_number]
 					.filter(Boolean)
 					.join(' ');
-				const detail = durText ? t('supervisor.path_rang', { duration: durText }) : s.result;
+				const resKey = RESULT_KEY[s.result];
+				const detail = durText
+					? t('supervisor.path_rang', { duration: durText })
+					: resKey
+						? t(resKey)
+						: s.result;
+				steps.push({ at: s.started_at, title: rgLabel, detail, kind: 'step' });
+				break;
+			}
+			case 'ring_group_member': {
+				let maxMs = s.duration_ms;
+				while (
+					i + 1 < segs.length &&
+					segs[i + 1]?.kind === 'ring_group_member' &&
+					segs[i + 1]?.target_id === s.target_id &&
+					segs[i + 1]?.started_at === s.started_at
+				) {
+					i++;
+					maxMs = Math.max(maxMs, segs[i]!.duration_ms);
+				}
+				const rgLabel = [s.target_name || t('supervisor.path_ring_group'), s.target_number]
+					.filter(Boolean)
+					.join(' ');
+				const rgSec = Math.max(0, Math.round(maxMs / 1000));
+				const rgDur = rgSec > 0 ? formatDuration(rgSec) : '';
+				const detail = rgDur ? t('supervisor.path_rang', { duration: rgDur }) : '';
 				steps.push({ at: s.started_at, title: rgLabel, detail, kind: 'step' });
 				break;
 			}
@@ -402,10 +476,10 @@ export function buildCallPath(
 				break;
 			}
 			case 'dial': {
-				if (s.result === 'answered' && segs.some((other) => other.kind === 'talk')) {
+				if (s.result === 'answered' && hasAnyTalk) {
 					continue;
 				}
-				const target = c.to_name || c.to_number || segmentExtensionLabel(s, c, names);
+				const target = c.to_name || formatPhone(c.to_number) || segmentExtensionLabel(s, c, names);
 				const resKey = RESULT_KEY[s.result];
 				const resLabel = resKey ? t(resKey) : s.result;
 				steps.push({
@@ -419,11 +493,33 @@ export function buildCallPath(
 			case 'talk': {
 				const who =
 					segmentExtensionLabel(s, c, names) ||
-					(c.direction === 'outbound' ? c.to_name || c.to_number : callHandlerLabel(c, names)) ||
+					(c.direction === 'outbound'
+						? c.to_name || formatPhone(c.to_number)
+						: callHandlerLabel(c, names)) ||
 					t('calls.segment_talk');
 				const device = s.device_name || c.answered_device_name || '';
 				const detail = [device, clockText].filter(Boolean).join(', ');
 				steps.push({ at: s.started_at, title: who, detail, kind: 'step' });
+				break;
+			}
+			case 'hold': {
+				const who = segmentExtensionLabel(s, c, names);
+				const title = who || t('live_calls.state_on_hold');
+				const detail = [who ? t('live_calls.state_on_hold') : '', durText].filter(Boolean).join(', ');
+				steps.push({ at: s.started_at, title, detail, kind: 'step' });
+				break;
+			}
+			case 'conference': {
+				const title = s.target_name || t('audit.target_conference_room');
+				const detail = clockText || durText;
+				steps.push({ at: s.started_at, title, detail, kind: 'step' });
+				break;
+			}
+			case 'park': {
+				const title = s.target_name
+					? [s.target_name, s.target_number].filter(Boolean).join(' ')
+					: t('audit.target_park_slot');
+				steps.push({ at: s.started_at, title, detail: durText, kind: 'step' });
 				break;
 			}
 			default: {
@@ -434,8 +530,8 @@ export function buildCallPath(
 		}
 	}
 
-	// Fallback when no segments exist on an answered call
-	if (segs.length === 0 && c.answered_at) {
+	// Fallback when an answered call recorded pre-answer steps (or no segments) without a talk segment
+	if (!hasAnyTalk && c.answered_at) {
 		const handler = callHandlerLabel(c, names);
 		const talkClock = c.talk_ms > 0 ? formatCallClock(c.talk_ms / 1000) : '';
 		if (handler) {
