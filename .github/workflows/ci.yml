@@ -914,6 +914,7 @@ jobs:
         working-directory: neopbx-server
         run: |
           go build -o "$RUNNER_TEMP/releasesign" ./cmd/releasesign
+          mkdir -m 0700 "$RUNNER_TEMP/key"
           "$RUNNER_TEMP/releasesign" keygen -out "$RUNNER_TEMP/key"
           cp "$RUNNER_TEMP/key/release-key.pub" updater/release-key.pub
           v=$(tr -d '[:space:]' < internal/productversion/VERSION)
