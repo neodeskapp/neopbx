@@ -38,6 +38,8 @@ func init() {
 			Body: map[string]any{"username": "contract.person", "first_name": "Pia", "last_name": "Contract", "send_mail": false,
 				"extension": map[string]any{"number": "{free}", "voicemail": false}},
 			Capture: map[string]string{"added": "data.user.id", "added_extension": "data.extension.id"},
+			// The ids of the extension and the box may equal another captured id on one database and not on another
+			Volatile: []string{"data.extension.id", "data.voicemail_box_id"},
 		},
 		contract.Case{Name: "add-remove-extension", Method: "DELETE", Path: "/api/extensions/{added_extension}", Roles: contract.Roles("owner")},
 		contract.Case{Name: "add-remove-account", Method: "DELETE", Path: "/api/users/{added}", Roles: contract.Roles("owner")},
