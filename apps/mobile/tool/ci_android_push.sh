@@ -76,7 +76,10 @@ cd "$MOBILE_DIR"
 adb reverse "tcp:${NEOPBX_PORT}" "tcp:${NEOPBX_PORT}"
 
 echo "=== On the device: sign in and register for push ==="
-flutter drive \
+# flutter drive at times never returns after a passed run (#787). The host's
+# steps below still have to run, so only this part ends a minute after
+# "All tests passed!"; the job's own bound covers the steps.
+BOUNDED_GRACE=60 "$MOBILE_DIR/../../.github/emulator/bounded.sh" 900 flutter drive \
   --driver=test_driver/integration_test.dart \
   --target=integration_test/push_test.dart \
   --use-application-binary=build/app/outputs/flutter-apk/app-debug.apk \
