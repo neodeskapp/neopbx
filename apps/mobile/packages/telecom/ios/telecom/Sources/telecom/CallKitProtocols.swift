@@ -159,14 +159,12 @@ protocol PushRegistryProtocol: AnyObject {
 
 /// Keeps the name a pushed call shows before Dart runs ("NeoPBX call" in the person's
 /// language), so a VoIP push that starts the app reports it in that language.
-@MainActor
 protocol ProvisionalNameStoreProtocol: AnyObject {
   func load() -> String?
   func save(_ name: String)
 }
 
 /// [ProvisionalNameStoreProtocol] in the app's user defaults.
-@MainActor
 final class UserDefaultsProvisionalNameStore: ProvisionalNameStoreProtocol {
   private let key = "org.neopbx.telecom.provisionalCallerName"
 
@@ -181,7 +179,6 @@ final class UserDefaultsProvisionalNameStore: ProvisionalNameStoreProtocol {
 }
 
 /// A store that keeps nothing, for hosts and tests without one.
-@MainActor
 final class NoProvisionalNameStore: ProvisionalNameStoreProtocol {
   func load() -> String? { nil }
   func save(_ name: String) {}

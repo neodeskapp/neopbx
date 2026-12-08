@@ -140,7 +140,6 @@ private final class FakeProximityMonitor: ProximityMonitorProtocol {
   }
 }
 
-@MainActor
 private final class MemoryProvisionalNameStore: ProvisionalNameStoreProtocol {
   var name: String?
 
