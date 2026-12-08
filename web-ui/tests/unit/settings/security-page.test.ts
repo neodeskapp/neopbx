@@ -97,6 +97,8 @@ describe('Lists on Sign-in and security', () => {
 		expect(within(list).getAllByText('Blocked').length).toBeGreaterThan(1);
 		expect(within(list).getByText('Allowed')).toBeInTheDocument();
 		expect(list).toHaveTextContent('Ends');
+		// An address without an end says so instead of an empty place
+		expect(list).toHaveTextContent('Never ends');
 		expect(screen.getByText(/Your address: 127\.0\.0\.1\./)).toBeInTheDocument();
 		expect(screen.getByText(/Automatic SIP blocks are off/)).toBeInTheDocument();
 		expect(screen.queryByRole('table', { name: 'Blocked and allowed addresses' })).toBeNull();
