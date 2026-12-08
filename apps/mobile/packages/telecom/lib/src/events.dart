@@ -161,7 +161,10 @@ final class AudioSessionStateEvent extends TelecomEvent {
 }
 
 final class AudioRoutesChangedEvent extends TelecomEvent {
-  const AudioRoutesChangedEvent({required this.routes, required this.current});
+  const AudioRoutesChangedEvent({
+    required this.routes,
+    required this.current,
+  });
 
   final List<AudioRoute> routes;
   final AudioRoute? current;
@@ -217,7 +220,10 @@ final class PushTokensChangedEvent extends TelecomEvent {
 }
 
 final class PushWakeReceivedEvent extends TelecomEvent {
-  const PushWakeReceivedEvent({required this.payload, this.provisionalCallId});
+  const PushWakeReceivedEvent({
+    required this.payload,
+    this.provisionalCallId,
+  });
 
   final PushWakePayload payload;
   final String? provisionalCallId;

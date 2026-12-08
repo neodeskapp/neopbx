@@ -333,9 +333,7 @@ class PlatformTelecom implements Telecom {
   @override
   Future<void> playDtmf(String key) async {
     try {
-      await _androidChannel.invokeMethod<void>('playDtmf', <String, Object?>{
-        'key': key,
-      });
+      await _androidChannel.invokeMethod<void>('playDtmf', <String, Object?>{'key': key});
     } on MissingPluginException {
       // iOS: no local key tones.
     }

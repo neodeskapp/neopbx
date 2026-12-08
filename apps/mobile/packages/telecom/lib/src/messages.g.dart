@@ -10,9 +10,9 @@ import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
 Object? _extractReplyValueOrThrow(
-  List<Object?>? replyList,
-  String channelName, {
-  required bool isNullValid,
+    List<Object?>? replyList,
+    String channelName, {
+    required bool isNullValid,
 }) {
   if (replyList == null) {
     throw PlatformException(
@@ -34,11 +34,8 @@ Object? _extractReplyValueOrThrow(
   return replyList.firstOrNull;
 }
 
-List<Object?> wrapResponse({
-  Object? result,
-  PlatformException? error,
-  bool empty = false,
-}) {
+
+List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
     return <Object?>[];
   }
@@ -47,7 +44,6 @@ List<Object?> wrapResponse({
   }
   return <Object?>[error.code, error.message, error.details];
 }
-
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -60,9 +56,8 @@ bool _deepEquals(Object? a, Object? b) {
   }
   if (a is List && b is List) {
     return a.length == b.length &&
-        a.indexed.every(
-          ((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]),
-        );
+        a.indexed
+            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -111,7 +106,12 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
-enum WireHandleType { phoneNumber, generic, email }
+
+enum WireHandleType {
+  phoneNumber,
+  generic,
+  email;
+}
 
 enum WireEndReason {
   remoteEnded,
@@ -120,12 +120,23 @@ enum WireEndReason {
   declined,
   declinedElsewhere,
   unanswered,
-  failed,
+  failed;
 }
 
-enum WireAudioRouteType { earpiece, speaker, bluetooth, wired, car, unknown }
+enum WireAudioRouteType {
+  earpiece,
+  speaker,
+  bluetooth,
+  wired,
+  car,
+  unknown;
+}
 
-enum WirePushWakeKind { incomingCall, callEndedElsewhere, alert }
+enum WirePushWakeKind {
+  incomingCall,
+  callEndedElsewhere,
+  alert;
+}
 
 class WireTelecomConfig {
   WireTelecomConfig({
@@ -173,8 +184,7 @@ class WireTelecomConfig {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WireTelecomConfig decode(Object result) {
     result as List<Object?>;
@@ -200,15 +210,7 @@ class WireTelecomConfig {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(appName, other.appName) &&
-        _deepEquals(maxCallGroups, other.maxCallGroups) &&
-        _deepEquals(maxCallsPerCallGroup, other.maxCallsPerCallGroup) &&
-        _deepEquals(supportsVideo, other.supportsVideo) &&
-        _deepEquals(includesCallsInRecents, other.includesCallsInRecents) &&
-        _deepEquals(ringtoneSound, other.ringtoneSound) &&
-        _deepEquals(iconAssetName, other.iconAssetName) &&
-        _deepEquals(provisionalCallerName, other.provisionalCallerName) &&
-        _deepEquals(carSupportEnabled, other.carSupportEnabled);
+    return _deepEquals(appName, other.appName) && _deepEquals(maxCallGroups, other.maxCallGroups) && _deepEquals(maxCallsPerCallGroup, other.maxCallsPerCallGroup) && _deepEquals(supportsVideo, other.supportsVideo) && _deepEquals(includesCallsInRecents, other.includesCallsInRecents) && _deepEquals(ringtoneSound, other.ringtoneSound) && _deepEquals(iconAssetName, other.iconAssetName) && _deepEquals(provisionalCallerName, other.provisionalCallerName) && _deepEquals(carSupportEnabled, other.carSupportEnabled);
   }
 
   @override
@@ -255,8 +257,7 @@ class WireIncomingCallRequest {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WireIncomingCallRequest decode(Object result) {
     result as List<Object?>;
@@ -279,12 +280,7 @@ class WireIncomingCallRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(callId, other.callId) &&
-        _deepEquals(handle, other.handle) &&
-        _deepEquals(handleType, other.handleType) &&
-        _deepEquals(displayName, other.displayName) &&
-        _deepEquals(hasVideo, other.hasVideo) &&
-        _deepEquals(serverId, other.serverId);
+    return _deepEquals(callId, other.callId) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(displayName, other.displayName) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(serverId, other.serverId);
   }
 
   @override
@@ -331,8 +327,7 @@ class WireOutgoingCallRequest {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WireOutgoingCallRequest decode(Object result) {
     result as List<Object?>;
@@ -355,12 +350,7 @@ class WireOutgoingCallRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(callId, other.callId) &&
-        _deepEquals(handle, other.handle) &&
-        _deepEquals(handleType, other.handleType) &&
-        _deepEquals(displayName, other.displayName) &&
-        _deepEquals(hasVideo, other.hasVideo) &&
-        _deepEquals(serverId, other.serverId);
+    return _deepEquals(callId, other.callId) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(displayName, other.displayName) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(serverId, other.serverId);
   }
 
   @override
@@ -415,8 +405,7 @@ class WireCallUpdate {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WireCallUpdate decode(Object result) {
     result as List<Object?>;
@@ -441,14 +430,7 @@ class WireCallUpdate {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(callId, other.callId) &&
-        _deepEquals(displayName, other.displayName) &&
-        _deepEquals(handle, other.handle) &&
-        _deepEquals(handleType, other.handleType) &&
-        _deepEquals(hasVideo, other.hasVideo) &&
-        _deepEquals(supportsHolding, other.supportsHolding) &&
-        _deepEquals(supportsGrouping, other.supportsGrouping) &&
-        _deepEquals(supportsDtmf, other.supportsDtmf);
+    return _deepEquals(callId, other.callId) && _deepEquals(displayName, other.displayName) && _deepEquals(handle, other.handle) && _deepEquals(handleType, other.handleType) && _deepEquals(hasVideo, other.hasVideo) && _deepEquals(supportsHolding, other.supportsHolding) && _deepEquals(supportsGrouping, other.supportsGrouping) && _deepEquals(supportsDtmf, other.supportsDtmf);
   }
 
   @override
@@ -478,12 +460,16 @@ class WireAudioRoute {
   bool isCurrent;
 
   List<Object?> _toList() {
-    return <Object?>[id, name, type, isCurrent];
+    return <Object?>[
+      id,
+      name,
+      type,
+      isCurrent,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WireAudioRoute decode(Object result) {
     result as List<Object?>;
@@ -504,10 +490,7 @@ class WireAudioRoute {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) &&
-        _deepEquals(name, other.name) &&
-        _deepEquals(type, other.type) &&
-        _deepEquals(isCurrent, other.isCurrent);
+    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(type, other.type) && _deepEquals(isCurrent, other.isCurrent);
   }
 
   @override
@@ -543,12 +526,18 @@ class WirePushWakePayload {
   bool hasVideo;
 
   List<Object?> _toList() {
-    return <Object?>[handle, serverId, kind, callId, alreadyEnded, hasVideo];
+    return <Object?>[
+      handle,
+      serverId,
+      kind,
+      callId,
+      alreadyEnded,
+      hasVideo,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WirePushWakePayload decode(Object result) {
     result as List<Object?>;
@@ -571,12 +560,7 @@ class WirePushWakePayload {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(handle, other.handle) &&
-        _deepEquals(serverId, other.serverId) &&
-        _deepEquals(kind, other.kind) &&
-        _deepEquals(callId, other.callId) &&
-        _deepEquals(alreadyEnded, other.alreadyEnded) &&
-        _deepEquals(hasVideo, other.hasVideo);
+    return _deepEquals(handle, other.handle) && _deepEquals(serverId, other.serverId) && _deepEquals(kind, other.kind) && _deepEquals(callId, other.callId) && _deepEquals(alreadyEnded, other.alreadyEnded) && _deepEquals(hasVideo, other.hasVideo);
   }
 
   @override
@@ -606,12 +590,16 @@ class WirePushTokens {
   bool pushCompiledIn;
 
   List<Object?> _toList() {
-    return <Object?>[voipToken, alertToken, fcmToken, pushCompiledIn];
+    return <Object?>[
+      voipToken,
+      alertToken,
+      fcmToken,
+      pushCompiledIn,
+    ];
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WirePushTokens decode(Object result) {
     result as List<Object?>;
@@ -632,10 +620,7 @@ class WirePushTokens {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(voipToken, other.voipToken) &&
-        _deepEquals(alertToken, other.alertToken) &&
-        _deepEquals(fcmToken, other.fcmToken) &&
-        _deepEquals(pushCompiledIn, other.pushCompiledIn);
+    return _deepEquals(voipToken, other.voipToken) && _deepEquals(alertToken, other.alertToken) && _deepEquals(fcmToken, other.fcmToken) && _deepEquals(pushCompiledIn, other.pushCompiledIn);
   }
 
   @override
@@ -682,8 +667,7 @@ class WirePermissionsStatus {
   }
 
   Object encode() {
-    return _toList();
-  }
+    return _toList();  }
 
   static WirePermissionsStatus decode(Object result) {
     result as List<Object?>;
@@ -706,15 +690,7 @@ class WirePermissionsStatus {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(notificationsGranted, other.notificationsGranted) &&
-        _deepEquals(fullScreenIntentGranted, other.fullScreenIntentGranted) &&
-        _deepEquals(bluetoothConnectGranted, other.bluetoothConnectGranted) &&
-        _deepEquals(
-          batteryOptimizationRestricted,
-          other.batteryOptimizationRestricted,
-        ) &&
-        _deepEquals(phoneAccountEnabled, other.phoneAccountEnabled) &&
-        _deepEquals(pushCompiledIn, other.pushCompiledIn);
+    return _deepEquals(notificationsGranted, other.notificationsGranted) && _deepEquals(fullScreenIntentGranted, other.fullScreenIntentGranted) && _deepEquals(bluetoothConnectGranted, other.bluetoothConnectGranted) && _deepEquals(batteryOptimizationRestricted, other.batteryOptimizationRestricted) && _deepEquals(phoneAccountEnabled, other.phoneAccountEnabled) && _deepEquals(pushCompiledIn, other.pushCompiledIn);
   }
 
   @override
@@ -727,6 +703,7 @@ class WirePermissionsStatus {
   }
 }
 
+
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
   @override
@@ -734,40 +711,40 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    } else if (value is WireHandleType) {
+    }    else if (value is WireHandleType) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    } else if (value is WireEndReason) {
+    }    else if (value is WireEndReason) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    } else if (value is WireAudioRouteType) {
+    }    else if (value is WireAudioRouteType) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    } else if (value is WirePushWakeKind) {
+    }    else if (value is WirePushWakeKind) {
       buffer.putUint8(132);
       writeValue(buffer, value.index);
-    } else if (value is WireTelecomConfig) {
+    }    else if (value is WireTelecomConfig) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    } else if (value is WireIncomingCallRequest) {
+    }    else if (value is WireIncomingCallRequest) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    } else if (value is WireOutgoingCallRequest) {
+    }    else if (value is WireOutgoingCallRequest) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    } else if (value is WireCallUpdate) {
+    }    else if (value is WireCallUpdate) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    } else if (value is WireAudioRoute) {
+    }    else if (value is WireAudioRoute) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    } else if (value is WirePushWakePayload) {
+    }    else if (value is WirePushWakePayload) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    } else if (value is WirePushTokens) {
+    }    else if (value is WirePushTokens) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    } else if (value is WirePermissionsStatus) {
+    }    else if (value is WirePermissionsStatus) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
     } else {
@@ -817,230 +794,207 @@ class TelecomHostApi {
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
   TelecomHostApi({
-    BinaryMessenger? binaryMessenger,
-    String messageChannelSuffix = '',
-  }) : pigeonVar_binaryMessenger = binaryMessenger,
-       pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty
-           ? '.$messageChannelSuffix'
-           : '';
+      BinaryMessenger? binaryMessenger, 
+      String messageChannelSuffix = '', 
+      })
+      : pigeonVar_binaryMessenger = binaryMessenger,
+        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
+
   Future<void> configure(WireTelecomConfig config) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.configure$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.configure$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[config],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[config]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> reportIncomingCall(WireIncomingCallRequest request) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.reportIncomingCall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.reportIncomingCall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[request],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[request]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> startOutgoingCall(WireOutgoingCallRequest request) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.startOutgoingCall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.startOutgoingCall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[request],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[request]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> updateCall(WireCallUpdate update) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.updateCall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.updateCall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[update],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[update]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> reportOutgoingCallConnecting(String callId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.reportOutgoingCallConnecting$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.reportOutgoingCallConnecting$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[callId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> reportCallConnected(String callId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.reportCallConnected$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.reportCallConnected$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[callId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> setHeld(String callId, bool held) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.setHeld$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.setHeld$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[callId, held],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, held]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> setMuted(String callId, bool muted) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.setMuted$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.setMuted$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[callId, muted],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, muted]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> swapCalls(String activeCallId, String heldCallId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.swapCalls$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.swapCalls$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[activeCallId, heldCallId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[activeCallId, heldCallId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> groupCalls(String callId, String groupWithCallId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.groupCalls$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.groupCalls$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[callId, groupWithCallId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, groupWithCallId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> endCall(String callId, WireEndReason reason) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.endCall$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.endCall$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[callId, reason],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[callId, reason]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<List<WireAudioRoute>> getAudioRoutes() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.getAudioRoutes$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.getAudioRoutes$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1049,16 +1003,16 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return (pigeonVar_replyValue! as List<Object?>).cast<WireAudioRoute>();
   }
 
   Future<WireAudioRoute?> getCurrentAudioRoute() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.getCurrentAudioRoute$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.getCurrentAudioRoute$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1067,54 +1021,50 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
     return pigeonVar_replyValue as WireAudioRoute?;
   }
 
   Future<void> setAudioRoute(String routeId) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.setAudioRoute$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.setAudioRoute$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[routeId],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[routeId]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> setProximityEnabled(bool enabled) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.setProximityEnabled$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.setProximityEnabled$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[enabled],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[enabled]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<WirePushTokens> registerForPush() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.registerForPush$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.registerForPush$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1123,35 +1073,33 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as WirePushTokens;
   }
 
   Future<void> simulatePush(WirePushWakePayload payload) async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.simulatePush$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.simulatePush$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(
-      <Object?>[payload],
-    );
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[payload]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<WirePermissionsStatus> getPermissionsStatus() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.getPermissionsStatus$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.getPermissionsStatus$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1160,16 +1108,16 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as WirePermissionsStatus;
   }
 
   Future<WirePermissionsStatus> requestPermissions() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.requestPermissions$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.requestPermissions$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1178,16 +1126,16 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: false,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: false,
+    )
+    ;
     return pigeonVar_replyValue! as WirePermissionsStatus;
   }
 
   Future<void> openBatteryOptimizationSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.openBatteryOptimizationSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1196,15 +1144,15 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 
   Future<void> openFullScreenIntentSettings() async {
-    final pigeonVar_channelName =
-        'dev.flutter.pigeon.telecom.TelecomHostApi.openFullScreenIntentSettings$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName = 'dev.flutter.pigeon.telecom.TelecomHostApi.openFullScreenIntentSettings$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1213,10 +1161,11 @@ class TelecomHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     _extractReplyValueOrThrow(
-      pigeonVar_replyList,
-      pigeonVar_channelName,
-      isNullValid: true,
-    );
+        pigeonVar_replyList,
+        pigeonVar_channelName,
+        isNullValid: true,
+    )
+    ;
   }
 }
 
@@ -1241,34 +1190,24 @@ abstract class TelecomFlutterApi {
 
   void onAudioSessionStateChanged(bool active);
 
-  void onAudioRoutesChanged(
-    List<WireAudioRoute> routes,
-    WireAudioRoute? current,
-  );
+  void onAudioRoutesChanged(List<WireAudioRoute> routes, WireAudioRoute? current);
 
   void onProximityChanged(bool isNear);
 
   void onPushTokensChanged(WirePushTokens tokens);
 
-  void onPushWakeReceived(
-    WirePushWakePayload payload,
-    String? provisionalCallId,
-  );
+  void onPushWakeReceived(WirePushWakePayload payload, String? provisionalCallId);
 
-  static void setUp(
-    TelecomFlutterApi? api, {
-    BinaryMessenger? binaryMessenger,
+  static void setUp(TelecomFlutterApi? api, {
+    BinaryMessenger? binaryMessenger, 
     String messageChannelSuffix = '',
-  }) {
-    messageChannelSuffix = messageChannelSuffix.isNotEmpty
-        ? '.$messageChannelSuffix'
-        : '';
+  }) 
+{
+    messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallAnswered$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallAnswered$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1280,20 +1219,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallEnded$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallEnded$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1306,20 +1241,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallHeld$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallHeld$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1332,20 +1263,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallMuted$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallMuted$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1358,20 +1285,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallDtmf$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallDtmf$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1384,20 +1307,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallsGrouped$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallsGrouped$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1410,20 +1329,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallsSwapped$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onCallsSwapped$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1436,20 +1351,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onOutgoingCallStarted$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onOutgoingCallStarted$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1463,20 +1374,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onAudioSessionStateChanged$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onAudioSessionStateChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1488,47 +1395,38 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onAudioRoutesChanged$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onAudioRoutesChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           final List<Object?> args = message! as List<Object?>;
-          final List<WireAudioRoute> arg_routes = (args[0]! as List<Object?>)
-              .cast<WireAudioRoute>();
+          final List<WireAudioRoute> arg_routes = (args[0]! as List<Object?>).cast<WireAudioRoute>();
           final WireAudioRoute? arg_current = args[1] as WireAudioRoute?;
           try {
             api.onAudioRoutesChanged(arg_routes, arg_current);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onProximityChanged$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onProximityChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1540,20 +1438,16 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onPushTokensChanged$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onPushTokensChanged$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1565,37 +1459,30 @@ abstract class TelecomFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-        'dev.flutter.pigeon.telecom.TelecomFlutterApi.onPushWakeReceived$messageChannelSuffix',
-        pigeonChannelCodec,
-        binaryMessenger: binaryMessenger,
-      );
+          'dev.flutter.pigeon.telecom.TelecomFlutterApi.onPushWakeReceived$messageChannelSuffix', pigeonChannelCodec,
+          binaryMessenger: binaryMessenger);
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           final List<Object?> args = message! as List<Object?>;
-          final WirePushWakePayload arg_payload =
-              args[0]! as WirePushWakePayload;
+          final WirePushWakePayload arg_payload = args[0]! as WirePushWakePayload;
           final String? arg_provisionalCallId = args[1] as String?;
           try {
             api.onPushWakeReceived(arg_payload, arg_provisionalCallId);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          } catch (e) {
-            return wrapResponse(
-              error: PlatformException(code: 'error', message: e.toString()),
-            );
+          }          catch (e) {
+            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
           }
         });
       }
