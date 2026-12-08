@@ -581,7 +581,7 @@ func TestHomeRestrictedImpersonationPanelSectionsAndNameLeaks(t *testing.T) {
 		}
 		// Four noisy queue login/break rows and three consecutive identical admin rows.
 		sys := auditlog.Actor{Via: auditlog.ViaSystem}
-		for _, act := range []string{"queue.agent_logged_in", "queue.agent_logged_out", "queue.break_started", "queue.break_ended"} {
+		for _, act := range []string{"queue.agent_logged_in", "queue.agent_logged_out", "queue.break_started", "queue.break_ended", "auth.sign_in_failed"} {
 			if err := auditlog.Write(ctx, db, sys, auditlog.Entry{
 				Action: act, TargetType: "queue", TargetID: "1", DepartmentID: salesDeptInt,
 			}); err != nil {
@@ -610,7 +610,7 @@ func TestHomeRestrictedImpersonationPanelSectionsAndNameLeaks(t *testing.T) {
 		for _, raw := range acts {
 			a := raw.(map[string]any)
 			actName := a["action"].(string)
-			if strings.HasPrefix(actName, "queue.agent_") || strings.HasPrefix(actName, "queue.break_") {
+			if strings.HasPrefix(actName, "queue.agent_") || strings.HasPrefix(actName, "queue.break_") || actName == "auth.sign_in_failed" {
 				t.Fatalf("queue shift noise leaked into recent_activity: %v", a)
 			}
 			if actName == "ring_group.updated" {
