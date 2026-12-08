@@ -18,8 +18,10 @@
 #     password, and the page offers to go back to OLD
 #   - Go back puts OLD back: went_back, OLD answers, the owner signs in
 #
-# The image stays as it is; the VM writes to an overlay. APPLIANCE_TEST_PORT
-# (default 18100) is the first of three ports on 127.0.0.1 it forwards.
+# The test talks to the VM over HTTPS (443), as an admin does: the plain
+# port answers inside the VM only. The image stays as it is; the VM writes
+# to an overlay. APPLIANCE_TEST_PORT (default 18100) is the first of two
+# ports on 127.0.0.1 it uses.
 
 set -Eeuo pipefail
 
@@ -30,8 +32,9 @@ new=${3:?$usage}
 good=$(readlink -f "${4:?$usage}")
 broken=$(readlink -f "${5:?$usage}")
 port=${APPLIANCE_TEST_PORT:-18100}
-P_HTTP=$port P_MON=$((port + 1))
-HTTP=http://127.0.0.1:$P_HTTP
+P_HTTPS=$port P_MON=$((port + 1))
+# The VM's certificate is its own self-signed one: curl does not check it
+HTTPS=https://127.0.0.1:$P_HTTPS
 work=$(mktemp -d "${TMPDIR:-/tmp}/neopbx-vm-image-update.XXXXXX")
 pid=""
 
@@ -55,7 +58,7 @@ qemu-img create -q -f qcow2 -F qcow2 -b "$image" "$work/disk.qcow2"
 qemu-system-x86_64 -machine q35 "${accel[@]}" -smp 2 -m 3072 -display none \
 	-serial "file:$work/serial.log" -monitor "tcp:127.0.0.1:$P_MON,server=on,wait=off" \
 	-drive "file=$work/disk.qcow2,if=virtio,format=qcow2" \
-	-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$P_HTTP-:3376" \
+	-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$P_HTTPS-:443" \
 	-pidfile "$work/qemu.pid" -daemonize
 pid=$(cat "$work/qemu.pid")
 
@@ -70,20 +73,20 @@ wait_for() {
 	fail "$what (waited $seconds s)"
 }
 
-health() { curl -fsS --max-time 5 "$HTTP/api/health"; }
+health() { curl -fsSk --max-time 5 "$HTTPS/api/health"; }
 runs() { # VERSION: the server answers as VERSION and is connected to Asterisk
 	local h
 	h=$(health) || return 1
 	grep -q "\"version\":\"$1\"" <<<"$h" && grep -q '"asterisk":"connected"' <<<"$h"
 }
-state() { curl -fsS --max-time 5 -c "$work/jar" -b "$work/jar" "$HTTP/api/auth/state"; }
+state() { curl -fsSk --max-time 5 -c "$work/jar" -b "$work/jar" "$HTTPS/api/auth/state"; }
 csrf() { sed -n 's/.*"csrf_token":"\([^"]*\)".*/\1/p' <<<"$(state)"; }
 # post PATH JSON: the status, the answer in $work/answer
 post() {
-	curl -sS --max-time 60 -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
-		-H 'Content-Type: application/json' -H "X-CSRF-Token: $(csrf)" --data-binary "$2" "$HTTP$1"
+	curl -sSk --max-time 60 -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
+		-H 'Content-Type: application/json' -H "X-CSRF-Token: $(csrf)" --data-binary "$2" "$HTTPS$1"
 }
-updates() { curl -fsS --max-time 10 -b "$work/jar" "$HTTP/api/system/updates"; }
+updates() { curl -fsSk --max-time 10 -b "$work/jar" "$HTTPS/api/system/updates"; }
 outcome_is() { grep -q "\"outcome\":\"$1\"" <<<"$(updates)"; }
 
 password=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
@@ -96,8 +99,8 @@ sign_in() {
 	[ "$c" = 200 ] || fail "the step-up answered $c: $(cat "$work/answer")"
 }
 upload() { # FILE: the status, the answer in $work/answer
-	curl -sS --max-time 600 -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
-		-H 'Content-Type: application/x-tar' -H "X-CSRF-Token: $(csrf)" --data-binary "@$1" "$HTTP/api/system/updates/upload"
+	curl -sSk --max-time 600 -o "$work/answer" -w '%{http_code}' -c "$work/jar" -b "$work/jar" \
+		-H 'Content-Type: application/x-tar' -H "X-CSRF-Token: $(csrf)" --data-binary "@$1" "$HTTPS/api/system/updates/upload"
 }
 
 step "the VM with $old and its first owner"

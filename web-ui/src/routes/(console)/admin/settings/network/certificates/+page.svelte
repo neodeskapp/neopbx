@@ -1,7 +1,5 @@
 <script lang="ts">
-	import CertificatesTab from '#lib/settings/tabs/CertificatesTab.svelte';
-	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can } from '#lib/state/session.svelte.ts';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-{#if can('server.config')}<CertificatesTab />{:else}<NoAccess />{/if}
+<Redirect />

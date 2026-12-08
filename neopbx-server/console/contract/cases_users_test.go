@@ -76,6 +76,7 @@ func init() {
 			Body: map[string]any{"sections": map[string]any{"users": "everything"}}, BadBody: "a level is none, read or write",
 			Roles: contract.Roles("owner"),
 		},
+		contract.Case{Name: "active-sessions", Path: "/api/sessions", Volatile: []string{"data.items", "data.total"}},
 		contract.Case{Name: "sessions", Path: "/api/users/{user}/sessions"},
 		contract.Case{Name: "end-sessions", Method: "DELETE", Path: "/api/users/{user}/sessions"},
 		contract.Case{Name: "end-session-missing", Method: "DELETE", Path: "/api/users/{user}/sessions/999999999"},

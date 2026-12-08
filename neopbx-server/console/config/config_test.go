@@ -15,6 +15,28 @@ func env(values map[string]string) func(string) string {
 	return func(k string) string { return values[k] }
 }
 
+// The VM image serves HTTPS itself on every address and keeps the plain
+// port for its own tools (#839).
+func TestPlainHostMovesOnlyThePlainListener(t *testing.T) {
+	c, err := Load(env(map[string]string{"NEOPBX_HOST": "0.0.0.0", "NEOPBX_PLAIN_HOST": "127.0.0.1"}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Addr() != "127.0.0.1:3376" {
+		t.Errorf("the plain listener is on %s, want 127.0.0.1:3376", c.Addr())
+	}
+	if c.Host != "0.0.0.0" {
+		t.Errorf("the other listeners are on %s, want 0.0.0.0", c.Host)
+	}
+	c, err = Load(env(map[string]string{"NEOPBX_HOST": "0.0.0.0"}), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Addr() != "0.0.0.0:3376" {
+		t.Errorf("without NEOPBX_PLAIN_HOST the plain listener is on %s, want 0.0.0.0:3376", c.Addr())
+	}
+}
+
 func TestDefaults(t *testing.T) {
 	c, err := Load(env(map[string]string{"NEOPBX_DATA_DIR": "/srv/pbx"}), nil)
 	if err != nil {

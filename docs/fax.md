@@ -165,7 +165,7 @@ A person sends a fax by writing a mail with the document attached. The server re
 IMAP (`fax/mailfax.go`, the client in `console/mail/imap`, the reader of the mail in
 `console/mail/inbound`) and sends each mail of a person it knows as a fax from their box, through the
 same `Submit` and queue as a fax from the console. It is off until an admin turns it on under Settings,
-Mail and fax, Fax (`/admin/settings/mail/fax`).
+Mail and fax (`/admin/settings/mail#fax-transfer-group`).
 
 ### The address
 

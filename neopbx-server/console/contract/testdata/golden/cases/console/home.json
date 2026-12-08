@@ -357,7 +357,7 @@
        "version": {
         "available": null,
         "current": "<volatile>",
-        "href": "/admin/settings/backup/system"
+        "href": "/admin/settings/backup#system-updates"
        }
       },
       "mode": "running",

@@ -17,6 +17,7 @@ import type { Locator, Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
+import { openMore } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -126,6 +127,7 @@ test('shows the certificate in use with its state, in light and dark, and axe fi
 	await openTab(page);
 	await expect(inUse(page).getByText('SHA-256 fingerprint')).toBeVisible();
 	await expect(page.getByRole('radiogroup', { name: 'Certificate source' })).toBeVisible();
+	await openMore(page, 'More certificate settings');
 	await expect(page.getByText(/HTTPS is off on this server/)).toBeVisible();
 	await expectNoAxeViolations(page);
 	await page.emulateMedia({ colorScheme: 'dark' });

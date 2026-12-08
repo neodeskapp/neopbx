@@ -256,7 +256,7 @@ neopbx event-log list --level error
   it. The tab **Scheduled reports** (`report.schedule`) lists the schedules; a sheet makes or
   changes one, shows its runs, sends it now and deletes it after asking. The page shows no charts:
   charts of the reports wait for the owner's yes (web-ui/README.md).
-- **Event log** (`/admin/settings/logs/events`, `log.view`): the events with level, source, search and days in the
+- **Event log** (`/admin/settings/logs?log=events`, `log.view`): the events with level, source, search and days in the
   address, Export CSV, and Purge apart at the end after asking and a step-up. The tab **Retention**
   sets how long the logs are kept.
 

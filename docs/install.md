@@ -49,7 +49,7 @@ through Docker's port mapping.
 |---|---|---|---|---|---|
 | 443 | TCP | server | all addresses (`NEOPBX_HOST`) | `NEOPBX_HTTPS_PORT` | Console, API, web caller, provisioning over HTTPS (`NEOPBX_HTTPS`) |
 | 80 | TCP | server | all addresses | `NEOPBX_HTTP_PORT` | Let's Encrypt's HTTP-01 challenges; everything else is sent to HTTPS |
-| 3376 | TCP | server | all addresses | `NEOPBX_PORT` | The same over plain HTTP, for a reverse proxy |
+| 3376 | TCP | server | all addresses (`NEOPBX_PLAIN_HOST`, else `NEOPBX_HOST`) | `NEOPBX_PORT` | The same over plain HTTP, for a reverse proxy. Without a proxy on another machine, set `NEOPBX_PLAIN_HOST=127.0.0.1` |
 | 3377 | TCP | server | all addresses | `NEOPBX_PROVISIONING_PORT` | Desk phones only, over HTTPS: the server asks for their device certificates ([provisioning.md](provisioning.md)). The installers set it; the server's default is 0 (off) |
 | off | TCP | server | all addresses | `NEOPBX_PROVISIONING_HTTP_PORT` | Desk phones only, plain HTTP for the files without secrets; 0 (off) by default |
 | 5060 | UDP and TCP | Asterisk | all addresses | `NEOPBX_SIP_PORT` | SIP for phones and trunks |
@@ -222,6 +222,7 @@ change touches.
 | `NEOPBX_PUBLIC_HOST` | none | The host name of the certificate. The console can save it too. |
 | `NEOPBX_CERT_SOURCE`, `NEOPBX_ACME_DIRECTORY`, `NEOPBX_ACME_EMAIL` | `self_signed`, `letsencrypt`, none | Where the certificate comes from, which ACME directory, and the account's mail address ([certificates.md](certificates.md)). |
 | `NEOPBX_HOST` | `0.0.0.0` (the image's) | The server's address; `127.0.0.1` behind a local proxy. |
+| `NEOPBX_PLAIN_HOST` | none | The address of the plain HTTP port alone, when HTTPS stays on `NEOPBX_HOST`: `127.0.0.1` closes port 3376 to the network. The VM image sets it. |
 | `NEOPBX_SIP_PORT`, `NEOPBX_SIP_TLS_PORT` | `5060`, `5061` | SIP ports. |
 | `NEOPBX_SIP_BIND` | none | The one IP address SIP and audio listen on, for a machine with several addresses (a VPN address for phones next to a public one); empty for every address. It replaces the IPv6 transports and needs a restart of Asterisk. |
 | `NEOPBX_SIP_TLS_CIPHERS` | none | TLS 1.2 suites of SIP over TLS in OpenSSL's names; empty takes ECDHE with AEAD only. |

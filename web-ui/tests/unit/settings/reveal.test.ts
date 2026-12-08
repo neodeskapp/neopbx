@@ -79,6 +79,22 @@ describe('showing a setting that is hidden', () => {
 		expect(document.getElementById('search-note')?.textContent).toContain('Shown when "Direct bind" is off.');
 	});
 
+	test('shows a block controlled by a select with its when-label note and clears when changed', async () => {
+		page(`<label for="role">Role</label>
+			<select id="role" aria-controls="standby-fields"><option value="active">Active</option><option value="standby">Standby</option></select>
+			<div class="show-when" id="standby-fields" data-when-label="Standby server" hidden><div class="setting-row"><input id="standby-url"></div></div>`);
+		const control = revealFor(document.getElementById('standby-url')!);
+		await tick();
+		expect(control?.id).toBe('role');
+		expect(document.getElementById('standby-fields')?.hidden).toBe(false);
+		expect(document.getElementById('standby-fields-note')?.textContent).toContain(
+			'Shown only for: Standby server.'
+		);
+		onControlChange(document.getElementById('role'));
+		await tick();
+		expect(document.getElementById('standby-fields-note')).toBeNull();
+	});
+
 	test('a visible target changes nothing', () => {
 		page(`<div class="show-when" id="g"><input id="x"></div>`);
 		expect(revealFor(document.getElementById('x')!)).toBeNull();

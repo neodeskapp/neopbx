@@ -11,7 +11,7 @@ them (trunks, DIDs, rules, the emergency route, the engine's dry run) is in
 | Numbers | `/admin/incoming-calls` | number.view | number.edit |
 | Outgoing rules | `/admin/lines/outgoing-rules?tab=outbound\|inbound\|blocked` | route.view | route.edit; server records from a system role |
 | Emergency | `/admin/lines/emergency` | route.view | route.edit; server records from a system role |
-| Settings › Server › Calling | `/admin/settings/server/calling` | server.config | server.config |
+| Settings › Server, calling | `/admin/settings/server#calling-numbers-group` | server.config | server.config |
 
 A department role sees the trunks its departments may use, and the numbers, rules and blocks of
 its departments. It changes those of its departments, and only on trunks they may use; the server

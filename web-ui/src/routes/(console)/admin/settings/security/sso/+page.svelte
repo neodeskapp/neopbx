@@ -1,7 +1,5 @@
 <script lang="ts">
-	import SsoTab from '#lib/settings/tabs/SsoTab.svelte';
-	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can } from '#lib/state/session.svelte.ts';
+	import Redirect from '#lib/shell/Redirect.svelte';
 </script>
 
-{#if can('integration.view')}<SsoTab />{:else}<NoAccess />{/if}
+<Redirect />

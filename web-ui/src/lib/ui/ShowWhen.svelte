@@ -38,14 +38,16 @@
 		/** The id the controlling input points at with aria-controls */
 		id: string;
 		when: boolean;
+		/** Optional choice label shown in the reveal note when controlled by a select */
+		whenLabel?: string;
 		class?: string;
 		children: Snippet;
 	}
 
-	let { id, when, class: cls = '', children }: Props = $props();
+	let { id, when, whenLabel, class: cls = '', children }: Props = $props();
 </script>
 
-<div {id} class={['show-when', cls]} hidden={!when}>
+<div {id} class={['show-when', cls]} data-when-label={whenLabel} hidden={!when}>
 	{@render children()}
 </div>
 

@@ -145,9 +145,7 @@ describe('Settings › Certificates values', () => {
 	test('is a tab of Settings', () => {
 		expect(TABS).toContain('certificates');
 		expect(parseTab('Certificates')).toBe('certificates');
-		expect(placeHref('certificates', 'cert-public-host')).toBe(
-			'/admin/settings/network/certificates#cert-public-host'
-		);
+		expect(placeHref('certificates', 'cert-public-host')).toBe('/admin/settings/network#cert-public-host');
 		expect(tabDescKey('certificates')).toBe('settings.page.certificates_desc');
 	});
 });

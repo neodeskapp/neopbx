@@ -70,13 +70,27 @@
 		}
 	}
 
+	/* The extension fetches its token a few seconds after an approval: the
+	   list follows it for a minute, and otherwise loads once */
+	const FOLLOW_MS = 60_000;
+	let stopFollowing: (() => void) | null = null;
+	function followPairing() {
+		stopFollowing?.();
+		const stop = poll(loadBrowsers, { every: 5000, essential: true });
+		const timer = setTimeout(() => stopFollowing?.(), FOLLOW_MS);
+		stopFollowing = () => {
+			stop();
+			clearTimeout(timer);
+			stopFollowing = null;
+		};
+	}
+
 	onMount(() => {
 		void getClickToCallProfile()
 			.then((p) => (profile = p))
 			.catch(() => (profile = null));
-		// The extension fetches its token a few seconds after the approval:
-		// the list follows
-		return poll(loadBrowsers, { every: 5000 });
+		void loadBrowsers();
+		return () => stopFollowing?.();
 	});
 
 	function onCodeInput(e: Event) {
@@ -114,7 +128,7 @@
 				: { tone: 'neutral', text: t('clicktocall.denied') };
 			found = null;
 			code = '';
-			if (approve) void loadBrowsers();
+			if (approve) followPairing();
 			await tick();
 			anotherEl?.focus();
 		} catch (err) {
@@ -181,17 +195,24 @@
 {#snippet clientValue()}{found?.client_name}{/snippet}
 {#snippet startedValue()}<Time value={found?.created_at ?? null} />{/snippet}
 
-<div class="page click-to-call-page">
+<svelte:element
+	this={inSettings ? 'section' : 'div'}
+	class={[inSettings ? 'settings-part' : 'page', 'click-to-call-page']}
+	id={inSettings ? 'click-to-call' : undefined}
+	aria-labelledby={inSettings ? 'click-to-call-title' : undefined}
+>
 	<div class="page-head">
 		{#if inSettings}
-			<h2 class="settings-pane-title">{t('server.nav.click_to_call')}</h2>
+			<h3 class="part-title" id="click-to-call-title">{t('server.nav.click_to_call')}</h3>
 		{:else}
 			<h1>{t('server.nav.click_to_call')}</h1>
 		{/if}
 	</div>
 
 	<section class="section" aria-labelledby="pair-title">
-		<h2 id="pair-title">{t('clicktocall.pair_title')}</h2>
+		<svelte:element this={inSettings ? 'h4' : 'h2'} id="pair-title"
+			>{t('clicktocall.pair_title')}</svelte:element
+		>
 		{#if noExtension}
 			<Notice tone="info" message={t('clicktocall.no_extension')} />
 		{:else if !canPair}
@@ -252,7 +273,7 @@
 						/>{/snippet}
 				</Field>
 				<div class="actions">
-					<Button type="submit" class="check" variant="primary" busy={checking}
+					<Button type="submit" class="check" variant={inSettings ? undefined : 'primary'} busy={checking}
 						>{t('clicktocall.continue')}</Button
 					>
 				</div>
@@ -261,7 +282,9 @@
 	</section>
 
 	<section class="section" aria-labelledby="browsers-title">
-		<h2 id="browsers-title">{t('clicktocall.browsers_title')}</h2>
+		<svelte:element this={inSettings ? 'h4' : 'h2'} id="browsers-title"
+			>{t('clicktocall.browsers_title')}</svelte:element
+		>
 		<Table
 			rows={browsers}
 			{columns}
@@ -274,7 +297,7 @@
 			emptyText={t('clicktocall.empty')}
 		/>
 	</section>
-</div>
+</svelte:element>
 
 <style>
 	.click-to-call-page .intro,
