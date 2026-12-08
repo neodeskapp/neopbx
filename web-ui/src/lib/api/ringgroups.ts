@@ -128,6 +128,10 @@ export function allRingGroups(signal?: AbortSignal): Promise<RingGroup[]> {
 	return all((offset) => listRingGroups({ limit: 500, offset }, signal));
 }
 
+export function getRingGroup(id: string, signal?: AbortSignal): Promise<RingGroup> {
+	return api(wrapped(RingGroup), `/api/ring-groups/${encodeURIComponent(id)}`, { signal });
+}
+
 export interface RingGroupFields {
 	number?: string;
 	name?: string;

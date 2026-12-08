@@ -150,34 +150,7 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		// The name comes in the background; the phones ring meanwhile.
 		c.lookUpName(caller, true)
 	}
-	// The DID's inbound rules first, then its own destination by its
-	// office hours, then the trunk's default.
-	dest := t.Default
-	if hasDID {
-		matched := false
-		for _, r := range routing.Inbound {
-			if r.DID != did.Number || !numbering.Match(r.Pattern, caller) {
-				continue
-			}
-			state, other := c.Hours(r.Hours)
-			if state == HoursOpen {
-				dest, matched = r.Destination, true
-				break
-			}
-			if !other.IsZero() {
-				dest, matched = other, true
-				break
-			}
-		}
-		if !matched {
-			if !did.Destination.IsZero() {
-				dest = did.Destination
-			}
-			if _, other := c.Hours(did.Hours); !other.IsZero() {
-				dest = other
-			}
-		}
-	}
+	dest := routing.InboundDestination(t, did, hasDID, func(pattern string) bool { return numbering.Match(pattern, caller) }, c.Hours)
 	if dest.IsZero() {
 		c.End(OutcomeUnknownNumber, EndedBySystem, refuse)
 		return
@@ -189,6 +162,40 @@ func (e *Engine) routeTrunkCall(c *Call, ch asterisk.Channel) {
 		return
 	}
 	c.sendTo(dest)
+}
+
+// InboundDestination answers where a call from the outside to a number of
+// trunk t goes: the DID's inbound rules first (matches says whether the
+// caller matches a rule's pattern), then the DID's own destination by its
+// office hours, then the trunk's default. hours answers the state of
+// office hours and the destination of that state, as Call.Hours does. The
+// engine routes every trunk call with it, and the console's incoming
+// paths show what it answers (package incoming), so the two never differ.
+// A zero Ref means the number refuses the call.
+func (r *Routing) InboundDestination(t Trunk, did DID, hasDID bool, matches func(pattern string) bool, hours func(Hours) (HoursState, Ref)) Ref {
+	dest := t.Default
+	if !hasDID {
+		return dest
+	}
+	for _, rule := range r.Inbound {
+		if rule.DID != did.Number || !matches(rule.Pattern) {
+			continue
+		}
+		state, other := hours(rule.Hours)
+		if state == HoursOpen {
+			return rule.Destination
+		}
+		if !other.IsZero() {
+			return other
+		}
+	}
+	if !did.Destination.IsZero() {
+		dest = did.Destination
+	}
+	if _, other := hours(did.Hours); !other.IsZero() {
+		dest = other
+	}
+	return dest
 }
 
 // sendTo sends the call to a destination through the registry.

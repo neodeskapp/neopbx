@@ -183,6 +183,10 @@ The console's colours and icon, which every page of the web console loads in the
 - `GET /branding/logo-dark`
 - `GET /css/branding.css`
 
+The console's editor shows a path with settings that are not saved yet; neopbx dids path shows the saved one.
+
+- `POST /api/incoming-paths/{did_id}/preview`
+
 The console's idle warning reads its browser session here; a token has no session. neopbx whoami checks the token.
 
 - `GET /api/auth/verify`

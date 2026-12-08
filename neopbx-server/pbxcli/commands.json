@@ -5888,6 +5888,61 @@
       ]
     },
     {
+      "name": "dids paths",
+      "summary": "List what happens when someone calls each DID.",
+      "route": "GET /api/incoming-paths",
+      "permission": "number.view",
+      "description": "Each DID's path for a caller no caller rule picks out, while office hours are open and outside them, as the engine routes the call.",
+      "list": true,
+      "columns": [
+        "did_id",
+        "number",
+        "name"
+      ],
+      "flags": [
+        {
+          "name": "trunk",
+          "in": "query",
+          "type": "string",
+          "help": "only this trunk's",
+          "field": "trunk_id"
+        },
+        {
+          "name": "department",
+          "in": "query",
+          "type": "string",
+          "help": "only this department's",
+          "field": "department_id"
+        },
+        {
+          "name": "search",
+          "in": "query",
+          "type": "string",
+          "help": "digits of the number or part of the name",
+          "field": "q"
+        }
+      ],
+      "examples": [
+        "neopbx dids paths",
+        "neopbx dids paths --search 23125100 --json"
+      ]
+    },
+    {
+      "name": "dids path",
+      "summary": "Show what happens when someone calls one DID.",
+      "route": "GET /api/incoming-paths/{did_id}",
+      "permission": "number.view",
+      "args": [
+        {
+          "name": "did_id",
+          "help": "the DID's id, from neopbx dids list"
+        }
+      ],
+      "examples": [
+        "neopbx dids path 4"
+      ]
+    },
+    {
       "name": "dids update",
       "summary": "Change a DID. Give only what changes.",
       "route": "PATCH /api/dids/{id}",
@@ -20838,6 +20893,10 @@
     }
   ],
   "excluded": [
+    {
+      "route": "POST /api/incoming-paths/{did_id}/preview",
+      "reason": "The console's editor shows a path with settings that are not saved yet; neopbx dids path shows the saved one."
+    },
     {
       "route": "GET /api/app/discovery",
       "reason": "The app calls it before choosing a sign-in method."

@@ -72,6 +72,8 @@
 	import DestinationPicker from '#lib/ivr/DestinationPicker.svelte';
 	import HoursStatus from '#lib/officehours/HoursStatus.svelte';
 	import WeekEditor from '#lib/officehours/WeekEditor.svelte';
+	import PathLine from '#lib/incoming/PathLine.svelte';
+	import type { IncomingPath, IncomingStep } from '#lib/api/incoming.ts';
 	import type { Column, SortState } from '#lib/ui/table.ts';
 
 	// Sample text: a developer page, so it is not in the translation files
@@ -86,6 +88,65 @@
 	const kitTargets = [
 		{ value: 'extension:5', kind: 'extension', number: '202', name: 'Reception' },
 		{ value: 'ivr_menu:2', kind: 'ivr_menu', number: '801', name: 'Support menu' }
+	];
+
+	const kitStep = (x: Partial<IncomingStep>): IncomingStep => ({
+		kind: 'extension',
+		id: '1',
+		number: '',
+		name: '',
+		hidden: false,
+		offline: false,
+		when: '',
+		after_seconds: 0,
+		reason: '',
+		keys: null,
+		...x
+	});
+	const kitPath = (x: Partial<IncomingPath>): IncomingPath => ({
+		did_id: '1',
+		number: '+493023125100',
+		name: '',
+		department_id: '1',
+		trunk_id: '1',
+		schedule: null,
+		open: [],
+		closed: null,
+		break: null,
+		holiday: null,
+		caller_rules: 0,
+		fax_detect: false,
+		...x
+	});
+	const kitPaths: IncomingPath[] = [
+		kitPath({
+			schedule: { id: '1', name: 'Berlin office', state: 'open', hidden: false },
+			open: [
+				kitStep({
+					kind: 'ivr_menu',
+					name: 'Main menu',
+					keys: [
+						{ key: '1', step: kitStep({ kind: 'queue', number: '700', name: 'Support line' }) },
+						{ key: '0', step: kitStep({ kind: 'ring_group', number: '600', name: 'Front desk' }) }
+					]
+				})
+			],
+			closed: [kitStep({ kind: 'voicemail', number: '590', name: 'Main' })]
+		}),
+		kitPath({
+			open: [
+				kitStep({ number: '203', name: 'Lukas Meyer', offline: true }),
+				kitStep({ kind: 'personal_voicemail', name: 'Lukas Meyer', when: 'at_once' })
+			]
+		}),
+		kitPath({
+			open: [
+				kitStep({ number: '200', name: 'Clara Fernhill' }),
+				kitStep({ kind: 'end', id: '', when: 'no_answer', after_seconds: 20 })
+			]
+		}),
+		kitPath({ open: [kitStep({ kind: 'refuse', id: '', reason: 'line_off' })] }),
+		kitPath({ open: [kitStep({ kind: 'ivr_menu', id: '', hidden: true })] })
 	];
 
 	const S = {
@@ -1442,6 +1503,10 @@
 		</div>
 		<WeekEditor bind:hours={kitHours} bind:breaks={kitBreaks} />
 		<WeekEditor hours={kitHours} breaks={kitBreaks} disabled />
+		<WeekEditor hours={kitHours} breaks={kitBreaks} disabled now={{ day: 'wednesday', minutes: 600 }} />
+		{#each kitPaths as p, i (i)}
+			<PathLine path={p} />
+		{/each}
 		<div class="kit-narrow">
 			<DestinationPicker
 				aria-label={S.officeHours}

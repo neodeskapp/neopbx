@@ -6,7 +6,7 @@
  */
 
 import { DAYS, type Day, type HoursState, type ScheduleRange } from '#lib/api/schedules.ts';
-import { dayKey, dayStart, shiftDay } from '#lib/i18n/format.ts';
+import { dayKey, dayStart, shiftDay, wallClockText } from '#lib/i18n/format.ts';
 
 const CLOCK = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 const END = /^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/;
@@ -180,4 +180,43 @@ export function groupSets<T extends { id: string; country: string; region: strin
 			country,
 			sets: [...list].sort((a, b) => (a.region ? 1 : 0) - (b.region ? 1 : 0) || a.name.localeCompare(b.name))
 		}));
+}
+
+/**
+ * A week of office hours in one line, days with the same hours together:
+ * "Mon to Thu 08:30 to 17:30, Fri 08:30 to 15:00". day names a weekday
+ * (Monday first, 0 to 6) as the reader's language writes it short; t
+ * gives the words. Empty when the week has no hours.
+ */
+export function weekSummary(
+	hours: readonly ScheduleRange[],
+	day: (index: number) => string,
+	t: (key: string, values?: Record<string, string>) => string
+): string {
+	const text = DAYS.map((d) =>
+		dayRanges(hours, d)
+			.map((r) =>
+				t('officehours.summary_range', { start: r.start, end: r.end === '24:00' ? '00:00' : r.end })
+			)
+			.join(', ')
+	);
+	const parts: string[] = [];
+	for (let i = 0; i < DAYS.length;) {
+		let j = i;
+		while (j + 1 < DAYS.length && text[j + 1] === text[i]) j++;
+		if (text[i]) {
+			const days = i === j ? day(i) : t('officehours.summary_days', { from: day(i), to: day(j) });
+			parts.push(`${days} ${text[i]}`);
+		}
+		i = j + 1;
+	}
+	return parts.join(', ');
+}
+
+/** The weekday and the minute after midnight at an instant on the wall clock of zone (the reader's when empty) */
+export function zoneNow(zone: string, at: number = Date.now()): { day: Day; minutes: number } {
+	const wall = wallClockText(at, zone);
+	const [y, mo, d] = wall.slice(0, 10).split('-').map(Number) as [number, number, number];
+	const weekday = new Date(Date.UTC(y, mo - 1, d)).getUTCDay();
+	return { day: DAYS[(weekday + 6) % 7] ?? 'monday', minutes: minutes(wall.slice(11, 16)) };
 }
