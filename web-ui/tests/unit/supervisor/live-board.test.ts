@@ -5,11 +5,15 @@ import {
 	agentAvailability,
 	agentPresenceKind,
 	applyBoardEvent,
+	boardWaitingCount,
 	filterActiveCalls,
 	filterBoardAgents,
 	formatTimer,
 	isLiveBoardEvent,
+	isQueueAgentFree,
 	longestWaitSeconds,
+	partyLabel,
+	partyNumber,
 	shouldRefreshBoard,
 	transferTargets
 } from '#lib/supervisor/live-board.ts';
@@ -63,7 +67,7 @@ function emptyBoard(): SupervisorLiveBoard {
 				devices_online: 1,
 				calls: [],
 				queues: [
-					{ queue_id: '7', logged_in: true, on_break: false, state: 'ready', answered: 2, may_change: true }
+					{ queue_id: '7', logged_in: true, on_break: false, state: 'available', answered: 2, may_change: true }
 				],
 				may_open_status: true
 			},
@@ -238,7 +242,38 @@ describe('live-board helpers', () => {
 		expect(agentPresenceKind(b.agents[2]!, 'all')).toBe('on-call');
 
 		expect(agentAvailability(b.agents, b.queues, '7')).toEqual({ free: 1, total: 2 });
-		expect(agentAvailability(b.agents, b.queues, 'all')).toEqual({ free: 1, total: 3 });
+		// Non-queue extensions (301) are excluded when queues exist so ribbon and queue cards agree
+		expect(agentAvailability(b.agents, b.queues, 'all')).toEqual({ free: 1, total: 2 });
+		expect(isQueueAgentFree(b.agents[0]!, 'all')).toBe(true);
+		expect(isQueueAgentFree(b.agents[1]!, 'all')).toBe(false);
+		expect(
+			isQueueAgentFree(
+				{
+					...b.agents[0]!,
+					queues: [{ queue_id: '7', logged_in: false, on_break: false, state: null, answered: 0, may_change: true }]
+				},
+				'all'
+			)
+		).toBe(false);
+
+		// Internal ringing call stays in Active calls (up now) and never inflates Waiting in queue
+		const internalRinging = sampleCall({
+			id: 'c-ring-internal',
+			direction: 'internal',
+			from: { extension_id: '11', extension: '201', name: 'Jonas Weber', device_id: 'd1', number: '201', trunk_id: '' },
+			to: { extension_id: '12', extension: '202', name: 'Lea Brandt', device_id: 'd2', number: '202', trunk_id: '' }
+		});
+		const afterRing = applyBoardEvent(
+			b,
+			{ type: 'call.ringing', call: internalRinging },
+			{ canControl: true, canListen: true }
+		);
+		expect(afterRing.waiting).toHaveLength(0);
+		expect(boardWaitingCount(afterRing.queues)).toBe(0);
+		expect(activeCallsForBoard(afterRing.calls, afterRing.waiting).map((c) => c.id)).toEqual(['c-ring-internal']);
+
+		expect(partyLabel({ name: '', number: '+493023125992' })).toBe('+49 30 23125 992');
+		expect(partyNumber({ number: '+493023125992' })).toBe('+49 30 23125 992');
 
 		expect(filterBoardAgents(b.agents, '7', '').map((a) => a.number)).toEqual(['201', '202']);
 		expect(filterBoardAgents(b.agents, 'all', 'ben').map((a) => a.number)).toEqual(['301']);

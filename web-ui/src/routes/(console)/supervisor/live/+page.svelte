@@ -13,6 +13,7 @@
 		divertCall,
 		endMonitorSession,
 		getSupervisorLiveBoard,
+		listMonitorQueues,
 		setMonitorAgent,
 		setMonitorMode,
 		setOwnBreak,
@@ -25,7 +26,7 @@
 		type SupervisorLiveCall,
 		type SwitchboardWaiting
 	} from '#lib/api/supervisor.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { i18n, t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
@@ -43,6 +44,7 @@
 		agentAvailability,
 		agentPresenceKind,
 		applyBoardEvent,
+		boardWaitingCount,
 		callCounterparty,
 		callTargetExtension,
 		filterActiveCalls,
@@ -68,11 +70,31 @@
 	import { initials } from '#lib/util/display.ts';
 	import SupervisorsDialog from './queues/SupervisorsDialog.svelte';
 
-	const allowed = $derived(
+	const baseAllowed = $derived(
 		session.isOwner ||
 			navHasHref(session.nav, '/supervisor/live') ||
 			canAny('call.view', 'queue.view', 'parking.view', 'status.edit')
 	);
+	let queueSupervisorAllowed = $state(false);
+	let checkingQueueSupervisor = $state(false);
+	let checkedQueueSupervisor = $state(false);
+	const allowed = $derived(baseAllowed || queueSupervisorAllowed);
+
+	$effect(() => {
+		if (baseAllowed || checkedQueueSupervisor) return;
+		checkingQueueSupervisor = true;
+		untrack(() => {
+			listMonitorQueues()
+				.then((items) => {
+					if (items.length > 0) queueSupervisorAllowed = true;
+				})
+				.catch(() => undefined)
+				.finally(() => {
+					checkedQueueSupervisor = true;
+					checkingQueueSupervisor = false;
+				});
+		});
+	});
 
 	let board = $state.raw<SupervisorLiveBoard | null>(null);
 	let loading = $state(true);
@@ -203,11 +225,7 @@
 		board ? agentAvailability(board.agents, board.queues, queueFilter) : { free: 0, total: 0 }
 	);
 	const longestWait = $derived(board ? longestWaitSeconds(board.waiting, board.queues, now) : 0);
-	const totalWaitingCount = $derived.by(() => {
-		if (!board) return 0;
-		const queueWaiting = board.queues.reduce((sum, q) => sum + q.waiting, 0);
-		return Math.max(board.waiting.length, queueWaiting);
-	});
+	const totalWaitingCount = $derived(board ? boardWaitingCount(board.queues) : 0);
 
 	// Standalone listen-in sessions whose target call is not in the visible active calls list
 	const orphanSessions = $derived.by(() => {
@@ -220,14 +238,19 @@
 	const figureCount = $derived.by(() => {
 		if (!board) return 4;
 		let n = 0;
-		if (board.sections.calls) n += 2;
+		if (board.sections.calls) n += 1;
+		if (board.sections.queues) n += 1;
 		if (board.sections.agents) n += 1;
 		if (board.sections.parking) n += 1;
 		return Math.max(1, n);
 	});
 
 	const hasLeftColumn = $derived(
-		!!board && (board.sections.calls || board.sections.parking || orphanSessions.length > 0)
+		!!board &&
+			(board.sections.calls ||
+				board.sections.parking ||
+				orphanSessions.length > 0 ||
+				(board.sections.queues && visibleWaiting.length > 0))
 	);
 	const hasRightColumn = $derived(
 		!!board && (board.sections.queues || board.sections.ring_groups || board.sections.agents)
@@ -281,7 +304,7 @@
 	function agentSubline(a: SupervisorLiveAgent): string {
 		const activeCall = a.calls[0];
 		if (activeCall) {
-			const peer = activeCall.peer.name || activeCall.peer.number || t('switchboard.anonymous');
+			const peer = activeCall.peer.name || formatPhone(activeCall.peer.number) || t('switchboard.anonymous');
 			const dur = formatTimer(secondsSince(activeCall.since, now));
 			const key = activeCall.on_hold
 				? 'switchboard.call_held'
@@ -305,9 +328,9 @@
 	}
 
 	function sessionNote(s: MonitorSession): string {
-		const target = s.party.name || s.party.number;
+		const target = s.party.name || formatPhone(s.party.number);
 		if (!s.own) {
-			const supName = s.supervisor.name || s.supervisor.number;
+			const supName = s.supervisor.name || formatPhone(s.supervisor.number);
 			return t('supervisor.live_other_listening', { supervisor: supName, name: target });
 		}
 		if (s.mode === 'whisper') return t('supervisor.live_whispering_note', { name: target });
@@ -315,7 +338,31 @@
 		return t('supervisor.live_listening_note', { name: target });
 	}
 
+	/** Supervised-queue active call id for an agent when Active calls is hidden */
+	function agentSupervisedCallId(a: SupervisorLiveAgent): string | null {
+		if (!board || board.sections.calls) return null;
+		const ownId = board.own_extension?.extension_id ?? '';
+		if (!ownId || a.extension_id === ownId) return null;
+		for (const q of board.queues) {
+			if (!q.may_listen) continue;
+			if (queueFilter !== 'all' && q.id !== queueFilter) continue;
+			const ma = q.agents.find((x) => x.extension_id === a.extension_id && !!x.call_id);
+			if (ma?.call_id) return ma.call_id;
+		}
+		return null;
+	}
+
 	/* ── Actions ── */
+
+	async function onStartListenAgent(a: SupervisorLiveAgent, callId: string, mode: Mode) {
+		busyKey = `listen:${callId}`;
+		try {
+			const started = await listenIn(callId, mode, a.name, a.extension_id);
+			if (started) scheduleSync();
+		} finally {
+			busyKey = null;
+		}
+	}
 
 	async function onStartListen(c: SupervisorLiveCall, mode: Mode) {
 		const targetExt = callTargetExtension(c, board?.own_extension?.extension_id ?? '');
@@ -338,7 +385,10 @@
 				board = { ...board, sessions: board.sessions.map((x) => (x.call_id === s.call_id ? updated : x)) };
 			}
 			toast.success(
-				t('queue_monitor.mode_done', { mode: t(MODE_KEY[mode]), name: s.party.name || s.party.number })
+				t('queue_monitor.mode_done', {
+					mode: t(MODE_KEY[mode]),
+					name: s.party.name || formatPhone(s.party.number)
+				})
 			);
 		} catch (err) {
 			toast.error(
@@ -350,8 +400,8 @@
 	}
 
 	async function onStopSession(s: MonitorSession) {
-		const partyName = s.party.name || s.party.number;
-		const supName = s.supervisor.name || s.supervisor.number;
+		const partyName = s.party.name || formatPhone(s.party.number);
+		const supName = s.supervisor.name || formatPhone(s.supervisor.number);
 		const ok = await confirm({
 			title: t('queue_monitor.stop_title'),
 			message: t('queue_monitor.stop_confirm', { supervisor: supName, name: partyName }),
@@ -400,10 +450,28 @@
 	async function onPickUpWaiting(w: SwitchboardWaiting) {
 		const own = board?.own_extension;
 		if (!own) return;
-		const caller = w.from.name || w.from.number || t('switchboard.anonymous');
+		const caller = w.from.name || formatPhone(w.from.number) || t('switchboard.anonymous');
 		busyKey = `pickup:${w.call_id}`;
 		try {
 			await divertCall(w.call_id, own.number);
+			toast.success(t('switchboard.picked_up', { call: caller }));
+			scheduleSync();
+		} catch (err) {
+			toast.error(
+				err instanceof ApiError && err.status !== 500 ? err.message : t('switchboard.action_failed')
+			);
+		} finally {
+			busyKey = null;
+		}
+	}
+
+	async function onPickUpActiveCall(c: SupervisorLiveCall) {
+		const own = board?.own_extension;
+		if (!own) return;
+		const caller = partyLabel(c.from) || t('switchboard.anonymous');
+		busyKey = `pickup:${c.id}`;
+		try {
+			await divertCall(c.id, own.number);
 			toast.success(t('switchboard.picked_up', { call: caller }));
 			scheduleSync();
 		} catch (err) {
@@ -457,8 +525,13 @@
 		busyKey = 'transfer';
 		try {
 			if (current.kind === 'waiting') {
-				const caller = current.call.from.name || current.call.from.number || t('switchboard.anonymous');
+				const caller =
+					current.call.from.name || formatPhone(current.call.from.number) || t('switchboard.anonymous');
 				await divertCall(current.call.call_id, number);
+				toast.success(t('switchboard.sent_done', { call: caller, name: targetLabel }));
+			} else if (current.call.state !== 'talking') {
+				const caller = partyLabel(current.call.from) || t('switchboard.anonymous');
+				await divertCall(current.call.id, number);
 				toast.success(t('switchboard.sent_done', { call: caller, name: targetLabel }));
 			} else {
 				const caller = partyLabel(current.call.from) || t('switchboard.anonymous');
@@ -543,7 +616,7 @@
 	}
 </script>
 
-{#if !allowed || forbidden}
+{#if (!allowed && !checkingQueueSupervisor) || forbidden}
 	<NoAccess />
 {:else}
 	<div class="page page-wide live-page">
@@ -621,6 +694,8 @@
 						</span>
 						<span class="figure-label">{t('supervisor.live_active_calls')}</span>
 					</div>
+				{/if}
+				{#if board.sections.queues}
 					<div class="figure">
 						<span class={['figure-val', 'num', totalWaitingCount > 0 && 'warn']}>{totalWaitingCount}</span>
 						<span class="figure-label">
@@ -666,7 +741,7 @@
 										<div class="call-card">
 											<div class="call-card-top">
 												<div class="call-parties">
-													<strong>{s.party.name || s.party.number}</strong>
+													<strong>{s.party.name || formatPhone(s.party.number)}</strong>
 													<span class="num">{sessionNote(s)}</span>
 												</div>
 												<div class="call-timer-col">
@@ -677,7 +752,9 @@
 												<div
 													class="call-actions-row"
 													role="group"
-													aria-label={t('queue_monitor.mode_for', { name: s.party.name || s.party.number })}
+													aria-label={t('queue_monitor.mode_for', {
+														name: s.party.name || formatPhone(s.party.number)
+													})}
 												>
 													<button
 														type="button"
@@ -722,7 +799,7 @@
 							</section>
 						{/if}
 
-						{#if board.sections.calls && visibleWaiting.length > 0}
+						{#if board.sections.queues && visibleWaiting.length > 0}
 							<section class="board-section" aria-labelledby="sec-waiting">
 								<div class="board-section-head">
 									<h2 id="sec-waiting" class="board-section-title">{t('supervisor.live_waiting_title')}</h2>
@@ -732,17 +809,20 @@
 								</div>
 								<div class="call-stack">
 									{#each visibleWaiting as w (w.call_id)}
-										{@const caller = w.from.name || w.from.number || t('switchboard.anonymous')}
+										{@const formattedFromNum = formatPhone(w.from.number)}
+										{@const caller = w.from.name || formattedFromNum || t('switchboard.anonymous')}
 										{@const targetText = w.queue
 											? t('supervisor.live_waiting_on', { name: w.queue.name })
-											: t('supervisor.live_ringing_at', { name: w.to.name || w.to.number })}
+											: t('supervisor.live_ringing_at', {
+													name: w.to.name || formatPhone(w.to.number)
+												})}
 										<div class="call-card waiting-card" data-call-id={w.call_id}>
 											<div class="call-card-top">
 												<div class="call-parties">
 													<strong>{caller}</strong>
 													<span class="num">
-														{w.from.number && w.from.number !== caller
-															? `${w.from.number}, `
+														{formattedFromNum && formattedFromNum !== caller
+															? `${formattedFromNum}, `
 															: ''}{targetText}
 													</span>
 												</div>
@@ -832,7 +912,7 @@
 																class="mode-group"
 																role="group"
 																aria-label={t('queue_monitor.mode_for', {
-																	name: ownSess.party.name || ownSess.party.number
+																	name: ownSess.party.name || formatPhone(ownSess.party.number)
 																})}
 															>
 																<button
@@ -898,7 +978,25 @@
 															</button>
 														{/if}
 
-														{#if c.may_control && c.state === 'talking'}
+														{#if c.may_control && (c.state === 'ringing' || c.state === 'routing') && !c.emergency && c.direction !== 'outbound'}
+															{#if board.own_extension}
+																<button
+																	type="button"
+																	class="rail-btn sm lime"
+																	disabled={busyKey === `pickup:${c.id}`}
+																	onclick={() => void onPickUpActiveCall(c)}
+																>
+																	{t('switchboard.pick_up')}
+																</button>
+															{/if}
+															<button
+																type="button"
+																class="rail-btn sm"
+																onclick={() => openTransferForCall(c)}
+															>
+																{t('supervisor.live_transfer')}
+															</button>
+														{:else if c.may_control && c.state === 'talking'}
 															<button
 																type="button"
 																class="rail-btn sm"
@@ -967,8 +1065,8 @@
 								{#if board.parked.length > 0}
 									<div class="call-stack">
 										{#each board.parked as pk (pk.call_id)}
-											{@const caller = pk.party.name || pk.party.number || t('switchboard.anonymous')}
-											{@const parker = [pk.parker.name || pk.parker.number, pk.parker.extension]
+											{@const caller = pk.party.name || formatPhone(pk.party.number) || t('switchboard.anonymous')}
+											{@const parker = [pk.parker.name || formatPhone(pk.parker.number), pk.parker.extension]
 												.filter(Boolean)
 												.join(' ')}
 											<div class="call-card parked-card">
@@ -1182,6 +1280,7 @@
 										{#each visibleAgents as a (a.extension_id)}
 											{@const kind = agentPresenceKind(a, queueFilter)}
 											{@const qm = agentQueueForRow(a)}
+											{@const supCallId = agentSupervisedCallId(a)}
 											<div class="rail-row agent-row" data-extension={a.number}>
 												<span class="rail-avatar" aria-hidden="true">
 													{initials(a.name, i18n.lang)}
@@ -1204,26 +1303,41 @@
 													<span class="row-sub">{agentSubline(a)}</span>
 												</div>
 												<div class="agent-actions">
-													{#if qm?.may_change}
-														<button
-															type="button"
-															class="rail-btn sm"
-															disabled={busyKey === `agent:${a.extension_id}`}
-															onclick={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
-														>
-															{qm.on_break ? t('supervisor.live_resume') : t('supervisor.live_pause')}
-														</button>
+													{#if qm?.may_change || supCallId}
+														{#if qm?.may_change}
+															<button
+																type="button"
+																class="rail-btn sm"
+																disabled={busyKey === `agent:${a.extension_id}`}
+																onclick={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
+															>
+																{qm.on_break ? t('supervisor.live_resume') : t('supervisor.live_pause')}
+															</button>
+														{/if}
 														<MenuButton kebab label={t('queue_monitor.actions_for', { name: a.name })}>
-															<MenuItem
-																onselect={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
-															>
-																{qm.on_break ? t('queue_monitor.end_break') : t('queue_monitor.start_break')}
-															</MenuItem>
-															<MenuItem
-																onselect={() => void onToggleAgentLogin(qm.queue_id, a, !qm.logged_in)}
-															>
-																{qm.logged_in ? t('switchboard.log_out') : t('switchboard.log_in')}
-															</MenuItem>
+															{#if supCallId}
+																<MenuItem onselect={() => void onStartListenAgent(a, supCallId, 'listen')}>
+																	{t('supervisor.mode_listen')}
+																</MenuItem>
+																<MenuItem onselect={() => void onStartListenAgent(a, supCallId, 'whisper')}>
+																	{t('supervisor.live_whisper_short')}
+																</MenuItem>
+																<MenuItem onselect={() => void onStartListenAgent(a, supCallId, 'barge')}>
+																	{t('supervisor.live_join')}
+																</MenuItem>
+															{/if}
+															{#if qm?.may_change}
+																<MenuItem
+																	onselect={() => void onToggleAgentBreak(qm.queue_id, a, !qm.on_break)}
+																>
+																	{qm.on_break ? t('queue_monitor.end_break') : t('queue_monitor.start_break')}
+																</MenuItem>
+																<MenuItem
+																	onselect={() => void onToggleAgentLogin(qm.queue_id, a, !qm.logged_in)}
+																>
+																	{qm.logged_in ? t('switchboard.log_out') : t('switchboard.log_in')}
+																</MenuItem>
+															{/if}
 															{#if a.may_open_status}
 																<MenuItem href={link(`/supervisor/live/statuses/${a.extension_id}`)}>
 																	{t('supervisor.live_edit_status')}
@@ -1262,14 +1376,16 @@
 	{/if}
 
 	{#if transferState && board}
+		{@const formattedWaitingFrom =
+			transferState.kind === 'waiting' ? formatPhone(transferState.call.from.number) : ''}
 		{@const callerLabel =
 			transferState.kind === 'waiting'
-				? transferState.call.from.name || transferState.call.from.number || t('switchboard.anonymous')
+				? transferState.call.from.name || formattedWaitingFrom || t('switchboard.anonymous')
 				: partyLabel(transferState.call.from) || t('switchboard.anonymous')}
 		{@const callerSub =
 			transferState.kind === 'waiting'
-				? transferState.call.from.number !== callerLabel
-					? transferState.call.from.number
+				? formattedWaitingFrom !== callerLabel
+					? formattedWaitingFrom
 					: ''
 				: partyNumber(transferState.call.from) !== callerLabel
 					? partyNumber(transferState.call.from)

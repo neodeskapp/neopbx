@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import type { SupervisorLiveAgent } from '#lib/api/supervisor.ts';
+	import { formatPhone } from '#lib/i18n/format.ts';
 	import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
 	import { agentPresenceKind, transferTargets } from '#lib/supervisor/live-board.ts';
 	import Sheet from '#lib/ui/Sheet.svelte';
@@ -74,7 +75,7 @@
 			</div>
 			{#if dialable && !exactMatch}
 				<button type="submit" class="rail-btn sm primary" disabled={busy}>
-					{t('supervisor.transfer_send_number', { number: trimmed })}
+					{t('supervisor.transfer_send_number', { number: formatPhone(trimmed) })}
 				</button>
 			{/if}
 		</form>

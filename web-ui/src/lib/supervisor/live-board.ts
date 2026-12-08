@@ -5,6 +5,7 @@
 
 import * as v from 'valibot';
 import { LiveCall, type LiveParty } from '#lib/api/calls.ts';
+import { formatPhone } from '#lib/i18n/format.ts';
 import type {
 	MonitorSession,
 	SupervisorLiveAgent,
@@ -36,18 +37,18 @@ export function formatTimer(totalSeconds: number): string {
 	return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-/** Display label for a call party: name when set, else extension/number */
+/** Display label for a call party: name when set, else extension or formatted phone number */
 export function partyLabel(
 	p: { name: string; extension?: string; number: string } | null | undefined
 ): string {
 	if (!p) return '';
-	return p.name || p.extension || p.number;
+	return p.name || p.extension || formatPhone(p.number);
 }
 
-/** Dialable number/extension for a party */
+/** Formatted display number or extension for a party */
 export function partyNumber(p: { extension?: string; number: string } | null | undefined): string {
 	if (!p) return '';
-	return p.extension || p.number;
+	return p.extension || formatPhone(p.number);
 }
 
 /** Who is speaking with the caller on an active call (the agent/answered side) */
@@ -187,8 +188,10 @@ export function applyBoardEvent(
 	}
 
 	const prev = board.calls.find((x) => x.id === c.id);
+	const prevWait = board.waiting.find((w) => w.call_id === c.id);
 	const matchedQueue =
 		prev?.queue ??
+		prevWait?.queue ??
 		(() => {
 			if (c.to.extension_id) return null;
 			const found = board.queues.find((q) => q.number === c.to.number);
@@ -231,16 +234,20 @@ export function applyBoardEvent(
 		: [updatedCall, ...board.calls];
 
 	let waiting = board.waiting.filter((w) => w.call_id !== c.id);
-	if ((c.state === 'ringing' || c.state === 'routing') && !c.emergency && c.direction !== 'outbound') {
-		const prevWait = board.waiting.find((w) => w.call_id === c.id);
+	if (
+		(c.state === 'ringing' || c.state === 'routing') &&
+		!c.emergency &&
+		c.direction !== 'outbound' &&
+		matchedQueue !== null
+	) {
 		const entry: SwitchboardWaiting = {
 			call_id: c.id,
-			kind: matchedQueue ? 'queue' : 'ringing',
+			kind: 'queue',
 			from: toSwitchboardParty(c.from),
 			to: toSwitchboardParty(c.to),
 			queue: matchedQueue,
 			department_id: c.department_id,
-			since: c.started_at,
+			since: prevWait?.since ?? c.started_at,
 			may_divert: prevWait?.may_divert ?? (permissions.canControl || (!!ownId && c.to.extension_id === ownId))
 		};
 		waiting = [...waiting, entry];
@@ -292,6 +299,15 @@ export function filterWaitingCalls(
 			p.toLowerCase().includes(q)
 		)
 	);
+}
+
+/**
+ * Callers waiting in a queue: the sum of the visible queues' own counts, the
+ * one number the ribbon and every queue card show. Calls that ring a person
+ * directly are calls up now, never waiting.
+ */
+export function boardWaitingCount(queues: readonly SupervisorLiveQueue[]): number {
+	return queues.reduce((sum, q) => sum + q.waiting, 0);
 }
 
 /** Longest current wait in seconds across waiting calls and queue callers */
@@ -358,7 +374,35 @@ export function filterBoardAgents(
 		.sort((a, b) => a.number.length - b.number.length || a.number.localeCompare(b.number));
 }
 
-/** Counts free vs total agents for the summary figure ribbon */
+/**
+ * Whether an agent is free to take a queue call right now (mirrors server
+ * isAgentFree): online and idle, status available, not on a call, and logged
+ * in (not on break) in the selected queue or at least one visible queue.
+ */
+export function isQueueAgentFree(agent: SupervisorLiveAgent, queueId: string): boolean {
+	if (
+		agent.calls.length > 0 ||
+		agent.line !== 'idle' ||
+		agent.status !== 'available'
+	) {
+		return false;
+	}
+	const memberReady = (q: SupervisorLiveAgent['queues'][number]) =>
+		q.logged_in && !q.on_break && (q.state === null || q.state === 'available' || q.state === 'ready');
+	if (queueId !== 'all') {
+		const qm = agent.queues.find((q) => q.queue_id === queueId);
+		return !!qm && memberReady(qm);
+	}
+	if (agent.queues.length === 0) return true;
+	if (agent.queues.some((q) => q.on_break)) return false;
+	return agent.queues.some(memberReady);
+}
+
+/**
+ * Counts free vs total agents for the summary figure ribbon. When queues exist,
+ * counts unique agents assigned to visible queues (or the selected queue) so
+ * the ribbon and queue cards agree on what counts as an agent and as free.
+ */
 export function agentAvailability(
 	agents: readonly SupervisorLiveAgent[],
 	queues: readonly SupervisorLiveQueue[],
@@ -368,11 +412,12 @@ export function agentAvailability(
 		const q = queues.find((item) => item.id === queueFilter);
 		if (q) return { free: q.free_agents, total: q.total_agents };
 	}
+	const pool = queues.length > 0 ? agents.filter((a) => a.queues.length > 0) : agents;
 	let free = 0;
-	for (const a of agents) {
-		if (agentPresenceKind(a, 'all') === 'available') free++;
+	for (const a of pool) {
+		if (isQueueAgentFree(a, 'all')) free++;
 	}
-	return { free, total: agents.length };
+	return { free, total: pool.length };
 }
 
 /** Active listen-in sessions for a given call */
