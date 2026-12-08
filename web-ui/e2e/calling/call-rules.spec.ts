@@ -198,9 +198,17 @@ test.describe('Inbound rules, blocked numbers, emergency calls', () => {
 		await open(page, '/admin/lines/emergency', /^(Lines|Emergency)$/);
 		await expect(page.getByText('110, 112')).toBeVisible();
 		await expect(page.getByText('Germany')).toBeVisible();
-		// What an emergency call does, from the server's own order: the chosen line is off
-		await expect(page.getByRole('region', { name: 'What an emergency call does' })).toContainText(
-			'An emergency call to 110 or 112 goes out over Fernhill backup line. It shows +49 30 23125 000 as the caller.'
+		// What an emergency call does, from the engine's own decision: the
+		// chosen line is off, and Sales has its own line (also off) and number
+		const what = page.getByRole('region', { name: 'What an emergency call does' });
+		await expect(what).toContainText(
+			'An emergency call to 110 or 112 goes out over Fernhill backup line and shows +49 30 23125 000 as the caller, unless its department or extension has its own setting below.'
+		);
+		await expect(what).toContainText(
+			'Calls from Sales go out over Fernhill backup line and show +49 30 23125 100.'
+		);
+		await expect(what).toContainText(
+			'The line chosen for Sales is off, so its calls take the other lines in this order.'
 		);
 		await expect(
 			page.getByText(
