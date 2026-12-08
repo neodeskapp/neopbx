@@ -274,7 +274,12 @@ data class WireTelecomConfig (
   val ringtoneSound: String? = null,
   val iconAssetName: String? = null,
   val provisionalCallerName: String,
-  val carSupportEnabled: Boolean
+  val carSupportEnabled: Boolean,
+  /**
+   * The relay's ids of the phone systems signed in on this phone; null
+   * keeps the last list. Android rings no call push for another id.
+   */
+  val pushServerIds: List<String>? = null
 )
  {
   companion object {
@@ -288,7 +293,8 @@ data class WireTelecomConfig (
       val iconAssetName = pigeonVar_list[6] as String?
       val provisionalCallerName = pigeonVar_list[7] as String
       val carSupportEnabled = pigeonVar_list[8] as Boolean
-      return WireTelecomConfig(appName, maxCallGroups, maxCallsPerCallGroup, supportsVideo, includesCallsInRecents, ringtoneSound, iconAssetName, provisionalCallerName, carSupportEnabled)
+      val pushServerIds = pigeonVar_list[9] as List<String>?
+      return WireTelecomConfig(appName, maxCallGroups, maxCallsPerCallGroup, supportsVideo, includesCallsInRecents, ringtoneSound, iconAssetName, provisionalCallerName, carSupportEnabled, pushServerIds)
     }
   }
   fun toList(): List<Any?> {
@@ -302,6 +308,7 @@ data class WireTelecomConfig (
       iconAssetName,
       provisionalCallerName,
       carSupportEnabled,
+      pushServerIds,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -312,7 +319,7 @@ data class WireTelecomConfig (
       return true
     }
     val other = other as WireTelecomConfig
-    return MessagesPigeonUtils.deepEquals(this.appName, other.appName) && MessagesPigeonUtils.deepEquals(this.maxCallGroups, other.maxCallGroups) && MessagesPigeonUtils.deepEquals(this.maxCallsPerCallGroup, other.maxCallsPerCallGroup) && MessagesPigeonUtils.deepEquals(this.supportsVideo, other.supportsVideo) && MessagesPigeonUtils.deepEquals(this.includesCallsInRecents, other.includesCallsInRecents) && MessagesPigeonUtils.deepEquals(this.ringtoneSound, other.ringtoneSound) && MessagesPigeonUtils.deepEquals(this.iconAssetName, other.iconAssetName) && MessagesPigeonUtils.deepEquals(this.provisionalCallerName, other.provisionalCallerName) && MessagesPigeonUtils.deepEquals(this.carSupportEnabled, other.carSupportEnabled)
+    return MessagesPigeonUtils.deepEquals(this.appName, other.appName) && MessagesPigeonUtils.deepEquals(this.maxCallGroups, other.maxCallGroups) && MessagesPigeonUtils.deepEquals(this.maxCallsPerCallGroup, other.maxCallsPerCallGroup) && MessagesPigeonUtils.deepEquals(this.supportsVideo, other.supportsVideo) && MessagesPigeonUtils.deepEquals(this.includesCallsInRecents, other.includesCallsInRecents) && MessagesPigeonUtils.deepEquals(this.ringtoneSound, other.ringtoneSound) && MessagesPigeonUtils.deepEquals(this.iconAssetName, other.iconAssetName) && MessagesPigeonUtils.deepEquals(this.provisionalCallerName, other.provisionalCallerName) && MessagesPigeonUtils.deepEquals(this.carSupportEnabled, other.carSupportEnabled) && MessagesPigeonUtils.deepEquals(this.pushServerIds, other.pushServerIds)
   }
 
   override fun hashCode(): Int {
@@ -326,10 +333,11 @@ data class WireTelecomConfig (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.iconAssetName)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.provisionalCallerName)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.carSupportEnabled)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.pushServerIds)
     return result
   }
   override fun toString(): String {
-    return "WireTelecomConfig(appName=$appName, maxCallGroups=$maxCallGroups, maxCallsPerCallGroup=$maxCallsPerCallGroup, supportsVideo=$supportsVideo, includesCallsInRecents=$includesCallsInRecents, ringtoneSound=$ringtoneSound, iconAssetName=$iconAssetName, provisionalCallerName=$provisionalCallerName, carSupportEnabled=$carSupportEnabled)"
+    return "WireTelecomConfig(appName=$appName, maxCallGroups=$maxCallGroups, maxCallsPerCallGroup=$maxCallsPerCallGroup, supportsVideo=$supportsVideo, includesCallsInRecents=$includesCallsInRecents, ringtoneSound=$ringtoneSound, iconAssetName=$iconAssetName, provisionalCallerName=$provisionalCallerName, carSupportEnabled=$carSupportEnabled, pushServerIds=$pushServerIds)"
   }
 }
 

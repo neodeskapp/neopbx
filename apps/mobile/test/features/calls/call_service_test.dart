@@ -581,6 +581,19 @@ class _FakePushApi implements PushServerApi {
   @override
   Future<void> remove({required String deviceId, required String sipPassword}) async {}
 
+  final List<({String deviceId, String credential, String handle})> declined = [];
+  final List<({String deviceId, String sipPassword, int delaySeconds})> testCalls = [];
+
+  @override
+  Future<void> decline({required String deviceId, required String deviceCredential, required String handle}) async =>
+      declined.add((deviceId: deviceId, credential: deviceCredential, handle: handle));
+
+  @override
+  Future<String> testCall({required String deviceId, required String sipPassword, required int delaySeconds}) async {
+    testCalls.add((deviceId: deviceId, sipPassword: sipPassword, delaySeconds: delaySeconds));
+    return 'h-test';
+  }
+
   @override
   Future<List<PushItem>> pending({required String deviceId, required String deviceCredential, String? handle}) async {
     pendingReads.add((deviceId: deviceId, credential: deviceCredential, handle: handle));
@@ -600,6 +613,11 @@ class _FakePushAlerts implements PushAlertSink {
   @override
   Future<void> voicemail({required String systemId, required String messageId}) async =>
       voicemails.add((systemId, messageId));
+
+  final List<String> endedOffline = [];
+
+  @override
+  Future<void> callEndedOffline({required String systemId}) async => endedOffline.add(systemId);
 }
 
 PushItem _ringing(
@@ -865,6 +883,7 @@ void main() {
         qualityRetryDelay: Duration.zero,
         tickInterval: const Duration(hours: 1),
         wakeRegistrationTimeout: const Duration(seconds: 2),
+        idleUnregisterAfter: const Duration(milliseconds: 40),
         onMissedCall: (sysId, party) async => missedCalls.add((sysId, party)),
         onSignedOut: (sysId) async => signedOutSystems.add(sysId),
         onVibrate: () async => vibrateCount++,
@@ -1684,6 +1703,275 @@ void main() {
         },
       );
 
+      test('an app a push woke unregisters once the woken call ended and no screen is open, and registers for a screen (#868)', () async {
+        final api = _FakeApiCaller();
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        await startPush();
+        service.pushReachable = push.isRegistered;
+
+        // A screen is open: the app stays registered with nothing going on.
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+
+        service.setScreenShown(false);
+        pushApi.items['h-1'] = [_ringing('h-1', 'pending-77')];
+        final provisional = await wake('h-1');
+        telecom.simulateSystemAnswer(provisional);
+        await _pumpMicrotasks(12);
+        final call = uas['fernhill']!.simulateIncoming(number: '+493023125417', takeCallId: 'pending-77');
+        await _pumpMicrotasks();
+        expect(call.answered, isTrue);
+
+        // In the call the app stays registered, however long it lasts.
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+
+        call.simulateRemoteEnd();
+        await _pumpMicrotasks(12);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(uas['fernhill']!.stopped, isTrue, reason: 'a frozen app must not stay registered');
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.off);
+
+        // The next call comes by push and registers for its answer.
+        pushApi.items['h-2'] = [_ringing('h-2', 'pending-78')];
+        final second = await wake('h-2');
+        telecom.simulateSystemAnswer(second);
+        await _pumpMicrotasks(12);
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+        expect(api.requests.where((r) => r.path == '/api/me/calls/pending-78/answer'), hasLength(1));
+        final again = uas['fernhill']!.simulateIncoming(
+          number: '+493023125417',
+          id: 'in-again',
+          takeCallId: 'pending-78',
+        );
+        await _pumpMicrotasks();
+        expect(again.answered, isTrue);
+        again.simulateRemoteEnd();
+        await _pumpMicrotasks(12);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.off);
+
+        // Opening the app registers again.
+        service.setScreenShown(true);
+        await _pumpMicrotasks(12);
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      });
+
+      test('without push the app stays registered with no screen open (#868)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        service.pushReachable = (_) => false;
+        service.setScreenShown(false);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      });
+
+      test('a phone system that turned push off keeps the app registered, after an earlier relay id (#868)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        expect(push.isRegistered('fernhill'), isTrue);
+
+        // The admin turns push off; the app starts again and registers anew.
+        await push.dispose();
+        pushApi.serverId = '';
+        await startPush();
+        service.pushReachable = push.isRegistered;
+        expect(push.isRegistered('fernhill'), isFalse);
+        expect(telecom.config.pushServerIds, isEmpty);
+        service.setScreenShown(false);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      });
+
+      test('a push call the server also rings over SIP shows once and Answer takes the SIP call (#868)', () async {
+        final api = _FakeApiCaller();
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        await startPush();
+
+        // The INVITE reaches the thawed app before the wake is read.
+        final sip = uas['fernhill']!.simulateIncoming(number: '+493023125417');
+        await _pumpMicrotasks();
+        pushApi.items['h-3'] = [_ringing('h-3', 'pending-79')];
+        final provisional = await wake('h-3');
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ended);
+        expect(telecom.activeCalls, hasLength(1));
+        telecom.simulateSystemAnswer(telecom.activeCalls.single.callId);
+        await _pumpMicrotasks();
+        expect(sip.answered, isTrue);
+        expect(api.requests.where((r) => r.path.endsWith('/answer')), isEmpty);
+      });
+
+      test('Answer on a push call the server rings over SIP already waits for that INVITE (#868)', () async {
+        final api = _FakeApiCaller()
+          ..answerPendingError = const ApiException(ApiFailure.refused, status: 409, code: 'answer_in_progress');
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        await startPush();
+        pushApi.items['h-4'] = [_ringing('h-4', 'pending-80')];
+        final provisional = await wake('h-4');
+        telecom.simulateSystemAnswer(provisional);
+        await _pumpMicrotasks(12);
+        expect(telecom.calls[provisional]?.state, isNot(tc.FakeCallState.ended));
+
+        final sip = uas['fernhill']!.simulateIncoming(number: '+493023125417');
+        await _pumpMicrotasks();
+        expect(sip.answered, isTrue);
+        expect(telecom.activeCalls, hasLength(1));
+      });
+
+      test('declining a push call declines it on the server for this phone only (#860)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        final credential = pushApi.registered.first.registration.deviceCredential;
+
+        pushApi.items['h-1'] = [_ringing('h-1', 'pending-77')];
+        final provisional = await wake('h-1');
+        telecom.simulateSystemEnd(provisional, reason: tc.TelecomEndReason.declined);
+        await _pumpMicrotasks(12);
+        expect(pushApi.declined, [(deviceId: 'dev-app-1', credential: credential, handle: 'h-1')]);
+
+        // Answered elsewhere is no decline.
+        pushApi.items['h-2'] = [_ringing('h-2', 'pending-78')];
+        final second = await wake('h-2');
+        telecom.simulateSystemEnd(second, reason: tc.TelecomEndReason.answeredElsewhere);
+        await _pumpMicrotasks(12);
+        expect(pushApi.declined, hasLength(1));
+
+        // Declined on the call screen before the app read the wake.
+        pushApi.items['h-3'] = [_ringing('h-3', 'pending-79')];
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-3', serverId: 'srv-fernhill', kind: tc.PushWakeKind.incomingCall),
+        );
+        final early = telecom.emittedEvents.whereType<tc.PushWakeReceivedEvent>().last.provisionalCallId!;
+        telecom.simulateSystemEnd(early, reason: tc.TelecomEndReason.declined);
+        await _pumpMicrotasks(12);
+        expect(pushApi.declined.map((d) => d.handle), ['h-1', 'h-3']);
+      });
+
+      test('a test call rings as the test, Answer only ends it, and the app knows it came (#859)', () async {
+        final api = _FakeApiCaller();
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        final prefs = MemoryPreferencesStore();
+        var clock = DateTime.utc(2026, 12, 8, 10);
+        push = PushService(
+          telecom: telecom,
+          calls: service,
+          secrets: secrets,
+          apiFor: (id) async => pushApi,
+          recordSecretKey: (id, key) async {},
+          alerts: alerts,
+          preferences: prefs,
+          clock: () => clock,
+          ringPoll: const Duration(milliseconds: 20),
+        )..testCallName = 'NeoPBX-Testanruf';
+        push.syncSystems({'fernhill'});
+        await push.start();
+        await _pumpMicrotasks(12);
+
+        expect(await push.testCallOutcome(), isNull);
+        await push.sendTestCall('fernhill');
+        expect(pushApi.testCalls, [
+          (deviceId: 'dev-app-1', sipPassword: 'super-secret-sip-password-xyz', delaySeconds: 10),
+        ]);
+        expect(await push.testCallOutcome(), TestCallOutcome.waiting);
+
+        pushApi.items['h-test'] = [
+          const PushItem(handle: 'h-test', kind: 'incoming_call', itemId: 'test', state: 'test_sent'),
+        ];
+        final provisional = await wake('h-test');
+        expect(telecom.calls[provisional]?.displayName, 'NeoPBX-Testanruf');
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ringing);
+        expect(await push.testCallOutcome(), TestCallOutcome.rang);
+
+        telecom.simulateSystemAnswer(provisional);
+        await _pumpMicrotasks(12);
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ended);
+        expect(api.requests.where((r) => r.path.endsWith('/answer')), isEmpty, reason: 'a test call is no call');
+        expect(missedCalls, isEmpty);
+
+        // A later test call that never came says why, once it is overdue.
+        await push.sendTestCall('fernhill');
+        pushApi.items['h-test'] = [
+          const PushItem(handle: 'h-test', kind: 'incoming_call', itemId: 'test', state: 'test_failed'),
+        ];
+        clock = clock.add(const Duration(minutes: 1));
+        expect(await push.testCallOutcome(), TestCallOutcome.refused);
+        pushApi.items['h-test'] = [
+          const PushItem(handle: 'h-test', kind: 'incoming_call', itemId: 'test', state: 'test_sent'),
+        ];
+        expect(await push.testCallOutcome(), TestCallOutcome.lost);
+      });
+
+      test('the phone knows which phone systems may ring it, and a push of another rings nothing (#869)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        expect(telecom.config.pushServerIds, ['srv-fernhill']);
+
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-left', serverId: 'srv-left', kind: tc.PushWakeKind.incomingCall),
+        );
+        await _pumpMicrotasks(12);
+        expect(telecom.droppedPushes.map((p) => p.serverId), ['srv-left']);
+        expect(telecom.calls, isEmpty);
+
+        // Signed out of the phone system: none may ring the phone any more.
+        push.syncSystems(const <String>{});
+        await _pumpMicrotasks(12);
+        expect(telecom.config.pushServerIds, isEmpty);
+      });
+
+      test('a pushed call stops ringing after three reads without contact and says so (#870)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        pushApi.items['h-1'] = [_ringing('h-1', 'pending-77')];
+        final provisional = await wake('h-1');
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ringing);
+
+        // The phone loses the network: two failed reads keep it ringing.
+        pushApi.pendingError = const ApiException(ApiFailure.network);
+        final reads = pushApi.pendingReads.length;
+        while (pushApi.pendingReads.length < reads + 2) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        await _pumpMicrotasks(12);
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ringing);
+        expect(alerts.endedOffline, isEmpty);
+
+        while (pushApi.pendingReads.length < reads + 3) {
+          await Future<void>.delayed(const Duration(milliseconds: 5));
+        }
+        await _pumpMicrotasks(12);
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ended);
+        expect(telecom.calls[provisional]?.endReason, tc.TelecomEndReason.unanswered);
+        expect(alerts.endedOffline, ['fernhill']);
+        expect(missedCalls, isEmpty, reason: 'the server lists the missed call');
+      });
+
+      test('a read that comes through again starts the count anew (#870)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        pushApi.items['h-2'] = [_ringing('h-2', 'pending-78')];
+        final provisional = await wake('h-2');
+        for (var round = 0; round < 3; round++) {
+          pushApi.pendingError = const ApiException(ApiFailure.network);
+          var reads = pushApi.pendingReads.length;
+          while (pushApi.pendingReads.length < reads + 2) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+          pushApi.pendingError = null;
+          reads = pushApi.pendingReads.length;
+          while (pushApi.pendingReads.length < reads + 1) {
+            await Future<void>.delayed(const Duration(milliseconds: 5));
+          }
+        }
+        await _pumpMicrotasks(12);
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ringing);
+        expect(alerts.endedOffline, isEmpty);
+      });
+
       test('a call that ended, was answered elsewhere or was missed never rings on', () async {
         await sync([_system('fernhill')]);
         await startPush();
@@ -1740,12 +2028,22 @@ void main() {
         await sync([_system('fernhill')]);
         await startPush();
         push.syncSystems(const <String>[]);
+        await _pumpMicrotasks(12);
+        // Android: the native side knows the phone left it and rings nothing (#869).
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-gone', serverId: 'srv-fernhill', kind: tc.PushWakeKind.incomingCall),
+        );
+        expect(telecom.droppedPushes.map((p) => p.handle), ['h-gone']);
+
+        // iOS rings every VoIP push: Dart ends the call as soon as it reads it.
+        telecom.config = const tc.TelecomConfig();
         final afterSignOut = await wake('h-out');
         expect(telecom.calls[afterSignOut]?.state, tc.FakeCallState.ended);
         expect(pushApi.pendingReads, isEmpty, reason: 'nothing is asked of a server the phone left');
 
         push.syncSystems(const ['fernhill']);
         await _pumpMicrotasks(12);
+        telecom.config = const tc.TelecomConfig();
         final stranger = await wake('h-x', serverId: 'srv-someone-else');
         expect(telecom.calls[stranger]?.state, tc.FakeCallState.ended);
       });

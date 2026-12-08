@@ -1,6 +1,9 @@
 package engine
 
-import "sort"
+import (
+	"context"
+	"sort"
+)
 
 // OfferWake keeps a sleeping device eligible to answer until its ring
 // attempt ends. The callback reads a snapshot and never sends a push here.
@@ -14,6 +17,12 @@ func (c *Call) OfferWake(device Device) bool {
 	delete(c.declinedWake, device.ID)
 	c.wakeDevices[device.ID] = device
 	return true
+}
+
+// OfferSilentWake offers a wake to a device that rings over SIP but has not
+// been heard from lately, so a frozen phone app still gets the call (#868).
+func (c *Call) OfferSilentWake(device Device) bool {
+	return c.e.cfg.Silent != nil && c.e.cfg.Silent(device.ID) && c.OfferWake(device)
 }
 
 // DeclineWake ends wakes for extensionID after one of its devices declined the
@@ -85,4 +94,46 @@ func (c *Call) declinedWakeSnapshot() []string {
 	}
 	sort.Strings(ids)
 	return ids
+}
+
+// DeclineWakeOn stops offering callID to one woken device, which declined it
+// on its call screen: the person's other devices keep ringing. When none of
+// them rings any more, the person declined the call (DeclineRinging).
+func (e *Engine) DeclineWakeOn(ctx context.Context, callID, deviceID string) error {
+	return e.inLoop(ctx, func() error {
+		c, ok := e.calls[callID]
+		if !ok || c.ended {
+			return ErrCallNotFound
+		}
+		return c.declineWakeOn(deviceID)
+	})
+}
+
+func (c *Call) declineWakeOn(deviceID string) error {
+	dev, ok := c.wakeDevices[deviceID]
+	if !ok || !c.waiting() {
+		return ErrNotWaiting
+	}
+	delete(c.wakeDevices, deviceID)
+	if c.declinedWake == nil {
+		c.declinedWake = make(map[string]bool)
+	}
+	c.declinedWake[deviceID] = true
+	c.abortPendingAnswersFor([]string{deviceID}, true)
+	for _, other := range c.wakeDevices {
+		if other.ExtensionID == dev.ExtensionID {
+			c.publish(LiveCallChanged)
+			return nil
+		}
+	}
+	for _, l := range c.legs {
+		if !l.Gone && l.Role == RoleCallee && l.State != LegUp && l.Device.ExtensionID == dev.ExtensionID {
+			c.publish(LiveCallChanged)
+			return nil
+		}
+	}
+	if err := c.declineRinging(dev.ExtensionID); err != nil {
+		c.publish(LiveCallChanged)
+	}
+	return nil
 }

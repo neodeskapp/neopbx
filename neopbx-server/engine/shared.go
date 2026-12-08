@@ -239,6 +239,9 @@ func (c *Call) RingDevices(x Extension, timeout time.Duration) *Ringer {
 			continue
 		}
 		r.Legs = append(r.Legs, leg)
+		if c.OfferSilentWake(dev) {
+			r.wake = append(r.wake, dev.ID)
+		}
 	}
 	if len(r.wake) != 0 {
 		c.publish(LiveCallChanged)

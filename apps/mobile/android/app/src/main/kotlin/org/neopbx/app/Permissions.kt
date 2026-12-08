@@ -2,6 +2,7 @@ package org.neopbx.app
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -57,6 +58,8 @@ class Permissions(context: Context) {
                 "bluetoothStatus" -> result.success(bluetoothState())
                 "requestBluetooth" -> requestBluetooth(result)
                 "openAppSettings" -> result.success(openSettings())
+                "callsHeldByDoNotDisturb" -> result.success(callsHeldByDoNotDisturb())
+                "openDoNotDisturbSettings" -> result.success(openDoNotDisturbSettings())
                 else -> result.notImplemented()
             }
         }
@@ -233,6 +236,46 @@ class Permissions(context: Context) {
         }
     }
 
+    /**
+     * Whether Do Not Disturb keeps a call of the phone system from ringing now: the same rule as
+     * the ringer's (CallRinger), where only calls from anyone get through, because a caller of a
+     * phone system is no starred contact of the phone.
+     */
+    private fun callsHeldByDoNotDisturb(): Boolean {
+        val manager = appContext.getSystemService(NotificationManager::class.java) ?: return false
+        return when (manager.currentInterruptionFilter) {
+            NotificationManager.INTERRUPTION_FILTER_NONE,
+            NotificationManager.INTERRUPTION_FILTER_ALARMS -> true
+            NotificationManager.INTERRUPTION_FILTER_PRIORITY -> {
+                val policy = try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        manager.consolidatedNotificationPolicy
+                    } else {
+                        manager.notificationPolicy
+                    }
+                } catch (_: SecurityException) {
+                    null
+                } ?: return true
+                val calls = policy.priorityCategories and NotificationManager.Policy.PRIORITY_CATEGORY_CALLS != 0
+                !(calls && policy.priorityCallSenders == NotificationManager.Policy.PRIORITY_SENDERS_ANY)
+            }
+            else -> false
+        }
+    }
+
+    /** Opens the phone's Do Not Disturb settings, or its sound settings where there are none. */
+    private fun openDoNotDisturbSettings(): Boolean {
+        for (action in listOf(ACTION_ZEN_MODE_PRIORITY, ACTION_ZEN_MODE, Settings.ACTION_SOUND_SETTINGS)) {
+            try {
+                (currentActivity ?: appContext).startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                return true
+            } catch (_: Exception) {
+                // The next page.
+            }
+        }
+        return false
+    }
+
     private fun openSettings(): Boolean {
         val intent = Intent(
             Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -248,6 +291,8 @@ class Permissions(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "org.neopbx.app.permissions"
+        private const val ACTION_ZEN_MODE_PRIORITY = "android.settings.ZEN_MODE_PRIORITY_SETTINGS"
+        private const val ACTION_ZEN_MODE = "android.settings.ZEN_MODE_SETTINGS"
         private const val KEY_MIC_DENIED = "mic_denied"
         private const val KEY_NOTIFICATIONS_DENIED = "notifications_denied"
         private const val KEY_BLUETOOTH_DENIED = "bluetooth_denied"

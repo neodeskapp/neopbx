@@ -1651,6 +1651,35 @@ class AppLocalizationsSv extends AppLocalizations {
   String get password => 'Lösenord';
 
   @override
+  String get pushCheckBattery => 'Batterisparläge kan hindra samtal från att ringa när NeoPBX är i bakgrunden.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Stör ej håller tillbaka samtal. Släpp igenom samtal från alla för att höra dem ringa.';
+
+  @override
+  String get pushCheckFullScreen => 'Samtal kan inte fylla skärmen när telefonen är låst.';
+
+  @override
+  String get pushCheckMicrophone => 'Mikrofonen är avstängd för NeoPBX. Den andra parten hör dig inte.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Aviseringar är avstängda för NeoPBX. Samtal kanske inte visas när appen är stängd.';
+
+  @override
+  String get pushChecksOk => 'Inget på den här telefonen hindrar samtal från att ringa.';
+
+  @override
+  String get pushChecksText => 'Kontrollera att samtal når den här telefonen när NeoPBX är stängt.';
+
+  @override
+  String get pushChecksTitle => 'Samtal när appen är stängd';
+
+  @override
+  String get pushEndedOffline => 'Samtalet avslutades medan den här telefonen var offline.';
+
+  @override
   String get pushNewVoicemail => 'Nytt röstmeddelande';
 
   @override
@@ -1659,6 +1688,31 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX-samtal';
+
+  @override
+  String get pushTestButton => 'Skicka ett testsamtal till den här telefonen';
+
+  @override
+  String get pushTestCallName => 'NeoPBX-testsamtal';
+
+  @override
+  String get pushTestLost =>
+      'Testsamtalet lämnade telefonsystemet men nådde inte den här telefonen. Kontrollera punkterna ovan.';
+
+  @override
+  String get pushTestRang => 'Testsamtalet ringde på den här telefonen.';
+
+  @override
+  String get pushTestRefused => 'Pushtjänsten avvisade testsamtalet. Be administratören kontrollera pushreläet.';
+
+  @override
+  String get pushTestSent => 'Stäng appen eller lås telefonen nu. Testsamtalet ringer om 10 sekunder.';
+
+  @override
+  String get pushTestUnknown => 'Telefonsystemet kan inte säga vad som hände med testsamtalet.';
+
+  @override
+  String get pushTestWaiting => 'Testsamtalet är på väg.';
 
   @override
   String get queuesActionFailed => 'Det fungerade inte. Försök igen.';

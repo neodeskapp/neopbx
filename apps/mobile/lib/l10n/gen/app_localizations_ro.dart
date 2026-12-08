@@ -1655,6 +1655,36 @@ class AppLocalizationsRo extends AppLocalizations {
   String get password => 'Parolă';
 
   @override
+  String get pushCheckBattery =>
+      'Economisirea bateriei poate împiedica apelurile să sune când NeoPBX rulează în fundal.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Nu deranja reține apelurile. Permite apelurile de la oricine ca să le auzi sunând.';
+
+  @override
+  String get pushCheckFullScreen => 'Apelurile nu pot ocupa ecranul când telefonul este blocat.';
+
+  @override
+  String get pushCheckMicrophone => 'Microfonul este oprit pentru NeoPBX. Cealaltă persoană nu te aude.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Notificările sunt oprite pentru NeoPBX. Cu aplicația închisă, apelurile s-ar putea să nu apară.';
+
+  @override
+  String get pushChecksOk => 'Nimic pe acest telefon nu împiedică apelurile să sune.';
+
+  @override
+  String get pushChecksText => 'Verifică dacă apelurile ajung pe acest telefon când NeoPBX este închis.';
+
+  @override
+  String get pushChecksTitle => 'Apeluri când aplicația este închisă';
+
+  @override
+  String get pushEndedOffline => 'Apelul s-a încheiat cât timp acest telefon era offline.';
+
+  @override
   String get pushNewVoicemail => 'Mesaj vocal nou';
 
   @override
@@ -1663,6 +1693,32 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Apel NeoPBX';
+
+  @override
+  String get pushTestButton => 'Trimite un apel de test pe acest telefon';
+
+  @override
+  String get pushTestCallName => 'Apel de test NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'Apelul de test a plecat din centrală, dar nu a ajuns pe acest telefon. Verifică punctele de mai sus.';
+
+  @override
+  String get pushTestRang => 'Apelul de test a sunat pe acest telefon.';
+
+  @override
+  String get pushTestRefused =>
+      'Serviciul push a refuzat apelul de test. Roagă administratorul să verifice releul push.';
+
+  @override
+  String get pushTestSent => 'Închide acum aplicația sau blochează telefonul. Apelul de test sună în 10 secunde.';
+
+  @override
+  String get pushTestUnknown => 'Centrala nu poate spune ce s-a întâmplat cu apelul de test.';
+
+  @override
+  String get pushTestWaiting => 'Apelul de test este pe drum.';
 
   @override
   String get queuesActionFailed => 'Nu a funcționat. Încearcă din nou.';

@@ -1652,6 +1652,35 @@ class AppLocalizationsFi extends AppLocalizations {
   String get password => 'Salasana';
 
   @override
+  String get pushCheckBattery => 'Virransäästö voi estää puheluiden soimisen, kun NeoPBX on taustalla.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Älä häiritse -tila pidättää puhelut. Salli puhelut keneltä tahansa, jotta ne soivat.';
+
+  @override
+  String get pushCheckFullScreen => 'Puhelut eivät voi täyttää näyttöä, kun puhelin on lukittu.';
+
+  @override
+  String get pushCheckMicrophone => 'Mikrofoni on pois päältä NeoPBX:ltä. Toinen osapuoli ei kuule sinua.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Ilmoitukset ovat pois päältä NeoPBX:ltä. Puhelut eivät ehkä näy, kun sovellus on suljettu.';
+
+  @override
+  String get pushChecksOk => 'Mikään tässä puhelimessa ei estä puheluiden soimista.';
+
+  @override
+  String get pushChecksText => 'Tarkista, että puhelut tulevat tähän puhelimeen, kun NeoPBX on suljettu.';
+
+  @override
+  String get pushChecksTitle => 'Puhelut, kun sovellus on suljettu';
+
+  @override
+  String get pushEndedOffline => 'Puhelu päättyi, kun tämä puhelin oli offline-tilassa.';
+
+  @override
   String get pushNewVoicemail => 'Uusi vastaajaviesti';
 
   @override
@@ -1660,6 +1689,32 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX-puhelu';
+
+  @override
+  String get pushTestButton => 'Lähetä testipuhelu tähän puhelimeen';
+
+  @override
+  String get pushTestCallName => 'NeoPBX-testipuhelu';
+
+  @override
+  String get pushTestLost =>
+      'Testipuhelu lähti puhelinjärjestelmästä, mutta ei tullut tähän puhelimeen. Tarkista yllä olevat kohdat.';
+
+  @override
+  String get pushTestRang => 'Testipuhelu soi tässä puhelimessa.';
+
+  @override
+  String get pushTestRefused =>
+      'Push-palvelu hylkäsi testipuhelun. Pyydä ylläpitäjää tarkistamaan push-välityspalvelin.';
+
+  @override
+  String get pushTestSent => 'Sulje sovellus tai lukitse puhelin nyt. Testipuhelu soi 10 sekunnin kuluttua.';
+
+  @override
+  String get pushTestUnknown => 'Puhelinjärjestelmä ei pysty kertomaan, mitä testipuhelulle tapahtui.';
+
+  @override
+  String get pushTestWaiting => 'Testipuhelu on tulossa.';
 
   @override
   String get queuesActionFailed => 'Se ei onnistunut. Yritä uudelleen.';

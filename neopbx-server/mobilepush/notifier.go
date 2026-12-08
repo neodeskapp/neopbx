@@ -360,36 +360,43 @@ func (s *Service) send(ctx context.Context, d delivery) {
 		s.drop()
 		return
 	}
+	s.sendOnce(ctx, d, "ringing")
+}
+
+// sendOnce sends one wake to the relay and answers the relay's result
+// (Unavailable when it was not sent). A call wake goes out only while its
+// pending item is in callState.
+func (s *Service) sendOnce(ctx context.Context, d delivery, callState string) protocol.Result {
 	st, err := read(ctx, s.db)
 	if err != nil {
 		s.failed("load mobile push settings", err)
-		return
+		return protocol.Unavailable
 	}
 	if st.Mode == Off || st.ServerID == "" {
-		return
+		return protocol.Off
 	}
 	var valid int
 	now := store.TimeValue(s.now())
 	err = s.db.QueryRow(ctx, `SELECT COUNT(*)`+deviceJoins+`JOIN mobile_push_tokens t ON t.device_id = p.device_id
 		JOIN mobile_push_pending i ON i.device_id = p.device_id AND ((p.session_id IS NOT NULL AND i.session_id = p.session_id) OR (p.app_session_id IS NOT NULL AND i.app_session_id = p.app_session_id))
-        WHERE `+deviceActive+` AND i.handle = ? AND (? <> 'incoming_call' OR i.state = 'ringing') AND t.device_id = ? AND t.platform = ? AND t.sealed_token = ?`,
-		now, now, d.handle, d.kind, d.token.device, d.token.platform, d.token.sealed).Scan(&valid)
+        WHERE `+deviceActive+` AND i.handle = ? AND (? <> 'incoming_call' OR i.state = ?) AND t.device_id = ? AND t.platform = ? AND t.sealed_token = ?`,
+		now, now, d.handle, d.kind, callState, d.token.device, d.token.platform, d.token.sealed).Scan(&valid)
 	if err != nil {
 		s.failed("check mobile push token", err)
-		return
+		return protocol.Unavailable
 	}
 	if valid == 0 {
-		return
+		return protocol.Invalid
 	}
 	key, err := s.sealer.Open(st.SealedKey)
 	if err != nil {
 		s.failed("open mobile push relay credential", err)
-		return
+		return protocol.Unavailable
 	}
 	value, err := s.sealer.Open(d.token.sealed)
 	if err != nil {
 		s.failed("open mobile push token", err)
-		return
+		return protocol.Unavailable
 	}
 	w := protocol.Wake{Token: value, Platform: d.token.platform, Kind: d.kind, Handle: d.handle}
 	result, err := s.client(st.url()).Send(ctx, protocol.Credential{ServerID: st.ServerID, Key: key}, w, s.now())
@@ -402,6 +409,7 @@ func (s *Service) send(ctx context.Context, d delivery) {
 			s.failed("discard mobile push token", err)
 		}
 	}
+	return result
 }
 
 func Retention() time.Duration { return retention }

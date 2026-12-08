@@ -1648,6 +1648,35 @@ class AppLocalizationsDa extends AppLocalizations {
   String get password => 'Adgangskode';
 
   @override
+  String get pushCheckBattery => 'Batterisparing kan forhindre opkald i at ringe, når NeoPBX er i baggrunden.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Forstyr ikke holder opkald tilbage. Tillad opkald fra alle for at høre dem ringe.';
+
+  @override
+  String get pushCheckFullScreen => 'Opkald kan ikke fylde skærmen, når telefonen er låst.';
+
+  @override
+  String get pushCheckMicrophone => 'Mikrofonen er slået fra for NeoPBX. Den anden part kan ikke høre dig.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Notifikationer er slået fra for NeoPBX. Opkald vises måske ikke, når appen er lukket.';
+
+  @override
+  String get pushChecksOk => 'Intet på denne telefon forhindrer opkald i at ringe.';
+
+  @override
+  String get pushChecksText => 'Tjek at opkald når frem til denne telefon, når NeoPBX er lukket.';
+
+  @override
+  String get pushChecksTitle => 'Opkald når appen er lukket';
+
+  @override
+  String get pushEndedOffline => 'Opkaldet sluttede, mens denne telefon var offline.';
+
+  @override
   String get pushNewVoicemail => 'Ny talebesked';
 
   @override
@@ -1656,6 +1685,31 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX-opkald';
+
+  @override
+  String get pushTestButton => 'Send et testopkald til denne telefon';
+
+  @override
+  String get pushTestCallName => 'NeoPBX-testopkald';
+
+  @override
+  String get pushTestLost =>
+      'Testopkaldet forlod telefonsystemet, men nåede ikke frem til denne telefon. Tjek punkterne ovenfor.';
+
+  @override
+  String get pushTestRang => 'Testopkaldet ringede på denne telefon.';
+
+  @override
+  String get pushTestRefused => 'Push-tjenesten afviste testopkaldet. Bed din administrator om at tjekke push-relayet.';
+
+  @override
+  String get pushTestSent => 'Luk appen eller lås telefonen nu. Testopkaldet ringer om 10 sekunder.';
+
+  @override
+  String get pushTestUnknown => 'Telefonsystemet kan ikke sige, hvad der skete med testopkaldet.';
+
+  @override
+  String get pushTestWaiting => 'Testopkaldet er på vej.';
 
   @override
   String get queuesActionFailed => 'Det lykkedes ikke. Prøv igen.';

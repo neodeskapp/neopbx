@@ -19,7 +19,9 @@ versiegelt und gibt sie nie über die API zurück; die App verwirft Wecksignale 
 
 Bei einem Anruf meldet die iOS-App CallKit sofort einen Anruf mit einer allgemeinen Bezeichnung.
 Danach liest sie die Anrufdaten von deiner Telefonanlage und aktualisiert die Anzeige. Eine
-App mit bestehender SIP-Registrierung klingelt über SIP. Wenn ein anderes Gerät den Anruf
+App mit bestehender SIP-Registrierung klingelt über SIP. Hat ihre Verbindung 40 Sekunden lang
+nichts gesendet, bekommt sie zusätzlich ein Wecksignal, weil das Telefon die App eingefroren haben
+kann. Wenn ein anderes Gerät den Anruf
 annimmt oder die anrufende Person auflegt, schickt NeoPBX ein zweites Signal. Auf iOS kann das
 System dieses Signal verzögern. Die App prüft deshalb den Anrufstatus auch bei der Verbindung
 zur Telefonanlage.

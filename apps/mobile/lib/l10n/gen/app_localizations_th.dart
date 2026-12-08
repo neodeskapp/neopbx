@@ -1644,6 +1644,33 @@ class AppLocalizationsTh extends AppLocalizations {
   String get password => 'รหัสผ่าน';
 
   @override
+  String get pushCheckBattery => 'การประหยัดแบตเตอรี่อาจทำให้สายไม่ดังเมื่อ NeoPBX ทำงานอยู่เบื้องหลัง';
+
+  @override
+  String get pushCheckDoNotDisturb => 'โหมดห้ามรบกวนกักสายเรียกเข้าไว้ อนุญาตสายจากทุกคนเพื่อให้ได้ยินเสียงเรียกเข้า';
+
+  @override
+  String get pushCheckFullScreen => 'สายเรียกเข้าแสดงเต็มหน้าจอไม่ได้เมื่อโทรศัพท์ล็อกอยู่';
+
+  @override
+  String get pushCheckMicrophone => 'ไมโครโฟนปิดอยู่สำหรับ NeoPBX ปลายสายจะไม่ได้ยินเสียงคุณ';
+
+  @override
+  String get pushCheckNotifications => 'การแจ้งเตือนของ NeoPBX ปิดอยู่ สายเรียกเข้าอาจไม่แสดงเมื่อปิดแอป';
+
+  @override
+  String get pushChecksOk => 'ไม่มีการตั้งค่าใดในโทรศัพท์นี้ที่ทำให้สายไม่ดัง';
+
+  @override
+  String get pushChecksText => 'ตรวจสอบว่าสายเรียกเข้าถึงโทรศัพท์นี้ได้เมื่อปิด NeoPBX';
+
+  @override
+  String get pushChecksTitle => 'สายเรียกเข้าเมื่อปิดแอป';
+
+  @override
+  String get pushEndedOffline => 'สายสิ้นสุดลงขณะที่โทรศัพท์นี้ออฟไลน์';
+
+  @override
   String get pushNewVoicemail => 'ข้อความเสียงใหม่';
 
   @override
@@ -1651,6 +1678,30 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'สาย NeoPBX';
+
+  @override
+  String get pushTestButton => 'ส่งสายทดสอบมาที่โทรศัพท์นี้';
+
+  @override
+  String get pushTestCallName => 'สายทดสอบ NeoPBX';
+
+  @override
+  String get pushTestLost => 'สายทดสอบออกจากระบบโทรศัพท์แล้วแต่ไม่ถึงโทรศัพท์นี้ ตรวจสอบรายการด้านบน';
+
+  @override
+  String get pushTestRang => 'สายทดสอบดังบนโทรศัพท์นี้แล้ว';
+
+  @override
+  String get pushTestRefused => 'บริการพุชปฏิเสธสายทดสอบ ขอให้ผู้ดูแลระบบตรวจสอบรีเลย์พุช';
+
+  @override
+  String get pushTestSent => 'ปิดแอปหรือล็อกโทรศัพท์ตอนนี้ สายทดสอบจะดังในอีก 10 วินาที';
+
+  @override
+  String get pushTestUnknown => 'ระบบโทรศัพท์บอกไม่ได้ว่าสายทดสอบเป็นอย่างไร';
+
+  @override
+  String get pushTestWaiting => 'สายทดสอบกำลังส่งมา';
 
   @override
   String get queuesActionFailed => 'ไม่สำเร็จ ลองอีกครั้ง';

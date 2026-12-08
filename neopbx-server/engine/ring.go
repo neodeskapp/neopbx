@@ -76,6 +76,7 @@ func (r *RingExtension) Enter(c *Call) {
 			continue
 		}
 		r.legs = append(r.legs, leg)
+		r.wake = c.OfferSilentWake(dev) || r.wake
 	}
 	if r.alive() == 0 && !r.wake {
 		c.GiveUp(OutcomeUnavailable, asterisk.CauseSubscriberAbsent)
