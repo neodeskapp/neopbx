@@ -154,6 +154,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   // provisional Telecom id the native side reported (docs/mobile.md, "Push").
   final Map<String, _PushCall> _pushCalls = <String, _PushCall>{};
 
+  // Answer (true) or end (false) on the call screen for a call nobody here
+  // tracks yet: a push that starts the app rings before Dart handles the wake,
+  // and the person may answer or decline in between. trackPushCall takes them.
+  final Map<String, bool> _untrackedCallActions = <String, bool>{};
+
   final Map<String, _SystemSlot> _slots = <String, _SystemSlot>{};
   final Map<String, _CallMeta> _callMeta = <String, _CallMeta>{};
   final Map<String, String> _telecomToKey = <String, String>{};
@@ -530,7 +535,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   void trackPushCall({required String systemId, required String provisionalTelecomId}) {
     if (_disposed || _pushCalls.containsKey(provisionalTelecomId)) return;
     if (_telecomToKey.containsKey(provisionalTelecomId)) return;
-    final pushCall = _PushCall(systemId: systemId, provisionalTelecomId: provisionalTelecomId);
+    final early = _untrackedCallActions.remove(provisionalTelecomId);
+    // Declined or ended on the call screen before the app knew it.
+    if (early == false) return;
+    final pushCall = _PushCall(systemId: systemId, provisionalTelecomId: provisionalTelecomId)
+      ..answerRequested = early ?? false;
     _pushCalls[provisionalTelecomId] = pushCall;
     // A call nobody hears about again must not ring for ever.
     pushCall.timer = Timer(pushCallRingLimit, () {
@@ -624,7 +633,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   void _onPushCallAnswered(String telecomId) {
     final pushCall = _pushCalls[telecomId];
-    if (pushCall == null) return;
+    if (pushCall == null) {
+      _rememberUntrackedCallAction(telecomId, answered: true);
+      return;
+    }
     pushCall.answerRequested = true;
     if (pushCall.callId != null) _answerPushCall(pushCall);
   }
@@ -644,7 +656,21 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   void _forgetPushCall(String telecomId) {
-    _pushCalls.remove(telecomId)?.cancelTimer();
+    final pushCall = _pushCalls.remove(telecomId);
+    if (pushCall != null) {
+      pushCall.cancelTimer();
+    } else if (_lookupByTelecomId(telecomId) == null) {
+      _rememberUntrackedCallAction(telecomId, answered: false);
+    }
+  }
+
+  void _rememberUntrackedCallAction(String telecomId, {required bool answered}) {
+    _untrackedCallActions
+      ..remove(telecomId)
+      ..[telecomId] = answered;
+    while (_untrackedCallActions.length > 16) {
+      _untrackedCallActions.remove(_untrackedCallActions.keys.first);
+    }
   }
 
   _PushCall? _pushCallFor(String systemId, String number) {
@@ -2691,6 +2717,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       pushCall.cancelTimer();
     }
     _pushCalls.clear();
+    _untrackedCallActions.clear();
     _movedClearTimer?.cancel();
     _movedClearTimer = null;
     _noticeTimer?.cancel();

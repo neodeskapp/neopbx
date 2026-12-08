@@ -1751,6 +1751,42 @@ void main() {
         expect(pushApi.pendingReads.where((r) => r.handle == 'h-cold'), hasLength(1));
       });
 
+      test('Answer or Decline before the push service knows the call still counts', () async {
+        final api = _FakeApiCaller();
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        pushApi.items['h-early'] = [_ringing('h-early', 'pending-98')];
+        pushApi.items['h-declined'] = [_ringing('h-declined', 'pending-99')];
+        secrets.values['push.fernhill'] = jsonEncode({
+          'device_id': 'dev-app-1',
+          'credential': 'A' * 44,
+          'server_id': 'srv-fernhill',
+        });
+        // The app's process starts with the push: the person answers one call
+        // and declines another on the call screen before Dart handles the wakes.
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-early', serverId: 'srv-fernhill', kind: tc.PushWakeKind.incomingCall),
+        );
+        final answered = telecom.emittedEvents.whereType<tc.PushWakeReceivedEvent>().last;
+        telecom.simulateSystemAnswer(answered.provisionalCallId!);
+        await _pumpMicrotasks(12);
+        await telecom.simulatePush(
+          const tc.PushWakePayload(handle: 'h-declined', serverId: 'srv-fernhill', kind: tc.PushWakeKind.incomingCall),
+        );
+        final declined = telecom.emittedEvents.whereType<tc.PushWakeReceivedEvent>().last;
+        telecom.simulateSystemEnd(declined.provisionalCallId!);
+        await _pumpMicrotasks(12);
+        telecom.recentWakes = [answered, declined];
+
+        await startPush();
+        expect(
+          api.requests.where((r) => r.method == 'POST' && r.path == '/api/me/calls/pending-98/answer'),
+          hasLength(1),
+          reason: 'the Answer tapped before the app knew the call takes it',
+        );
+        expect(service.pushCallsOf('fernhill'), isEmpty, reason: 'the declined call is not followed');
+      });
+
       test('message and voicemail wakes become notifications of the right phone system', () async {
         await sync([_system('fernhill')]);
         await startPush();
