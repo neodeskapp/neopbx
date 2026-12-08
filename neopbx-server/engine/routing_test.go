@@ -122,6 +122,49 @@ func TestInboundRulesPickByTheCallersNumber(t *testing.T) {
 	h.assertClean()
 }
 
+func TestInboundRulesAreTriedInOrder(t *testing.T) {
+	h := newRoutingHarness(t, func(r *Routing) {
+		d := r.DIDs["+493023125001"]
+		d.Destination = Ref{}
+		r.DIDs[d.Number] = d
+		r.Inbound = []InboundRule{
+			{ID: "i1", DID: "+493023125001", Pattern: "+4940*", Destination: Ref{Kind: DestinationExtension, ID: "bob"}},
+			{ID: "i2", DID: "+493023125001", Pattern: "*", Destination: Ref{Kind: DestinationExtension, ID: "alice"}},
+		}
+	})
+	h.carrierA.CallIn("03023125001", asterisk.Party{Number: "04066969123"}, nil)
+	h.settle()
+	if !h.b1.Ringing() || h.a1.Ringing() {
+		t.Fatal("the earlier matching rule did not beat the later catch-all rule")
+	}
+	h.carrierA.HangUp()
+	h.assertClean()
+
+	// A closed rule without an alternate destination falls through to the next rule in order.
+	r := &Routing{
+		Inbound: []InboundRule{
+			{ID: "i1", DID: "+493023125001", Pattern: "*", Destination: Ref{Kind: DestinationExtension, ID: "bob"},
+				Hours: Hours{Schedule: "closed-no-alt"}},
+			{ID: "i2", DID: "+493023125001", Pattern: "*", Destination: Ref{Kind: DestinationExtension, ID: "alice"}},
+		},
+	}
+	got := r.InboundDestination(
+		Trunk{ID: "1"},
+		DID{Number: "+493023125001", TrunkID: "1"},
+		true,
+		func(string) bool { return true },
+		func(hr Hours) (HoursState, Ref) {
+			if hr.Schedule == "closed-no-alt" {
+				return HoursClosed, Ref{}
+			}
+			return HoursOpen, Ref{}
+		},
+	)
+	if got != (Ref{Kind: DestinationExtension, ID: "alice"}) {
+		t.Fatalf("closed rule without alternate destination chose %+v, want alice", got)
+	}
+}
+
 // A DID without a destination of its own still follows its rules; the
 // callers no rule takes go to the trunk's default destination.
 func TestInboundRulesOfADIDWithoutADestination(t *testing.T) {

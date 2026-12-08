@@ -319,6 +319,16 @@ page by page. The shapes are those of `openapi.json` (RingGroup, RingGroupPage, 
 PagingGroupPage, GroupMember, IntercomSettings, Extension); docs/ring-groups.md describes the
 server's side.
 
+## Incoming calls
+
+Incoming calls (`src/lib/api/incoming.ts`) calls `GET /api/incoming-paths` with `q`,
+`department_id`, `trunk_id`, `limit` and `offset` for the overview, `GET /api/incoming-paths/{did_id}`
+for one number and `POST /api/incoming-paths/{did_id}/preview` while its page has unsaved changes.
+A number's page reads `GET /api/dids/{id}`, `GET /api/ivr-menus/{id}`, `GET /api/ring-groups/{id}`
+and `GET /api/queues/{id}` for the parts it changes, and saves with `PATCH` on the same addresses.
+The shapes are those of `openapi.json` (IncomingPath, IncomingStep, IncomingKey,
+IncomingSchedule); docs/incoming-paths.md describes the server's side.
+
 ## Security
 
 The Security page (`/security`, server.config) calls `GET /api/security/status`, `GET` and `POST

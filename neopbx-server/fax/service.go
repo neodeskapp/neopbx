@@ -290,6 +290,18 @@ func (s *Service) Resolver() engine.Resolver {
 	})
 }
 
+// DetectNumbers lists the DIDs (E.164) that listen for fax machines
+// before their calls go on.
+func (s *Service) DetectNumbers() map[string]bool {
+	out := map[string]bool{}
+	if c := s.cache.Load(); c != nil {
+		for number := range c.detect {
+			out[number] = true
+		}
+	}
+	return out
+}
+
 // Routing gives the engine the routing data of inner with fax detection
 // on the DIDs that listen for fax machines.
 func (s *Service) Routing(inner engine.RoutingSource) engine.RoutingSource {
