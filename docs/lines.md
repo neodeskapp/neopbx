@@ -42,7 +42,7 @@ A number whose line is off or carries no incoming calls refuses its calls
 | `GET /api/trunks/states` | trunk.view | the state of every line `GET /api/trunks` lists |
 | `GET /api/trunks/{id}/status` | trunk.view | the state with Asterisk's own words and the line's address |
 | `POST /api/trunks/{id}/test` | trunk.edit (system role) | the connection test |
-| `GET /api/trunks/{id}/history` | trunk.view | when the line went down and came back up, from the event log |
+| `GET /api/trunks/{id}/history` | trunk.view | when the line went down and came back up, from the event log, with why it went down (`reason`, the rule of its state: `lines.DownReason`) |
 
 The live events `trunk.state`, `trunk.testing` and `trunk.calls` ([live-events.md](live-events.md))
 carry each change; the pages load the states again on `trunk.state`, `trunk.testing`, `pbx.link`
@@ -104,6 +104,10 @@ One test of a line runs at a time (409 `trunk_test_running`); a line is tested a
 seconds after its last test started, and at most 4 tests run on the server at once (429
 `trunk_test_too_soon`, with `Retry-After`). Nothing is dialled. The test writes
 `trunk.connection_tested` to the audit log.
+
+A `trunk.down` keeps Asterisk's word and whether the provider answered Asterisk's checks
+(`reachable`), so the history tells a provider that does not answer from a refused sign-in, as the
+state does; an event written before it kept that says the refusal by Asterisk's word alone.
 
 The event log leaves out a line's first state while it is Unregistered (a new line, or every line
 after a start, before the provider first answers), so a new line does not start with "Went down".

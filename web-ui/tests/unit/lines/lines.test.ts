@@ -11,6 +11,7 @@ import {
 	TEST_RESULT,
 	changesState,
 	emergencyStatement,
+	historyKey,
 	lineWords,
 	ruleSentence,
 	sinceKey,
@@ -122,6 +123,22 @@ describe('the live events', () => {
 		expect(changesState('resync')).toBe(true);
 		expect(changesState('trunk.calls')).toBe(false);
 		expect(changesState('call.started')).toBe(false);
+	});
+});
+
+describe('a line\'s history', () => {
+	test('a change down says why by the rule of the line\'s state', () => {
+		expect(t(historyKey({ state: 'up', reason: '' }))).toBe('Back up');
+		expect(t(historyKey({ state: 'down', reason: 'rejected' }))).toBe(
+			'Went down: the provider refused the sign-in'
+		);
+		expect(t(historyKey({ state: 'down', reason: 'unreachable' }))).toBe(
+			'Went down: the provider does not answer'
+		);
+		expect(t(historyKey({ state: 'down', reason: 'not_registered' }))).toBe(
+			'Went down: no answer to the sign-in'
+		);
+		expect(t(historyKey({ state: 'down', reason: '' }))).toBe('Went down');
 	});
 });
 

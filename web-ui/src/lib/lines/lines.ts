@@ -53,6 +53,18 @@ export function lineWords(s: Pick<LineState, 'state' | 'reason'> | null): LineWo
 	}
 }
 
+const HISTORY_DOWN_KEY: Readonly<Record<string, string>> = {
+	rejected: 'lines.history_down_rejected',
+	unreachable: 'lines.history_down_unreachable',
+	not_registered: 'lines.history_down_not_registered'
+};
+
+/** A change in a line's history in words, why it went down by the same rule as its state */
+export function historyKey(h: { state: string; reason: string }): string {
+	if (h.state === 'up') return 'lines.history_up';
+	return HISTORY_DOWN_KEY[h.reason] ?? 'lines.history_down';
+}
+
 /** The sentence of a connection test's result and its tone */
 export const TEST_RESULT: Readonly<Record<string, { key: string; tone: 'ok' | 'error' | 'neutral' }>> = {
 	signed_in: { key: 'lines.test_signed_in', tone: 'ok' },

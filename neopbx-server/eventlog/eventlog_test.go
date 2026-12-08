@@ -251,3 +251,26 @@ func TestARestartDoesNotWriteALinesStateAgain(t *testing.T) {
 		t.Errorf("events %v", got)
 	}
 }
+
+// A line's change keeps whether the provider answered Asterisk's checks,
+// so its history tells a provider that does not answer from a refused
+// sign-in, both of which Asterisk calls Rejected (#877).
+func TestATrunkChangeKeepsWhetherTheProviderAnswered(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	w := &Watcher{DB: db}
+	no := false
+	for _, tr := range []*live.Trunk{
+		{ID: "1", Name: "Line 1", State: live.TrunkUp, Registration: "Registered"},
+		{ID: "1", Name: "Line 1", State: live.TrunkDown, Registration: "Rejected", Reachable: &no},
+	} {
+		w.Observe(ctx, events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeTrunk, Trunk: tr}})
+	}
+	list, _, err := List(ctx, db, Filter{Codes: []string{CodeTrunkDown}}, 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Details["reachable"] != "false" || list[0].Details["registration"] != "Rejected" {
+		t.Errorf("events %+v", list)
+	}
+}

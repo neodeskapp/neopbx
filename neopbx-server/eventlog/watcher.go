@@ -150,6 +150,12 @@ func (w *Watcher) Observe(ctx context.Context, ev events.Event) {
 				return
 			}
 			details := map[string]string{"trunk_id": t.ID, "name": t.Name, "registration": t.Registration}
+			// Whether the provider answered Asterisk's checks, so the
+			// line's history tells a refused sign-in from a provider that
+			// does not answer, as its state does (#877).
+			if t.Reachable != nil {
+				details["reachable"] = strconv.FormatBool(*t.Reachable)
+			}
 			if t.State == live.TrunkDown {
 				w.write(ctx, CodeTrunkDown, details)
 			} else if known {

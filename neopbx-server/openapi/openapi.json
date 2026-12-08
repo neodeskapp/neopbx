@@ -67622,7 +67622,8 @@
         "required": [
           "at",
           "state",
-          "registration"
+          "registration",
+          "reason"
         ],
         "additionalProperties": false,
         "properties": {
@@ -67641,6 +67642,16 @@
           "registration": {
             "type": "string",
             "description": "Asterisk's word for the sign-in then; empty for a line that does not sign in."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "rejected",
+              "unreachable",
+              "not_registered"
+            ],
+            "description": "Why the line went down, by the rule of its state: unreachable when the provider did not answer Asterisk's checks (Asterisk also says Rejected then), rejected when it refused the sign-in, not_registered when the sign-in lapsed; empty for up."
           }
         }
       },

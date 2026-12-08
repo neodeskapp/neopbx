@@ -110,22 +110,27 @@ func Decide(trunkID string, enabled bool, eng Engine, lt live.Trunk, known bool)
 			s.Reason = ReasonRegistered
 		}
 	default:
-		s.State = StateDown
-		// Asterisk says Rejected also when it gave up on a provider that
-		// never answered or whose name does not resolve, so a provider
-		// that does not answer the line's checks is unreachable first.
-		switch {
-		case lt.Reachable != nil && !*lt.Reachable:
-			s.Reason = ReasonUnreachable
-		case lt.Registration == "Rejected":
-			s.Reason = ReasonRejected
-		case lt.Registration == "Unregistered":
-			s.Reason = ReasonNotRegistered
-		default:
-			s.Reason = ReasonUnreachable
-		}
+		s.State, s.Reason = StateDown, DownReason(lt.Registration, lt.Reachable)
 	}
 	return s
+}
+
+// DownReason says why a line is down from Asterisk's word for its sign-in
+// and whether the provider answers Asterisk's checks (nil when not known).
+// Asterisk says Rejected also when it gave up on a provider that never
+// answered or whose name does not resolve, so a provider that does not
+// answer the line's checks is unreachable first. The line's state and its
+// history use it.
+func DownReason(registration string, reachable *bool) string {
+	switch {
+	case reachable != nil && !*reachable:
+		return ReasonUnreachable
+	case registration == "Rejected":
+		return ReasonRejected
+	case registration == "Unregistered":
+		return ReasonNotRegistered
+	}
+	return ReasonUnreachable
 }
 
 // Reader reads the states of lines from the running server.

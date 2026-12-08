@@ -36,7 +36,7 @@
 	import DestinationPicker from '#lib/callrules/DestinationPicker.svelte';
 	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
-	import { changesState, lineWords, sinceKey, sinceKind, testWords } from '#lib/lines/lines.ts';
+	import { changesState, historyKey, lineWords, sinceKey, sinceKind, testWords } from '#lib/lines/lines.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
@@ -704,13 +704,7 @@
 					{/if}
 					{#each history as h (h.at + h.state)}
 						<li>
-							<span
-								>{h.state === 'up'
-									? t('lines.history_up')
-									: h.registration === 'Rejected'
-										? t('lines.history_down_rejected')
-										: t('lines.history_down')}</span
-							>
+							<span>{t(historyKey(h))}</span>
 							<span class="muted"><Time value={h.at} /></span>
 						</li>
 					{/each}

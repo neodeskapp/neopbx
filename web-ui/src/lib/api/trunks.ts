@@ -204,7 +204,8 @@ export function testTrunk(id: string): Promise<TrunkTest> {
 }
 
 /** A change of a line's state from the event log */
-export const TrunkEvent = v.object({ at: v.string(), state: v.string(), registration: v.string() });
+/** A change of a line's state; reason is why it went down, by the rule of its state ('' for up) */
+export const TrunkEvent = v.object({ at: v.string(), state: v.string(), registration: v.string(), reason: v.string() });
 export type TrunkEvent = v.InferOutput<typeof TrunkEvent>;
 export const TrunkEventPage = pageOf(TrunkEvent);
 
