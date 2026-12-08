@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
 	"log"
 	"os"
 	"path/filepath"
@@ -57,7 +58,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	tlsSource pbx.TLSSource, calls *calling.Store, statuses *forwarding.Store, pres *presence.Service, sec *security.Service, registry *jobs.Registry,
 	voice *prompts.Library, qs *queuestore.Service, hub *live.Hub, vm *voicemail.Service, push *notifications.Notifier, rec *recording.Service,
 	feats *callFeatures, folder *media.Service, faxes *fax.Service, sup *supervisor.Service, points *routepoints.Runtime,
-	flows *callflows.Runtime, mt *meetings.Service, widgets *widget.Service, lookups *lookup.Service) (*pbx.Service, error) {
+	flows *callflows.Runtime, mt *meetings.Service, widgets *widget.Service, lookups *lookup.Service, dsc *discordcalls.Service) (*pbx.Service, error) {
 	if !cfg.Asterisk {
 		log.Printf("NEOPBX_ASTERISK is off: no link to Asterisk")
 		return nil, nil
@@ -241,6 +242,12 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 				widgets.Tune(c)
 			}
 			c.CallerNames = lookups.EngineNames()
+			// Discord voice channels: their numbers and the rooms
+			// (docs/discord.md).
+			if dsc != nil {
+				c.Discord = dsc.Engine(feats.speak)
+				c.Directory = dsc.Directory(c.Directory)
+			}
 		},
 	})
 	if err != nil {

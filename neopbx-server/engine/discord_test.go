@@ -32,14 +32,14 @@ func (s *discordSource) DiscordChannel(_ context.Context, id string) (DiscordCha
 	return ch, ok, nil
 }
 
-func (s *discordSource) Admit(_ context.Context, ch DiscordChannel, c DiscordCaller) (bool, error) {
+func (s *discordSource) Admit(_ context.Context, ch DiscordChannel, c DiscordCaller) (bool, string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.admits++
 	if c.Internal {
-		return s.allowExt[c.ExtensionID], nil
+		return s.allowExt[c.ExtensionID], "person " + c.ExtensionID, nil
 	}
-	return c.Number != "" && s.allowNum[c.Number], nil
+	return c.Number != "" && s.allowNum[c.Number], "", nil
 }
 
 func (s *discordSource) CheckPIN(_ context.Context, ch DiscordChannel, c DiscordCaller, pin string) (bool, bool, error) {
@@ -320,6 +320,13 @@ func TestCallersShareADiscordChannelAndTheBotLeavesWithTheLast(t *testing.T) {
 	}
 	if joins != 2 {
 		t.Fatalf("%d joins reported", joins)
+	}
+	// The bot learns only the names the source gave, never a number.
+	link.mu.Lock()
+	callers := link.callers
+	link.mu.Unlock()
+	if !slices.ContainsFunc(callers, func(names []string) bool { return slices.Equal(names, []string{"person alice", "person bob"}) }) {
+		t.Fatalf("the bot was told %v", callers)
 	}
 	w.assertClean()
 }

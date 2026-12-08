@@ -81,8 +81,10 @@ type DiscordCaller struct {
 // must answer quickly.
 type DiscordSource interface {
 	DiscordChannel(ctx context.Context, id string) (DiscordChannel, bool, error)
-	// Admit says whether the caller may enter the channel.
-	Admit(ctx context.Context, ch DiscordChannel, caller DiscordCaller) (bool, error)
+	// Admit says whether the caller may enter the channel, and the name
+	// of the person of the phone system the caller is ("" when unknown),
+	// which the bot may show.
+	Admit(ctx context.Context, ch DiscordChannel, caller DiscordCaller) (bool, string, error)
 	// CheckPIN checks a PIN and counts a wrong one; locked reports that
 	// the caller or the channel has had too many wrong PINs lately.
 	CheckPIN(ctx context.Context, ch DiscordChannel, caller DiscordCaller, pin string) (ok, locked bool, err error)
@@ -106,8 +108,8 @@ type DiscordLink interface {
 	Done() <-chan struct{}
 	// EndPrompt is the prompt that tells callers why it ended.
 	EndPrompt() string
-	// Callers tells the bot who is connected, for its nickname; it must
-	// not block.
+	// Callers tells the bot who is connected, for its nickname: the names
+	// Admit gave, "" for a caller it did not know. It must not block.
 	Callers(names []string)
 	// Humans counts the people in the Discord channel.
 	Humans() int
@@ -231,6 +233,8 @@ type discordApp struct {
 	then     func()
 	music    bool
 	muted    bool
+	// person is who the caller is in the phone system, from Admit.
+	person   string
 	joinedAt time.Time
 	left     bool
 }
@@ -276,11 +280,13 @@ func (a *discordApp) Enter(c *Call) {
 	a.step = "admit"
 	src := a.cfg(c).Source
 	var ok bool
+	var person string
 	c.Background(10*time.Second, func(ctx context.Context) error {
 		var err error
-		ok, err = src.Admit(ctx, a.ch, a.caller)
+		ok, person, err = src.Admit(ctx, a.ch, a.caller)
 		return err
 	}, func(c *Call, err error) {
+		a.person = person
 		if err != nil || !ok {
 			if err != nil {
 				c.Logger().Warn("could not decide who may enter a Discord channel", "channel", a.ch.Number, "err", err)
@@ -720,7 +726,7 @@ func (e *Engine) discordChanged(r *discordRoom) {
 	if r.link != nil && !r.closed {
 		names := make([]string, 0, len(r.members))
 		for _, m := range r.members {
-			names = append(names, m.call.rec.From.Name)
+			names = append(names, m.person)
 		}
 		r.link.Callers(names)
 	}

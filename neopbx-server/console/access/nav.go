@@ -40,6 +40,7 @@ var sections = []section{
 	{"reports", "report.view", "report.schedule"},
 	{"chat", "chat.view", "chat.edit"},
 	{"meetings", "meeting.view", "meeting.edit"},
+	{"discord", "discord.view", "discord.edit"},
 	{"integrations", "integration.view", "integration.edit"},
 	{"tokens", "token.create", "token.create"},
 	{"audit", "audit.view", ""},
@@ -239,6 +240,7 @@ var navigation = []navAreaDef{
 					{id: "live-chat", href: "/admin/messaging/live-chat", textKey: "server.nav.live_chat", keywords: "website widget visitors", permission: "chat.edit", panel: "chat"},
 					{id: "sms", href: "/admin/messaging/sms", textKey: "server.nav.sms", keywords: "text messages provider", permission: "chat.edit", panel: "chat"},
 					{id: "meetings-admin", href: "/admin/messaging/meetings", textKey: "server.nav.meetings", keywords: "video meetings sfu", permission: "meeting.edit", panel: "meetings"},
+					{id: "discord", href: "/admin/messaging/discord", textKey: "server.nav.discord", keywords: "discord voice channels bot dial in", permission: "discord.view", panel: "discord"},
 				},
 			},
 			{
@@ -325,6 +327,7 @@ var panelPages = []PanelPage{
 	// Admin > Messaging
 	{Prefix: "/admin/messaging", Section: "chat"},
 	{Prefix: "/admin/messaging/meetings", Section: "meetings"},
+	{Prefix: "/admin/messaging/discord", Section: "discord"},
 	// Admin > Settings (multi-panel sections enforce per-group panel access in the page)
 	{Prefix: "/admin/settings/server", Section: "settings"},
 	{Prefix: "/admin/settings/network", Section: "settings"},

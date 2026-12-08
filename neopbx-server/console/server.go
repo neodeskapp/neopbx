@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	discordroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/discord"
 	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/owndevices"
 	provroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/provisioning"
@@ -37,6 +38,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ws"
+	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
 	"github.com/neodeskapp/neopbx/neopbx-server/events"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/forwarding"
@@ -165,6 +167,9 @@ type Options struct {
 	// Meetings is the video meetings service; nil makes one over the
 	// store with meetings off (docs/meetings.md).
 	Meetings *meetings.Service
+	// Discord is the Discord voice channels' service; nil makes one over
+	// the store that runs no bot (docs/discord.md).
+	Discord *discordcalls.Service
 
 	// Webhooks sends events to other systems; nil makes one on Store
 	// (NewWebhooks). The console runs its jobs either way.
@@ -485,6 +490,11 @@ func New(o Options) (*Server, error) {
 			return nil, err
 		}
 	}
+	if o.Discord == nil && o.Store != nil && o.Secret != "" {
+		if o.Discord, err = discordcalls.New(discordcalls.Options{DB: o.Store, Secret: o.Secret}); err != nil {
+			return nil, err
+		}
+	}
 	var flows *callflows.Store
 	if o.Store != nil {
 		if flows, err = callflows.New(o.Store, o.Secret); err != nil {
@@ -513,6 +523,7 @@ func New(o Options) (*Server, error) {
 	}
 	chatGroup := registerRoutes(d, auth, phones, o.Push, o.MobilePush, o.Notifier, flows)
 	meetingroutes.Register(d, auth, o.Meetings)
+	discordroutes.Register(d, auth, o.Discord)
 	bindMCP, err := startWebhooks(d, auth, &o)
 	if err != nil {
 		return nil, err
