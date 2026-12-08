@@ -1,0 +1,175 @@
+# Discord voice channels
+
+Someone with an ordinary phone dials a number and talks with the people in a Discord voice
+channel. The phone system's Discord bot joins the channel when the first caller is through and
+leaves when the last one hangs up. Several callers share one channel; inside callers, callers
+from outside and a key menu all reach it the same way.
+
+Nothing runs until an admin saves a bot's token: without one the server opens no connection to
+Discord.
+
+## What Discord requires
+
+Checked against Discord's public developer documentation and change log, and against Discord
+itself with a real bot on 2026-12-08.
+
+- A **bot** of the organisation's own Discord application. A person's account token is refused
+  (Discord's terms allow automation only with bot tokens): the console refuses tokens of the old
+  `mfa.` form, and a token whose user is not a bot.
+- **Gateway intents** `GUILDS` and `GUILD_VOICE_STATES`, both non-privileged. No message content,
+  no member list.
+- **Permissions** in the voice channel: View Channel, Connect, Speak, and Change Nickname on the
+  server (70255616 in the invitation link). The bot shows "Phone connected" (or the caller's name,
+  if the channel allows it) as its nickname while a phone is in the channel, so nobody talks to
+  a phone without seeing it. A bot that may not change its nickname does not join.
+- **Voice gateway version 8** with UDP, one of the `_rtpsize` AEAD modes
+  (`aead_aes256_gcm_rtpsize`, `aead_xchacha20_poly1305_rtpsize`) and **DAVE**, Discord's
+  end-to-end encryption (MLS, protocol version 1). Discord chose `aead_aes256_gcm_rtpsize` and
+  DAVE 1 in the live check. The bot sends audio only once DAVE is ready.
+- **Hidden channels.** Since 2026-11-16 Discord sends a channel the bot may not view with the
+  name `___hidden___`, the flag `CHANNEL_OBFUSCATED` (1 << 17) and made-up permission overwrites.
+  The console lists such a channel as "Hidden channel …1234: the bot may not view it", refuses it
+  as a channel to dial, and the Test says View Channel is missing. Once the bot gets View
+  Channel, Discord sends the full channel and the console shows its name.
+- One voice connection per bot and server: a second channel of the same server waits until the
+  first is free ("in use in another channel"). A second bot in the same server can serve another
+  channel at the same time.
+
+## How it works
+
+Everything runs in the server's Go, with no extra program or library in C.
+
+```
+phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) ── NeoPBX server ── Discord voice (Opus, DAVE)
+```
+
+- The engine puts every caller of a channel into one Asterisk mixing bridge with one media
+  channel, an ARI externalMedia channel with AudioSocket over TCP to the server (`slin16`).
+  Asterisk's mix-minus means a caller does not hear their own voice back.
+- Phone to Discord: the server encodes the bridge's mix as Opus (16 kHz, VOIP, 32 kbit/s, FEC),
+  encrypts it with DAVE and the transport cipher and sends it to the voice server. A speech
+  gate stops sending during silence, as Discord's clients do.
+- Discord to phone: each speaker gets a jitter buffer (with packet loss concealment and FEC),
+  the speakers are mixed and sent to Asterisk at 16 kHz.
+- The bot is connected to the gateway as long as its token is saved. It joins a voice channel
+  only for calls, follows Discord when the voice server moves, resumes dropped gateway and voice
+  connections, and ends the calls when it is removed from the server or the channel.
+- The server listens for Asterisk's audio on 127.0.0.1 on a port of the system's choosing; the
+  installs put server and Asterisk on one host (Compose's host network, one pod in Helm), so
+  nothing needs setting.
+
+Traffic leaves the server only to Discord: HTTPS to `discord.com/api/v10`, the gateway's
+WebSocket, the voice servers' WebSocket and UDP. No port has to be opened inbound.
+
+### Never recorded
+
+A call into a Discord channel is never recorded, whatever the recording rules of the caller's
+extension or line say: the people in Discord did not agree to it. The call log keeps who called
+which channel and for how long; the audit log has "discord_channel.called" for each caller.
+
+## Setting it up
+
+### The bot (Settings > Integrations and API > Discord)
+
+1. In Discord's developer portal, make an application and add a bot to it.
+2. Copy the bot's token and paste it here with **Connect a bot**. The console checks it with
+   Discord and keeps it sealed with the server secret; no answer shows it again.
+3. Copy the invitation link from the bot's menu and open it to add the bot to your Discord
+   server. The link asks for exactly the permissions above.
+
+The bot's line shows its connection (connected, connecting, refused, offline) and its servers.
+**Test** lets the bot join a voice channel for a moment and says in words what failed: token
+refused, bot not in the server, the channel missing, a permission missing (named as Discord names
+it), channel full, the voice connection not coming up. Replacing a token or removing a bot ends
+its calls.
+
+Needs integration.edit with a fresh sign-in (step-up), like the other integrations.
+
+### The channels (Messaging > Discord)
+
+A channel of the phone system is a Discord voice channel with:
+
+- an **internal number** (from the department's number range, like every other number);
+- **From inside**: who may dial it. People need the permission discord.use (in the built-in roles
+  User and up), and belong to the channel's department (the default), to a list of departments,
+  or to any department ("Everyone"; not in multi-company mode, where a channel stays in its
+  company);
+- **From outside**: who may call it on a line's number. Nobody, until the admin allows one of:
+  people's own mobile numbers (the number a person set for forwarding, if that person may use the
+  channel from inside) and a list of numbers. A withheld number never gets in. An optional PIN
+  (4 to 12 digits, not all the same and not a run like 1234) is asked after the number matched;
+  five wrong PINs from one number within 15 minutes end that number's calls until the window has
+  passed, twenty from all numbers hold the channel's PIN prompt for everyone;
+- **In the call**: whether the bot's nickname names a caller the phone system knows ("Phone:
+  Alice Example"; never a number) and the longest call in minutes (180 by default, 0 for none).
+
+A caller's number can be forged. The PIN is what keeps strangers out; the console says so next to
+the outside settings.
+
+To reach a channel from a line, pick **Discord channel** as the destination of an incoming
+number, or as a key in an IVR menu.
+
+Needs discord.view to see the channels of a department and discord.edit to change them. The page
+shows who is in each channel by phone; **End** ends every call in it and the bot leaves.
+
+### Command line
+
+```sh
+neopbx discord connect --name "Fernhill bot" --bot-token-stdin < token.txt
+neopbx discord bots                      # the bot's id, servers and invitation link
+neopbx discord voice-channels BOT SERVER # the server's voice channels as the bot sees them
+neopbx discord test BOT --server SERVER --voice-channel CHANNEL
+neopbx discord add --bot BOT --server SERVER --voice-channel CHANNEL --number 850 --name Support --inside-everyone --outside-people=false
+neopbx discord calls CHANNEL
+```
+
+All commands: [cli-reference/discord.md](cli-reference/discord.md).
+
+## For the caller
+
+1. Dial the channel's number (or the line's number, or the IVR key).
+2. From outside, enter the PIN and the hash key when asked.
+3. "One moment, please", then "You are now in the Discord channel. To mute or unmute yourself,
+   press 1." If nobody is there yet: "Nobody else is in the channel right now."
+4. **1** mutes and unmutes, with a short tone.
+5. Hang up to leave. The bot leaves with the last caller.
+
+A call ends with a sentence when the time is up, an admin ended it, the bot was removed from the
+channel or the connection to Discord was lost.
+
+## Tests
+
+- `discord/discordfake`: a fake Discord with the REST API, the gateway, the voice gateway with
+  both AEAD modes, DAVE as Discord runs it (the fake is the MLS external sender, real dave-go
+  sessions for its speakers), hidden channels, permission changes, kicks, voice server moves and
+  dropped connections. The speakers send tones and check what they hear by frequency.
+- `discord` tests: audio both ways through DAVE in both modes, silence, a moved voice server, a
+  resumed gateway, a removed bot, and every refusal (token, View Channel on a hidden channel,
+  Connect, Change Nickname, a busy server).
+- `engine` tests: admission, prompts, mute, the time limit, an admin's end and the bot's removal
+  on the fake Asterisk, and that nothing is recorded.
+- `console` tests: the token never comes back, channels stay in their departments and companies,
+  every refusal has a text.
+- `calls/discord_test.go` (CI, job "call tests"): two inside phones and one from outside through
+  the real Asterisk, the phone farm and the carrier simulator talk with two speakers of the fake;
+  an extension of nobody, a number not on the list and wrong PINs are refused; mute works; the
+  bot joins once and leaves after the last caller.
+- The contract suite and its goldens hold the routes to openapi.json for every role.
+
+### Checking with a real bot
+
+`TestALiveDiscordChannel` in `discord/live_test.go` runs the bridge against Discord itself. It
+skips unless a bot's token, server and voice channel are in the environment:
+
+```sh
+cd neopbx-server
+NEOPBX_DISCORD_LIVE_TOKEN=... NEOPBX_DISCORD_LIVE_GUILD=... NEOPBX_DISCORD_LIVE_CHANNEL=... \
+  go test ./discord/ -run TestALiveDiscordChannel -count=1 -v
+```
+
+Put the token into the environment from a password manager, not on the command line. The test
+runs the console's Test, then plays a phone over AudioSocket: two seconds of a quiet 440 Hz tone,
+five seconds muted, hang up. It checks the nickname during and after the call, that no connection
+dropped, that DAVE was chosen and that frames went to Discord. The bot is in the channel for
+about ten seconds; use a channel where that disturbs nobody. The call tests cannot do this: their
+network has no way out by design.
