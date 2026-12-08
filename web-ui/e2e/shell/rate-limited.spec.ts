@@ -46,6 +46,25 @@ test('the console says the server refuses requests for a moment and starts by it
 	expect(boot.asked).toBe(2);
 });
 
+test('while the server keeps refusing, the console asks again once per wait, not in a loop', async ({
+	page
+}) => {
+	let asked = 0;
+	let refuse = true;
+	await page.route('**/api/console/bootstrap', (route) => {
+		asked++;
+		return refuse ? route.fulfill(refusal) : route.fallback();
+	});
+	await page.goto('/admin');
+	await expect(page.getByRole('alert')).toContainText('Next try in 2 s.');
+	// Five seconds with a wait of two: the start and two tries at most
+	await new Promise((r) => setTimeout(r, 5_000));
+	expect(asked).toBeGreaterThanOrEqual(2);
+	expect(asked).toBeLessThanOrEqual(4);
+	refuse = false;
+	await expect(page.getByRole('alert')).toBeHidden({ timeout: 10_000 });
+});
+
 test('the caller says so before its strings load, with a title and no text key, and starts by itself', async ({
 	page
 }) => {
