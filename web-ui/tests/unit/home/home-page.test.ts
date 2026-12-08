@@ -220,6 +220,22 @@ describe('Admin Home page', () => {
 		expect(homeBadge.count).toBe(0);
 	});
 
+	test('steady live traffic still refreshes the page about twice a second, never more', async () => {
+		vi.useFakeTimers();
+		getConsoleHomeMock.mockResolvedValue(runningFixture.data as unknown as ConsoleHome);
+		const Page = (await import('../../../src/routes/(console)/admin/+page.svelte')).default;
+		render(Page);
+		await waitFor(() => expect(getConsoleHomeMock).toHaveBeenCalledTimes(1));
+		// A call event every 100 ms for 3 seconds
+		for (let i = 0; i < 30; i++) {
+			for (const fn of listeners) fn({ type: 'call.started' });
+			await vi.advanceTimersByTimeAsync(100);
+		}
+		const calls = getConsoleHomeMock.mock.calls.length;
+		expect(calls).toBeGreaterThanOrEqual(5);
+		expect(calls).toBeLessThanOrEqual(8);
+	});
+
 	test('sidebar badge matches GET /api/console/home and resets on clearSession', async () => {
 		resetHomeBadge();
 		expect(homeBadge.loaded).toBe(false);

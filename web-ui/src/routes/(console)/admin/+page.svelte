@@ -88,10 +88,12 @@
 		} finally {
 			if (gen === generation) {
 				inFlight = false;
-				if (reloadQueued && mounted) {
+				if (reloadQueued && mounted && pushTimer === undefined) {
 					reloadQueued = false;
-					clearTimeout(pushTimer);
-					pushTimer = setTimeout(() => held.push(), 500);
+					pushTimer = setTimeout(() => {
+						pushTimer = undefined;
+						held.push();
+					}, 500);
 				}
 			}
 		}
@@ -105,9 +107,13 @@
 		untrack(() => void load(true));
 		const off = onConsoleEvents((e) => {
 			if (!reloadsHome(e.type)) return;
-			// Group rapid live bursts into a single reload
-			clearTimeout(pushTimer);
-			pushTimer = setTimeout(() => held.push(), 500);
+			// At most one reload per half second: a burst becomes one load,
+			// and steady traffic still refreshes the page.
+			if (pushTimer !== undefined) return;
+			pushTimer = setTimeout(() => {
+				pushTimer = undefined;
+				held.push();
+			}, 500);
 		});
 		return () => {
 			mounted = false;
@@ -115,6 +121,7 @@
 			inFlight = false;
 			off();
 			clearTimeout(pushTimer);
+			pushTimer = undefined;
 			activeController?.abort();
 		};
 	});

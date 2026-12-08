@@ -47,6 +47,15 @@ export function reloadsHome(type: string): boolean {
 	return RELOAD_TYPES.has(type);
 }
 
+/**
+ * Live event types that can change the attention items, and so the count
+ * beside Home in the sidebar. Calls only move the live calls figure, so
+ * they do not reload the count on every Admin page.
+ */
+export function changesHomeAttention(type: string): boolean {
+	return RELOAD_TYPES.has(type) && !type.startsWith('call.');
+}
+
 /** Key of the first undone setup step (the only one that gets the primary action) */
 export function nextSetupStepKey(setup: HomeSetupGuide): SetupStepKey | null {
 	return setup.steps.find((step) => !step.done)?.key ?? null;

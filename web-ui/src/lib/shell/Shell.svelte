@@ -16,7 +16,7 @@
 	import { afterNavigate, beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onImpersonationChange } from '#lib/api/impersonation.ts';
-	import { reloadsHome } from '#lib/home/home.ts';
+	import { changesHomeAttention } from '#lib/home/home.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath } from '#lib/nav.ts';
 	import { homeBadge, refreshHomeBadge } from '#lib/state/home-badge.svelte.ts';
@@ -92,9 +92,11 @@
 			untrack(() => void refreshHomeBadge());
 		}
 		const off = onConsoleEvents((e) => {
-			if (liveUpdates.paused || !reloadsHome(e.type)) return;
-			clearTimeout(badgeTimer);
-			badgeTimer = setTimeout(() => void refreshHomeBadge(), 500);
+			if (liveUpdates.paused || !changesHomeAttention(e.type) || badgeTimer !== undefined) return;
+			badgeTimer = setTimeout(() => {
+				badgeTimer = undefined;
+				void refreshHomeBadge();
+			}, 500);
 		});
 		return () => {
 			off();

@@ -15,6 +15,7 @@ import {
 	activityHeadline,
 	attentionCopy,
 	nextSetupStepKey,
+	changesHomeAttention,
 	reloadsHome,
 	setupPercent,
 	setupStepCopy,
@@ -317,6 +318,9 @@ describe('setup guide and activity helpers', () => {
 		).toBe(1);
 
 		expect(reloadsHome('call.started')).toBe(true);
+		expect(changesHomeAttention('call.started')).toBe(false);
+		expect(changesHomeAttention('device.registration')).toBe(true);
+		expect(changesHomeAttention('extension.presence')).toBe(false);
 		expect(reloadsHome('trunk.state')).toBe(true);
 		expect(reloadsHome('voicemail.message_created')).toBe(true);
 		expect(reloadsHome('voicemail.message_deleted')).toBe(true);
