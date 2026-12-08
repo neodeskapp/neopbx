@@ -96,7 +96,7 @@ export async function makeAccount(
 	return out.user.id;
 }
 
-/** A new one-time password link of the account; answers its token */
+/** A new one-time password link of the account; answers its token. The session must have stepped up. */
 export async function passwordLinkToken(owner: ApiSession, userId: string): Promise<string> {
 	const out = await write<{ url: string }>(owner, 'POST', `/api/users/${userId}/password-link`);
 	const token = out.url.slice(out.url.indexOf('#') + 1);

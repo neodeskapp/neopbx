@@ -276,12 +276,44 @@ test.describe('One person', () => {
 		await expect(page.getByText('The invitation was withdrawn.').first()).toBeVisible();
 	});
 
-	test('makes a password link and shows it in a dialog', async ({ page }) => {
-		await open(page, '/users/2', 'Jonas Becker');
-		await moreAction(page, 'Password link…');
-		const d = dialog(page, 'Password link');
-		await expect(d.getByText('http://localhost:3376/set-password#example-link-token')).toBeVisible();
-		await expectNoAxeViolations(page);
+	test.describe('a password link', () => {
+		// The link is refused until the password was proven again, and the wrong password on purpose
+		test.use({
+			allowProblems: [/http 403: POST .*\/(password-link|auth\/step-up)$|status of 403/]
+		});
+
+		test('asks for the password again, then shows the link in a dialog', async ({ page }) => {
+			await open(page, '/users/2', 'Jonas Becker');
+			let links = 0;
+			page.on('request', (r) => {
+				if (r.method() === 'POST' && r.url().endsWith('/api/users/2/password-link')) links++;
+			});
+			await moreAction(page, 'Password link…');
+			const ask = dialog(page, 'Confirm it is you');
+			await expect(ask).toBeVisible();
+			await expectNoAxeViolations(page);
+			// Cancelled: no link and no word about it
+			await ask.getByRole('button', { name: 'Cancel' }).click();
+			await expect(ask).toBeHidden();
+			await expect(dialog(page, 'Password link')).toBeHidden();
+			expect(links).toBe(1);
+
+			await moreAction(page, 'Password link…');
+			await stepUp(page, 'wrong one');
+			await expect(ask.getByText('The password or code is wrong.')).toBeVisible();
+			const made = page.waitForResponse(
+				(r) =>
+					r.request().method() === 'POST' &&
+					r.url().endsWith('/api/users/2/password-link') &&
+					r.status() === 201
+			);
+			await stepUp(page, 'correct horse');
+			await made;
+			const d = dialog(page, 'Password link');
+			await expect(d.getByText('http://localhost:3376/set-password#example-link-token')).toBeVisible();
+			await expectNoAxeViolations(page);
+			expect(links).toBe(3);
+		});
 	});
 
 	test('disable asks first and says it worked', async ({ page }) => {
