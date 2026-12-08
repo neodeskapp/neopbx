@@ -1,7 +1,9 @@
 /**
  * Trunks and numbers from outside (docs/calling.md): provider templates
  * (/api/providers), trunks with their state and departments
- * (/api/trunks, /api/trunks/{id}/status, /register, /departments), DIDs
+ * (/api/trunks, /api/trunks/{id}/status, /register, /departments), the
+ * lines' states, connection test and history (/api/trunks/states,
+ * /api/trunks/{id}/test, /history; docs/lines.md), DIDs
  * (/api/dids, /api/dids/range) and the destinations calls can go to
  * (/api/destinations). Shapes as in openapi.json: Provider,
  * ProviderVariant, ProviderField, ProviderProfile, Trunk, TrunkInputs,
@@ -144,9 +146,70 @@ export const TrunkStatus = v.object({
 	reachable: v.nullable(v.boolean()),
 	calls_up: v.number(),
 	last_error: v.string(),
-	last_error_at: v.nullable(v.string())
+	last_error_at: v.nullable(v.string()),
+	/** The line's state in the console's words (LineState) */
+	state: v.string(),
+	reason: v.string(),
+	since: v.nullable(v.string()),
+	/** The provider's address the line uses */
+	host: v.string(),
+	port: v.number(),
+	transport: v.string(),
+	/** Whether the line signs in at the provider, so that Test connection signs it in again */
+	registers: v.boolean()
 });
 export type TrunkStatus = v.InferOutput<typeof TrunkStatus>;
+
+/**
+ * A line's state (GET /api/trunks/states, docs/lines.md): up, down, off,
+ * waiting or no_engine, with the reason, since when and its calls now.
+ */
+export const LineState = v.object({
+	trunk_id: v.string(),
+	state: v.string(),
+	reason: v.string(),
+	since: v.nullable(v.string()),
+	calls_up: v.number()
+});
+export type LineState = v.InferOutput<typeof LineState>;
+
+export const LineStatePage = pageOf(LineState);
+
+export function listLineStates(signal?: AbortSignal): Promise<LineState[]> {
+	return api(wrapped(LineStatePage), '/api/trunks/states', { query: { limit: 500 }, signal }).then(
+		(p) => p.items
+	);
+}
+
+/** What a connection test found (POST /api/trunks/{id}/test) */
+export const TrunkTest = v.object({
+	result: v.string(),
+	registration: v.string(),
+	reachable: v.nullable(v.boolean()),
+	/** How long the test waited for the provider */
+	waited_ms: v.number(),
+	host: v.string(),
+	port: v.number(),
+	transport: v.string(),
+	state: LineState
+});
+export type TrunkTest = v.InferOutput<typeof TrunkTest>;
+
+export function testTrunk(id: string): Promise<TrunkTest> {
+	return api(wrapped(TrunkTest), `/api/trunks/${encodeURIComponent(id)}/test`, { method: 'POST' });
+}
+
+/** A change of a line's state from the event log */
+export const TrunkEvent = v.object({ at: v.string(), state: v.string(), registration: v.string() });
+export type TrunkEvent = v.InferOutput<typeof TrunkEvent>;
+export const TrunkEventPage = pageOf(TrunkEvent);
+
+export function listTrunkHistory(id: string, signal?: AbortSignal): Promise<TrunkEvent[]> {
+	return api(wrapped(TrunkEventPage), `/api/trunks/${encodeURIComponent(id)}/history`, {
+		query: { limit: 10 },
+		signal
+	}).then((p) => p.items);
+}
 
 export function listTrunks(signal?: AbortSignal): Promise<TrunkPage> {
 	return api(wrapped(TrunkPage), '/api/trunks', { query: { limit: 500 }, signal });

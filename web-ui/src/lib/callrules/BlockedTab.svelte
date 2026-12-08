@@ -204,7 +204,6 @@
 		{#if canEdit}
 			<Button
 				class="add-block"
-				variant="primary"
 				icon={ICONS.add}
 				onclick={() => {
 					block.reset({
@@ -232,7 +231,7 @@
 	/>
 </section>
 
-<section class="section" aria-labelledby="refused-title">
+<section class="section refused" aria-labelledby="refused-title">
 	<div class="section-head">
 		<h2 id="refused-title">{t('callrules.refused_title')}</h2>
 		{#if serverWide}
@@ -335,6 +334,10 @@
 {/if}
 
 <style>
+	/* Space between the last blocked number and the next heading (#881) */
+	.refused {
+		margin-block-start: var(--space-6);
+	}
 	.note {
 		margin: 0 0 var(--space-3);
 		color: var(--text-muted);

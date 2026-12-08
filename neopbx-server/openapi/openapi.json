@@ -19145,6 +19145,82 @@
         }
       }
     },
+    "/api/trunks/states": {
+      "get": {
+        "operationId": "listTrunkStates",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "List the lines' states",
+        "description": "The state of each trunk GET /api/trunks lists, in the console's words, as GET /api/trunks/{id}/status and the admin home name it. The console's live events trunk.state, trunk.testing and trunk.calls carry each change.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LineStatePage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/trunks/{id}": {
       "get": {
         "operationId": "getTrunk",
@@ -19360,6 +19436,167 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/trunks/{id}/test": {
+      "post": {
+        "operationId": "testTrunk",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "Test a line's connection",
+        "description": "Tries the line: the phone engine, the line being on, the provider's address (looked up unless it is an IP address), then the sign-in, which Asterisk sends again now, or for a line that does not sign in whether the provider answers. It asks the provider with an OPTIONS request first. A line that signs in is held while Asterisk sends the sign-in again (Asterisk drops the registration first): its state reads testing, the engine keeps using it, and the drop is no outage in its state, since or history. The test waits for the provider's answer to the new sign-in, up to 30 seconds, and names the first thing that failed (result). One test of a line runs at a time (409 trunk_test_running); a line is tested again 10 seconds after its last test started at the earliest, and at most 4 tests run at once (429 trunk_test_too_soon, with Retry-After). Nothing is dialled.",
+        "x-permission": "trunk.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrunkTest"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "500": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/trunks/{id}/history": {
+      "get": {
+        "operationId": "listTrunkHistory",
+        "tags": [
+          "trunks"
+        ],
+        "summary": "List a line's changes of state",
+        "description": "The times the line went down and came back up, from the event log, newest first.",
+        "x-permission": "trunk.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The record's id."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/TrunkEventPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     },
@@ -67367,7 +67604,14 @@
           "reachable",
           "calls_up",
           "last_error",
-          "last_error_at"
+          "last_error_at",
+          "state",
+          "reason",
+          "since",
+          "host",
+          "port",
+          "transport",
+          "registers"
         ],
         "additionalProperties": false,
         "properties": {
@@ -67389,8 +67633,232 @@
             "type": ["string", "null"],
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds; null when it has not happened."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "off",
+              "waiting",
+              "no_engine",
+              "testing"
+            ],
+            "description": "The line's state in the console's words, as LineState names it."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "registered",
+              "reached",
+              "rejected",
+              "not_registered",
+              "unreachable",
+              "engine_off",
+              "engine_lost"
+            ],
+            "description": "Why, as LineState names it."
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the server first saw the line in this state since it started; null for off, waiting, testing and no_engine."
+          },
+          "host": {
+            "type": "string",
+            "description": "The provider's address the line uses (a template's own address, or the host given by hand)."
+          },
+          "port": {
+            "type": "integer",
+            "description": "Its port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string"
+          },
+          "registers": {
+            "type": "boolean",
+            "description": "Whether the line signs in at the provider, so that a connection test signs it in again."
           }
         }
+      },
+      "LineState": {
+        "type": "object",
+        "required": [
+          "trunk_id",
+          "state",
+          "reason",
+          "since",
+          "calls_up"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "trunk_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down",
+              "off",
+              "waiting",
+              "no_engine",
+              "testing"
+            ],
+            "description": "up: the provider took the sign-in, or answers for a line that does not sign in; down: the sign-in failed or the provider does not answer; off: the line is turned off; waiting: the phone engine has said nothing about it yet; no_engine: the phone engine is off or not connected; testing: a connection test of the line runs (the line keeps carrying calls, and its state and since stay as they were)."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "registered",
+              "reached",
+              "rejected",
+              "not_registered",
+              "unreachable",
+              "engine_off",
+              "engine_lost"
+            ],
+            "description": "Why: registered or reached for up; rejected (the provider refused the sign-in), not_registered (no answer to it) or unreachable for down; engine_off or engine_lost for no_engine."
+          },
+          "since": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the server first saw the line in this state since it started (RFC 3339 UTC with milliseconds); null for off, waiting and no_engine."
+          },
+          "calls_up": {
+            "type": "integer",
+            "description": "The live calls on the line."
+          }
+        }
+      },
+      "LineStatePage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LineState"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "TrunkTest": {
+        "type": "object",
+        "required": [
+          "result",
+          "registration",
+          "reachable",
+          "waited_ms",
+          "host",
+          "port",
+          "transport",
+          "state"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "result": {
+            "type": "string",
+            "enum": [
+              "signed_in",
+              "answers",
+              "not_checked",
+              "engine_off",
+              "engine_lost",
+              "line_off",
+              "address_unknown",
+              "rejected",
+              "no_answer",
+              "still_trying"
+            ],
+            "description": "The first thing that failed, or how far the test looked: signed_in, answers (a line that does not sign in) and not_checked (it does not sign in and nothing measures whether the provider answers) when nothing failed; still_trying when the provider answers Asterisk's checks but has not answered the new sign-in within 30 seconds (the line keeps trying)."
+          },
+          "registration": {
+            "type": "string",
+            "description": "Asterisk's word for the sign-in at the end; empty for a line that does not sign in or when nothing was tried."
+          },
+          "reachable": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Whether the provider answers; null when not measured."
+          },
+          "waited_ms": {
+            "type": "integer",
+            "description": "How long the test waited for the provider's answers, in milliseconds."
+          },
+          "host": {
+            "type": "string",
+            "description": "The provider's address the line uses."
+          },
+          "port": {
+            "type": "integer",
+            "description": "Its port; 0 for the transport's default."
+          },
+          "transport": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/LineState"
+          }
+        }
+      },
+      "TrunkEvent": {
+        "type": "object",
+        "required": [
+          "at",
+          "state",
+          "registration"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "up",
+              "down"
+            ]
+          },
+          "registration": {
+            "type": "string",
+            "description": "Asterisk's word for the sign-in then; empty for a line that does not sign in."
+          }
+        }
+      },
+      "TrunkEventPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrunkEvent"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "IncomingStep": {
         "type": "object",
@@ -68140,7 +68608,7 @@
       },
       "Emergency": {
         "type": "object",
-        "required": ["country", "area_code", "numbers", "trunk_id", "caller_id", "departments"],
+        "required": ["country", "area_code", "numbers", "trunk_id", "caller_id", "departments", "routes", "callers", "callers_total"],
         "additionalProperties": false,
         "properties": {
           "country": { "type": "string" },
@@ -68155,7 +68623,61 @@
           "departments": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/DepartmentEmergency" }
+          },
+          "routes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EmergencyRoute" },
+            "description": "What an emergency call does, from the engine's own decision (the emergency dry run gives the same): first the route of calls without one of their own (department_id empty), then each department the person may see with route.view that set its own line or number."
+          },
+          "callers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EmergencyCaller" },
+            "description": "The extensions that are on, and their devices, in departments the person may see with route.view, whose emergency calls show another number than their department's; at most 200. Only extensions the person may also see with extension.view are named, and their devices only with device.view."
+          },
+          "callers_total": { "type": "integer", "description": "How many such callers there are, also those past the first 200." }
+        }
+      },
+      "EmergencyRoute": {
+        "type": "object",
+        "required": ["department_id", "lines", "hidden_lines", "caller_id", "gap"],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": { "type": "string", "description": "The department whose own route this is; empty for the calls that have no route of their own." },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EmergencyHop" },
+            "description": "The lines the call tries, in the engine's order: the department's chosen line, the server's, then every other line that is on, those that carry the caller ID first. A line GET /api/trunks does not list for the person keeps its place with an empty trunk_id."
+          },
+          "hidden_lines": { "type": "integer", "description": "How many of the lines the person does not see." },
+          "caller_id": { "type": "string", "description": "The number (E.164) the call shows on every line; empty when each line shows its own main number." },
+          "gap": {
+            "type": "string",
+            "enum": ["", "none", "no_trunk_set", "trunk_off"],
+            "description": "What is missing: none (no line is on, so an emergency call goes nowhere), no_trunk_set (the server's route has no chosen line; calls go out on the lines that are on), trunk_off (the chosen line is off or gone). A department that chose no line of its own has no gap of its own."
           }
+        }
+      },
+      "EmergencyHop": {
+        "type": "object",
+        "required": ["trunk_id", "caller_id"],
+        "additionalProperties": false,
+        "properties": {
+          "trunk_id": { "type": "string", "description": "The line; empty for a line the person may not see." },
+          "caller_id": { "type": "string", "description": "The number (E.164) the call shows on this line; empty on a line the person may not see when the route has no number of its own." }
+        }
+      },
+      "EmergencyCaller": {
+        "type": "object",
+        "required": ["extension_id", "extension", "name", "department_id", "device_id", "device_name", "caller_id"],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": { "type": "string", "description": "An id: digits as text." },
+          "extension": { "type": "string" },
+          "name": { "type": "string" },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "device_id": { "type": "string", "description": "Set when only this device of the extension shows the number." },
+          "device_name": { "type": "string" },
+          "caller_id": { "type": "string", "description": "The number (E.164) its emergency calls show on every line." }
         }
       },
       "CallingSettings": {
@@ -71850,6 +72372,7 @@
               "phone_engine_down",
               "phone_engine_off",
               "lines_down",
+              "emergency",
               "people_unreachable",
               "voicemail_full",
               "backup_failed",
