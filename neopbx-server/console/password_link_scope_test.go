@@ -1,9 +1,12 @@
 package console
 
 import (
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -116,5 +119,35 @@ func TestPasswordLinkFollowsTheMakersReach(t *testing.T) {
 		owned := link(owner, nora)
 		anon.do("POST", "/api/auth/password-links/"+owned, map[string]any{"password": "nora-new-password-1"}).want(t, 200, "use the owner's link")
 		s.login("nora", "nora-new-password-1", "192.0.2.164")
+	})
+}
+
+// Making a password link for another account in a browser needs a
+// step-up, as an app invitation does; an API token needs none.
+func TestPasswordLinkNeedsAStepUp(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		nora := s.addUser(owner, "nora", "", "user")
+		if a := owner.do("POST", "/api/users/"+nora+"/password-link", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("a link without a step-up: %d %s", a.status, a.raw)
+		}
+		var n int
+		id, _ := strconv.ParseInt(nora, 10, 64)
+		if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM password_links WHERE account_id = ?`, id).Scan(&n); err != nil || n != 0 {
+			t.Fatalf("%d links after the refusal (%v)", n, err)
+		}
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/users/"+nora+"/password-link", nil).want(t, 201, "a link after the step-up")
+		tok := owner.do("POST", "/api/tokens", map[string]any{"name": "script", "full": true}).want(t, 201, "token").data()["token"].(string)
+		script := s.client("192.0.2.170")
+		script.bearer = tok
+		script.do("POST", "/api/users/"+nora+"/password-link", nil).want(t, 201, "a token needs no step-up")
+		// Adding a person answers the first link without a step-up
+		s.clock.Add(authn.StepUpWindow + time.Second)
+		owner.do("POST", "/api/users", map[string]any{"username": "lena", "role": "user"}).want(t, 201, "add lena")
+		if a := owner.do("POST", "/api/users/"+nora+"/password-link", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Fatalf("a link after the step-up ran out: %d %s", a.status, a.raw)
+		}
 	})
 }
