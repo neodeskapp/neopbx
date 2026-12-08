@@ -1,16 +1,20 @@
 <!--
-  Extensions (/extensions, extension.view): the extensions of the
-  departments the permission reaches. Search, the department, whether an
-  extension is on and whether it belongs to a person live in the address
-  (lib/extensions/view.ts), so a reload or a shared link shows the same
-  list. The server filters and pages (GET /api/extensions).
+  Rooms and doors (/admin/devices/rooms, extension.view): the extensions of
+  the departments the permission reaches; it opens on those of no person
+  (a meeting room, a door station), and the filter shows the others too.
+  Search, the department, whether an extension is on and whether it
+  belongs to a person live in the address (lib/extensions/view.ts), so a
+  reload or a shared link shows the same list. The server filters and pages
+  (GET /api/extensions).
 
-  A click on a row opens the extension's page with its devices
-  (/extensions/<id>). Add extension (extension.edit) opens the sheet; Add
-  several and Import CSV open their sheets, which check every row with the
-  server before anything is made; Export CSV writes the list as it is
-  filtered, in 3CX's column layout. The row menu edits, switches on or off
-  and deletes. The number plan (/extensions/plan) shows what is free.
+  A click on a row opens the person's page for an extension of a person
+  the caller may see, else the extension's page with its devices
+  (/admin/devices/rooms/<id>). Add extension (extension.edit) opens the
+  sheet; Add several and Import CSV open their sheets, which check every
+  row with the server before anything is made; Export CSV writes the list
+  as it is filtered, in 3CX's column layout. The row menu edits, switches
+  on or off and deletes. The number plan (/admin/devices/rooms/plan) shows
+  what is free.
 -->
 <script lang="ts">
 	import EntryTabs from '#lib/shell/EntryTabs.svelte';

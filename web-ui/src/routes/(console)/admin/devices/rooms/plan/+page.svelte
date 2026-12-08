@@ -1,5 +1,5 @@
 <!--
-  The number plan (/extensions/plan, extension.view): a department's space
+  The number plan (/admin/devices/rooms/plan, extension.view): a department's space
   of internal numbers (its number range, or 100 to 999 when it has none)
   with how much is taken and free and the free numbers in runs
   (GET /api/numbers/space), and every taken number with what owns it
