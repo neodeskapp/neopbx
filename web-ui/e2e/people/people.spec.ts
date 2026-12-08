@@ -355,7 +355,7 @@ test.describe('One person', () => {
 			data: {
 				...person.data,
 				user: mine,
-				extension: { ...person.data.extension, outbound_caller_id: '+493023125209' }
+				extension: { ...(person.data.extension as object), outbound_caller_id: '+493023125209' }
 			}
 		};
 		await page.route('**/api/people/2', (route) =>
