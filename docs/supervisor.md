@@ -134,9 +134,10 @@ queues, the queues and ring groups, the agents and the parked calls. It loads
 `GET /api/supervisor/live` once and then follows the events socket; an event that changes a count
 the server decides loads the answer again: once per 400 ms while changes come in, one request at
 a time, nothing while idle (`boardSync` in `live-board.ts`). The people are not in that answer:
-the board loads every page of `GET /api/supervisor/live/people` once (again after a `resync`),
-follows their line and status in `extension.presence` and `extension.status`, and takes their
-calls from `people_calls` of each reload. So a reload does not grow with the number of
+the board loads every page of `GET /api/supervisor/live/people` once (again after a `resync`, and
+with a reload once they are a minute old, since no event says that someone was added, renamed,
+moved or removed), follows their line and status in `extension.presence` and `extension.status`,
+and takes their calls from `people_calls` of each reload. So a reload does not grow with the number of
 extensions, and none is left out: the route pages instead of stopping at a cap. Each part follows
 the permission of the page it replaced: calls with call.view, queues with queue.view in the
 queue's department or as the queue's supervisor, people with presence.view and a supervisor's

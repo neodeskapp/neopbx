@@ -25,6 +25,8 @@ import {
 	longestWaitSeconds,
 	partyLabel,
 	partyNumber,
+	peopleDue,
+	PEOPLE_MAX_AGE_MS,
 	secondsLeft,
 	shouldRefreshBoard,
 	transferTargets,
@@ -385,6 +387,12 @@ describe('live-board helpers', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	test('a reload of the board loads the people again once they are a minute old', () => {
+		expect(peopleDue(null, 1_000_000)).toBe(false);
+		expect(peopleDue(1_000_000, 1_000_000 + 59_999)).toBe(false);
+		expect(peopleDue(1_000_000, 1_000_000 + PEOPLE_MAX_AGE_MS)).toBe(true);
 	});
 
 	test('the people list loads every page of the statuses, not only the first', async () => {

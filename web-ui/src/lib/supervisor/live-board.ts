@@ -151,6 +151,18 @@ export async function everyPage<T>(
 	}
 }
 
+/**
+ * How old the board's people may get before a reload of the board loads
+ * them again. The events follow their line and status, but none says that
+ * someone was added, renamed, moved to another department or removed.
+ */
+export const PEOPLE_MAX_AGE_MS = 60_000;
+
+/** Whether a reload of the board loads the people again: they loaded at loadedAt (null for not yet) */
+export function peopleDue(loadedAt: number | null, now: number): boolean {
+	return loadedAt !== null && now - loadedAt >= PEOPLE_MAX_AGE_MS;
+}
+
 /** The extension an extension.presence or extension.status event is about */
 function eventExtension(e: ConsoleEvent): string | null {
 	if (e.type === 'extension.presence') {
