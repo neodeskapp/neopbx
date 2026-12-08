@@ -101,11 +101,14 @@ func Decide(trunkID string, enabled bool, eng Engine, lt live.Trunk, known bool)
 		}
 	default:
 		s.State = StateDown
+		// Asterisk says Rejected also when it gave up on a provider that
+		// never answered or whose name does not resolve, so a provider
+		// that does not answer the line's checks is unreachable first.
 		switch {
-		case lt.Registration == "Rejected":
-			s.Reason = ReasonRejected
 		case lt.Reachable != nil && !*lt.Reachable:
 			s.Reason = ReasonUnreachable
+		case lt.Registration == "Rejected":
+			s.Reason = ReasonRejected
 		case lt.Registration == "Unregistered":
 			s.Reason = ReasonNotRegistered
 		default:

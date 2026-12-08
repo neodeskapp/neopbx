@@ -30,6 +30,7 @@ func TestDecideNamesTheStateAndWhy(t *testing.T) {
 		{"registered", true, EngineConnected, live.Trunk{State: live.TrunkUp, Registration: "Registered", Since: &since}, true, StateUp, ReasonRegistered, true},
 		{"reached without sign-in", true, EngineConnected, live.Trunk{State: live.TrunkUp, Reachable: &yes, Since: &since}, true, StateUp, ReasonReached, true},
 		{"rejected", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Rejected", Reachable: &yes, Since: &since}, true, StateDown, ReasonRejected, true},
+		{"rejected after no answer", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Rejected", Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
 		{"no answer to the sign-in", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Unregistered", Since: &since}, true, StateDown, ReasonNotRegistered, true},
 		{"not reached and not signed in", true, EngineConnected, live.Trunk{State: live.TrunkDown, Registration: "Unregistered", Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
 		{"not reached", true, EngineConnected, live.Trunk{State: live.TrunkDown, Reachable: &no, Since: &since}, true, StateDown, ReasonUnreachable, true},
