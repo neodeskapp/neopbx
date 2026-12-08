@@ -46,6 +46,11 @@
       "description": "What the console's shell asks before and around every page."
     },
     {
+      "name": "people",
+      "x-displayName": "People",
+      "description": "Accounts with their extension, devices and whether calls reach them, for the People page."
+    },
+    {
       "name": "users",
       "x-displayName": "Accounts",
       "description": "Accounts, their sessions, second factor and panel access."
@@ -9369,6 +9374,185 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/people": {
+      "get": {
+        "operationId": "listPeople",
+        "tags": [
+          "people"
+        ],
+        "summary": "List people with their reach",
+        "description": "The accounts of the departments account.view reaches, each with what the separate routes would show the caller: the extension under extension.view in its department, its devices and their registration under device.view, its direct numbers under number.view, its status inside the presence directory and its voicemail box under voicemail.view. The reach says whether a call rings somewhere now; it is unknown when it would need a part the caller may not see. counts are the people per reach before the reach filter.",
+        "x-permission": "account.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Words in the name, username or email, or digits of the extension or a direct number."
+          },
+          {
+            "name": "department_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Only members of this department."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "active or disabled."
+          },
+          {
+            "name": "reach",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "reachable, unreachable or no_device."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/people/{id}": {
+      "get": {
+        "operationId": "getPerson",
+        "tags": [
+          "people"
+        ],
+        "summary": "Read a person with their reach",
+        "description": "One account as GET /api/people shows it. 404 for an account the caller may not see.",
+        "x-permission": "account.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The account's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Person"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
         }
       }
     },
@@ -59710,6 +59894,248 @@
             "description": "RFC 3339 in UTC with milliseconds."
           }
         }
+      },
+      "Person": {
+        "type": "object",
+        "description": "A person of the People page: the account and the parts of its extension the caller may see.",
+        "required": [
+          "user",
+          "extension",
+          "devices",
+          "direct_numbers",
+          "presence",
+          "voicemail_box_id",
+          "reach"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "extension": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonExtension"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null when the person has no extension the caller may see."
+          },
+          "devices": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PersonDevice"
+            },
+            "description": "null when the caller may not see the extension's devices."
+          },
+          "direct_numbers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The numbers (DIDs) that lead to the extension, E.164; null when the caller may not see numbers."
+          },
+          "presence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PersonPresence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null outside the caller's presence directory."
+          },
+          "voicemail_box_id": {
+            "type": "string",
+            "description": "The extension's voicemail box; empty without one or without voicemail.view."
+          },
+          "reach": {
+            "type": "string",
+            "enum": [
+              "reachable",
+              "unreachable",
+              "no_device",
+              "no_extension",
+              "extension_off",
+              "disabled",
+              "unknown"
+            ],
+            "description": "Whether a call rings somewhere now: reachable (a device is registered), unreachable (no device is), no_device (no device is on), no_extension, extension_off, disabled (the account), unknown (the devices are hidden from the caller or the phone engine is not connected)."
+          }
+        }
+      },
+      "PersonExtension": {
+        "type": "object",
+        "description": "The part of a person's extension the People page shows.",
+        "required": [
+          "id",
+          "number",
+          "name",
+          "department_id",
+          "department_name",
+          "enabled",
+          "outbound_caller_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "department_name": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "outbound_caller_id": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonDevice": {
+        "type": "object",
+        "description": "A device of a person's extension with its registration.",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "client_kind",
+          "enabled",
+          "state",
+          "last_seen_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "client_kind": {
+            "type": "string",
+            "description": "web, desktop or mobile for a device a client of the person made; empty for one an admin made."
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "online",
+              "offline",
+              "unknown"
+            ],
+            "description": "unknown while the server has no connection to the phone engine."
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PersonPresence": {
+        "type": "object",
+        "description": "The status and the line of a person's extension, as GET /api/presence shows them.",
+        "required": [
+          "status",
+          "status_message",
+          "line"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          }
+        }
+      },
+      "PersonPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "counts",
+          "engine"
+        ],
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Person"
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "everyone",
+              "reachable",
+              "unreachable",
+              "no_device"
+            ],
+            "additionalProperties": false,
+            "description": "The people that match the search and the department, per reach, before the reach filter.",
+            "properties": {
+              "everyone": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "reachable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "unreachable": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "no_device": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          },
+          "engine": {
+            "type": "string",
+            "enum": [
+              "off",
+              "connected",
+              "disconnected"
+            ],
+            "description": "Whether the server knows the registrations: off without a phone engine."
+          }
+        },
+        "unevaluatedProperties": false
       },
       "User": {
         "allOf": [{ "$ref": "#/components/schemas/UserFields" }],

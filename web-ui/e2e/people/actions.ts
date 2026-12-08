@@ -50,7 +50,7 @@ export async function stepUp(page: Page, password: string, code?: string): Promi
 /* ── Users ── */
 
 export interface NewAccount {
-	username: string;
+	username?: string;
 	firstName: string;
 	lastName: string;
 	email: string;
@@ -59,35 +59,42 @@ export interface NewAccount {
 	password?: string;
 }
 
-export async function addAccount(page: Page, a: NewAccount): Promise<void> {
-	await page.getByRole('button', { name: 'Add account' }).click();
-	const sheet = dialog(page, 'Add account');
-	await sheet.getByLabel(/^Username/).fill(a.username);
+/** Add a person: the one sheet of the People page */
+export async function addPerson(
+	page: Page,
+	a: NewAccount & { extension?: string; devices?: RegExp }
+): Promise<void> {
+	await page.getByRole('button', { name: 'Add a person' }).first().click();
+	const sheet = dialog(page, 'Add a person');
 	await sheet.getByLabel('First name').fill(a.firstName);
 	await sheet.getByLabel('Last name').fill(a.lastName);
-	await sheet.getByLabel('Email').fill(a.email);
+	await sheet.getByLabel('Email', { exact: true }).fill(a.email);
+	if (a.username) await sheet.getByLabel(/^Username/).fill(a.username);
+	if (a.extension !== undefined) await sheet.getByLabel(/^Extension/).fill(a.extension);
 	if (a.role) await sheet.getByLabel('Role', { exact: true }).selectOption({ label: a.role });
+	if (a.devices) await sheet.getByRole('radio', { name: a.devices }).check();
 	if (a.password) {
 		await sheet.getByRole('radio', { name: /Set a password now/ }).check();
 		await sheet.getByLabel('Password', { exact: true }).fill(a.password);
 	}
-	await sheet.getByRole('button', { name: 'Add account' }).click();
+	await sheet.getByRole('button', { name: 'Create person' }).click();
 }
 
-export async function searchUsers(page: Page, text: string): Promise<void> {
-	await page.getByRole('searchbox', { name: /Search by name/ }).fill(text);
+export async function searchPeople(page: Page, text: string): Promise<void> {
+	await page.getByRole('searchbox', { name: 'Search name or extension' }).fill(text);
 }
 
-export async function openAccount(page: Page, name: string): Promise<void> {
+/** Open a person from the People list by the start of their row */
+export async function openPerson(page: Page, name: string): Promise<void> {
 	await page
-		.getByRole('button', { name: new RegExp(`^${name}`) })
+		.getByRole('link', { name: new RegExp(`^${name}`) })
 		.first()
 		.click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
 
 export async function moreAction(page: Page, item: string | RegExp): Promise<void> {
-	await page.getByRole('button', { name: 'More' }).click();
+	await page.getByRole('button', { name: 'More', exact: true }).click();
 	await page.getByRole('menuitem', { name: item }).click();
 }
 

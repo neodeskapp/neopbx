@@ -1,15 +1,19 @@
 <!--
-  Users (/users, account.view): the accounts of the departments the
-  permission reaches. Search, status and department filters and the page
-  live in the address (lib/people/people.ts userViewFromParams), so a
-  reload or a shared link shows the same list. The server filters and
-  pages (GET /api/users?q=&status=&department_id=&limit=&offset=).
+  People (/admin/people, account.view): every person the permission
+  reaches, one row each that says whether a call reaches them now
+  (GET /api/people, docs/people.md). Search, department and the filters
+  Cannot be reached and No device live in the address
+  (lib/people/reach.ts peopleViewFromParams), so Back undoes a filter and
+  a link shows the same list. The server filters, counts and pages.
 
-  A click on a row opens the account's page (/users/<id>). Add account
-  (account.create) opens the sheet; the row menu edits, disables, enables
-  and deletes. Everything else (memberships, system role, panel access,
-  sessions, password link, second factor, Sign in as) is on the account's
-  page. A 403 on any action says why at the row's toast.
+  The page loads once per view and then follows the console events:
+  a device that registers or drops, an extension's line and status change
+  the row in place; a lost link to the phone engine or a resync loads the
+  list again. It never asks the server in a loop.
+
+  A row opens the person's page (/admin/people/users/<id>), which holds the
+  account, the extension, the devices, forwarding and voicemail. Add a
+  person (account.create) opens the sheet.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -17,63 +21,53 @@
 	import { goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
-	import { deleteUser, disableUser, enableUser, listUsers, type User as Account } from '#lib/api/users.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { listPeople, type Engine, type Person, type ReachCounts } from '#lib/api/people.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import PersonRow from '#lib/people/PersonRow.svelte';
 	import {
-		accountStatus,
-		userViewFromParams,
-		userViewSearch,
-		type UserListView
-	} from '#lib/people/people.ts';
+		applyEvent,
+		peopleViewFromParams,
+		peopleViewSearch,
+		recount,
+		type PeopleView,
+		type ReachFilter
+	} from '#lib/people/reach.ts';
 	import EntryTabs from '#lib/shell/EntryTabs.svelte';
 	import { takeIntent } from '#lib/shell/intent.svelte.ts';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import { entryTitle } from '#lib/shell/nav-model.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
-	import Empty from '#lib/ui/Empty.svelte';
-	import MenuButton from '#lib/ui/MenuButton.svelte';
-	import MenuDivider from '#lib/ui/MenuDivider.svelte';
-	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
 	import Pagination from '#lib/ui/Pagination.svelte';
-	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
 	import SearchField from '#lib/ui/SearchField.svelte';
+	import SegmentedFilter from '#lib/ui/SegmentedFilter.svelte';
 	import Select from '#lib/ui/Select.svelte';
-	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
-	import Time from '#lib/ui/Time.svelte';
-	import Toolbar from '#lib/ui/Toolbar.svelte';
-	import User from '#lib/ui/User.svelte';
-	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
-	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import States from '#lib/ui/States.svelte';
 	import { ICONS } from '#lib/util/display.ts';
-	import UserSheet from './UserSheet.svelte';
+	import AddPersonSheet from './AddPersonSheet.svelte';
 
 	const PAGE_SIZE = 50;
 
 	const allowed = can('account.view');
 	const canCreate = canWrite('account.create');
-	const canEdit = canWrite('account.edit');
-	const canDelete = canWrite('account.delete');
-	const meId = session.user?.id ?? '';
 
 	/* ── The view, from the address ── */
 
-	const view = $derived(userViewFromParams(page.url.searchParams));
+	const view = $derived(peopleViewFromParams(page.url.searchParams));
 	let searchInput = $state(untrack(() => view.q));
 
-	/** Go to this page's own address with another view (link() adds the base) */
-	function show(next: UserListView, push = true) {
-		const url = link(`/admin/people${userViewSearch(next)}`);
+	function show(next: PeopleView, push = true) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(url, { replace: !push, reset: false });
+		void goto(link(`/admin/people${peopleViewSearch(next)}`), { replace: !push, reset: false });
 	}
 
+	let adding = $state(false);
 	$effect(() => {
-		if (canCreate && takeIntent('add-person')) editing = { user: null };
+		if (canCreate && takeIntent('add-person')) untrack(() => (adding = true));
 	});
 
 	// Typing stays instant; the list follows a moment later, on page 1
@@ -83,7 +77,6 @@
 		const timer = setTimeout(() => show({ ...untrack(() => view), q, page: 1 }, false), 250);
 		return () => clearTimeout(timer);
 	});
-	// Back and Forward change the address: the field follows
 	$effect(() => {
 		const q = view.q;
 		untrack(() => {
@@ -91,10 +84,12 @@
 		});
 	});
 
-	/* ── Data ── */
+	/* ── Data: loaded once per view, then kept current by the events ── */
 
-	let rows = $state.raw<Account[]>([]);
+	let rows = $state.raw<Person[]>([]);
 	let total = $state(0);
+	let counts = $state.raw<ReachCounts>({ everyone: 0, reachable: 0, unreachable: 0, no_device: 0 });
+	let engine = $state<Engine>('off');
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let generation = 0;
@@ -104,16 +99,18 @@
 		const v = view;
 		loading = true;
 		try {
-			const result = await listUsers({
+			const result = await listPeople({
 				q: v.q,
-				status: v.status,
 				department_id: v.department,
+				reach: v.reach,
 				limit: PAGE_SIZE,
 				offset: (v.page - 1) * PAGE_SIZE
 			});
 			if (gen !== generation) return;
 			rows = result.items;
 			total = result.total;
+			counts = result.counts;
+			engine = result.engine;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -129,6 +126,31 @@
 		untrack(() => void load());
 	});
 
+	$effect(() => {
+		if (!allowed) return;
+		return onConsoleEvents((event) => {
+			if (event.type === 'resync') return void load();
+			if (event.type === 'pbx.link') {
+				const connected = (event.link as { connected?: boolean } | undefined)?.connected;
+				if ((connected ? 'connected' : 'disconnected') !== engine) void load();
+				return;
+			}
+			let changed = false;
+			let nextCounts = counts;
+			const next = rows.map((p) => {
+				const q = applyEvent(p, event, engine);
+				if (!q) return p;
+				changed = true;
+				nextCounts = recount(nextCounts, p.reach, q.reach);
+				return q;
+			});
+			if (changed) {
+				rows = next;
+				counts = nextCounts;
+			}
+		});
+	});
+
 	let departments = $state.raw<Department[]>([]);
 	$effect(() => {
 		if (!allowed || !can('department.view')) return;
@@ -140,214 +162,108 @@
 		return () => ctrl.abort();
 	});
 
-	const filtered = $derived(!!(view.q || view.status || view.department));
-
-	const statusOptions = $derived([
-		{ value: '', label: t('users.filter_status_any') },
-		{ value: 'active', label: t('users.status_active') },
-		{ value: 'disabled', label: t('users.status_disabled') }
-	]);
+	const filtered = $derived(!!(view.q || view.department || view.reach));
 	const departmentOptions = $derived([
 		{ value: '', label: t('users.filter_department_any') },
 		...departments.map((d) => ({ value: d.id, label: d.name }))
 	]);
-
-	/* ── Actions ── */
-
-	let editing = $state<{ user: Account | null } | null>(null);
-
-	function openRow(u: Account) {
-		// link() adds the base; resolve() is for route paths
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(`/admin/people/users/${encodeURIComponent(u.id)}`));
-	}
-
-	const failed = (err: unknown, fallback: string) =>
-		toast.error(err instanceof Error && err.message ? err.message : fallback);
-
-	async function setDisabled(u: Account, disable: boolean) {
-		if (disable) {
-			const ok = await confirm({
-				title: t('users.disable_title'),
-				message: t('users.disable_confirm', { name: u.display_name }),
-				confirmLabel: t('users.disable'),
-				confirmIcon: ICONS.disable,
-				danger: true
-			});
-			if (!ok) return;
+	const reachOptions = $derived([
+		{ value: '' as ReachFilter, label: t('people.filter_everyone', { count: String(counts.everyone) }) },
+		{
+			value: 'unreachable' as ReachFilter,
+			label: t('people.filter_unreachable', { count: String(counts.unreachable) })
+		},
+		{
+			value: 'no_device' as ReachFilter,
+			label: t('people.filter_no_device', { count: String(counts.no_device) })
 		}
-		try {
-			await (disable ? disableUser(u.id) : enableUser(u.id));
-			toast.success(t(disable ? 'users.disabled_done' : 'users.enabled_done', { name: u.display_name }));
-			void load();
-		} catch (err) {
-			failed(err, t('users.action_failed'));
-		}
-	}
-
-	async function remove(u: Account) {
-		const ok = await confirm({
-			title: t('users.delete_title'),
-			message: t('users.delete_confirm', { name: u.display_name }),
-			confirmLabel: t('users.delete'),
-			confirmIcon: ICONS.delete,
-			danger: true
-		});
-		if (!ok) return;
-		try {
-			await deleteUser(u.id);
-			toast.success(t('users.deleted_done', { name: u.display_name }));
-			void load();
-		} catch (err) {
-			failed(err, t('users.action_failed'));
-		}
-	}
-
-	/* ── Columns ── */
-
-	const columns = $derived<Column<Account>[]>([
-		{ id: 'name', label: t('users.col_name'), cell: nameCell, primary: true, minWidth: '14rem' },
-		{ id: 'email', label: t('users.col_email'), cell: emailCell },
-		{ id: 'departments', label: t('users.col_departments'), cell: departmentsCell, minWidth: '12rem' },
-		{ id: 'status', label: t('users.col_status'), cell: statusCell, class: 'col-nowrap' },
-		{ id: 'second_factor', label: t('users.col_second_factor'), cell: factorCell, class: 'col-nowrap' },
-		{ id: 'last', label: t('users.col_last_sign_in'), cell: lastCell, class: 'col-nowrap' },
-		{ id: 'actions', label: t('users.actions'), labelHidden: true, cell: actionsCell, align: 'actions' }
 	]);
+
+	function clearFilters() {
+		searchInput = '';
+		show({ q: '', department: '', reach: '', page: 1 });
+	}
+
+	const personHref = (p: Person) => link(`/admin/people/users/${encodeURIComponent(p.user.id)}`);
 </script>
-
-{#snippet nameCell(u: Account)}
-	<span class="user-name"><User user={u} avatar /></span>
-	{#if u.display_name !== u.username}<span class="cell-sub">{u.username}</span>{/if}
-	{#if u.id === meId}<span class="cell-sub">{t('users.this_is_you')}</span>{/if}
-{/snippet}
-
-{#snippet emailCell(u: Account)}{#if u.email}{u.email}{:else}<Empty />{/if}{/snippet}
-
-{#snippet departmentsCell(u: Account)}
-	{#if u.system_role}<span class="cell-line">{u.system_role_label}</span>{/if}
-	{#each u.memberships as m (m.department_id)}
-		<span class="cell-line"
-			>{t('users.membership_line', { department: m.department_name, role: m.role_label })}</span
-		>
-	{:else}
-		{#if !u.system_role}<Empty word={t('users.no_department')} />{/if}
-	{/each}
-{/snippet}
-
-{#snippet statusCell(u: Account)}{@const s = accountStatus(u)}<Status
-		tone={s.tone}
-		label={t(s.key)}
-	/>{/snippet}
-
-{#snippet factorCell(u: Account)}<Status
-		tone={u.second_factor ? 'good' : 'neutral'}
-		label={u.second_factor ? t('users.factor_on') : t('users.factor_off')}
-	/>{/snippet}
-
-{#snippet lastCell(u: Account)}<Time value={u.last_sign_in_at} empty={t('users.never')} />{/snippet}
-
-{#snippet actionsCell(u: Account)}
-	<MenuButton kebab label={t('users.actions_for', { name: u.display_name })}>
-		<MenuItem icon={ICONS.open} onselect={() => openRow(u)}>{t('users.open')}</MenuItem>
-		{#if canEdit && u.id !== meId}
-			<MenuItem class="act-edit" icon={ICONS.edit} onselect={() => (editing = { user: u })}
-				>{t('users.edit_menu')}</MenuItem
-			>
-			{#if u.status === 'active'}
-				<MenuItem class="act-disable" icon={ICONS.disable} onselect={() => void setDisabled(u, true)}
-					>{t('users.disable_menu')}</MenuItem
-				>
-			{:else}
-				<MenuItem class="act-enable" icon={ICONS.enable} onselect={() => void setDisabled(u, false)}
-					>{t('users.enable')}</MenuItem
-				>
-			{/if}
-		{/if}
-		{#if canDelete && u.id !== meId}
-			<MenuDivider />
-			<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void remove(u)}
-				>{t('users.delete_menu')}</MenuItem
-			>
-		{/if}
-	</MenuButton>
-{/snippet}
 
 {#if !allowed}
 	<NoAccess />
 {:else}
-	<div class="page page-wide users-page">
+	<div class="page page-wide people-page">
 		<div class="page-head">
-			<h1>{entryTitle(session.nav, 'admin', 'people', t('server.nav.users'))}</h1>
+			<h1>{entryTitle(session.nav, 'admin', 'people', t('server.nav.entry_people'))}</h1>
 			{#if canCreate}
 				<div class="page-actions">
-					<Button
-						class="add-user"
-						variant="primary"
-						icon={ICONS.add}
-						onclick={() => (editing = { user: null })}>{t('users.add')}</Button
+					<Button class="add-person" variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
+						>{t('people.add')}</Button
 					>
 				</div>
 			{/if}
 		</div>
 		<EntryTabs area="admin" entry="people" />
-		<ReadOnlyHint writes={['account.create', 'account.edit', 'account.delete']} />
 
-		<section class="section" aria-labelledby="users-list-title">
-			<h2 id="users-list-title" class="sr-only">{t('server.nav.users')}</h2>
-			<Toolbar class="users-filters">
-				{#snippet search()}<SearchField label={t('users.search')} bind:value={searchInput} />{/snippet}
-				<Select
-					class="status-filter"
-					aria-label={t('users.filter_status')}
-					options={statusOptions}
-					value={view.status}
-					onchange={(e) =>
-						show({ ...view, status: e.currentTarget.value as UserListView['status'], page: 1 })}
-				/>
+		<section class="section people-list" aria-labelledby="people-list-title">
+			<h2 id="people-list-title" class="sr-only">{t('server.nav.entry_people')}</h2>
+			<div class="toolbar">
+				<div class="search"><SearchField label={t('people.search')} bind:value={searchInput} /></div>
 				{#if departments.length > 1}
 					<Select
 						class="department-filter"
-						aria-label={t('users.filter_department')}
+						width="medium"
+						aria-label={t('users.department')}
 						options={departmentOptions}
 						value={view.department}
 						onchange={(e) => show({ ...view, department: e.currentTarget.value, page: 1 })}
 					/>
 				{/if}
-				{#if filtered}
-					<Button
-						class="clear-filters"
-						size="sm"
-						variant="ghost"
-						onclick={() => {
-							searchInput = '';
-							show({ q: '', status: '', department: '', page: 1 });
-						}}>{t('users.filters_clear')}</Button
-					>
-				{/if}
-			</Toolbar>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('users.count_one', 'users.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
-			{/if}
-			<div class="users-table">
-				<Table
-					rows={loading && !rows.length ? [] : rows}
-					{columns}
-					key={(u) => u.id}
-					label={t('server.nav.users')}
-					onrowclick={openRow}
-					loading={loading && !rows.length}
-					loadingText={t('users.loading')}
-					error={loadError}
-					onretry={() => void load()}
-					emptyText={filtered ? t('users.none_match') : t('users.empty')}
+				<SegmentedFilter
+					class="reach-filter"
+					label={t('people.filter_label')}
+					options={reachOptions}
+					value={view.reach}
+					onchange={(reach) => show({ ...view, reach, page: 1 })}
 				/>
 			</div>
+
+			{#if engine !== 'connected' && !loading && !loadError && rows.length}
+				<Notice tone="info" message={t(engine === 'off' ? 'people.engine_off' : 'people.engine_lost')} />
+			{/if}
+
+			{#if loadError}
+				<States kind="error" message={loadError} onretry={() => void load()} />
+			{:else if loading && !rows.length}
+				<div class="skeleton" role="status" aria-label={t('people.loading')}>
+					{#each [0, 1, 2, 3, 4, 5] as i (i)}
+						<div class="skeleton-row">
+							<span class="skeleton-mark"></span>
+							<Skeleton lines={2} widths={[34 + (i % 3) * 12, 48 + (i % 2) * 16]} />
+						</div>
+					{/each}
+				</div>
+			{:else if !rows.length}
+				<div class="empty">
+					{#if filtered}
+						<h2>{t('people.none_match_title')}</h2>
+						<p>{t('people.none_match')}</p>
+						<Button onclick={clearFilters}>{t('users.filters_clear')}</Button>
+					{:else}
+						<h2>{t('people.empty_title')}</h2>
+						<p>{t('people.empty')}</p>
+						{#if canCreate}
+							<Button variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
+								>{t('people.add')}</Button
+							>
+						{/if}
+					{/if}
+				</div>
+			{:else}
+				<ul class="rows" aria-label={t('server.nav.entry_people')} aria-busy={loading || undefined}>
+					{#each rows as person (person.user.id)}
+						<PersonRow {person} href={personHref(person)} />
+					{/each}
+				</ul>
+			{/if}
 			{#if total > PAGE_SIZE}
 				<Pagination
 					page={view.page}
@@ -360,48 +276,78 @@
 		</section>
 	</div>
 
-	{#if editing}
-		<UserSheet
-			user={editing.user}
-			{departments}
-			onclose={() => (editing = null)}
-			onsaved={() => void load()}
-		/>
+	{#if adding}
+		<AddPersonSheet {departments} onclose={() => (adding = false)} onsaved={() => void load()} />
 	{/if}
 {/if}
 
 <style>
-	.list-count {
+	.toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 10px 12px;
+		margin-bottom: 16px;
+	}
+	.search {
+		flex: 0 1 296px;
+		min-width: 12rem;
+	}
+	.toolbar :global(.reach-filter) {
+		margin-inline-start: auto;
+	}
+	.rows {
 		margin: 0;
+		padding: 0;
+		border-top: 1px solid var(--np-line);
+		list-style: none;
 	}
-	.users-table :global(.user-name) {
-		font-weight: 600;
+	.skeleton {
+		border-top: 1px solid var(--np-line);
 	}
-	.users-table :global(.cell-sub) {
-		display: block;
-		padding-inline-start: calc(24px + var(--space-2));
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		font-weight: 400;
+	.skeleton-row {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		align-items: center;
+		gap: 14px;
+		min-height: 64px;
+		padding: 12px 10px;
+		border-bottom: 1px solid var(--np-line);
 	}
-	.users-table :global(.cell-line) {
-		display: block;
+	.skeleton-mark {
+		width: 36px;
+		height: 36px;
+		border: 1px solid var(--np-line);
+		border-radius: 50%;
 	}
-	.users-table :global(td.col-nowrap) {
-		white-space: nowrap;
+	.empty {
+		display: grid;
+		justify-items: center;
+		gap: 8px;
+		padding: 48px 16px;
+		border-top: 1px solid var(--np-line);
+		text-align: center;
+	}
+	.empty h2 {
+		margin: 0;
+		font-size: 17px;
+	}
+	.empty p {
+		max-width: 28rem;
+		margin: 0 0 8px;
+		color: var(--np-ink-2);
 	}
 	@media (max-width: 640px) {
-		.users-page :global(.users-filters > .form-select) {
+		.search {
 			flex: 1 1 100%;
-			width: 100%;
 		}
-	}
-	@media (pointer: coarse) {
-		.users-table :global(.row-open) {
-			display: inline-flex;
-			flex-direction: column;
-			justify-content: center;
-			min-height: 44px;
+		.toolbar :global(.department-filter) {
+			flex: 1 1 100%;
+		}
+		.toolbar :global(.reach-filter) {
+			width: 100%;
+			margin-inline-start: 0;
+			overflow-x: auto;
 		}
 	}
 </style>

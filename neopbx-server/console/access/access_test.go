@@ -518,8 +518,8 @@ func TestNavShowsWhatTheAccountMaySee(t *testing.T) {
 		for _, a := range Nav(mg, t1) {
 			if a.ID == "admin" {
 				for _, e := range a.Entries {
-					if e.ID == "people" && e.Href != "/admin/people/extensions" {
-						t.Errorf("people href with users hidden: %s, want /admin/people/extensions", e.Href)
+					if e.ID == "people" && e.Href != "/admin/people/departments" {
+						t.Errorf("people href with users hidden: %s, want /admin/people/departments", e.Href)
 					}
 				}
 			}

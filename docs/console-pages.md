@@ -1,7 +1,7 @@
 # How a console page is built
 
 This page is for people who add a page to the web console. It walks through one page that exists,
-Users (`/admin/people`), from the navigation entry to the browser test. The rules every page follows are
+People (`/admin/people`, [people.md](people.md)), from the navigation entry to the browser test. The rules every page follows are
 in [web-ui/README.md](../web-ui/README.md); the model behind accounts is in
 [accounts.md](accounts.md).
 
@@ -9,17 +9,17 @@ in [web-ui/README.md](../web-ui/README.md); the model behind accounts is in
 
 | Part | Where | Users as the example |
 |---|---|---|
-| Navigation entry | `neopbx-server/console/access/nav.go` | `{id: "users", href: "/admin/people", textKey: "server.nav.users", permission: "account.view", panel: "users"}` |
-| Routes and shapes | `console/routes/<area>`, `openapi/openapi.json` | `GET /api/users`, `User`, `UserPage` |
+| Navigation entry | `neopbx-server/console/access/nav.go` | `{id: "users", href: "/admin/people", textKey: "server.nav.entry_people", permission: "account.view", panel: "users"}` |
+| Routes and shapes | `console/routes/<area>`, `openapi/openapi.json` | `GET /api/people`, `Person`, `PersonPage` |
 | API calls | `web-ui/src/lib/api/<area>.ts` | `src/lib/api/users.ts` |
 | Logic without DOM | `web-ui/src/lib/<area>/*.ts` | `src/lib/people/people.ts` (`userViewFromParams`, `accountStatus`) |
 | Shared parts | `web-ui/src/lib/<area>/*.svelte` | `SessionsList`, `PanelAccessEditor`, `StepUpHost` |
 | The page | `web-ui/src/routes/(console)/<path>/+page.svelte` | `routes/(console)/admin/people/+page.svelte` |
-| Sheets and dialogs of the page | next to the page | `UserSheet.svelte`, `[id]/MembershipDialog.svelte` |
+| Sheets and dialogs of the page | next to the page | `AddPersonSheet.svelte`, `users/[id]/MembershipDialog.svelte` |
 | Texts | `neopbx-server/console/static/files/lang/*.json` | `users.*`, `perm.*`, all 26 files |
 | Unit tests | `web-ui/tests/unit/<area>/` | `tests/unit/people/*.test.ts` |
 | Fixtures | `web-ui/tests/fixtures/<area>/` | `tests/fixtures/accounts/users.json` |
-| Browser tests | `web-ui/e2e/<area>/` | `e2e/people/users.spec.ts`, steps in `e2e/people/actions.ts` |
+| Browser tests | `web-ui/e2e/<area>/` | `e2e/people/people.spec.ts`, steps in `e2e/people/actions.ts` |
 
 ## 1. The navigation entry
 
@@ -70,7 +70,7 @@ the server's data changes shape.
    `Pagination` moves between pages.
 4. **States.** `Table` takes `loading`, `error` with `onretry`, and `emptyText`: one sentence
    each, and a different sentence when filters hide everything.
-5. **Actions.** One primary button (Add account). Row actions sit in the row menu; destructive
+5. **Actions.** One primary button (Add a person). Row actions sit in the row menu; destructive
    ones are last, marked `danger`, and ask first with `confirm()`. Each action ends with a toast
    or a line near where it happened (`FormStatus`).
 6. **Sheets and dialogs.** Creating and editing (more than four fields) is a `Sheet`; a question
@@ -106,7 +106,7 @@ step-up refuse until `POST /api/auth/step-up` got the test password.
   on purpose once and see the test fail.
 - Browser tests per page in `e2e/<area>/`, run in CI against the fixture server (job "browser tests
   against a seeded server"). The steps a person takes are functions in
-  `actions.ts` (`addAccount`, `stepUp`, `rowMenu`); the specs assert on what the page says and
+  `actions.ts` (`addPerson`, `stepUp`, `rowMenu`); the specs assert on what the page says and
   what it sends, so they move to a real server with other sample names only. Each spec checks
   one page with axe.
 
