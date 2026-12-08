@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Ei jonottajia",
     "live_other_listening": "{supervisor} kuuntelee: {name}",
     "live_park": "Pysäköi",
+    "live_park_codes": "Pysäköi: {park}, nouda takaisin: {retrieve}",
     "live_park_failed": "Puhelua ei voitu pysäköidä.",
     "live_parked_by": "Pysäköijä: {name}",
     "live_parked_calls": "Pysäköidyt puhelut",

@@ -9451,6 +9451,7 @@
     "live_no_waiting": "無人等待",
     "live_other_listening": "{supervisor} 正在監聽 {name}",
     "live_park": "駐留",
+    "live_park_codes": "以 {park} 停泊，以 {retrieve} 取回",
     "live_park_failed": "無法駐留此通話。",
     "live_parked_by": "由 {name} 駐留",
     "live_parked_calls": "駐留通話",

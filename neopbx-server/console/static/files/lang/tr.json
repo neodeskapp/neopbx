@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Bekleyen arayan yok",
     "live_other_listening": "{supervisor}, {name} kişisini dinliyor",
     "live_park": "Park et",
+    "live_park_codes": "Park etmek için {park}, geri almak için {retrieve}",
     "live_park_failed": "Arama park edilemedi.",
     "live_parked_by": "Park eden: {name}",
     "live_parked_calls": "Park edilen aramalar",

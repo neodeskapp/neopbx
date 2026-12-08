@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Ingen venter",
     "live_other_listening": "{supervisor} lytter til {name}",
     "live_park": "Parker",
+    "live_park_codes": "Parkér med {park}, hent tilbage med {retrieve}",
     "live_park_failed": "Opkaldet kunne ikke parkeres.",
     "live_parked_by": "Parkeret af {name}",
     "live_parked_calls": "Parkerede opkald",

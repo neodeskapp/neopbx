@@ -9453,6 +9453,7 @@
     "live_no_waiting": "Nikdo nečeká",
     "live_other_listening": "{supervisor} poslouchá {name}",
     "live_park": "Zaparkovat",
+    "live_park_codes": "Zaparkovat přes {park}, vyzvednout přes {retrieve}",
     "live_park_failed": "Hovor se nepodařilo zaparkovat.",
     "live_parked_by": "Zaparkoval {name}",
     "live_parked_calls": "Zaparkované hovory",

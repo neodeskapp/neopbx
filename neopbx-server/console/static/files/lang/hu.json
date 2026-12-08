@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Nincs várakozó",
     "live_other_listening": "{supervisor} hallgatja: {name}",
     "live_park": "Parkoltatás",
+    "live_park_codes": "Parkolás: {park}, visszavétel: {retrieve}",
     "live_park_failed": "A hívást nem sikerült parkoltatni.",
     "live_parked_by": "Parkoltatta: {name}",
     "live_parked_calls": "Parkoltatott hívások",

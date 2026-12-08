@@ -74,6 +74,7 @@ function emptyBoard(): SupervisorLiveBoard {
 		park_slots: [
 			{ id: '1', number: '70', name: 'Front desk', department_id: '1', capacity: 1, may_retrieve: true }
 		],
+		park_codes: { park_code: '*70', retrieve_code: '*71' },
 		queues: [
 			{
 				id: '7',

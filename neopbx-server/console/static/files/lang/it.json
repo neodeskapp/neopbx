@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Nessuno in attesa",
     "live_other_listening": "{supervisor} ascolta {name}",
     "live_park": "Parcheggia",
+    "live_park_codes": "Parcheggia con {park}, riprendi con {retrieve}",
     "live_park_failed": "Impossibile parcheggiare la chiamata.",
     "live_parked_by": "Parcheggiata da {name}",
     "live_parked_calls": "Chiamate parcheggiate",

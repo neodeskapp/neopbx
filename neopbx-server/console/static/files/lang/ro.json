@@ -9453,6 +9453,7 @@
     "live_no_waiting": "Niciun apel în așteptare",
     "live_other_listening": "{supervisor} ascultă pe {name}",
     "live_park": "Parchează",
+    "live_park_codes": "Parchează cu {park}, preia înapoi cu {retrieve}",
     "live_park_failed": "Apelul nu a putut fi parcat.",
     "live_parked_by": "Parcat de {name}",
     "live_parked_calls": "Apeluri parcate",

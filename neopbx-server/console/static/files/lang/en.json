@@ -9451,6 +9451,7 @@
     "live_no_waiting": "No callers waiting",
     "live_other_listening": "{supervisor} listening to {name}",
     "live_park": "Park",
+    "live_park_codes": "Park with {park}, take back with {retrieve}",
     "live_park_failed": "The call could not be parked.",
     "live_parked_by": "Parked by {name}",
     "live_parked_calls": "Parked calls",

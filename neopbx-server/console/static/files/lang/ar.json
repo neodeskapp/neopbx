@@ -9457,6 +9457,7 @@
     "live_no_waiting": "لا يوجد متصلون في الانتظار",
     "live_other_listening": "{supervisor} يستمع إلى {name}",
     "live_park": "إيقاف مؤقت",
+    "live_park_codes": "للانتظار اطلب {park}، وللاستعادة اطلب {retrieve}",
     "live_park_failed": "تعذر إيقاف المكالمة مؤقتًا.",
     "live_parked_by": "أوقفت بواسطة {name}",
     "live_parked_calls": "المكالمات الموقوفة",

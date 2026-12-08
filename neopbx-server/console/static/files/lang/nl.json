@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Geen wachtenden",
     "live_other_listening": "{supervisor} luistert mee met {name}",
     "live_park": "Parkeren",
+    "live_park_codes": "Parkeren met {park}, terugnemen met {retrieve}",
     "live_park_failed": "Het gesprek kon niet worden geparkeerd.",
     "live_parked_by": "Geparkeerd door {name}",
     "live_parked_calls": "Geparkeerde gesprekken",

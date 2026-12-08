@@ -816,6 +816,11 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		if bAgentPark["own_agent"] == nil {
 			t.Fatal("qagent_park missing own_agent panel")
 		}
+		// The dial codes of parking come with parking.view, as on the old
+		// Parking page
+		if codes, ok := bAgentPark["park_codes"].(map[string]any); !ok || codes["park_code"] == "" || codes["retrieve_code"] == "" {
+			t.Fatalf("qagent_park park codes: %v", bAgentPark["park_codes"])
+		}
 		// An agent of qA without queue.view: their own queue with the
 		// reduced fields (how many wait), never the callers, their marks or
 		// the other agents.
@@ -972,6 +977,9 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		}
 		if len(bQSup["people"].([]any)) != 0 {
 			t.Errorf("qsup people without presence.view: %v", bQSup["people"])
+		}
+		if bQSup["park_codes"] != nil {
+			t.Errorf("qsup park codes without parking.view: %v", bQSup["park_codes"])
 		}
 		// qsup cannot monitor a non-queue call (talkAID), nor divert/hangup/transfer/park (P23: 404 without call.view).
 		if r := qsup.do("POST", "/api/calls/"+talkAID+"/monitor", map[string]any{"mode": "listen", "extension_id": extPlain}); r.status != 404 && r.status != 403 && r.status != 409 {

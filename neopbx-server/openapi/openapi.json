@@ -85288,6 +85288,7 @@
           "waiting",
           "parked",
           "park_slots",
+          "park_codes",
           "queues",
           "ring_groups",
           "agents",
@@ -85350,6 +85351,17 @@
             "items": {
               "$ref": "#/components/schemas/SupervisorLiveParkSlot"
             }
+          },
+          "park_codes": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SupervisorLiveParkCodes"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The dial codes of parking; null without parking.view."
           },
           "queues": {
             "type": "array",
@@ -85445,6 +85457,25 @@
           }
         },
         "description": "A call parked on a slot visible on the supervisor live board."
+      },
+      "SupervisorLiveParkCodes": {
+        "type": "object",
+        "required": [
+          "park_code",
+          "retrieve_code"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "park_code": {
+            "type": "string",
+            "description": "Parks a call; empty when off."
+          },
+          "retrieve_code": {
+            "type": "string",
+            "description": "Takes a parked call back; empty when off."
+          }
+        },
+        "description": "The dial codes of parking on the supervisor live board."
       },
       "SupervisorLiveParkSlot": {
         "type": "object",

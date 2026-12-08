@@ -9457,6 +9457,7 @@
     "live_no_waiting": "Немає викликів у черзі",
     "live_other_listening": "{supervisor} слухає {name}",
     "live_park": "Припаркувати",
+    "live_park_codes": "Паркувати через {park}, забрати через {retrieve}",
     "live_park_failed": "Не вдалося припаркувати виклик.",
     "live_parked_by": "Припаркував: {name}",
     "live_parked_calls": "Припарковані виклики",

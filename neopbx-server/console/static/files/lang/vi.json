@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Không có người gọi chờ",
     "live_other_listening": "{supervisor} đang nghe {name}",
     "live_park": "Giữ chỗ",
+    "live_park_codes": "Giữ cuộc gọi bằng {park}, lấy lại bằng {retrieve}",
     "live_park_failed": "Không thể giữ chỗ cuộc gọi.",
     "live_parked_by": "Giữ bởi {name}",
     "live_parked_calls": "Cuộc gọi giữ chỗ",

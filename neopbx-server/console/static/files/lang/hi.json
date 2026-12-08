@@ -9451,6 +9451,7 @@
     "live_no_waiting": "कोई कॉलर प्रतीक्षा में नहीं",
     "live_other_listening": "{supervisor}, {name} को सुन रहे हैं",
     "live_park": "पार्क करें",
+    "live_park_codes": "पार्क करने के लिए {park}, वापस लेने के लिए {retrieve}",
     "live_park_failed": "कॉल पार्क नहीं हो सकी।",
     "live_parked_by": "{name} द्वारा पार्क",
     "live_parked_calls": "पार्क की गई कॉल",

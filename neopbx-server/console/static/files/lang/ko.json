@@ -9451,6 +9451,7 @@
     "live_no_waiting": "대기 중인 통화 없음",
     "live_other_listening": "{supervisor}님이 {name}님 청취 중",
     "live_park": "파킹",
+    "live_park_codes": "파킹은 {park}, 되찾기는 {retrieve}",
     "live_park_failed": "통화를 파킹할 수 없습니다.",
     "live_parked_by": "{name}님이 파킹함",
     "live_parked_calls": "파킹된 통화",

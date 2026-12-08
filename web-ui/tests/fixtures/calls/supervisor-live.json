@@ -30,6 +30,10 @@
 				"may_retrieve": true
 			}
 		],
+		"park_codes": {
+			"park_code": "*70",
+			"retrieve_code": "*71"
+		},
 		"queues": [
 			{
 				"id": "1",

@@ -151,6 +151,13 @@ type liveBoardParkedCall struct {
 	MayRetrieve  bool          `json:"may_retrieve"`
 }
 
+// liveBoardParkCodes are the dial codes that park a call and take it back
+// ("" when off), what the old Parking page showed with parking.view.
+type liveBoardParkCodes struct {
+	ParkCode     string `json:"park_code"`
+	RetrieveCode string `json:"retrieve_code"`
+}
+
 type liveBoardOut struct {
 	Live           bool                  `json:"live"`
 	OwnExtension   *boardParty           `json:"own_extension"`
@@ -161,6 +168,7 @@ type liveBoardOut struct {
 	Waiting        []liveBoardWaiting    `json:"waiting"`
 	Parked         []liveBoardParkedCall `json:"parked"`
 	ParkSlots      []liveBoardParkSlot   `json:"park_slots"`
+	ParkCodes      *liveBoardParkCodes   `json:"park_codes"`
 	Queues         []liveBoardQueue      `json:"queues"`
 	RingGroups     []liveBoardRingGroup  `json:"ring_groups"`
 	Agents         []liveBoardAgent      `json:"agents"`
@@ -483,6 +491,12 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 			routeutil.Internal(w, r, "park slots", err)
 			return
 		}
+		codes, err := parking.GetSettings(ctx, h.d.Store)
+		if err != nil {
+			routeutil.Internal(w, r, "park codes", err)
+			return
+		}
+		out.ParkCodes = &liveBoardParkCodes{ParkCode: codes.ParkCode, RetrieveCode: codes.RetrieveCode}
 		var parked map[string][]engine.ParkedCall
 		if h.d.PBX != nil {
 			if eng := h.d.PBX.Engine(); eng != nil {

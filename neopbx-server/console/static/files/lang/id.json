@@ -9451,6 +9451,7 @@
     "live_no_waiting": "Tidak ada penelepon menunggu",
     "live_other_listening": "{supervisor} mendengarkan {name}",
     "live_park": "Parkir",
+    "live_park_codes": "Parkir dengan {park}, ambil kembali dengan {retrieve}",
     "live_park_failed": "Panggilan tidak dapat diparkir.",
     "live_parked_by": "Diparkir oleh {name}",
     "live_parked_calls": "Panggilan diparkir",

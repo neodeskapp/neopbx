@@ -9451,6 +9451,7 @@
     "live_no_waiting": "待機中の通話なし",
     "live_other_listening": "{supervisor} が {name} をモニタリング中",
     "live_park": "パーク保留",
+    "live_park_codes": "パークは {park}、取り戻しは {retrieve}",
     "live_park_failed": "通話をパーク保留できませんでした。",
     "live_parked_by": "{name} がパーク保留",
     "live_parked_calls": "パーク保留中",

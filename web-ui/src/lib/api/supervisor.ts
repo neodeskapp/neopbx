@@ -525,6 +525,9 @@ export const SupervisorLiveParkedCall = v.object({
 });
 export type SupervisorLiveParkedCall = v.InferOutput<typeof SupervisorLiveParkedCall>;
 
+export const SupervisorLiveParkCodes = v.object({ park_code: v.string(), retrieve_code: v.string() });
+export type SupervisorLiveParkCodes = v.InferOutput<typeof SupervisorLiveParkCodes>;
+
 export const SupervisorLiveBoard = v.object({
 	live: v.boolean(),
 	own_extension: v.nullable(SwitchboardParty),
@@ -535,6 +538,7 @@ export const SupervisorLiveBoard = v.object({
 	waiting: v.array(SupervisorLiveWaiting),
 	parked: v.array(SupervisorLiveParkedCall),
 	park_slots: v.array(SupervisorLiveParkSlot),
+	park_codes: v.nullable(SupervisorLiveParkCodes),
 	queues: v.array(SupervisorLiveQueue),
 	ring_groups: v.array(SupervisorLiveRingGroup),
 	agents: v.array(SupervisorLiveAgent),

@@ -1181,6 +1181,14 @@
 										</p>
 									{/if}
 								{/if}
+								{#if board.park_codes?.park_code && board.park_codes.retrieve_code && board.park_slots.length > 0}
+									<p class="slots-summary num">
+										{t('supervisor.live_park_codes', {
+											park: board.park_codes.park_code,
+											retrieve: board.park_codes.retrieve_code
+										})}
+									</p>
+								{/if}
 							</section>
 						{/if}
 					</div>

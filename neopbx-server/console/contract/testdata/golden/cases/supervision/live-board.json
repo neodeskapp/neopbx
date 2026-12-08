@@ -231,6 +231,10 @@
        "name": "Lea Brandt",
        "number": "202"
       },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
+      },
       "park_slots": [
        {
         "capacity": 1,
@@ -641,6 +645,10 @@
        "extension_id": "<id>",
        "name": "Tobias Lang",
        "number": "400"
+      },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
       },
       "park_slots": [],
       "parked": [],
@@ -1127,6 +1135,10 @@
        "extension_id": "{ext300}",
        "name": "Mira Novak",
        "number": "300"
+      },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
       },
       "park_slots": [
        {
@@ -1741,6 +1753,10 @@
        "extension_id": "{ext201}",
        "name": "Jonas Weber",
        "number": "201"
+      },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
       },
       "park_slots": [
        {
@@ -2429,6 +2445,10 @@
        "extension_id": "{dept}",
        "name": "Clara Fernhill",
        "number": "200"
+      },
+      "park_codes": {
+       "park_code": "*00*",
+       "retrieve_code": "*10*"
       },
       "park_slots": [
        {

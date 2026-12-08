@@ -9451,6 +9451,7 @@
     "live_no_waiting": "ไม่มีสายรอ",
     "live_other_listening": "{supervisor} กำลังฟัง {name}",
     "live_park": "พักสาย",
+    "live_park_codes": "พักสายด้วย {park} รับกลับด้วย {retrieve}",
     "live_park_failed": "ไม่สามารถพักสายได้",
     "live_parked_by": "พักสายโดย {name}",
     "live_parked_calls": "สายที่พักไว้",
