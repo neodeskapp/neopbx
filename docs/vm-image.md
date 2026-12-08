@@ -331,7 +331,10 @@ starts with the chime for music on hold.
 | The formats | CI (VM image) | `qemu-img compare` finds each of OVA's VMDK, VHDX and the unpacked raw image identical to the qcow2; the OVA lists descriptor, manifest and disk in that order, and the manifest's SHA-256 match |
 | `TestSetupAsksForTheCodeOfTheFile` | CI (go) | The setup with the setting: refused while the file is missing, without a code and with a wrong one; the code as people type it opens it |
 
-The job "VM image" runs on every pull request: on GitHub's Linux runners QEMU has KVM. On t3vm
+The workflow `.github/workflows/vm-image.yml` runs the tests: CI calls it for a pull request
+that changes `appliance/`, `install/`, the updater's code or that workflow, every night and on a
+run by hand, and the Release workflow calls it for every release; the check "CI passed" counts
+it as passed when a pull request leaves it out. On GitHub's Linux runners QEMU has KVM. On t3vm
 with KVM the provisioning took six to seven minutes, the conversions to all four formats about
 six, the boot test three and the update test five.
 

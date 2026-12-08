@@ -864,189 +864,45 @@ jobs:
       - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
 
-  # The VM image (docs/vm-image.md): built from this checkout's server
-  # binary and Asterisk tarball the way appliance/build.sh builds it for a
-  # release, its formats compared with the qcow2, and the qcow2 booted in
-  # QEMU with KVM and checked from the outside (appliance/test/boot.sh).
-  # Then the update path (appliance/test/update.sh): the image trusts a
-  # release key made for this run alone, whose private half never leaves
-  # the runner, and installs a broken and a good bundle of the next version
-  # through the console's routes, and goes back. A run by hand keeps the
-  # qcow2 as an artifact for three days; it is a test image that trusts
-  # only that throwaway key.
-  vm-image:
-    name: VM image
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-      packages: read
-    env:
-      DOCKER_BUILD_RECORD_UPLOAD: false
+  # Whether a pull request changes what the VM image is made of or how it
+  # updates. The nightly run and a run by hand always build the image.
+  vm-image-changes:
+    name: VM image needed
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      build: ${{ steps.changed.outputs.build }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          fetch-depth: 1
+          # The merge commit and its first parent, the base it is tested on
+          fetch-depth: 2
 
-      - name: Name the builds
-        id: meta
+      - name: Did the image's parts change?
+        id: changed
         run: |
-          . docker/asterisk/versions.env
-          . appliance/base.env
-          {
-            echo "version=$(tr -d '[:space:]' < VERSION)"
-            echo "commit=$(git rev-parse --short=12 HEAD)"
-            echo "date=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)"
-            echo "ref=$(docker/asterisk/ref.sh)"
-            echo "asterisk=$ASTERISK_VERSION"
-            echo "debian=$DEBIAN_IMAGE"
-          } >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] ||
+            ! git diff --quiet HEAD^1 HEAD -- appliance install \
+              neopbx-server/updater neopbx-server/cmd/releasesign \
+              neopbx-server/subcommands_appliance.go neopbx-server/subcommands_update.go \
+              neopbx-server/console/routes/sysadmin/updates.go \
+              .github/workflows/vm-image.yml; then
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing the VM image is made of changed; the nightly run builds it."
+          fi
 
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: neopbx-server/go.mod
-          cache-dependency-path: neopbx-server/go.mod
-
-      - name: A release key for this run alone, and the next version's number
-        id: key
-        working-directory: neopbx-server
-        run: |
-          go build -o "$RUNNER_TEMP/releasesign" ./cmd/releasesign
-          mkdir -m 0700 "$RUNNER_TEMP/key"
-          "$RUNNER_TEMP/releasesign" keygen -out "$RUNNER_TEMP/key"
-          cp "$RUNNER_TEMP/key/release-key.pub" updater/release-key.pub
-          v=$(tr -d '[:space:]' < internal/productversion/VERSION)
-          echo "next=${v%.*}.$(( ${v##*.} + 1 ))" >> "$GITHUB_OUTPUT"
-
-      # Read access to the layer caches the publish workflows keep
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build the Asterisk tarball
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: docker/asterisk
-          target: tarball
-          platforms: linux/amd64
-          outputs: type=local,dest=dist
-          build-args: |
-            RECIPE_REF=${{ steps.meta.outputs.ref }}
-            ASTERISK_VERSION=${{ steps.meta.outputs.asterisk }}
-          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx-asterisk:buildcache-amd64
-
-      - name: Build the server binary
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: binary
-          platforms: linux/amd64
-          outputs: type=local,dest=dist/bin
-          build-args: |
-            COMMIT=${{ steps.meta.outputs.commit }}
-            BUILD_DATE=${{ steps.meta.outputs.date }}
-          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx:buildcache-amd64
-
-      - name: Lay the builds out as the native installer takes them, with the sound packs
-        env:
-          VERSION: ${{ steps.meta.outputs.version }}
-        run: |
-          f=neopbx-server-$VERSION-linux-amd64
-          mv dist/bin/neopbx-server "dist/$f"
-          rm -rf dist/bin
-          chmod 0755 "dist/$f"
-          (cd dist && sha256sum "$f" > "$f.sha256")
-          docker/fetch-sounds.sh neopbx-server/prompts/packs.json dist/sounds
-          ls -l dist dist/sounds
-
-      - name: The next version for the update test
-        run: echo "${{ steps.key.outputs.next }}" > neopbx-server/internal/productversion/VERSION
-
-      - name: Build the server binary of the next version
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7
-        with:
-          context: .
-          file: docker/Dockerfile
-          target: binary
-          platforms: linux/amd64
-          outputs: type=local,dest=dist-next/bin
-          build-args: |
-            COMMIT=${{ steps.meta.outputs.commit }}-next
-            BUILD_DATE=${{ steps.meta.outputs.date }}
-          cache-from: type=registry,ref=ghcr.io/neodeskapp/neopbx:buildcache-amd64
-
-      - name: The next version's bundle, and a broken one whose server never starts
-        env:
-          NEXT: ${{ steps.key.outputs.next }}
-        run: |
-          f=neopbx-server-$NEXT-linux-amd64
-          mkdir -p dist-broken
-          mv dist-next/bin/neopbx-server "dist-next/$f"
-          rm -rf dist-next/bin
-          printf '#!/bin/sh\nif [ "$1" = version ]; then echo "neopbx-server %s (broken)"; exit 0; fi\nexit 1\n' "$NEXT" > "dist-broken/$f"
-          for d in dist-next dist-broken; do
-            chmod 0755 "$d/$f"
-            cp dist/neopbx-asterisk-* "$d/"
-            (cd "$d" && sha256sum "$f" > "$f.sha256")
-          done
-          export RELEASE_SIGNING_KEY="$(cat "$RUNNER_TEMP/key/release-signing-key.pem")"
-          appliance/bundle.sh --from dist-next --releasesign "$RUNNER_TEMP/releasesign" --out "$RUNNER_TEMP/good.tar"
-          appliance/bundle.sh --from dist-broken --releasesign "$RUNNER_TEMP/releasesign" --out "$RUNNER_TEMP/broken.tar"
-          rm -rf "$RUNNER_TEMP/key" dist-next dist-broken
-          ls -l "$RUNNER_TEMP"/*.tar
-
-      - name: QEMU with KVM
-        run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends qemu-system-x86 qemu-utils mtools dosfstools xz-utils
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-          ls -l /dev/kvm
-
-      - name: Keep Debian's image between runs
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: vm-cache
-          key: vm-image-base-${{ steps.meta.outputs.debian }}
-
-      - name: Build the image in every format
-        run: appliance/build.sh --from dist --out vm-out --cache vm-cache --formats qcow2,ova,vhdx,raw
-
-      - name: The formats hold the same disk
-        run: appliance/test/formats.sh vm-out
-
-      - name: Boot the qcow2 and check it from the outside
-        run: appliance/test/boot.sh vm-out/neopbx-${{ steps.meta.outputs.version }}-amd64.qcow2 ${{ steps.meta.outputs.version }}
-
-      - name: Update through the console, roll back a broken update by itself, go back
-        run: |
-          appliance/test/update.sh vm-out/neopbx-${{ steps.meta.outputs.version }}-amd64.qcow2 \
-            ${{ steps.meta.outputs.version }} ${{ steps.key.outputs.next }} "$RUNNER_TEMP/good.tar" "$RUNNER_TEMP/broken.tar"
-
-      - name: Keep the build's log
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vm-image-logs
-          path: vm-out/*.log
-          retention-days: 7
-
-      - name: Keep the qcow2
-        if: github.event_name == 'workflow_dispatch'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        with:
-          name: vm-image-qcow2
-          path: |
-            vm-out/*.qcow2
-            vm-out/SHA256SUMS
-          retention-days: 3
-          compression-level: 0
+  # The VM image, built, booted and updated (.github/workflows/vm-image.yml)
+  vm-image:
+    needs: vm-image-changes
+    if: needs.vm-image-changes.outputs.build == 'true'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/vm-image.yml
+    with:
+      keep-qcow2: ${{ github.event_name == 'workflow_dispatch' }}
 
   helm:
     name: kubernetes chart and kind install
@@ -2614,7 +2470,7 @@ jobs:
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   passed:
-    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
+    needs: [checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image-changes, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest
