@@ -1236,7 +1236,7 @@ class TelecomCoordinatorTest {
             created[0].drainAll()
             Thread.sleep(2L)
         }
-        assertTrue("Expected ring-back stream to loop past one period", created[0].totalWritten() > ringbackSamples)
+        assertTrue(created[0].totalWritten() > ringbackSamples, "Expected ring-back stream to loop past one period")
 
         // Route change reopens a second track and releases the first.
         player.onRouteChanged()

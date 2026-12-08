@@ -154,3 +154,52 @@ func TestToneBurstRejectsNeighbourBinsAndBroadbandNoise(t *testing.T) {
 		t.Fatal("broadband noise falsely passed as 425 Hz ring-back")
 	}
 }
+
+func TestToneBurstHandlesEmulatorResamplingJitterAndRejectsChoppedClicks(t *testing.T) {
+	// QEMU's 44.1 kHz PulseAudio resampling and software-rendering buffer jitter
+	// can bend a 20 ms window's apparent peak by up to 20 Hz and drop an isolated
+	// frame inside a 300 ms burst.
+	a := newSpeakerAnalyser()
+	since := time.Now()
+	mixedShifted := func(freq float64) []int16 {
+		tone := synthBlock(freq, toneAmp)
+		under := synthBlock(1100, toneAmp*0.85)
+		out := make([]int16, len(tone))
+		for i := range tone {
+			out[i] = tone[i]/2 + under[i]/2
+		}
+		return out
+	}
+	for i := range 16 {
+		if i == 7 {
+			// One isolated 20 ms DMA dropout mid-burst.
+			a.push(make([]int16, blockSamples), time.Now())
+			continue
+		}
+		hz := 425.0
+		if i%3 == 1 {
+			hz = 405.0
+		} else if i%3 == 2 {
+			hz = 445.0
+		}
+		a.push(mixedShifted(hz), time.Now())
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if err := a.HearsToneBurst(ctx, since, 425, 15); err != nil {
+		t.Fatalf("expected jittered 425 Hz burst with one 20 ms dropout to pass: %v", err)
+	}
+
+	// Alternating 20 ms clicks separated by silence must never accumulate a burst.
+	chopped := newSpeakerAnalyser()
+	sinceChopped := time.Now()
+	for range 20 {
+		chopped.push(synthBlock(425, toneAmp), time.Now())
+		chopped.push(make([]int16, blockSamples), time.Now())
+	}
+	shortCtx, shortCancel := context.WithTimeout(context.Background(), 60*time.Millisecond)
+	defer shortCancel()
+	if err := chopped.HearsToneBurst(shortCtx, sinceChopped, 425, 15); err == nil {
+		t.Fatal("alternating 20 ms clicks falsely passed as a continuous 300 ms burst")
+	}
+}

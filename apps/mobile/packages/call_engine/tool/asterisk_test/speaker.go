@@ -14,15 +14,17 @@ import (
 )
 
 const (
-	audioRate    = 48000
-	blockSamples = audioRate / 50 // 20 ms = 960 samples
-	silenceRMS   = 150.0
-	onlyShare    = 0.70
-	otherShare   = 0.08
-	keepFrames   = 250
-	stableBlocks = 10 // 200 ms continuous stability
-	toneAmp      = 8000.0
-	burstShare   = 0.25
+	audioRate      = 48000
+	blockSamples   = audioRate / 50 // 20 ms = 960 samples
+	silenceRMS     = 150.0
+	onlyShare      = 0.70
+	otherShare     = 0.08
+	keepFrames     = 250
+	stableBlocks   = 10 // 200 ms continuous stability
+	toneAmp        = 8000.0
+	burstShare     = 0.25
+	minTargetShare = 0.10
+	maxBurstGaps   = 2
 )
 
 type pcmFrame struct {
@@ -160,6 +162,12 @@ func (a *speakerAnalyser) describe(frames []pcmFrame) string {
 		return "no speaker PCM frames captured"
 	}
 	last := frames[len(frames)-1]
+	maxLevel := 0.0
+	for _, f := range frames {
+		if f.level > maxLevel {
+			maxLevel = f.level
+		}
+	}
 	var parts []string
 	for _, hz := range a.known {
 		sh := toneShare(last.samples, a.rate, hz)
@@ -169,10 +177,10 @@ func (a *speakerAnalyser) describe(frames []pcmFrame) string {
 	}
 	if len(parts) == 0 {
 		peak, share := peakFrequency(last.samples, a.rate)
-		return fmt.Sprintf("frames=%d last_rms=%.1f (no table tone; strongest %.0fHz=%.2f; 425Hz=%.2f; recent %s)",
-			len(frames), last.level, peak, share, toneShare(last.samples, a.rate, 425), recentPeaks(frames, a.rate))
+		return fmt.Sprintf("frames=%d last_rms=%.1f max_rms=%.1f (no table tone; strongest %.0fHz=%.2f; 425Hz=%.2f; recent %s)",
+			len(frames), last.level, maxLevel, peak, share, toneShare(last.samples, a.rate, 425), recentPeaks(frames, a.rate))
 	}
-	return fmt.Sprintf("frames=%d last_rms=%.1f tones=[%s]", len(frames), last.level, strings.Join(parts, " "))
+	return fmt.Sprintf("frames=%d last_rms=%.1f max_rms=%.1f tones=[%s]", len(frames), last.level, maxLevel, strings.Join(parts, " "))
 }
 
 // writeToneStream writes a continuous 48 kHz mono s16le sine wave at freqHz to w
@@ -241,28 +249,37 @@ func blockRMS(samples []int16) float64 {
 
 // HearsToneBurst waits until, among the frames captured since since, there
 // is a run of at least minBlocks loud frames whose strongest frequency
-// (scanned from 200 Hz to 3.4 kHz) lies within 15 Hz of freqHz and where
-// freqHz itself carries at least burstShare of the frame's energy. Ring-back
-// has a cadence of 1 s on and 4 s off, so a run of 15 blocks (300 ms) proves
-// it plays while rejecting silence, clicks, broadband noise and neighbouring
-// 50 Hz DFT bins such as 400 Hz or 450 Hz.
+// (scanned from 200 Hz to 3.4 kHz) lies within 20 Hz of freqHz, carries at
+// least burstShare of the frame's energy, and leaves at least minTargetShare
+// at freqHz itself (allowing up to maxBurstGaps isolated single-frame
+// dropouts inside the burst). Ring-back has a cadence of 1 s on and 4 s off,
+// so 15 blocks (300 ms) proves it plays while rejecting silence, clicks,
+// broadband noise and neighbouring 50 Hz DFT bins such as 400 Hz or 450 Hz.
 func (a *speakerAnalyser) HearsToneBurst(ctx context.Context, since time.Time, freqHz float64, minBlocks int) error {
 	what := fmt.Sprintf("speaker hears a burst of %.0f Hz", freqHz)
 	return a.wait(ctx, what, func(frames []pcmFrame) bool {
 		run := 0
+		totalGaps := 0
+		inGap := false
 		for _, f := range frames {
 			if f.at.Before(since) {
 				continue
 			}
-			peak, _ := peakFrequency(f.samples, a.rate)
+			peak, share := peakFrequency(f.samples, a.rate)
 			targetShare := toneShare(f.samples, a.rate, freqHz)
-			if f.level >= silenceRMS && math.Abs(peak-freqHz) <= 15 && targetShare >= burstShare {
+			if f.level >= silenceRMS && math.Abs(peak-freqHz) <= 20 && share >= burstShare && targetShare >= minTargetShare {
 				run++
+				inGap = false
 				if run >= minBlocks {
 					return true
 				}
+			} else if run > 0 && !inGap && totalGaps < maxBurstGaps {
+				inGap = true
+				totalGaps++
 			} else {
 				run = 0
+				totalGaps = 0
+				inGap = false
 			}
 		}
 		return false
@@ -304,11 +321,12 @@ func (a *speakerAnalyser) HearsAudio(ctx context.Context, since time.Time, minBl
 	})
 }
 
-// recentPeaks describes the strongest frequency of the last loud frames,
-// to tell what plays when a check fails.
+// recentPeaks samples across the retained 5-second buffer so a check that
+// fails during the 4-second silent phase of ring-back still reports any burst.
 func recentPeaks(frames []pcmFrame, rate float64) string {
+	step := max(1, len(frames)/12)
 	var parts []string
-	for i := len(frames) - 1; i >= 0 && len(parts) < 12; i -= 10 {
+	for i := len(frames) - 1; i >= 0 && len(parts) < 12; i -= step {
 		f := frames[i]
 		if f.level < silenceRMS {
 			parts = append(parts, "silent")
