@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"testing"
 
@@ -18,6 +19,27 @@ func sessionUsernames(t *testing.T, items []any) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// sessionPages reads GET /api/sessions one session per page, so the
+// database's filter must be right on its own: a row it lets through that
+// the check of the page hides takes a page and leaves it empty. It
+// fails when a page holds anything but one session or the total differs
+// from the number of sessions.
+func sessionPages(t *testing.T, c *client) []string {
+	t.Helper()
+	first := c.do("GET", "/api/sessions?limit=1", nil).want(t, 200, "sessions page 1").data()
+	total := int(first["total"].(float64))
+	var all []any
+	for i := 0; i < total; i++ {
+		page := c.do("GET", fmt.Sprintf("/api/sessions?limit=1&offset=%d", i), nil).want(t, 200, "sessions page").data()
+		items := page["items"].([]any)
+		if len(items) != 1 || int(page["total"].(float64)) != total {
+			t.Fatalf("sessions page %d of %d: %v", i+1, total, page)
+		}
+		all = append(all, items...)
+	}
+	return sessionUsernames(t, all)
 }
 
 func TestActiveSessionsTwoDepartments(t *testing.T) {
@@ -57,6 +79,9 @@ func TestActiveSessionsTwoDepartments(t *testing.T) {
 		if !slices.Equal(gotMgr, wantMgr) {
 			t.Fatalf("manager sessions = %v, want %v", gotMgr, wantMgr)
 		}
+		if paged := sessionPages(t, mgr); !slices.Equal(paged, wantMgr) {
+			t.Fatalf("manager sessions page by page = %v, want %v", paged, wantMgr)
+		}
 		for _, raw := range mgrRes.items() {
 			m := raw.(map[string]any)
 			if m["username"] == "mia_sales_mgr" && (m["current"] != true || m["can_end"] != false) {
@@ -74,12 +99,27 @@ func TestActiveSessionsTwoDepartments(t *testing.T) {
 		if !slices.Equal(gotSys, wantSys) {
 			t.Fatalf("system admin sessions = %v, want %v", gotSys, wantSys)
 		}
+		if paged := sessionPages(t, sys); !slices.Equal(paged, wantSys) {
+			t.Fatalf("system admin sessions page by page = %v, want %v", paged, wantSys)
+		}
 
 		// Owner sees every active session across every department.
 		ownRes := owner.do("GET", "/api/sessions", nil).want(t, 200, "owner sessions")
 		gotOwn := sessionUsernames(t, ownRes.items())
-		if len(gotOwn) != 7 {
+		if len(gotOwn) != 7 || ownRes.data()["total"] != float64(7) {
 			t.Fatalf("owner sessions = %v (len %d), want 7", gotOwn, len(gotOwn))
+		}
+
+		// A disabled account's session that is still in the table counts
+		// for nobody, not even on a page of its own.
+		if _, err := db.Exec(context.Background(), `UPDATE accounts SET status = 'disabled' WHERE username = 'bea_both'`); err != nil {
+			t.Fatal(err)
+		}
+		if paged := sessionPages(t, sys); !slices.Equal(paged, []string{"max_sales_mgr", "mia_sales_mgr", "oskar_support", "sam_admin", "ulf_sales"}) {
+			t.Fatalf("system admin sessions with bea disabled = %v", paged)
+		}
+		if _, err := db.Exec(context.Background(), `UPDATE accounts SET status = 'active' WHERE username = 'bea_both'`); err != nil {
+			t.Fatal(err)
 		}
 
 		// Ending ulf's session removes it from /api/sessions
@@ -127,10 +167,16 @@ func TestActiveSessionsMultiCompanyIsolation(t *testing.T) {
 		if !slices.Equal(gotA, []string{"mgr_a", "user_a"}) {
 			t.Fatalf("company A manager sessions = %v, want [mgr_a user_a]", gotA)
 		}
+		if paged := sessionPages(t, mgrA); !slices.Equal(paged, gotA) {
+			t.Fatalf("company A manager sessions page by page = %v", paged)
+		}
 
 		gotB := sessionUsernames(t, mgrB.do("GET", "/api/sessions", nil).want(t, 200, "company b").items())
 		if !slices.Equal(gotB, []string{"mgr_b", "user_b"}) {
 			t.Fatalf("company B manager sessions = %v, want [mgr_b user_b]", gotB)
+		}
+		if paged := sessionPages(t, mgrB); !slices.Equal(paged, gotB) {
+			t.Fatalf("company B manager sessions page by page = %v", paged)
 		}
 	})
 }
@@ -155,6 +201,9 @@ func TestActiveSessionsNeedAccountView(t *testing.T) {
 		got := sessionUsernames(t, nadia.do("GET", "/api/sessions", nil).want(t, 200, "sessions only").items())
 		if !slices.Equal(got, []string{"nadia_sessions"}) {
 			t.Fatalf("sessions without account.view = %v, want [nadia_sessions]", got)
+		}
+		if paged := sessionPages(t, nadia); !slices.Equal(paged, got) {
+			t.Fatalf("sessions without account.view page by page = %v", paged)
 		}
 	})
 }
