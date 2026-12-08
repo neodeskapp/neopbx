@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/sites/{id}/discovered",
+ "id": "users/active-sessions",
  "request": {
-  "method": "HEAD",
-  "path": "/api/sites/999999999/discovered"
+  "method": "GET",
+  "path": "/api/sessions"
  },
  "answers": [
   {
@@ -26,8 +26,17 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
    }
   },
   {
@@ -52,18 +61,24 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission account.sessions.",
+     "success": false
+    }
    }
   },
   {
    "roles": [
-    "group_admin",
-    "manager",
-    "system_admin",
-    "owner"
+    "group_admin"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
@@ -80,8 +95,63 @@
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
    "body": {
-    "kind": "empty"
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager",
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-encoding": "gzip",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "vary": "Accept-Encoding",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "volatile": [
+    "data.items",
+    "data.total"
+   ],
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [],
+      "limit": 50,
+      "offset": 0,
+      "total": 0
+     },
+     "success": true
+    }
    }
   }
  ]
