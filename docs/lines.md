@@ -52,9 +52,26 @@ Nothing is dialled. The test writes `trunk.connection_tested` to the audit log.
 
 ## Emergency calls
 
-`GET /api/emergency` answers `order`, the lines an emergency call of the server's route tries in
-the engine's order (`engine.Routing.EmergencyOrder`, the order the engine dials), naming only the
-lines the person sees and counting the others in `hidden_lines`, and `gap`
-(`lines.EmergencyGap`): `none` when no line is on, `no_trunk_set` when no line is chosen,
-`trunk_off` when the chosen one is off or gone. Admin home turns a gap into the attention item
-`emergency` (critical for `none`) for people with route.view, once the server has a line at all.
+`GET /api/emergency` says what an emergency call does with the engine's own decision
+(`engine.Routing.EmergencyTrunks`, which `engine.Decide` and the emergency dry run use), worked out
+by `lines.Plan`:
+
+- `routes[0]` is the route of calls without one of their own: the lines in the order the engine
+  tries them, the number every line shows (`caller_id`, empty when each line shows its own main
+  number) and the gap (`lines.EmergencyGap`): `none` when no line is on, `no_trunk_set` when the
+  server's route has no chosen line, `trunk_off` when the chosen one is off or gone.
+- Then one route per department that set its own line or number, for the departments the person
+  sees with route.view. Its gap is `trunk_off` when its own line is off (`lines.DepartmentGap`).
+- `callers` are the extensions and devices whose emergency calls show another number than their
+  department's (at most 200, `callers_total` counts them all), in the departments the person sees.
+
+A line the person may not see (`GET /api/trunks` does not list it) keeps its place in a route with
+an empty `trunk_id` and is counted in `hidden_lines`. Sites have no emergency route of their own.
+The page says the first route as one sentence ("unless" when departments or callers below have
+their own), then a sentence per department and the callers behind a disclosure.
+
+Admin home turns the gaps into the attention item `emergency` (`lines.Warning`), once the server
+has a line at all: `none` (critical) to everyone with route.view, a gap of the server's route only
+to someone with trunk.edit of a system role (the only one who can change it), and
+`department_trunk_off` (with the first department's name and the count) to someone with
+route.edit in a department whose own line is off.

@@ -221,14 +221,29 @@ describe('EmergencyTab', () => {
 		serve(
 			at('GET', '/api/emergency', () => ({
 				...emergency,
-				data: { ...emergency.data, trunk_id: on[0]!.id, order: [on[0]!.id, on[1]!.id], gap: '' }
+				data: {
+					...emergency.data,
+					trunk_id: on[0]!.id,
+					routes: [
+						{
+							department_id: '',
+							lines: [
+								{ trunk_id: on[0]!.id, caller_id: '+493023125000' },
+								{ trunk_id: on[1]!.id, caller_id: '+493023125000' }
+							],
+							hidden_lines: 0,
+							caller_id: '+493023125000',
+							gap: ''
+						}
+					]
+				}
 			})),
 			at('GET', '/api/destinations', () => destinations)
 		);
 		render(EmergencyTab, { trunks: on, departments: [] });
 		expect(
 			await screen.findByText(
-				`An emergency call to 110 or 112 goes out over ${on[0]!.name}, then ${on[1]!.name}.`,
+				`An emergency call to 110 or 112 goes out over ${on[0]!.name}, then ${on[1]!.name} and shows`,
 				{ exact: false }
 			)
 		).toBeInTheDocument();
@@ -241,7 +256,22 @@ describe('EmergencyTab', () => {
 		serve(
 			at('GET', '/api/emergency', () => ({
 				...emergency,
-				data: { ...emergency.data, trunk_id: '', order: [on[1]!.id], hidden_lines: 1, gap: 'no_trunk_set' }
+				data: {
+					...emergency.data,
+					trunk_id: '',
+					routes: [
+						{
+							department_id: '',
+							lines: [
+								{ trunk_id: on[1]!.id, caller_id: '+493023125000' },
+								{ trunk_id: '', caller_id: '+493023125000' }
+							],
+							hidden_lines: 1,
+							caller_id: '+493023125000',
+							gap: 'no_trunk_set'
+						}
+					]
+				}
 			})),
 			at('GET', '/api/destinations', () => destinations)
 		);

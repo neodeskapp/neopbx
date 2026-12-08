@@ -5,10 +5,12 @@
  */
 import { describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import type { EmergencyCaller, EmergencyRoute } from '../../../src/lib/api/callrules.ts';
 import type { LineState } from '../../../src/lib/api/trunks.ts';
 import {
 	TEST_RESULT,
 	changesState,
+	emergencyStatement,
 	lineWords,
 	ruleSentence,
 	sinceKind,
@@ -146,5 +148,121 @@ describe('an outgoing rule as a sentence', () => {
 		expect(ruleSentence({ prefix: '', trunk_ids: [] }, name, t)).toBe(
 			'Every number has no line to go out over and is refused'
 		);
+	});
+});
+
+describe('what an emergency call does', () => {
+	const names: Record<string, string> = { '1': 'Main line', '2': 'Backup line', '3': 'Sales line' };
+	const lineName = (id: string) => names[id] ?? id;
+	const deptName = (id: string) => ({ '7': 'Sales', '8': 'Support' })[id] ?? id;
+	const phone = (n: string) => n;
+	const tn = (one: string, other: string, count: number, values: Record<string, string> = {}) =>
+		t(count === 1 ? one : other, { count: String(count), ...values });
+	const route = (r: Partial<EmergencyRoute>): EmergencyRoute => ({
+		department_id: '',
+		lines: [],
+		hidden_lines: 0,
+		caller_id: '',
+		gap: '',
+		...r
+	});
+	const caller = (c: Partial<EmergencyCaller>): EmergencyCaller => ({
+		extension_id: '20',
+		extension: '202',
+		name: 'Ole',
+		department_id: '1',
+		device_id: '',
+		device_name: '',
+		caller_id: '+493023125005',
+		...c
+	});
+
+	test('the server route alone is one plain sentence', () => {
+		const s = emergencyStatement(
+			{
+				numbers: ['110', '112'],
+				routes: [
+					route({
+						lines: [
+							{ trunk_id: '1', caller_id: '+493023125000' },
+							{ trunk_id: '2', caller_id: '+493023125000' }
+						],
+						caller_id: '+493023125000'
+					})
+				],
+				callers: []
+			},
+			lineName,
+			deptName,
+			phone,
+			t,
+			tn
+		);
+		expect(s.top).toBe(
+			'An emergency call to 110 or 112 goes out over Main line, then Backup line and shows +493023125000 as the caller.'
+		);
+		expect(s.departments).toEqual([]);
+	});
+
+	test('departments and callers of their own are their own sentences, and the top says unless', () => {
+		const s = emergencyStatement(
+			{
+				numbers: ['112'],
+				routes: [
+					route({
+						lines: [
+							{ trunk_id: '1', caller_id: '+493023125000' },
+							{ trunk_id: '', caller_id: '' },
+							{ trunk_id: '', caller_id: '' }
+						]
+					}),
+					route({
+						department_id: '7',
+						lines: [
+							{ trunk_id: '3', caller_id: '+493023125100' },
+							{ trunk_id: '1', caller_id: '+493023125100' }
+						],
+						caller_id: '+493023125100',
+						gap: 'trunk_off'
+					})
+				],
+				callers: [
+					caller({}),
+					caller({ device_id: '5', device_name: 'Door phone', caller_id: '+493023125006' })
+				]
+			},
+			lineName,
+			deptName,
+			phone,
+			t,
+			tn
+		);
+		expect(s.top).toBe(
+			'An emergency call to 112 goes out over Main line, then 2 lines you cannot see and shows the number of the line it takes as the caller, unless its department or extension has its own setting below.'
+		);
+		expect(s.departments).toEqual([
+			{
+				id: '7',
+				name: 'Sales',
+				text: 'Calls from Sales go out over Sales line, then Main line and show +493023125100.',
+				off: 'The line chosen for Sales is off, so its calls take the other lines in this order.'
+			}
+		]);
+		expect(s.callers.map((c) => c.text)).toEqual([
+			'Ole (202) shows +493023125005.',
+			'Door phone of Ole (202) shows +493023125006.'
+		]);
+	});
+
+	test('no line on leaves the top empty', () => {
+		const s = emergencyStatement(
+			{ numbers: ['112'], routes: [route({ gap: 'none' })], callers: [] },
+			lineName,
+			deptName,
+			phone,
+			t,
+			tn
+		);
+		expect(s.top).toBe('');
 	});
 });

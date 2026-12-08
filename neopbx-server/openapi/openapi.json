@@ -68210,7 +68210,7 @@
       },
       "Emergency": {
         "type": "object",
-        "required": ["country", "area_code", "numbers", "trunk_id", "caller_id", "departments", "order", "hidden_lines", "gap"],
+        "required": ["country", "area_code", "numbers", "trunk_id", "caller_id", "departments", "routes", "callers", "callers_total"],
         "additionalProperties": false,
         "properties": {
           "country": { "type": "string" },
@@ -68226,20 +68226,60 @@
             "type": "array",
             "items": { "$ref": "#/components/schemas/DepartmentEmergency" }
           },
-          "order": {
+          "routes": {
             "type": "array",
-            "items": { "type": "string" },
-            "description": "The ids of the lines an emergency call of the server's route tries, in the engine's order: the chosen line, then every other line that is on, those that carry the caller ID first. Only the lines GET /api/trunks lists for the person; hidden_lines counts the others."
+            "items": { "$ref": "#/components/schemas/EmergencyRoute" },
+            "description": "What an emergency call does, from the engine's own decision (the emergency dry run gives the same): first the route of calls without one of their own (department_id empty), then each department the person may see with route.view that set its own line or number."
           },
-          "hidden_lines": {
-            "type": "integer",
-            "description": "How many lines of the order the person does not see."
+          "callers": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EmergencyCaller" },
+            "description": "The extensions that are on, and their devices, in departments the person may see with route.view, whose emergency calls show another number than their department's; at most 200."
           },
+          "callers_total": { "type": "integer", "description": "How many such callers there are, also those past the first 200." }
+        }
+      },
+      "EmergencyRoute": {
+        "type": "object",
+        "required": ["department_id", "lines", "hidden_lines", "caller_id", "gap"],
+        "additionalProperties": false,
+        "properties": {
+          "department_id": { "type": "string", "description": "The department whose own route this is; empty for the calls that have no route of their own." },
+          "lines": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/EmergencyHop" },
+            "description": "The lines the call tries, in the engine's order: the department's chosen line, the server's, then every other line that is on, those that carry the caller ID first. A line GET /api/trunks does not list for the person keeps its place with an empty trunk_id."
+          },
+          "hidden_lines": { "type": "integer", "description": "How many of the lines the person does not see." },
+          "caller_id": { "type": "string", "description": "The number (E.164) the call shows on every line; empty when each line shows its own main number." },
           "gap": {
             "type": "string",
             "enum": ["", "none", "no_trunk_set", "trunk_off"],
-            "description": "What is missing: none (no line is on, so an emergency call goes nowhere), no_trunk_set (no line chosen; calls go out on the lines that are on), trunk_off (the chosen line is off or gone); empty when the chosen line is the first one tried."
+            "description": "What is missing: none (no line is on, so an emergency call goes nowhere), no_trunk_set (the server's route has no chosen line; calls go out on the lines that are on), trunk_off (the chosen line is off or gone). A department that chose no line of its own has no gap of its own."
           }
+        }
+      },
+      "EmergencyHop": {
+        "type": "object",
+        "required": ["trunk_id", "caller_id"],
+        "additionalProperties": false,
+        "properties": {
+          "trunk_id": { "type": "string", "description": "The line; empty for a line the person may not see." },
+          "caller_id": { "type": "string", "description": "The number (E.164) the call shows on this line; empty on a line the person may not see when the route has no number of its own." }
+        }
+      },
+      "EmergencyCaller": {
+        "type": "object",
+        "required": ["extension_id", "extension", "name", "department_id", "device_id", "device_name", "caller_id"],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": { "type": "string", "description": "An id: digits as text." },
+          "extension": { "type": "string" },
+          "name": { "type": "string" },
+          "department_id": { "type": "string", "description": "An id: digits as text." },
+          "device_id": { "type": "string", "description": "Set when only this device of the extension shows the number." },
+          "device_name": { "type": "string" },
+          "caller_id": { "type": "string", "description": "The number (E.164) its emergency calls show on every line." }
         }
       },
       "CallingSettings": {

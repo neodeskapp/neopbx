@@ -163,32 +163,3 @@ func (r Reader) of(t calling.Trunk, eng Engine) State {
 func RefusesIncoming(t engine.Trunk, ok bool) bool {
 	return !ok || !t.Enabled || !t.Inbound
 }
-
-// The gaps of the server's emergency route, as EmergencyGap names them.
-const (
-	// EmergencyNoLine: no line is on, so an emergency call goes nowhere.
-	EmergencyNoLine = "none"
-	// EmergencyNotChosen: no line is chosen for emergency calls; they go
-	// out on the lines that are on, in the engine's order.
-	EmergencyNotChosen = "no_trunk_set"
-	// EmergencyChosenOff: the chosen line is off or gone; the other lines
-	// that are on take emergency calls.
-	EmergencyChosenOff = "trunk_off"
-)
-
-// EmergencyGap says what is missing from the server's emergency route, ""
-// when the chosen line is the first an emergency call tries. It reads
-// the engine's own order (engine.Routing.EmergencyOrder), so it says what
-// a call does.
-func EmergencyGap(r *engine.Routing) string {
-	order := r.EmergencyOrder("")
-	switch {
-	case len(order) == 0:
-		return EmergencyNoLine
-	case r.Emergency.TrunkID == "":
-		return EmergencyNotChosen
-	case order[0] != r.Emergency.TrunkID:
-		return EmergencyChosenOff
-	}
-	return ""
-}

@@ -157,6 +157,30 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 		},
 		{
 			item: {
+				kind: 'emergency',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/lines/emergency',
+				details: { gap: 'department_trunk_off', department: 'Sales' }
+			},
+			title: 'The emergency line of Sales is off',
+			detail: 'Their emergency calls take the other lines that are on.',
+			action: 'Open emergency calls'
+		},
+		{
+			item: {
+				kind: 'emergency',
+				severity: 'warning',
+				count: 2,
+				href: '/admin/lines/emergency',
+				details: { gap: 'department_trunk_off', department: 'Sales' }
+			},
+			title: 'The emergency lines of 2 departments are off',
+			detail: 'Their emergency calls take the other lines that are on.',
+			action: 'Open emergency calls'
+		},
+		{
+			item: {
 				kind: 'people_unreachable',
 				severity: 'warning',
 				count: 2,

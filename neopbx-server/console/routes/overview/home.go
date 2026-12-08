@@ -389,7 +389,7 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	// page says it. A server without any line has the setup guide's first
 	// step instead.
 	if !g.Scope("route.view").None() && h.d.Calling != nil {
-		item, ok, err := h.emergencyAttention(ctx)
+		item, ok, err := h.emergencyAttention(ctx, g)
 		if err != nil {
 			routeutil.Internal(w, r, "home emergency", err)
 			return
@@ -1378,9 +1378,12 @@ func activitySummary(details map[string]any) string {
 }
 
 // emergencyAttention says when emergency calls have no line to go out on
-// (critical) or no line chosen for them (a warning), and nothing on a
-// server without any line.
-func (h *homeHandlers) emergencyAttention(ctx context.Context) (AttentionItem, bool, error) {
+// (critical, to everyone), when the server's route has no chosen line or
+// its chosen line is off (a warning to someone who can change it), or a
+// department's own line is off (a warning to someone who can change that
+// department's route), from the engine's own order (lines.Warning). A
+// server without any line says nothing here.
+func (h *homeHandlers) emergencyAttention(ctx context.Context, g *access.Grants) (AttentionItem, bool, error) {
 	view, err := h.d.Calling.Directory().Fresh(ctx)
 	if err != nil {
 		return AttentionItem{}, false, err
@@ -1392,14 +1395,49 @@ func (h *homeHandlers) emergencyAttention(ctx context.Context) (AttentionItem, b
 	if routing == nil || len(routing.Trunks) == 0 {
 		return AttentionItem{}, false, nil
 	}
-	gap := lines.EmergencyGap(routing)
-	if gap == "" {
+	edits := g.Scope("route.edit")
+	warn, ok := lines.Warning(routing, g.Scope("trunk.edit").All, func(d string) bool {
+		n, err := strconv.ParseInt(d, 10, 64)
+		return err == nil && edits.Contains(n)
+	})
+	if !ok {
 		return AttentionItem{}, false, nil
 	}
-	severity := SeverityWarning
-	if gap == lines.EmergencyNoLine {
-		severity = SeverityCritical
+	item := AttentionItem{Kind: AttentionEmergency, Severity: SeverityWarning, Count: 1, Href: "/admin/lines/emergency",
+		Details: map[string]string{"gap": warn.Gap}}
+	if warn.Gap == lines.EmergencyNoLine {
+		item.Severity = SeverityCritical
 	}
-	return AttentionItem{Kind: AttentionEmergency, Severity: severity, Count: 1, Href: "/admin/lines/emergency",
-		Details: map[string]string{"gap": gap}}, true, nil
+	if len(warn.Departments) > 0 {
+		item.Count = len(warn.Departments)
+		names, err := departmentNames(ctx, h.d.Store, warn.Departments)
+		if err != nil {
+			return AttentionItem{}, false, err
+		}
+		item.Details["department"] = names[0]
+	}
+	return item, true, nil
+}
+
+// departmentNames are the names of departments, by their ids as text, in
+// the same order; a department that is gone keeps its id.
+func departmentNames(ctx context.Context, q store.Querier, ids []string) ([]string, error) {
+	out := make([]string, 0, len(ids))
+	for _, id := range ids {
+		n, err := strconv.ParseInt(id, 10, 64)
+		if err != nil {
+			out = append(out, id)
+			continue
+		}
+		d, found, err := access.GetDepartment(ctx, q, n)
+		if err != nil {
+			return nil, err
+		}
+		if !found {
+			out = append(out, id)
+			continue
+		}
+		out = append(out, d.Name)
+	}
+	return out, nil
 }

@@ -140,6 +140,19 @@ export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 					detail: t('lines.emergency_none'),
 					actionLabel: t('home.att_emergency_action')
 				};
+			if (gap === 'department_trunk_off')
+				return {
+					title: tn(
+						'home.att_emergency_dept_off_title_one',
+						'home.att_emergency_dept_off_title_other',
+						item.count,
+						{
+							department: d.department ?? ''
+						}
+					),
+					detail: t('home.att_emergency_dept_off_detail'),
+					actionLabel: t('home.att_emergency_action')
+				};
 			return gap === 'trunk_off'
 				? {
 						title: t('home.att_emergency_off_title'),

@@ -135,7 +135,14 @@ func TestLineRoutesKeepDepartmentsApart(t *testing.T) {
 		// lines a person sees
 		order := func(c *client) ([]any, float64, string) {
 			e := c.do("GET", "/api/emergency", nil).want(t, 200, "emergency").data()
-			return e["order"].([]any), e["hidden_lines"].(float64), e["gap"].(string)
+			r := e["routes"].([]any)[0].(map[string]any)
+			named := []any{}
+			for _, h := range r["lines"].([]any) {
+				if id := h.(map[string]any)["trunk_id"]; id != "" {
+					named = append(named, id)
+				}
+			}
+			return named, r["hidden_lines"].(float64), r["gap"].(string)
 		}
 		if o, hidden, gap := order(owner); len(o) != 2 || hidden != 0 || gap != "no_trunk_set" {
 			t.Errorf("the owner's emergency order: %v hidden %v gap %q", o, hidden, gap)

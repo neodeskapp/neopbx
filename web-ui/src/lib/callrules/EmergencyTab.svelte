@@ -22,6 +22,8 @@
 	import { formatPhone, regionName } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { canWrite } from '#lib/state/session.svelte.ts';
+	import { emergencyStatement } from '#lib/lines/lines.ts';
+	import { link } from '#lib/nav.ts';
 	import { toE164 } from '#lib/trunks/trunks.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -90,17 +92,14 @@
 		}
 	});
 
-	/** What is missing, as the server reads it from the engine's own order */
-	const gap = $derived(emergency?.gap ?? '');
-	/** The lines an emergency call tries, in order, as one phrase */
-	const orderText = $derived.by(() => {
-		if (!emergency) return '';
-		const names = emergency.order.map(trunkName);
-		if (emergency.hidden_lines)
-			names.push(tn('lines.emergency_hidden_one', 'lines.emergency_hidden_other', emergency.hidden_lines));
-		return names.join(t('lines.rule_then'));
-	});
-	const numbersText = $derived((emergency?.numbers ?? []).join(t('lines.emergency_or')));
+	/** What an emergency call does, in sentences, from the engine's own decision (GET /api/emergency) */
+	const deptName = (id: string) => departments.find((d) => d.id === id)?.name ?? id;
+	const statement = $derived(
+		emergency ? emergencyStatement(emergency, trunkName, deptName, formatPhone, t, tn) : null
+	);
+	const serverRoute = $derived(emergency?.routes.find((r) => r.department_id === '') ?? null);
+	const gap = $derived(serverRoute?.gap ?? '');
+	const moreCallers = $derived(emergency ? emergency.callers_total - emergency.callers.length : 0);
 
 	/* ── Departments ── */
 
@@ -174,20 +173,49 @@
 {:else}
 	<section class="section what" aria-labelledby="emergency-what-title">
 		<h2 id="emergency-what-title">{t('lines.emergency_what_title')}</h2>
-		{#if gap === 'none'}
+		{#if gap === 'none' || !statement?.top}
 			<Notice tone="danger" title={t('callrules.gap_none_title')} message={t('lines.emergency_none')} />
 		{:else}
-			<p class="statement">
-				{t('lines.emergency_goes', { numbers: numbersText, lines: orderText })}
-				{emergency.caller_id
-					? t('lines.emergency_caller_id', { number: formatPhone(emergency.caller_id) })
-					: t('lines.emergency_caller_id_line')}
-				{t('lines.emergency_skips')}
-			</p>
-			{#if gap === 'no_trunk_set'}
+			<p class="statement">{statement.top} {t('lines.emergency_skips')}</p>
+			{#if canServer && gap === 'no_trunk_set'}
 				<Notice tone="warning" message={t('lines.emergency_no_trunk_set')} />
-			{:else if gap === 'trunk_off'}
+			{:else if canServer && gap === 'trunk_off'}
 				<Notice tone="warning" message={t('lines.emergency_trunk_off')} />
+			{/if}
+			{#if statement.departments.length || statement.callers.length}
+				<ul class="routes">
+					{#each statement.departments as d (d.id)}
+						<li>
+							<p>{d.text}</p>
+							{#if d.off}<p class="off">{d.off}</p>{/if}
+						</li>
+					{/each}
+					{#if statement.callers.length}
+						<li>
+							<details class="callers">
+								<summary
+									>{tn(
+										'lines.emergency_callers_one',
+										'lines.emergency_callers_other',
+										emergency.callers_total
+									)}</summary
+								>
+								<ul>
+									{#each statement.callers as c (c.caller.extension_id + '/' + c.caller.device_id)}
+										<li>
+											<a href={link(`/admin/people/extensions/${encodeURIComponent(c.caller.extension_id)}`)}
+												>{c.text}</a
+											>
+										</li>
+									{/each}
+								</ul>
+								{#if moreCallers > 0}
+									<p class="more">{t('lines.emergency_callers_more', { count: String(moreCallers) })}</p>
+								{/if}
+							</details>
+						</li>
+					{/if}
+				</ul>
 			{/if}
 		{/if}
 	</section>
@@ -298,6 +326,40 @@
 		margin: 0 0 var(--space-3);
 		max-width: var(--measure);
 		font-size: var(--text-md, 15px);
+	}
+	.routes {
+		margin: 0 0 var(--space-3);
+		padding: 0;
+		list-style: none;
+		max-width: var(--measure);
+		border-top: 1px solid var(--rule);
+	}
+	.routes > li {
+		padding-block: var(--space-3);
+		border-bottom: 1px solid var(--rule);
+	}
+	.routes p {
+		margin: 0;
+	}
+	.routes .off {
+		margin-block-start: var(--space-1);
+		color: var(--warning);
+		font-size: var(--text-sm);
+	}
+	.callers summary {
+		cursor: pointer;
+	}
+	.callers ul {
+		margin: var(--space-2) 0 0;
+		padding-inline-start: var(--space-5);
+	}
+	.callers li + li {
+		margin-block-start: var(--space-1);
+	}
+	.more {
+		margin-block-start: var(--space-2);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 	.server-form {
 		margin-block-start: var(--space-4);

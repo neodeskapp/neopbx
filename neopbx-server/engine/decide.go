@@ -262,24 +262,44 @@ func presentedNumber(t Trunk, u Extension) string {
 // It is never anonymous.
 func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number string) Decision {
 	d.Kind, d.Number, d.Anonymous = DecideEmergency, number, false
-	route := r.emergencyRoute(u.DepartmentID)
-	callerID := dev.EmergencyCallerID
-	if callerID == "" {
-		callerID = u.EmergencyCallerID
+	d.Trunks = r.EmergencyTrunks(u, dev, number)
+	return d
+}
+
+// EmergencyCallerID is the number (E.164) an emergency call of u from
+// dev shows on every trunk: the device's emergency caller ID, else the
+// extension's, else its department's, else the server's; "" when none is
+// set and each trunk shows its own main number.
+func (r *Routing) EmergencyCallerID(u Extension, dev Device) string {
+	switch {
+	case dev.EmergencyCallerID != "":
+		return dev.EmergencyCallerID
+	case u.EmergencyCallerID != "":
+		return u.EmergencyCallerID
 	}
-	if callerID == "" {
-		callerID = route.CallerID
-	}
+	return r.emergencyRoute(u.DepartmentID).CallerID
+}
+
+// EmergencyTrunks is the trunks an emergency call of u from dev to number
+// tries, in order, each with the caller ID it shows there. Decide routes
+// every emergency call with it, and the Emergency calls page says what
+// such a call does with it (package lines), so both agree.
+func (r *Routing) EmergencyTrunks(u Extension, dev Device, number string) []TrunkChoice {
+	callerID := r.EmergencyCallerID(u, dev)
+	var out []TrunkChoice
 	for _, id := range r.EmergencyOrder(u.DepartmentID) {
 		t := r.Trunks[id]
 		cid := callerID
 		if cid == "" {
 			cid = t.MainNumber
 		}
-		d.Trunks = append(d.Trunks, TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, CallerID: r.Plan.Format(cid, t.CallerIDFormat),
-			For: u, E164: number, Emergency: true})
+		c := TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, For: u, E164: number, Emergency: true}
+		if r.Plan != nil {
+			c.CallerID = r.Plan.Format(cid, t.CallerIDFormat)
+		}
+		out = append(out, c)
 	}
-	return d
+	return out
 }
 
 // EmergencyOrder is the trunks an emergency call of a department tries,

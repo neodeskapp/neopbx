@@ -7,7 +7,7 @@
  * page and the admin home say the same. Unit tested in tests/unit/lines.
  */
 
-import type { OutboundRule } from '#lib/api/callrules.ts';
+import type { Emergency, EmergencyCaller, EmergencyRoute, OutboundRule } from '#lib/api/callrules.ts';
 import type { LineState } from '#lib/api/trunks.ts';
 import type { Tone } from '#lib/util/display.ts';
 
@@ -109,4 +109,104 @@ export function ruleSentence(
 	return r.prefix
 		? t('lines.rule_sentence_prefix', { prefix: r.prefix, lines })
 		: t('lines.rule_sentence_any', { lines });
+}
+
+type Translate = (key: string, values?: Record<string, string>) => string;
+type TranslateCount = (one: string, other: string, count: number, values?: Record<string, string>) => string;
+
+/**
+ * The lines of an emergency route as a phrase, in the engine's order: each
+ * line by name, and lines the person may not see in their place, several
+ * in a row counted as one ("Main line, then 2 lines you cannot see").
+ */
+export function emergencyLinesText(
+	route: Pick<EmergencyRoute, 'lines'>,
+	lineName: (id: string) => string,
+	t: Translate,
+	tn: TranslateCount
+): string {
+	const parts: string[] = [];
+	let hidden = 0;
+	const flush = () => {
+		if (hidden) parts.push(tn('lines.emergency_hidden_one', 'lines.emergency_hidden_other', hidden));
+		hidden = 0;
+	};
+	for (const hop of route.lines) {
+		if (!hop.trunk_id) {
+			hidden++;
+			continue;
+		}
+		flush();
+		parts.push(lineName(hop.trunk_id));
+	}
+	flush();
+	return parts.join(t('lines.rule_then'));
+}
+
+/** What an emergency call does, as the Emergency calls page says it */
+export interface EmergencyStatement {
+	/** The calls without a route of their own; '' when no line is on */
+	top: string;
+	/** One sentence per department that has its own line or number, with what is missing */
+	departments: { id: string; name: string; text: string; off: string }[];
+	/** The callers with a number of their own, one sentence each */
+	callers: { caller: EmergencyCaller; text: string }[];
+}
+
+/**
+ * The sentences of the Emergency calls page, from GET /api/emergency (the
+ * engine's own decision): the route of calls without their own on top,
+ * saying "unless" when departments or callers below differ, then a
+ * sentence per department, then the callers with their own number.
+ */
+export function emergencyStatement(
+	e: Pick<Emergency, 'numbers' | 'routes' | 'callers'>,
+	lineName: (id: string) => string,
+	departmentName: (id: string) => string,
+	phone: (e164: string) => string,
+	t: Translate,
+	tn: TranslateCount
+): EmergencyStatement {
+	const numbers = e.numbers.join(t('lines.emergency_or'));
+	const server = e.routes.find((r) => r.department_id === '');
+	const own = e.routes.filter((r) => r.department_id !== '');
+	const others = own.length > 0 || e.callers.length > 0;
+	let top = '';
+	if (server && server.lines.length) {
+		const lines = emergencyLinesText(server, lineName, t, tn);
+		const key = `lines.emergency_goes_${server.caller_id ? 'number' : 'own'}${others ? '_unless' : ''}`;
+		top = t(key, { numbers, lines, number: server.caller_id ? phone(server.caller_id) : '' });
+	}
+	return {
+		top,
+		departments: own
+			.filter((r) => r.lines.length)
+			.map((r) => {
+				const name = departmentName(r.department_id);
+				const lines = emergencyLinesText(r, lineName, t, tn);
+				return {
+					id: r.department_id,
+					name,
+					text: r.caller_id
+						? t('lines.emergency_dept_number', { department: name, lines, number: phone(r.caller_id) })
+						: t('lines.emergency_dept_own', { department: name, lines }),
+					off: r.gap === 'trunk_off' ? t('lines.emergency_dept_off', { department: name }) : ''
+				};
+			}),
+		callers: e.callers.map((c) => ({
+			caller: c,
+			text: c.device_id
+				? t('lines.emergency_caller_device', {
+						device: c.device_name,
+						name: c.name,
+						extension: c.extension,
+						number: phone(c.caller_id)
+					})
+				: t('lines.emergency_caller_ext', {
+						name: c.name,
+						extension: c.extension,
+						number: phone(c.caller_id)
+					})
+		}))
+	};
 }
