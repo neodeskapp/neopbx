@@ -60,6 +60,11 @@ type TrunkChoice struct {
 	For       Extension
 	E164      string
 	Emergency bool
+	// LastResort marks a trunk of an emergency call that only another
+	// company may use (multi-company mode): it is tried after every trunk
+	// the caller's company may use, and the emergency service may see its
+	// number (decision P71).
+	LastResort bool
 }
 
 // Decision is what happens to a number one extension dials.
@@ -254,12 +259,10 @@ func presentedNumber(t Trunk, u Extension) string {
 	return t.MainNumber
 }
 
-// emergencyDecision routes an emergency number: the department's
-// emergency trunk, then the server's, then every other trunk that is on,
-// those that can carry the caller ID before those that cannot
-// (Trunk.HidesCallerID, decision P42), with the emergency caller ID of
-// the device, else the extension, else the department, else the server.
-// It is never anonymous.
+// emergencyDecision routes an emergency number over the trunks of
+// EmergencyOrder, with the emergency caller ID of the device, else the
+// extension, else the department, else the server. It is never
+// anonymous.
 func emergencyDecision(r *Routing, u Extension, dev Device, d Decision, number string) Decision {
 	d.Kind, d.Number, d.Anonymous = DecideEmergency, number, false
 	d.Trunks = r.EmergencyTrunks(u, dev, number)
@@ -293,7 +296,8 @@ func (r *Routing) EmergencyTrunks(u Extension, dev Device, number string) []Trun
 		if cid == "" {
 			cid = t.MainNumber
 		}
-		c := TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, For: u, E164: number, Emergency: true}
+		c := TrunkChoice{TrunkID: id, Number: number, CallerIDE164: cid, For: u, E164: number, Emergency: true,
+			LastResort: r.lastResort(u.DepartmentID, id)}
 		if r.Plan != nil {
 			c.CallerID = r.Plan.Format(cid, t.CallerIDFormat)
 		}
@@ -305,7 +309,12 @@ func (r *Routing) EmergencyTrunks(u Extension, dev Device, number string) []Trun
 // EmergencyOrder is the trunks an emergency call of a department tries,
 // in order: the department's emergency trunk, then the server's, then
 // every other trunk that is on, those that can carry the caller ID before
-// those that cannot. A bridge is never one. Department "" is the server's
+// those that cannot (Trunk.HidesCallerID, decision P42). In multi-company
+// mode the other trunks come in three groups, each in that order: the
+// trunks the department's company may use, the trunks no company is
+// assigned to, and last the trunks of other companies (decision P71).
+// Every trunk that is on is in the order once, so an emergency call has
+// every way out. A bridge is never one. Department "" is the server's
 // route.
 func (r *Routing) EmergencyOrder(department string) []string {
 	route := r.emergencyRoute(department)
@@ -324,13 +333,48 @@ func (r *Routing) EmergencyOrder(department string) []string {
 	add(route.TrunkID)
 	add(r.Emergency.TrunkID)
 	ids := sortedKeys(r.Trunks)
-	for _, id := range ids {
-		if !r.Trunks[id].HidesCallerID {
-			add(id)
+	groups := []func(Trunk) bool{func(Trunk) bool { return true }}
+	if r.MultiCompany {
+		groups = []func(Trunk) bool{
+			func(t Trunk) bool { return r.usable(t, department) },
+			func(t Trunk) bool { return len(t.Departments) == 0 },
+			func(Trunk) bool { return true },
 		}
 	}
-	for _, id := range ids {
-		add(id)
+	for _, in := range groups {
+		for _, id := range ids {
+			if t := r.Trunks[id]; in(t) && !t.HidesCallerID {
+				add(id)
+			}
+		}
+		for _, id := range ids {
+			if in(r.Trunks[id]) {
+				add(id)
+			}
+		}
 	}
 	return out
+}
+
+// EmergencyChosen is the trunks an admin chose for the emergency calls of
+// a department: its own emergency trunk and the server's.
+func (r *Routing) EmergencyChosen(department string) map[string]bool {
+	out := map[string]bool{}
+	for _, id := range []string{r.emergencyRoute(department).TrunkID, r.Emergency.TrunkID} {
+		if id != "" {
+			out[id] = true
+		}
+	}
+	return out
+}
+
+// lastResort reports whether an emergency call of a department takes a
+// trunk only as a last resort: in multi-company mode, a trunk nobody chose
+// for emergency calls that only other companies may use.
+func (r *Routing) lastResort(department, trunkID string) bool {
+	t := r.Trunks[trunkID]
+	if !r.MultiCompany || len(t.Departments) == 0 || r.usable(t, department) {
+		return false
+	}
+	return !r.EmergencyChosen(department)[trunkID]
 }

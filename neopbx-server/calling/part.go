@@ -92,28 +92,18 @@ func (p Part) Fill(ctx context.Context, m *pbx.Model) error {
 }
 
 // offeredHops keeps the hops of an emergency route whose trunk went into
-// the configuration and puts them in the order the failsafe tries them
-// (decision P42): the trunks an admin chose first, as they come, then the
-// trunks that can carry the caller ID, then those that cannot (from_user
-// without send_pai), which are still tried because a call with the
-// trunk's own number beats none. At most astconf.MaxEmergencyHops stay.
+// the configuration, in the order the route has them, which is the
+// engine's (engine.Routing.EmergencyOrder): the trunks an admin chose
+// first, then the trunks that can carry the caller ID before those that
+// cannot (decision P42), and in multi-company mode the company's own
+// trunks before other companies' (decision P71). At most
+// astconf.MaxEmergencyHops stay.
 func offeredHops(route []astconf.EmergencyHop, trunks map[string]astconf.Trunk) []astconf.EmergencyHop {
-	var chosen, carrying, rest []astconf.EmergencyHop
+	var out []astconf.EmergencyHop
 	for _, hop := range route {
-		t, ok := trunks[hop.TrunkID]
-		switch {
-		case !ok:
-		case hop.Chosen:
-			chosen = append(chosen, hop)
-		case t.CarriesCallerID():
-			carrying = append(carrying, hop)
-		default:
-			rest = append(rest, hop)
+		if _, ok := trunks[hop.TrunkID]; ok && len(out) < astconf.MaxEmergencyHops {
+			out = append(out, hop)
 		}
-	}
-	out := append(append(chosen, carrying...), rest...)
-	if len(out) > astconf.MaxEmergencyHops {
-		out = out[:astconf.MaxEmergencyHops]
 	}
 	return out
 }
