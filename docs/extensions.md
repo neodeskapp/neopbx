@@ -116,7 +116,7 @@ ring together.
 - **Edit** changes the name, the transport, the device's emergency caller ID and whether it is on.
   The kind stays; a device of another kind is a new device.
 - **Registration** comes from Asterisk's endpoint events, which the link to Asterisk follows
-  (pbx-link.md). The page asks `GET /api/devices/registrations?extension_id=` every five seconds:
+  (pbx-link.md). The page asks `GET /api/devices/registrations?extension_id=` once and then follows the `device.registration` events (a change of the link to Asterisk or a resync asks again):
   Registered, Not registered, or Not known while the server has no connection to Asterisk or runs
   without it, with a sentence that says which.
 

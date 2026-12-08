@@ -1,8 +1,9 @@
 <!--
-  One extension (/extensions/<id>, extension.view): its facts, the DIDs that
-  lead to it (number.view), and its devices (device.view) with whether each
-  is registered, which the page asks the server every five seconds
-  (GET /api/devices/registrations, from Asterisk's endpoint events).
+  One extension (/admin/devices/rooms/<id>, extension.view): its facts, the
+  DIDs that lead to it (number.view), and its devices (device.view) with
+  whether each is registered: asked once (GET /api/devices/registrations),
+  then kept current by the device.registration events; a change of the
+  link to Asterisk or a resync asks again.
 
   - Edit (extension.edit): the sheet of the list (ExtensionSheet).
   - Devices (device.edit): add one by kind, and its SIP login is shown once
@@ -47,7 +48,7 @@
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
-	import { poll } from '#lib/state/live.ts';
+	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import DangerZone from '#lib/ui/DangerZone.svelte';
@@ -68,9 +69,6 @@
 	import ExtensionSheet from '#lib/extensions/ExtensionSheet.svelte';
 	import CredentialsDialog from '#lib/extensions/CredentialsDialog.svelte';
 	import DeviceDialog from '#lib/extensions/DeviceDialog.svelte';
-
-	/** How often the page asks whether the devices are registered */
-	const REGISTRATION_EVERY = 5_000;
 
 	const allowed = can('extension.view');
 	const id = $derived(page.params.id ?? '');
@@ -142,15 +140,28 @@
 	}
 
 	let registrations = $state.raw<DeviceRegistrations | null>(null);
+	async function loadRegistrations(ext: string) {
+		try {
+			registrations = await deviceRegistrations(ext);
+		} catch {
+			registrations = null;
+		}
+	}
 	$effect(() => {
 		if (!allowed || !canDevices) return;
 		const ext = id;
-		return poll(
-			async () => {
-				registrations = await deviceRegistrations(ext);
-			},
-			{ every: REGISTRATION_EVERY }
-		);
+		untrack(() => void loadRegistrations(ext));
+		return onConsoleEvents((event) => {
+			if (event.type === 'pbx.link' || event.type === 'resync') return void loadRegistrations(ext);
+			if (event.type !== 'device.registration' || !registrations) return;
+			const d = event.device as { id?: string; extension_id?: string; registered?: boolean } | undefined;
+			if (!d?.id || d.extension_id !== ext) return;
+			const state = d.registered ? 'online' : 'offline';
+			const items = registrations.items.some((r) => r.device_id === d.id)
+				? registrations.items.map((r) => (r.device_id === d.id ? { ...r, state } : r))
+				: [...registrations.items, { device_id: d.id, state }];
+			registrations = { ...registrations, items } as DeviceRegistrations;
+		});
 	});
 	const stateOf = (d: Device) => registrations?.items.find((r) => r.device_id === d.id)?.state ?? 'unknown';
 
