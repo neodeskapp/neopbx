@@ -201,6 +201,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   String? _countryIso;
   CallSettings _settings = const CallSettings();
   bool _telecomConfigured = false;
+  List<String>? _pushServerIds;
   bool _microphoneAllowed = true;
   int _endToneSeq = 0;
   bool _disposed = false;
@@ -304,6 +305,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
           includesCallsInRecents: _settings.showInPhoneCallList,
           ringtoneSound: _settings.ringTone == RingToneChoice.system ? null : _settings.ringTone.name,
           provisionalCallerName: _provisionalCallerName,
+          pushServerIds: _pushServerIds,
         ),
       );
     } on Object {
@@ -344,6 +346,16 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// The name a call a push rang shows until the server names the caller
   /// ("NeoPBX call" in the person's language). The phone keeps it for the
   /// next push that starts the app.
+  /// The relay's ids of the phone systems signed in here (#869): Android
+  /// rings no call push for another id, a phone system the phone left.
+  Future<void> setPushServerIds(Iterable<String> ids) async {
+    final sorted = ids.toSet().toList()..sort();
+    final previous = _pushServerIds;
+    if (_disposed || (previous != null && previous.join('\n') == sorted.join('\n'))) return;
+    _pushServerIds = List.unmodifiable(sorted);
+    if (_telecomConfigured) await _configureTelecom();
+  }
+
   Future<void> setProvisionalCallerName(String name) async {
     if (_disposed || name.isEmpty || name == _provisionalCallerName) return;
     _provisionalCallerName = name;
@@ -785,6 +797,17 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         unawaited(_endProvisional(provisionalTelecomId, tc.TelecomEndReason.localEnded));
       }
     });
+  }
+
+  /// The phone lost contact with the phone system while a push call rang
+  /// (#870): it cannot be answered, so it ends as unanswered, which the
+  /// phone's call list shows as missed. False when it no longer rang.
+  Future<bool> endPushCallOffline(String provisionalTelecomId) async {
+    final pushCall = _pushCalls.remove(provisionalTelecomId);
+    if (pushCall == null) return false;
+    pushCall.cancelTimer();
+    await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.unanswered);
+    return true;
   }
 
   /// The push came for a phone system this phone no longer has, or the

@@ -873,6 +873,46 @@ class TelecomCoordinatorTest {
     }
 
     @Test
+    fun aPushForAPhoneSystemThePhoneLeftRingsNothing() {
+        val store = MemoryConfigStore(
+            WireTelecomConfig("NeoPBX", 2L, 2L, false, true, null, null, "NeoPBX call", true, listOf("srv-office")),
+        )
+        val telecomPort = FakeTelecomPort()
+        val coordinator = TelecomCoordinator(
+            telecomPort = telecomPort,
+            notificationPort = FakeNotificationPort(),
+            audioRouterPort = FakeAudioRouterPort(),
+            proximityPort = FakeProximityPort(),
+            permissionsPort = FakePermissionsPort(),
+            pushBackend = FakePushBackend(true, "t"),
+            configStore = store,
+        )
+        val events = mutableListOf<TelecomEvent>()
+        coordinator.attachEventSink(events::add)
+        fun push(server: String, handle: String) = coordinator.handlePushPayload(
+            PushMessageParser.parse(mapOf("handle" to handle, "server_id" to server, "kind" to "incoming_call"))!!,
+        )
+
+        // Before Dart runs, the list kept from its last configuration decides.
+        assertFalse(push("srv-left", "h-1"), "a push of a phone system the phone left was taken")
+        assertTrue(telecomPort.incomingCalls.isEmpty(), "a push of a phone system the phone left rang")
+        assertTrue(events.isEmpty())
+        assertTrue(push("srv-office", "h-2"))
+        assertEquals(1, telecomPort.incomingCalls.size)
+
+        // Dart configures without the list first: the list stays.
+        coordinator.configure(WireTelecomConfig("NeoPBX", 2L, 2L, false, true, null, null, "NeoPBX call", true))
+        assertEquals(listOf("srv-office"), store.stored?.pushServerIds)
+        assertFalse(push("srv-left", "h-3"))
+        // Signed in again: it rings.
+        coordinator.configure(
+            WireTelecomConfig("NeoPBX", 2L, 2L, false, true, null, null, "NeoPBX call", true, listOf("srv-office", "srv-left")),
+        )
+        assertTrue(push("srv-left", "h-4"))
+        assertEquals(2, telecomPort.incomingCalls.size)
+    }
+
+    @Test
     fun aPushBeforeDartRunsRingsWithTheStoredLanguageAndRegistersTheAccount() {
         val store = MemoryConfigStore(
             WireTelecomConfig("NeoPBX", 2L, 2L, false, true, null, null, "NeoPBX-Anruf", true),

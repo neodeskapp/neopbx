@@ -127,6 +127,32 @@ class _AppPushAlertSink implements PushAlertSink {
   }
 
   @override
+  Future<void> callEndedOffline({required String systemId}) async {
+    if (!(await _settings()).missedCalls) return;
+    final l10n = pushL10n(_ref.read(localeProvider).value);
+    final strings = _ref.read(chatNotificationStringsProvider);
+    final notifier = _ref.read(chatLocalNotifierProvider);
+    await notifier.initialize(
+      channelName: strings.channelName,
+      replyLabel: strings.replyLabel,
+      replyHint: strings.replyHint,
+    );
+    // No caller in the text, as for every push; Recent shows who it was.
+    await notifier.showMessage(
+      ChatLocalNotification(
+        systemId: systemId,
+        conversationId: missedCallNotificationConversation,
+        title: 'NeoPBX',
+        body: l10n.pushEndedOffline,
+        messageId: 'offline-${DateTime.now().millisecondsSinceEpoch}',
+        channelName: strings.channelName,
+        publicBody: l10n.pushEndedOffline,
+        hidePreview: true,
+      ),
+    );
+  }
+
+  @override
   Future<void> voicemail({required String systemId, required String messageId}) async {
     if (!(await _settings()).voicemail) return;
     final l10n = pushL10n(_ref.read(localeProvider).value);

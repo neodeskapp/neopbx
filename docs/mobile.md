@@ -764,13 +764,19 @@ in one sentence that calls arrive only while the app is open (`pushAvailableProv
    `X-NeoPBX-Take`, and that INVITE is answered at once and bound to the ringing call.
 5. While it rings, the app asks for the item every 4 seconds and ends the call when it stops
    ringing (the `ended_elsewhere` wake does the same at once on Android); after 90 seconds
-   without news it ends as unanswered.
+   without news it ends as unanswered. When three reads in a row reach no server (about 12
+   seconds: airplane mode, a tunnel, a server that does not answer), the call cannot be answered
+   any more: it ends as unanswered, which the phone's call list shows as missed, and a
+   notification says "The call ended while this phone was offline." (Settings, Notifications,
+   Missed calls), without the caller; tapping it opens Recent.
 
 Races: a second push for the same call rings once; a SIP call from the same caller that rings
-while the push call shows is joined to it, not shown twice; a wake for a phone system signed out
-meanwhile or unknown to the phone ends its call as soon as Dart reads it (the call screen shows it
-until then, a few seconds when the push starts the app) and asks no server; a wake that comes late
-finds the call gone and ends it. Declining a push call, also before the app read the wake, sends
+while the push call shows is joined to it, not shown twice. On Android a wake for a phone system
+the phone is not signed in to rings nothing: Dart gives `telecom` the relay ids of the signed-in
+phone systems (`TelecomConfig.pushServerIds`, kept on the phone for the next cold start), and the
+native side drops a wake for another id before it rings or starts Dart. iOS must report every VoIP
+push to CallKit, so there such a wake ends its call as soon as Dart reads it and asks no server. A
+wake that comes late finds the call gone and ends it. Declining a push call, also before the app read the wake, sends
 `POST /api/me/devices/{id}/push/decline` with the device credential: the server stops offering the
 call to this phone, records no missed call here and keeps ringing the person's other devices (when
 none rings any more, the person declined the call).

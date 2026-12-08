@@ -23,6 +23,10 @@ abstract interface class PushAlertSink {
   Future<void> message({required String systemId, required String conversationId});
 
   Future<void> voicemail({required String systemId, required String messageId});
+
+  /// A call a push rang ended because the phone lost contact with its phone
+  /// system (#870). The notification names no caller.
+  Future<void> callEndedOffline({required String systemId});
 }
 
 /// What this install keeps per phone system for push.
@@ -65,6 +69,7 @@ class PushService {
     PreferencesStore? preferences,
     this.ringPoll = const Duration(seconds: 4),
     this.testCallDelay = const Duration(seconds: 10),
+    this.offlineReadsLimit = 3,
     DateTime Function()? clock,
     Random? random,
   }) : _random = random ?? Random.secure(),
@@ -85,6 +90,11 @@ class PushService {
   /// the app or lock the phone first.
   final Duration testCallDelay;
 
+  /// How many reads of a ringing call in a row may fail (no network, no
+  /// answer from the phone system) before it stops ringing (#870): with
+  /// [ringPoll] of 4 seconds about 12 seconds.
+  final int offlineReadsLimit;
+
   /// The name a test call shows on the call screen, in the person's language.
   String testCallName = 'NeoPBX test call';
 
@@ -101,6 +111,8 @@ class PushService {
   // Calls declined on the call screen before Dart knew their wake.
   final Set<String> _declinedEarly = <String>{};
   final Map<String, Timer> _polls = <String, Timer>{};
+  // Failed reads in a row of each ringing call, by provisional id.
+  final Map<String, int> _failedReads = <String, int>{};
   // Handles of wakes handled already: the event and the platform's list of
   // recent wakes can both bring one.
   final Set<String> _seenWakes = <String>{};
@@ -171,6 +183,18 @@ class PushService {
     for (final id in _signedIn) {
       unawaited(_sync(id));
     }
+    unawaited(_publishServerIds());
+  }
+
+  // Tells the native side which phone systems may ring this phone (#869).
+  Future<void> _publishServerIds() async {
+    final ids = <String>[];
+    for (final id in _signedIn.toList(growable: false)) {
+      final serverId = (await _state(id))?.serverId ?? '';
+      if (serverId.isNotEmpty) ids.add(serverId);
+    }
+    if (_disposed) return;
+    await _calls.setPushServerIds(ids);
   }
 
   void _setTokens(tc.PushTokens tokens) {
@@ -232,6 +256,7 @@ class PushService {
         if (serverId.isNotEmpty && serverId != state!.serverId) {
           state = state.withServerId(serverId);
           await _saveState(systemId, state);
+          unawaited(_publishServerIds());
         }
         // A push can reach this phone now: an app without a screen may
         // unregister (#868).
@@ -361,11 +386,23 @@ class PushService {
       if (e.failure == ApiFailure.refused && (e.status == 401 || e.status == 404)) {
         // The credential belongs to a sign-in that ended.
         _handles.remove(provisionalCallId);
+        _failedReads.remove(provisionalCallId);
         await _calls.dropPushCall(provisionalCallId);
+        return;
       }
-      // Otherwise the network failed: the next poll asks again.
+      // No contact with the phone system: the next poll asks again, but a
+      // call the phone cannot follow must not ring on for long (#870).
+      final failed = (_failedReads[provisionalCallId] ?? 0) + 1;
+      _failedReads[provisionalCallId] = failed;
+      if (failed >= offlineReadsLimit) {
+        _handles.remove(provisionalCallId);
+        _handleSystems.remove(provisionalCallId);
+        _failedReads.remove(provisionalCallId);
+        if (await _calls.endPushCallOffline(provisionalCallId)) await _alerts.callEndedOffline(systemId: systemId);
+      }
       return;
     }
+    _failedReads.remove(provisionalCallId);
     final item = items.where((i) => i.kind == 'incoming_call' && i.handle == handle).firstOrNull;
     _trace('call item ${item?.state ?? 'gone'}');
     if (item != null && item.isTestCall) {
