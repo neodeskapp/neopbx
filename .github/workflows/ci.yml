@@ -164,7 +164,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [store, console-1, console-2]
+        part: [store, console-1, console-2, console-3]
     services:
       postgres:
         image: postgres:17-alpine
@@ -215,8 +215,9 @@ jobs:
 
       # The store, migration, housekeeping and backup tests, the console
       # package and the start of the main package run on both databases
-      # here; the go job runs them on SQLite only. console-1 and console-2
-      # take every other test of the console package by name.
+      # here; the go job runs them on SQLite only. console-1 to console-3
+      # each take every third test of the console package by name: two
+      # halves came close to the 20 minute limit.
       - name: Store tests on SQLite and PostgreSQL
         working-directory: neopbx-server
         env:
@@ -228,8 +229,8 @@ jobs:
             pkgs="./console/store/... ./console/housekeeping/... ./backup/... ."
             run=.
           else
-            half=${PART#console-}
-            tests=$(go test -list . ./console/ | grep '^Test' | sort | awk -v h="$half" 'NR % 2 == h % 2' | paste -sd '|')
+            third=${PART#console-}
+            tests=$(go test -list . ./console/ | grep '^Test' | sort | awk -v h="$third" 'NR % 3 == h % 3' | paste -sd '|')
             if [ -z "$tests" ]; then
               echo "No tests of the console package for $PART"
               exit 1
