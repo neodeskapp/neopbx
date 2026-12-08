@@ -333,6 +333,17 @@ test.describe('Multi-panel permission isolation in rebuilt Settings sections', (
 			await expect(page.locator('#attack-protection')).toHaveCount(0);
 			await expect(page.locator('#call-limits')).toHaveCount(0);
 			expect(forbiddenFetches).toEqual([]);
+
+			// Integrations shows its lists without asking for the departments it may not read
+			const departments: string[] = [];
+			page.on('request', (req) => {
+				if (new URL(req.url()).pathname === '/api/departments') departments.push(req.url());
+			});
+			await page.goto(`${UI}/admin/settings/integrations`);
+			await expect(page.getByRole('heading', { level: 3, name: 'Webhooks' })).toBeVisible();
+			await expect(page.getByRole('heading', { level: 3, name: 'Lookup providers' })).toBeVisible();
+			await page.waitForLoadState('networkidle');
+			expect(departments).toEqual([]);
 		} finally {
 			if (userId) await write(owner, 'DELETE', `/api/users/${userId}`).catch(() => undefined);
 			await write(owner, 'DELETE', `/api/roles/${roleKey}`).catch(() => undefined);

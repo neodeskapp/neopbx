@@ -83,10 +83,12 @@
 		if (!allowed) return;
 		untrack(() => void load());
 		const ctrl = new AbortController();
-		allDepartments(ctrl.signal).then(
-			(list) => (departments = list),
-			() => {}
-		);
+		// The names only: without department.view the ids stand in
+		if (can('department.view'))
+			allDepartments(ctrl.signal).then(
+				(list) => (departments = list),
+				() => {}
+			);
 		listLookupTemplates(ctrl.signal).then(
 			(list) => (templates = list),
 			() => {}

@@ -83,10 +83,12 @@
 	$effect(() => {
 		if (!allowed) return;
 		const ctrl = new AbortController();
-		allDepartments(ctrl.signal).then(
-			(list) => (departments = list),
-			() => {}
-		);
+		// The names only: without department.view the ids stand in
+		if (can('department.view'))
+			allDepartments(ctrl.signal).then(
+				(list) => (departments = list),
+				() => {}
+			);
 		return () => ctrl.abort();
 	});
 
