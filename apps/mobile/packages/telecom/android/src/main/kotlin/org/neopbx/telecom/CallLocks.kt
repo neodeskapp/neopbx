@@ -3,6 +3,8 @@ package org.neopbx.telecom
 import android.content.Context
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 
 /**
@@ -12,13 +14,18 @@ import android.os.PowerManager
  */
 class AndroidCallLocks(context: Context) : CallLocksPort {
     private val appContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val releaseOnTimeout = Runnable { release() }
     private val lock = Any()
     private var wakeLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
 
     override fun acquire() {
         synchronized(lock) {
-            if (wakeLock?.isHeld == true) return
+            val wakeHeld = wakeLock?.isHeld == true
+            val wifiHeld = wifiLock == null || wifiLock?.isHeld == true
+            if (wakeHeld && wifiHeld && wifiLock != null) return
+            releaseLocked(recordChange = false)
             try {
                 val power = appContext.getSystemService(Context.POWER_SERVICE) as PowerManager
                 wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, WAKE_TAG).apply {
@@ -43,27 +50,34 @@ class AndroidCallLocks(context: Context) : CallLocksPort {
             } catch (error: RuntimeException) {
                 CallDiagnostics.record("wifi_lock_failed", error.javaClass.simpleName)
             }
+            mainHandler.removeCallbacks(releaseOnTimeout)
+            mainHandler.postDelayed(releaseOnTimeout, MAX_CALL_MS)
             CallDiagnostics.record("call_locks", "held=true")
         }
     }
 
     override fun release() {
         synchronized(lock) {
-            val hadAny = wakeLock != null || wifiLock != null
-            try {
-                wakeLock?.takeIf { it.isHeld }?.release()
-            } catch (_: RuntimeException) {
-                // Released by its timeout already.
-            }
-            try {
-                wifiLock?.takeIf { it.isHeld }?.release()
-            } catch (_: RuntimeException) {
-                // Released already.
-            }
-            wakeLock = null
-            wifiLock = null
-            if (hadAny) CallDiagnostics.record("call_locks", "held=false")
+            releaseLocked(recordChange = true)
         }
+    }
+
+    private fun releaseLocked(recordChange: Boolean) {
+        mainHandler.removeCallbacks(releaseOnTimeout)
+        val hadAny = wakeLock != null || wifiLock != null
+        try {
+            wakeLock?.takeIf { it.isHeld }?.release()
+        } catch (_: RuntimeException) {
+            // Released by its timeout already.
+        }
+        try {
+            wifiLock?.takeIf { it.isHeld }?.release()
+        } catch (_: RuntimeException) {
+            // Released already.
+        }
+        wakeLock = null
+        wifiLock = null
+        if (recordChange && hadAny) CallDiagnostics.record("call_locks", "held=false")
     }
 
     companion object {

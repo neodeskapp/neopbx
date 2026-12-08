@@ -5,6 +5,7 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.Ringtone
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -33,6 +34,7 @@ class AndroidCallRinger(context: Context) : RingerPort {
         appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val lock = Any()
     private var player: MediaPlayer? = null
+    private var fallbackRingtone: Ringtone? = null
     private var vibrating = false
 
     @Volatile
@@ -48,7 +50,7 @@ class AndroidCallRinger(context: Context) : RingerPort {
 
     override fun start() {
         synchronized(lock) {
-            if (player != null || vibrating) return
+            if (player != null || fallbackRingtone != null || vibrating) return
             val decision = decide(
                 RingInputs(
                     ringerMode = audioManager.ringerMode,
@@ -78,7 +80,7 @@ class AndroidCallRinger(context: Context) : RingerPort {
 
     override fun stop() {
         synchronized(lock) {
-            val wasRinging = player != null || vibrating
+            val wasRinging = player != null || fallbackRingtone != null || vibrating
             player?.let {
                 try {
                     it.stop()
@@ -88,6 +90,14 @@ class AndroidCallRinger(context: Context) : RingerPort {
                 it.release()
             }
             player = null
+            fallbackRingtone?.let {
+                try {
+                    it.stop()
+                } catch (_: RuntimeException) {
+                    // Best-effort stop.
+                }
+            }
+            fallbackRingtone = null
             if (vibrating) {
                 vibrator()?.cancel()
                 vibrating = false
@@ -101,16 +111,51 @@ class AndroidCallRinger(context: Context) : RingerPort {
             .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
-        val mp = MediaPlayer()
-        try {
-            mp.setAudioAttributes(attributes)
-            val path = soundPath
-            val file = path?.let { File(it) }?.takeIf { it.isFile }
-            if (file != null) {
+        val file = soundPath?.let { File(it) }?.takeIf { it.isFile }
+        if (file != null && tryStartMediaPlayer(attributes) { mp ->
                 FileInputStream(file).use { mp.setDataSource(it.fd) }
-            } else {
-                mp.setDataSource(appContext, systemRingtone())
             }
+        ) {
+            return
+        }
+
+        // Settings.System.DEFAULT_RINGTONE_URI goes through SettingsProvider's ringtone cache,
+        // avoiding READ_MEDIA_AUDIO on user-chosen external audio files. Fall back to the actual
+        // URI and then RingtoneManager (which delegates unreadable content URIs to SystemUI).
+        val defaultUri = Settings.System.DEFAULT_RINGTONE_URI
+        val actualUri = try {
+            RingtoneManager.getActualDefaultRingtoneUri(appContext, RingtoneManager.TYPE_RINGTONE)
+        } catch (_: RuntimeException) {
+            null
+        }
+        val candidates = listOfNotNull(defaultUri, actualUri).distinct()
+        for (uri in candidates) {
+            if (tryStartMediaPlayer(attributes) { mp -> mp.setDataSource(appContext, uri) }) {
+                return
+            }
+        }
+        val fallbackUri = actualUri ?: defaultUri ?: return
+        try {
+            val ringtone = RingtoneManager.getRingtone(appContext, fallbackUri) ?: return
+            ringtone.audioAttributes = attributes
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ringtone.isLooping = true
+            }
+            ringtone.play()
+            fallbackRingtone = ringtone
+        } catch (error: RuntimeException) {
+            CallDiagnostics.record("ringer_failed", error.javaClass.simpleName)
+        }
+    }
+
+    private fun tryStartMediaPlayer(
+        attributes: AudioAttributes,
+        configureSource: (MediaPlayer) -> Unit,
+    ): Boolean {
+        val mp = MediaPlayer()
+        return try {
+            mp.setAudioAttributes(attributes)
+            configureSource(mp)
             mp.isLooping = true
             mp.setOnPreparedListener { prepared ->
                 synchronized(lock) {
@@ -123,16 +168,13 @@ class AndroidCallRinger(context: Context) : RingerPort {
             }
             player = mp
             mp.prepareAsync()
+            true
         } catch (error: Exception) {
             CallDiagnostics.record("ringer_failed", error.javaClass.simpleName)
             mp.release()
             player = null
+            false
         }
-    }
-
-    private fun systemRingtone(): Uri {
-        return RingtoneManager.getActualDefaultRingtoneUri(appContext, RingtoneManager.TYPE_RINGTONE)
-            ?: Settings.System.DEFAULT_RINGTONE_URI
     }
 
     private fun startVibration() {
@@ -166,7 +208,13 @@ class AndroidCallRinger(context: Context) : RingerPort {
 
     private fun callsAllowedInPriority(): Boolean {
         val policy = try {
-            notificationManager.notificationPolicy
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                // consolidatedNotificationPolicy needs no Do Not Disturb policy access permission
+                // and includes active automatic/scheduled Zen rules.
+                notificationManager.consolidatedNotificationPolicy
+            } else {
+                notificationManager.notificationPolicy
+            }
         } catch (_: SecurityException) {
             return false
         } ?: return false

@@ -1008,4 +1008,123 @@ class TelecomCoordinatorTest {
         assertEquals(WireAudioRouteType.BLUETOOTH, TelecomAudioRoutes.typeOfEndpoint(CallEndpoint.TYPE_BLUETOOTH))
         assertEquals(WireAudioRouteType.WIRED, TelecomAudioRoutes.typeOfEndpoint(CallEndpoint.TYPE_WIRED_HEADSET))
     }
+
+    @Test
+    fun telecomSetupAndTeardownRouteRacesQueuePendingRouteAndRestoreIdleRoutes() {
+        val h = createHarness()
+        h.telecomPort.handsToTelecom = true
+        val events = mutableListOf<TelecomEvent>()
+        h.coordinator.attachEventSink(events::add)
+
+        // Start a Telecom-backed call before TelecomConnectionService has delivered endpoints.
+        h.coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("t-setup", "+493023125108", WireHandleType.PHONE_NUMBER, "Setup Race", false, null),
+        )
+        // Early route selection during setup must NOT touch AudioManager; it queues for Telecom.
+        h.coordinator.setAudioRoute("speaker")
+        assertEquals(0, h.audioRouterPort.selectCount)
+        assertTrue(h.telecomPort.requestedTelecomRoutes.isEmpty())
+        h.audioRouterPort.emitExternalRouteChange()
+        assertTrue(events.none { it is TelecomEvent.AudioRoutesChanged })
+
+        // Telecom binds and reports initial endpoints: queued speaker request is sent immediately.
+        val earpiece = WireAudioRoute("ep:1", "Earpiece", WireAudioRouteType.EARPIECE, true)
+        val speaker = WireAudioRoute("ep:2", "Speaker", WireAudioRouteType.SPEAKER, false)
+        val initial = listOf(earpiece, speaker) to earpiece
+        h.telecomPort.telecomRoutes = initial
+        h.coordinator.onTelecomAudioRoutesChanged(initial)
+        assertEquals(listOf("speaker"), h.telecomPort.requestedTelecomRoutes)
+
+        // Call tears down and Telecom clears its routes: idle AudioManager routes are restored.
+        events.clear()
+        h.telecomPort.telecomRoutes = null
+        h.coordinator.endCall("t-setup", WireEndReason.LOCAL_ENDED)
+        val restored = events.filterIsInstance<TelecomEvent.AudioRoutesChanged>().single()
+        assertEquals("earpiece", restored.current?.id)
+    }
+
+    @Test
+    fun twoConnectionRouteTrackerKeepsActiveCallRoutesWhenSecondCallRingsOrEnds() {
+        val priorities = mutableMapOf("c1" to 4, "c2" to 2)
+        val tracker = TelecomAudioRoutes.RouteTracker<String> { key -> priorities[key] ?: 0 }
+        val ep1 = TelecomAudioRoutes.Endpoint("ep:ear", WireAudioRouteType.EARPIECE, "Earpiece")
+        val ep2 = TelecomAudioRoutes.Endpoint("ep:spk", WireAudioRouteType.SPEAKER, "Speaker")
+
+        // Call 1 is active on Speaker.
+        tracker.update("c1", listOf(ep1, ep2), "ep:spk")
+        assertEquals("ep:spk", tracker.snapshot()?.second?.id)
+
+        // Call 2 arrives ringing on Earpiece: active Call 1 remains the route owner.
+        tracker.update("c2", listOf(ep1, ep2), "ep:ear")
+        assertEquals("ep:spk", tracker.snapshot()?.second?.id)
+        assertEquals("c1", tracker.activeTarget("earpiece")?.first)
+
+        // Call 2 is declined and destroyed: Call 1's routes remain intact instead of wiping to null.
+        val afterDecline = tracker.clear("c2")
+        assertEquals("ep:spk", afterDecline?.second?.id)
+        assertEquals("c1", tracker.activeTarget("speaker")?.first)
+
+        // Call 1 ends: tracker clears completely.
+        assertNull(tracker.clear("c1"))
+        assertFalse(tracker.hasActiveRoutes())
+    }
+
+    @Test
+    fun unconnectedCallsTimeOutStoppingRingerTonesAndReleasingLocks() {
+        val scheduled = mutableListOf<Pair<Long, () -> Unit>>()
+        val scheduler = object : CallTimeoutScheduler {
+            override fun schedule(delayMs: Long, task: () -> Unit): AutoCloseable {
+                val entry = delayMs to task
+                scheduled.add(entry)
+                return AutoCloseable { scheduled.remove(entry) }
+            }
+        }
+        val telecomPort = FakeTelecomPort().apply { handsToTelecom = true }
+        val notifications = FakeNotificationPort()
+        val locks = FakeLocks()
+        val ringer = FakeRinger()
+        val tones = FakeTones()
+        val coordinator = TelecomCoordinator(
+            telecomPort = telecomPort,
+            notificationPort = notifications,
+            audioRouterPort = FakeAudioRouterPort(),
+            proximityPort = FakeProximityPort(),
+            permissionsPort = FakePermissionsPort(),
+            pushBackend = FakePushBackend(false),
+            locksPort = locks,
+            ringerPort = ringer,
+            tonePort = tones,
+            timeoutScheduler = scheduler,
+            unconnectedCallTimeoutMs = 120_000L,
+        )
+        val events = mutableListOf<TelecomEvent>()
+        coordinator.attachEventSink(events::add)
+
+        // Incoming call never answered (or Dart crashed while ringing): times out cleanly.
+        coordinator.reportIncomingCall(incoming("stuck-in"))
+        assertTrue(ringer.ringing)
+        assertTrue(locks.held)
+        assertEquals(1, scheduled.size)
+
+        // Silence via volume key helper works before timeout too.
+        assertTrue(coordinator.silenceRingingCalls())
+        assertFalse(ringer.ringing)
+
+        scheduled.removeAt(0).second.invoke()
+        assertFalse(locks.held)
+        assertEquals(WireEndReason.UNANSWERED, telecomPort.disconnected["stuck-in"])
+        assertTrue(events.contains(TelecomEvent.CallEnded("stuck-in", WireEndReason.UNANSWERED)))
+        assertEquals(1, notifications.stopForegroundCalls)
+
+        // Connected calls cancel their unconnected watchdog so long talks never time out at 2 min.
+        coordinator.startOutgoingCall(
+            WireOutgoingCallRequest("connected-out", "+493023125109", WireHandleType.PHONE_NUMBER, null, false, null),
+        )
+        coordinator.playTone(CallTone.RINGBACK)
+        assertEquals(1, scheduled.size)
+        coordinator.reportCallConnected("connected-out")
+        assertTrue(scheduled.isEmpty())
+        coordinator.endCall("connected-out", WireEndReason.LOCAL_ENDED)
+        assertFalse(locks.held)
+    }
 }

@@ -22,26 +22,105 @@ object TelecomAudioRoutes {
     /** One route as the connection callbacks report it, free of Android types for tests. */
     data class Endpoint(val id: String, val type: WireAudioRouteType, val name: String)
 
+    internal class RouteTracker<K>(private val priorityOf: (K) -> Int) {
+        private class Entry(
+            var routes: List<Endpoint> = emptyList(),
+            var currentId: String? = null,
+            var endpoints: Map<String, Any> = emptyMap(),
+        )
+
+        private val entries = LinkedHashMap<K, Entry>()
+
+        fun snapshot(): Pair<List<WireAudioRoute>, WireAudioRoute?>? {
+            val active = activeEntry()?.second ?: return null
+            return toWire(active.routes, active.currentId)
+        }
+
+        fun activeTarget(routeId: String): Triple<K, Endpoint, Any?>? {
+            val (key, entry) = activeEntry() ?: return null
+            val target = resolve(entry.routes, routeId) ?: return null
+            return Triple(key, target, entry.endpoints[target.id])
+        }
+
+        fun hasActiveRoutes(): Boolean = activeEntry() != null
+
+        fun clear(key: K): Pair<List<WireAudioRoute>, WireAudioRoute?>? {
+            entries.remove(key)
+            return snapshot()
+        }
+
+        fun update(
+            key: K,
+            newRoutes: List<Endpoint>?,
+            newCurrentId: String?,
+            nativeEndpoints: Map<String, Any>? = null,
+            currentEndpoint: Endpoint? = null,
+            currentNative: Any? = null,
+        ): Pair<List<WireAudioRoute>, WireAudioRoute?>? {
+            val entry = entries.remove(key) ?: Entry()
+            if (newRoutes != null) entry.routes = newRoutes
+            if (nativeEndpoints != null) entry.endpoints = LinkedHashMap(nativeEndpoints)
+            if (newCurrentId != null) entry.currentId = newCurrentId
+            if (currentEndpoint != null &&
+                entry.routes.isNotEmpty() &&
+                entry.routes.none { it.id == currentEndpoint.id }
+            ) {
+                entry.routes = entry.routes + currentEndpoint
+            }
+            if (currentEndpoint != null && currentNative != null) {
+                entry.endpoints = LinkedHashMap(entry.endpoints).apply {
+                    put(currentEndpoint.id, currentNative)
+                }
+            }
+            entries[key] = entry
+            return snapshot()
+        }
+
+        private fun activeEntry(): Pair<K, Entry>? {
+            var bestKey: K? = null
+            var bestEntry: Entry? = null
+            var bestPriority = Int.MIN_VALUE
+            for ((key, entry) in entries) {
+                if (entry.routes.isEmpty()) continue
+                val priority = priorityOf(key)
+                if (bestEntry == null || priority >= bestPriority) {
+                    bestKey = key
+                    bestEntry = entry
+                    bestPriority = priority
+                }
+            }
+            val key = bestKey ?: return null
+            val entry = bestEntry ?: return null
+            return key to entry
+        }
+    }
+
     private val lock = Any()
-    private var routes: List<Endpoint> = emptyList()
-    private var currentId: String? = null
-    private var reporter: TelecomCallConnection? = null
-    private var endpoints: Map<String, Any> = emptyMap()
+    private val tracker = RouteTracker<TelecomCallConnection>(::connectionPriority)
+
+    private fun connectionPriority(connection: TelecomCallConnection): Int {
+        return when (connection.state) {
+            android.telecom.Connection.STATE_ACTIVE -> 4
+            android.telecom.Connection.STATE_DIALING -> 3
+            android.telecom.Connection.STATE_RINGING -> 2
+            android.telecom.Connection.STATE_HOLDING -> 1
+            else -> 0
+        }
+    }
 
     /** Routes and the current one, or null while no Telecom connection reported any. */
     fun snapshot(): Pair<List<WireAudioRoute>, WireAudioRoute?>? = synchronized(lock) {
-        if (reporter == null || routes.isEmpty()) return null
-        toWire(routes, currentId)
+        tracker.snapshot()
     }
 
-    fun clearIfReporter(connection: TelecomCallConnection) {
+    /** Removes [connection] and returns the remaining active connection's routes, if any. */
+    fun clear(connection: TelecomCallConnection): Pair<List<WireAudioRoute>, WireAudioRoute?>? =
         synchronized(lock) {
-            if (reporter !== connection) return
-            reporter = null
-            routes = emptyList()
-            currentId = null
-            endpoints = emptyMap()
+            tracker.clear(connection)
         }
+
+    fun clearIfReporter(connection: TelecomCallConnection) {
+        clear(connection)
     }
 
     internal fun update(
@@ -49,12 +128,17 @@ object TelecomAudioRoutes {
         newRoutes: List<Endpoint>?,
         newCurrentId: String?,
         nativeEndpoints: Map<String, Any>? = null,
+        currentEndpoint: Endpoint? = null,
+        currentNative: Any? = null,
     ): Pair<List<WireAudioRoute>, WireAudioRoute?>? = synchronized(lock) {
-        reporter = connection
-        if (newRoutes != null) routes = newRoutes
-        if (nativeEndpoints != null) endpoints = nativeEndpoints
-        if (newCurrentId != null) currentId = newCurrentId
-        if (routes.isEmpty()) null else toWire(routes, currentId)
+        tracker.update(
+            key = connection,
+            newRoutes = newRoutes,
+            newCurrentId = newCurrentId,
+            nativeEndpoints = nativeEndpoints,
+            currentEndpoint = currentEndpoint,
+            currentNative = currentNative,
+        )
     }
 
     /**
@@ -67,10 +151,11 @@ object TelecomAudioRoutes {
         val target: Endpoint
         val native: Any?
         synchronized(lock) {
-            connection = reporter ?: return null
-            if (routes.isEmpty()) return null
-            target = resolve(routes, routeId) ?: return false
-            native = endpoints[target.id]
+            if (!tracker.hasActiveRoutes()) return null
+            val resolved = tracker.activeTarget(routeId) ?: return false
+            connection = resolved.first
+            target = resolved.second
+            native = resolved.third
         }
         CallDiagnostics.record("route_request", "type=${target.type.name.lowercase()}")
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && native != null) {

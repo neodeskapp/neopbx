@@ -73,9 +73,12 @@ class TelecomCallConnection(
     }
 
     private fun destroyConnection() {
-        TelecomAudioRoutes.clearIfReporter(this)
+        val remainingRoutes = TelecomAudioRoutes.clear(this)
         destroy()
         onDestroyed(callId, this)
+        if (remainingRoutes != null) {
+            coordinator.onTelecomAudioRoutesChanged(remainingRoutes)
+        }
     }
 
     internal fun mainExecutor(): Executor = Executor { runnable -> mainHandler.post(runnable) }
@@ -156,8 +159,22 @@ class TelecomCallConnection(
             super.onCallEndpointChanged(callEndpoint)
             val id = TelecomAudioRoutes.ENDPOINT_PREFIX + callEndpoint.identifier.toString()
             val type = TelecomAudioRoutes.typeOfEndpoint(callEndpoint.endpointType)
+            val name = callEndpoint.endpointName.toString().trim()
+            val endpoint = TelecomAudioRoutes.Endpoint(
+                id = id,
+                type = type,
+                name = name.ifEmpty { TelecomAudioRoutes.defaultEndpointName(type) },
+            )
             CallDiagnostics.record("telecom_endpoint", "type=${type.name.lowercase()}")
-            coordinator.onTelecomAudioRoutesChanged(TelecomAudioRoutes.update(this, null, id))
+            coordinator.onTelecomAudioRoutesChanged(
+                TelecomAudioRoutes.update(
+                    connection = this,
+                    newRoutes = null,
+                    newCurrentId = id,
+                    currentEndpoint = endpoint,
+                    currentNative = callEndpoint,
+                ),
+            )
         }
     }
 

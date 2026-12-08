@@ -25,6 +25,15 @@ data class ManagedCall(
     }
 }
 
+/** Schedules a delayed callback for unconnected-call timeouts. */
+interface CallTimeoutScheduler {
+    fun schedule(delayMs: Long, task: () -> Unit): AutoCloseable
+}
+
+object NoCallTimeoutScheduler : CallTimeoutScheduler {
+    override fun schedule(delayMs: Long, task: () -> Unit): AutoCloseable = AutoCloseable {}
+}
+
 /**
  * Coordinates Android Telecom connections, full-screen call notifications, audio focus/routes,
  * proximity wake lock, push wake payloads and event buffering.
@@ -39,16 +48,21 @@ class TelecomCoordinator(
     private val locksPort: CallLocksPort = NoCallLocks,
     private val ringerPort: RingerPort = NoRinger,
     private val tonePort: CallTonePort = NoCallTones,
+    private val timeoutScheduler: CallTimeoutScheduler = NoCallTimeoutScheduler,
+    private val unconnectedCallTimeoutMs: Long = DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS,
 ) {
     private val lock = Any()
     private val notificationSyncLock = Any()
     private val calls = LinkedHashMap<String, ManagedCall>()
     private val pushKeyToCallId = LinkedHashMap<String, String>()
+    private val unconnectedTimeouts = HashMap<String, AutoCloseable>()
     private val bufferedEvents = ArrayList<TelecomEvent>()
 
     // Calls Android Telecom carries. Telecom then owns the audio mode, focus and route of the
     // call; the app's own AudioManager focus and routing are only for calls Telecom refused.
     private val telecomBacked = HashSet<String>()
+    private var hadTelecomBackedCalls = false
+    private var pendingTelecomRouteId: String? = null
 
     // Incoming calls whose ring the person silenced with a volume key.
     private val silencedCalls = HashSet<String>()
@@ -74,8 +88,9 @@ class TelecomCoordinator(
 
     init {
         audioRouterPort.setOnRoutesChanged { routes, current ->
-            // While Telecom reports the call's routes, AudioManager's view is not the call's.
-            if (telecomPort.telecomAudioRoutes() == null) {
+            // While Telecom carries a call or reports its routes, AudioManager's view is not the call's.
+            val hasTelecomCall = synchronized(lock) { telecomBacked.isNotEmpty() }
+            if (!hasTelecomCall && telecomPort.telecomAudioRoutes() == null) {
                 emit(TelecomEvent.AudioRoutesChanged(routes, current))
             }
         }
@@ -178,6 +193,7 @@ class TelecomCoordinator(
             hasVideo = request.hasVideo,
         )
         markTelecomBacked(request.callId, handed)
+        scheduleUnconnectedTimeout(request.callId)
         // Post incoming call notification immediately so locked screens and emulators show it even
         // if TelecomConnectionService delays onShowIncomingCallUi.
         syncForegroundNotification(preferredCallId = request.callId)
@@ -221,6 +237,7 @@ class TelecomCoordinator(
             hasVideo = request.hasVideo,
         )
         markTelecomBacked(request.callId, handed)
+        scheduleUnconnectedTimeout(request.callId)
         acquireAudioFocusIfNeeded(request.callId)
         syncForegroundNotification(preferredCallId = request.callId)
     }
@@ -257,12 +274,15 @@ class TelecomCoordinator(
 
     fun reportCallConnected(callId: String) {
         val snapshot: ManagedCall
+        val timeout: AutoCloseable?
         synchronized(lock) {
             val call = requireCallLocked(callId)
             call.isConnected = true
             call.isHeld = false
+            timeout = unconnectedTimeouts.remove(callId)
             snapshot = call.copy()
         }
+        timeout?.close()
         acquireAudioFocusIfNeeded(callId)
         telecomPort.markConnectionActive(callId)
         syncForegroundNotification(preferredCallId = snapshot.callId)
@@ -368,6 +388,7 @@ class TelecomCoordinator(
     fun onSystemAnswer(callId: String) {
         val callsToHold = mutableListOf<String>()
         val snapshot: ManagedCall
+        val timeout: AutoCloseable?
         synchronized(lock) {
             val call = calls[callId] ?: return
             for (other in calls.values) {
@@ -378,8 +399,10 @@ class TelecomCoordinator(
             }
             call.isConnected = true
             call.isHeld = false
+            timeout = unconnectedTimeouts.remove(callId)
             snapshot = call.copy()
         }
+        timeout?.close()
 
         for (heldId in callsToHold) {
             telecomPort.markConnectionHeld(heldId, true)
@@ -470,11 +493,13 @@ class TelecomCoordinator(
                 )
                 // Telecom created this call itself (a car or a watch dialled).
                 telecomBacked.add(callId)
+                hadTelecomBackedCalls = true
                 isNew = true
             }
         }
         if (isNew) {
             locksPort.acquire()
+            scheduleUnconnectedTimeout(callId)
             emit(TelecomEvent.OutgoingCallStarted(callId, handle, hasVideo))
         }
     }
@@ -508,9 +533,22 @@ class TelecomCoordinator(
      */
     fun setAudioRoute(routeId: String) {
         when (telecomPort.requestTelecomAudioRoute(routeId)) {
-            true -> return
+            true -> {
+                synchronized(lock) { pendingTelecomRouteId = null }
+                return
+            }
             false -> throw TelecomError("route_not_found", "Unknown audio route $routeId")
-            null -> Unit
+            null -> {
+                val waitingForTelecom = synchronized(lock) {
+                    if (telecomBacked.isNotEmpty()) {
+                        pendingTelecomRouteId = routeId
+                        true
+                    } else {
+                        false
+                    }
+                }
+                if (waitingForTelecom) return
+            }
         }
         val selected = audioRouterPort.selectRoute(routeId)
         if (!selected) {
@@ -528,6 +566,29 @@ class TelecomCoordinator(
     fun onTelecomAudioRoutesChanged(routes: Pair<List<WireAudioRoute>, WireAudioRoute?>?) {
         if (routes == null) return
         emit(TelecomEvent.AudioRoutesChanged(routes.first, routes.second))
+        val pending = synchronized(lock) {
+            val id = pendingTelecomRouteId
+            pendingTelecomRouteId = null
+            id
+        }
+        if (pending != null) {
+            telecomPort.requestTelecomAudioRoute(pending)
+        }
+    }
+
+    /** Silences every currently ringing incoming call (for example when a volume key is pressed). */
+    fun silenceRingingCalls(): Boolean {
+        val silencedAny = synchronized(lock) {
+            var changed = false
+            for (call in calls.values) {
+                if (!call.isOutgoing && !call.isConnected) {
+                    if (silencedCalls.add(call.callId)) changed = true
+                }
+            }
+            changed
+        }
+        if (silencedAny) syncRinger()
+        return silencedAny
     }
 
     /** The volume key silenced the ring of an incoming call. */
@@ -804,15 +865,64 @@ class TelecomCoordinator(
         synchronized(lock) {
             if (handed && calls.containsKey(callId)) {
                 telecomBacked.add(callId)
+                hadTelecomBackedCalls = true
             } else {
                 telecomBacked.remove(callId)
             }
         }
     }
 
+    private fun scheduleUnconnectedTimeout(callId: String) {
+        if (unconnectedCallTimeoutMs <= 0L) return
+        val handle = timeoutScheduler.schedule(unconnectedCallTimeoutMs) {
+            onUnconnectedCallTimeout(callId)
+        }
+        val stale: AutoCloseable?
+        val alreadyDone: Boolean
+        synchronized(lock) {
+            val call = calls[callId]
+            if (call == null || call.isConnected) {
+                stale = handle
+                alreadyDone = true
+            } else {
+                stale = unconnectedTimeouts.put(callId, handle)
+                alreadyDone = false
+            }
+        }
+        if (alreadyDone) {
+            stale?.close()
+        } else {
+            stale?.close()
+        }
+    }
+
+    private fun onUnconnectedCallTimeout(callId: String) {
+        val timedOut = synchronized(lock) {
+            val call = calls[callId]
+            if (call == null || call.isConnected) {
+                null
+            } else {
+                removeCallLocked(callId)
+            }
+        } ?: return
+
+        val reason = if (timedOut.isOutgoing) WireEndReason.FAILED else WireEndReason.UNANSWERED
+        CallDiagnostics.record("call_unconnected_timeout", "outgoing=${timedOut.isOutgoing}")
+        if (timedOut.isOutgoing) {
+            stopTone()
+        }
+        telecomPort.disconnectConnection(timedOut.callId, reason)
+        syncForegroundNotification(cancelledCallId = timedOut.callId)
+        notifyCallStateChanged(timedOut.callId, null)
+        syncRinger()
+        emit(TelecomEvent.CallEnded(timedOut.callId, reason))
+        cleanupIfIdle()
+    }
+
     private fun removeCallLocked(callId: String): ManagedCall? {
         telecomBacked.remove(callId)
         silencedCalls.remove(callId)
+        unconnectedTimeouts.remove(callId)?.close()
         val removed = calls.remove(callId)
         val keysToRemove = pushKeyToCallId.filterValues { it == callId }.keys
         for (k in keysToRemove) {
@@ -837,12 +947,16 @@ class TelecomCoordinator(
     private fun cleanupIfIdle() {
         val isIdle: Boolean
         val hadFocus: Boolean
+        val hadTelecom: Boolean
         synchronized(notificationSyncLock) {
             synchronized(lock) {
                 isIdle = calls.isEmpty()
                 hadFocus = audioFocusHeld
+                hadTelecom = hadTelecomBackedCalls
                 if (isIdle) {
                     audioFocusHeld = false
+                    hadTelecomBackedCalls = false
+                    pendingTelecomRouteId = null
                 }
             }
             if (isIdle) {
@@ -857,6 +971,14 @@ class TelecomCoordinator(
                 audioRouterPort.abandonAudioFocus()
                 emit(TelecomEvent.AudioSessionStateChanged(false))
             }
+            if (hadTelecom && telecomPort.telecomAudioRoutes() == null) {
+                emit(
+                    TelecomEvent.AudioRoutesChanged(
+                        routes = audioRouterPort.getAvailableRoutes(),
+                        current = audioRouterPort.getCurrentRoute(),
+                    ),
+                )
+            }
         }
     }
 
@@ -869,5 +991,9 @@ class TelecomCoordinator(
             current
         }
         sink?.invoke(event)
+    }
+
+    companion object {
+        const val DEFAULT_UNCONNECTED_CALL_TIMEOUT_MS = 120_000L
     }
 }
