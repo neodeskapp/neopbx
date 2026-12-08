@@ -5,9 +5,9 @@
 else. This page is for people who work on it: how it is built, where things are and how to add a
 screen, a feature, a text or a platform channel. Each part of the app adds its section here.
 
-The app opens on the dial pad. Recent calls, team, chat and voicemail are tabs next to it, and
-settings are behind the gear in the top bar. A tablet shows two columns: the dial pad on the
-start side and the tabs on the end side.
+The app opens on the dial pad in the middle of six tabs: Team, Contacts, Dial pad, Recent, Chat
+and Voicemail, with settings behind the gear in the top bar. A tablet shows two columns: the dial
+pad on the start side and the five list tabs on the end side.
 
 ## Versions and requirements
 
@@ -45,9 +45,9 @@ apps/mobile/
   l10n/keys.json           the product's text keys the app uses, with their names in the app
 ```
 
-`lib/features/` holds `dialpad`, `recent`, `team`, `chat`, `voicemail`, `settings`, `status`,
-`sign_in`, `calls`, `shell` and `gallery`. A feature imports `core/`, `design/` and `l10n/`, and
-other features only through their providers.
+`lib/features/` holds `dialpad`, `contacts`, `recent`, `team`, `chat`, `voicemail`, `settings`,
+`status`, `sign_in`, `calls`, `shell` and `gallery`. A feature imports `core/`, `design/` and
+`l10n/`, and other features only through their providers.
 
 ## State, data and navigation
 
@@ -64,6 +64,9 @@ fake until the real one exists:
 | Interface | Provider | Fake | What it gives |
 |---|---|---|---|
 | `DialContactsRepository` | `dialContactsProvider` | `FakeDialContacts` | People the dial pad matches, and the redial row |
+| `ContactsRepository` | `contactsRepositoryProvider` | `FakeContactsRepository` | Company and personal phonebooks (`ServerContactsRepository` on `/api/phonebook` and `/api/phonebook/{id}`) |
+| `DeviceContacts` | `deviceContactsProvider` | `FakeDeviceContacts` | On-device contacts and the native add-contact sheet (`org.neopbx.app/contacts`) |
+| `DialClipboard` | `dialClipboardProvider` | `FakeDialClipboard` | Privacy-preserving clipboard probe for smart paste and plain-text read on explicit paste (`org.neopbx.app/clipboard`) |
 | `StatusRepository` | `statusRepositoryProvider` | `FakeStatusRepository` | The person's status, text, temporary timer and custom names (`ServerStatusRepository`) |
 | `ForwardingRepository` | `forwardingRepositoryProvider` | `FakeForwardingRepository` | Own extension forwarding rules, ring time, mobile number and exceptions (`ServerForwardingRepository`) |
 | `AccountSecurityRepository` | `accountSecurityRepositoryProvider` | `FakeAccountSecurityRepository` | Own signed-in sessions and registered devices (`ServerAccountSecurityRepository`) |
@@ -102,12 +105,12 @@ one is up, the "Back to the call" strip while the person looks at a tab, and `El
 when the person is in a call on another own device.
 
 **Navigation: go_router.** `lib/app/router.dart` has every route. The tabs are a
-`StatefulShellRoute.indexedStack`, one branch per tab (`/dial`, `/recent`, `/team`, `/chat`,
-`/voicemail`), each with its own stack; `/setup` (first run after first sign-in), `/no-microphone`
-(blocked state when microphone permission is off), `/settings` (and `/settings/forwarding`,
-`/settings/sessions`, `/settings/licences`), `/add` (add a phone system or sign in again with
-`?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a phone system every
-route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
+`StatefulShellRoute.indexedStack`, one branch per tab (`/team`, `/contacts`, `/dial`, `/recent`,
+`/chat`, `/voicemail`), each with its own stack; `/setup` (first run after first sign-in),
+`/no-microphone` (blocked state when microphone permission is off), `/settings` (and
+`/settings/forwarding`, `/settings/sessions`, `/settings/licences`), `/add` (add a phone system or
+sign in again with `?system=<id>`) and `/gallery` (debug builds) lie over the shell. Without a
+phone system every route leads to `/add`. Sheets are not routes: `showNeoSheet` opens them.
 
 ## How to add a screen
 
@@ -230,7 +233,9 @@ the app session removes the linked calling device and its push registration.
 
 ## Sign-in and phone systems
 
-`lib/features/sign_in/` is the flow, `SignInFlow`:
+`lib/features/sign_in/` is the flow, `SignInFlow`. On the start screen and in "Add a phone system",
+"Scan QR code" is the first, primary action, with manual server address entry and `.enrolment`
+setup file import right below it:
 
 1. **Discovery first**: `ServerAddress.parse` (https without a scheme, host and port only), then
    `GET /api/app/discovery` without cookies or credentials. Only methods enabled by the server are
@@ -298,9 +303,9 @@ because keys and sessions cannot move to another phone.
   with confirmation clearing the session and per-system keys), Appearance and language (system,
   light or dark, the phone's language or any of the 26 product languages, system text size),
   Status and forwarding, Calls (ring tone with preview, vibration, default audio route, call
-  waiting, phone call list, noise suppression default, audio test with live microphone level meter
-  and test tone, and Run setup again), Notifications (permission state with a link to phone
-  settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
+  waiting, phone call list, noise suppression default, smart paste, audio test with live microphone
+  level meter and test tone, and Run setup again), Notifications (permission state with a link to
+  phone settings when off; calls stay on; toggles for messages, voicemail and missed calls), Security
   (biometric or device-passcode app lock through `local_auth` with configurable timeout, refresh
   token guard and app switcher privacy cover, Sessions and devices via `GET /api/me/app-sessions`,
   `DELETE /api/me/app-sessions/{session_id}`, `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
@@ -425,8 +430,31 @@ the voicemail tab branch in `router.dart`.
   mailboxes and messages on `voicemail.*` events, `call.ended` with `outcome` `"voicemail"` and
   `resync`.
 
-## Recent calls, team, queues and dial pad matches
+## Contacts, recent calls, team, queues and dial pad
 
+- **Contacts** (`lib/features/contacts/`): `ServerContactsRepository` loads the active phone
+  system's company and personal phonebooks (`GET /api/phonebook` for `company` and `personal`
+  scopes, `GET /api/phonebook/{id}` for `/contacts/:id`) and shows only what the server permits for
+  that account (when `company` returns 403, the personal phonebook still loads). The "On this
+  phone" section checks and requests contacts permission (`READ_CONTACTS` on Android, without
+  `WRITE_CONTACTS`; `CNContactStore` on iOS) only after the person opens that section and taps
+  "Allow contacts". On-device contacts stay in memory only and are never uploaded or cached on
+  disk. Each contact detail view (`/contacts/:id`, or split pane on wide tablets) formats numbers
+  and offers Call (`callStarterProvider`) and Chat (`/chat`).
+- **Dial pad paste and smart paste** (`lib/features/dialpad/number_format.dart`,
+  `smart_paste.dart`, `lib/core/platform/dial_clipboard.dart`): pasting onto the dial pad (long
+  press on the number field, Paste action, or `Ctrl+V` / `Cmd+V`) strips formatting, `tel:` and
+  `sip:` URI wrappers and post-dial suffixes, extracts a phone number from short surrounding text,
+  and refuses URLs, dates, emails, lookalike digits from other scripts and non-numbers with a clear
+  notice. When the dial pad is visible and empty on app resume and Smart paste is enabled in
+  Settings -> Calls, `DialClipboard` (channel `org.neopbx.app/clipboard`, `DialClipboard.kt` and
+  `DialClipboardPlugin` in `AppDelegate.swift`) checks `UIPasteboard.general.detectPatterns` for
+  `phoneNumbers` on iOS without reading clipboard text until the person taps "Call copied number"
+  or "Paste", and on Android inspects `ClipDescription` first (skipping `EXTRA_IS_SENSITIVE`,
+  non-plain-text clips, unchanged timestamps and text over 160 characters). Clipboard contents and
+  in-memory deduplication fingerprints never reach logs, preferences, diagnostics or the network.
+  Emergency numbers pasted or chosen through smart paste go through the same native-dialer handoff
+  as typed ones.
 - **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
   `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
   phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's

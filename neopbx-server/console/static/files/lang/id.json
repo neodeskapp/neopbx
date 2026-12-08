@@ -5450,6 +5450,20 @@
       "done": "Selesai",
       "nobody_matches": "Tidak ada yang cocok."
     },
+    "contacts": {
+      "empty_text": "Kontak dari buku telepon sistem telepon Anda muncul di sini.",
+      "empty_title": "Belum ada kontak",
+      "not_found": "Kontak tidak ditemukan",
+      "on_phone": "Di ponsel ini",
+      "permission_allow": "Izinkan kontak",
+      "permission_denied_text": "Akses kontak dimatikan di pengaturan ponsel. Kontak tetap berada di perangkat ini dan tidak pernah diunggah.",
+      "permission_text": "NeoPBX membaca kontak ponsel hanya di perangkat ini dan tidak pernah mengunggahnya.",
+      "permission_title": "Kontak di ponsel ini",
+      "phone_empty_text": "Kontak dengan nomor telepon di buku alamat ponsel muncul di sini.",
+      "phone_empty_title": "Tidak ada kontak di ponsel ini",
+      "source_company": "Buku telepon perusahaan",
+      "source_personal": "Buku telepon pribadi"
+    },
     "dial": {
       "call_again": "Panggil {name} lagi, {number}",
       "call_target": "Panggil {name}",
@@ -5458,8 +5472,12 @@
       "fills_in": "Panggil, mengisi {name}",
       "hash": "Pagar",
       "nothing_typed": "Belum ada yang diketik",
+      "paste": "Tempel",
+      "paste_not_a_number": "Teks tersebut tidak berisi nomor telepon.",
       "placeholder": "Ketik nama atau nomor",
       "plus": "Tambahkan tanda plus",
+      "smart_paste_call_copied": "Panggil nomor yang disalin",
+      "smart_paste_label": "Nomor dari papan klip",
       "star": "Bintang"
     },
     "recent": {
@@ -5562,6 +5580,8 @@
       "sign_in_again": "Masuk lagi",
       "sign_out_phone": "Keluar dari ponsel ini",
       "sign_out_phone_confirm": "Anda tidak akan menerima panggilan dari {name} di ponsel ini hingga masuk kembali.",
+      "smart_paste": "Tempel cerdas",
+      "smart_paste_hint": "Tawarkan untuk memanggil atau menempel saat papan klip berisi nomor telepon.",
       "text_size": "Ukuran teks",
       "text_size_hint": "Mengikuti pengaturan ukuran teks ponsel.",
       "title": "Pengaturan",

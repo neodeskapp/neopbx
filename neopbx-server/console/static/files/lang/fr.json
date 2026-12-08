@@ -5450,6 +5450,20 @@
       "done": "Terminé",
       "nobody_matches": "Personne ne correspond."
     },
+    "contacts": {
+      "empty_text": "Les contacts de l'annuaire de votre système téléphonique s'affichent ici.",
+      "empty_title": "Aucun contact pour le moment",
+      "not_found": "Contact introuvable",
+      "on_phone": "Sur ce téléphone",
+      "permission_allow": "Autoriser les contacts",
+      "permission_denied_text": "L'accès aux contacts est désactivé dans les réglages du téléphone. Les contacts restent sur cet appareil et ne sont jamais envoyés.",
+      "permission_text": "NeoPBX lit les contacts du téléphone uniquement sur cet appareil et ne les envoie jamais.",
+      "permission_title": "Contacts sur ce téléphone",
+      "phone_empty_text": "Les contacts avec un numéro dans le carnet d'adresses du téléphone s'affichent ici.",
+      "phone_empty_title": "Aucun contact sur ce téléphone",
+      "source_company": "Annuaire de l'entreprise",
+      "source_personal": "Annuaire personnel"
+    },
     "dial": {
       "call_again": "Rappeler {name}, {number}",
       "call_target": "Appeler {name}",
@@ -5458,8 +5472,12 @@
       "fills_in": "Appeler, remplit {name}",
       "hash": "Dièse",
       "nothing_typed": "Rien de saisi",
+      "paste": "Coller",
+      "paste_not_a_number": "Ce texte ne contient pas de numéro de téléphone.",
       "placeholder": "Saisissez un nom ou un numéro",
       "plus": "Ajouter un signe plus",
+      "smart_paste_call_copied": "Appeler le numéro copié",
+      "smart_paste_label": "Numéro du presse-papiers",
       "star": "Étoile"
     },
     "recent": {
@@ -5562,6 +5580,8 @@
       "sign_in_again": "Se reconnecter",
       "sign_out_phone": "Se déconnecter de ce téléphone",
       "sign_out_phone_confirm": "Vous ne recevrez plus d’appels de {name} sur ce téléphone tant que vous ne vous reconnectez pas.",
+      "smart_paste": "Collage intelligent",
+      "smart_paste_hint": "Proposer d'appeler ou de coller lorsque le presse-papiers contient un numéro de téléphone.",
       "text_size": "Taille du texte",
       "text_size_hint": "Suit le réglage de taille du texte du téléphone.",
       "title": "Paramètres",

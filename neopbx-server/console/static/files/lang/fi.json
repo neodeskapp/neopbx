@@ -5450,6 +5450,20 @@
       "done": "Valmis",
       "nobody_matches": "Kukaan ei vastaa hakua."
     },
+    "contacts": {
+      "empty_text": "Puhelinjärjestelmäsi puhelinluettelon yhteystiedot näkyvät täällä.",
+      "empty_title": "Ei vielä yhteystietoja",
+      "not_found": "Yhteystietoa ei löytynyt",
+      "on_phone": "Tässä puhelimessa",
+      "permission_allow": "Salli yhteystiedot",
+      "permission_denied_text": "Yhteystietojen käyttö on pois päältä puhelimen asetuksissa. Yhteystiedot pysyvät tässä laitteessa eikä niitä koskaan lähetetä eteenpäin.",
+      "permission_text": "NeoPBX lukee puhelimen yhteystietoja vain tässä laitteessa eikä koskaan lähetä niitä eteenpäin.",
+      "permission_title": "Yhteystiedot tässä puhelimessa",
+      "phone_empty_text": "Puhelimen osoitekirjan yhteystiedot, joilla on puhelinnumero, näkyvät täällä.",
+      "phone_empty_title": "Ei yhteystietoja tässä puhelimessa",
+      "source_company": "Yrityksen puhelinluettelo",
+      "source_personal": "Henkilökohtainen puhelinluettelo"
+    },
     "dial": {
       "call_again": "Soita uudelleen: {name}, {number}",
       "call_target": "Soita: {name}",
@@ -5458,8 +5472,12 @@
       "fills_in": "Soita, täyttää: {name}",
       "hash": "Risuaita",
       "nothing_typed": "Ei mitään kirjoitettu",
+      "paste": "Liitä",
+      "paste_not_a_number": "Se ei sisällä puhelinnumeroa.",
       "placeholder": "Kirjoita nimi tai numero",
       "plus": "Lisää plusmerkki",
+      "smart_paste_call_copied": "Soita kopioituun numeroon",
+      "smart_paste_label": "Numero leikepöydältä",
       "star": "Tähti"
     },
     "recent": {
@@ -5562,6 +5580,8 @@
       "sign_in_again": "Kirjaudu uudelleen",
       "sign_out_phone": "Kirjaudu ulos tästä puhelimesta",
       "sign_out_phone_confirm": "Et saa enää puheluita järjestelmästä {name} tähän puhelimeen ennen kuin kirjaudut uudelleen sisään.",
+      "smart_paste": "Älykäs liittäminen",
+      "smart_paste_hint": "Tarjoa soittamista tai liittämistä, kun leikepöydällä on puhelinnumero.",
       "text_size": "Tekstin koko",
       "text_size_hint": "Noudattaa puhelimen tekstikoon asetusta.",
       "title": "Asetukset",

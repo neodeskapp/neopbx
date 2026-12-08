@@ -5450,6 +5450,20 @@
       "done": "完了",
       "nobody_matches": "一致する人はいません。"
     },
+    "contacts": {
+      "empty_text": "電話システムの電話帳の連絡先がここに表示されます。",
+      "empty_title": "連絡先はまだありません",
+      "not_found": "連絡先が見つかりません",
+      "on_phone": "この端末内",
+      "permission_allow": "連絡先を許可",
+      "permission_denied_text": "端末の設定で連絡先へのアクセスがオフになっています。連絡先はこの端末内にとどまり、アップロードされることはありません。",
+      "permission_text": "NeoPBX はこの端末内でのみ連絡先を読み取り、アップロードすることはありません。",
+      "permission_title": "この端末の連絡先",
+      "phone_empty_text": "端末のアドレス帳にある電話番号付きの連絡先がここに表示されます。",
+      "phone_empty_title": "この端末に連絡先はありません",
+      "source_company": "会社の電話帳",
+      "source_personal": "個人の電話帳"
+    },
     "dial": {
       "call_again": "{name} に再発信、{number}",
       "call_target": "{name} に発信",
@@ -5458,8 +5472,12 @@
       "fills_in": "発信、{name} を入力",
       "hash": "シャープ",
       "nothing_typed": "未入力",
+      "paste": "貼り付け",
+      "paste_not_a_number": "電話番号が含まれていません。",
       "placeholder": "名前または番号を入力",
       "plus": "プラス記号を入力",
+      "smart_paste_call_copied": "コピーした番号に発信",
+      "smart_paste_label": "クリップボードの番号",
       "star": "スター"
     },
     "recent": {
@@ -5562,6 +5580,8 @@
       "sign_in_again": "もう一度サインイン",
       "sign_out_phone": "この端末からサインアウト",
       "sign_out_phone_confirm": "再度サインインするまで、この端末で {name} からの着信を受けられなくなります。",
+      "smart_paste": "スマート貼り付け",
+      "smart_paste_hint": "クリップボードに電話番号があるときに発信や貼り付けを提案します。",
       "text_size": "文字サイズ",
       "text_size_hint": "端末の文字サイズ設定に従います。",
       "title": "設定",

@@ -1124,6 +1124,68 @@ class AppLocalizationsKo extends AppLocalizations {
   String get contactKindWork => '직장';
 
   @override
+  String get contactsCompany => '회사';
+
+  @override
+  String get contactsEmail => '이메일';
+
+  @override
+  String get contactsEmptyText => '전화 시스템의 전화번호부 연락처가 여기에 표시됩니다.';
+
+  @override
+  String get contactsEmptyTitle => '연락처가 아직 없습니다';
+
+  @override
+  String get contactsLoadFailed => '전화번호부를 불러올 수 없습니다.';
+
+  @override
+  String contactsMoreThanShown(String count) {
+    return '처음 $count개를 표시합니다. 나머지는 검색하세요.';
+  }
+
+  @override
+  String get contactsNoMatch => '검색과 일치하는 항목이 없습니다.';
+
+  @override
+  String get contactsNotFound => '연락처를 찾을 수 없습니다';
+
+  @override
+  String get contactsOnPhone => '이 휴대전화';
+
+  @override
+  String get contactsPermissionAllow => '연락처 허용';
+
+  @override
+  String get contactsPermissionDeniedText => '휴대전화 설정에서 연락처 접근이 꺼져 있습니다. 연락처는 이 기기에만 유지되며 절대 업로드되지 않습니다.';
+
+  @override
+  String get contactsPermissionText => 'NeoPBX는 이 기기에서만 휴대전화 연락처를 읽으며 절대 업로드하지 않습니다.';
+
+  @override
+  String get contactsPermissionTitle => '이 휴대전화의 연락처';
+
+  @override
+  String get contactsPersonal => '개인';
+
+  @override
+  String get contactsPhoneEmptyText => '휴대전화 주소록에 전화번호가 있는 연락처가 여기에 표시됩니다.';
+
+  @override
+  String get contactsPhoneEmptyTitle => '이 휴대전화에 연락처가 없습니다';
+
+  @override
+  String get contactsPhonebook => '전화번호부';
+
+  @override
+  String get contactsSearch => '연락처 검색';
+
+  @override
+  String get contactsSourceCompany => '회사 전화번호부';
+
+  @override
+  String get contactsSourcePersonal => '개인 전화번호부';
+
+  @override
   String get dayFriday => '금요일';
 
   @override
@@ -1183,10 +1245,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dialPad => '다이얼 패드';
 
   @override
+  String get dialPaste => '붙여넣기';
+
+  @override
+  String get dialPasteNotANumber => '전화번호가 포함되어 있지 않습니다.';
+
+  @override
   String get dialPlaceholder => '이름이나 번호 입력';
 
   @override
   String get dialPlus => '더하기 기호 추가';
+
+  @override
+  String get dialSmartPasteCallCopied => '복사한 번호로 통화';
+
+  @override
+  String get dialSmartPasteLabel => '클립보드의 번호';
 
   @override
   String get dialStar => '별표';
@@ -2059,6 +2133,12 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get settingsSmartPaste => '스마트 붙여넣기';
+
+  @override
+  String get settingsSmartPasteHint => '클립보드에 전화번호가 있을 때 통화 또는 붙여넣기를 제안합니다.';
+
+  @override
   String get settingsStopTest => '중지';
 
   @override
@@ -2370,6 +2450,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get tabsChat => '채팅';
+
+  @override
+  String get tabsContacts => '연락처';
 
   @override
   String get tabsRecent => '최근';

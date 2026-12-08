@@ -5450,6 +5450,20 @@
       "done": "完成",
       "nobody_matches": "沒有符合的人。"
     },
+    "contacts": {
+      "empty_text": "電話系統通訊錄中的聯絡人會顯示在這裡。",
+      "empty_title": "還沒有聯絡人",
+      "not_found": "找不到聯絡人",
+      "on_phone": "在此手機上",
+      "permission_allow": "允許存取聯絡人",
+      "permission_denied_text": "手機設定中已關閉聯絡人權限。聯絡人只會留在此裝置上，絕不會上傳。",
+      "permission_text": "NeoPBX 只會在此裝置上讀取手機聯絡人，絕不會上傳。",
+      "permission_title": "此手機上的聯絡人",
+      "phone_empty_text": "手機通訊錄中含有電話號碼的聯絡人會顯示在這裡。",
+      "phone_empty_title": "此手機上沒有聯絡人",
+      "source_company": "公司通訊錄",
+      "source_personal": "個人通訊錄"
+    },
     "dial": {
       "call_again": "再次撥打給 {name}，{number}",
       "call_target": "撥打給 {name}",
@@ -5458,8 +5472,12 @@
       "fills_in": "撥打，填入 {name}",
       "hash": "井字號",
       "nothing_typed": "尚未輸入",
+      "paste": "貼上",
+      "paste_not_a_number": "其中不包含電話號碼。",
       "placeholder": "輸入姓名或號碼",
       "plus": "新增加號",
+      "smart_paste_call_copied": "撥打已複製的號碼",
+      "smart_paste_label": "剪貼簿中的號碼",
       "star": "星號"
     },
     "recent": {
@@ -5562,6 +5580,8 @@
       "sign_in_again": "重新登入",
       "sign_out_phone": "從此手機登出",
       "sign_out_phone_confirm": "在重新登入之前，此手機將不再接收來自 {name} 的來電。",
+      "smart_paste": "智慧貼上",
+      "smart_paste_hint": "剪貼簿中有電話號碼時，提供撥打或貼上選項。",
       "text_size": "文字大小",
       "text_size_hint": "跟隨手機的文字大小設定。",
       "title": "設定",

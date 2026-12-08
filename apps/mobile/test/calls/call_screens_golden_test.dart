@@ -66,6 +66,69 @@ void main() {
     }
   }
 
+  // Responsive size checks: smallest phone, largest phone, landscape and tablet column.
+  for (final look in [Look.light, Look.dark]) {
+    testWidgets('in-a-call small-phone, ${look.name}', (tester) async {
+      final frame = await pumpLook(
+        tester,
+        CallView(state: CallSamples.active, actions: CallActions.none),
+        look: look,
+        width: 320,
+        height: 568,
+        padding: EdgeInsets.zero,
+      );
+      await expectLater(frame, matchesGoldenFile('goldens/in-a-call-small-phone-${look.name}.png'));
+    });
+
+    testWidgets('in-a-call large-phone, ${look.name}', (tester) async {
+      final frame = await pumpLook(
+        tester,
+        CallView(state: CallSamples.active, actions: CallActions.none),
+        look: look,
+        width: 430,
+        height: 932,
+        padding: EdgeInsets.zero,
+      );
+      await expectLater(frame, matchesGoldenFile('goldens/in-a-call-large-phone-${look.name}.png'));
+    });
+  }
+
+  testWidgets('incoming large-phone, light', (tester) async {
+    final frame = await pumpLook(
+      tester,
+      CallView(state: CallSamples.incoming, actions: CallActions.none),
+      look: Look.light,
+      width: 430,
+      height: 932,
+      padding: EdgeInsets.zero,
+    );
+    await expectLater(frame, matchesGoldenFile('goldens/incoming-large-phone-light.png'));
+  });
+
+  testWidgets('in-a-call landscape, light', (tester) async {
+    final frame = await pumpLook(
+      tester,
+      CallView(state: CallSamples.active, actions: CallActions.none),
+      look: Look.light,
+      width: 667,
+      height: 375,
+      padding: EdgeInsets.zero,
+    );
+    await expectLater(frame, matchesGoldenFile('goldens/in-a-call-landscape-light.png'));
+  });
+
+  testWidgets('in-a-call tablet, light', (tester) async {
+    final frame = await pumpLook(
+      tester,
+      CallView(state: CallSamples.active, actions: CallActions.none),
+      look: Look.light,
+      width: 640,
+      height: 712,
+      padding: EdgeInsets.zero,
+    );
+    await expectLater(frame, matchesGoldenFile('goldens/in-a-call-tablet-light.png'));
+  });
+
   testWidgets('the screens call the actions: answer, decline, hang up, mute, hold, resume, swap', (tester) async {
     final actions = _Actions();
     await pumpLook(

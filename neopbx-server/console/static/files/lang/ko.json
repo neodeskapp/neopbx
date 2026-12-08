@@ -5450,6 +5450,20 @@
       "done": "완료",
       "nobody_matches": "일치하는 사람이 없습니다."
     },
+    "contacts": {
+      "empty_text": "전화 시스템의 전화번호부 연락처가 여기에 표시됩니다.",
+      "empty_title": "연락처가 아직 없습니다",
+      "not_found": "연락처를 찾을 수 없습니다",
+      "on_phone": "이 휴대전화",
+      "permission_allow": "연락처 허용",
+      "permission_denied_text": "휴대전화 설정에서 연락처 접근이 꺼져 있습니다. 연락처는 이 기기에만 유지되며 절대 업로드되지 않습니다.",
+      "permission_text": "NeoPBX는 이 기기에서만 휴대전화 연락처를 읽으며 절대 업로드하지 않습니다.",
+      "permission_title": "이 휴대전화의 연락처",
+      "phone_empty_text": "휴대전화 주소록에 전화번호가 있는 연락처가 여기에 표시됩니다.",
+      "phone_empty_title": "이 휴대전화에 연락처가 없습니다",
+      "source_company": "회사 전화번호부",
+      "source_personal": "개인 전화번호부"
+    },
     "dial": {
       "call_again": "{name}에게 다시 전화, {number}",
       "call_target": "{name}에게 전화",
@@ -5458,8 +5472,12 @@
       "fills_in": "전화, {name} 입력",
       "hash": "우물 정자",
       "nothing_typed": "입력한 내용 없음",
+      "paste": "붙여넣기",
+      "paste_not_a_number": "전화번호가 포함되어 있지 않습니다.",
       "placeholder": "이름이나 번호 입력",
       "plus": "더하기 기호 추가",
+      "smart_paste_call_copied": "복사한 번호로 통화",
+      "smart_paste_label": "클립보드의 번호",
       "star": "별표"
     },
     "recent": {
@@ -5562,6 +5580,8 @@
       "sign_in_again": "다시 로그인",
       "sign_out_phone": "이 기기에서 로그아웃",
       "sign_out_phone_confirm": "다시 로그인할 때까지 이 휴대폰에서 {name}의 전화를 받을 수 없습니다.",
+      "smart_paste": "스마트 붙여넣기",
+      "smart_paste_hint": "클립보드에 전화번호가 있을 때 통화 또는 붙여넣기를 제안합니다.",
       "text_size": "텍스트 크기",
       "text_size_hint": "휴대폰의 텍스트 크기 설정을 따릅니다.",
       "title": "설정",

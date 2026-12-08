@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../design/design.dart';
 import '../features/chat/chat_screen.dart';
+import '../features/contacts/contact_detail_screen.dart';
+import '../features/contacts/contacts_screen.dart';
 import '../features/dialpad/dial_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/recent/recent_detail_screen.dart';
@@ -31,8 +33,8 @@ import 'providers.dart';
 /// - `/` waits while the phone systems load, then goes on.
 /// - `/add` adds a phone system and signs in; `/add?system=<id>` signs in
 ///   again. Without any phone system the app shows only this.
-/// - `/dial`, `/recent`, `/team`, `/chat`, `/voicemail`: the tabs, each a
-///   branch that keeps its own stack.
+/// - `/team`, `/contacts`, `/dial`, `/recent`, `/chat`, `/voicemail`: the tabs,
+///   each a branch that keeps its own stack.
 /// - `/settings`, and `/gallery` in debug builds.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier(0);
@@ -97,14 +99,21 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 Widget _tabScreen(HomeTab tab) => switch (tab) {
+  HomeTab.team => const TeamScreen(),
+  HomeTab.contacts => const ContactsScreen(),
   HomeTab.dial => const DialScreen(),
   HomeTab.recent => const RecentScreen(),
-  HomeTab.team => const TeamScreen(),
   HomeTab.chat => const ChatScreen(),
   HomeTab.voicemail => const VoicemailScreen(),
 };
 
 List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
+  HomeTab.contacts => [
+    GoRoute(
+      path: ':id',
+      builder: (context, state) => ContactDetailScreen(contactId: Uri.decodeComponent(state.pathParameters['id']!)),
+    ),
+  ],
   HomeTab.recent => [
     GoRoute(
       path: ':id',

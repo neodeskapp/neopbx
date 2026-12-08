@@ -3,10 +3,19 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'pressable.dart';
 
-/// A round call control, 64 px, with a 12 px label under it. Its on-state
-/// (muted, held, recording) fills it with ink and reverses the icon in 120 ms.
+/// A round call control, 64 px by default, with a 12 px label under it. Its
+/// on-state (muted, held, recording) fills it with ink and reverses the icon
+/// in 120 ms.
 class CallControl extends StatelessWidget {
-  const CallControl({required this.icon, required this.label, super.key, this.onPressed, this.on, this.labelWidget});
+  const CallControl({
+    required this.icon,
+    required this.label,
+    super.key,
+    this.onPressed,
+    this.on,
+    this.labelWidget,
+    this.size = NeoSize.control,
+  });
 
   final IconData icon;
   final String label;
@@ -18,10 +27,14 @@ class CallControl extends StatelessWidget {
   /// Replaces the label, such as the record dot with its timer.
   final Widget? labelWidget;
 
+  /// Diameter of the round button; scales with the screen size on call screens.
+  final double size;
+
   @override
   Widget build(BuildContext context) {
     final c = context.neo;
     final isOn = on ?? false;
+    final iconSize = (24 * size / NeoSize.control).clamp(20.0, 30.0);
     return NeoPressable(
       onPressed: onPressed,
       semanticLabel: label,
@@ -36,30 +49,32 @@ class CallControl extends StatelessWidget {
               AnimatedScale(
                 scale: state.pressed ? 0.95 : 1,
                 duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
-                child: AnimatedContainer(
-                  duration: duration,
-                  curve: NeoMotion.easeOut,
-                  width: NeoSize.control,
-                  height: NeoSize.control,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
-                    border: Border.all(color: isOn ? c.ink : c.lineStrong),
-                  ),
-                  foregroundDecoration: state.focused
-                      ? BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: c.focus, width: 2),
-                        )
-                      : null,
-                  child: TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: isOn ? c.inverse : c.ink),
+                child: SizedBox(
+                  width: size,
+                  height: size,
+                  child: AnimatedContainer(
                     duration: duration,
-                    builder: (context, color, _) => Icon(icon, size: 24, color: color),
+                    curve: NeoMotion.easeOut,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: isOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
+                      border: Border.all(color: isOn ? c.ink : c.lineStrong),
+                    ),
+                    foregroundDecoration: state.focused
+                        ? BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(color: c.focus, width: 2),
+                          )
+                        : null,
+                    child: TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: isOn ? c.inverse : c.ink),
+                      duration: duration,
+                      builder: (context, color, _) => Icon(icon, size: iconSize, color: color),
+                    ),
                   ),
                 ),
               ),
-              const SizedBox(height: NeoSpace.s2),
+              SizedBox(height: size < 56 ? NeoSpace.s1 : NeoSpace.s2),
               labelWidget ??
                   Text(
                     label,
@@ -98,9 +113,13 @@ class RecordingLabel extends StatelessWidget {
           decoration: BoxDecoration(color: c.red, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(
-          time,
-          style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w500),
+        Flexible(
+          child: Text(
+            time,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w500),
+          ),
         ),
       ],
     );
