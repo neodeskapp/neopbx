@@ -206,6 +206,9 @@ func newDiscordWorld(t *testing.T, ch DiscordChannel) *discordWorld {
 		return nil
 	}
 	w.startEngine()
+	// Admission and the link's end run outside the engine's loop, so
+	// Asterisk events can come in right after a sync.
+	w.lenient = true
 	return w
 }
 
