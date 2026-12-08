@@ -1,6 +1,7 @@
 package calling
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -12,6 +13,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 )
 
 func (h *handlers) registerRules() {
@@ -688,7 +690,115 @@ func (h *handlers) getEmergency(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	e.Departments = kept
-	kit.OK(w, r, e)
+	plan, err := h.emergencyPlan(r)
+	if err != nil {
+		routeutil.Internal(w, r, "emergency plan", err)
+		return
+	}
+	kit.OK(w, r, emergencyAnswer{EmergencySettings: e, EmergencyPlanAnswer: plan.Answer, CallersTotal: plan.CallersTotal})
+}
+
+// emergencyCallersShown is how many callers with a number of their own
+// GET /api/emergency names; callers_total counts them all.
+const emergencyCallersShown = 200
+
+// emergencyAnswer is the emergency settings with what an emergency call
+// does (lines.Plan): the route of calls without one of their own, each
+// department's own the person sees, and the callers with a number of
+// their own.
+type emergencyAnswer struct {
+	calling.EmergencySettings
+	lines.EmergencyPlanAnswer
+	CallersTotal int `json:"callers_total"`
+}
+
+// emergencyPlanned is lines.Plan's answer for one person, with the number
+// of callers before it was cut to emergencyCallersShown.
+type emergencyPlanned struct {
+	Answer       lines.EmergencyPlanAnswer
+	Routing      *engine.Routing
+	CallersTotal int
+}
+
+// emergencyPlan works out what an emergency call does, as the person may
+// see it: lines they may not see (GET /api/trunks does not list them)
+// are counted, departments and callers outside their route.view are left
+// out.
+func (h *handlers) emergencyPlan(r *http.Request) (emergencyPlanned, error) {
+	ctx := r.Context()
+	dir, err := h.s.Directory().Fresh(ctx)
+	if err != nil {
+		return emergencyPlanned{}, err
+	}
+	routing, err := dir.Routing(ctx)
+	if err != nil {
+		return emergencyPlanned{}, err
+	}
+	g := authn.Grants(r)
+	seen, _, err := calling.ListTrunks(ctx, h.d.Store, g.Scope("trunk.view"), 10000, 0)
+	if err != nil {
+		return emergencyPlanned{}, err
+	}
+	visible := map[string]bool{}
+	for _, t := range seen {
+		visible[idText(t.ID)] = true
+	}
+	scope := g.Scope("route.view")
+	// The callers name extensions and phones: only those the person may
+	// also see in the lists of extensions and phones.
+	extScope := bothScopes(scope, g.Scope("extension.view"))
+	callers, err := emergencyCallers(ctx, h.d.Store, extScope, bothScopes(extScope, g.Scope("device.view")))
+	if err != nil {
+		return emergencyPlanned{}, err
+	}
+	plan := lines.Plan(lines.PlanInput{
+		Routing:  routing,
+		SeesLine: func(id string) bool { return visible[id] },
+		SeesDepartment: func(id string) bool {
+			n, ok := routeutil.ParseID(id)
+			return ok && scope.Contains(n)
+		},
+		Callers: callers,
+	})
+	out := emergencyPlanned{Answer: plan, Routing: routing, CallersTotal: len(plan.Callers)}
+	if len(out.Answer.Callers) > emergencyCallersShown {
+		out.Answer.Callers = out.Answer.Callers[:emergencyCallersShown]
+	}
+	return out, nil
+}
+
+// emergencyCallers are the extensions that are on in a scope, with their
+// devices that are on in devScope, where the extension or a device has an
+// emergency caller ID of its own: the callers whose emergency calls may
+// show another number than their department's.
+func emergencyCallers(ctx context.Context, q store.Querier, scope, devScope access.Scope) ([]lines.CallerSource, error) {
+	exts, _, err := calling.ListExtensions(ctx, q, scope, calling.ExtensionFilter{}, 1000000, 0)
+	if err != nil {
+		return nil, err
+	}
+	devs, _, err := calling.ListDevices(ctx, q, devScope, 0, 1000000, 0)
+	if err != nil {
+		return nil, err
+	}
+	byExt := map[int64][]engine.Device{}
+	for _, d := range devs {
+		if d.Enabled && d.EmergencyCallerID != "" {
+			byExt[d.ExtensionID] = append(byExt[d.ExtensionID], engine.Device{ID: idText(d.ID), ExtensionID: idText(d.ExtensionID),
+				Name: d.Name, EmergencyCallerID: d.EmergencyCallerID})
+		}
+	}
+	var out []lines.CallerSource
+	for _, x := range exts {
+		if !x.Enabled || (x.EmergencyCallerID == "" && len(byExt[x.ID]) == 0) {
+			continue
+		}
+		out = append(out, lines.CallerSource{
+			Extension: engine.Extension{ID: idText(x.ID), Number: x.Number, Name: x.Name, DepartmentID: idText(x.DepartmentID),
+				EmergencyCallerID: x.EmergencyCallerID},
+			Devices: byExt[x.ID],
+		})
+	}
+	return out, nil
 }
 
 func (h *handlers) setEmergency(w http.ResponseWriter, r *http.Request) {
@@ -864,4 +974,21 @@ func (h *handlers) setSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.getSettings(w, r)
+}
+
+// bothScopes is the departments both scopes reach.
+func bothScopes(a, b access.Scope) access.Scope {
+	switch {
+	case a.All:
+		return b
+	case b.All:
+		return a
+	}
+	out := access.Scope{IDs: []int64{}}
+	for _, id := range a.IDs {
+		if b.Contains(id) {
+			out.IDs = append(out.IDs, id)
+		}
+	}
+	return out
 }

@@ -137,11 +137,8 @@
 	<div class="section-head">
 		<h2 id="inbound-title">{t('callrules.inbound_title')}</h2>
 		{#if canEdit && dids.length}
-			<Button
-				class="add-inbound"
-				variant="primary"
-				icon={ICONS.add}
-				onclick={() => (editing = { rule: null })}>{t('callrules.add_inbound')}</Button
+			<Button class="add-inbound" icon={ICONS.add} onclick={() => (editing = { rule: null })}
+				>{t('callrules.add_inbound')}</Button
 			>
 		{/if}
 	</div>

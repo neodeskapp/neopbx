@@ -158,7 +158,7 @@ describe('OutboundTab', () => {
 			}))
 		);
 		render(OutboundTab, { trunks, departments: [] });
-		const list = await screen.findByRole('list', { name: 'Outbound rules' });
+		const list = await screen.findByRole('list', { name: 'Outgoing rules' });
 		expect(within(list).getAllByRole('listitem')[0]).toHaveAccessibleName(`Rule 1: ${rules[0]!.name}`);
 		await fireEvent.click(screen.getByRole('button', { name: `Move ${rules[0]!.name} down` }));
 		expect(await screen.findByText(`${rules[0]!.name} moved to place 2.`)).toBeInTheDocument();
@@ -183,7 +183,7 @@ describe('OutboundTab', () => {
 			)
 		);
 		render(OutboundTab, { trunks, departments: [] });
-		const list = await screen.findByRole('list', { name: 'Outbound rules' });
+		const list = await screen.findByRole('list', { name: 'Outgoing rules' });
 		await fireEvent.click(screen.getByRole('button', { name: `Move ${rules[0]!.name} down` }));
 		expect(await screen.findByText('You do not have the permission route.edit.')).toBeInTheDocument();
 		await waitFor(() =>
@@ -198,7 +198,7 @@ describe('OutboundTab', () => {
 			at('GET', '/api/destinations', () => destinations)
 		);
 		render(OutboundTab, { trunks, departments: [] });
-		await screen.findByRole('list', { name: 'Outbound rules' });
+		await screen.findByRole('list', { name: 'Outgoing rules' });
 		expect(screen.queryByRole('button', { name: /down$/ })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Add outbound rule' })).toBeNull();
 	});
@@ -213,17 +213,70 @@ describe('EmergencyTab', () => {
 		render(EmergencyTab, { trunks: trunks.map((x) => ({ ...x, enabled: false })), departments: [] });
 		expect(await screen.findByText('Emergency calls cannot go out')).toBeInTheDocument();
 		expect(screen.getByText('110, 112')).toBeInTheDocument();
+		expect(screen.queryByText(/goes out over/)).toBeNull();
 	});
 
-	test('with the emergency trunk on there is no warning', async () => {
+	test('with the emergency trunk on there is no warning and it says where a call goes', async () => {
 		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
 		serve(
-			at('GET', '/api/emergency', () => ({ ...emergency, data: { ...emergency.data, trunk_id: on[0]!.id } })),
+			at('GET', '/api/emergency', () => ({
+				...emergency,
+				data: {
+					...emergency.data,
+					trunk_id: on[0]!.id,
+					routes: [
+						{
+							department_id: '',
+							lines: [
+								{ trunk_id: on[0]!.id, caller_id: '+493023125000' },
+								{ trunk_id: on[1]!.id, caller_id: '+493023125000' }
+							],
+							hidden_lines: 0,
+							caller_id: '+493023125000',
+							gap: ''
+						}
+					]
+				}
+			})),
 			at('GET', '/api/destinations', () => destinations)
 		);
 		render(EmergencyTab, { trunks: on, departments: [] });
-		await screen.findByText('110, 112');
+		expect(
+			await screen.findByText(
+				`An emergency call to 110 or 112 goes out over ${on[0]!.name}, then ${on[1]!.name} and shows`,
+				{ exact: false }
+			)
+		).toBeInTheDocument();
 		expect(screen.queryByText('Emergency calls cannot go out')).toBeNull();
-		expect(screen.queryByText(/No emergency trunk is set/)).toBeNull();
+		expect(screen.queryByText(/No line is chosen/)).toBeNull();
+	});
+
+	test('without a chosen line it says the calls go out on whichever line is on', async () => {
+		const on = trunks.map((x) => ({ ...x, enabled: true, outbound: true }));
+		serve(
+			at('GET', '/api/emergency', () => ({
+				...emergency,
+				data: {
+					...emergency.data,
+					trunk_id: '',
+					routes: [
+						{
+							department_id: '',
+							lines: [
+								{ trunk_id: on[1]!.id, caller_id: '+493023125000' },
+								{ trunk_id: '', caller_id: '+493023125000' }
+							],
+							hidden_lines: 1,
+							caller_id: '+493023125000',
+							gap: 'no_trunk_set'
+						}
+					]
+				}
+			})),
+			at('GET', '/api/destinations', () => destinations)
+		);
+		render(EmergencyTab, { trunks: on, departments: [] });
+		expect(await screen.findByText(/No line is chosen for emergency calls/)).toBeInTheDocument();
+		expect(screen.getByText(`then 1 line you cannot see`, { exact: false })).toBeInTheDocument();
 	});
 });

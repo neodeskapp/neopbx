@@ -476,7 +476,6 @@ func TestHomeDetectsAllNineAttentionConditionsAndClearsThem(t *testing.T) {
 		att := homeAttentionMap(t, h)
 		for _, wantKind := range []string{
 			overview.AttentionPhoneEngineDown,
-			overview.AttentionLinesDown,
 			overview.AttentionPeopleUnreachable,
 			overview.AttentionVoicemailFull,
 			overview.AttentionBackupOverdue,
@@ -503,8 +502,12 @@ func TestHomeDetectsAllNineAttentionConditionsAndClearsThem(t *testing.T) {
 		if firstKind := rawAtt[0].(map[string]any)["kind"]; firstKind != overview.AttentionPhoneEngineDown {
 			t.Errorf("first critical item = %v, want phone_engine_down", firstKind)
 		}
-		if secondKind := rawAtt[1].(map[string]any)["kind"]; secondKind != overview.AttentionLinesDown {
-			t.Errorf("second critical item = %v, want lines_down", secondKind)
+		// While the phone engine is not connected a line's state is not
+		// known (package lines): the engine's item says it, no line is
+		// called down on an old registration. TestHomeNamesALineThatIsDown
+		// covers lines_down with a connected engine.
+		if att[overview.AttentionLinesDown] != nil {
+			t.Errorf("a line called down while the phone engine is not connected: %v", att[overview.AttentionLinesDown])
 		}
 		if att[overview.AttentionPhoneEngineDown]["severity"] != overview.SeverityCritical {
 			t.Errorf("phone engine down severity = %v", att[overview.AttentionPhoneEngineDown])
@@ -1017,3 +1020,127 @@ func (l *disconnectedPBXLink) Info(context.Context) (ari.Info, error) {
 }
 
 var _ calling.Extension
+
+// With the phone engine connected, Home names a line that is down with the
+// reason and since when, from package lines as the Lines pages say it, and
+// warns when emergency calls have no line or no chosen line. Someone
+// without route.view hears nothing about emergency calls.
+func TestHomeNamesALineThatIsDownAndWarnsAboutEmergencyCalls(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		dir := t.TempDir()
+		link := &pbxLink{Fake: fake.New(iclock.Real(), fake.Options{}), out: make(chan asterisk.Event, 16)}
+		svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: emptyPBXSource{}, Control: &pbxControl{}, Link: link})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.Start(context.Background())
+		t.Cleanup(svc.Stop)
+		deadline := time.Now().Add(10 * time.Second)
+		for !svc.Connected() {
+			if time.Now().After(deadline) {
+				t.Fatal("the phone engine never connected")
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
+		var hub *live.Hub
+		s := newServerWith(t, db, nil, func(o *Options) {
+			o.PBX = svc
+			hub = live.NewHub(live.Options{Bus: o.Bus, Now: o.Now})
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(cancel)
+			go hub.Run(ctx)
+			o.Live = hub
+		})
+		schema := newSchemaCheck(t)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		s.addUser(owner, "gina", sales, "group_admin")
+		gina := s.login("gina", "gina-password", "192.0.2.173")
+		// Lines without the routing: trunk.view but no route.view
+		owner.do("POST", "/api/roles", map[string]any{
+			"key": "lines_only", "name": "Lines only", "base_role": "user",
+			"permissions": []string{"trunk.view"},
+		}).want(t, 201, "lines_only role")
+		s.addUser(owner, "uli", sales, "lines_only")
+		uli := s.login("uli", "uli-password", "192.0.2.174")
+
+		main := owner.do("POST", "/api/trunks", map[string]any{"name": "Main line", "template_id": "generic", "transport": "udp",
+			"password": "test-only-trunk-password", "settings": map[string]any{"mode": "register", "host": "sip.provider.example.com",
+				"username": "acct-1", "from_user": "acct-1", "caller_id_mode": "pai"}}).want(t, 201, "main line").data()["id"].(string)
+		hub.TrunksRegistered(map[string]live.Registration{"trk-" + main: {Status: "Rejected"}})
+		if err := hub.Sync(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+
+		h := owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data()
+		schema.want(h, "ConsoleHome")
+		att := homeAttentionMap(t, h)
+		down := att[overview.AttentionLinesDown]
+		if down == nil {
+			t.Fatalf("no lines_down with the engine connected: %v", att)
+		}
+		d := down["details"].(map[string]any)
+		st := owner.do("GET", "/api/trunks/"+main+"/status", nil).want(t, 200, "status").data()
+		if d["name"] != "Main line" || d["reason"] != "rejected" || d["reason"] != st["reason"] || d["since"] == nil || d["since"] != st["since"] {
+			t.Errorf("lines_down says %v, the line's status %v", d, st)
+		}
+		if down["href"] != "/admin/lines/providers/"+main {
+			t.Errorf("lines_down leads to %v", down["href"])
+		}
+		// A line is on but none is chosen for emergency calls: a warning
+		em := att[overview.AttentionEmergency]
+		if em == nil || em["severity"] != overview.SeverityWarning || em["href"] != "/admin/lines/emergency" ||
+			em["details"].(map[string]any)["gap"] != "no_trunk_set" {
+			t.Errorf("emergency without a chosen line: %v", em)
+		}
+		// Every line off: emergency calls go nowhere, critical
+		owner.do("PATCH", "/api/trunks/"+main, map[string]any{"enabled": false}).want(t, 200, "turn off")
+		att = homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home off").data())
+		if em := att[overview.AttentionEmergency]; em == nil || em["severity"] != overview.SeverityCritical {
+			t.Errorf("emergency with every line off: %v", em)
+		}
+		if att[overview.AttentionLinesDown] != nil {
+			t.Errorf("a line that is off is called down: %v", att[overview.AttentionLinesDown])
+		}
+		// A department admin with route.view hears that no emergency call
+		// goes out; a user without does not
+		if em := homeAttentionMap(t, gina.do("GET", "/api/console/home", nil).want(t, 200, "gina").data())[overview.AttentionEmergency]; em == nil ||
+			em["severity"] != overview.SeverityCritical {
+			t.Errorf("the group admin hears nothing about emergency calls going nowhere: %v", em)
+		}
+		if em := homeAttentionMap(t, uli.do("GET", "/api/console/home", nil).want(t, 200, "uli").data())[overview.AttentionEmergency]; em != nil {
+			t.Errorf("an account without route.view hears about emergency calls: %v", em)
+		}
+		// The server's route has no chosen line: only someone who can choose
+		// one hears it (#879), not a department admin
+		owner.do("PATCH", "/api/trunks/"+main, map[string]any{"enabled": true}).want(t, 200, "turn on")
+		if em := homeAttentionMap(t, gina.do("GET", "/api/console/home", nil).want(t, 200, "gina no line chosen").data())[overview.AttentionEmergency]; em != nil {
+			t.Errorf("a department admin hears about the server's route: %v", em)
+		}
+		// A department's own line is off: its admin hears it, an admin of
+		// another department does not, the owner does
+		spare := owner.do("POST", "/api/trunks", map[string]any{"name": "Sales emergency line", "template_id": "generic", "transport": "udp",
+			"enabled": false, "settings": map[string]any{"mode": "address", "host": "192.0.2.20", "caller_id_mode": "pai"}}).
+			want(t, 201, "sales emergency line").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+spare+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales}}}).
+			want(t, 200, "assign the sales emergency line")
+		owner.do("PUT", "/api/emergency", map[string]any{"trunk_id": main, "caller_id": "+493023125100"}).want(t, 200, "choose")
+		owner.do("PUT", "/api/emergency/departments/"+sales, map[string]any{"trunk_id": spare}).want(t, 200, "sales' own line")
+		em = homeAttentionMap(t, gina.do("GET", "/api/console/home", nil).want(t, 200, "gina sales line off").data())[overview.AttentionEmergency]
+		if em == nil || em["severity"] != overview.SeverityWarning || em["details"].(map[string]any)["gap"] != "department_trunk_off" ||
+			em["details"].(map[string]any)["department"] != "Sales" {
+			t.Errorf("the sales admin hears about the sales line being off: %v", em)
+		}
+		support := s.department(owner, "Support")
+		s.addUser(owner, "sam", support, "group_admin")
+		sam := s.login("sam", "sam-password", "192.0.2.175")
+		if em := homeAttentionMap(t, sam.do("GET", "/api/console/home", nil).want(t, 200, "sam").data())[overview.AttentionEmergency]; em != nil {
+			t.Errorf("the support admin hears about the sales line: %v", em)
+		}
+		owner.do("PUT", "/api/emergency/departments/"+sales, map[string]any{"trunk_id": ""}).want(t, 200, "sales follows the server")
+		// Chosen and on: nothing to say
+		if em := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home ready").data())[overview.AttentionEmergency]; em != nil {
+			t.Errorf("emergency ready still warns: %v", em)
+		}
+	})
+}

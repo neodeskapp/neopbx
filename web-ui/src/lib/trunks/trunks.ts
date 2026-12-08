@@ -1,12 +1,12 @@
 /**
  * The logic of the trunk and number pages without a DOM: the provider
  * catalogue by country and search, the words of a template's fields, the
- * body of a new trunk, a trunk's state in one word, numbers typed in any
- * common form, and DID ranges. Unit tested in tests/unit/trunks.
+ * body of a new trunk, numbers typed in any common form, and DID ranges.
+ * A line's state in words is in lib/lines, from the server. Unit tested
+ * in tests/unit/trunks.
  */
 
-import type { DID, Provider, ProviderVariant, Trunk, TrunkFields, TrunkStatus } from '#lib/api/trunks.ts';
-import type { Tone } from '#lib/util/display.ts';
+import type { DID, Provider, ProviderVariant, Trunk, TrunkFields } from '#lib/api/trunks.ts';
 
 /** The template id of a trunk made by hand */
 export const GENERIC = 'generic';
@@ -225,34 +225,6 @@ export function genericBody(v: GenericValues): TrunkFields {
 	if (v.password) body.password = v.password;
 	if (numbers.length) body.main_number = numbers[0];
 	return body;
-}
-
-/** A trunk's state in one word and its tone, from the trunk and its status (null while it loads) */
-export function trunkState(
-	trunk: Pick<Trunk, 'enabled'>,
-	status: TrunkStatus | null
-): { key: string; tone: Tone } {
-	if (!trunk.enabled) return { key: 'trunks.state_off', tone: 'neutral' };
-	if (!status) return { key: 'trunks.state_checking', tone: 'waiting' };
-	if (status.asterisk === 'off') return { key: 'trunks.state_no_asterisk', tone: 'neutral' };
-	if (status.asterisk !== 'connected') return { key: 'trunks.state_asterisk_down', tone: 'warning' };
-	if (status.registered === true) return { key: 'trunks.state_registered', tone: 'good' };
-	if (status.registered === false) {
-		return status.registration === 'Rejected'
-			? { key: 'trunks.state_rejected', tone: 'danger' }
-			: { key: 'trunks.state_not_registered', tone: 'warning' };
-	}
-	if (status.reachable === true) return { key: 'trunks.state_reachable', tone: 'good' };
-	if (status.reachable === false) return { key: 'trunks.state_unreachable', tone: 'danger' };
-	return { key: 'trunks.state_unknown', tone: 'waiting' };
-}
-
-/** The directions a trunk carries, as one key */
-export function directionKey(t: Pick<Trunk, 'inbound' | 'outbound'>): string {
-	if (t.inbound && t.outbound) return 'trunks.dir_both';
-	if (t.inbound) return 'trunks.dir_inbound';
-	if (t.outbound) return 'trunks.dir_outbound';
-	return 'trunks.dir_none';
 }
 
 /** The numbers of a trunk, main number first */

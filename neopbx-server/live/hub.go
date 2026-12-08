@@ -230,6 +230,13 @@ func (h *Hub) engineEvent(ev engine.LiveEvent) {
 		audience = Audience{Permission: "call.listen", Department: parseID(m.DepartmentID), Extensions: []string{c.From.ExtensionID}}
 	}
 	h.publish(&Message{Type: string(ev.Type), Call: &c, Audience: audience})
+	if c.TrunkID != "" || (had && before.TrunkID != "") {
+		if had && before.TrunkID != c.TrunkID {
+			h.trunkCalls(ctx, before.TrunkID, c.TrunkID)
+		} else if !had || ev.Type == engine.LiveCallEnded {
+			h.trunkCalls(ctx, c.TrunkID)
+		}
+	}
 	exts := c.Extensions()
 	if had {
 		exts = append(exts, before.Extensions()...)
@@ -311,14 +318,64 @@ func (h *Hub) trunk(resource string, reg Registration) {
 	ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
 	defer cancel()
 	t := Trunk{ID: id, State: trunkState(reg), Registration: reg.Status, Reachable: reg.Reachable}
+	h.mu.Lock()
+	t.Testing = h.trunks[id].Testing
+	h.mu.Unlock()
+	h.publishTrunk(ctx, TypeTrunk, t)
+}
+
+// TrunkTesting marks a trunk (its endpoint name) as under a connection
+// test, or no longer. The trunk keeps its state and since when; the
+// message says only that the test runs.
+func (h *Hub) TrunkTesting(resource string, testing bool) {
+	id, ok := strings.CutPrefix(resource, engine.TrunkEndpointPrefix)
+	if !ok {
+		return
+	}
+	h.enqueue(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), lookupTimeout)
+		defer cancel()
+		h.mu.Lock()
+		t, had := h.trunks[id]
+		h.mu.Unlock()
+		if !had {
+			t = Trunk{ID: id, State: TrunkUnknown}
+		}
+		t.Testing = testing
+		h.publishTrunk(ctx, TypeTrunkTesting, t)
+	})
+}
+
+// trunkCalls publishes a trunk's number of calls when a call on it
+// started or ended (TypeTrunkCalls), so a list of lines shows its calls
+// without asking again. A trunk Asterisk said nothing about yet counts as
+// unknown.
+func (h *Hub) trunkCalls(ctx context.Context, ids ...string) {
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		h.mu.Lock()
+		t, had := h.trunks[id]
+		h.mu.Unlock()
+		if !had {
+			t = Trunk{ID: id, State: TrunkUnknown}
+		}
+		h.publishTrunk(ctx, TypeTrunkCalls, t)
+	}
+}
+
+// publishTrunk keeps a trunk's state and publishes it when it changed:
+// its since moves only with the state, its calls are counted here.
+func (h *Hub) publishTrunk(ctx context.Context, typ string, t Trunk) {
 	// A trunk is seen by trunk.view in the departments it is assigned to,
 	// as GET /api/trunks lists it; one without departments (or a routing
 	// that does not answer) only by system roles.
 	var depts []int64
 	if h.look != nil {
 		if r, err := h.look.Routing(ctx); err == nil && r != nil {
-			t.Name = r.Trunks[id].Name
-			for d := range r.Trunks[id].Departments {
+			t.Name = r.Trunks[t.ID].Name
+			for d := range r.Trunks[t.ID].Departments {
 				if n := parseID(d); n > 0 {
 					depts = append(depts, n)
 				}
@@ -327,13 +384,26 @@ func (h *Hub) trunk(resource string, reg Registration) {
 		}
 	}
 	h.mu.Lock()
-	before, had := h.trunks[id]
-	h.trunks[id] = t
+	before, had := h.trunks[t.ID]
+	t.CallsUp = 0
+	for _, c := range h.calls {
+		if c.TrunkID == t.ID {
+			t.CallsUp++
+		}
+	}
+	switch {
+	case had && before.State == t.State:
+		t.Since = before.Since
+	case t.State != TrunkUnknown:
+		since := httpx.TimeOf(h.now())
+		t.Since = &since
+	}
+	h.trunks[t.ID] = t
 	h.mu.Unlock()
 	if had && sameTrunk(before, t) {
 		return
 	}
-	h.publish(&Message{Type: TypeTrunk, Trunk: &t, Audience: Audience{Permission: "trunk.view", Departments: depts}})
+	h.publish(&Message{Type: typ, Trunk: &t, Audience: Audience{Permission: "trunk.view", Departments: depts}})
 }
 
 func trunkState(reg Registration) string {
@@ -353,7 +423,7 @@ func trunkState(reg Registration) string {
 }
 
 func sameTrunk(a, b Trunk) bool {
-	if a.Name != b.Name || a.State != b.State || a.Registration != b.Registration {
+	if a.Name != b.Name || a.State != b.State || a.Registration != b.Registration || a.CallsUp != b.CallsUp || a.Testing != b.Testing {
 		return false
 	}
 	if (a.Reachable == nil) != (b.Reachable == nil) {

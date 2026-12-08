@@ -1,0 +1,24 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"trunk_id": "1",
+				"state": "off",
+				"reason": "",
+				"since": null,
+				"calls_up": 0
+			},
+			{
+				"trunk_id": "2",
+				"state": "off",
+				"reason": "",
+				"since": null,
+				"calls_up": 0
+			}
+		],
+		"total": 2,
+		"limit": 500,
+		"offset": 0
+	}
+}
