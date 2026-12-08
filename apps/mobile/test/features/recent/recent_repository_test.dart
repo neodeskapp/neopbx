@@ -87,6 +87,7 @@ class _FakeRecentServer {
           'trunks': [
             {'id': 'trunk-main', 'name': 'Plusnet main line', 'number': ''},
           ],
+          'queues': <Object>[],
         },
       });
     }
