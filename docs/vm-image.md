@@ -253,7 +253,8 @@ The console writes `DATA_DIR/updates/request.json`; the native install's path un
    `rolled_back`, or `failed`; Go back records `went_back`.
 
 Each step goes to `DATA_DIR/updates/progress.json`, which the page reads; the file goes when the
-run ends. `appliance/bundle.sh` makes a bundle from the native install's `--from` layout with
+run ends. A run that was stopped or lost its power leaves it behind: the boot unit removes it at
+the next start, and a step that began more than an hour ago blocks no new request. `appliance/bundle.sh` makes a bundle from the native install's `--from` layout with
 `releasesign bundle`.
 
 ### The parts

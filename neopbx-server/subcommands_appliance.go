@@ -54,7 +54,7 @@ func runAppliance(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "neopbx-server: the request: %v\n", err)
 		return exitFailed
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
+	ctx, cancel := context.WithTimeout(context.Background(), updater.ApplianceRunLimit)
 	defer cancel()
 	logf := func(format string, v ...any) { fmt.Fprintf(stdout, format+"\n", v...) }
 	run := func(ctx context.Context, name string, args ...string) error {

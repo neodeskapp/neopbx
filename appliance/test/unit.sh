@@ -138,6 +138,16 @@ else
 	fail "the codes use $(fold -w1 <<<"$seen" | sort -u | tr -d '\n')"
 fi
 
+# An update's step left behind by a run that lost its power goes at boot
+mkdir -p "$work/root/var/lib/neopbx/updates"
+echo '{"step":"install"}' >"$work/root/var/lib/neopbx/updates/progress.json"
+run boot
+if [ -e "$work/root/var/lib/neopbx/updates/progress.json" ]; then
+	fail "the step of an update that ended with the power stays after a start"
+else
+	pass "the step of an update that ended with the power goes at the next start"
+fi
+
 if [ "$failures" -gt 0 ]; then
 	echo "$failures failed"
 	exit 1

@@ -51,10 +51,21 @@ func WriteProgress(dataDir string, p Progress) error {
 	return writeJSON(progressPath(dataDir), p)
 }
 
+// ApplianceRunLimit is the longest a run of the root unit takes; its unit
+// stops it a little later. Progress that started before is of a run that
+// was killed or lost its power, and blocks no other request.
+const ApplianceRunLimit = 45 * time.Minute
+
+// staleProgress is when a step left behind no longer counts.
+const staleProgress = time.Hour
+
 // ReadProgress is the step of a running install, nil when none runs.
 func ReadProgress(dataDir string) *Progress {
 	var p Progress
 	if err := readJSON(progressPath(dataDir), &p); err != nil {
+		return nil
+	}
+	if time.Since(p.StartedAt) > staleProgress {
 		return nil
 	}
 	return &p
@@ -219,7 +230,7 @@ func (a ApplianceRun) download(ctx context.Context, version, to string) error {
 	if !ok {
 		return fmt.Errorf("%w: the release has no %s", ErrNoPlatform, BundleName(version, a.Arch))
 	}
-	body, err := a.Source.open(ctx, address)
+	body, err := a.Source.open(ctx, a.Source.bundleClient(), address)
 	if err != nil {
 		return err
 	}
@@ -228,14 +239,14 @@ func (a ApplianceRun) download(ctx context.Context, version, to string) error {
 	if err != nil {
 		return err
 	}
-	n, err := io.Copy(out, io.LimitReader(body, MaxBundleBytes+(1<<20)+1))
+	n, err := io.Copy(out, io.LimitReader(body, bundleFileLimit+1))
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
 		return fmt.Errorf("%w: %v", ErrSource, err)
 	}
-	if n > MaxBundleBytes+(1<<20) {
+	if n > bundleFileLimit {
 		return fmt.Errorf("%w: too large", ErrBadBundle)
 	}
 	return nil
@@ -253,7 +264,7 @@ func copyUpload(from, to string) error {
 	if err != nil {
 		return err
 	}
-	if !info.Mode().IsRegular() || info.Size() > MaxBundleBytes+(1<<20) {
+	if !info.Mode().IsRegular() || info.Size() > bundleFileLimit {
 		return fmt.Errorf("%w: not a regular file of a bundle's size", ErrBadBundle)
 	}
 	out, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
@@ -290,7 +301,7 @@ func WriteUpload(dataDir string, r io.Reader, keys []ed25519.PublicKey, arch str
 	if err != nil {
 		return nil, "", err
 	}
-	n, err := io.Copy(out, io.LimitReader(r, MaxBundleBytes+(1<<20)+1))
+	n, err := io.Copy(out, io.LimitReader(r, bundleFileLimit+1))
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
@@ -301,7 +312,7 @@ func WriteUpload(dataDir string, r io.Reader, keys []ed25519.PublicKey, arch str
 	if err != nil {
 		return fail(err)
 	}
-	if n > MaxBundleBytes+(1<<20) {
+	if n > bundleFileLimit {
 		return fail(fmt.Errorf("%w: too large", ErrBadBundle))
 	}
 	m, err := CheckBundle(part, keys, arch)

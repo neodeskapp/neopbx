@@ -22,6 +22,8 @@ ROOT=${NEOPBX_APPLIANCE_ROOT:-}
 NETWORK_FILE=$ROOT/etc/systemd/network/10-neopbx.network
 SETUP_CODE=$ROOT/etc/neopbx/setup-code
 SETUP_DONE=$ROOT/var/lib/neopbx-appliance/setup-done
+# The step of an update the root unit writes for the console
+UPDATE_PROGRESS=$ROOT/var/lib/neopbx/updates/progress.json
 AST_CONF=$ROOT/etc/asterisk/asterisk.conf
 SERVER=${NEOPBX_APPLIANCE_SERVER:-http://127.0.0.1:3376}
 SERVER_USER=neopbx
@@ -99,6 +101,9 @@ make_setup_code() {
 # known yet; the prompts show the code once start-asterisk knows
 cmd_boot() {
 	grow_root || echo "The root file system was not grown." >&2
+	# No update runs this early: a step left behind is of a run that lost
+	# its power, and would keep the console from starting another
+	rm -f "$UPDATE_PROGRESS"
 	make_setup_code
 	write_issue false
 }

@@ -34,6 +34,10 @@ const (
 	maxBundleMembers = 4096
 )
 
+// bundleFileLimit is the most a bundle's file may hold: its files and the
+// tar format's headers. Tests make it smaller.
+var bundleFileLimit int64 = MaxBundleBytes + 1<<20
+
 // ErrBadBundle is a bundle whose signature, list or files do not check.
 var ErrBadBundle = errors.New("the update file does not check")
 
@@ -105,7 +109,7 @@ func readBundle(r io.Reader, keys []ed25519.PublicKey, arch string, put func(Bun
 	if len(keys) == 0 {
 		return nil, ErrNoKey
 	}
-	tr := tar.NewReader(io.LimitReader(r, MaxBundleBytes+(1<<20)))
+	tr := tar.NewReader(io.LimitReader(r, bundleFileLimit))
 	small := func(want string) ([]byte, error) {
 		h, err := tr.Next()
 		if err != nil {

@@ -47,6 +47,7 @@ type Server struct {
 	files    map[string][]byte
 	// Requests counts the requests per path.
 	Requests map[string]int
+	slow     map[string]time.Duration
 }
 
 type release struct {
@@ -100,6 +101,17 @@ func (s *Server) AddAsset(version, name string, data []byte) {
 	}
 }
 
+// SlowDownload makes the download of one file of a release pause for d
+// after its first half, as a slow line does.
+func (s *Server) SlowDownload(version, name string, d time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.slow == nil {
+		s.slow = map[string]time.Duration{}
+	}
+	s.slow["v"+version+"/"+name] = d
+}
+
 // Replace changes a file of a release after it was signed.
 func (s *Server) Replace(version, name string, data []byte) {
 	s.mu.Lock()
@@ -150,10 +162,18 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		http.NotFound(w, r)
 	case strings.HasPrefix(r.URL.Path, "/download/"):
-		data, ok := s.files[strings.TrimPrefix(r.URL.Path, "/download/")]
+		name := strings.TrimPrefix(r.URL.Path, "/download/")
+		data, ok := s.files[name]
 		if !ok {
 			http.NotFound(w, r)
 			return
+		}
+		if d := s.slow[name]; d > 0 {
+			w.Header().Set("Content-Length", fmt.Sprint(len(data)))
+			_, _ = w.Write(data[:len(data)/2])
+			http.NewResponseController(w).Flush()
+			time.Sleep(d)
+			data = data[len(data)/2:]
 		}
 		_, _ = w.Write(data)
 	default:

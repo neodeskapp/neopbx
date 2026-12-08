@@ -273,6 +273,70 @@ func TestTheApplianceInstallsAnUploadWithoutTheSource(t *testing.T) {
 	}
 }
 
+// A bundle is large: its download may take longer than a request to the
+// release source's API, as long as the source keeps sending.
+func TestTheApplianceDownloadsABundleSlowerThanAnAPIRequest(t *testing.T) {
+	updater.SetAPITimeout(t, 200*time.Millisecond)
+	src := updatertest.New(t)
+	src.Add("1.2.0", "", false, updatertest.Script("1.2.0", "", 0))
+	name := updater.BundleName("1.2.0", "amd64")
+	src.AddAsset("1.2.0", name, makeBundle(t, "1.2.0", src.Key))
+	src.SlowDownload("1.2.0", name, 600*time.Millisecond)
+	a := newAppliance(t, src.Source(), "1.0.0", "1.2.0")
+	res, err := a.Run(context.Background(), updater.Request{Version: "1.2.0"})
+	if err != nil || res.Outcome != updater.OutcomeInstalled {
+		t.Fatalf("result %+v, %v", res, err)
+	}
+}
+
+// A bundle larger than the limit is refused on upload, before the server
+// keeps it, and by the root unit when it finds one in the upload folder.
+func TestABundleOverTheSizeLimitIsRefused(t *testing.T) {
+	bundle := makeBundle(t, "1.2.0", updatertest.TestKey())
+	updater.SetBundleFileLimit(t, int64(len(bundle))-512)
+	a := newAppliance(t, updater.Source{Keys: keys()}, "1.0.0", "1.2.0")
+	if _, _, err := updater.WriteUpload(a.DataDir, bytes.NewReader(bundle), keys(), "amd64"); !errors.Is(err, updater.ErrBadBundle) || !strings.Contains(err.Error(), "too large") {
+		t.Fatalf("upload over the limit: %v", err)
+	}
+	if _, err := os.Stat(updater.UploadDir(a.DataDir)); !os.IsNotExist(err) {
+		t.Fatalf("the server kept the file: %v", err)
+	}
+	name := updater.BundleName("1.2.0", "amd64")
+	if err := os.MkdirAll(updater.UploadDir(a.DataDir), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(updater.UploadDir(a.DataDir), name), bundle, 0o640); err != nil {
+		t.Fatal(err)
+	}
+	res, err := a.Run(context.Background(), updater.Request{Version: "1.2.0", File: name})
+	if !errors.Is(err, updater.ErrBadBundle) || res.Outcome != updater.OutcomeFailed || len(a.steps) != 0 {
+		t.Fatalf("root unit with a file over the limit: %+v, %v, steps %v", res, err, a.steps)
+	}
+}
+
+// A step that a run left behind when it was killed or lost its power
+// blocks the next request only for as long as a run can take.
+func TestAStepLeftBehindStopsBlockingAfterARunsTime(t *testing.T) {
+	data := t.TempDir()
+	s := updater.New(updater.Options{Kind: updater.KindAppliance, DataDir: data, Version: "1.2.0"})
+	_ = updater.WriteResult(data, updater.Result{From: "1.0.0", To: "1.2.0", Outcome: updater.OutcomeInstalled, At: time.Now()})
+	if err := updater.WriteProgress(data, updater.Progress{Action: "install", Version: "1.3.0", Step: updater.StepInstall, StartedAt: time.Now().Add(-10 * time.Minute)}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.RequestGoBack("ada"); !errors.Is(err, updater.ErrBusy) {
+		t.Fatalf("while a run goes on: %v", err)
+	}
+	if err := updater.WriteProgress(data, updater.Progress{Action: "install", Version: "1.3.0", Step: updater.StepInstall, StartedAt: time.Now().Add(-2 * updater.ApplianceRunLimit)}); err != nil {
+		t.Fatal(err)
+	}
+	if st := s.Status(); st.Progress != nil || st.State != updater.StateIdle {
+		t.Fatalf("status with an old step: %+v", st)
+	}
+	if err := s.RequestGoBack("ada"); err != nil {
+		t.Fatalf("after a run's time: %v", err)
+	}
+}
+
 func TestTheApplianceRefusesAVersionThatIsNotNewer(t *testing.T) {
 	a := newAppliance(t, updater.Source{Keys: keys()}, "1.2.0", "1.2.0")
 	if _, err := a.Run(context.Background(), updater.Request{Version: "1.2.0"}); !errors.Is(err, updater.ErrNotNewer) {
