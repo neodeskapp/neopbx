@@ -33,12 +33,8 @@ describe('visibleSettingsSections', () => {
 			'certificates',
 			'phone-engine'
 		]);
-		expect(vis.find((s) => s.id === 'security')?.items.map((i) => i.id)).toEqual([
-			'signin',
-			'sso',
-			'directory',
-			'protection'
-		]);
+		expect(vis.find((s) => s.id === 'security')?.items.map((i) => i.id)).toEqual(['security']);
+		expect(vis.find((s) => s.id === 'backup')?.items.map((i) => i.id)).toEqual(['backup']);
 		expect(vis.find((s) => s.id === 'integrations')?.items.map((i) => i.id)).toEqual([
 			'integrations',
 			'lookup',
@@ -51,8 +47,8 @@ describe('visibleSettingsSections', () => {
 	test('filters out sections and sub-pages the account lacks permission for, and promotes the first visible href', () => {
 		const vis = visibleSettingsSections((p) => p === 'integration.view' || p === 'log.view');
 		expect(vis.map((s) => s.id)).toEqual(['security', 'integrations', 'logs']);
-		expect(vis.find((s) => s.id === 'security')?.href).toBe('/admin/settings/security/sso');
-		expect(vis.find((s) => s.id === 'security')?.items.map((i) => i.id)).toEqual(['sso', 'directory']);
+		expect(vis.find((s) => s.id === 'security')?.href).toBe('/admin/settings/security');
+		expect(vis.find((s) => s.id === 'security')?.items.map((i) => i.id)).toEqual(['security']);
 		expect(vis.find((s) => s.id === 'integrations')?.items.map((i) => i.id)).toEqual([
 			'integrations',
 			'lookup',
@@ -106,8 +102,8 @@ describe('matchSettingsPath', () => {
 		expect(matchSettingsPath(vis, '/admin/settings/server').item?.id).toBe('general');
 		expect(matchSettingsPath(vis, '/admin/settings/server/appearance').item?.id).toBe('appearance');
 		expect(matchSettingsPath(vis, '/admin/settings/network/phone-engine').item?.id).toBe('phone-engine');
-		expect(matchSettingsPath(vis, '/admin/settings/security/protection').item?.id).toBe('protection');
-		expect(matchSettingsPath(vis, '/admin/settings/backup/system').item?.id).toBe('system');
+		expect(matchSettingsPath(vis, '/admin/settings/security/protection').item?.id).toBe('security');
+		expect(matchSettingsPath(vis, '/admin/settings/backup/system').item?.id).toBe('backup');
 		expect(matchSettingsPath(vis, '/admin/settings/integrations/click-to-call').item?.id).toBe(
 			'click-to-call'
 		);

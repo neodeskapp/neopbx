@@ -54,10 +54,14 @@ describe('resolveLegacyRedirect', () => {
 		['/wallboard', '/supervisor/wallboard'],
 		['/reports', '/supervisor/reports'],
 		['/phone-system', '/admin/settings/network/phone-engine'],
-		['/security', '/admin/settings/security/protection'],
+		['/security', '/admin/settings/security#attack-protection'],
 		['/recording-rules', '/admin/settings/recording/rules'],
-		['/system', '/admin/settings/backup/system'],
+		['/system', '/admin/settings/backup#system-updates'],
 		['/backups', '/admin/settings/backup'],
+		['/admin/settings/security/sso', '/admin/settings/security#sso-directory'],
+		['/admin/settings/security/directory', '/admin/settings/security#directory-sync'],
+		['/admin/settings/security/protection', '/admin/settings/security#attack-protection'],
+		['/admin/settings/backup/system', '/admin/settings/backup#system-updates'],
 		['/integrations', '/admin/settings/integrations'],
 		['/lookup-providers', '/admin/settings/integrations/lookup'],
 		['/tokens', '/admin/settings/integrations/tokens'],
@@ -77,8 +81,8 @@ describe('resolveLegacyRedirect', () => {
 		['certificates', '/admin/settings/network/certificates'],
 		['sign-in', '/admin/settings/security'],
 		['signin', '/admin/settings/security'],
-		['sso', '/admin/settings/security/sso'],
-		['directory', '/admin/settings/security/directory'],
+		['sso', '/admin/settings/security'],
+		['directory', '/admin/settings/security'],
 		['mail', '/admin/settings/mail'],
 		['fax', '/admin/settings/mail/fax'],
 		['recordings', '/admin/settings/recording'],
@@ -96,6 +100,41 @@ describe('resolveLegacyRedirect', () => {
 		expect(resolveLegacyRedirect('/settings', '?tab=unknown', '#top', owner)).toBe(
 			'/admin/settings?tab=unknown#top'
 		);
+	});
+
+	test.each([
+		['/settings', '?tab=sso', '', '/admin/settings/security#sso-directory'],
+		['/settings', '?tab=directory', '', '/admin/settings/security#directory-sync'],
+		['/security', '?tab=addresses', '', '/admin/settings/security#addresses-list'],
+		['/security', '?tab=protection', '', '/admin/settings/security#automatic-blocks'],
+		['/security', '?tab=feeds', '', '/admin/settings/security#security-feeds'],
+		['/security', '?tab=events', '', '/admin/settings/security#security-events'],
+		['/security', '?tab=passwords', '', '/admin/settings/security#password-policy'],
+		['/security', '?tab=limits', '', '/admin/settings/security#call-limits'],
+		['/admin/settings/security/protection', '?tab=passwords', '', '/admin/settings/security#password-policy'],
+		[
+			'/admin/settings/security/protection',
+			'?tab=limits&foo=1',
+			'#max-call-minutes',
+			'/admin/settings/security?foo=1#max-call-minutes'
+		],
+		['/admin/settings/security/sso', '', '#sso-title', '/admin/settings/security#sso-title'],
+		['/admin/settings/security/directory', '', '#ldap-host', '/admin/settings/security#ldap-host'],
+		['/system', '?tab=updates', '', '/admin/settings/backup#system-updates'],
+		['/system', '?tab=storage', '', '/admin/settings/backup#system-storage'],
+		['/system', '?tab=alerts', '', '/admin/settings/backup#system-alerts'],
+		['/system', '?tab=mail', '', '/admin/settings/backup#system-mail-texts'],
+		['/system', '?tab=standby', '', '/admin/settings/backup#system-standby'],
+		['/system', '?tab=advanced', '', '/admin/settings/backup#system-advanced'],
+		['/admin/settings/backup/system', '?tab=storage', '', '/admin/settings/backup#system-storage'],
+		[
+			'/admin/settings/backup/system',
+			'?tab=alerts&foo=1',
+			'#alert-interval',
+			'/admin/settings/backup?foo=1#alert-interval'
+		]
+	])('unified Settings redirect %s%s%s -> %s', (oldPath, search, hash, expected) => {
+		expect(resolveLegacyRedirect(oldPath, search, hash, owner)).toBe(expected);
 	});
 
 	test('split tabs move cleanly to their new sibling tabs', () => {

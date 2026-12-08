@@ -82,6 +82,56 @@ export function can(permission: string): boolean {
 	return true;
 }
 
+/** The account's panel access level for one section, or null without a policy */
+export function panelLevel(section: string): 'none' | 'read' | 'write' | null {
+	if (session.isOwner) return 'write';
+	if (!session.access) return null;
+	return session.access.sections[section] ?? null;
+}
+
+/**
+ * Whether the signed-in person may view/use a permission in a named panel
+ * section (for unified pages that combine multiple panel sections, such as
+ * Settings). Without a panel section, falls back to the permission's catalog
+ * section if present.
+ */
+export function canPanel(permission: string, panelSection?: string): boolean {
+	if (session.isOwner) return true;
+	if (!session.permissions.includes(permission)) return false;
+	const access = session.access;
+	if (!access) return true;
+	const entry = panelSection
+		? access.catalog.find((e) => e.key === panelSection)
+		: access.catalog.find((e) => e.read === permission || e.write === permission);
+	const key = panelSection ?? entry?.key;
+	if (!key) return true;
+	const level = access.sections[key];
+	if (!level) return true;
+	if (entry?.read === permission) return RANK[level] >= RANK.read;
+	if (entry?.write === permission) return RANK[level] >= RANK.write;
+	return RANK[level] >= RANK.read;
+}
+
+/**
+ * Whether the signed-in person may write with a permission in a named panel
+ * section (requires level 'write' when panel access caps that section, and
+ * refuses impersonation).
+ */
+export function canWritePanel(permission: string, panelSection?: string): boolean {
+	if (session.impersonation) return false;
+	if (!canPanel(permission, panelSection)) return false;
+	if (session.isOwner) return true;
+	const access = session.access;
+	if (!access) return true;
+	const entry = panelSection
+		? access.catalog.find((e) => e.key === panelSection)
+		: access.catalog.find((e) => e.read === permission || e.write === permission);
+	const key = panelSection ?? entry?.key;
+	if (!key) return true;
+	const level = access.sections[key];
+	return !level || level === 'write';
+}
+
 /**
  * Whether the person may write with this permission here: can(), and on a
  * page of a panel access section whose read or write permission it is,
@@ -93,6 +143,10 @@ export function canWrite(permission: string): boolean {
 	if (session.isOwner) return true;
 	const here = sectionHere();
 	if (here?.entry?.read === permission || here?.entry?.write === permission) return here.level === 'write';
+	if (!here && session.access) {
+		const own = session.access.catalog.find((e) => e.read === permission && e.write === permission);
+		if (own) return session.access.sections[own.key] === 'write';
+	}
 	return true;
 }
 

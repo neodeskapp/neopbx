@@ -339,22 +339,6 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
@@ -369,14 +353,6 @@
         {
          "prefix": "/admin/settings/recording/rules",
          "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
         },
         {
          "path": "/admin/settings/integrations",
@@ -1175,22 +1151,6 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
@@ -1205,14 +1165,6 @@
         {
          "prefix": "/admin/settings/recording/rules",
          "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
         },
         {
          "path": "/admin/settings/integrations",
@@ -2168,22 +2120,6 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
@@ -2198,14 +2134,6 @@
         {
          "prefix": "/admin/settings/recording/rules",
          "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
         },
         {
          "path": "/admin/settings/integrations",
@@ -3354,22 +3282,6 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
@@ -3384,14 +3296,6 @@
         {
          "prefix": "/admin/settings/recording/rules",
          "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
         },
         {
          "path": "/admin/settings/integrations",
@@ -4587,22 +4491,6 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
         },
@@ -4617,14 +4505,6 @@
         {
          "prefix": "/admin/settings/recording/rules",
          "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
         },
         {
          "path": "/admin/settings/integrations",
@@ -5353,7 +5233,7 @@
            {
             "href": "/admin/settings/security",
             "id": "<id>",
-            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
+            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
             "text": "Sign-in and security"
            },
            {
@@ -6232,7 +6112,7 @@
            {
             "href": "/admin/settings/security",
             "id": "<id>",
-            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
+            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
             "text": "Sign-in and security"
            },
            {

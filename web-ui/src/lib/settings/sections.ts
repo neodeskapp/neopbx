@@ -4,11 +4,17 @@
  * section. Pure data + helpers, tested without a DOM.
  */
 
+export interface SettingsAccessCheck {
+	permission: string;
+	panel?: string;
+}
+
 export interface SettingsSubItem {
 	id: string;
 	href: string;
 	labelKey: string;
 	need: string | readonly string[];
+	checks?: readonly SettingsAccessCheck[];
 }
 
 export interface SettingsSectionDef {
@@ -85,28 +91,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		labelKey: 'server.nav.settings_security',
 		items: [
 			{
-				id: 'signin',
+				id: 'security',
 				href: '/admin/settings/security',
-				labelKey: 'settings.tab_signin',
-				need: 'server.config'
-			},
-			{
-				id: 'sso',
-				href: '/admin/settings/security/sso',
-				labelKey: 'settings.tab_sso',
-				need: 'integration.view'
-			},
-			{
-				id: 'directory',
-				href: '/admin/settings/security/directory',
-				labelKey: 'settings.tab_directory',
-				need: 'integration.view'
-			},
-			{
-				id: 'protection',
-				href: '/admin/settings/security/protection',
-				labelKey: 'settings.attack_protection',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_security',
+				need: ['server.config', 'integration.view'],
+				checks: [
+					{ permission: 'server.config', panel: 'settings' },
+					{ permission: 'integration.view', panel: 'integrations' }
+				]
 			}
 		]
 	},
@@ -147,16 +139,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		labelKey: 'server.nav.settings_backup',
 		items: [
 			{
-				id: 'backups',
+				id: 'backup',
 				href: '/admin/settings/backup',
-				labelKey: 'settings.tab_backups',
-				need: 'backup.view'
-			},
-			{
-				id: 'system',
-				href: '/admin/settings/backup/system',
-				labelKey: 'server.nav.system',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_backup',
+				need: ['backup.view', 'server.config'],
+				checks: [
+					{ permission: 'backup.view', panel: 'backup' },
+					{ permission: 'server.config', panel: 'settings' }
+				]
 			}
 		]
 	},
@@ -208,13 +198,17 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 
 /** Filter sections and sub-items to what this account may open */
 export function visibleSettingsSections(
-	can: (permission: string) => boolean,
+	can: (permission: string, panel?: string) => boolean,
 	denied: (path: string) => boolean = () => false
 ): VisibleSettingsSection[] {
 	const out: VisibleSettingsSection[] = [];
 	for (const sec of SETTINGS_SECTIONS) {
 		const items = sec.items.filter((it) => {
-			const ok = typeof it.need === 'string' ? can(it.need) : it.need.some((p) => can(p));
+			const ok = it.checks
+				? it.checks.some((c) => can(c.permission, c.panel))
+				: typeof it.need === 'string'
+					? can(it.need)
+					: it.need.some((p) => can(p));
 			return ok && !denied(it.href);
 		});
 		const first = items[0];

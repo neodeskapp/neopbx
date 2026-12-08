@@ -321,6 +321,22 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'server.config'
 	],
 	[
+		'signin',
+		'active-sessions',
+		'settings.security.active_sessions',
+		'server.nav.settings_security',
+		['sessions.own_note'],
+		'account.sessions'
+	],
+	[
+		'sso',
+		'sso-directory',
+		'identity.providers_title',
+		'server.nav.settings_security',
+		['identity.providers_empty'],
+		'integration.view'
+	],
+	[
 		'sso',
 		'sso-title',
 		'identity.icon',
@@ -434,6 +450,22 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'directory',
+		'ldap-attr-email',
+		'identity.attr_email',
+		'identity.ldap_search',
+		['identity.attr_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-attr-name',
+		'identity.attr_name',
+		'identity.ldap_search',
+		['identity.attr_help'],
+		'integration.view'
+	],
+	[
+		'directory',
 		'ldap-direct-bind',
 		'identity.direct_bind_dn',
 		'identity.ldap_search',
@@ -466,10 +498,26 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'directory',
+		'ldap-group-base',
+		'identity.group_base_dn',
+		'identity.ldap_accounts',
+		['identity.group_base_dn_help'],
+		'integration.view'
+	],
+	[
+		'directory',
 		'ldap-group-filter',
 		'identity.group_filter',
 		'identity.ldap_accounts',
 		['identity.group_filter_help'],
+		'integration.view'
+	],
+	[
+		'directory',
+		'ldap-attr-group',
+		'identity.attr_group_name',
+		'identity.ldap_accounts',
+		['identity.attr_help'],
 		'integration.view'
 	],
 	[
@@ -684,6 +732,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'backups',
+		'backups-list',
+		'backups.list_title',
+		'server.nav.settings_backup',
+		['backups.backup_now'],
+		'backup.view'
+	],
+	[
+		'backups',
 		'backup-schedule-enabled',
 		'backups.schedule_enabled',
 		'backups.schedule_title',
@@ -691,6 +747,7 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'backup.view'
 	],
 	['backups', 'backup-frequency', 'backups.frequency', 'backups.schedule_title', [], 'backup.view'],
+	['backups', 'backup-weekday', 'backups.weekday', 'backups.schedule_title', [], 'backup.view'],
 	['backups', 'backup-time', 'backups.time', 'backups.schedule_title', ['backups.time_help'], 'backup.view'],
 	[
 		'backups',
@@ -715,6 +772,145 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'backups.schedule_title',
 		['backups.schedule_passphrase_none'],
 		'backup.view'
+	],
+	[
+		'backups',
+		'backup-targets',
+		'backups.targets_title',
+		'server.nav.settings_backup',
+		['backups.target_add'],
+		'backup.view'
+	],
+	[
+		'system',
+		'system-updates',
+		'system.tab_updates',
+		'server.nav.settings_backup',
+		['system.updates.check'],
+		'server.config'
+	],
+	[
+		'system',
+		'storage-low-percent',
+		'system.storage.low',
+		'system.storage.thresholds_title',
+		['system.storage.low_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'storage-full-percent',
+		'system.storage.full',
+		'system.storage.thresholds_title',
+		['system.storage.full_hint'],
+		'server.config'
+	],
+	['system', 'alert-to-admins', 'system.alerts.to_admins', 'system.alerts.title', [], 'server.config'],
+	[
+		'system',
+		'alert-addresses',
+		'system.alerts.addresses',
+		'system.alerts.title',
+		['system.alerts.addresses_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'alert-interval',
+		'system.alerts.interval',
+		'system.alerts.title',
+		['system.alerts.interval_hint'],
+		'server.config'
+	],
+	['system', 'system-mail-texts', 'system.tab_mail', 'server.nav.settings_backup', [], 'server.config'],
+	[
+		'system',
+		'standby-role',
+		'system.standby.role',
+		'system.standby.title',
+		['system.standby.role_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-active-url',
+		'system.standby.active_url',
+		'system.standby.title',
+		['system.standby.active_url_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-target',
+		'system.standby.target',
+		'system.standby.title',
+		['system.standby.target_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-passphrase',
+		'system.standby.passphrase',
+		'system.standby.title',
+		['system.standby.passphrase_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-sync-minutes',
+		'system.standby.sync_minutes',
+		'system.standby.title',
+		['system.standby.sync_minutes_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-probe-seconds',
+		'system.standby.probe_seconds',
+		'system.standby.title',
+		['system.standby.probe_seconds_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-failures',
+		'system.standby.failures',
+		'system.standby.title',
+		['system.standby.failures_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-auto',
+		'system.standby.auto',
+		'system.standby.title',
+		['system.standby.auto_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'standby-hook',
+		'system.standby.hook',
+		'system.standby.title',
+		['system.standby.hook_hint'],
+		'server.config'
+	],
+	['system', 'system-advanced', 'system.tab_advanced', 'server.nav.settings_backup', [], 'server.config'],
+	[
+		'security',
+		'addresses-list',
+		'security.addresses_title',
+		'settings.attack_protection',
+		['security.add'],
+		'server.config'
+	],
+	[
+		'security',
+		'address-check',
+		'security.check_title',
+		'settings.attack_protection',
+		['security.check_field'],
+		'server.config'
 	],
 	[
 		'security',
@@ -742,6 +938,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'security',
+		'sip-window',
+		'security.window',
+		'security.sip_title',
+		['security.window_help'],
+		'server.config'
+	],
+	[
+		'security',
 		'sip-block',
 		'security.block_time',
 		'security.sip_title',
@@ -754,6 +958,22 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'security.web_failures',
 		'security.web_title',
 		['security.web_desc'],
+		'server.config'
+	],
+	[
+		'security',
+		'web-window',
+		'security.window',
+		'security.web_title',
+		['security.window_help'],
+		'server.config'
+	],
+	[
+		'security',
+		'web-block',
+		'security.block_time',
+		'security.web_title',
+		['security.block_help'],
 		'server.config'
 	],
 	[
@@ -774,6 +994,31 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'security',
+		'notify-interval',
+		'security.notify_interval',
+		'security.notify_title',
+		['security.notify_interval_help'],
+		'server.config'
+	],
+	[
+		'security',
+		'notify-to',
+		'security.notify_to',
+		'security.notify_title',
+		['security.notify_to_help'],
+		'server.config'
+	],
+	[
+		'security',
+		'security-feeds',
+		'security.feeds_title',
+		'settings.attack_protection',
+		['security.feed_add'],
+		'server.config'
+	],
+	['security', 'security-events', 'security.events_title', 'settings.attack_protection', [], 'server.config'],
+	[
+		'security',
 		'min-length',
 		'security.min_length',
 		'security.policy_title',
@@ -790,12 +1035,37 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'security',
+		'require-digit',
+		'security.require_digit',
+		'security.policy_title',
+		['security.require_digit_help'],
+		'server.config'
+	],
+	[
+		'security',
+		'require-symbol',
+		'security.require_symbol',
+		'security.policy_title',
+		['security.require_symbol_help'],
+		'server.config'
+	],
+	[
+		'security',
 		'refuse-common',
 		'security.refuse_common',
 		'security.policy_title',
 		['security.refuse_common_help'],
 		'server.config'
 	],
+	[
+		'security',
+		'refuse-username',
+		'security.refuse_username',
+		'security.policy_title',
+		['security.refuse_username_help'],
+		'server.config'
+	],
+	['security', 'weak-passwords', 'security.weak_title', 'security.policy_title', [], 'server.config'],
 	[
 		'security',
 		'allowed-countries',
@@ -822,10 +1092,34 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'security',
+		'daily-national',
+		'security.daily_national',
+		'security.daily_title',
+		['security.daily_desc'],
+		'server.config'
+	],
+	[
+		'security',
+		'daily-mobile',
+		'security.daily_mobile',
+		'security.daily_title',
+		['security.daily_desc'],
+		'server.config'
+	],
+	[
+		'security',
 		'daily-international',
 		'security.daily_international',
 		'security.daily_title',
 		['security.daily_desc'],
+		'server.config'
+	],
+	[
+		'security',
+		'department-limits',
+		'security.departments_title',
+		'security.limits_title',
+		[],
 		'server.config'
 	],
 	[
@@ -1258,8 +1552,12 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 export const TAB_IDS: Readonly<Record<string, string>> = {
 	appearance: 'themes-group pictures-group',
 	network: 'sip-group rtp-group nat-group',
-	sso: 'sso-title',
-	directory: 'ldap-connection ldap-search ldap-accounts',
+	sso: 'sso-title sso-directory',
+	directory: 'directory-sync ldap-connection ldap-tls-network ldap-search ldap-accounts',
+	security:
+		'signin-methods sessions-group lockout-group network-group active-sessions password-policy password-checks weak-passwords attack-protection addresses-list address-check automatic-blocks sip-protection web-protection security-notices security-feeds security-events call-limits server-limits daily-limits department-limits',
+	system:
+		'system-updates system-storage storage-disks storage-areas storage-thresholds system-alerts alerts-group system-mail-texts system-standby standby-settings system-advanced',
 	mail: 'mail-test mail-outbox mail-server-group mail-sender-group mail-notices-group',
 	general: 'address-group',
 	calling: 'calling-numbers-group calling-journal-group calling-failsafe-group',

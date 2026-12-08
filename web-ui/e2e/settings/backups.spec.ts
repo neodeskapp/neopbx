@@ -26,7 +26,7 @@ test.use({
 
 async function openTab(page: Page) {
 	await open(page, '/settings?tab=backups', 'Settings');
-	await expect(page.getByRole('heading', { name: 'Backups', level: 2 })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Backup and updates', level: 2 })).toBeVisible();
 }
 
 const list = (page: Page) => page.getByRole('table', { name: 'Backups' });
@@ -101,14 +101,14 @@ test('saves the schedule and puts it back', async ({ page }) => {
 	const keep = page.getByLabel('Backups to keep');
 	await keep.fill('14');
 	const sent = nextRequest(page, 'PUT', /^\/api\/backups\/schedule$/);
-	await page.getByRole('button', { name: 'Save schedule' }).click();
+	await page.getByRole('button', { name: 'Save changes' }).click();
 	expect((await sent).postDataJSON()).toMatchObject({ keep_count: 14, frequency: 'daily', time: '02:30' });
-	await expect(page.getByText('The schedule is saved.').first()).toBeVisible();
+	await expect(page.getByText(/Saved: Backups to keep 14/).first()).toBeVisible();
 	await page.reload();
 	await expect(page.getByLabel('Backups to keep')).toHaveValue('14');
 	await page.getByLabel('Backups to keep').fill('7');
-	await page.getByRole('button', { name: 'Save schedule' }).click();
-	await expect(page.getByText('The schedule is saved.').first()).toBeVisible();
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText(/Saved: Backups to keep 7/).first()).toBeVisible();
 });
 
 test('adds a folder target, tests it and removes it', async ({ page }) => {
@@ -156,7 +156,7 @@ test.describe('as a manager', () => {
 
 	test('the tab is not offered', async ({ page }) => {
 		await page.goto('/settings?tab=backups');
-		await expect(page.getByRole('heading', { name: 'Backups', level: 2 })).toBeHidden();
-		await expect(page.getByRole('link', { name: 'Backups' })).toBeHidden();
+		await expect(page.getByRole('heading', { name: 'Backup and updates', level: 2 })).toBeHidden();
+		await expect(page.getByRole('link', { name: 'Backup and updates' })).toBeHidden();
 	});
 });

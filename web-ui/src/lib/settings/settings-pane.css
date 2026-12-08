@@ -1,0 +1,245 @@
+/*
+ * Shared Rail visual grammar for rebuilt single-page Settings sections.
+ * Matches design/console Rail mock-up: reading-width form groups (~720px),
+ * two-column hairline rows from 560px, quiet 13px group headings, clean
+ * "More" disclosures, and wider allowance for comparison/list tables.
+ */
+
+.settings-unified {
+	display: flex;
+	flex-direction: column;
+	gap: 24px;
+	min-width: 0;
+}
+
+.settings-unified .settings-body {
+	gap: 24px;
+}
+
+.settings-unified .settings-main {
+	gap: 24px;
+}
+
+.settings-unified .settings-group {
+	gap: 8px;
+	max-width: var(--np-reading-w, 720px);
+}
+
+.settings-unified .settings-group.is-wide-group {
+	max-width: 920px;
+}
+
+.settings-unified .group-head {
+	align-items: center;
+	min-height: 28px;
+}
+
+.settings-unified .group-title {
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.35;
+	color: var(--np-ink-2);
+}
+
+.settings-unified .group-rows {
+	margin: 0;
+	border-top: 1px solid var(--np-line);
+}
+
+.settings-unified .group-rows > .show-when {
+	gap: 0;
+	margin-bottom: 0;
+}
+
+.settings-unified .group-rows > .show-when > .settings-reveal-note {
+	margin: 10px 0 4px;
+}
+
+.settings-unified .setting-row {
+	padding: 10px 0;
+	border-bottom-color: var(--np-line);
+	border-inline-start-width: 2px;
+	gap: 10px 24px;
+	align-items: center;
+}
+
+.settings-unified .setting-row.is-changed {
+	padding-inline: 10px;
+	margin-inline: -10px;
+	border-radius: 4px;
+}
+
+.settings-unified .setting-name {
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--np-ink);
+}
+
+.settings-unified .setting-help {
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--np-ink-2);
+}
+
+.settings-unified .setting-control {
+	align-items: center;
+}
+
+@container settings-rows (min-width: 560px) {
+	.settings-unified .setting-row {
+		grid-template-columns: minmax(180px, 224px) minmax(0, 1fr);
+	}
+	.settings-unified .setting-row.is-wide {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.settings-unified .setting-control {
+		max-width: none;
+	}
+}
+
+.settings-unified .group-body {
+	padding: 12px 0 0;
+}
+
+/* Quiet "More" disclosure inside a settings section */
+.settings-unified .disclosure {
+	max-width: var(--np-reading-w, 720px);
+	border-bottom: 1px solid var(--np-line);
+}
+
+.settings-unified .disclosure.is-wide-group {
+	max-width: 920px;
+}
+
+.settings-unified .disclosure > summary {
+	margin: 0;
+	padding: 4px 0;
+	min-height: 40px;
+	border-radius: 6px;
+}
+
+.settings-unified .disclosure-title {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--np-ink-2);
+}
+
+.settings-unified .disclosure[open] > summary {
+	margin-bottom: 12px;
+}
+
+.settings-unified .disclosure-body {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	padding-bottom: 16px;
+}
+
+/* Attention banner (matches Rail .attention-item.critical) */
+.settings-unified .attention-banner {
+	position: relative;
+	overflow: hidden;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 16px;
+	max-width: var(--np-reading-w, 720px);
+	padding: 14px 18px 14px 20px;
+	border: 1px solid var(--np-line);
+	border-radius: 10px;
+	background: var(--np-amber-tint);
+}
+
+.settings-unified .attention-banner::before {
+	content: '';
+	position: absolute;
+	inset-inline-start: 0;
+	top: 0;
+	bottom: 0;
+	width: 3px;
+	background: var(--np-amber);
+}
+
+.settings-unified .attention-banner.is-critical {
+	background: var(--np-red-tint);
+}
+
+.settings-unified .attention-banner.is-critical::before {
+	background: var(--np-red);
+}
+
+.settings-unified .attention-copy {
+	display: grid;
+	gap: 3px;
+	min-width: 0;
+}
+
+.settings-unified .attention-copy strong {
+	font-size: 15px;
+	font-weight: 600;
+	color: var(--np-ink);
+}
+
+.settings-unified .attention-copy span {
+	font-size: 13px;
+	color: var(--np-ink-2);
+	overflow-wrap: anywhere;
+}
+
+/* Calm two-line list rows (Active sessions, compact rows) */
+.settings-unified .calm-list {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.settings-unified .calm-row {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 12px 20px;
+	min-height: 54px;
+	padding: 10px 0;
+	border-bottom: 1px solid var(--np-line);
+}
+
+.settings-unified .calm-main {
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+}
+
+.settings-unified .calm-title {
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--np-ink);
+	overflow-wrap: anywhere;
+}
+
+.settings-unified .calm-sub {
+	font-size: 13px;
+	color: var(--np-ink-2);
+	overflow-wrap: anywhere;
+}
+
+.settings-unified .calm-meta {
+	font-size: 13px;
+	color: var(--np-ink-2);
+	white-space: nowrap;
+}
+
+.settings-unified .changes-bar {
+	max-width: 920px;
+}
+
+@media (max-width: 599px) {
+	.settings-unified .attention-banner {
+		grid-template-columns: minmax(0, 1fr);
+		align-items: start;
+	}
+	.settings-unified .calm-row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 8px;
+	}
+}

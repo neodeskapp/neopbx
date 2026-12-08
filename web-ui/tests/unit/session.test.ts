@@ -1,6 +1,8 @@
 import {
 	can,
+	canPanel,
 	canWrite,
+	canWritePanel,
 	clearSession,
 	sectionDenied,
 	session,
@@ -195,6 +197,27 @@ describe('panel access policies (as the server applies them)', () => {
 		session.path = '/calls';
 		expect(canWrite('extension.edit')).toBe(true);
 		expect(canWrite('user.edit')).toBe(false);
+	});
+
+	test('canPanel and canWritePanel enforce per-panel caps on multi-panel pages', () => {
+		session.access = {
+			sections: { settings: 'read', backup: 'write', integrations: 'none' },
+			pages: [],
+			catalog: [
+				{ key: 'settings', read: 'server.config', write: 'server.config' },
+				{ key: 'backup', read: 'backup.view', write: 'backup.run' },
+				{ key: 'integrations', read: 'integration.view', write: 'integration.edit' }
+			]
+		};
+		session.permissions = ['server.config', 'backup.view', 'backup.run', 'integration.view'];
+		session.path = '/admin/settings/backup';
+		expect(canPanel('server.config', 'settings')).toBe(true);
+		expect(canWritePanel('server.config', 'settings')).toBe(false);
+		expect(canWrite('server.config')).toBe(false);
+		expect(canPanel('backup.view', 'backup')).toBe(true);
+		expect(canWritePanel('backup.run', 'backup')).toBe(true);
+		expect(canPanel('integration.view', 'integrations')).toBe(false);
+		expect(canWritePanel('integration.edit', 'integrations')).toBe(false);
 	});
 
 	test('the owner keeps every permission, as the server does', () => {

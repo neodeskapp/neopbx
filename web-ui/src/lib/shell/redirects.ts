@@ -17,14 +17,32 @@ export const SETTINGS_TAB_MAP: Readonly<Record<string, string>> = {
 	certificates: '/admin/settings/network/certificates',
 	'sign-in': '/admin/settings/security',
 	signin: '/admin/settings/security',
-	sso: '/admin/settings/security/sso',
-	directory: '/admin/settings/security/directory',
+	sso: '/admin/settings/security#sso-directory',
+	directory: '/admin/settings/security#directory-sync',
 	mail: '/admin/settings/mail',
 	fax: '/admin/settings/mail/fax',
 	recordings: '/admin/settings/recording',
 	speech: '/admin/settings/recording/speech',
 	backups: '/admin/settings/backup',
 	backup: '/admin/settings/backup'
+};
+
+const SECURITY_TAB_HASH: Readonly<Record<string, string>> = {
+	addresses: '#addresses-list',
+	protection: '#automatic-blocks',
+	feeds: '#security-feeds',
+	events: '#security-events',
+	passwords: '#password-policy',
+	limits: '#call-limits'
+};
+
+const SYSTEM_TAB_HASH: Readonly<Record<string, string>> = {
+	updates: '#system-updates',
+	storage: '#system-storage',
+	alerts: '#system-alerts',
+	mail: '#system-mail-texts',
+	standby: '#system-standby',
+	advanced: '#system-advanced'
 };
 
 /** Exact legacy path -> new path mappings */
@@ -66,10 +84,14 @@ export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
 	'/wallboard': '/supervisor/wallboard',
 	'/reports': '/supervisor/reports',
 	'/phone-system': '/admin/settings/network/phone-engine',
-	'/security': '/admin/settings/security/protection',
+	'/security': '/admin/settings/security#attack-protection',
 	'/recording-rules': '/admin/settings/recording/rules',
-	'/system': '/admin/settings/backup/system',
+	'/system': '/admin/settings/backup#system-updates',
 	'/backups': '/admin/settings/backup',
+	'/admin/settings/security/sso': '/admin/settings/security#sso-directory',
+	'/admin/settings/security/directory': '/admin/settings/security#directory-sync',
+	'/admin/settings/security/protection': '/admin/settings/security#attack-protection',
+	'/admin/settings/backup/system': '/admin/settings/backup#system-updates',
 	'/integrations': '/admin/settings/integrations',
 	'/lookup-providers': '/admin/settings/integrations/lookup',
 	'/tokens': '/admin/settings/integrations/tokens',
@@ -96,13 +118,15 @@ const PREFIX_MAP: ReadonlyArray<readonly [string, string]> = [
 ];
 
 function appendRest(dest: string, params: URLSearchParams, hash: string): string {
-	const [destPath, existingQuery] = dest.split('?');
+	const [destNoHash, defaultHash] = dest.split('#');
+	const [destPath, existingQuery] = (destNoHash ?? '').split('?');
 	const merged = new URLSearchParams(existingQuery ?? '');
 	for (const [k, v] of params) {
 		if (!merged.has(k)) merged.append(k, v);
 	}
 	const qs = merged.toString();
-	return `${destPath}${qs ? `?${qs}` : ''}${hash || ''}`;
+	const finalHash = hash || (defaultHash ? `#${defaultHash}` : '');
+	return `${destPath}${qs ? `?${qs}` : ''}${finalHash}`;
 }
 
 /**
@@ -133,6 +157,22 @@ export function resolveLegacyRedirect(
 			return appendRest(mapped, params, hash);
 		}
 		return appendRest('/admin/settings', params, hash);
+	}
+
+	// /security and /admin/settings/security/protection (?tab=...) -> single Security page
+	if (clean === '/security' || clean === '/admin/settings/security/protection') {
+		const tab = (params.get('tab') ?? '').toLowerCase();
+		const mappedHash = tab && Object.hasOwn(SECURITY_TAB_HASH, tab) ? SECURITY_TAB_HASH[tab] : undefined;
+		if (mappedHash) params.delete('tab');
+		return appendRest(`/admin/settings/security${mappedHash ?? '#attack-protection'}`, params, hash);
+	}
+
+	// /system and /admin/settings/backup/system (?tab=...) -> single Backup and updates page
+	if (clean === '/system' || clean === '/admin/settings/backup/system') {
+		const tab = (params.get('tab') ?? '').toLowerCase();
+		const mappedHash = tab && Object.hasOwn(SYSTEM_TAB_HASH, tab) ? SYSTEM_TAB_HASH[tab] : undefined;
+		if (mappedHash) params.delete('tab');
+		return appendRest(`/admin/settings/backup${mappedHash ?? '#system-updates'}`, params, hash);
 	}
 
 	// /chat/settings?tab=sms -> /admin/messaging/sms

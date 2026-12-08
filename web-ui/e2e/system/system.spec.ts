@@ -21,14 +21,20 @@ test.use({
 	allowProblems: /http 403: PUT .*\/api\/(mail-templates\/[a-z_]+|settings\/alerts)$|status of 403/
 });
 
-/** Opens a tab of the System page */
-async function openTab(page: Page, tab: string, name: string): Promise<void> {
+/** Opens a section of Backup and updates via the legacy System address */
+async function openTab(page: Page, tab: string, _name: string): Promise<void> {
 	await open(
 		page,
 		tab === 'updates' ? '/admin/settings/backup/system' : `/admin/settings/backup/system?tab=${tab}`,
 		'Settings'
 	);
-	await expect(page.getByRole('tab', { name, selected: true })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2, name: 'Backup and updates' })).toBeVisible();
+	if (tab === 'mail' || tab === 'standby' || tab === 'advanced') {
+		const more = page.locator('details#system-more');
+		if ((await more.getAttribute('open')) === null) {
+			await more.locator('> summary').click();
+		}
+	}
 }
 
 /** Clicks a button whose request may first ask for the owner's password */
@@ -55,7 +61,7 @@ test('the updates tab shows the running version and that this build cannot insta
 
 test('the storage tab lists the disks and each kind of data with its retention', async ({ page }) => {
 	await openTab(page, 'storage', 'Storage');
-	await expect(page.getByRole('heading', { level: 2, name: 'Disks' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 3, name: 'Disks' })).toBeVisible();
 	await expect(page.getByText(/ free of /).first()).toBeVisible();
 	const areas = page.getByRole('table', { name: 'What the data takes' });
 	await expect(areas.getByRole('row', { name: /Recordings/ })).toBeVisible();
@@ -65,8 +71,8 @@ test('the storage tab lists the disks and each kind of data with its retention',
 	await expect(page.getByText('Measured.')).toBeVisible();
 	// A full limit above the low one is refused on the page
 	await page.getByLabel(/^Almost full below/).fill('20');
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText(/The second limit must be from 1 to 49/)).toBeVisible();
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(page.getByText(/The second limit must be from 1 to 49/).first()).toBeVisible();
 });
 
 test('a test notification goes to the seeded extra address', async ({ page }) => {
@@ -97,12 +103,12 @@ test.describe.serial('the notification settings', () => {
 		try {
 			await steppedUp(
 				page,
-				() => page.getByRole('button', { name: 'Save' }).click(),
+				() => page.getByRole('button', { name: 'Save changes' }).click(),
 				page.waitForResponse(
 					(r) => r.request().method() === 'PUT' && r.url().endsWith('/api/settings/alerts') && r.ok()
 				)
 			);
-			await expect(page.getByText('Saved.')).toBeVisible();
+			await expect(page.getByRole('region', { name: 'Unsaved changes' })).toBeHidden();
 			await page.reload();
 			await expect(page.getByRole('checkbox', { name: 'A trunk goes down' })).toBeChecked();
 		} finally {
@@ -120,8 +126,8 @@ test.describe.serial('the notification settings', () => {
 		page.on('request', (r) => {
 			if (r.method() === 'PUT' && r.url().endsWith('/api/settings/alerts')) sent = true;
 		});
-		await page.getByRole('button', { name: 'Save' }).click();
-		await expect(page.getByText('Each line must be one mail address.')).toBeVisible();
+		await page.getByRole('button', { name: 'Save changes' }).click();
+		await expect(page.getByText('Each line must be one mail address.').first()).toBeVisible();
 		expect(sent).toBe(false);
 	});
 });
@@ -202,8 +208,10 @@ test('the standby tab says this server is active and checks the standby settings
 	page.on('request', (r) => {
 		if (r.method() === 'PUT' && r.url().endsWith('/api/system/standby')) sent = true;
 	});
-	await page.getByRole('button', { name: 'Save' }).click();
-	await expect(page.getByText('Enter an address that starts with https:// or http://.')).toBeVisible();
+	await page.getByRole('button', { name: 'Save changes' }).click();
+	await expect(
+		page.getByText('Enter an address that starts with https:// or http://.').first()
+	).toBeVisible();
 	expect(sent).toBe(false);
 	await page.reload();
 	await expect(page.getByLabel('Role')).toHaveValue('active');
@@ -214,9 +222,11 @@ test.describe('a system admin', () => {
 
 	test('sees the standby settings but may not change them', async ({ page }) => {
 		await openTab(page, 'standby', 'Standby server');
-		await expect(page.getByText('You can view this page but not change it.')).toBeVisible();
+		await expect(
+			page.locator('#system-standby').getByText('You can view this page but not change it.')
+		).toBeVisible();
 		await expect(page.getByLabel('Role')).toBeDisabled();
-		await expect(page.getByRole('button', { name: 'Save' })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
 	});
 });
 

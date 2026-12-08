@@ -126,14 +126,13 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		await expect(page).toHaveURL(/\/admin\/settings\/network\/phone-engine$/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Phone engine' })).toBeVisible();
 
-		// Open Security -> Attack protection (formerly /security)
+		// Open Sign-in and security (merged single page with Attack protection)
 		await side.getByRole('link', { name: 'Sign-in and security' }).click();
-		await page
-			.getByRole('navigation', { name: 'Sign-in and security', exact: true })
-			.getByRole('link', { name: 'Attack protection' })
-			.click();
-		await expect(page).toHaveURL(/\/admin\/settings\/security\/protection$/);
-		await expect(page.getByRole('heading', { level: 2, name: 'Attack protection' })).toBeVisible();
+		await expect(page).toHaveURL(/\/admin\/settings\/security$/);
+		await expect(page.getByRole('heading', { level: 2, name: 'Sign-in and security' })).toBeVisible();
+		await expect(
+			page.getByRole('heading', { level: 3, name: 'Blocked and allowed addresses' })
+		).toBeVisible();
 
 		// Open Logs -> Event log (formerly /logs)
 		await side.getByRole('link', { name: 'Logs' }).click();
@@ -233,8 +232,8 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 			['/chat/settings?tab=sms', /\/admin\/messaging\/sms$/],
 			['/settings?tab=mail#mail-host', /\/admin\/settings\/mail#mail-host$/],
 			['/phone-system', /\/admin\/settings\/network\/phone-engine$/],
-			['/security', /\/admin\/settings\/security\/protection$/],
-			['/system', /\/admin\/settings\/backup\/system$/],
+			['/security', /\/admin\/settings\/security#attack-protection$/],
+			['/system', /\/admin\/settings\/backup#system-updates$/],
 			['/calls/live', /\/supervisor\/live$/],
 			['/calls?direction=inbound', /\/supervisor\/calls\?direction=inbound$/],
 			['/reports?report=calls_by_hour', /\/supervisor\/reports\?report=calls_by_hour$/]
