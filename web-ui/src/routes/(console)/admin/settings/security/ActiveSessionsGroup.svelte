@@ -12,24 +12,30 @@
 	import { failureText } from '#lib/people/step-up.svelte.ts';
 	import { session as currentSession } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
+	import Pagination from '#lib/ui/Pagination.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 
+	const PAGE_SIZE = 50;
 	let rows = $state.raw<ActiveSession[]>([]);
+	let total = $state(0);
+	let pageNo = $state(1);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 	let ending = $state<string | null>(null);
 	let generation = 0;
 
-	async function load() {
+	async function load(p = pageNo) {
 		const gen = ++generation;
 		loading = true;
 		try {
-			const page = await listActiveSessions({ limit: 50, offset: 0 });
+			const page = await listActiveSessions({ limit: PAGE_SIZE, offset: (p - 1) * PAGE_SIZE });
 			if (gen !== generation) return;
 			rows = page.items;
+			total = page.total;
+			pageNo = p;
 			error = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -81,6 +87,7 @@
 				await endUserSession(s.account_id, s.id);
 			}
 			rows = rows.filter((r) => r.id !== s.id);
+			total = Math.max(0, total - 1);
 			toast.success(t('sessions.ended_one', { name: s.display_name || s.username }));
 		} catch (err) {
 			const msg = failureText(err, t('sessions.end_failed'));
@@ -132,6 +139,9 @@
 				</li>
 			{/each}
 		</ul>
+		{#if total > PAGE_SIZE}
+			<Pagination page={pageNo} {total} pageSize={PAGE_SIZE} onchange={(p) => void load(p)} />
+		{/if}
 	{/if}
 </SettingsGroup>
 

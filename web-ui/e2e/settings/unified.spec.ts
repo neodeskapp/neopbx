@@ -214,6 +214,44 @@ test.describe('Active sessions on Sign-in and security', () => {
 	});
 });
 
+test.describe('Active sessions with many sessions', () => {
+	test.use({ viewport: DESKTOP });
+
+	test('pages through every session, not only the first 50', async ({ page }) => {
+		const offsets: string[] = [];
+		await page.route('**/api/sessions?*', (route) => {
+			const url = new URL(route.request().url());
+			const offset = Number(url.searchParams.get('offset') ?? '0');
+			offsets.push(String(offset));
+			const items = Array.from({ length: Math.min(50, 120 - offset) }, (_, i) => ({
+				id: String(9000 + offset + i),
+				created_at: '2026-12-01T08:00:00.000Z',
+				last_seen_at: '2026-12-01T09:00:00.000Z',
+				expires_at: null,
+				remember: false,
+				ip: '192.0.2.40',
+				user_agent: '',
+				current: false,
+				impersonating_id: null,
+				account_id: '9999',
+				username: `many_${offset + i}`,
+				display_name: '',
+				can_end: false
+			}));
+			return route.fulfill({
+				contentType: 'application/json',
+				body: JSON.stringify({ success: true, data: { items, total: 120, limit: 50, offset } })
+			});
+		});
+		await page.goto(`${UI}/admin/settings/security`);
+		const group = page.locator('#active-sessions');
+		await expect(group.getByText('many_0', { exact: true })).toBeVisible();
+		await group.getByRole('button', { name: 'Page 3' }).click();
+		await expect(group.getByText('many_119', { exact: true })).toBeVisible();
+		expect(offsets).toEqual(['0', '100']);
+	});
+});
+
 test.describe('One Save bar over several routes', () => {
 	test.use({ viewport: DESKTOP });
 
