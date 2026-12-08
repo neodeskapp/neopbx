@@ -357,3 +357,60 @@ func TestASilentRegisteredDeviceRingsAndIsOfferedAWake(t *testing.T) {
 		t.Fatalf("answered call kept wake devices: %+v", live)
 	}
 }
+
+func TestDecliningOnAWokenPhoneStopsOnlyThatPhone(t *testing.T) {
+	h := newHarness(t, func(c *Config) {
+		c.Wakeable = func(id string) bool { return id == "b-app" }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bDesk := h.device(bob, "b-desk", fake.Behaviour{})
+	bApp := h.device(bob, "b-app", fake.Behaviour{})
+	bApp.SetOnline(false)
+
+	a1.Dial("202")
+	h.settle()
+	live := h.liveCalls()
+	if len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"b-app"}) {
+		t.Fatalf("wake devices = %+v", live)
+	}
+	ctx := t.Context()
+	if err := h.eng.DeclineWakeOn(ctx, live[0].ID, "b-desk"); err == nil {
+		t.Fatal("a device that was not woken declined")
+	}
+	if err := h.eng.DeclineWakeOn(ctx, live[0].ID, "b-app"); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	live = h.liveCalls()
+	if len(live) != 1 || len(live[0].WakeDevices) != 0 || !slices.Equal(live[0].DeclinedWake, []string{"b-app"}) {
+		t.Fatalf("after the phone declined: %+v", live)
+	}
+	if !bDesk.Ringing() {
+		t.Fatal("the desk phone stopped ringing")
+	}
+	a1.HangUp()
+	h.settle()
+
+	// The woken phone is the only one that rings: declining it declines the call.
+	bDesk.SetOnline(false)
+	a1.Dial("202")
+	h.settle()
+	live = h.liveCalls()
+	if len(live) != 1 || live[0].State != CallRinging {
+		t.Fatalf("call to the phone alone: %+v", live)
+	}
+	if err := h.eng.DeclineWakeOn(ctx, live[0].ID, "b-app"); err != nil {
+		t.Fatal(err)
+	}
+	h.settle()
+	if live := h.liveCalls(); len(live) != 0 {
+		t.Fatalf("the call rings on after the only phone declined: %+v", live)
+	}
+	if rec := h.call("c2"); rec.Outcome != OutcomeBusy {
+		t.Fatalf("outcome %q, want %q", rec.Outcome, OutcomeBusy)
+	}
+}

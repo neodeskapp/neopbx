@@ -65,6 +65,8 @@ type Service struct {
 	deliveries       [16]chan delivery
 	active           map[string]map[int64]waitingCall
 	statusMu         sync.Mutex
+	testMu           sync.Mutex
+	lastTest         map[int64]time.Time
 	status           Status
 }
 
@@ -368,10 +370,10 @@ func (s *Service) Pending(ctx context.Context, device int64, credential, handle 
 		var cond string
 		var args []any
 		if appSession.Valid {
-			cond = ` FROM mobile_push_pending WHERE device_id = ? AND app_session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+			cond = ` FROM mobile_push_pending WHERE device_id = ? AND app_session_id = ? AND created_at >= ? AND (state IN ('new', 'missed', 'test_waiting', 'test_sent', 'test_failed') OR (state = 'ringing' AND boot_id = ?))`
 			args = []any{device, appSession.String, store.TimeValue(s.now().Add(-retention)), s.bootID}
 		} else {
-			cond = ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed') OR (state = 'ringing' AND boot_id = ?))`
+			cond = ` FROM mobile_push_pending WHERE device_id = ? AND session_id = ? AND created_at >= ? AND (state IN ('new', 'missed', 'test_waiting', 'test_sent', 'test_failed') OR (state = 'ringing' AND boot_id = ?))`
 			args = []any{device, session.Int64, store.TimeValue(s.now().Add(-retention)), s.bootID}
 		}
 		if handle != "" {
