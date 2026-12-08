@@ -417,6 +417,9 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	if !kit.Bind(w, r, &in) {
 		return
 	}
+	if !routeutil.Unchanged(w, r, a.UpdatedAt) {
+		return
+	}
 	p := authn.ProfileOf(a)
 	set := func(dst *string, v *string) {
 		if v != nil {

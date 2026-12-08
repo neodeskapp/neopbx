@@ -159,8 +159,10 @@ test.describe('Add a person', () => {
 	});
 
 	test('a desk phone asks for the password first, and a cancelled step-up makes nothing', async ({
-		page
+		page,
+		problems
 	}) => {
+		problems.allow.push(/http 403: POST .*\/api\/people|status of 403/);
 		let asked = 0;
 		await page.route('**/api/people', (route) => {
 			if (route.request().method() !== 'POST') return route.fallback();
@@ -249,11 +251,50 @@ test.describe('One person', () => {
 		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
 		const sent = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
 		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
-		expect(bodyOf(await sent)).toMatchObject({
-			email: 'jonas.becker@fernhill-it.example',
-			first_name: 'Jonas'
-		});
+		const request = await sent;
+		// Only the changed field, on the copy the page loaded (#813)
+		expect(bodyOf(request)).toEqual({ email: 'jonas.becker@fernhill-it.example' });
+		expect(request.headers()['if-match']).toBe(`"${String(person.data.user.updated_at)}"`);
 		expect(extensionPatched).toBe(false);
+	});
+
+	test('a save on a copy someone changed meanwhile names their change and keeps mine', async ({
+		page,
+		problems
+	}) => {
+		problems.allow.push(/http 412: PATCH .*\/api\/users\/2|status of 412/);
+		const theirs = {
+			...person,
+			data: {
+				...person.data,
+				user: { ...person.data.user, language: 'de', updated_at: '2026-12-08T09:30:00.000Z' }
+			}
+		};
+		let refused = false;
+		await page.route('**/api/users/2', (route) => {
+			if (route.request().method() !== 'PATCH' || refused) return route.fallback();
+			refused = true;
+			return route.fulfill({
+				status: 412,
+				json: { success: false, error: 'This changed after you loaded it.', code: 'changed_meanwhile' }
+			});
+		});
+		await page.route('**/api/people/2', (route) =>
+			refused ? route.fulfill({ json: theirs }) : route.fallback()
+		);
+		await open(page, '/admin/people/users/2', 'Jonas Becker');
+		await page.getByLabel('Email', { exact: true }).fill('jonas.becker@fernhill-it.example');
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		await expect(
+			page.getByText(/Someone else changed this person meanwhile: Language\./).first()
+		).toBeVisible();
+		// Their language shows, my address is still in the field
+		await expect(page.getByLabel('Email', { exact: true })).toHaveValue('jonas.becker@fernhill-it.example');
+		const again = nextRequest(page, 'PATCH', /^\/api\/users\/2$/);
+		await page.locator('#person-form').getByRole('button', { name: 'Save' }).click();
+		const request = await again;
+		expect(bodyOf(request)).toEqual({ email: 'jonas.becker@fernhill-it.example' });
+		expect(request.headers()['if-match']).toBe('"2026-12-08T09:30:00.000Z"');
 	});
 
 	test('a new extension number is saved through the extension route', async ({ page }) => {

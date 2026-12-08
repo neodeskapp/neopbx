@@ -15,6 +15,7 @@ import { wrapped } from '../../../src/lib/api/client.ts';
 import { answerSchema, check, fixtureOf, type Json } from '../helpers/openapi.ts';
 import { AccountSettings } from '../../../src/lib/api/accountSettings.ts';
 import { AuditPage } from '../../../src/lib/api/audit.ts';
+import { Extension } from '../../../src/lib/api/extensions.ts';
 import {
 	Backup,
 	BackupOperation,
@@ -59,6 +60,7 @@ const CASES: [string, string, string, v.GenericSchema][] = [
 	['user', 'get', '/api/users/{id}', User],
 	['people', 'get', '/api/people', PersonPage],
 	['person', 'get', '/api/people/{id}', Person],
+	['extension', 'get', '/api/extensions/{id}', Extension],
 	['forwarding', 'get', '/api/extensions/{id}/forwarding', Forwarding],
 	['statuses', 'get', '/api/statuses', ExtensionStatusPage],
 	['user-created', 'post', '/api/users', UserCreated],

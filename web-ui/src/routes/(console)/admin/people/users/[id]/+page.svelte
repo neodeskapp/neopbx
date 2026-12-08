@@ -33,7 +33,7 @@
 	import { goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
-	import { deleteExtension, updateExtension } from '#lib/api/extensions.ts';
+	import { deleteExtension, getExtension, updateExtension } from '#lib/api/extensions.ts';
 	import { listDIDs, type DID } from '#lib/api/trunks.ts';
 	import { getForwarding, listStatuses, updateForwarding, type Forwarding } from '#lib/api/forwarding.ts';
 	import { getPerson, type Engine, type Person } from '#lib/api/people.ts';
@@ -50,7 +50,7 @@
 	import ExtensionSheet from '#lib/extensions/ExtensionSheet.svelte';
 	import { profileForm, profileOf, firstIncomplete, type ProfileForm } from '#lib/forwarding/forwarding.ts';
 	import TargetPicker, { type BoxChoice, type ExtensionChoice } from '#lib/forwarding/TargetPicker.svelte';
-	import { formatPhone, timeZones } from '#lib/i18n/format.ts';
+	import { formatPhone, formatWords, timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
@@ -94,6 +94,8 @@
 	let notFound = $state(false);
 	let forwarding = $state.raw<Forwarding | null>(null);
 	let box = $state.raw<Box | null>(null);
+	/** The extension's updated_at as loaded: its change is refused when someone saved it since */
+	let extensionVersion = $state('');
 
 	async function load() {
 		try {
@@ -103,7 +105,7 @@
 			notFound = false;
 			engine = p.reach === 'unknown' && p.devices?.some((d) => d.state !== 'unknown') ? 'connected' : engine;
 			if (p.devices?.some((d) => d.state !== 'unknown')) engine = 'connected';
-			await Promise.all([loadForwarding(p), loadBox(p)]);
+			await Promise.all([loadForwarding(p), loadBox(p), loadExtensionVersion(p)]);
 			reset();
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 404) notFound = true;
@@ -118,6 +120,16 @@
 			forwarding = await getForwarding(p.extension.id);
 		} catch {
 			forwarding = null;
+		}
+	}
+
+	async function loadExtensionVersion(p: Person) {
+		extensionVersion = '';
+		if (!p.extension || !canEditExtension) return;
+		try {
+			extensionVersion = (await getExtension(p.extension.id)).updated_at;
+		} catch {
+			extensionVersion = '';
 		}
 	}
 
@@ -283,6 +295,7 @@
 		busy = true;
 		status = { state: 'saving', message: '' };
 		const problems: string[] = [];
+		let changedMeanwhile = false;
 		const p = person;
 		// The values the server holds now: a part that saved moves here, so
 		// after a refused part a second Save sends only what is still unsaved
@@ -292,61 +305,61 @@
 				await fn();
 				for (const f of fields) (saved as unknown as Record<string, unknown>)[f] = v[f];
 			} catch (err) {
-				problems.push(failureText(err, t('users.action_failed')) ?? t('users.action_failed'));
+				if (err instanceof ApiError && err.code === 'changed_meanwhile') changedMeanwhile = true;
+				else problems.push(failureText(err, t('users.action_failed')) ?? t('users.action_failed'));
 			}
 		};
-		if (
-			v.first_name !== before.first_name ||
-			v.last_name !== before.last_name ||
-			v.email !== before.email ||
-			v.language !== before.language ||
-			v.time_zone !== before.time_zone
-		)
+		// Only the fields that changed go out, each part with the version it was loaded at
+		const account = changedOf(v, before, {
+			first_name: v.first_name.trim(),
+			last_name: v.last_name.trim(),
+			email: v.email.trim(),
+			language: v.language,
+			time_zone: v.time_zone
+		});
+		if (Object.keys(account).length)
 			await step(['first_name', 'last_name', 'email', 'language', 'time_zone'], () =>
-				updateUser(p.user.id, {
-					first_name: v.first_name.trim(),
-					last_name: v.last_name.trim(),
-					email: v.email.trim(),
-					language: v.language,
-					time_zone: v.time_zone
-				})
+				updateUser(p.user.id, account, p.user.updated_at)
 			);
-		if (
-			p.extension &&
-			(v.number !== before.number ||
-				v.department_id !== before.department_id ||
-				v.caller_id !== before.caller_id)
-		) {
-			const x = p.extension;
+		const ext = p.extension;
+		const extensionChange = changedOf(v, before, {
+			number: v.number.trim(),
+			department_id: v.department_id,
+			caller_id: v.caller_id
+		});
+		if (ext && Object.keys(extensionChange).length) {
+			const { caller_id, ...rest } = extensionChange;
 			await step(['number', 'department_id', 'caller_id'], () =>
-				updateExtension(x.id, {
-					number: v.number.trim(),
-					department_id: v.department_id,
-					outbound_caller_id: v.caller_id
-				})
+				updateExtension(
+					ext.id,
+					{ ...rest, ...(caller_id !== undefined ? { outbound_caller_id: caller_id } : {}) },
+					extensionVersion || undefined
+				)
 			);
 		}
-		if (
-			p.extension &&
-			forwarding &&
-			v.profile &&
-			JSON.stringify(v.profile) !== JSON.stringify(before.profile)
-		) {
-			const x = p.extension;
-			const profile = v.profile;
-			const profiles = forwarding.profiles.map((f) => (f.status === 'available' ? profileOf(profile) : f));
-			await step(['profile'], () => updateForwarding(x.id, { profiles }));
+		if (ext && forwarding && v.profile && JSON.stringify(v.profile) !== JSON.stringify(before.profile)) {
+			// Only the profile this page edits: the other statuses' rules stay as they are
+			const profiles = [profileOf(v.profile)];
+			await step(['profile'], () => updateForwarding(ext.id, { profiles }));
 		}
 		if (box && (v.box_enabled !== before.box_enabled || v.box_mail !== before.box_mail)) {
 			const b = box;
 			await step(['box_enabled', 'box_mail'], () =>
-				updateBox(b.id, {
-					enabled: v.box_enabled,
-					...(v.box_mail !== before.box_mail ? { delivery: v.box_mail ? 'attach' : 'none' } : {})
-				})
+				updateBox(
+					b.id,
+					{
+						...(v.box_enabled !== before.box_enabled ? { enabled: v.box_enabled } : {}),
+						...(v.box_mail !== before.box_mail ? { delivery: v.box_mail ? 'attach' : 'none' } : {})
+					},
+					b.updated_at
+				)
 			);
 		}
 		busy = false;
+		if (changedMeanwhile) {
+			await showChangedMeanwhile(v, before, problems);
+			return;
+		}
 		if (problems.length) {
 			initial = JSON.stringify(saved);
 			status = { state: 'error', message: problems.join(' ') };
@@ -354,6 +367,53 @@
 		}
 		await load();
 		status = { state: 'saved', message: t('users.saved_done', { name: person?.user.display_name ?? '' }) };
+	}
+
+	/** The fields of `next` whose form value differs from the loaded one */
+	function changedOf<K extends keyof Values, T extends Partial<Record<K, unknown>>>(
+		mine: Values,
+		was: Values,
+		next: T
+	): Partial<T> {
+		const out: Partial<T> = {};
+		for (const key of Object.keys(next) as (keyof T & K)[]) {
+			if (JSON.stringify(mine[key]) !== JSON.stringify(was[key])) out[key] = next[key];
+		}
+		return out;
+	}
+
+	const FIELD_LABEL: Record<keyof Values, string> = {
+		first_name: 'users.first_name',
+		last_name: 'users.last_name',
+		email: 'users.email',
+		language: 'users.language',
+		time_zone: 'users.time_zone',
+		number: 'people.extension',
+		department_id: 'users.department',
+		caller_id: 'extensions.caller_id',
+		profile: 'people.section_forwarding',
+		box_enabled: 'people.voicemail_box',
+		box_mail: 'people.voicemail_mail'
+	};
+
+	/**
+	 * Someone saved this person after the page loaded it: load the person
+	 * again, name what they changed, and keep this admin's own edits of the
+	 * other fields, so a second Save sends those on the current copy.
+	 */
+	async function showChangedMeanwhile(mine: Values, was: Values, problems: string[]) {
+		await load();
+		const fresh = JSON.parse(initial) as Values;
+		const keys = Object.keys(FIELD_LABEL) as (keyof Values)[];
+		const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+		const theirs = keys.filter((k) => !same(fresh[k], was[k]));
+		const merged = { ...fresh } as Record<string, unknown>;
+		for (const k of keys) if (!same(mine[k], was[k]) && !theirs.includes(k)) merged[k] = mine[k];
+		values = merged as unknown as Values;
+		const said = theirs.length
+			? t('people.changed_meanwhile', { fields: formatWords(theirs.map((k) => t(FIELD_LABEL[k]))) })
+			: t('people.changed_meanwhile_other');
+		status = { state: 'error', message: [said, ...problems].join(' ') };
 	}
 
 	/* ── Actions that take effect at once ── */
