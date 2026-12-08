@@ -5448,6 +5448,20 @@
       "done": "Gotowe",
       "nobody_matches": "Nikt nie pasuje."
     },
+    "contacts": {
+      "empty_text": "Tutaj pojawią się kontakty z książki telefonicznej systemu telefonicznego.",
+      "empty_title": "Brak kontaktów",
+      "not_found": "Nie znaleziono kontaktu",
+      "on_phone": "Na tym telefonie",
+      "permission_allow": "Zezwól na kontakty",
+      "permission_denied_text": "Dostęp do kontaktów jest wyłączony w ustawieniach telefonu. Kontakty pozostają na tym urządzeniu i nigdy nie są przesyłane.",
+      "permission_text": "NeoPBX odczytuje kontakty telefonu tylko na tym urządzeniu i nigdy ich nie przesyła.",
+      "permission_title": "Kontakty na tym telefonie",
+      "phone_empty_text": "Tutaj pojawią się kontakty z numerem telefonu z książki adresowej telefonu.",
+      "phone_empty_title": "Brak kontaktów na tym telefonie",
+      "source_company": "Książka firmowa",
+      "source_personal": "Książka osobista"
+    },
     "dial": {
       "call_again": "Zadzwoń ponownie do {name}, {number}",
       "call_target": "Zadzwoń do {name}",
@@ -5456,8 +5470,12 @@
       "fills_in": "Zadzwoń, wstawia {name}",
       "hash": "Krzyżyk",
       "nothing_typed": "Nic nie wpisano",
+      "paste": "Wklej",
+      "paste_not_a_number": "Ten tekst nie zawiera numeru telefonu.",
       "placeholder": "Wpisz nazwę lub numer",
       "plus": "Dodaj znak plus",
+      "smart_paste_call_copied": "Zadzwoń na skopiowany numer",
+      "smart_paste_label": "Numer ze schowka",
       "star": "Gwiazdka"
     },
     "recent": {
@@ -5560,6 +5578,8 @@
       "sign_in_again": "Zaloguj się ponownie",
       "sign_out_phone": "Wyloguj z tego telefonu",
       "sign_out_phone_confirm": "Nie będziesz odbierać połączeń z {name} na tym telefonie do ponownego zalogowania.",
+      "smart_paste": "Inteligentne wklejanie",
+      "smart_paste_hint": "Proponuj połączenie lub wklejenie, gdy w schowku jest numer telefonu.",
       "text_size": "Rozmiar tekstu",
       "text_size_hint": "Dostosowuje się do ustawienia rozmiaru tekstu telefonu.",
       "title": "Ustawienia",

@@ -5448,6 +5448,20 @@
       "done": "Done",
       "nobody_matches": "Nobody matches."
     },
+    "contacts": {
+      "empty_text": "Contacts from your phone system's phonebook show up here.",
+      "empty_title": "No contacts yet",
+      "not_found": "Contact not found",
+      "on_phone": "On this phone",
+      "permission_allow": "Allow contacts",
+      "permission_denied_text": "Contacts access is turned off in your phone's settings. Contacts stay on this device and are never uploaded.",
+      "permission_text": "NeoPBX reads your phone's contacts only on this device and never uploads them.",
+      "permission_title": "Contacts on this phone",
+      "phone_empty_text": "Contacts with a phone number in your phone's address book show up here.",
+      "phone_empty_title": "No contacts on this phone",
+      "source_company": "Company phonebook",
+      "source_personal": "Personal phonebook"
+    },
     "dial": {
       "call_again": "Call {name} again, {number}",
       "call_target": "Call {name}",
@@ -5456,8 +5470,12 @@
       "fills_in": "Call, fills in {name}",
       "hash": "Hash",
       "nothing_typed": "Nothing typed",
+      "paste": "Paste",
+      "paste_not_a_number": "That does not contain a phone number.",
       "placeholder": "Type a name or number",
       "plus": "Add a plus sign",
+      "smart_paste_call_copied": "Call copied number",
+      "smart_paste_label": "Number from clipboard",
       "star": "Star"
     },
     "recent": {
@@ -5560,6 +5578,8 @@
       "sign_in_again": "Sign in again",
       "sign_out_phone": "Sign out of this phone",
       "sign_out_phone_confirm": "You will stop getting calls from {name} on this phone until you sign in again.",
+      "smart_paste": "Smart paste",
+      "smart_paste_hint": "Offer to call or paste when the clipboard holds a phone number.",
       "text_size": "Text size",
       "text_size_hint": "Follows the phone’s text size setting.",
       "title": "Settings",

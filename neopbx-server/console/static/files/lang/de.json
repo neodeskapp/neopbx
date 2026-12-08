@@ -5448,6 +5448,20 @@
       "done": "Fertig",
       "nobody_matches": "Niemand passt."
     },
+    "contacts": {
+      "empty_text": "Kontakte aus dem Telefonbuch deiner Telefonanlage erscheinen hier.",
+      "empty_title": "Noch keine Kontakte",
+      "not_found": "Kontakt nicht gefunden",
+      "on_phone": "Auf diesem Handy",
+      "permission_allow": "Kontakte erlauben",
+      "permission_denied_text": "Der Zugriff auf Kontakte ist in den Einstellungen deines Handys aus. Kontakte bleiben auf diesem Gerät und werden nie hochgeladen.",
+      "permission_text": "NeoPBX liest deine Kontakte nur auf diesem Gerät und lädt sie nie hoch.",
+      "permission_title": "Kontakte auf diesem Handy",
+      "phone_empty_text": "Kontakte mit einer Telefonnummer aus dem Adressbuch deines Handys erscheinen hier.",
+      "phone_empty_title": "Keine Kontakte auf diesem Handy",
+      "source_company": "Firmentelefonbuch",
+      "source_personal": "Persönliches Telefonbuch"
+    },
     "dial": {
       "call_again": "{name} noch einmal anrufen, {number}",
       "call_target": "{name} anrufen",
@@ -5456,8 +5470,12 @@
       "fills_in": "Anrufen, setzt {name} ein",
       "hash": "Raute",
       "nothing_typed": "Nichts eingegeben",
+      "paste": "Einfügen",
+      "paste_not_a_number": "Das enthält keine Telefonnummer.",
       "placeholder": "Name oder Nummer eingeben",
       "plus": "Pluszeichen einfügen",
+      "smart_paste_call_copied": "Kopierte Nummer anrufen",
+      "smart_paste_label": "Nummer aus der Zwischenablage",
       "star": "Stern"
     },
     "recent": {
@@ -5560,6 +5578,8 @@
       "sign_in_again": "Erneut anmelden",
       "sign_out_phone": "Auf diesem Telefon abmelden",
       "sign_out_phone_confirm": "Du erhältst auf diesem Telefon keine Anrufe von {name} mehr, bis du dich wieder anmeldest.",
+      "smart_paste": "Intelligentes Einfügen",
+      "smart_paste_hint": "Anrufen oder Einfügen anbieten, wenn eine Telefonnummer in der Zwischenablage liegt.",
       "text_size": "Textgröße",
       "text_size_hint": "Folgt der Textgröße des Telefons.",
       "title": "Einstellungen",

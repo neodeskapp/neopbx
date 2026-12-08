@@ -5448,6 +5448,20 @@
       "done": "Klar",
       "nobody_matches": "Ingen matchar."
     },
+    "contacts": {
+      "empty_text": "Kontakter från telefonsystemets telefonbok visas här.",
+      "empty_title": "Inga kontakter ännu",
+      "not_found": "Kontakten hittades inte",
+      "on_phone": "På den här telefonen",
+      "permission_allow": "Tillåt kontakter",
+      "permission_denied_text": "Åtkomst till kontakter är avstängd i telefonens inställningar. Kontakter stannar på den här enheten och laddas aldrig upp.",
+      "permission_text": "NeoPBX läser bara telefonens kontakter på den här enheten och laddar aldrig upp dem.",
+      "permission_title": "Kontakter på den här telefonen",
+      "phone_empty_text": "Kontakter med ett telefonnummer i telefonens adressbok visas här.",
+      "phone_empty_title": "Inga kontakter på den här telefonen",
+      "source_company": "Företagstelefonbok",
+      "source_personal": "Personlig telefonbok"
+    },
     "dial": {
       "call_again": "Ring {name} igen, {number}",
       "call_target": "Ring {name}",
@@ -5456,8 +5470,12 @@
       "fills_in": "Ring, fyller i {name}",
       "hash": "Fyrkant",
       "nothing_typed": "Inget skrivet",
+      "paste": "Klistra in",
+      "paste_not_a_number": "Det innehåller inget telefonnummer.",
       "placeholder": "Skriv ett namn eller nummer",
       "plus": "Lägg till ett plustecken",
+      "smart_paste_call_copied": "Ring kopierat nummer",
+      "smart_paste_label": "Nummer från urklipp",
       "star": "Stjärna"
     },
     "recent": {
@@ -5560,6 +5578,8 @@
       "sign_in_again": "Logga in igen",
       "sign_out_phone": "Logga ut från den här telefonen",
       "sign_out_phone_confirm": "Du får inga fler samtal från {name} på den här telefonen förrän du loggar in igen.",
+      "smart_paste": "Smart inklistring",
+      "smart_paste_hint": "Erbjud att ringa eller klistra in när urklipp innehåller ett telefonnummer.",
       "text_size": "Textstorlek",
       "text_size_hint": "Följer telefonens inställning för textstorlek.",
       "title": "Inställningar",

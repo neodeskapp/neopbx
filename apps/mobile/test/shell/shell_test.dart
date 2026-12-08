@@ -16,6 +16,8 @@ import 'package:neopbx/features/recent/recent_repository.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
 import 'package:neopbx/features/voicemail/voicemail_repository.dart';
 
+import 'package:neopbx/l10n/l10n.dart';
+
 import '../support/harness.dart';
 
 final kanzlei = PhoneSystem(
@@ -185,4 +187,61 @@ void main() {
       semantics.dispose();
     }
   });
+
+  testWidgets('bottom bar has six tabs in exact order with Dial pad in the middle and opens on Dial pad', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    expect(find.byType(DialScreen), findsOneWidget);
+    final bar = tester.widget<NeoTabBar>(find.byType(NeoTabBar));
+    expect(bar.tabs.map((t) => t.label).toList(), ['Team', 'Contacts', 'Dial pad', 'Recent', 'Chat', 'Voicemail']);
+    expect(bar.current, 2, reason: 'Dial pad sits in the middle and is selected on launch');
+    // Verify left-to-right visual order on screen.
+    final xs = [
+      for (final label in ['Team', 'Contacts', 'Dial pad', 'Recent', 'Chat', 'Voicemail'])
+        tester.getCenter(find.text(label)).dx,
+    ];
+    for (var i = 1; i < xs.length; i++) {
+      expect(xs[i], greaterThan(xs[i - 1]));
+    }
+  });
+
+  testWidgets(
+    'six tabs fit a 320 px phone in all 26 languages and at large text without overlap and >= 48x48 targets',
+    (tester) async {
+      for (final locale in appLocales) {
+        final isRtl = locale.languageCode == 'ar';
+        for (final scale in [1.0, 2.0]) {
+          await pumpApp(tester, size: const Size(320, 568), pixelRatio: 1, locale: locale, textScale: scale);
+          expect(tester.takeException(), isNull, reason: 'no overflow for $locale at $scale');
+          final tabButtons = find.descendant(of: find.byType(NeoTabBar), matching: find.byType(NeoPressable));
+          expect(tabButtons, findsNWidgets(6), reason: 'six tabs for $locale');
+          final rects = [for (var i = 0; i < 6; i++) tester.getRect(tabButtons.at(i))];
+          for (var i = 0; i < rects.length; i++) {
+            expect(rects[i].width, greaterThanOrEqualTo(48.0), reason: 'tab $i width in $locale at $scale');
+            expect(rects[i].height, greaterThanOrEqualTo(48.0), reason: 'tab $i height in $locale at $scale');
+          }
+          // Adjacent tab text widgets must never overlap horizontally.
+          final texts = find.descendant(of: find.byType(NeoTabBar), matching: find.byType(Text));
+          expect(texts, findsNWidgets(6));
+          final textRects = [for (var i = 0; i < 6; i++) tester.getRect(texts.at(i))];
+          for (var i = 1; i < textRects.length; i++) {
+            if (isRtl) {
+              expect(
+                textRects[i].right,
+                lessThanOrEqualTo(textRects[i - 1].left + 0.5),
+                reason: 'no label overlap in RTL $locale at $scale',
+              );
+            } else {
+              expect(
+                textRects[i - 1].right,
+                lessThanOrEqualTo(textRects[i].left + 0.5),
+                reason: 'no label overlap in $locale at $scale',
+              );
+            }
+          }
+        }
+      }
+    },
+  );
 }

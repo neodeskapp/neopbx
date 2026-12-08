@@ -192,10 +192,17 @@ class NeoIconButton extends StatelessWidget {
   }
 }
 
-/// The dial pad's Call button: lime, 56 high, as wide as the key grid.
-/// The only lime fill on its screen.
+/// The dial pad's Call button: lime, 56 high by default, as wide as the key
+/// grid. The only lime fill on its screen.
 class CallButton extends StatelessWidget {
-  const CallButton({required this.label, super.key, this.onPressed, this.semanticLabel, this.width});
+  const CallButton({
+    required this.label,
+    super.key,
+    this.onPressed,
+    this.semanticLabel,
+    this.width,
+    this.height = NeoSize.callButton,
+  });
 
   final String label;
 
@@ -205,6 +212,7 @@ class CallButton extends StatelessWidget {
 
   /// Defaults to the width of the key grid.
   final double? width;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -223,7 +231,8 @@ class CallButton extends StatelessWidget {
         return AnimatedContainer(
           duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
           width: width ?? NeoSize.key * 3 + 64,
-          height: NeoSize.callButton,
+          height: height,
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
           decoration: BoxDecoration(color: fill, borderRadius: BorderRadius.circular(NeoRadius.round)),
           foregroundDecoration: state.focused
               ? BoxDecoration(
@@ -239,6 +248,7 @@ class CallButton extends StatelessWidget {
               Flexible(
                 child: Text(
                   label,
+                  maxLines: 1,
                   style: NeoText.primaryButton.copyWith(color: fg),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -251,13 +261,14 @@ class CallButton extends StatelessWidget {
   }
 }
 
-/// Hang up: red, 56 high, the full width of the call area. Never hidden and
-/// never moved, also while the call reconnects.
+/// Hang up: red, 56 high by default, the full width of the call area. Never
+/// hidden and never moved, also while the call reconnects.
 class HangUpButton extends StatelessWidget {
-  const HangUpButton({required this.label, super.key, this.onPressed});
+  const HangUpButton({required this.label, super.key, this.onPressed, this.height = NeoSize.callButton});
 
   final String label;
   final VoidCallback? onPressed;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +279,8 @@ class HangUpButton extends StatelessWidget {
       builder: (context, state) => AnimatedContainer(
         duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
         width: double.infinity,
-        height: NeoSize.callButton,
+        height: height,
+        padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
         decoration: BoxDecoration(
           color: state.pressed ? c.redPressed : c.red,
           borderRadius: BorderRadius.circular(NeoRadius.round),
@@ -287,6 +299,7 @@ class HangUpButton extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
+                maxLines: 1,
                 style: NeoText.primaryButton.copyWith(color: c.onRed),
                 overflow: TextOverflow.ellipsis,
               ),
@@ -307,18 +320,27 @@ enum CallTone {
   red,
 }
 
-/// Answer and Decline on the incoming call: 72 px round with a label under it.
+/// Answer and Decline on the incoming call: 72 px round by default with a
+/// label under it.
 class RoundCallAction extends StatelessWidget {
-  const RoundCallAction({required this.label, required this.tone, super.key, this.onPressed});
+  const RoundCallAction({
+    required this.label,
+    required this.tone,
+    super.key,
+    this.onPressed,
+    this.size = NeoSize.answer,
+  });
 
   final String label;
   final CallTone tone;
   final VoidCallback? onPressed;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
     final c = context.neo;
     final lime = tone == CallTone.lime;
+    final iconSize = (28 * size / NeoSize.answer).clamp(24.0, 34.0);
     return NeoPressable(
       onPressed: onPressed,
       builder: (context, state) => Column(
@@ -328,8 +350,8 @@ class RoundCallAction extends StatelessWidget {
             scale: state.pressed ? NeoMotion.pressScale : 1,
             duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
             child: Container(
-              width: NeoSize.answer,
-              height: NeoSize.answer,
+              width: size,
+              height: size,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: lime ? (state.pressed ? c.limePressed : c.lime) : (state.pressed ? c.redPressed : c.red),
@@ -340,11 +362,17 @@ class RoundCallAction extends StatelessWidget {
                       border: Border.all(color: c.focus, width: 2),
                     )
                   : null,
-              child: Icon(lime ? Icons.call : Icons.call_end, size: 28, color: lime ? c.onLime : c.onRed),
+              child: Icon(lime ? Icons.call : Icons.call_end, size: iconSize, color: lime ? c.onLime : c.onRed),
             ),
           ),
           const SizedBox(height: NeoSpace.s2),
-          Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: NeoText.bodyStrong.copyWith(color: c.ink),
+          ),
         ],
       ),
     );

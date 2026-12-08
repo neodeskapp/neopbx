@@ -5448,6 +5448,20 @@
       "done": "Concluído",
       "nobody_matches": "Ninguém corresponde."
     },
+    "contacts": {
+      "empty_text": "Os contactos da lista telefónica do sistema telefónico aparecem aqui.",
+      "empty_title": "Ainda sem contactos",
+      "not_found": "Contacto não encontrado",
+      "on_phone": "Neste telemóvel",
+      "permission_allow": "Permitir contactos",
+      "permission_denied_text": "O acesso aos contactos está desativado nas definições do telemóvel. Os contactos permanecem neste dispositivo e nunca são enviados.",
+      "permission_text": "O NeoPBX lê os contactos do telemóvel apenas neste dispositivo e nunca os envia.",
+      "permission_title": "Contactos neste telemóvel",
+      "phone_empty_text": "Os contactos com número de telefone do livro de endereços do telemóvel aparecem aqui.",
+      "phone_empty_title": "Sem contactos neste telemóvel",
+      "source_company": "Lista telefónica da empresa",
+      "source_personal": "Lista telefónica pessoal"
+    },
     "dial": {
       "call_again": "Ligar de novo a {name}, {number}",
       "call_target": "Ligar a {name}",
@@ -5456,8 +5470,12 @@
       "fills_in": "Ligar, preenche {name}",
       "hash": "Cardinal",
       "nothing_typed": "Nada escrito",
+      "paste": "Colar",
+      "paste_not_a_number": "Não contém um número de telefone.",
       "placeholder": "Escreve um nome ou número",
       "plus": "Adicionar um sinal de mais",
+      "smart_paste_call_copied": "Ligar para o número copiado",
+      "smart_paste_label": "Número da área de transferência",
       "star": "Asterisco"
     },
     "recent": {
@@ -5560,6 +5578,8 @@
       "sign_in_again": "Iniciar sessão de novo",
       "sign_out_phone": "Terminar sessão neste telefone",
       "sign_out_phone_confirm": "Deixas de receber chamadas de {name} neste telefone até iniciares sessão novamente.",
+      "smart_paste": "Colagem inteligente",
+      "smart_paste_hint": "Sugerir ligar ou colar quando a área de transferência tiver um número de telefone.",
       "text_size": "Tamanho do texto",
       "text_size_hint": "Segue a definição de tamanho de texto do telefone.",
       "title": "Definições",

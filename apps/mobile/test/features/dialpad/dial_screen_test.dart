@@ -1,9 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/platform/dial_clipboard.dart';
+import 'package:neopbx/core/platform/phone_platform.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/dialpad/dial_contacts.dart';
 import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/dialpad/dial_screen.dart';
 
 import '../../support/harness.dart';
 
@@ -111,17 +115,154 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the dial pad fits a small phone, a phone on its side and 200 % text', (tester) async {
-    for (final (size, scale) in [
-      (const Size(320, 568), 1.0),
-      (const Size(844, 390), 1.0),
-      (const Size(390, 844), 2.0),
-      // Portrait phone while the soft keyboard is still closing after sign-in.
-      (const Size(392, 460), 1.0),
-    ]) {
-      await pumpApp(tester, size: size, textScale: scale);
-      expect(tester.takeException(), isNull, reason: '$size at $scale');
-      expect(find.bySemanticsLabel('5'), findsOneWidget);
+  testWidgets(
+    'the dial pad fits every phone and tablet size, both orientations, 200 % text and RTL without scrolling',
+    (tester) async {
+      final cases = <(Size, double, Locale?)>[
+        (const Size(320, 568), 1.0, null),
+        (const Size(320, 568), 2.0, null),
+        (const Size(390, 844), 1.0, null),
+        (const Size(390, 844), 2.0, null),
+        (const Size(430, 932), 1.0, null),
+        (const Size(430, 932), 2.0, null),
+        (const Size(568, 320), 1.0, null),
+        (const Size(844, 390), 1.0, null),
+        (const Size(932, 430), 1.0, null),
+        (const Size(768, 1024), 1.0, null),
+        (const Size(1024, 768), 1.0, null),
+        (const Size(390, 844), 1.0, const Locale('ar')),
+        // Portrait phone while the soft keyboard is still closing after sign-in.
+        (const Size(392, 460), 1.0, null),
+      ];
+      for (final (size, scale, locale) in cases) {
+        await pumpApp(tester, size: size, pixelRatio: 1, textScale: scale, locale: locale);
+        expect(tester.takeException(), isNull, reason: '$size at $scale ($locale)');
+        expect(
+          find.descendant(of: find.byType(DialScreen), matching: find.byType(Scrollable)),
+          findsNothing,
+          reason: 'dial screen must fit without scrolling at $size ($scale)',
+        );
+        expect(find.bySemanticsLabel('5'), findsOneWidget);
+        // Letters under the digits and + under 0 must be visible on every size.
+        expect(find.text('ABC'), findsOneWidget, reason: 'letters must appear on 2 at $size ($scale)');
+        expect(find.text('WXYZ'), findsOneWidget, reason: 'letters must appear on 9 at $size ($scale)');
+        expect(find.text('+'), findsOneWidget, reason: '+ must appear under 0 at $size ($scale)');
+      }
+    },
+  );
+
+  testWidgets('dial pad keys scale with screen height and stay within comfortable bounds', (tester) async {
+    Future<(double keySize, double digitSize, double gridHeight)> measure(Size size) async {
+      await pumpApp(tester, size: size, pixelRatio: 1);
+      final pad = tester.widget<DialPad>(find.byType(DialPad));
+      final key2 = tester.widget<DialKey>(find.byWidgetPredicate((w) => w is DialKey && w.digit == '2'));
+      final digitText = tester.widget<Text>(find.descendant(of: find.byWidget(key2), matching: find.text('2')));
+      final rect = tester.getRect(find.byType(DialPad));
+      return (pad.keySize, digitText.style!.fontSize!, rect.height);
     }
+
+    final small = await measure(const Size(320, 568));
+    final large = await measure(const Size(430, 932));
+
+    expect(small.$1, greaterThanOrEqualTo(48.0), reason: 'keys stay comfortable to tap on smallest phone');
+    expect(large.$1, greaterThan(small.$1), reason: 'keys grow on a larger phone');
+    expect(large.$1, lessThanOrEqualTo(DialPadLayout.maxKey), reason: 'keys do not look inflated');
+    expect(large.$2, greaterThan(small.$2), reason: 'digits scale with keys');
+    expect(large.$3, greaterThan(420), reason: 'key grid fills the vertical space on a large phone');
+  });
+
+  testWidgets('long-press on typed number offers Paste, cleans formatting and extracts numbers from sentences', (
+    tester,
+  ) async {
+    final clipboard = FakeDialClipboard(text: '+49 (0)30 23125-417');
+    await pumpApp(tester, dialClipboard: clipboard);
+
+    final menuPaste = find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('Paste'));
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    expect(menuPaste, findsOneWidget);
+
+    await tester.tap(menuPaste);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('+49 30 23125 417'), findsOneWidget);
+
+    clipboard.text = 'call me on 030 23125 417 tomorrow';
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    await tester.tap(menuPaste);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('030 23125 417'), findsOneWidget);
+  });
+
+  testWidgets('hardware keyboard Ctrl+V and Cmd+V paste without typing the letter v', (tester) async {
+    final clipboard = FakeDialClipboard(text: 'tel:+49 (0)30 23125-417');
+    final container = await pumpApp(tester, dialClipboard: clipboard);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+
+    expect(container.read(dialProvider).typed, '+493023125417');
+    expect(find.bySemanticsLabel('+49 30 23125 417'), findsOneWidget);
+
+    clipboard.text = '030 23125 418';
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.keyV);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+
+    expect(container.read(dialProvider).typed, '03023125418');
+  });
+
+  testWidgets('pasting a non-number refuses with a clear sentence and keeps typed digits', (tester) async {
+    final clipboard = FakeDialClipboard(text: 'Meeting on 17.04.2026 at 14:30');
+    final container = await pumpApp(tester, dialClipboard: clipboard);
+
+    await tester.tap(_key('2'));
+    await tester.tap(_key('0'));
+    await tester.tap(_key('2'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paste'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('That does not contain a phone number.'), findsOneWidget);
+    expect(container.read(dialProvider).typed, '202');
+
+    // Typing clears the refusal notice.
+    await tester.tap(_key('3'));
+    await tester.pumpAndSettle();
+    expect(find.text('That does not contain a phone number.'), findsNothing);
+    expect(container.read(dialProvider).typed, '2023');
+  });
+
+  testWidgets('a pasted emergency number takes the same emergency handoff path as a typed one', (tester) async {
+    final clipboard = FakeDialClipboard(text: 'tel:112;phone-context=+49');
+    final dialer = FakePhoneDialer(countryIsoValue: 'DE');
+    await pumpApp(
+      tester,
+      dialClipboard: clipboard,
+      overrides: [
+        phoneDialerProvider.overrideWithValue(dialer),
+        callStarterProvider.overrideWith((ref) => ref.watch(mobileCallServiceProvider)),
+        callStateSourceProvider.overrideWith((ref) => ref.watch(mobileCallServiceProvider)),
+      ],
+    );
+
+    final menuPaste = find.descendant(of: find.byType(AdaptiveTextSelectionToolbar), matching: find.text('Paste'));
+    await tester.longPress(find.byType(TypedNumber));
+    await tester.pumpAndSettle();
+    await tester.tap(menuPaste);
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel('112'), findsOneWidget);
+
+    await tester.tap(find.byType(CallButton));
+    await tester.pumpAndSettle();
+    expect(dialer.openedNumbers, ['112']);
   });
 }

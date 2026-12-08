@@ -5448,6 +5448,20 @@
       "done": "Xong",
       "nobody_matches": "Không có ai khớp."
     },
+    "contacts": {
+      "empty_text": "Các liên hệ từ danh bạ của tổng đài sẽ hiển thị tại đây.",
+      "empty_title": "Chưa có liên hệ nào",
+      "not_found": "Không tìm thấy liên hệ",
+      "on_phone": "Trên điện thoại này",
+      "permission_allow": "Cho phép danh bạ",
+      "permission_denied_text": "Quyền truy cập danh bạ đang tắt trong cài đặt điện thoại. Danh bạ chỉ ở trên thiết bị này và không bao giờ được tải lên.",
+      "permission_text": "NeoPBX chỉ đọc danh bạ điện thoại trên thiết bị này và không bao giờ tải lên.",
+      "permission_title": "Danh bạ trên điện thoại này",
+      "phone_empty_text": "Các liên hệ có số điện thoại trong danh bạ máy sẽ hiển thị tại đây.",
+      "phone_empty_title": "Không có liên hệ nào trên điện thoại này",
+      "source_company": "Danh bạ công ty",
+      "source_personal": "Danh bạ cá nhân"
+    },
     "dial": {
       "call_again": "Gọi lại {name}, {number}",
       "call_target": "Gọi {name}",
@@ -5456,8 +5470,12 @@
       "fills_in": "Gọi, điền {name}",
       "hash": "Dấu thăng",
       "nothing_typed": "Chưa nhập gì",
+      "paste": "Dán",
+      "paste_not_a_number": "Nội dung này không chứa số điện thoại.",
       "placeholder": "Nhập tên hoặc số",
       "plus": "Thêm dấu cộng",
+      "smart_paste_call_copied": "Gọi số đã sao chép",
+      "smart_paste_label": "Số từ bảng nhớ tạm",
       "star": "Dấu sao"
     },
     "recent": {
@@ -5560,6 +5578,8 @@
       "sign_in_again": "Đăng nhập lại",
       "sign_out_phone": "Đăng xuất khỏi điện thoại này",
       "sign_out_phone_confirm": "Bạn sẽ không nhận được cuộc gọi từ {name} trên điện thoại này cho đến khi đăng nhập lại.",
+      "smart_paste": "Dán thông minh",
+      "smart_paste_hint": "Gợi ý gọi hoặc dán khi bảng nhớ tạm có số điện thoại.",
       "text_size": "Cỡ chữ",
       "text_size_hint": "Theo cài đặt cỡ chữ của điện thoại.",
       "title": "Cài đặt",
