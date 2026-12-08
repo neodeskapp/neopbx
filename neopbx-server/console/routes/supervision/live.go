@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -11,6 +12,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/monitor"
@@ -30,6 +32,9 @@ type liveSections struct {
 	Agents     bool `json:"agents"`
 	Parking    bool `json:"parking"`
 	Wallboards bool `json:"wallboards"`
+	// People says the person may list the extensions presence.view shows
+	// (GET /api/supervisor/live/people).
+	People bool `json:"people"`
 }
 
 // liveBoardCall is one active call on the supervisor live board, with the
@@ -91,8 +96,9 @@ type liveBoardAgentQueue struct {
 }
 
 // liveBoardPerson is one extension the person may see through
-// presence.view: the transfer targets and the people list of the board.
-// Rooms, door phones and hot desks are extensions too, so they are here.
+// presence.view: the transfer targets and the people list of the board
+// (GET /api/supervisor/live/people), and each agent of the board.
+// Rooms, door phones and hot desks are extensions too, so they are people.
 type liveBoardPerson struct {
 	ExtensionID    string      `json:"extension_id"`
 	Number         string      `json:"number"`
@@ -172,14 +178,20 @@ type liveBoardOut struct {
 	Queues         []liveBoardQueue      `json:"queues"`
 	RingGroups     []liveBoardRingGroup  `json:"ring_groups"`
 	Agents         []liveBoardAgent      `json:"agents"`
-	People         []liveBoardPerson     `json:"people"`
-	Sessions       []sessionOut          `json:"sessions"`
-	At             httpx.Time            `json:"at"`
+	// PeopleCalls are the calls of the people (GET
+	// /api/supervisor/live/people) who are in one now, by extension: the
+	// board loads the people once and takes their calls from each reload.
+	PeopleCalls map[string][]boardCall `json:"people_calls"`
+	Sessions    []sessionOut           `json:"sessions"`
+	At          httpx.Time             `json:"at"`
 }
 
 // liveBoard answers GET /api/supervisor/live: one permission-scoped
 // snapshot of Supervisor > Live (active calls, waiting callers, parked
-// calls, queues, ring groups, agents and listen-in sessions).
+// calls, queues, ring groups, agents, listen-in sessions and the calls of
+// the people). The people themselves are not in it: the board loads them
+// once from GET /api/supervisor/live/people, so a reload does not grow
+// with the number of extensions.
 //
 // Each section enforces its own permission, panel access level, department
 // scope and multi-company boundary. A person with none of the live board
@@ -231,6 +243,7 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 			Agents:     canAgents,
 			Parking:    canParking,
 			Wallboards: canWallboards,
+			People:     canPresence,
 		},
 		MayEditParking: g.Has("parking.edit"),
 		Calls:          []liveBoardCall{},
@@ -240,7 +253,7 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		Queues:         []liveBoardQueue{},
 		RingGroups:     []liveBoardRingGroup{},
 		Agents:         []liveBoardAgent{},
-		People:         []liveBoardPerson{},
+		PeopleCalls:    map[string][]boardCall{},
 		Sessions:       []sessionOut{},
 		At:             httpx.TimeOf(h.now()),
 	}
@@ -260,12 +273,13 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// 1. Presence entries (scoped by presence.List -> SeenBy(g), enforcing
-	// department and multi-company visibility).
+	// 1. Presence entries (scoped by SeenBy(g), enforcing department and
+	// multi-company visibility), every one: agents and ring groups need
+	// theirs, whatever the number of extensions.
 	var entries []presence.Entry
 	presenceByExt := map[string]presence.Entry{}
 	if canPresence && h.d.Presence != nil {
-		entries, _, err = h.d.Presence.List(ctx, g, presence.Filter{}, 2000, 0)
+		entries, err = h.d.Presence.Visible(ctx, g)
 		if err != nil {
 			routeutil.Internal(w, r, "presence", err)
 			return
@@ -275,39 +289,41 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	extDeptCache := map[string]int64{}
+	// The departments of the extensions the board asks about beside
+	// presence (agents, parties of calls), read once.
+	var queueList []queuestore.Queue
+	if canQueues {
+		queueList, _, err = queuestore.List(ctx, h.d.Store, g.Scope("queue.view"), queuestore.Filter{}, 500, 0)
+		if err != nil {
+			routeutil.Internal(w, r, "queues", err)
+			return
+		}
+	}
+	extDeptCache, err := h.extensionDepartments(r, presenceByExt, queueList, calls)
+	if err != nil {
+		routeutil.Internal(w, r, "extensions", err)
+		return
+	}
 	extDeptOf := func(extID string) int64 {
-		if extID == "" {
-			return 0
-		}
-		if d, ok := extDeptCache[extID]; ok {
-			return d
-		}
 		if pe, ok := presenceByExt[extID]; ok {
-			extDeptCache[extID] = pe.DepartmentID
 			return pe.DepartmentID
 		}
+		if d, ok := extDeptCache[extID]; ok || extID == "" {
+			return d
+		}
+		// An agent of a supervised queue outside queue.view
 		id, ok := routeutil.ParseID(extID)
-		if !ok {
-			extDeptCache[extID] = 0
-			return 0
-		}
 		var dept int64
-		if err := h.d.Store.QueryRow(ctx, `SELECT department_id FROM extensions WHERE id = ?`, id).Scan(&dept); err == nil {
-			extDeptCache[extID] = dept
-			return dept
+		if ok {
+			if err := h.d.Store.QueryRow(ctx, `SELECT department_id FROM extensions WHERE id = ?`, id).Scan(&dept); err != nil {
+				dept = 0
+			}
 		}
-		extDeptCache[extID] = 0
-		return 0
+		extDeptCache[extID] = dept
+		return dept
 	}
 	mayOpenStatusOf := func(extID string, deptID int64) bool {
-		if hasOwn && extID == ownID {
-			return true
-		}
-		if deptID == 0 {
-			return false
-		}
-		return g.HasIn("status.edit", deptID) || g.HasIn("extension.view", deptID) || g.HasIn("extension.edit", deptID)
+		return mayOpenStatus(g, ownID, extID, deptID)
 	}
 
 	// 2. Queues (queue.view scope + queues the person's extension supervises)
@@ -319,11 +335,13 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 	supervisedAgentsByQueueID := map[string]map[string]bool{}
 	waitingInVisibleQueue := map[string]bool{}
 	if canQueues {
-		qList, _, err := queuestore.List(ctx, h.d.Store, g.Scope("queue.view"), queuestore.Filter{}, 500, 0)
-		if err != nil {
-			routeutil.Internal(w, r, "queues", err)
+		qList := queueList
+		reads := queueReads{}
+		if reads.breaks, err = queuestore.Breaks(ctx, h.d.Store); err != nil {
+			routeutil.Internal(w, r, "breaks", err)
 			return
 		}
+		reads.talking, reads.monitored = agentCallsOf(calls)
 		for _, id := range sup {
 			supervisedQueues[id] = true
 			if !slices.ContainsFunc(qList, func(q queuestore.Queue) bool { return q.ID == id }) {
@@ -350,7 +368,7 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 			queueByID[qid] = x
 			queueByNumber[x.Number] = x
 			isSup := supervisedQueues[x.ID]
-			mq, err := h.monitorQueueOf(r, x, isSup)
+			mq, err := h.monitorQueueWith(r, x, isSup, reads)
 			if err != nil {
 				routeutil.Internal(w, r, "queue live", err)
 				return
@@ -539,6 +557,7 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 	// 5. Active calls (talking and non-queue ringing calls) and per-extension call overlays.
 	byExt := map[string][]boardCall{}
 	if canCalls {
+		byExt = callsByExtension(g, ownID, calls)
 		trunkNames, err := h.visibleTrunkNames(r, g)
 		if err != nil {
 			routeutil.Internal(w, r, "trunks", err)
@@ -546,37 +565,10 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 		}
 
 		for _, c := range calls {
-			if c.Monitor != nil {
+			if !callVisible(g, ownID, c) {
 				continue
 			}
 			dept, _ := routeutil.ParseID(c.DepartmentID)
-			mine := ownID != "" && (c.From.ExtensionID == ownID || c.To.ExtensionID == ownID ||
-				(c.AnsweredBy != nil && c.AnsweredBy.ExtensionID == ownID) ||
-				slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.ExtensionID == ownID }))
-			if !g.HasIn("call.view", dept) && !mine {
-				continue
-			}
-
-			addOverlay := func(ext string, peer engine.Party) {
-				if ext == "" {
-					return
-				}
-				byExt[ext] = append(byExt[ext], boardCall{
-					CallID: c.ID, State: string(c.State), Direction: string(c.Direction),
-					OnHold: c.Held, Emergency: c.Emergency, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt),
-				})
-			}
-			if c.State == engine.CallTalking && len(c.Parties) > 0 {
-				for i, p := range c.Parties {
-					peer := c.Parties[(i+1)%len(c.Parties)]
-					addOverlay(p.ExtensionID, peer)
-				}
-			} else {
-				addOverlay(c.From.ExtensionID, c.To)
-				if c.To.ExtensionID != c.From.ExtensionID {
-					addOverlay(c.To.ExtensionID, c.From)
-				}
-			}
 
 			// Callers currently waiting in a visible queue appear in out.Waiting,
 			// not duplicated in Active calls ("up now").
@@ -665,28 +657,11 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 	// an extension that is a member of a queue the person may watch, the
 	// same set the queue cards count, never a room or a door phone.
 	personOf := func(e presence.Entry) liveBoardPerson {
-		id := idText(e.ExtensionID)
-		calls := byExt[id]
-		if calls == nil {
-			calls = []boardCall{}
-		}
-		return liveBoardPerson{
-			ExtensionID:    id,
-			Number:         e.Number,
-			Name:           e.Name,
-			DepartmentID:   idText(e.DepartmentID),
-			DepartmentName: e.DepartmentName,
-			Status:         e.Status,
-			StatusMessage:  e.StatusMessage,
-			Line:           e.Line,
-			DevicesOnline:  e.DevicesOnline,
-			Calls:          calls,
-			MayOpenStatus:  mayOpenStatusOf(id, e.DepartmentID),
-		}
+		return boardPersonOf(e, byExt, mayOpenStatusOf)
 	}
-	if canPresence {
-		for _, e := range entries {
-			out.People = append(out.People, personOf(e))
+	for _, e := range entries {
+		if calls := byExt[idText(e.ExtensionID)]; len(calls) > 0 {
+			out.PeopleCalls[idText(e.ExtensionID)] = calls
 		}
 	}
 	seenAgent := map[string]bool{}
@@ -766,6 +741,200 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	kit.OK(w, r, out)
+}
+
+// mayOpenStatus says whether the person may open an extension's status
+// and forwarding from the board: their own, or one where they may set
+// statuses or see or edit extensions.
+func mayOpenStatus(g *access.Grants, ownID, extID string, deptID int64) bool {
+	if ownID != "" && extID == ownID {
+		return true
+	}
+	if deptID == 0 {
+		return false
+	}
+	return g.HasIn("status.edit", deptID) || g.HasIn("extension.view", deptID) || g.HasIn("extension.edit", deptID)
+}
+
+// boardPersonOf is the board's row of an extension presence shows.
+func boardPersonOf(e presence.Entry, byExt map[string][]boardCall, mayOpen func(extID string, deptID int64) bool) liveBoardPerson {
+	id := idText(e.ExtensionID)
+	calls := byExt[id]
+	if calls == nil {
+		calls = []boardCall{}
+	}
+	return liveBoardPerson{
+		ExtensionID:    id,
+		Number:         e.Number,
+		Name:           e.Name,
+		DepartmentID:   idText(e.DepartmentID),
+		DepartmentName: e.DepartmentName,
+		Status:         e.Status,
+		StatusMessage:  e.StatusMessage,
+		Line:           e.Line,
+		DevicesOnline:  e.DevicesOnline,
+		Calls:          calls,
+		MayOpenStatus:  mayOpen(id, e.DepartmentID),
+	}
+}
+
+// livePeople answers GET /api/supervisor/live/people: a page of the
+// extensions presence.view shows on the supervisor's board, the people
+// list and the transfer targets, by number. q keeps the ones whose name or
+// number holds it. The board loads them once and follows their line and
+// status in the console events, and their calls in people_calls of each
+// GET /api/supervisor/live, so its reloads stay small on a big system.
+func (h *handlers) livePeople(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 500, 1000)
+	if !ok {
+		return
+	}
+	ctx := r.Context()
+	g := authn.Grants(r)
+	if !g.Has("presence.view") || !access.HasSupervisorRole(g) {
+		routeutil.Forbidden(w, r)
+		return
+	}
+	own, hasOwn, err := h.own(r)
+	if err != nil {
+		routeutil.Internal(w, r, "extension", err)
+		return
+	}
+	ownID := ""
+	if hasOwn {
+		ownID = idText(own.ID)
+	}
+	var entries []presence.Entry
+	if h.d.Presence != nil {
+		if entries, err = h.d.Presence.Visible(ctx, g); err != nil {
+			routeutil.Internal(w, r, "presence", err)
+			return
+		}
+	}
+	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	matched := entries[:0:0]
+	for _, e := range entries {
+		if q == "" || strings.Contains(strings.ToLower(e.Name), q) || strings.Contains(e.Number, q) {
+			matched = append(matched, e)
+		}
+	}
+	page := kit.Page[liveBoardPerson]{Items: []liveBoardPerson{}, Total: len(matched), Limit: limit, Offset: offset}
+	if offset >= len(matched) {
+		kit.OK(w, r, page)
+		return
+	}
+	byExt := map[string][]boardCall{}
+	if g.Has("call.view") && h.d.PBX != nil {
+		if calls, err := h.d.PBX.Calls(ctx); err == nil {
+			byExt = callsByExtension(g, ownID, calls)
+		}
+	}
+	mayOpen := func(extID string, deptID int64) bool { return mayOpenStatus(g, ownID, extID, deptID) }
+	for _, e := range matched[offset:min(offset+limit, len(matched))] {
+		page.Items = append(page.Items, boardPersonOf(e, byExt, mayOpen))
+	}
+	kit.OK(w, r, page)
+}
+
+// callVisible says whether the board shows a call: one the person may
+// view in its department, or one of their own extension.
+func callVisible(g *access.Grants, ownID string, c engine.CallSnapshot) bool {
+	if c.Monitor != nil {
+		return false
+	}
+	dept, _ := routeutil.ParseID(c.DepartmentID)
+	mine := ownID != "" && (c.From.ExtensionID == ownID || c.To.ExtensionID == ownID ||
+		(c.AnsweredBy != nil && c.AnsweredBy.ExtensionID == ownID) ||
+		slices.ContainsFunc(c.Parties, func(p engine.Party) bool { return p.ExtensionID == ownID }))
+	return g.HasIn("call.view", dept) || mine
+}
+
+// callsByExtension are the calls the board shows on each extension's row,
+// with the other side as the peer.
+func callsByExtension(g *access.Grants, ownID string, calls []engine.CallSnapshot) map[string][]boardCall {
+	byExt := map[string][]boardCall{}
+	for _, c := range calls {
+		if !callVisible(g, ownID, c) {
+			continue
+		}
+		add := func(ext string, peer engine.Party) {
+			if ext == "" {
+				return
+			}
+			byExt[ext] = append(byExt[ext], boardCall{
+				CallID: c.ID, State: string(c.State), Direction: string(c.Direction),
+				OnHold: c.Held, Emergency: c.Emergency, Peer: partyOf(peer), Since: httpx.TimeOf(c.StartedAt),
+			})
+		}
+		if c.State == engine.CallTalking && len(c.Parties) > 0 {
+			for i, p := range c.Parties {
+				add(p.ExtensionID, c.Parties[(i+1)%len(c.Parties)])
+			}
+			continue
+		}
+		add(c.From.ExtensionID, c.To)
+		if c.To.ExtensionID != c.From.ExtensionID {
+			add(c.To.ExtensionID, c.From)
+		}
+	}
+	return byExt
+}
+
+// extensionDepartments reads with one query the departments of the
+// extensions the board asks about that presence does not show: the agents
+// of the queues and the parties of the calls. An extension that is gone
+// has department 0.
+func (h *handlers) extensionDepartments(r *http.Request, shown map[string]presence.Entry, queues []queuestore.Queue,
+	calls []engine.CallSnapshot) (map[string]int64, error) {
+	out := map[string]int64{}
+	var ids []int64
+	want := func(extID string) {
+		if extID == "" {
+			return
+		}
+		if _, ok := shown[extID]; ok {
+			return
+		}
+		if _, ok := out[extID]; ok {
+			return
+		}
+		out[extID] = 0
+		if id, ok := routeutil.ParseID(extID); ok {
+			ids = append(ids, id)
+		}
+	}
+	for _, q := range queues {
+		for _, a := range q.Agents {
+			want(idText(a.ExtensionID))
+		}
+	}
+	for _, c := range calls {
+		want(c.From.ExtensionID)
+		want(c.To.ExtensionID)
+		if c.AnsweredBy != nil {
+			want(c.AnsweredBy.ExtensionID)
+		}
+		for _, p := range c.Parties {
+			want(p.ExtensionID)
+		}
+	}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	in, args := store.In(ids)
+	rows, err := h.d.Store.Query(r.Context(), `SELECT id, department_id FROM extensions WHERE id IN `+in, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var id, dept int64
+		if err := rows.Scan(&id, &dept); err != nil {
+			return nil, err
+		}
+		out[idText(id)] = dept
+	}
+	return out, rows.Err()
 }
 
 func (h *handlers) visibleTrunkNames(r *http.Request, g *access.Grants) (map[string]string, error) {

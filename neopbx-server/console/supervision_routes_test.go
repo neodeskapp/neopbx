@@ -924,9 +924,40 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		if got := boardNumbers(bMgrA["agents"].([]any)); got != "203,204" {
 			t.Errorf("mgra agents: %s", got)
 		}
-		people := boardNumbers(bMgrA["people"].([]any))
+		peopleA := mgra.do("GET", "/api/supervisor/live/people", nil).want(t, 200, "mgra people").items()
+		people := boardNumbers(peopleA)
 		if !strings.Contains(people, "201") || !strings.Contains(people, "209") || strings.Contains(people, "301") {
 			t.Errorf("mgra people: %s", people)
+		}
+		if bMgrA["sections"].(map[string]any)["people"] != true {
+			t.Errorf("mgra may list people: %v", bMgrA["sections"])
+		}
+		// The calls of the people come with each reload, for her people only
+		idsA := map[string]bool{}
+		for _, raw := range peopleA {
+			idsA[raw.(map[string]any)["extension_id"].(string)] = true
+		}
+		callsOfA := bMgrA["people_calls"].(map[string]any)
+		if len(callsOfA) == 0 {
+			t.Errorf("mgra people_calls is empty during calls of her company")
+		}
+		for ext, list := range callsOfA {
+			if !idsA[ext] || len(list.([]any)) == 0 {
+				t.Errorf("mgra people_calls of %s: %v", ext, list)
+			}
+		}
+		for _, raw := range peopleA {
+			pm := raw.(map[string]any)
+			want, _ := callsOfA[pm["extension_id"].(string)].([]any)
+			if got := pm["calls"].([]any); len(got) != len(want) {
+				t.Errorf("person %s has calls %v on the people route and %v in people_calls", pm["number"], got, want)
+			}
+		}
+		// One person per page, searched on the server
+		page := mgra.do("GET", "/api/supervisor/live/people?limit=1&offset=1&q=20", nil).want(t, 200, "mgra people page").data()
+		if items := page["items"].([]any); len(items) != 1 || page["total"].(float64) < 2 ||
+			!strings.HasPrefix(items[0].(map[string]any)["number"].(string), "20") {
+			t.Errorf("mgra people page: %v", page)
 		}
 		for _, raw := range bMgrA["agents"].([]any) {
 			am := raw.(map[string]any)
@@ -947,8 +978,13 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		if got := boardNumbers(bMgrB["agents"].([]any)); got != "301" {
 			t.Errorf("mgrb agents: %s", got)
 		}
-		if people := boardNumbers(bMgrB["people"].([]any)); strings.Contains(people, "20") || strings.Contains(people, "21") {
+		if people := boardNumbers(mgrb.do("GET", "/api/supervisor/live/people", nil).want(t, 200, "mgrb people").items()); strings.Contains(people, "20") || strings.Contains(people, "21") {
 			t.Errorf("mgrb people from Company A: %s", people)
+		}
+		for ext := range bMgrB["people_calls"].(map[string]any) {
+			if idsA[ext] {
+				t.Errorf("mgrb people_calls holds a call of Company A's %s", ext)
+			}
 		}
 		callsB := bMgrB["calls"].([]any)
 		if len(callsB) != 1 || callsB[0].(map[string]any)["id"] != talkBID {
@@ -991,9 +1027,10 @@ func TestSupervisorLiveBoardLiveCallsQueuesParkingAndActionsAcrossRolesAndSessio
 		if got := boardNumbers(bQSup["agents"].([]any)); got != "203,204" {
 			t.Errorf("qsup agents: %s", got)
 		}
-		if len(bQSup["people"].([]any)) != 0 {
-			t.Errorf("qsup people without presence.view: %v", bQSup["people"])
+		if bQSup["sections"].(map[string]any)["people"] != false || len(bQSup["people_calls"].(map[string]any)) != 0 {
+			t.Errorf("qsup people without presence.view: %v %v", bQSup["sections"], bQSup["people_calls"])
 		}
+		qsup.do("GET", "/api/supervisor/live/people", nil).want(t, 403, "qsup people without presence.view")
 		if bQSup["park_codes"] != nil {
 			t.Errorf("qsup park codes without parking.view: %v", bQSup["park_codes"])
 		}
