@@ -9,7 +9,7 @@ import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { DeviceSecret } from '../../../src/lib/api/extensions.ts';
 import BulkPreview from '../../../src/lib/extensions/BulkPreview.svelte';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
-import CredentialsDialog from '../../../src/routes/(console)/admin/people/extensions/[id]/CredentialsDialog.svelte';
+import CredentialsDialog from '../../../src/lib/extensions/CredentialsDialog.svelte';
 
 type Strings = Parameters<typeof setStrings>[2];
 
