@@ -16,6 +16,12 @@ func (c *Call) OfferWake(device Device) bool {
 	return true
 }
 
+// OfferSilentWake offers a wake to a device that rings over SIP but has not
+// been heard from lately, so a frozen phone app still gets the call (#868).
+func (c *Call) OfferSilentWake(device Device) bool {
+	return c.e.cfg.Silent != nil && c.e.cfg.Silent(device.ID) && c.OfferWake(device)
+}
+
 // DeclineWake ends wakes for extensionID after one of its devices declined the
 // call, marking those devices declined so they stop without a missed call.
 func (c *Call) DeclineWake(extensionID string) {

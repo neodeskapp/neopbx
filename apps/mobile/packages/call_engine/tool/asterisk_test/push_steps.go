@@ -162,6 +162,8 @@ func (c *controlServer) addPushSteps(mux *http.ServeMux) {
 	mux.HandleFunc("POST /step/push-token", c.pushToken)
 	mux.HandleFunc("POST /step/push-ready", c.pushReady)
 	mux.HandleFunc("POST /step/push-call", c.pushCall)
+	mux.HandleFunc("POST /step/push-call-again", c.pushCallAgain)
+	mux.HandleFunc("POST /step/push-call-frozen", c.pushCallFrozen)
 	mux.HandleFunc("POST /step/push-message", c.pushMessage)
 }
 
@@ -215,19 +217,10 @@ func (c *controlServer) closeApp(ctx context.Context) error {
 		return fmt.Errorf("the app still runs (pid %s)", strings.TrimSpace(pid))
 	}
 	adbLog("the app is closed")
-	c.mu.Lock()
-	device := c.appDeviceID
-	c.mu.Unlock()
-	for {
-		state := c.api.deviceState(device)
-		if state != "online" {
-			adbLog("the server sees the app's device %s as %s", device, state)
-			return nil
-		}
-		if err := sleepCtx(ctx, 500*time.Millisecond); err != nil {
-			return fmt.Errorf("the server still sees the closed app registered: %w", err)
-		}
+	if err := c.waitDeviceState(ctx, false); err != nil {
+		return fmt.Errorf("the server still sees the closed app registered: %w", err)
 	}
+	return nil
 }
 
 // deliver hands one data message to the app as Google Play services would.
@@ -309,87 +302,9 @@ func (c *controlServer) pushCall(w http.ResponseWriter, r *http.Request) {
 	}
 	_ = sleepCtx(ctx, 2*time.Second)
 
-	skip := len(c.push.wakes())
-	done := c.dialFromB(in.Target)
-	wakeCtx, wakeCancel := context.WithTimeout(ctx, 20*time.Second)
-	wake, err := c.push.waitWake(wakeCtx, skip, "incoming_call")
-	wakeCancel()
-	if err != nil {
+	if err := c.ringByPush(ctx, in.Target, in.Caller, nil); err != nil {
 		fail(w, "push-call", err)
 		return
-	}
-	adbLog("the relay sent an incoming_call wake to the fake Google service")
-	since := time.Now()
-	if err := deliver(ctx, wake); err != nil {
-		fail(w, "push-call", err)
-		return
-	}
-
-	ringCtx, ringCancel := context.WithTimeout(ctx, 20*time.Second)
-	err = c.speaker.HearsAudio(ringCtx, since, ringBlocks)
-	ringCancel()
-	if err != nil {
-		fail(w, "push-call", fmt.Errorf("the closed app's call does not ring out loud: %w", err))
-		return
-	}
-	adbLog("the closed app's call rings")
-	awake := false
-	for range 20 {
-		if ok, err := screenAwake(ctx); err == nil && ok {
-			awake = true
-			break
-		}
-		_ = sleepCtx(ctx, 500*time.Millisecond)
-	}
-	if !awake {
-		fail(w, "push-call", errors.New("the call did not turn the screen on"))
-		return
-	}
-	if in.Caller != "" {
-		nameCtx, nameCancel := context.WithTimeout(ctx, 20*time.Second)
-		err = screenShows(nameCtx, in.Caller, false)
-		nameCancel()
-		if err != nil {
-			fail(w, "push-call", fmt.Errorf("the caller's name from the server: %w", err))
-			return
-		}
-		adbLog("the call screen names %s", in.Caller)
-	}
-	tapCtx, tapCancel := context.WithTimeout(ctx, 20*time.Second)
-	err = tapLabel(tapCtx, "Answer", false)
-	tapCancel()
-	if err != nil {
-		fail(w, "push-call", err)
-		return
-	}
-	select {
-	case err := <-done:
-		if err != nil {
-			fail(w, "push-call", fmt.Errorf("phone B call not answered: %w", err))
-			return
-		}
-	case <-ctx.Done():
-		fail(w, "push-call", fmt.Errorf("phone B call not answered: %w", ctx.Err()))
-		return
-	}
-	c.mu.Lock()
-	c.pendingDialDone = nil
-	c.mu.Unlock()
-	twoCtx, twoCancel := context.WithTimeout(ctx, stepTimeout)
-	err = c.checkTwoWay(twoCtx)
-	twoCancel()
-	if err != nil {
-		fail(w, "push-call", fmt.Errorf("answered after a wake: %w", err))
-		return
-	}
-	adbLog("two-way audio after a wake")
-	if callB := c.getCallB(); callB != nil {
-		hangCtx, hangCancel := context.WithTimeout(ctx, stepTimeout)
-		_ = callB.Hangup(hangCtx)
-		hangCancel()
-		c.mu.Lock()
-		c.activeCallB = nil
-		c.mu.Unlock()
 	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
@@ -490,6 +405,261 @@ func (c *controlServer) pushMessage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	adbLog("the closed app showed the message")
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// ringByPush lets phone B call target and checks: the wake reaches the fake
+// Google service, the phone rings out loud with the screen on, the caller's
+// name comes from the server, Answer over the lock screen connects, and
+// both sides hear each other. B hangs up at the end. thaw runs between the
+// wake reaching the fake service and its delivery (the frozen app's step).
+func (c *controlServer) ringByPush(ctx context.Context, target, caller string, thaw func() error) error {
+	skip := len(c.push.wakes())
+	done := c.dialFromB(target)
+	wakeCtx, wakeCancel := context.WithTimeout(ctx, 20*time.Second)
+	wake, err := c.push.waitWake(wakeCtx, skip, "incoming_call")
+	wakeCancel()
+	if err != nil {
+		return err
+	}
+	adbLog("the relay sent an incoming_call wake to the fake Google service")
+	if thaw != nil {
+		if err := thaw(); err != nil {
+			return err
+		}
+	}
+	since := time.Now()
+	if err := deliver(ctx, wake); err != nil {
+		return err
+	}
+	ringCtx, ringCancel := context.WithTimeout(ctx, 20*time.Second)
+	err = c.speaker.HearsAudio(ringCtx, since, ringBlocks)
+	ringCancel()
+	if err != nil {
+		return fmt.Errorf("the closed app's call does not ring out loud: %w", err)
+	}
+	adbLog("the closed app's call rings")
+	awake := false
+	for range 20 {
+		if ok, err := screenAwake(ctx); err == nil && ok {
+			awake = true
+			break
+		}
+		_ = sleepCtx(ctx, 500*time.Millisecond)
+	}
+	if !awake {
+		return errors.New("the call did not turn the screen on")
+	}
+	if caller != "" {
+		nameCtx, nameCancel := context.WithTimeout(ctx, 20*time.Second)
+		err = screenShows(nameCtx, caller, false)
+		nameCancel()
+		if err != nil {
+			return fmt.Errorf("the caller's name from the server: %w", err)
+		}
+		adbLog("the call screen names %s", caller)
+	}
+	tapCtx, tapCancel := context.WithTimeout(ctx, 20*time.Second)
+	err = tapLabel(tapCtx, "Answer", false)
+	tapCancel()
+	if err != nil {
+		return err
+	}
+	select {
+	case err := <-done:
+		if err != nil {
+			return fmt.Errorf("phone B call not answered: %w", err)
+		}
+	case <-ctx.Done():
+		return fmt.Errorf("phone B call not answered: %w", ctx.Err())
+	}
+	c.mu.Lock()
+	c.pendingDialDone = nil
+	c.mu.Unlock()
+	twoCtx, twoCancel := context.WithTimeout(ctx, stepTimeout)
+	err = c.checkTwoWay(twoCtx)
+	twoCancel()
+	if err != nil {
+		return fmt.Errorf("answered after a wake: %w", err)
+	}
+	adbLog("two-way audio after a wake")
+	if callB := c.getCallB(); callB != nil {
+		hangCtx, hangCancel := context.WithTimeout(ctx, stepTimeout)
+		_ = callB.Hangup(hangCtx)
+		hangCancel()
+		c.mu.Lock()
+		c.activeCallB = nil
+		c.mu.Unlock()
+	}
+	return nil
+}
+
+// waitDeviceState waits until the server sees the app's device in the state
+// (want true: "online") or out of it.
+func (c *controlServer) waitDeviceState(ctx context.Context, online bool) error {
+	c.mu.Lock()
+	device := c.appDeviceID
+	c.mu.Unlock()
+	for {
+		state := c.api.deviceState(device)
+		if (state == "online") == online {
+			adbLog("the server sees the app's device %s as %s", device, state)
+			return nil
+		}
+		if err := sleepCtx(ctx, 500*time.Millisecond); err != nil {
+			return fmt.Errorf("the server still sees the app's device as %s: %w", state, err)
+		}
+	}
+}
+
+// pushCallAgain runs after push-call, with the app that call woke still
+// running. Off the screen the app must leave SIP once that call ended: a
+// phone freezes such an app while its socket stays open, so a registration
+// left behind takes the next call and no push goes out (#868). A minute
+// after the first call a second one must ring again through a push.
+func (c *controlServer) pushCallAgain(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Target string `json:"target"`
+		Caller string `json:"caller"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	if in.Target == "" {
+		in.Target = "200"
+	}
+	if c.push == nil {
+		fail(w, "push-call-again", errors.New("the harness runs without the push relay"))
+		return
+	}
+	first := time.Now()
+	ctx, cancel := context.WithTimeout(r.Context(), 4*time.Minute)
+	defer cancel()
+	defer func() {
+		bg := context.Background()
+		collapseShade(bg)
+		_, _ = adbShell(bg, "cmd", "audio", "set-ringer-mode", "SILENT")
+		_ = screenOn(bg)
+	}()
+	if pid, _ := adbShell(ctx, "pidof", appPackage); strings.TrimSpace(pid) == "" {
+		fail(w, "push-call-again", errors.New("the app the first call woke is gone; this step needs it running"))
+		return
+	}
+	// Answering over the lock screen opened the app's call screen.
+	_ = pressHome(ctx)
+	offCtx, offCancel := context.WithTimeout(ctx, 45*time.Second)
+	err := c.waitDeviceState(offCtx, false)
+	offCancel()
+	if err != nil {
+		fail(w, "push-call-again", fmt.Errorf("the woken app stays registered after its call: %w", err))
+		return
+	}
+	if _, err := adbShell(ctx, "cmd", "audio", "set-ringer-mode", "NORMAL"); err != nil {
+		fail(w, "push-call-again", err)
+		return
+	}
+	if err := screenOff(ctx); err != nil {
+		fail(w, "push-call-again", err)
+		return
+	}
+	if err := sleepCtx(ctx, time.Until(first.Add(time.Minute))); err != nil {
+		fail(w, "push-call-again", err)
+		return
+	}
+	if err := c.ringByPush(ctx, in.Target, in.Caller, nil); err != nil {
+		fail(w, "push-call-again", fmt.Errorf("the second call a minute later: %w", err))
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// pushCallFrozen opens the app, sends it to the background and freezes its
+// process the way Android's cached app freezer does: the SIP socket stays
+// open and Asterisk keeps the registration, but the app answers nothing.
+// Once the socket has been silent the server must send a wake as well as
+// ringing over SIP (#868); the harness lets the process run again before it
+// delivers the wake, as Android thaws an app for a high priority message.
+func (c *controlServer) pushCallFrozen(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Target string `json:"target"`
+		Caller string `json:"caller"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	if in.Target == "" {
+		in.Target = "200"
+	}
+	if c.push == nil {
+		fail(w, "push-call-frozen", errors.New("the harness runs without the push relay"))
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 5*time.Minute)
+	defer cancel()
+	var pid string
+	defer func() {
+		bg := context.Background()
+		if pid != "" {
+			_, _ = adbShell(bg, "run-as", appPackage, "kill", "-CONT", pid)
+		}
+		collapseShade(bg)
+		_, _ = adbShell(bg, "cmd", "audio", "set-ringer-mode", "SILENT")
+		_ = screenOn(bg)
+	}()
+	_ = screenOn(ctx)
+	_, _ = adbShell(ctx, "wm", "dismiss-keyguard")
+	if _, err := adbShell(ctx, "am", "start", "-W", "-n", appPackage+"/.MainActivity"); err != nil {
+		fail(w, "push-call-frozen", err)
+		return
+	}
+	onCtx, onCancel := context.WithTimeout(ctx, 45*time.Second)
+	err := c.waitDeviceState(onCtx, true)
+	onCancel()
+	if err != nil {
+		fail(w, "push-call-frozen", fmt.Errorf("the opened app does not register: %w", err))
+		return
+	}
+	// Frozen before the app's own grace time (5 s) ends: Android freezes
+	// a cached app about as soon, and a frozen app's timers stand still.
+	_ = pressHome(ctx)
+	_ = sleepCtx(ctx, 500*time.Millisecond)
+	out, _ := adbShell(ctx, "pidof", appPackage)
+	pid = strings.TrimSpace(out)
+	if pid == "" {
+		fail(w, "push-call-frozen", errors.New("the app does not run"))
+		return
+	}
+	if _, err := adbShell(ctx, "run-as", appPackage, "kill", "-STOP", pid); err != nil {
+		fail(w, "push-call-frozen", fmt.Errorf("freeze the app: %w", err))
+		return
+	}
+	adbLog("the app is frozen (pid %s)", pid)
+	// Longer than the server's SilentAfter (40 s) plus the app's 25 s
+	// keep-alive: the last keep-alive may have come just before the freeze.
+	if err := sleepCtx(ctx, 50*time.Second); err != nil {
+		fail(w, "push-call-frozen", err)
+		return
+	}
+	if state := c.api.deviceState(c.appDeviceID); state != "online" {
+		fail(w, "push-call-frozen", fmt.Errorf("the frozen app's registration is %s; the step needs it kept", state))
+		return
+	}
+	if _, err := adbShell(ctx, "cmd", "audio", "set-ringer-mode", "NORMAL"); err != nil {
+		fail(w, "push-call-frozen", err)
+		return
+	}
+	if err := screenOff(ctx); err != nil {
+		fail(w, "push-call-frozen", err)
+		return
+	}
+	thaw := func() error {
+		if _, err := adbShell(ctx, "run-as", appPackage, "kill", "-CONT", pid); err != nil {
+			return fmt.Errorf("thaw the app: %w", err)
+		}
+		pid = ""
+		adbLog("the app runs again")
+		return nil
+	}
+	if err := c.ringByPush(ctx, in.Target, in.Caller, thaw); err != nil {
+		fail(w, "push-call-frozen", fmt.Errorf("a call to the frozen app: %w", err))
+		return
+	}
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 

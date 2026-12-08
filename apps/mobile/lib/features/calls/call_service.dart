@@ -69,6 +69,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.wakeRegistrationTimeout = const Duration(seconds: 10),
     this.expectedTakeTimeout = const Duration(seconds: 25),
     this.pushCallRingLimit = const Duration(seconds: 90),
+    this.idleUnregisterAfter = const Duration(seconds: 5),
+    this._screenShown = true,
     this.endToneHold = Duration.zero,
     RingToneFileWriter? ringToneFile,
     CallDiagnosticsLog? diagnosticsLog,
@@ -128,6 +130,22 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   /// The longest a call a push rang may ring when the server says nothing more.
   final Duration pushCallRingLimit;
+
+  /// How long the app stays registered over SIP while it is not on the
+  /// screen and no call is up, before it unregisters every phone system that
+  /// can wake it by push (#868). Android freezes an app soon after it leaves
+  /// the screen; a frozen app keeps its socket open but answers nothing, so
+  /// the server would ring it there and send no push.
+  final Duration idleUnregisterAfter;
+
+  /// Whether a push can wake this phone for a phone system; the push service
+  /// sets it. Without it the app stays registered, the only way calls arrive.
+  bool Function(String systemId)? pushReachable;
+
+  // Whether the app is on the screen (resumed or inactive). A push that
+  // starts the app runs it without a screen.
+  bool _screenShown;
+  Timer? _idleTimer;
 
   /// Invoked when an incoming call goes unanswered (never on answeredElsewhere or decline).
   final Future<void> Function(String systemId, CallParty party)? onMissedCall;
@@ -429,6 +447,64 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
+  /// Whether the app is on the screen. Off the screen (in the background, a
+  /// push started it, or the person swiped it away) the app unregisters once
+  /// no call is up; back on the screen it registers again.
+  void setScreenShown(bool shown) {
+    if (_disposed || _screenShown == shown) return;
+    _screenShown = shown;
+    if (shown) {
+      _idleTimer?.cancel();
+      _idleTimer = null;
+      for (final slot in _slots.values) {
+        if (!slot.sleeping) continue;
+        slot.sleeping = false;
+        diagnostics.record('sip_awake', 'system=${_slots.keys.toList().indexOf(slot.system.id) + 1}');
+        unawaited(slot.engine.start());
+      }
+    } else {
+      checkIdle();
+    }
+  }
+
+  bool get _idle =>
+      !_screenShown &&
+      _pushCalls.isEmpty &&
+      _expectedTakes.isEmpty &&
+      _movedCall == null &&
+      _slots.values.every((s) => s.engine.state.calls.every((c) => c.isEnded));
+
+  bool _canSleep(_SystemSlot slot) {
+    final reachable = pushReachable;
+    final reg = slot.engine.state.registration;
+    return reachable != null &&
+        !slot.sleeping &&
+        reg != ce.RegistrationState.off &&
+        reg != ce.RegistrationState.failed &&
+        reachable(slot.system.id);
+  }
+
+  /// Looks again whether the app may unregister (#868): no screen, no call,
+  /// and a phone system a push can reach. The push service calls it once a
+  /// registration reached the server.
+  void checkIdle() {
+    if (_disposed) return;
+    if (!_idle || !_slots.values.any(_canSleep)) {
+      _idleTimer?.cancel();
+      _idleTimer = null;
+      return;
+    }
+    _idleTimer ??= Timer(idleUnregisterAfter, () {
+      _idleTimer = null;
+      if (_disposed || !_idle) return;
+      for (final slot in _slots.values.where(_canSleep).toList(growable: false)) {
+        slot.sleeping = true;
+        diagnostics.record('sip_asleep', 'system=${_slots.keys.toList().indexOf(slot.system.id) + 1}');
+        unawaited(slot.engine.stop());
+      }
+    });
+  }
+
   /// Notifies the call service of app lifecycle transitions (for example resume
   /// from background) so SIP sockets reconnect promptly if dropped while asleep.
   Future<void> onAppResumed() async {
@@ -525,6 +601,32 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return WakeAnswerResult(accepted: true, callId: callId);
     } on ApiException catch (e) {
       _clearExpectedTake(callId);
+      if (e.code == 'answer_in_progress') {
+        // The server rings this device over SIP for this call already (#868):
+        // answer that one, now or as it arrives.
+        final twin = _sipTwin(systemId, fromNumber ?? '');
+        if (twin != null) {
+          await _endProvisional(provisionalCallId, tc.TelecomEndReason.answeredElsewhere);
+          await _answerEngineCall(twin.$1, twin.$2, _callKey(systemId, twin.$2));
+          return WakeAnswerResult(accepted: true, callId: callId);
+        }
+        if (provisionalCallId != null && !_pushCalls.containsKey(provisionalCallId)) {
+          final waiting = _PushCall(systemId: systemId, provisionalTelecomId: provisionalCallId)
+            ..callId = callId
+            ..party = (fromNumber != null && fromNumber.isNotEmpty)
+                ? CallParty(name: (fromName ?? '').isNotEmpty ? fromName! : fromNumber, number: fromNumber)
+                : null
+            ..answerRequested = true;
+          _pushCalls[provisionalCallId] = waiting;
+          waiting.timer = Timer(wakeRegistrationTimeout, () {
+            if (identical(_pushCalls[provisionalCallId], waiting)) {
+              _pushCalls.remove(provisionalCallId);
+              unawaited(_endProvisional(provisionalCallId, tc.TelecomEndReason.failed));
+            }
+          });
+          return WakeAnswerResult(accepted: true, callId: callId);
+        }
+      }
       final reason = e.code == 'call_not_ringing' || e.status == 404
           ? tc.TelecomEndReason.answeredElsewhere
           : tc.TelecomEndReason.failed;
@@ -624,7 +726,34 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.answeredElsewhere);
       return;
     }
+    // The server rang this phone over SIP as well (its socket had been
+    // silent, #868) and that call is on the call screen already: one call.
+    if (_sipTwin(pushCall.systemId, fromNumber) case (final slot, final engineCallId)) {
+      _pushCalls.remove(provisionalTelecomId);
+      pushCall.cancelTimer();
+      await _endProvisional(provisionalTelecomId, tc.TelecomEndReason.answeredElsewhere);
+      if (pushCall.answerRequested) {
+        unawaited(_answerEngineCall(slot, engineCallId, _callKey(slot.system.id, engineCallId)));
+      }
+      return;
+    }
     if (pushCall.answerRequested) _answerPushCall(pushCall);
+  }
+
+  // A call from [number] ringing here over SIP on [systemId].
+  (_SystemSlot, String)? _sipTwin(String systemId, String number) {
+    final slot = _slots[systemId];
+    if (slot == null || number.isEmpty) return null;
+    final wanted = EmergencyNumbers.normalize(number);
+    for (final snap in slot.engine.state.calls) {
+      if (snap.direction == ce.CallDirection.incoming &&
+          snap.state == ce.CallState.ringingIn &&
+          snap.remote.number.isNotEmpty &&
+          EmergencyNumbers.normalize(snap.remote.number) == wanted) {
+        return (slot, snap.id);
+      }
+    }
+    return null;
   }
 
   /// The push came for a phone system this phone no longer has, or the
@@ -725,6 +854,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         if (!completer.isCompleted) completer.complete(false);
       },
     );
+    slot.sleeping = false;
     if (slot.engine.state.registration == ce.RegistrationState.off ||
         slot.engine.state.registration == ce.RegistrationState.failed) {
       unawaited(slot.engine.start());
@@ -2203,6 +2333,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final next = _buildViewState();
     _currentView = next;
     if (!_viewChanges.isClosed) _viewChanges.add(next);
+    checkIdle();
   }
 
   CallViewState? _buildViewState() {
@@ -2730,6 +2861,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _untrackedCallActions.clear();
     _movedClearTimer?.cancel();
     _movedClearTimer = null;
+    _idleTimer?.cancel();
+    _idleTimer = null;
     _noticeTimer?.cancel();
     _noticeTimer = null;
     // Start stopping and disposing every slot synchronously before any await so
@@ -2842,6 +2975,10 @@ class _SystemSlot {
   List<api.OwnCall> ownCalls = const <api.OwnCall>[];
   List<String> emergencyNumbers = const <String>[];
   bool retryOnResume = false;
+
+  // Unregistered because no screen and no call needed it and a push can
+  // reach this phone system (#868).
+  bool sleeping = false;
   ce.RegistrationState lastRegistration = ce.RegistrationState.off;
   final Map<String, ce.CallSnapshot> lastSnapshots = <String, ce.CallSnapshot>{};
 }

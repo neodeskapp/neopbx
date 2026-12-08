@@ -43,6 +43,8 @@ final pushServiceProvider = Provider<PushService>((ref) {
     alerts: ref.watch(pushAlertSinkProvider),
   );
 
+  calls.pushReachable = service.isRegistered;
+
   void sync(PhoneSystems? systems) {
     if (systems == null) return;
     service.syncSystems([

@@ -312,3 +312,48 @@ func (a *wakeStopApp) Timer(c *Call, name string) {
 	}
 }
 func (a *wakeStopApp) Leave(_ *Call) {}
+
+func TestASilentRegisteredDeviceRingsAndIsOfferedAWake(t *testing.T) {
+	silent := map[string]bool{}
+	h := newHarness(t, func(c *Config) {
+		c.Wakeable = func(id string) bool { return id == "b-app" }
+		c.Silent = func(id string) bool { return silent[id] }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bApp := h.device(bob, "b-app", fake.Behaviour{})
+
+	// A registered app that answers keep-alives rings over SIP only.
+	a1.Dial("202")
+	h.settle()
+	if !bApp.Ringing() {
+		t.Fatal("the registered app does not ring")
+	}
+	if live := h.liveCalls(); len(live) != 1 || len(live[0].WakeDevices) != 0 {
+		t.Fatalf("wake devices of a heard app = %+v", live)
+	}
+	a1.HangUp()
+	h.settle()
+
+	// One whose socket went silent (a frozen app) rings and gets a wake.
+	silent["b-app"] = true
+	a1.Dial("202")
+	h.settle()
+	if !bApp.Ringing() {
+		t.Fatal("the silent app does not ring over SIP")
+	}
+	live := h.liveCalls()
+	if len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"b-app"}) {
+		t.Fatalf("wake devices of a silent app = %+v, want [b-app]", live)
+	}
+	if !bApp.Answer() {
+		t.Fatal("the woken app could not answer over SIP")
+	}
+	h.settle()
+	if live := h.liveCalls(); len(live) != 1 || len(live[0].WakeDevices) != 0 {
+		t.Fatalf("answered call kept wake devices: %+v", live)
+	}
+}

@@ -59,6 +59,7 @@ type Service struct {
 	relayClient      *protocol.Client
 	refreshMu        sync.Mutex
 	wakeable         atomic.Pointer[map[string]bool]
+	silent           atomic.Pointer[func(string) bool]
 	events           chan notification
 	refresh          chan struct{}
 	deliveries       [16]chan delivery
@@ -301,8 +302,29 @@ func (s *Service) TriggerRefresh() {
 	}
 }
 
+// Wakeable reports whether a device may get a wake: it has a call token and
+// is not registered, or it is registered and Silent.
 func (s *Service) Wakeable(id string) bool {
-	return s != nil && s.hasWake(id) && !s.registered(id)
+	return s != nil && s.hasWake(id) && (!s.registered(id) || s.Silent(id))
+}
+
+// SetSilent tells the service which registered devices have not been heard
+// from lately (sipws.Proxy.Silent): a phone may have frozen the app while
+// its socket and registration stay, so the call rings there and a wake goes
+// out as well (#868).
+func (s *Service) SetSilent(silent func(deviceID string) bool) {
+	if s != nil && silent != nil {
+		s.silent.Store(&silent)
+	}
+}
+
+// Silent reports whether a device is registered but not heard from lately.
+func (s *Service) Silent(id string) bool {
+	if s == nil {
+		return false
+	}
+	f := s.silent.Load()
+	return f != nil && (*f)(id)
 }
 
 func (s *Service) hasWake(id string) bool {

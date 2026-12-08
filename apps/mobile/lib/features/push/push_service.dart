@@ -211,6 +211,9 @@ class PushService {
           state = state.withServerId(serverId);
           await _saveState(systemId, state);
         }
+        // A push can reach this phone now: an app without a screen may
+        // unregister (#868).
+        _calls.checkIdle();
       } on ApiException catch (e) {
         _trace('registration ${registration.platform}: ${e.failure.name} ${e.status} ${e.code}');
         // Tried again with the next credentials or token.

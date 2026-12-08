@@ -73,7 +73,9 @@ device. Pending items expire after seven days. The phone can also use
 `DELETE /api/me/devices/{id}/push` with its session and SIP password to remove its registrations.
 
 The call engine offers a sleeping device when the person's routing or queue offer actually rings
-that device. A connected SIP device rings through SIP. A waking phone app registers and calls
+that device. A connected SIP device rings through SIP. A connected app device whose socket carried
+nothing for 40 seconds rings through SIP and gets a wake too: the phone may have frozen the app
+([mobile.md](mobile.md#off-the-screen)). A waking phone app registers and calls
 `POST /api/me/calls/{id}/answer` with its `device_id` to take the exact ringing call it showed; the
 engine rings only that device with `X-NeoPBX-Take: <call id>` and leaves any other simultaneous
 ringing call untouched ([own-devices.md](own-devices.md)). Desk phones and the web caller keep

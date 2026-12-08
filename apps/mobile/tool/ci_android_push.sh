@@ -89,7 +89,9 @@ step() {
   echo
 }
 step push-call '{"target":"200","caller":"Jonas Weber"}'
+step push-call-again '{"target":"200","caller":"Jonas Weber"}'
 step push-message "$(printf '{"sender":"e2e_user","password":"%s","to":"e2e_owner","text":"Is the 3 pm meeting still on?"}' "$NEOPBX_PASSWORD")"
+step push-call-frozen '{"target":"200","caller":"Jonas Weber"}'
 DRIVER
 chmod +x "$driver_script"
 

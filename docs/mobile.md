@@ -773,6 +773,22 @@ until then, a few seconds when the push starts the app) and asks no server; a wa
 finds the call gone and ends it. Declining a push call ends it on this phone only: the server has
 no route for a woken phone to decline yet, so it rings on the person's other devices.
 
+### Off the screen
+
+Android freezes an app soon after it leaves the screen, and iOS suspends it. A frozen app keeps its
+SIP socket open and answers nothing, so the server would ring it there and send no push. The app
+therefore unregisters 5 seconds after it left the screen, when no call is up and push reaches that
+phone system (`MobileCallService.checkIdle`), and registers again when it is back on the screen or
+a wake needs SIP. A build without push stays registered: that is its only way to get calls.
+
+The server does not trust a registration it cannot hear either. The app sends a keep-alive every 25
+seconds; an app device whose socket carried nothing for 40 seconds (`sipws.SilentAfter`) still rings
+over SIP and gets a wake as well, because the phone may have frozen the app before it could
+unregister. Asking the app first (a qualify) would hold up every ring to such a device by the time
+the question takes, while ringing both costs nothing: the app shows a SIP call and a push call from
+the same caller as one, and Answer on the push call waits for the SIP call when the server says it
+rings this device already (`answer_in_progress`).
+
 ### Message and voicemail wakes
 
 Both read their item the same way. A chat message goes to `ChatNotificationHandler.handleIncomingWake`,
@@ -834,7 +850,11 @@ certificate and allows its network. On the emulator, `integration_test/push_test
 and registers. The harness then kills the app's process, locks the phone and calls the person
 from phone B: the wake must reach the fake service, the phone must ring out loud with the screen
 on, show the caller's name from the server, be answered over the lock screen and carry two-way
-audio. Then a chat message must show its text in a notification of the closed app.
+audio. A minute after that first call, with the app it woke off the screen, a second call must ring
+through a push again. Then a chat message must show its text in a notification of the closed app.
+Last, the harness opens the app, sends it to the background and stops its process with `SIGSTOP`, as
+Android's freezer does: once its socket has been silent, a call must reach the fake service as a wake
+while the registration stays, and ring and connect after the harness lets the process run again.
 
 Two links of the chain are faked: Firebase is the fake service (the real relay code signs in to
 it and sends the data message), and the fake's delivery to the phone is the harness, which hands

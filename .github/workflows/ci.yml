@@ -2476,7 +2476,7 @@ jobs:
   mobile-push-android:
     name: mobile push (Android)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
     permissions:
       contents: read
       packages: read
@@ -2755,7 +2755,7 @@ jobs:
           disable-animations: true
           emulator-options: -gpu swiftshader_indirect -no-boot-anim -no-snapshot -no-metrics -qemu -allow-host-audio
           # Bounded: a hang ends the step before the job's limit
-          script: .github/emulator/bounded.sh 1920 bash apps/mobile/tool/ci_android_push.sh
+          script: .github/emulator/bounded.sh 2400 bash apps/mobile/tool/ci_android_push.sh
 
       - name: Logs and cleanup
         if: always() && steps.changed.outputs.run == 'true'

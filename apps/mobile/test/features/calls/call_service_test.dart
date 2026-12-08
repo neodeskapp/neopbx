@@ -852,6 +852,7 @@ void main() {
         qualityRetryDelay: Duration.zero,
         tickInterval: const Duration(hours: 1),
         wakeRegistrationTimeout: const Duration(seconds: 2),
+        idleUnregisterAfter: const Duration(milliseconds: 40),
         onMissedCall: (sysId, party) async => missedCalls.add((sysId, party)),
         onSignedOut: (sysId) async => signedOutSystems.add(sysId),
         onVibrate: () async => vibrateCount++,
@@ -1670,6 +1671,107 @@ void main() {
           expect(telecom.activeCalls, hasLength(1));
         },
       );
+
+      test('an app a push woke unregisters once the woken call ended and no screen is open, and registers for a screen (#868)', () async {
+        final api = _FakeApiCaller();
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        await startPush();
+        service.pushReachable = push.isRegistered;
+
+        // A screen is open: the app stays registered with nothing going on.
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+
+        service.setScreenShown(false);
+        pushApi.items['h-1'] = [_ringing('h-1', 'pending-77')];
+        final provisional = await wake('h-1');
+        telecom.simulateSystemAnswer(provisional);
+        await _pumpMicrotasks(12);
+        final call = uas['fernhill']!.simulateIncoming(number: '+493023125417', takeCallId: 'pending-77');
+        await _pumpMicrotasks();
+        expect(call.answered, isTrue);
+
+        // In the call the app stays registered, however long it lasts.
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+
+        call.simulateRemoteEnd();
+        await _pumpMicrotasks(12);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(uas['fernhill']!.stopped, isTrue, reason: 'a frozen app must not stay registered');
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.off);
+
+        // The next call comes by push and registers for its answer.
+        pushApi.items['h-2'] = [_ringing('h-2', 'pending-78')];
+        final second = await wake('h-2');
+        telecom.simulateSystemAnswer(second);
+        await _pumpMicrotasks(12);
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+        expect(api.requests.where((r) => r.path == '/api/me/calls/pending-78/answer'), hasLength(1));
+        final again = uas['fernhill']!.simulateIncoming(
+          number: '+493023125417',
+          id: 'in-again',
+          takeCallId: 'pending-78',
+        );
+        await _pumpMicrotasks();
+        expect(again.answered, isTrue);
+        again.simulateRemoteEnd();
+        await _pumpMicrotasks(12);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.off);
+
+        // Opening the app registers again.
+        service.setScreenShown(true);
+        await _pumpMicrotasks(12);
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      });
+
+      test('without push the app stays registered with no screen open (#868)', () async {
+        await sync([_system('fernhill')]);
+        await startPush();
+        service.pushReachable = (_) => false;
+        service.setScreenShown(false);
+        await Future<void>.delayed(const Duration(milliseconds: 120));
+        expect(service.registrationStateOf('fernhill'), ce.RegistrationState.registered);
+      });
+
+      test('a push call the server also rings over SIP shows once and Answer takes the SIP call (#868)', () async {
+        final api = _FakeApiCaller();
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        await startPush();
+
+        // The INVITE reaches the thawed app before the wake is read.
+        final sip = uas['fernhill']!.simulateIncoming(number: '+493023125417');
+        await _pumpMicrotasks();
+        pushApi.items['h-3'] = [_ringing('h-3', 'pending-79')];
+        final provisional = await wake('h-3');
+        expect(telecom.calls[provisional]?.state, tc.FakeCallState.ended);
+        expect(telecom.activeCalls, hasLength(1));
+        telecom.simulateSystemAnswer(telecom.activeCalls.single.callId);
+        await _pumpMicrotasks();
+        expect(sip.answered, isTrue);
+        expect(api.requests.where((r) => r.path.endsWith('/answer')), isEmpty);
+      });
+
+      test('Answer on a push call the server rings over SIP already waits for that INVITE (#868)', () async {
+        final api = _FakeApiCaller()
+          ..answerPendingError = const ApiException(ApiFailure.refused, status: 409, code: 'answer_in_progress');
+        callers['fernhill'] = api;
+        await sync([_system('fernhill')]);
+        await startPush();
+        pushApi.items['h-4'] = [_ringing('h-4', 'pending-80')];
+        final provisional = await wake('h-4');
+        telecom.simulateSystemAnswer(provisional);
+        await _pumpMicrotasks(12);
+        expect(telecom.calls[provisional]?.state, isNot(tc.FakeCallState.ended));
+
+        final sip = uas['fernhill']!.simulateIncoming(number: '+493023125417');
+        await _pumpMicrotasks();
+        expect(sip.answered, isTrue);
+        expect(telecom.activeCalls, hasLength(1));
+      });
 
       test('a call that ended, was answered elsewhere or was missed never rings on', () async {
         await sync([_system('fernhill')]);
