@@ -21006,6 +21006,37 @@
           ]
         },
         {
+          "name": "supervisor people",
+          "action": "people",
+          "summary": "List the extensions you may see on the live board with their status, line and calls: the people and the transfer targets.",
+          "usage": "neopbx supervisor people [flags]",
+          "method": "GET",
+          "path": "/api/supervisor/live/people",
+          "args": [],
+          "flags": [
+            {
+              "name": "search",
+              "in": "query",
+              "type": "string",
+              "help": "only extensions whose name or number holds this",
+              "field": "q"
+            }
+          ],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx supervisor people",
+            "neopbx supervisor people --search 20"
+          ]
+        },
+        {
           "name": "supervisor queue",
           "action": "queue",
           "summary": "Show a queue's callers and agents with their calls.",
@@ -28994,7 +29025,7 @@
     }
   ],
   "counts": {
-    "commands": 679,
+    "commands": 680,
     "excluded": 131,
     "groups": 74
   }

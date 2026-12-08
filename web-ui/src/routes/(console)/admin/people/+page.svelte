@@ -9,7 +9,10 @@
   The page loads once per view and then follows the console events:
   a device that registers or drops, an extension's line and status change
   the row in place; a lost link to the phone engine or a resync loads the
-  list again. It never asks the server in a loop.
+  list again. The counts cover more people than the page holds, so a
+  device of someone not on the page, or a reach that changes under the
+  reach filter, loads the view again, at most once a second
+  (lib/people/reach.ts applyListEvent). It never asks the server in a loop.
 
   A row opens the person's page (/admin/people/users/<id>), which holds the
   account, the extension, the devices, forwarding and voicemail. Add a
@@ -26,14 +29,14 @@
 	import { link } from '#lib/nav.ts';
 	import PersonRow from '#lib/people/PersonRow.svelte';
 	import {
-		applyEvent,
+		applyListEvent,
 		peopleViewFromParams,
 		peopleViewSearch,
-		recount,
 		type PeopleView,
 		type ReachFilter
 	} from '#lib/people/reach.ts';
 	import EntryTabs from '#lib/shell/EntryTabs.svelte';
+	import { boardSync } from '#lib/supervisor/live-board.ts';
 	import { takeIntent } from '#lib/shell/intent.svelte.ts';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import { entryTitle } from '#lib/shell/nav-model.ts';
@@ -94,10 +97,10 @@
 	let loadError = $state<string | null>(null);
 	let generation = 0;
 
-	async function load() {
+	async function load(silent = false) {
 		const gen = ++generation;
 		const v = view;
-		loading = true;
+		if (!silent) loading = true;
 		try {
 			const result = await listPeople({
 				q: v.q,
@@ -126,6 +129,12 @@
 		untrack(() => void load());
 	});
 
+	// The counts cover people the page does not hold: when an event may
+	// have changed one of them, the list asks the server again, at most
+	// once a second however many devices register
+	const recountSoon = boardSync(() => load(true), 1000);
+	$effect(() => () => recountSoon.cancel());
+
 	$effect(() => {
 		if (!allowed) return;
 		return onConsoleEvents((event) => {
@@ -135,19 +144,12 @@
 				if ((connected ? 'connected' : 'disconnected') !== engine) void load();
 				return;
 			}
-			let changed = false;
-			let nextCounts = counts;
-			const next = rows.map((p) => {
-				const q = applyEvent(p, event, engine);
-				if (!q) return p;
-				changed = true;
-				nextCounts = recount(nextCounts, p.reach, q.reach);
-				return q;
-			});
-			if (changed) {
-				rows = next;
-				counts = nextCounts;
+			const update = applyListEvent(rows, counts, event, engine, view.reach);
+			if (update.changed) {
+				rows = update.rows;
+				counts = update.counts;
 			}
+			if (update.reload) recountSoon.schedule();
 		});
 	});
 

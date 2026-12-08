@@ -289,22 +289,32 @@ func (s *Store) List(ctx context.Context, accountID int64) ([]Session, error) {
 	return out, rows.Err()
 }
 
-// ListActive lists all non-expired sessions across accounts, most recently seen first.
-func (s *Store) ListActive(ctx context.Context) ([]Session, error) {
-	rows, err := s.db.Query(ctx, `SELECT `+columns+` FROM sessions WHERE expires_at > ? ORDER BY last_seen_at DESC, id DESC`, store.TimeValue(s.now().UTC()))
+// ListActive lists a page of the unexpired sessions of the accounts the
+// condition picks, most recently seen first, and how many there are. The
+// condition is on the accounts table named a, with its arguments, so the
+// database filters, counts and pages.
+func (s *Store) ListActive(ctx context.Context, accounts string, args []any, limit, offset int) ([]Session, int, error) {
+	where := `expires_at > ? AND account_id IN (SELECT a.id FROM accounts a WHERE ` + accounts + `)`
+	all := append([]any{store.TimeValue(s.now().UTC())}, args...)
+	var total int
+	if err := s.db.QueryRow(ctx, `SELECT COUNT(*) FROM sessions WHERE `+where, all...).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+	rows, err := s.db.Query(ctx, `SELECT `+columns+` FROM sessions WHERE `+where+` ORDER BY last_seen_at DESC, id DESC LIMIT ? OFFSET ?`,
+		append(all, limit, offset)...)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
-	var out []Session
+	out := []Session{}
 	for rows.Next() {
 		sess, err := scan(rows)
 		if err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		out = append(out, sess)
 	}
-	return out, rows.Err()
+	return out, total, rows.Err()
 }
 
 // SetStepUp records that the person proved the password again now.

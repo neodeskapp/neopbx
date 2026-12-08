@@ -4,6 +4,7 @@ import type {
 	SupervisorLiveAgentQueue,
 	SupervisorLiveBoard,
 	SupervisorLiveCall,
+	SupervisorLivePerson,
 	SupervisorLiveWaiting
 } from '#lib/api/supervisor.ts';
 import {
@@ -12,6 +13,7 @@ import {
 	agentPresenceKind,
 	agentRowAction,
 	applyBoardEvent,
+	applyPeopleEvent,
 	boardSync,
 	boardWaitingCount,
 	everyPage,
@@ -23,11 +25,14 @@ import {
 	longestWaitSeconds,
 	partyLabel,
 	partyNumber,
+	peopleDue,
+	PEOPLE_MAX_AGE_MS,
 	secondsLeft,
 	shouldRefreshBoard,
 	transferTargets,
 	waitingKey,
 	waitingMarks,
+	withPeopleCalls,
 	wrapUpSecondsLeft
 } from '#lib/supervisor/live-board.ts';
 
@@ -68,7 +73,15 @@ function emptyBoard(): SupervisorLiveBoard {
 		live: true,
 		own_extension: { extension_id: '10', number: '200', name: 'Clara Fernhill' },
 		own_agent: null,
-		sections: { calls: true, queues: true, ring_groups: true, agents: true, parking: true, wallboards: true },
+		sections: {
+			calls: true,
+			queues: true,
+			ring_groups: true,
+			agents: true,
+			parking: true,
+			wallboards: true,
+			people: true
+		},
 		may_edit_parking: true,
 		calls: [],
 		waiting: [],
@@ -132,63 +145,68 @@ function emptyBoard(): SupervisorLiveBoard {
 				may_open_status: true
 			}
 		],
-		people: [
-			{
-				extension_id: '11',
-				number: '201',
-				name: 'Jonas Weber',
-				department_id: '1',
-				department_name: 'Support',
-				status: 'available',
-				status_message: '',
-				line: 'idle',
-				devices_online: 1,
-				calls: [],
-				may_open_status: true
-			},
-			{
-				extension_id: '12',
-				number: '202',
-				name: 'Lea Brandt',
-				department_id: '1',
-				department_name: 'Support',
-				status: 'available',
-				status_message: '',
-				line: 'idle',
-				devices_online: 1,
-				calls: [],
-				may_open_status: true
-			},
-			{
-				extension_id: '13',
-				number: '301',
-				name: 'Ben Schulz',
-				department_id: '2',
-				department_name: 'Sales',
-				status: 'available',
-				status_message: '',
-				line: 'on_call',
-				devices_online: 1,
-				calls: [],
-				may_open_status: false
-			},
-			{
-				extension_id: '14',
-				number: '290',
-				name: 'Meeting room',
-				department_id: '1',
-				department_name: 'Support',
-				status: 'available',
-				status_message: '',
-				line: 'idle',
-				devices_online: 1,
-				calls: [],
-				may_open_status: false
-			}
-		],
+		people_calls: {},
 		sessions: [],
 		at: '2026-12-08T10:00:00.000Z'
 	};
+}
+
+/** The board's people (GET /api/supervisor/live/people), loaded apart from the snapshot */
+function boardPeople(): SupervisorLivePerson[] {
+	return [
+		{
+			extension_id: '11',
+			number: '201',
+			name: 'Jonas Weber',
+			department_id: '1',
+			department_name: 'Support',
+			status: 'available',
+			status_message: '',
+			line: 'idle',
+			devices_online: 1,
+			calls: [],
+			may_open_status: true
+		},
+		{
+			extension_id: '12',
+			number: '202',
+			name: 'Lea Brandt',
+			department_id: '1',
+			department_name: 'Support',
+			status: 'available',
+			status_message: '',
+			line: 'idle',
+			devices_online: 1,
+			calls: [],
+			may_open_status: true
+		},
+		{
+			extension_id: '13',
+			number: '301',
+			name: 'Ben Schulz',
+			department_id: '2',
+			department_name: 'Sales',
+			status: 'available',
+			status_message: '',
+			line: 'on_call',
+			devices_online: 1,
+			calls: [],
+			may_open_status: false
+		},
+		{
+			extension_id: '14',
+			number: '290',
+			name: 'Meeting room',
+			department_id: '1',
+			department_name: 'Support',
+			status: 'available',
+			status_message: '',
+			line: 'idle',
+			devices_online: 1,
+			calls: [],
+			may_open_status: false
+		}
+	];
 }
 
 function sampleCall(overrides: Partial<SupervisorLiveCall> = {}): SupervisorLiveCall {
@@ -298,9 +316,6 @@ describe('live-board helpers', () => {
 		);
 		expect(b.agents[0]!.status).toBe('dnd');
 		expect(b.agents[0]!.status_message).toBe('In meeting');
-		// The people list (the transfer targets) follows the same events
-		expect(b.people[0]!.line).toBe('on_call');
-		expect(b.people[0]!.status).toBe('dnd');
 
 		b = applyBoardEvent(
 			b,
@@ -372,6 +387,12 @@ describe('live-board helpers', () => {
 		} finally {
 			vi.useRealTimers();
 		}
+	});
+
+	test('a reload of the board loads the people again once they are a minute old', () => {
+		expect(peopleDue(null, 1_000_000)).toBe(false);
+		expect(peopleDue(1_000_000, 1_000_000 + 59_999)).toBe(false);
+		expect(peopleDue(1_000_000, 1_000_000 + PEOPLE_MAX_AGE_MS)).toBe(true);
 	});
 
 	test('the people list loads every page of the statuses, not only the first', async () => {
@@ -511,11 +532,11 @@ describe('live-board helpers', () => {
 
 		expect(filterBoardAgents(b.agents, '7', '').map((a) => a.number)).toEqual(['201', '202']);
 		expect(filterBoardAgents(b.agents, 'all', 'lea').map((a) => a.number)).toEqual(['202']);
-		expect(filterBoardPeople(b.people, 'room').map((a) => a.number)).toEqual(['290']);
+		expect(filterBoardPeople(boardPeople(), 'room').map((a) => a.number)).toEqual(['290']);
 
 		// Transfer targets are every person (a meeting room too), available first, without the call's parties
-		expect(transferTargets(b.people, ['13'], '').map((a) => a.number)).toEqual(['201', '202', '290']);
-		expect(transferTargets(b.people, [], '').map((a) => a.number)).toEqual(['201', '202', '290', '301']);
+		expect(transferTargets(boardPeople(), ['13'], '').map((a) => a.number)).toEqual(['201', '202', '290']);
+		expect(transferTargets(boardPeople(), [], '').map((a) => a.number)).toEqual(['201', '202', '290', '301']);
 
 		const calls = [
 			sampleCall({ id: 'c1', state: 'talking' }),
@@ -525,5 +546,54 @@ describe('live-board helpers', () => {
 
 		const now = Date.parse('2026-12-08T10:00:30.000Z');
 		expect(longestWaitSeconds([waiting()], b.queues, now)).toBe(90);
+	});
+});
+
+describe('the people of the board load once and follow the events (#850)', () => {
+	test('a line, the registered devices and a status change the person, nobody else', () => {
+		const before = boardPeople();
+		let people = applyPeopleEvent(before, {
+			type: 'extension.presence',
+			extension: { id: '11', state: 'on_call', registered_devices: 2 }
+		});
+		expect(people[0]).toMatchObject({ line: 'on_call', devices_online: 2 });
+		expect(people[1]).toBe(before[1]);
+		people = applyPeopleEvent(people, {
+			type: 'extension.status',
+			status: { extension_id: '11', status: 'dnd', message: 'In meeting' }
+		});
+		expect(people[0]).toMatchObject({ status: 'dnd', status_message: 'In meeting' });
+	});
+
+	test('an event about nobody of them, or of another kind, leaves the same list', () => {
+		const before = boardPeople();
+		expect(
+			applyPeopleEvent(before, { type: 'extension.presence', extension: { id: '99', state: 'on_call' } })
+		).toBe(before);
+		expect(applyPeopleEvent(before, { type: 'queue.changed', queue: { id: '7', waiting: 1 } })).toBe(before);
+	});
+
+	test('their calls come from each snapshot: a call that ends leaves the person', () => {
+		const call = {
+			call_id: 'c9',
+			state: 'talking',
+			direction: 'internal',
+			on_hold: false,
+			emergency: false,
+			peer: { extension_id: '12', number: '202', name: 'Lea Brandt' },
+			since: '2026-12-08T09:59:00.000Z'
+		};
+		let b: SupervisorLiveBoard = { ...emptyBoard(), people_calls: { '11': [call] } };
+		const shown = withPeopleCalls(boardPeople(), b.people_calls);
+		expect(shown[0]!.calls).toEqual([call]);
+		expect(shown.slice(1).every((p) => p.calls.length === 0)).toBe(true);
+
+		b = applyBoardEvent(
+			b,
+			{ type: 'call.ended', call: { ...sampleCall({ id: 'c9' }), state: 'ended' } },
+			{ canControl: true, canListen: true }
+		);
+		expect(b.people_calls).toEqual({});
+		expect(withPeopleCalls(shown, b.people_calls)[0]!.calls).toEqual([]);
 	});
 });

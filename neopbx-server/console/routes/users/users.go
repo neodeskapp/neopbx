@@ -8,6 +8,7 @@ package users
 import (
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
@@ -655,6 +656,13 @@ type ActiveSessionView struct {
 	CanEnd      bool   `json:"can_end"`
 }
 
+// allSessions answers GET /api/sessions: the caller's own sessions and
+// those of the active accounts it may view (account.view, as the user
+// list) and whose sessions it may manage (CanManage for account.sessions).
+// The database filters, counts and pages by both rules (access.ManageSQL);
+// the accounts of the page are then checked once each with their grants,
+// so a row the rules in the database let through by mistake still stays
+// hidden.
 func (h *handlers) allSessions(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 200)
 	if !ok {
@@ -667,69 +675,75 @@ func (h *handlers) allSessions(w http.ResponseWriter, r *http.Request) {
 	if p.Session != nil {
 		currentID = p.Session.ID
 	}
-	all, err := h.a.Sessions().ListActive(ctx)
+	manage, manageArgs, err := g.ManageSQL(ctx, h.d.Store, "account.sessions", "a")
+	if err != nil {
+		routeutil.Internal(w, r, "scope", err)
+		return
+	}
+	view := g.Scope("account.view")
+	viewCond, viewArgs := "1=1", []any(nil)
+	if !view.All {
+		c, a := view.SQL("vm.department_id")
+		viewCond, viewArgs = `EXISTS (SELECT 1 FROM memberships vm WHERE vm.account_id = a.id AND `+c+`)`, a
+	}
+	cond := `a.status = 'active' AND (a.id = ? OR (` + viewCond + ` AND ` + manage + `))`
+	args := append(append([]any{g.AccountID}, viewArgs...), manageArgs...)
+	list, total, err := h.a.Sessions().ListActive(ctx, cond, args, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "sessions", err)
 		return
 	}
-	type cachedAccount struct {
-		account authn.Account
-		allowed bool
-	}
-	cache := map[int64]cachedAccount{}
-	filtered := []ActiveSessionView{}
-	for _, s := range all {
-		entry, seen := cache[s.AccountID]
-		if !seen {
-			a, found, err := authn.GetAccount(ctx, h.d.Store, s.AccountID)
-			if err != nil {
-				routeutil.Internal(w, r, "account", err)
-				return
-			}
-			allowed := false
-			if found && a.Status == "active" {
-				if s.AccountID == g.AccountID {
-					allowed = true
-				} else {
-					// The same checks as the per-account list: the caller must
-					// see the account and may manage its sessions.
-					see, err := routeutil.Reaches(ctx, h.d.Store, g, "account.view", a.ID)
-					if err != nil {
-						routeutil.Internal(w, r, "scope", err)
-						return
-					}
-					if see {
-						tg, err := access.Load(ctx, h.d.Store, a.ID)
-						if err != nil {
-							routeutil.Internal(w, r, "grants", err)
-							return
-						}
-						allowed = g.CanManage(tg, "account.sessions")
-					}
-				}
-			}
-			entry = cachedAccount{account: a, allowed: allowed}
-			cache[s.AccountID] = entry
+	var ids []int64
+	for _, s := range list {
+		if !slices.Contains(ids, s.AccountID) {
+			ids = append(ids, s.AccountID)
 		}
-		if !entry.allowed {
+	}
+	accounts, err := authn.GetAccounts(ctx, h.d.Store, ids)
+	if err != nil {
+		routeutil.Internal(w, r, "account", err)
+		return
+	}
+	grants, err := access.LoadMany(ctx, h.d.Store, ids)
+	if err != nil {
+		routeutil.Internal(w, r, "grants", err)
+		return
+	}
+	allowed := map[int64]bool{}
+	for _, id := range ids {
+		a, found := accounts[id]
+		tg, loaded := grants[id]
+		if !found || !loaded || a.Status != "active" {
 			continue
 		}
+		if id == g.AccountID {
+			allowed[id] = true
+			continue
+		}
+		// The same checks as the per-account list: the caller must see
+		// the account and may manage its sessions.
+		sees := view.All
+		for d := range tg.Memberships() {
+			sees = sees || view.Contains(d)
+		}
+		allowed[id] = sees && g.CanManage(tg, "account.sessions")
+	}
+	items := []ActiveSessionView{}
+	for _, s := range list {
+		if !allowed[s.AccountID] {
+			total--
+			continue
+		}
+		a := accounts[s.AccountID]
 		v := Sessions([]session.Session{s}, currentID)[0]
 		canEnd := s.AccountID != g.AccountID || (p.Session != nil && s.ID != currentID)
-		filtered = append(filtered, ActiveSessionView{
+		items = append(items, ActiveSessionView{
 			SessionView: v,
-			AccountID:   routeutil.IDText(entry.account.ID),
-			Username:    entry.account.Username,
-			DisplayName: entry.account.DisplayName(),
+			AccountID:   routeutil.IDText(a.ID),
+			Username:    a.Username,
+			DisplayName: a.DisplayName(),
 			CanEnd:      canEnd,
 		})
-	}
-	total := len(filtered)
-	start := min(offset, total)
-	end := min(start+limit, total)
-	items := filtered[start:end]
-	if items == nil {
-		items = []ActiveSessionView{}
 	}
 	kit.OK(w, r, kit.Page[ActiveSessionView]{Items: items, Total: total, Limit: limit, Offset: offset})
 }

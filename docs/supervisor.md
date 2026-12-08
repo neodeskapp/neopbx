@@ -133,7 +133,12 @@ Supervisor > Live (`/supervisor/live`) is one board for the calls up now, the ca
 queues, the queues and ring groups, the agents and the parked calls. It loads
 `GET /api/supervisor/live` once and then follows the events socket; an event that changes a count
 the server decides loads the answer again: once per 400 ms while changes come in, one request at
-a time, nothing while idle (`boardSync` in `live-board.ts`). Each part follows
+a time, nothing while idle (`boardSync` in `live-board.ts`). The people are not in that answer:
+the board loads every page of `GET /api/supervisor/live/people` once (again after a `resync`, and
+with a reload once they are a minute old, since no event says that someone was added, renamed,
+moved or removed), follows their line and status in `extension.presence` and `extension.status`,
+and takes their calls from `people_calls` of each reload. So a reload does not grow with the number of
+extensions, and none is left out: the route pages instead of stopping at a cap. Each part follows
 the permission of the page it replaced: calls with call.view, queues with queue.view in the
 queue's department or as the queue's supervisor, people with presence.view and a supervisor's
 role, parking with parking.view.
@@ -141,8 +146,9 @@ role, parking with parking.view.
 The server defines the words the board counts with, in `live.go`:
 
 - An **agent** is an extension that is a member of a queue the person may watch. Rooms, door
-  phones and hot desks are extensions but no agents. `agents` lists them, `people` every extension
-  presence.view shows (the targets of a transfer and the People list).
+  phones and hot desks are extensions but no agents. `agents` lists them,
+  `GET /api/supervisor/live/people` every extension presence.view shows (the targets of a transfer
+  and the people of a board without queues).
 - An agent is **free** in a queue (`isAgentFree`) when they are signed in to it, not on a break,
   the queue engine offers them calls and, where presence shows them, their phones are idle and
   their status is available. An agent is free when free in one of their queues. The ribbon's
@@ -164,7 +170,8 @@ extension's status and forwarding for those who may read them.
 
 ## The switchboard
 
-`GET /api/switchboard` (presence.view) answers every extension the person may see with its status
+`GET /api/switchboard` (presence.view) answers every extension the person may see (all of them,
+without a cap) with its status
 and line, the calls each has, the calls that wait to be taken (ringing, or waiting in a queue;
 calls an extension makes itself are left out), and the person's own queues as an agent with
 login, state, who waits and the calls offered to them now. The board's Transfer sheet replaced the
