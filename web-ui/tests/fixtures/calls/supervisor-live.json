@@ -2,7 +2,11 @@
 	"success": true,
 	"data": {
 		"live": true,
-		"own_extension": { "extension_id": "1", "number": "200", "name": "Clara Fernhill" },
+		"own_extension": {
+			"extension_id": "1",
+			"number": "200",
+			"name": "Clara Fernhill"
+		},
 		"own_agent": null,
 		"sections": {
 			"calls": true,
@@ -43,7 +47,7 @@
 				"abandoned": 1,
 				"service_level_percent": 92,
 				"free_agents": 2,
-				"total_agents": 3,
+				"total_agents": 2,
 				"callers": [],
 				"agents": []
 			}
@@ -71,16 +75,60 @@
 				"line": "idle",
 				"devices_online": 1,
 				"calls": [],
+				"may_open_status": true,
+				"free": true,
 				"queues": [
 					{
 						"queue_id": "1",
 						"logged_in": true,
 						"on_break": false,
-						"state": "ready",
+						"state": "available",
 						"answered": 5,
-						"may_change": true
+						"may_change": true,
+						"wrap_up_until": null,
+						"free": true
 					}
-				],
+				]
+			},
+			{
+				"extension_id": "2",
+				"number": "202",
+				"name": "Lea Brandt",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"may_open_status": true,
+				"free": true,
+				"queues": [
+					{
+						"queue_id": "1",
+						"logged_in": true,
+						"on_break": false,
+						"state": "available",
+						"answered": 7,
+						"may_change": true,
+						"wrap_up_until": null,
+						"free": true
+					}
+				]
+			}
+		],
+		"people": [
+			{
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
 				"may_open_status": true
 			},
 			{
@@ -94,17 +142,20 @@
 				"line": "idle",
 				"devices_online": 1,
 				"calls": [],
-				"queues": [
-					{
-						"queue_id": "1",
-						"logged_in": true,
-						"on_break": false,
-						"state": "ready",
-						"answered": 7,
-						"may_change": true
-					}
-				],
 				"may_open_status": true
+			},
+			{
+				"extension_id": "9",
+				"number": "290",
+				"name": "Meeting room",
+				"department_id": "1",
+				"department_name": "Support",
+				"status": "available",
+				"status_message": "",
+				"line": "idle",
+				"devices_online": 1,
+				"calls": [],
+				"may_open_status": false
 			}
 		],
 		"sessions": [],

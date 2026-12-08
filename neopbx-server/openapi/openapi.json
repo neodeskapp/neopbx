@@ -85291,6 +85291,7 @@
           "queues",
           "ring_groups",
           "agents",
+          "people",
           "sessions",
           "at"
         ],
@@ -85334,8 +85335,9 @@
           "waiting": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SwitchboardWaiting"
-            }
+              "$ref": "#/components/schemas/SupervisorLiveWaiting"
+            },
+            "description": "The callers waiting in the queues the person may watch, in each queue's order. A call that rings a person directly is a call up now, never waiting."
           },
           "parked": {
             "type": "array",
@@ -85365,7 +85367,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SupervisorLiveAgent"
-            }
+            },
+            "description": "The agents: every extension that is a member of a queue in queues, ordered by number. Rooms, door phones and hot desks are no agents."
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLivePerson"
+            },
+            "description": "Every extension presence.view shows the person (with a supervisor's role), agents or not: the targets of a transfer. Empty without presence.view."
           },
           "sessions": {
             "type": "array",
@@ -85484,7 +85494,76 @@
           "line",
           "devices_online",
           "calls",
-          "queues",
+          "may_open_status",
+          "free",
+          "queues"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "extension_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "status_message": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string"
+          },
+          "devices_online": {
+            "type": "integer"
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwitchboardCall"
+            }
+          },
+          "may_open_status": {
+            "type": "boolean"
+          },
+          "free": {
+            "type": "boolean",
+            "description": "Free in at least one of the queues: the agents free figure counts these."
+          },
+          "queues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupervisorLiveAgentQueue"
+            }
+          }
+        },
+        "description": "One agent on the supervisor live board: a member of a queue the person may watch."
+      },
+      "SupervisorLivePerson": {
+        "type": "object",
+        "required": [
+          "extension_id",
+          "number",
+          "name",
+          "department_id",
+          "department_name",
+          "status",
+          "status_message",
+          "line",
+          "devices_online",
+          "calls",
           "may_open_status"
         ],
         "additionalProperties": false,
@@ -85524,17 +85603,79 @@
               "$ref": "#/components/schemas/SwitchboardCall"
             }
           },
-          "queues": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupervisorLiveAgentQueue"
-            }
-          },
           "may_open_status": {
             "type": "boolean"
           }
         },
-        "description": "One person on the supervisor live board."
+        "description": "One extension on the supervisor live board, agent or not."
+      },
+      "SupervisorLiveWaiting": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "kind",
+          "from",
+          "to",
+          "queue",
+          "department_id",
+          "since",
+          "may_divert",
+          "position",
+          "priority",
+          "sla_breached",
+          "callback"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string",
+            "description": "Empty for a booked callback whose caller has hung up."
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "queue"
+            ]
+          },
+          "from": {
+            "$ref": "#/components/schemas/SwitchboardParty"
+          },
+          "to": {
+            "$ref": "#/components/schemas/SwitchboardParty"
+          },
+          "queue": {
+            "$ref": "#/components/schemas/SwitchboardQueueRef"
+          },
+          "department_id": {
+            "type": "string"
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "may_divert": {
+            "type": "boolean",
+            "description": "The person may send the call elsewhere or pick it up."
+          },
+          "position": {
+            "type": "integer",
+            "description": "The caller's place in the queue, 1 for the next."
+          },
+          "priority": {
+            "type": "boolean",
+            "description": "A priority caller of the queue."
+          },
+          "sla_breached": {
+            "type": "boolean",
+            "description": "The caller has waited longer than the queue's service level."
+          },
+          "callback": {
+            "type": "boolean",
+            "description": "The caller booked a callback and keeps their place."
+          }
+        },
+        "description": "A caller waiting in a queue on the supervisor live board."
       },
       "SupervisorLiveAgentQueue": {
         "type": "object",
@@ -85543,7 +85684,9 @@
           "logged_in",
           "on_break",
           "state",
+          "wrap_up_until",
           "answered",
+          "free",
           "may_change"
         ],
         "additionalProperties": false,
@@ -85564,14 +85707,26 @@
               "null"
             ]
           },
+          "wrap_up_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When the agent's wrap-up ends; null outside it."
+          },
           "answered": {
             "type": "integer"
+          },
+          "free": {
+            "type": "boolean",
+            "description": "Signed in, not on a break, offered calls by the queue and, where presence shows the agent, idle and available."
           },
           "may_change": {
             "type": "boolean"
           }
         },
-        "description": "One queue membership of a person on the supervisor live board."
+        "description": "One queue membership of an agent on the supervisor live board."
       },
       "SupervisorLiveRingGroup": {
         "type": "object",

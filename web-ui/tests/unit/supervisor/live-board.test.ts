@@ -1,22 +1,65 @@
 import { describe, expect, test } from 'vitest';
-import type { SupervisorLiveBoard, SupervisorLiveCall } from '#lib/api/supervisor.ts';
+import type {
+	SupervisorLiveAgent,
+	SupervisorLiveAgentQueue,
+	SupervisorLiveBoard,
+	SupervisorLiveCall,
+	SupervisorLiveWaiting
+} from '#lib/api/supervisor.ts';
 import {
 	activeCallsForBoard,
 	agentAvailability,
 	agentPresenceKind,
+	agentRowAction,
 	applyBoardEvent,
 	boardWaitingCount,
 	filterActiveCalls,
 	filterBoardAgents,
+	filterBoardPeople,
 	formatTimer,
 	isLiveBoardEvent,
-	isQueueAgentFree,
 	longestWaitSeconds,
 	partyLabel,
 	partyNumber,
+	secondsLeft,
 	shouldRefreshBoard,
-	transferTargets
+	transferTargets,
+	waitingKey,
+	waitingMarks,
+	wrapUpSecondsLeft
 } from '#lib/supervisor/live-board.ts';
+
+function member(over: Partial<SupervisorLiveAgentQueue> = {}): SupervisorLiveAgentQueue {
+	return {
+		queue_id: '7',
+		logged_in: true,
+		on_break: false,
+		state: 'available',
+		wrap_up_until: null,
+		answered: 0,
+		free: false,
+		may_change: true,
+		...over
+	};
+}
+
+function waiting(over: Partial<SupervisorLiveWaiting> = {}): SupervisorLiveWaiting {
+	return {
+		call_id: 'w1',
+		kind: 'queue',
+		from: { extension_id: '', number: '1', name: '' },
+		to: { extension_id: '', number: '700', name: '' },
+		queue: null,
+		department_id: '1',
+		since: '2026-12-08T09:59:00.000Z',
+		may_divert: true,
+		position: 1,
+		priority: false,
+		sla_breached: false,
+		callback: false,
+		...over
+	};
+}
 
 function emptyBoard(): SupervisorLiveBoard {
 	return {
@@ -66,16 +109,8 @@ function emptyBoard(): SupervisorLiveBoard {
 				line: 'idle',
 				devices_online: 1,
 				calls: [],
-				queues: [
-					{
-						queue_id: '7',
-						logged_in: true,
-						on_break: false,
-						state: 'available',
-						answered: 2,
-						may_change: true
-					}
-				],
+				free: true,
+				queues: [member({ answered: 2, free: true })],
 				may_open_status: true
 			},
 			{
@@ -89,9 +124,36 @@ function emptyBoard(): SupervisorLiveBoard {
 				line: 'idle',
 				devices_online: 1,
 				calls: [],
-				queues: [
-					{ queue_id: '7', logged_in: true, on_break: true, state: 'on_break', answered: 1, may_change: true }
-				],
+				free: false,
+				queues: [member({ on_break: true, state: 'on_break', answered: 1 })],
+				may_open_status: true
+			}
+		],
+		people: [
+			{
+				extension_id: '11',
+				number: '201',
+				name: 'Jonas Weber',
+				department_id: '1',
+				department_name: 'Support',
+				status: 'available',
+				status_message: '',
+				line: 'idle',
+				devices_online: 1,
+				calls: [],
+				may_open_status: true
+			},
+			{
+				extension_id: '12',
+				number: '202',
+				name: 'Lea Brandt',
+				department_id: '1',
+				department_name: 'Support',
+				status: 'available',
+				status_message: '',
+				line: 'idle',
+				devices_online: 1,
+				calls: [],
 				may_open_status: true
 			},
 			{
@@ -105,7 +167,19 @@ function emptyBoard(): SupervisorLiveBoard {
 				line: 'on_call',
 				devices_online: 1,
 				calls: [],
-				queues: [],
+				may_open_status: false
+			},
+			{
+				extension_id: '14',
+				number: '290',
+				name: 'Meeting room',
+				department_id: '1',
+				department_name: 'Support',
+				status: 'available',
+				status_message: '',
+				line: 'idle',
+				devices_online: 1,
+				calls: [],
 				may_open_status: false
 			}
 		],
@@ -221,6 +295,9 @@ describe('live-board helpers', () => {
 		);
 		expect(b.agents[0]!.status).toBe('dnd');
 		expect(b.agents[0]!.status_message).toBe('In meeting');
+		// The people list (the transfer targets) follows the same events
+		expect(b.people[0]!.line).toBe('on_call');
+		expect(b.people[0]!.status).toBe('dnd');
 
 		b = applyBoardEvent(
 			b,
@@ -240,30 +317,104 @@ describe('live-board helpers', () => {
 		expect(shouldRefreshBoard({ type: 'call.ringing' })).toBe(false);
 		expect(shouldRefreshBoard({ type: 'queue.changed' })).toBe(true);
 		expect(shouldRefreshBoard({ type: 'parking.changed' })).toBe(true);
+
+		// Whether an agent is free is the server's call: an agent's line or
+		// status asks again, a meeting room's does not
+		const b = emptyBoard();
+		expect(
+			shouldRefreshBoard({ type: 'extension.presence', extension: { id: '11', state: 'on_call' } }, b)
+		).toBe(true);
+		expect(
+			shouldRefreshBoard({ type: 'extension.status', status: { extension_id: '12', status: 'dnd' } }, b)
+		).toBe(true);
+		expect(
+			shouldRefreshBoard({ type: 'extension.presence', extension: { id: '14', state: 'on_call' } }, b)
+		).toBe(false);
+		expect(shouldRefreshBoard({ type: 'extension.presence', extension: { id: '11', state: 'idle' } })).toBe(
+			false
+		);
+	});
+
+	test("the ribbon, the queue card and the rows count free agents with the server's one test", () => {
+		const b = emptyBoard();
+		expect(agentAvailability(b.agents, b.queues, 'all')).toEqual({ free: 1, total: 2 });
+		expect(agentAvailability(b.agents, b.queues, '7')).toEqual({ free: 1, total: 2 });
+		// The server says nobody is free: the ribbon follows it, whatever the line says
+		const none = b.agents.map((a) => ({
+			...a,
+			free: false,
+			queues: a.queues.map((m) => ({ ...m, free: false }))
+		}));
+		expect(agentAvailability(none, b.queues, 'all')).toEqual({ free: 0, total: 2 });
+		expect(agentPresenceKind(none[0]!, 'all')).not.toBe('available');
+		expect(agentPresenceKind(none[0]!, '7')).not.toBe('available');
+		expect(agentPresenceKind(b.agents[0]!, 'all')).toBe('available');
+		// Someone signed out of every queue is no free agent and shows as off
+		const out: SupervisorLiveAgent = {
+			...b.agents[0]!,
+			free: false,
+			queues: [member({ logged_in: false, state: 'logged_out' })]
+		};
+		expect(agentPresenceKind(out, 'all')).toBe('offline');
+		// Wrap-up counts as busy, not free
+		const wrap: SupervisorLiveAgent = {
+			...b.agents[0]!,
+			free: false,
+			queues: [member({ state: 'wrap_up' })]
+		};
+		expect(agentPresenceKind(wrap, '7')).toBe('on-call');
+	});
+
+	test('pause and resume only for agents signed in to a queue the person may manage', () => {
+		const a = emptyBoard().agents[0]!;
+		const out = { ...a, queues: [member({ logged_in: false, state: 'logged_out' })] };
+		expect(agentRowAction(out, '7')).toEqual({ kind: 'log_in', queueId: '7' });
+		expect(agentRowAction(out, 'all')).toBeNull();
+		expect(agentRowAction(a, '7')).toEqual({ kind: 'pause', queueId: '7' });
+		expect(agentRowAction(a, 'all')).toEqual({ kind: 'pause', queueId: '7' });
+		const paused = { ...a, queues: [member({ on_break: true, state: 'on_break' })] };
+		expect(agentRowAction(paused, '7')).toEqual({ kind: 'resume', queueId: '7' });
+		// A queue the person may only watch offers nothing
+		const watched = { ...a, queues: [member({ may_change: false })] };
+		expect(agentRowAction(watched, '7')).toBeNull();
+		expect(agentRowAction(watched, 'all')).toBeNull();
+		// Under Everyone the queue the agent is signed in to is the one paused
+		const two = {
+			...a,
+			queues: [member({ queue_id: '7', logged_in: false, state: 'logged_out' }), member({ queue_id: '8' })]
+		};
+		expect(agentRowAction(two, 'all')).toEqual({ kind: 'pause', queueId: '8' });
+	});
+
+	test("waiting callers carry the queue monitor's marks and wrap-up counts down", () => {
+		expect(waitingMarks(waiting())).toEqual([]);
+		expect(waitingMarks(waiting({ priority: true, sla_breached: true, callback: true }))).toEqual([
+			'sla',
+			'priority',
+			'callback'
+		]);
+		// A booked callback without a call keeps a key of its own
+		expect(waitingKey(waiting())).toBe('w1');
+		expect(
+			waitingKey(waiting({ call_id: '', position: 2, queue: { id: '7', number: '700', name: 'S' } }))
+		).toBe('7:2:2026-12-08T09:59:00.000Z');
+		const now = Date.parse('2026-12-08T10:00:00.000Z');
+		expect(
+			wrapUpSecondsLeft(member({ state: 'wrap_up', wrap_up_until: '2026-12-08T10:00:12.300Z' }), now)
+		).toBe(13);
+		expect(wrapUpSecondsLeft(member({ state: 'available', wrap_up_until: null }), now)).toBeNull();
+		expect(wrapUpSecondsLeft(null, now)).toBeNull();
+		expect(secondsLeft('2026-12-08T09:59:00.000Z', now)).toBe(0);
+		expect(secondsLeft('2026-12-08T10:01:00.000Z', now)).toBe(60);
 	});
 
 	test('filtering, presence, availability and transfer ordering', () => {
 		const b = emptyBoard();
 		expect(agentPresenceKind(b.agents[0]!, '7')).toBe('available');
 		expect(agentPresenceKind(b.agents[1]!, '7')).toBe('away');
-		expect(agentPresenceKind(b.agents[2]!, 'all')).toBe('on-call');
+		expect(agentPresenceKind({ ...b.agents[0]!, line: 'on_call' }, 'all')).toBe('on-call');
 
 		expect(agentAvailability(b.agents, b.queues, '7')).toEqual({ free: 1, total: 2 });
-		// Non-queue extensions (301) are excluded when queues exist so ribbon and queue cards agree
-		expect(agentAvailability(b.agents, b.queues, 'all')).toEqual({ free: 1, total: 2 });
-		expect(isQueueAgentFree(b.agents[0]!, 'all')).toBe(true);
-		expect(isQueueAgentFree(b.agents[1]!, 'all')).toBe(false);
-		expect(
-			isQueueAgentFree(
-				{
-					...b.agents[0]!,
-					queues: [
-						{ queue_id: '7', logged_in: false, on_break: false, state: null, answered: 0, may_change: true }
-					]
-				},
-				'all'
-			)
-		).toBe(false);
 
 		// Internal ringing call stays in Active calls (up now) and never inflates Waiting in queue
 		const internalRinging = sampleCall({
@@ -301,11 +452,12 @@ describe('live-board helpers', () => {
 		expect(partyNumber({ number: '+493023125992' })).toBe('+49 30 23125 992');
 
 		expect(filterBoardAgents(b.agents, '7', '').map((a) => a.number)).toEqual(['201', '202']);
-		expect(filterBoardAgents(b.agents, 'all', 'ben').map((a) => a.number)).toEqual(['301']);
+		expect(filterBoardAgents(b.agents, 'all', 'lea').map((a) => a.number)).toEqual(['202']);
+		expect(filterBoardPeople(b.people, 'room').map((a) => a.number)).toEqual(['290']);
 
-		// Transfer targets place available extensions first and exclude active parties
-		expect(transferTargets(b.agents, ['13'], '').map((a) => a.number)).toEqual(['201', '202']);
-		expect(transferTargets(b.agents, [], '').map((a) => a.number)).toEqual(['201', '202', '301']);
+		// Transfer targets are every person (a meeting room too), available first, without the call's parties
+		expect(transferTargets(b.people, ['13'], '').map((a) => a.number)).toEqual(['201', '202', '290']);
+		expect(transferTargets(b.people, [], '').map((a) => a.number)).toEqual(['201', '202', '290', '301']);
 
 		const calls = [
 			sampleCall({ id: 'c1', state: 'talking' }),
@@ -314,23 +466,6 @@ describe('live-board helpers', () => {
 		expect(filterActiveCalls(calls, 'sipgate').map((c) => c.id)).toEqual(['c2']);
 
 		const now = Date.parse('2026-12-08T10:00:30.000Z');
-		expect(
-			longestWaitSeconds(
-				[
-					{
-						call_id: 'w1',
-						kind: 'queue',
-						from: { extension_id: '', number: '1', name: '' },
-						to: { extension_id: '', number: '700', name: '' },
-						queue: null,
-						department_id: '1',
-						since: '2026-12-08T09:59:00.000Z',
-						may_divert: true
-					}
-				],
-				b.queues,
-				now
-			)
-		).toBe(90);
+		expect(longestWaitSeconds([waiting()], b.queues, now)).toBe(90);
 	});
 });

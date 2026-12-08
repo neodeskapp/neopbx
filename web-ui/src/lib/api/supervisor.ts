@@ -450,17 +450,21 @@ export const SupervisorLiveRingGroup = v.object({
 });
 export type SupervisorLiveRingGroup = v.InferOutput<typeof SupervisorLiveRingGroup>;
 
+/** One queue membership of an agent; free is the server's one test of a free agent */
 export const SupervisorLiveAgentQueue = v.object({
 	queue_id: v.string(),
 	logged_in: v.boolean(),
 	on_break: v.boolean(),
 	state: v.nullable(v.string()),
+	wrap_up_until: NullableTime,
 	answered: v.number(),
+	free: v.boolean(),
 	may_change: v.boolean()
 });
 export type SupervisorLiveAgentQueue = v.InferOutput<typeof SupervisorLiveAgentQueue>;
 
-export const SupervisorLiveAgent = v.object({
+/** An extension presence.view shows: rooms and door phones too (transfer targets) */
+export const SupervisorLivePerson = v.object({
 	extension_id: v.string(),
 	number: v.string(),
 	name: v.string(),
@@ -471,10 +475,31 @@ export const SupervisorLiveAgent = v.object({
 	line: v.string(),
 	devices_online: v.number(),
 	calls: v.array(SwitchboardCall),
-	queues: v.array(SupervisorLiveAgentQueue),
 	may_open_status: v.boolean()
 });
+export type SupervisorLivePerson = v.InferOutput<typeof SupervisorLivePerson>;
+
+/** An agent: a member of a queue the person may watch, free in at least one of them or not */
+export const SupervisorLiveAgent = v.object({
+	...SupervisorLivePerson.entries,
+	free: v.boolean(),
+	queues: v.array(SupervisorLiveAgentQueue)
+});
 export type SupervisorLiveAgent = v.InferOutput<typeof SupervisorLiveAgent>;
+
+/**
+ * A caller waiting in a queue, with the queue monitor's marks. position is
+ * null for an entry the board added from a live event before the next
+ * snapshot.
+ */
+export const SupervisorLiveWaiting = v.object({
+	...SwitchboardWaiting.entries,
+	position: v.nullable(v.number()),
+	priority: v.boolean(),
+	sla_breached: v.boolean(),
+	callback: v.boolean()
+});
+export type SupervisorLiveWaiting = v.InferOutput<typeof SupervisorLiveWaiting>;
 
 export const SupervisorLiveParkSlot = v.object({
 	id: v.string(),
@@ -507,12 +532,13 @@ export const SupervisorLiveBoard = v.object({
 	sections: SupervisorLiveSections,
 	may_edit_parking: v.boolean(),
 	calls: v.array(SupervisorLiveCall),
-	waiting: v.array(SwitchboardWaiting),
+	waiting: v.array(SupervisorLiveWaiting),
 	parked: v.array(SupervisorLiveParkedCall),
 	park_slots: v.array(SupervisorLiveParkSlot),
 	queues: v.array(SupervisorLiveQueue),
 	ring_groups: v.array(SupervisorLiveRingGroup),
 	agents: v.array(SupervisorLiveAgent),
+	people: v.array(SupervisorLivePerson),
 	sessions: v.array(MonitorSession),
 	at: v.string()
 });
