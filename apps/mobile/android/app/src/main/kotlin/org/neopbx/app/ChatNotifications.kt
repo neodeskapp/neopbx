@@ -21,8 +21,21 @@ import io.flutter.plugin.common.MethodChannel
  * The channel org.neopbx.app/chat_notifications: local notifications with
  * inline reply (RemoteInput) and tap-to-open for background messages and push wakes.
  */
-class ChatNotifications(private val activity: Activity) {
+class ChatNotifications(context: Context) {
+    private val appContext: Context = context.applicationContext
+    private var currentActivity: Activity? = null
     private var channel: MethodChannel? = null
+
+    fun bindActivity(activity: Activity) {
+        currentActivity = activity
+        channel?.let { drainPending(it) }
+    }
+
+    fun unbindActivity(activity: Activity) {
+        if (currentActivity === activity) {
+            currentActivity = null
+        }
+    }
 
     fun attach(messenger: BinaryMessenger) {
         val ch = MethodChannel(messenger, CHANNEL)
@@ -33,12 +46,14 @@ class ChatNotifications(private val activity: Activity) {
             when (call.method) {
                 "initialize" -> {
                     val channelName = call.argument<String>("channelName") ?: "Chat messages"
-                    ensureChannel(activity, channelName)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        activity.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                    ensureChannel(appContext, channelName)
+                    val act = currentActivity
+                    if (act != null &&
+                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        appContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
                         PackageManager.PERMISSION_GRANTED
                     ) {
-                        activity.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
+                        act.requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_NOTIFICATIONS)
                     }
                     drainPending(ch)
                     result.success(null)
@@ -57,7 +72,7 @@ class ChatNotifications(private val activity: Activity) {
                     val hidePreview = call.argument<Boolean>("hidePreview") ?: false
                     if (systemId.isNotEmpty() && conversationId.isNotEmpty()) {
                         showNotification(
-                            context = activity,
+                            context = appContext,
                             systemId = systemId,
                             conversationId = conversationId,
                             title = title,
@@ -77,7 +92,7 @@ class ChatNotifications(private val activity: Activity) {
                     val systemId = call.argument<String>("systemId") ?: ""
                     val conversationId = call.argument<String>("conversationId") ?: ""
                     if (systemId.isNotEmpty() && conversationId.isNotEmpty()) {
-                        cancelConversation(activity, systemId, conversationId)
+                        cancelConversation(appContext, systemId, conversationId)
                     }
                     result.success(null)
                 }
@@ -85,7 +100,7 @@ class ChatNotifications(private val activity: Activity) {
                 "cancelSystem" -> {
                     val systemId = call.argument<String>("systemId") ?: ""
                     if (systemId.isNotEmpty()) {
-                        cancelSystem(activity, systemId)
+                        cancelSystem(appContext, systemId)
                     }
                     result.success(null)
                 }
@@ -94,13 +109,6 @@ class ChatNotifications(private val activity: Activity) {
             }
         }
         drainPending(ch)
-    }
-
-    fun detach() {
-        if (activeChannel == channel) {
-            activeChannel = null
-        }
-        channel = null
     }
 
     fun handleIntent(intent: Intent?) {

@@ -13,8 +13,30 @@ import io.flutter.plugin.common.MethodChannel
  * Android 9-12 and whenever biometric app lock is on), and answers monotonic
  * uptime including deep sleep for timeout checks.
  */
-class AppSecurity(private val activity: Activity) {
+class AppSecurity {
+    private var currentActivity: Activity? = null
+    private var lastEnabled: Boolean = true
+    private var lastBlockScreenshots: Boolean = false
+
+    fun bindActivity(activity: Activity) {
+        currentActivity = activity
+        applyTo(activity, enabled = lastEnabled, blockScreenshots = lastBlockScreenshots)
+    }
+
+    fun unbindActivity(activity: Activity) {
+        if (currentActivity === activity) {
+            currentActivity = null
+        }
+    }
+
     fun applyProtection(enabled: Boolean, blockScreenshots: Boolean) {
+        lastEnabled = enabled
+        lastBlockScreenshots = blockScreenshots
+        val act = currentActivity ?: return
+        applyTo(act, enabled = enabled, blockScreenshots = blockScreenshots)
+    }
+
+    private fun applyTo(activity: Activity, enabled: Boolean, blockScreenshots: Boolean) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             activity.setRecentsScreenshotEnabled(!enabled)
             if (blockScreenshots) {
@@ -37,8 +59,17 @@ class AppSecurity(private val activity: Activity) {
                 "setScreenProtection" -> {
                     val enabled = call.argument<Boolean>("enabled") ?: false
                     val blockScreenshots = call.argument<Boolean>("blockScreenshots") ?: enabled
-                    activity.runOnUiThread {
-                        applyProtection(enabled = enabled, blockScreenshots = blockScreenshots)
+                    lastEnabled = enabled
+                    lastBlockScreenshots = blockScreenshots
+                    val act = currentActivity
+                    if (act != null && !act.isFinishing && !act.isDestroyed) {
+                        act.runOnUiThread {
+                            if (currentActivity === act && !act.isDestroyed) {
+                                applyTo(act, enabled = enabled, blockScreenshots = blockScreenshots)
+                            }
+                            result.success(null)
+                        }
+                    } else {
                         result.success(null)
                     }
                 }
