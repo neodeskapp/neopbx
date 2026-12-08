@@ -4,6 +4,60 @@ This page describes Admin > People in the console: the list of people, one perso
 Add a person. The model behind accounts is in [accounts.md](accounts.md), the one behind
 extensions and devices in [extensions.md](extensions.md).
 
+## The list
+
+`/admin/people` (account.view) has one row per person: the initials with a mark, the name and
+extension, the department and the devices (or in amber why calls do not reach them), and at the
+end what a caller meets now (Available, On a call, Away, Cannot be reached, No device) with the
+direct number or the role. Search, the department and the filters Cannot be reached and No device
+are in the address (`?q=&department=&reach=&page=`); the server filters, counts and pages. The page
+loads the list once and then follows the console events (`device.registration`,
+`extension.presence`, `extension.status`; `pbx.link` and `resync` load it again), so it never asks
+the server in a loop.
+
+## A person's page
+
+`/admin/people/users/<id>` holds what were four pages: the account, the extension, its devices and
+the voicemail box.
+
+- At the top, whether a call reaches them now and what happens to it.
+- One form with one Save: name, address, language and time zone (account.edit,
+  `PATCH /api/users/{id}`); the extension's number, department and outbound caller ID
+  (extension.edit, `PATCH /api/extensions/{id}`); where calls go when nobody answers, the line is
+  busy or no device is online, for the status Available (status.edit or extension.edit,
+  `PATCH /api/extensions/{id}/forwarding`); the voicemail box on or off and its mail
+  (voicemail.edit, `PATCH /api/voicemail/boxes/{id}`). Only the parts that changed are sent.
+- Devices: their state, Add device, Show password, New password, switch off, delete (device.edit).
+- Sign-in and access: departments and roles, the system role, panel access, sessions.
+- The More menu: Password link, Remove second factor, Sign in as, all statuses and forwarding
+  rules (`/supervisor/live/statuses/<extension>`), the extension's other settings (outside calls,
+  emergency caller ID, ring time, DIDs, in the extension sheet), the audit log.
+- Apart at the end: switch the extension off or on, delete it, disable or enable the account,
+  delete it.
+
+## Add a person
+
+One sheet: first and last name, address, username (taken from the address or the name when left
+empty), department, extension (the next free number of the department, `GET /api/numbers/free`),
+role, how they take calls (the apps, a desk phone or both), voicemail on or off and how they sign
+in. It makes the account, the extension, a desk phone device when one is wanted (after a step-up)
+and switches the voicemail box off when asked. It ends with what the person needs: the one-time
+sign-in link as a QR code and as text (admins cannot enrol another person's app,
+[app-sign-in.md](app-sign-in.md)), and the desk phone's steps. A part the server refuses is named
+there; what was made stays made.
+
+## What is not a person
+
+| Kind | Where |
+|---|---|
+| Meeting room phone, door station, lobby phone, any extension without a person | Admin > Devices > Rooms and doors (`/admin/devices/rooms`, extension.view), the old extension list and pages; `?link=all` lists every extension |
+| Hot desk | Admin > Devices > Hot desking |
+| Shared mailbox | Admin > Incoming calls > Shared voicemail |
+| Number plan, Add several, Import CSV, Export CSV | Rooms and doors (More menu) |
+
+The old addresses `/users`, `/extensions`, `/admin/people/extensions` and their sub-pages redirect
+(`web-ui/src/lib/shell/redirects.ts`).
+
 ## The API
 
 | Route | Needs | What it answers |
@@ -43,6 +97,10 @@ of a direct number. The command line has `neopbx users reach` and `neopbx users 
 ```sh
 cd neopbx-server
 go test ./console -run TestPeople
+cd ../web-ui
+npx vitest run tests/unit/people
+NEOPBX_FIXTURES=1 npx playwright test e2e/people/people.spec.ts --project chromium --project firefox
+npx playwright test e2e/people/people-stack.spec.ts   # against a seeded test stack, test-stack.md
 ```
 
 `TestPeopleShowsADepartmentAdminOnlyTheirDepartment`, `TestPeopleLeavesOutWhatTheCallersPanelAccessHides`
