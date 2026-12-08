@@ -582,7 +582,8 @@ struct RunnerTests {
     #expect(completionCalled == true)
     #expect(h.provider.incomingCalls.count == 1)
     #expect(h.provider.incomingCalls[0].reportedBeforeFlutter == true)
-    #expect(h.provider.incomingCalls[0].update.remoteHandle?.value == "opaque-voip-7")
+    // The wake's handle is not the caller: CallKit gets no number until Dart names the call.
+    #expect(h.provider.incomingCalls[0].update.remoteHandle?.value == "")
     #expect(h.provider.incomingCalls[0].update.localizedCallerName == "Incoming call")
     #expect(h.bgEngine.startedCount == 1)
 

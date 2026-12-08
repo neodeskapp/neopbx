@@ -465,8 +465,10 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         payload.callId.flatMap { callsById[$0] != nil ? $0 : nil }
         ?? pushKeyToCallId[key].flatMap { callsById[$0] != nil ? $0 : nil }
 
+      // The wake's handle is an opaque id, not the caller: CallKit shows no number (and keeps
+      // none in Recents) until Dart names the caller from the server.
       let update = makeCallUpdate(
-        handle: payload.handle,
+        handle: "",
         handleType: .generic,
         displayName: config.provisionalCallerName,
         hasVideo: payload.hasVideo
@@ -551,7 +553,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
       let record = ActiveCallRecord(
         callId: callId,
         uuid: uuid,
-        handle: payload.handle,
+        handle: "",
         handleType: .generic,
         displayName: config.provisionalCallerName,
         hasVideo: payload.hasVideo,
@@ -591,7 +593,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
         // Satisfy Apple's mandatory reportNewIncomingCall requirement if delivered on VoIP channel.
         let placeholderUuid = UUID()
         let update = makeCallUpdate(
-          handle: payload.handle,
+          handle: "",
           handleType: .generic,
           displayName: config.provisionalCallerName,
           hasVideo: false
@@ -616,7 +618,7 @@ final class TelecomCallManager: CallKitProviderEventDelegate {
       if channel == .voip {
         let placeholderUuid = UUID()
         let update = makeCallUpdate(
-          handle: payload.handle,
+          handle: "",
           handleType: .generic,
           displayName: config.provisionalCallerName,
           hasVideo: false

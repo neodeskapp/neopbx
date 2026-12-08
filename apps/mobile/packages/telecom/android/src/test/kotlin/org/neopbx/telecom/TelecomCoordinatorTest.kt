@@ -763,6 +763,8 @@ class TelecomCoordinatorTest {
         assertEquals(1, h.telecomPort.incomingCalls.size)
         val provisionalCallId = h.telecomPort.incomingCalls.single()
         assertEquals("Incoming call", h.notificationPort.incomingNotifications[provisionalCallId])
+        // The wake's handle is not the caller's number: the call screen shows none.
+        assertEquals("", h.coordinator.getCall(provisionalCallId)?.handle)
 
         h.coordinator.attachEventSink(events::add)
         val wakeEvent = events.filterIsInstance<TelecomEvent.PushWakeReceived>().single()

@@ -779,7 +779,9 @@ class TelecomCoordinator(
                 reportIncomingCall(
                     WireIncomingCallRequest(
                         callId = callId,
-                        handle = payload.handle,
+                        // The wake's handle is an opaque id, not the caller: the call shows
+                        // no number until Dart names the caller from the server.
+                        handle = "",
                         handleType = WireHandleType.GENERIC,
                         displayName = provisionalName,
                         hasVideo = payload.hasVideo,
