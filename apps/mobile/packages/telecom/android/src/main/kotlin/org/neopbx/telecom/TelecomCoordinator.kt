@@ -174,13 +174,17 @@ class TelecomCoordinator(
     fun currentConfig(): WireTelecomConfig = synchronized(lock) { config }
 
     fun configure(newConfig: WireTelecomConfig) {
-        synchronized(lock) {
-            config = newConfig
+        val merged = synchronized(lock) {
+            // A config without the list of phone systems keeps the last one: Dart
+            // configures before it has read which systems are signed in.
+            val kept = if (newConfig.pushServerIds == null) newConfig.copy(pushServerIds = config.pushServerIds) else newConfig
+            config = kept
             configuredInProcess = true
+            kept
         }
-        configStore.save(newConfig)
-        notificationPort.ensureChannels(newConfig)
-        telecomPort.registerPhoneAccount(newConfig)
+        configStore.save(merged)
+        notificationPort.ensureChannels(merged)
+        telecomPort.registerPhoneAccount(merged)
     }
 
     /** Whether Dart listens for events (its engine runs and attached the plugin). */
@@ -738,7 +742,16 @@ class TelecomCoordinator(
         handlePushPayload(payload)
     }
 
-    fun handlePushPayload(payload: WirePushWakePayload) {
+    /**
+     * Rings, ends or passes on a wake. Answers false for a wake of a phone system this phone
+     * does not know (#869): it rings nothing, and Dart need not start for it.
+     */
+    fun handlePushPayload(payload: WirePushWakePayload): Boolean {
+        val known = synchronized(lock) { config.pushServerIds }
+        if (known != null && payload.serverId !in known) {
+            CallDiagnostics.record("push_unknown_system", "kind=${payload.kind.name.lowercase()}")
+            return false
+        }
         val key = "${payload.serverId}:${payload.handle}"
         when (payload.kind) {
             WirePushWakeKind.INCOMING_CALL -> {
@@ -749,14 +762,14 @@ class TelecomCoordinator(
                 }
                 if (existingCallId != null) {
                     emit(TelecomEvent.PushWakeReceived(payload, existingCallId))
-                    return
+                    return true
                 }
 
                 val callId = payload.callId ?: UUID.randomUUID().toString()
                 if (payload.alreadyEnded) {
                     emit(TelecomEvent.CallEnded(callId, WireEndReason.ANSWERED_ELSEWHERE))
                     emit(TelecomEvent.PushWakeReceived(payload, callId))
-                    return
+                    return true
                 }
 
                 val provisionalName: String
@@ -772,7 +785,7 @@ class TelecomCoordinator(
                 if (atCapacity) {
                     emit(TelecomEvent.CallEnded(callId, WireEndReason.FAILED))
                     emit(TelecomEvent.PushWakeReceived(payload, callId))
-                    return
+                    return true
                 }
 
                 ensureConfiguredForPush()
@@ -805,6 +818,7 @@ class TelecomCoordinator(
                 emitWake(TelecomEvent.PushWakeReceived(payload, null))
             }
         }
+        return true
     }
 
     fun getPermissionsStatus(): WirePermissionsStatus {

@@ -80,6 +80,12 @@ const (
 	DefaultCheckEvery = 5 * time.Second
 	// dialTimeout is how long the connection to Asterisk may take.
 	dialTimeout = 5 * time.Second
+	// SilentAfter is how long a socket may carry nothing from its device
+	// before Silent reports it. The phone app sends a keep-alive every 25
+	// seconds (RFC 5626); a phone that froze the app (Android's cached app
+	// freezer, a suspended iPhone app) keeps the socket open, and Asterisk
+	// keeps its registration, but nothing reaches the app (#868).
+	SilentAfter = 40 * time.Second
 )
 
 // The close codes the browser gets besides the standard ones. The web
@@ -144,6 +150,8 @@ type link struct {
 	browser *ws.Conn
 	ast     *websocket.Conn
 	recheck chan struct{}
+	// heard is when the device last sent something, in p.now's nanoseconds.
+	heard atomic.Int64
 	// reason is why the link ended, for the metrics; the first one set wins.
 	once   sync.Once
 	reason string
@@ -203,6 +211,19 @@ func (p *Proxy) Connected(deviceID string) bool {
 	defer p.mu.Unlock()
 	_, ok := p.open[deviceID]
 	return ok
+}
+
+// Silent reports whether the device holds a socket that carried nothing
+// from it for SilentAfter. The mobile push sends such a device a wake as
+// well as ringing it over SIP: its app may be frozen.
+func (p *Proxy) Silent(deviceID string) bool {
+	if p == nil {
+		return false
+	}
+	p.mu.Lock()
+	l := p.open[deviceID]
+	p.mu.Unlock()
+	return l != nil && p.now().Sub(time.Unix(0, l.heard.Load())) > SilentAfter
 }
 
 // Drop closes the socket of a device at once, as when the device was
@@ -509,6 +530,7 @@ func (p *Proxy) add(deviceID string, browser *ws.Conn, ast *websocket.Conn) *lin
 	p.mu.Lock()
 	p.nextN++
 	l := &link{n: p.nextN, browser: browser, ast: ast, recheck: make(chan struct{}, 1)}
+	l.heard.Store(p.now().UnixNano())
 	old := p.open[deviceID]
 	p.open[deviceID] = l
 	p.mu.Unlock()
@@ -611,6 +633,9 @@ func (p *Proxy) run(l *link, ss authn.SocketSession, dev Device) {
 	bucket := newBucket(p.now(), MessagesPerSecond, Burst)
 	for {
 		binary, data, err := l.browser.Read()
+		if err == nil {
+			l.heard.Store(p.now().UnixNano())
+		}
 		if err != nil {
 			switch {
 			case errors.Is(err, ws.ErrTooBig):

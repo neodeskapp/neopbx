@@ -1655,6 +1655,35 @@ class AppLocalizationsDe extends AppLocalizations {
   String get password => 'Passwort';
 
   @override
+  String get pushCheckBattery => 'Akkusparen kann Anrufe vom Klingeln abhalten, wenn NeoPBX im Hintergrund ist.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Nicht stören hält Anrufe zurück. Lass Anrufe von allen durch, damit sie klingeln.';
+
+  @override
+  String get pushCheckFullScreen => 'Anrufe können den Bildschirm nicht füllen, wenn das Telefon gesperrt ist.';
+
+  @override
+  String get pushCheckMicrophone => 'Das Mikrofon ist für NeoPBX aus. Die andere Seite hört dich nicht.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Mitteilungen sind für NeoPBX aus. Bei geschlossener App erscheinen Anrufe vielleicht nicht.';
+
+  @override
+  String get pushChecksOk => 'Nichts auf diesem Telefon hält Anrufe vom Klingeln ab.';
+
+  @override
+  String get pushChecksText => 'Prüfe, ob Anrufe dieses Telefon erreichen, wenn NeoPBX geschlossen ist.';
+
+  @override
+  String get pushChecksTitle => 'Anrufe bei geschlossener App';
+
+  @override
+  String get pushEndedOffline => 'Der Anruf endete, während dieses Telefon offline war.';
+
+  @override
   String get pushNewVoicemail => 'Neue Mailbox-Nachricht';
 
   @override
@@ -1663,6 +1692,32 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'NeoPBX-Anruf';
+
+  @override
+  String get pushTestButton => 'Testanruf an dieses Telefon senden';
+
+  @override
+  String get pushTestCallName => 'NeoPBX-Testanruf';
+
+  @override
+  String get pushTestLost =>
+      'Der Testanruf hat die Telefonanlage verlassen, dieses Telefon aber nicht erreicht. Prüfe die Punkte oben.';
+
+  @override
+  String get pushTestRang => 'Der Testanruf hat auf diesem Telefon geklingelt.';
+
+  @override
+  String get pushTestRefused =>
+      'Der Push-Dienst hat den Testanruf abgelehnt. Frag eine Administratorin oder einen Administrator, das Push-Relay zu prüfen.';
+
+  @override
+  String get pushTestSent => 'Schließe jetzt die App oder sperre das Telefon. Der Testanruf klingelt in 10 Sekunden.';
+
+  @override
+  String get pushTestUnknown => 'Die Telefonanlage kann nicht sagen, was aus dem Testanruf wurde.';
+
+  @override
+  String get pushTestWaiting => 'Der Testanruf ist unterwegs.';
 
   @override
   String get queuesActionFailed => 'Das hat nicht geklappt. Versuch es noch einmal.';

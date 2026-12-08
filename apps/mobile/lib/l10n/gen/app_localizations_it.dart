@@ -1652,6 +1652,36 @@ class AppLocalizationsIt extends AppLocalizations {
   String get password => 'Password';
 
   @override
+  String get pushCheckBattery =>
+      'Il risparmio batteria può impedire alle chiamate di squillare con NeoPBX in background.';
+
+  @override
+  String get pushCheckDoNotDisturb =>
+      'Non disturbare trattiene le chiamate. Consenti le chiamate da chiunque per sentirle squillare.';
+
+  @override
+  String get pushCheckFullScreen => 'Le chiamate non possono occupare lo schermo quando il telefono è bloccato.';
+
+  @override
+  String get pushCheckMicrophone => 'Il microfono è disattivato per NeoPBX. L’altra persona non ti sente.';
+
+  @override
+  String get pushCheckNotifications =>
+      'Le notifiche sono disattivate per NeoPBX. Con l’app chiusa le chiamate potrebbero non comparire.';
+
+  @override
+  String get pushChecksOk => 'Niente su questo telefono impedisce alle chiamate di squillare.';
+
+  @override
+  String get pushChecksText => 'Verifica che le chiamate arrivino su questo telefono con NeoPBX chiuso.';
+
+  @override
+  String get pushChecksTitle => 'Chiamate con l’app chiusa';
+
+  @override
+  String get pushEndedOffline => 'La chiamata è terminata mentre questo telefono era offline.';
+
+  @override
   String get pushNewVoicemail => 'Nuovo messaggio vocale';
 
   @override
@@ -1660,6 +1690,32 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get pushProvisionalCaller => 'Chiamata NeoPBX';
+
+  @override
+  String get pushTestButton => 'Invia una chiamata di prova a questo telefono';
+
+  @override
+  String get pushTestCallName => 'Chiamata di prova NeoPBX';
+
+  @override
+  String get pushTestLost =>
+      'La chiamata di prova è partita dal centralino ma non ha raggiunto questo telefono. Controlla i punti sopra.';
+
+  @override
+  String get pushTestRang => 'La chiamata di prova ha squillato su questo telefono.';
+
+  @override
+  String get pushTestRefused =>
+      'Il servizio push ha rifiutato la chiamata di prova. Chiedi all’amministratore di controllare il relay push.';
+
+  @override
+  String get pushTestSent => 'Chiudi l’app o blocca il telefono ora. La chiamata di prova squilla tra 10 secondi.';
+
+  @override
+  String get pushTestUnknown => 'Il centralino non può dire che fine ha fatto la chiamata di prova.';
+
+  @override
+  String get pushTestWaiting => 'La chiamata di prova è in arrivo.';
 
   @override
   String get queuesActionFailed => 'Non ha funzionato. Riprova.';

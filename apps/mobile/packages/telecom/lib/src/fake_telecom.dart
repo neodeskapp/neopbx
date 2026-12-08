@@ -151,8 +151,27 @@ class FakeTelecom implements Telecom {
 
   @override
   Future<void> configure(TelecomConfig config) async {
-    this.config = config;
+    // As on the phone: a config without the list keeps the last one.
+    final keep = config.pushServerIds == null && this.config.pushServerIds != null;
+    this.config = keep
+        ? TelecomConfig(
+            appName: config.appName,
+            maxCallGroups: config.maxCallGroups,
+            maxCallsPerCallGroup: config.maxCallsPerCallGroup,
+            supportsVideo: config.supportsVideo,
+            includesCallsInRecents: config.includesCallsInRecents,
+            ringtoneSound: config.ringtoneSound,
+            iconAssetName: config.iconAssetName,
+            provisionalCallerName: config.provisionalCallerName,
+            carSupportEnabled: config.carSupportEnabled,
+            pushServerIds: this.config.pushServerIds,
+          )
+        : config;
   }
+
+  /// Pushes the native side dropped without ringing: for a phone system the
+  /// phone does not know (Android, [TelecomConfig.pushServerIds]).
+  final List<PushWakePayload> droppedPushes = <PushWakePayload>[];
 
   @override
   Future<void> reportIncomingCall(IncomingCallRequest request) async {
@@ -330,6 +349,11 @@ class FakeTelecom implements Telecom {
 
   @override
   Future<void> simulatePush(PushWakePayload payload) async {
+    final known = config.pushServerIds;
+    if (known != null && !known.contains(payload.serverId)) {
+      droppedPushes.add(payload);
+      return;
+    }
     final key = '${payload.serverId}:${payload.handle}';
     switch (payload.kind) {
       case PushWakeKind.incomingCall:

@@ -2426,6 +2426,42 @@
   "@password": {
     "description": "Product key auth.password"
   },
+  "pushCheckBattery": "Battery saving may keep calls from ringing while NeoPBX is in the background.",
+  "@pushCheckBattery": {
+    "description": "Product key mobile.push.check_battery"
+  },
+  "pushCheckDoNotDisturb": "Do Not Disturb holds back calls. Let calls from anyone through to hear them ring.",
+  "@pushCheckDoNotDisturb": {
+    "description": "Product key mobile.push.check_do_not_disturb"
+  },
+  "pushCheckFullScreen": "Calls cannot fill the screen while the phone is locked.",
+  "@pushCheckFullScreen": {
+    "description": "Product key mobile.push.check_full_screen"
+  },
+  "pushCheckMicrophone": "The microphone is off for NeoPBX. The other side cannot hear you.",
+  "@pushCheckMicrophone": {
+    "description": "Product key mobile.push.check_microphone"
+  },
+  "pushCheckNotifications": "Notifications are off for NeoPBX. Calls may not show while the app is closed.",
+  "@pushCheckNotifications": {
+    "description": "Product key mobile.push.check_notifications"
+  },
+  "pushChecksOk": "Nothing on this phone keeps calls from ringing.",
+  "@pushChecksOk": {
+    "description": "Product key mobile.push.checks_ok"
+  },
+  "pushChecksText": "Check that calls reach this phone while NeoPBX is closed.",
+  "@pushChecksText": {
+    "description": "Product key mobile.push.checks_text"
+  },
+  "pushChecksTitle": "Calls when the app is closed",
+  "@pushChecksTitle": {
+    "description": "Product key mobile.push.checks_title"
+  },
+  "pushEndedOffline": "The call ended while this phone was offline.",
+  "@pushEndedOffline": {
+    "description": "Product key mobile.push.ended_offline"
+  },
   "pushNewVoicemail": "New voicemail",
   "@pushNewVoicemail": {
     "description": "Product key mobile.push.new_voicemail"
@@ -2437,6 +2473,38 @@
   "pushProvisionalCaller": "NeoPBX call",
   "@pushProvisionalCaller": {
     "description": "Product key mobile.push.provisional_caller"
+  },
+  "pushTestButton": "Send a test call to this phone",
+  "@pushTestButton": {
+    "description": "Product key mobile.push.test_button"
+  },
+  "pushTestCallName": "NeoPBX test call",
+  "@pushTestCallName": {
+    "description": "Product key mobile.push.test_call_name"
+  },
+  "pushTestLost": "The test call left the phone system but did not reach this phone. Check the points above.",
+  "@pushTestLost": {
+    "description": "Product key mobile.push.test_lost"
+  },
+  "pushTestRang": "The test call rang on this phone.",
+  "@pushTestRang": {
+    "description": "Product key mobile.push.test_rang"
+  },
+  "pushTestRefused": "The push service refused the test call. Ask your administrator to check the push relay.",
+  "@pushTestRefused": {
+    "description": "Product key mobile.push.test_refused"
+  },
+  "pushTestSent": "Close the app or lock the phone now. The test call rings in 10 seconds.",
+  "@pushTestSent": {
+    "description": "Product key mobile.push.test_sent"
+  },
+  "pushTestUnknown": "The phone system cannot say what became of the test call.",
+  "@pushTestUnknown": {
+    "description": "Product key mobile.push.test_unknown"
+  },
+  "pushTestWaiting": "The test call is on its way.",
+  "@pushTestWaiting": {
+    "description": "Product key mobile.push.test_waiting"
   },
   "queuesActionFailed": "That did not work. Try again.",
   "@queuesActionFailed": {

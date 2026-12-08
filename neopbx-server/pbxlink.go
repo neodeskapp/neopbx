@@ -238,6 +238,7 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 		Tune: func(c *engine.Config) {
 			feats.tune(c)
 			c.Wakeable = push.Wakeable
+			c.Silent = push.Silent
 			if widgets != nil {
 				widgets.Tune(c)
 			}

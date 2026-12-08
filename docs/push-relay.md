@@ -72,8 +72,21 @@ pending items. A mobile push registration and its pending items go away with the
 device. Pending items expire after seven days. The phone can also use
 `DELETE /api/me/devices/{id}/push` with its session and SIP password to remove its registrations.
 
+A phone a wake rang declines that call with `POST /api/me/devices/{id}/push/decline` and the
+wake's `handle`, with its device credential and no session. The call stops ringing on this phone
+and is no missed call here; the person's other devices keep ringing. When no other device of the
+person rings, the person declined the call, as on a desk phone.
+
+`POST /api/me/devices/{id}/push/test` with the session and SIP password rings the person's own
+phone as a test: an `incoming_call` wake after `delay_seconds` (0 to 60), so the person can close
+the app or lock the phone first. Its pending item has `item_id` `test` and no caller, and its state
+says what became of it: `test_waiting` before it goes out, `test_sent` once the relay took it, and
+`test_failed` when the relay, Apple or Google refused it. One device may ask once a minute.
+
 The call engine offers a sleeping device when the person's routing or queue offer actually rings
-that device. A connected SIP device rings through SIP. A waking phone app registers and calls
+that device. A connected SIP device rings through SIP. A connected app device whose socket carried
+nothing for 40 seconds rings through SIP and gets a wake too: the phone may have frozen the app
+([mobile.md](mobile.md#off-the-screen)). A waking phone app registers and calls
 `POST /api/me/calls/{id}/answer` with its `device_id` to take the exact ringing call it showed; the
 engine rings only that device with `X-NeoPBX-Take: <call id>` and leaves any other simultaneous
 ringing call untouched ([own-devices.md](own-devices.md)). Desk phones and the web caller keep

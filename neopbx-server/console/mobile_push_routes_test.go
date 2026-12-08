@@ -527,3 +527,49 @@ func TestMobileOwnDevicePushLifecycleDeclineAndImpersonation(t *testing.T) {
 		caller.HangUp()
 	})
 }
+
+// A phone that froze the app keeps its SIP socket and registration; the
+// server wakes it as well once the socket has been silent (#868).
+func TestARegisteredPhoneIsWakeableOnlyWhileSilent(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		serverID := protocol.Handle()
+		key := base64.RawURLEncoding.EncodeToString(make([]byte, sha256.Size))
+		up := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == protocol.RegisterPath {
+				w.WriteHeader(201)
+				_ = json.NewEncoder(w).Encode(protocol.Credential{ServerID: serverID, Key: key})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(protocol.Answer{Result: protocol.Sent})
+		}))
+		t.Cleanup(up.Close)
+		var registered atomic.Bool
+		s, mobile := mobileServer(t, db, up, func(string) bool { return registered.Load() })
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		owner.do("PATCH", pushSettingsPath, map[string]any{"mode": "own", "url": up.URL, "register": true}).want(t, 200, "register relay")
+		department := defaultDepartment(t, owner)
+		person := s.addUser(owner, "nora", department, "user")
+		phone := s.login("nora", "nora-password", "192.0.2.28")
+		ext := owner.do("POST", "/api/extensions", map[string]any{"number": "204", "name": "Nora", "account_id": person}).want(t, 201, "extension").data()["id"].(string)
+		id, password := mobileDevice(t, owner, ext, "Nora phone")
+		phone.headers["X-Neopbx-Sip-Password"] = password
+		phone.do("PUT", "/api/me/devices/"+id+"/push", pushRegistration(protocol.Android, strings.Repeat("n", 64), protocol.Handle()+protocol.Handle())).want(t, 200, "register")
+		if !mobile.Wakeable(id) {
+			t.Fatal("an unregistered phone is not wakeable")
+		}
+		registered.Store(true)
+		if mobile.Wakeable(id) {
+			t.Fatal("a registered phone that answers is wakeable")
+		}
+		var silent atomic.Bool
+		mobile.SetSilent(func(d string) bool { return d == id && silent.Load() })
+		if mobile.Wakeable(id) || mobile.Silent(id) {
+			t.Fatal("a heard phone is silent")
+		}
+		silent.Store(true)
+		if !mobile.Silent(id) || !mobile.Wakeable(id) {
+			t.Fatal("a registered phone whose socket went silent is not wakeable")
+		}
+	})
+}

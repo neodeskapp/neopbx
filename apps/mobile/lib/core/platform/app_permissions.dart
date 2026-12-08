@@ -23,6 +23,13 @@ abstract interface class AppPermissions {
   Future<PermissionState> bluetoothStatus();
   Future<PermissionState> requestBluetooth();
   Future<bool> openAppSettings();
+
+  /// Whether Do Not Disturb keeps a call from ringing now (Android; false
+  /// where the system's call screen follows the person's Focus itself).
+  Future<bool> callsHeldByDoNotDisturb();
+
+  /// Opens the phone's Do Not Disturb settings.
+  Future<bool> openDoNotDisturbSettings();
 }
 
 /// [AppPermissions] over the platform channel `org.neopbx.app/permissions`.
@@ -55,6 +62,22 @@ class PlatformAppPermissions implements AppPermissions {
     try {
       final opened = await _channel.invokeMethod<bool>('openAppSettings');
       return opened ?? false;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> callsHeldByDoNotDisturb() => _invokeBool('callsHeldByDoNotDisturb');
+
+  @override
+  Future<bool> openDoNotDisturbSettings() => _invokeBool('openDoNotDisturbSettings');
+
+  Future<bool> _invokeBool(String method) async {
+    try {
+      return await _channel.invokeMethod<bool>(method) ?? false;
     } on MissingPluginException {
       return false;
     } on PlatformException {
@@ -98,6 +121,8 @@ class FakeAppPermissions implements AppPermissions {
   PermissionState requestNotificationsResult;
   PermissionState requestBluetoothResult;
   int openedSettingsCount = 0;
+  bool doNotDisturbHoldsCalls = false;
+  int openedDoNotDisturbCount = 0;
   int requestedMicrophoneCount = 0;
   int requestedNotificationsCount = 0;
   int requestedBluetoothCount = 0;
@@ -135,6 +160,15 @@ class FakeAppPermissions implements AppPermissions {
   @override
   Future<bool> openAppSettings() async {
     openedSettingsCount++;
+    return true;
+  }
+
+  @override
+  Future<bool> callsHeldByDoNotDisturb() async => doNotDisturbHoldsCalls;
+
+  @override
+  Future<bool> openDoNotDisturbSettings() async {
+    openedDoNotDisturbCount++;
     return true;
   }
 }

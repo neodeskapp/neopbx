@@ -117,7 +117,9 @@ type rig struct {
 	metrics  *metrics.Collector
 }
 
-func newRig(t *testing.T) *rig {
+func newRig(t *testing.T) *rig { return newRigWith(t, nil) }
+
+func newRigWith(t *testing.T, now func() time.Time) *rig {
 	t.Helper()
 	r := &rig{t: t, ast: newFakeAsterisk(t), devices: NewMemoryDevices(nil), sessions: &fakeSessions{}, metrics: metrics.New(metrics.Settings{Asterisk: true})}
 	r.devices.Add(1, "web1", "201", "Ada Lang", "pw-1")
@@ -129,7 +131,7 @@ func newRig(t *testing.T) *rig {
 	}
 	reg := ws.New(ws.Options{Subject: func(*http.Request) string { return "account:1" }})
 	d := &kit.Deps{Router: kit.NewRouter(), Sockets: reg, Metrics: r.metrics}
-	r.proxy = Register(d, nil, Options{Devices: r.devices, Upstream: r.ast.url(), CheckEvery: 20 * time.Millisecond, Sessions: r.sessions})
+	r.proxy = Register(d, nil, Options{Devices: r.devices, Upstream: r.ast.url(), CheckEvery: 20 * time.Millisecond, Sessions: r.sessions, Now: now})
 	r.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		if reg.Serves(req) {
 			reg.ServeHTTP(w, req)
@@ -570,4 +572,34 @@ func TestCheckNowClosesADisabledDevicesSocketAtOnce(t *testing.T) {
 		t.Fatalf("close %d, want %d", code, CloseDeviceGone)
 	}
 	waitFor(t, func() bool { return r.proxy.Open() == 0 })
+}
+
+func TestASocketThatCarriesNothingForALongTimeIsSilent(t *testing.T) {
+	var clock atomic.Int64
+	clock.Store(time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC).UnixNano())
+	r := newRigWith(t, func() time.Time { return time.Unix(0, clock.Load()) })
+	if r.proxy.Silent("web1") {
+		t.Fatal("a device without a socket is silent")
+	}
+	c, _ := r.dial("account-1", "web1")
+	send(t, c, register("dev-web1"))
+	r.waitArrived(register("dev-web1"))
+	clock.Add(int64(SilentAfter - time.Second))
+	if r.proxy.Silent("web1") {
+		t.Fatal("silent before SilentAfter")
+	}
+	// The app's keep-alive counts as being heard.
+	send(t, c, "\r\n\r\n")
+	r.waitArrived("\r\n\r\n")
+	clock.Add(int64(SilentAfter - time.Second))
+	if r.proxy.Silent("web1") {
+		t.Fatal("silent although the keep-alive came")
+	}
+	clock.Add(int64(2 * time.Second))
+	if !r.proxy.Silent("web1") {
+		t.Fatal("a socket that carried nothing for SilentAfter is not silent")
+	}
+	if r.proxy.Silent("web2") {
+		t.Fatal("another device is silent")
+	}
 }

@@ -3043,6 +3043,60 @@ abstract class AppLocalizations {
   /// **'Password'**
   String get password;
 
+  /// Product key mobile.push.check_battery
+  ///
+  /// In en, this message translates to:
+  /// **'Battery saving may keep calls from ringing while NeoPBX is in the background.'**
+  String get pushCheckBattery;
+
+  /// Product key mobile.push.check_do_not_disturb
+  ///
+  /// In en, this message translates to:
+  /// **'Do Not Disturb holds back calls. Let calls from anyone through to hear them ring.'**
+  String get pushCheckDoNotDisturb;
+
+  /// Product key mobile.push.check_full_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Calls cannot fill the screen while the phone is locked.'**
+  String get pushCheckFullScreen;
+
+  /// Product key mobile.push.check_microphone
+  ///
+  /// In en, this message translates to:
+  /// **'The microphone is off for NeoPBX. The other side cannot hear you.'**
+  String get pushCheckMicrophone;
+
+  /// Product key mobile.push.check_notifications
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off for NeoPBX. Calls may not show while the app is closed.'**
+  String get pushCheckNotifications;
+
+  /// Product key mobile.push.checks_ok
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this phone keeps calls from ringing.'**
+  String get pushChecksOk;
+
+  /// Product key mobile.push.checks_text
+  ///
+  /// In en, this message translates to:
+  /// **'Check that calls reach this phone while NeoPBX is closed.'**
+  String get pushChecksText;
+
+  /// Product key mobile.push.checks_title
+  ///
+  /// In en, this message translates to:
+  /// **'Calls when the app is closed'**
+  String get pushChecksTitle;
+
+  /// Product key mobile.push.ended_offline
+  ///
+  /// In en, this message translates to:
+  /// **'The call ended while this phone was offline.'**
+  String get pushEndedOffline;
+
   /// Product key mobile.push.new_voicemail
   ///
   /// In en, this message translates to:
@@ -3060,6 +3114,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'NeoPBX call'**
   String get pushProvisionalCaller;
+
+  /// Product key mobile.push.test_button
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test call to this phone'**
+  String get pushTestButton;
+
+  /// Product key mobile.push.test_call_name
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX test call'**
+  String get pushTestCallName;
+
+  /// Product key mobile.push.test_lost
+  ///
+  /// In en, this message translates to:
+  /// **'The test call left the phone system but did not reach this phone. Check the points above.'**
+  String get pushTestLost;
+
+  /// Product key mobile.push.test_rang
+  ///
+  /// In en, this message translates to:
+  /// **'The test call rang on this phone.'**
+  String get pushTestRang;
+
+  /// Product key mobile.push.test_refused
+  ///
+  /// In en, this message translates to:
+  /// **'The push service refused the test call. Ask your administrator to check the push relay.'**
+  String get pushTestRefused;
+
+  /// Product key mobile.push.test_sent
+  ///
+  /// In en, this message translates to:
+  /// **'Close the app or lock the phone now. The test call rings in 10 seconds.'**
+  String get pushTestSent;
+
+  /// Product key mobile.push.test_unknown
+  ///
+  /// In en, this message translates to:
+  /// **'The phone system cannot say what became of the test call.'**
+  String get pushTestUnknown;
+
+  /// Product key mobile.push.test_waiting
+  ///
+  /// In en, this message translates to:
+  /// **'The test call is on its way.'**
+  String get pushTestWaiting;
 
   /// Product key queues.action_failed
   ///

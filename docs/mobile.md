@@ -698,6 +698,14 @@ web caller). `dart run tool/gen_tokens.dart` writes `lib/design/tokens.g.dart` f
 The fonts are under the SIL Open Font License 1.1; their notices are in `assets/fonts/` and on
 the app's licence page. The icons are Flutter's Material icons (Apache-2.0).
 
+The app icon and the small icon of every notification on Android come unchanged from
+neodeskapp/branding (`neopbx/android/`, written by `neopbx/make_logo.py`). Android draws a
+notification's small icon from its alpha only, so it is the one-colour mark
+(`res/drawable/ic_stat_neopbx.xml`); the accent is the call button's lime from the tokens
+(`res/values*/colors.xml`). `packages/telecom` uses them for the call notifications through
+`TelecomRuntime.notificationSmallIcon` and `notificationAccentColor`, which `NeoPbxApplication`
+sets. `test/app_icon_test.dart` fails when a notification uses another small icon.
+
 ## Accounts and keys
 
 There are no Apple, Google or signing accounts for NeoPBX yet (decision P60). The app builds and
@@ -764,14 +772,38 @@ in one sentence that calls arrive only while the app is open (`pushAvailableProv
    `X-NeoPBX-Take`, and that INVITE is answered at once and bound to the ringing call.
 5. While it rings, the app asks for the item every 4 seconds and ends the call when it stops
    ringing (the `ended_elsewhere` wake does the same at once on Android); after 90 seconds
-   without news it ends as unanswered.
+   without news it ends as unanswered. When three reads in a row reach no server (about 12
+   seconds: airplane mode, a tunnel, a server that does not answer), the call cannot be answered
+   any more: it ends as unanswered, which the phone's call list shows as missed, and a
+   notification says "The call ended while this phone was offline." (Settings, Notifications,
+   Missed calls), without the caller; tapping it opens Recent.
 
 Races: a second push for the same call rings once; a SIP call from the same caller that rings
-while the push call shows is joined to it, not shown twice; a wake for a phone system signed out
-meanwhile or unknown to the phone ends its call as soon as Dart reads it (the call screen shows it
-until then, a few seconds when the push starts the app) and asks no server; a wake that comes late
-finds the call gone and ends it. Declining a push call ends it on this phone only: the server has
-no route for a woken phone to decline yet, so it rings on the person's other devices.
+while the push call shows is joined to it, not shown twice. On Android a wake for a phone system
+the phone is not signed in to rings nothing: Dart gives `telecom` the relay ids of the signed-in
+phone systems (`TelecomConfig.pushServerIds`, kept on the phone for the next cold start), and the
+native side drops a wake for another id before it rings or starts Dart. iOS must report every VoIP
+push to CallKit, so there such a wake ends its call as soon as Dart reads it and asks no server. A
+wake that comes late finds the call gone and ends it. Declining a push call, also before the app read the wake, sends
+`POST /api/me/devices/{id}/push/decline` with the device credential: the server stops offering the
+call to this phone, records no missed call here and keeps ringing the person's other devices (when
+none rings any more, the person declined the call).
+
+### Off the screen
+
+Android freezes an app soon after it leaves the screen, and iOS suspends it. A frozen app keeps its
+SIP socket open and answers nothing, so the server would ring it there and send no push. The app
+therefore unregisters 5 seconds after it left the screen, when no call is up and push reaches that
+phone system (`MobileCallService.checkIdle`), and registers again when it is back on the screen or
+a wake needs SIP. A build without push stays registered: that is its only way to get calls.
+
+The server does not trust a registration it cannot hear either. The app sends a keep-alive every 25
+seconds; an app device whose socket carried nothing for 40 seconds (`sipws.SilentAfter`) still rings
+over SIP and gets a wake as well, because the phone may have frozen the app before it could
+unregister. Asking the app first (a qualify) would hold up every ring to such a device by the time
+the question takes, while ringing both costs nothing: the app shows a SIP call and a push call from
+the same caller as one, and Answer on the push call waits for the SIP call when the server says it
+rings this device already (`answer_in_progress`).
 
 ### Message and voicemail wakes
 
@@ -787,10 +819,28 @@ The relay sends Android high-priority data messages, which Doze and app standby 
 put the app on the temporary power allowlist, so it may start its call's foreground service. The
 full-screen call screen needs the full-screen intent permission on Android 14 and later (granted
 to calling apps from the Play Store, asked for in the phone's settings otherwise). Battery saving
-rules of a manufacturer can still hold back a wake; the app does not yet say so in its settings
-(see the open issue on battery rules and the test call). Do Not Disturb applies as for any call:
-the app's ringer stays silent unless calls from anyone may ring. On iOS, CallKit follows the Focus
+rules of a manufacturer can still hold back a wake. Do Not Disturb applies as for any call: the
+app's ringer stays silent unless calls from anyone may ring. On iOS, CallKit follows the Focus
 mode the person set for calls.
+
+### Calls when the app is closed
+
+Settings, Calls, "Calls when the app is closed" (`/settings/calls-closed`, and the last step of the
+first run) lists what on this phone keeps calls from ringing, each in one sentence with the button
+to the system's page for it (`PhoneChecks` in `lib/features/push/phone_checks.dart`): the
+microphone and notification permissions, the full-screen permission on Android 14 and later,
+battery rules (`PowerManager` and background restrictions) and Do Not Disturb when it holds back
+calls from anyone (`callsHeldByDoNotDisturb` on `org.neopbx.app/permissions`, the ringer's rule).
+The page reads them again when the app comes back from the system's settings.
+
+"Send a test call to this phone" asks `POST /api/me/devices/{id}/push/test` for a wake in 10
+seconds, so the person can close the app or lock the phone first. The phone rings with "NeoPBX test
+call"; Answer and Decline only end it, and it is no missed call. The request and whether the wake
+came are kept in the preferences (`push.test_call`), because the process that asked is often gone
+when the wake comes. Back in the app the page says what happened: it rang; it is on its way; the
+relay or the push service refused it (the pending item's `test_failed`); or it left the phone
+system and never arrived. A refusal of the request itself (push off, no registration for calls,
+once a minute) shows the server's sentence.
 
 ### A self-built app with push
 
@@ -834,7 +884,11 @@ certificate and allows its network. On the emulator, `integration_test/push_test
 and registers. The harness then kills the app's process, locks the phone and calls the person
 from phone B: the wake must reach the fake service, the phone must ring out loud with the screen
 on, show the caller's name from the server, be answered over the lock screen and carry two-way
-audio. Then a chat message must show its text in a notification of the closed app.
+audio. A minute after that first call, with the app it woke off the screen, a second call must ring
+through a push again. Then a chat message must show its text in a notification of the closed app.
+Last, the harness opens the app, sends it to the background and stops its process with `SIGSTOP`, as
+Android's freezer does: once its socket has been silent, a call must reach the fake service as a wake
+while the registration stays, and ring and connect after the harness lets the process run again.
 
 Two links of the chain are faked: Firebase is the fake service (the real relay code signs in to
 it and sends the data message), and the fake's delivery to the phone is the harness, which hands

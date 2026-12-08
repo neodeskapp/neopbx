@@ -171,7 +171,8 @@ class ChatNotifications(context: Context) {
             val contentPending = PendingIntent.getActivity(context, id, openIntent, openFlags)
 
             val publicNotification = Notification.Builder(context, NOTIF_CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
+                .setSmallIcon(R.drawable.ic_stat_neopbx)
+                .setColor(context.getColor(R.color.neopbx_notification_accent))
                 .setContentTitle("NeoPBX")
                 .setContentText(publicBody)
                 .setCategory(Notification.CATEGORY_MESSAGE)
@@ -182,7 +183,8 @@ class ChatNotifications(context: Context) {
 
             val notification = if (hidePreview) {
                 Notification.Builder(context, NOTIF_CHANNEL_ID)
-                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_neopbx)
+                    .setColor(context.getColor(R.color.neopbx_notification_accent))
                     .setContentTitle("NeoPBX")
                     .setContentText(publicBody)
                     .setCategory(Notification.CATEGORY_MESSAGE)
@@ -213,7 +215,8 @@ class ChatNotifications(context: Context) {
                     .addMessage(body, System.currentTimeMillis(), sender)
 
                 Notification.Builder(context, NOTIF_CHANNEL_ID)
-                    .setSmallIcon(R.mipmap.ic_launcher)
+                    .setSmallIcon(R.drawable.ic_stat_neopbx)
+                    .setColor(context.getColor(R.color.neopbx_notification_accent))
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(style)

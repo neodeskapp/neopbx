@@ -70,6 +70,9 @@ class PushItem {
   final String state;
   final String fromName;
   final String fromNumber;
+
+  /// A test call the person asked for (`POST .../push/test`): no caller.
+  bool get isTestCall => kind == 'incoming_call' && itemId == 'test' && state.startsWith('test_');
 }
 
 /// The push routes of one phone system.
@@ -88,6 +91,14 @@ abstract interface class PushServerApi {
   /// The items waiting for this device, or only the one of [handle]. Needs no
   /// session, only the device credential, so it works right after a wake.
   Future<List<PushItem>> pending({required String deviceId, required String deviceCredential, String? handle});
+
+  /// Asks the server to ring this phone as a test after [delaySeconds];
+  /// answers the wake's handle.
+  Future<String> testCall({required String deviceId, required String sipPassword, required int delaySeconds});
+
+  /// Declines the call the wake [handle] rang on this phone: the person's
+  /// other devices keep ringing. Needs only the device credential.
+  Future<void> decline({required String deviceId, required String deviceCredential, required String handle});
 }
 
 /// [PushServerApi] over a signed-in [ServerConnection].
@@ -125,6 +136,32 @@ class ServerPushApi implements PushServerApi {
   @override
   Future<void> remove({required String deviceId, required String sipPassword}) async {
     await _withSipPassword('DELETE', '/api/me/devices/${Uri.encodeComponent(deviceId)}/push', sipPassword);
+  }
+
+  @override
+  Future<String> testCall({required String deviceId, required String sipPassword, required int delaySeconds}) async {
+    final data = await _withSipPassword(
+      'POST',
+      '/api/me/devices/${Uri.encodeComponent(deviceId)}/push/test',
+      sipPassword,
+      body: {'delay_seconds': delaySeconds},
+    );
+    return data is Map<String, Object?> ? (data['handle'] as String? ?? '') : '';
+  }
+
+  @override
+  Future<void> decline({required String deviceId, required String deviceCredential, required String handle}) async {
+    final response = await sendHttpRequest(
+      client: _client,
+      address: _address,
+      method: 'POST',
+      path: '/api/me/devices/${Uri.encodeComponent(deviceId)}/push/decline',
+      headers: {'Authorization': 'Device $deviceCredential'},
+      body: ApiBody.json({'handle': handle}),
+      timeout: const Duration(seconds: 10),
+    );
+    final error = readEnvelope(response);
+    if (error != null) throw error;
   }
 
   @override

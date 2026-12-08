@@ -140,6 +140,10 @@ func (r *ringer) ring(c *engine.Call) {
 				continue
 			}
 			r.legs = append(r.legs, leg)
+			if r.prof.Push {
+				// A registered phone app that has been silent may be frozen (#868).
+				r.wake = c.OfferSilentWake(dev) || r.wake
+			}
 		}
 		r.unregistered = len(r.legs) == 0 && !r.wake
 	}
