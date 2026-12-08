@@ -100,6 +100,12 @@ const ROUTES: Route[] = [
 	['GET', /^\/api\/security\/events$/, '../security/events'],
 	['GET', /^\/api\/security\/password-policy$/, '../security/password-policy'],
 	['GET', /^\/api\/security\/call-limits$/, '../security/call-limits'],
+	// The other parts of the Settings sections the people pages' tests open
+	['GET', /^\/api\/lookup\/providers$/, '../lookup/providers'],
+	['GET', /^\/api\/lookup\/templates$/, '../lookup/templates'],
+	['GET', /^\/api\/calling\/countries$/, '../calling/countries'],
+	['GET', /^\/api\/calling\/settings$/, '../calling/calling-settings'],
+	['GET', /^\/api\/destinations$/, '../calling/destinations'],
 	// The settings pages and the Asterisk page: tests/fixtures/settings
 	['GET', /^\/api\/settings\/general$/, '../settings/general'],
 	['PATCH', /^\/api\/settings\/general$/, '../settings/general'],
@@ -184,6 +190,8 @@ export async function accountsAnswer(
 						created_at: '2026-12-08T08:00:00.000Z',
 						last_seen_at: '2026-12-08T09:00:00.000Z',
 						expires_at: '2026-12-09T09:00:00.000Z',
+						remember: false,
+						impersonating_id: null,
 						current: true,
 						can_end: false
 					}
@@ -191,6 +199,40 @@ export async function accountsAnswer(
 				total: 1,
 				limit: 50,
 				offset: 0
+			}
+		});
+		return true;
+	}
+	const emptyPage = { success: true, data: { items: [], total: 0, limit: 50, offset: 0 } };
+	if (method === 'GET' && (p === '/api/webhooks' || p === '/api/route-points' || p === '/api/event-types')) {
+		send(res, 200, emptyPage);
+		return true;
+	}
+	if (method === 'GET' && p === '/api/clicktocall/me') {
+		send(res, 200, {
+			success: true,
+			data: {
+				account: { username: 'e2e_owner', name: 'Clara Fernhill' },
+				extension: null,
+				devices: [],
+				calling: false
+			}
+		});
+		return true;
+	}
+	if (method === 'GET' && p === '/api/settings/monitor') {
+		send(res, 200, { success: true, data: { tone: true } });
+		return true;
+	}
+	if (method === 'GET' && p === '/api/settings/logs') {
+		send(res, 200, {
+			success: true,
+			data: {
+				event_retention_days: 90,
+				agent_state_retention_days: 90,
+				report_run_retention_days: 90,
+				min_days: 1,
+				max_days: 3650
 			}
 		});
 		return true;
