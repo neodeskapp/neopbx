@@ -8,6 +8,7 @@ import {
 	logConsole,
 	newestCallId,
 	phone,
+	serveAdasProfile,
 	signIn,
 	waitIdle,
 	CONTROL
@@ -61,6 +62,7 @@ async function secondBrowser(browser: Browser): Promise<Page> {
 
 /** Opens the app in a page and waits until its device is online in Asterisk. */
 async function openApp(page: Page, device: string): Promise<void> {
+	await serveAdasProfile(page);
 	await page.addInitScript(() => window.localStorage.setItem('neopbx_caller_first_run', 'done'));
 	await page.goto('/phone');
 	await expect
@@ -138,17 +140,7 @@ test('declining in one browser declines in both', async ({ page, browser }) => {
 /** Answers the own devices and own calls routes the way the server would for Ada. */
 async function serveOwnRoutes(page: Page): Promise<{ moves: unknown[] }> {
 	const sent = { moves: [] as unknown[] };
-	await page.route('**/api/webcaller/me', async (route: Route) => {
-		const res = await route.fetch();
-		const body = (await res.json()) as {
-			data: { features: Record<string, unknown>; extension: unknown; web_device_id: string | null };
-		};
-		// The harness's console has no store of Ada's extension and devices
-		body.data.features.move = true;
-		body.data.extension = { id: 'ada', number: '201', name: 'Ada Lang', department_id: '1', enabled: true };
-		body.data.web_device_id = 'web1';
-		await route.fulfill({ response: res, json: body });
-	});
+	await serveAdasProfile(page, { move: true, webDeviceId: 'web1' });
 	await page.route('**/api/me/devices**', (route: Route) =>
 		route.fulfill({
 			json: {
