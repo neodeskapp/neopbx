@@ -10387,6 +10387,146 @@
             "$ref": "#/components/responses/RateLimited"
           }
         }
+      },
+      "post": {
+        "operationId": "addPerson",
+        "tags": [
+          "people"
+        ],
+        "summary": "Add a person with their extension, desk phone and voicemail",
+        "description": "What Add a person makes, in one transaction: the account (as POST /api/users), the extension linked to it (as POST /api/extensions), a desk phone on it (as POST /api/devices) and the voicemail box the extension gets, switched off when asked. Each part needs the permission of its own route in the department, and every check runs before anything is written; a part the server refuses (a number that is taken, outside the department's range) undoes the others, so no account stays without its extension or desk phone.",
+        "x-permission": "account.create",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "username": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "An id: digits as text."
+                  },
+                  "role": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "first_name": {
+                    "type": "string"
+                  },
+                  "last_name": {
+                    "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "time_zone": {
+                    "type": "string"
+                  },
+                  "send_mail": {
+                    "type": "boolean",
+                    "description": "Mails the password link of an account made without a password to its address, when the server can send mail. On unless false."
+                  },
+                  "extension": {
+                    "description": "The extension of a person who takes calls; leave it out for an account alone. Needs extension.edit in the department.",
+                    "type": "object",
+                    "required": [
+                      "number"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "number": {
+                        "type": "string",
+                        "description": "The extension's number, in the department's range."
+                      },
+                      "desk_phone": {
+                        "type": "boolean",
+                        "description": "Adds a device of kind desk_phone. Needs device.edit and, for a browser session, a step-up first (403 `step_up_required`)."
+                      },
+                      "desk_phone_name": {
+                        "type": "string",
+                        "description": "The desk phone's name; empty takes the person's name."
+                      },
+                      "voicemail": {
+                        "type": "boolean",
+                        "description": "false switches the extension's voicemail box off and needs voicemail.edit. On unless false."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PersonCreated"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
       }
     },
     "/api/people/{id}": {
@@ -10684,6 +10824,15 @@
             "required": true,
             "schema": { "type": "string" },
             "description": "The account's id."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The updated_at of the copy the change was made on, as its answer had it. When the record changed since, the change is refused with 412 `changed_meanwhile`; without the header it goes through."
           }
         ],
         "requestBody": {
@@ -10728,6 +10877,9 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
           "429": { "$ref": "#/components/responses/RateLimited" }
@@ -17542,6 +17694,15 @@
             "required": true,
             "schema": { "type": "string" },
             "description": "The record's id."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The updated_at of the copy the change was made on, as its answer had it. When the record changed since, the change is refused with 412 `changed_meanwhile`; without the header it goes through."
           }
         ],
         "requestBody": {
@@ -17589,6 +17750,9 @@
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "409": { "$ref": "#/components/responses/Error" },
+          "412": {
+            "$ref": "#/components/responses/Error"
+          },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
           "429": { "$ref": "#/components/responses/RateLimited" }
@@ -31542,6 +31706,15 @@
               "type": "string"
             },
             "description": "The box's id."
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The updated_at of the copy the change was made on, as its answer had it. When the record changed since, the change is refused with 412 `changed_meanwhile`; without the header it goes through."
           }
         ],
         "requestBody": {
@@ -31662,6 +31835,9 @@
             "$ref": "#/components/responses/Error"
           },
           "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "412": {
             "$ref": "#/components/responses/Error"
           },
           "429": {
@@ -87591,6 +87767,78 @@
           }
         },
         "description": "Which parts of the supervisor live board the signed-in person may view."
+      },
+      "PersonCreated": {
+        "type": "object",
+        "required": [
+          "user",
+          "password_link",
+          "extension",
+          "desk_phone_id",
+          "voicemail_box_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "password_link": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PasswordLink"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "extension": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": [
+                  "id",
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "An id: digits as text."
+                  },
+                  "number": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "desk_phone_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "An id: digits as text."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "voicemail_box_id": {
+            "oneOf": [
+              {
+                "type": "string",
+                "description": "An id: digits as text."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       }
     }
   }

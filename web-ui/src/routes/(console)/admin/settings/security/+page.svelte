@@ -62,7 +62,8 @@
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
 	import Textarea from '#lib/ui/Textarea.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import ChangesBar from '#lib/ui/settings/ChangesBar.svelte';
@@ -71,7 +72,6 @@
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
 	import { PartlySaved, SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import '#lib/settings/settings-pane.css';
@@ -428,61 +428,7 @@
 			: t('security.length_no_limit');
 		return `${calls}, ${length}`;
 	}
-
-	const weakColumns = $derived<Column<WeakPassword>[]>([
-		{
-			id: 'account',
-			label: t('security.col_account'),
-			cell: weakAccountCell,
-			primary: true,
-			minWidth: '12rem'
-		},
-		{ id: 'reasons', label: t('security.col_reasons'), cell: weakReasonsCell, minWidth: '12rem' },
-		{ id: 'flagged', label: t('security.col_flagged'), cell: weakFlaggedCell, class: 'col-nowrap' }
-	]);
-
-	const deptColumns = $derived<Column<DeptRow>[]>([
-		{
-			id: 'department',
-			label: t('security.col_department'),
-			cell: deptCell,
-			primary: true,
-			minWidth: '10rem'
-		},
-		{ id: 'countries', label: t('security.col_countries'), cell: deptCountriesCell, minWidth: '10rem' },
-		{ id: 'limits', label: t('security.col_limits'), cell: deptLimitsCell, minWidth: '12rem' },
-		{
-			id: 'actions',
-			label: t('security.col_actions'),
-			labelHidden: true,
-			cell: deptActionsCell,
-			align: 'actions' as const
-		}
-	]);
 </script>
-
-{#snippet weakAccountCell(w: WeakPassword)}
-	<a href={link(`/admin/people/users/${encodeURIComponent(w.account_id)}`)}>{w.name || w.username}</a>
-	{#if w.name}<span class="cell-sub">{w.username}</span>{/if}
-{/snippet}
-{#snippet weakReasonsCell(w: WeakPassword)}{formatWords(
-		w.reasons.map((r) => t(REASON_KEY[r] ?? r))
-	)}{/snippet}
-{#snippet weakFlaggedCell(w: WeakPassword)}<Time value={w.flagged_at} kind="dateTime" />{/snippet}
-
-{#snippet deptCell(r: DeptRow)}
-	{r.department_name}
-	<span class="cell-sub">{hasOwnLimits(r.own) ? t('security.own_values') : t('security.inherits')}</span>
-{/snippet}
-{#snippet deptCountriesCell(r: DeptRow)}{countryNames(r.effective.allowed_countries)}{/snippet}
-{#snippet deptLimitsCell(r: DeptRow)}{deptSummary(r)}{/snippet}
-{#snippet deptActionsCell(r: DeptRow)}
-	{#if canWriteConfig}
-		<Button size="sm" icon={ICONS.edit} onclick={() => (editingDept = r)}
-			>{t('security.dept_edit')}<span class="sr-only">: {r.department_name}</span></Button
-		>
-	{/if}
-{/snippet}
 
 {#snippet numInput(
 	field: keyof SecurityDraftValues & string,
@@ -590,7 +536,6 @@
 					<SettingRow
 						id="require-second-factor"
 						label={t('settings.require_factor')}
-						help={t('settings.require_factor_help')}
 						keyName="auth.require_second_factor"
 						changed={draft.isChanged('acct_require_second_factor')}
 					>
@@ -609,7 +554,6 @@
 					<SettingRow
 						id="session-remember"
 						label={t('settings.remember')}
-						help={t('settings.remember_help')}
 						keyName="NEOPBX_REMEMBER_ME_SECONDS"
 						changed={draft.isChanged('acct_remember_days')}
 					>
@@ -692,7 +636,6 @@
 							<SettingRow
 								id="login-lockout"
 								label={t('settings.lockout')}
-								help={t('settings.lockout_help')}
 								keyName="NEOPBX_LOGIN_LOCKOUT_SECONDS"
 								changed={draft.isChanged('acct_lockout_minutes')}
 							>
@@ -756,33 +699,7 @@
 				{#if ldap}
 					<div id="directory-sync" class="ldap-section">
 						<SettingsGroup id="ldap-connection" title={t('settings.tab_directory')} level={3}>
-							{#snippet actions()}
-								{#if canWriteIdentity}
-									<div class="ldap-test">
-										<label class="test-label" for="ldap-test-user">{t('identity.test_username')}</label>
-										<Input
-											id="ldap-test-user"
-											width="medium"
-											small
-											autocomplete="off"
-											spellcheck={false}
-											bind:value={ldapTestUser}
-										/>
-										<Button
-											size="sm"
-											icon={ICONS.refresh}
-											busy={ldapTesting}
-											onclick={() => void runLdapTest()}>{t('identity.test_connection')}</Button
-										>
-									</div>
-								{/if}
-							{/snippet}
 							{#snippet note()}
-								{#if ldapTest.message}
-									<div class="test-result">
-										<FormStatus message={ldapTest.message} tone={ldapTest.tone} />
-									</div>
-								{/if}
 								{#if draft.values.ldap_security === 'none' || draft.values.ldap_skip_verify}
 									<Notice
 										tone="warning"
@@ -809,13 +726,12 @@
 									/>
 								{/snippet}
 							</SettingRow>
-							{@render ldapText('host', 'ldap-host', t('identity.host'), t('identity.host_help'), {
+							{@render ldapText('host', 'ldap-host', t('identity.host'), undefined, {
 								mono: true
 							})}
 							<SettingRow
 								id="ldap-security"
 								label={t('identity.security')}
-								help={t('identity.security_help')}
 								keyName="ldap.security"
 								changed={draft.isChanged('ldap_security')}
 							>
@@ -961,24 +877,12 @@
 										t('identity.attr_username_help'),
 										{ mono: true }
 									)}
-									{@render ldapText(
-										'attr_email',
-										'ldap-attr-email',
-										t('identity.attr_email'),
-										t('identity.attr_help'),
-										{
-											mono: true
-										}
-									)}
-									{@render ldapText(
-										'attr_name',
-										'ldap-attr-name',
-										t('identity.attr_name'),
-										t('identity.attr_help'),
-										{
-											mono: true
-										}
-									)}
+									{@render ldapText('attr_email', 'ldap-attr-email', t('identity.attr_email'), undefined, {
+										mono: true
+									})}
+									{@render ldapText('attr_name', 'ldap-attr-name', t('identity.attr_name'), undefined, {
+										mono: true
+									})}
 									{@render ldapText(
 										'direct_bind_dn',
 										'ldap-direct-bind',
@@ -1065,7 +969,7 @@
 										'attr_group_name',
 										'ldap-attr-group',
 										t('identity.attr_group_name'),
-										t('identity.attr_help'),
+										undefined,
 										{ mono: true }
 									)}
 									<SettingRow
@@ -1095,6 +999,30 @@
 								</SettingsGroup>
 							</div>
 						</Disclosure>
+
+						{#if canWriteIdentity}
+							<div id="ldap-test" class="ldap-test">
+								<label class="test-label" for="ldap-test-user">{t('identity.test_username')}</label>
+								<div class="test-line">
+									<Input
+										id="ldap-test-user"
+										width="medium"
+										small
+										autocomplete="off"
+										spellcheck={false}
+										bind:value={ldapTestUser}
+									/>
+									<Button size="sm" icon={ICONS.refresh} busy={ldapTesting} onclick={() => void runLdapTest()}
+										>{t('identity.test_connection')}</Button
+									>
+								</div>
+								{#if ldapTest.message}
+									<div class="test-result">
+										<FormStatus message={ldapTest.message} tone={ldapTest.tone} />
+									</div>
+								{/if}
+							</div>
+						{/if}
 					</div>
 				{/if}
 			{/if}
@@ -1116,7 +1044,6 @@
 					<SettingRow
 						id="require-mixed-case"
 						label={t('security.require_mixed_case')}
-						help={t('security.require_mixed_case_help')}
 						changed={draft.isChanged('pwd_require_mixed_case')}
 					>
 						{#snippet control(f)}
@@ -1132,7 +1059,6 @@
 					<SettingRow
 						id="require-digit"
 						label={t('security.require_digit')}
-						help={t('security.require_digit_help')}
 						changed={draft.isChanged('pwd_require_digit')}
 					>
 						{#snippet control(f)}
@@ -1148,7 +1074,6 @@
 					<SettingRow
 						id="require-symbol"
 						label={t('security.require_symbol')}
-						help={t('security.require_symbol_help')}
 						changed={draft.isChanged('pwd_require_symbol')}
 					>
 						{#snippet control(f)}
@@ -1167,7 +1092,6 @@
 					id="password-more"
 					title={tf('settings.security.more_passwords', 'More password rules')}
 					level={4}
-					class="is-wide-group"
 				>
 					<div class="disclosure-body">
 						<SettingsGroup
@@ -1194,7 +1118,6 @@
 							<SettingRow
 								id="refuse-username"
 								label={t('security.refuse_username')}
-								help={t('security.refuse_username_help')}
 								changed={draft.isChanged('pwd_refuse_username')}
 							>
 								{#snippet control(f)}
@@ -1209,24 +1132,28 @@
 							</SettingRow>
 						</SettingsGroup>
 
-						<SettingsGroup
-							id="weak-passwords"
-							title={t('security.weak_title')}
-							level={3}
-							class="is-wide-group"
-						>
-							<div class="group-body data-table">
-								<Table
-									rows={weak}
-									columns={weakColumns}
-									key={(w) => w.account_id}
-									label={t('security.weak_title')}
-									loading={weakLoading && !weak.length}
-									loadingText={t('security.weak_loading')}
-									error={weakError}
-									onretry={() => void loadWeak()}
-									emptyText={t('security.weak_empty')}
-								/>
+						<SettingsGroup id="weak-passwords" title={t('security.weak_title')} level={3}>
+							<div class="group-body">
+								{#if weakError}
+									<States kind="error" message={weakError} onretry={() => void loadWeak()} />
+								{:else if weakLoading && !weak.length}
+									<States kind="loading" message={t('security.weak_loading')} />
+								{:else}
+									<RowList label={t('security.weak_title')}>
+										{#each weak as w (w.account_id)}
+											<ListRow
+												title={w.name || w.username}
+												href={link(`/admin/people/users/${encodeURIComponent(w.account_id)}`)}
+											>
+												{#snippet sub()}{#if w.name}{w.username},
+													{/if}{formatWords(w.reasons.map((r) => t(REASON_KEY[r] ?? r)))}{/snippet}
+												{#snippet end()}<Time value={w.flagged_at} kind="dateTime" />{/snippet}
+											</ListRow>
+										{:else}
+											<ListRow empty title={t('security.weak_empty')} />
+										{/each}
+									</RowList>
+								{/if}
 							</div>
 						</SettingsGroup>
 					</div>
@@ -1282,7 +1209,6 @@
 							<SettingRow
 								id="sip-window"
 								label={t('security.window')}
-								help={t('security.window_help')}
 								changed={draft.isChanged('prot_sip_window_minutes')}
 							>
 								{#snippet control(f)}{@render numInput(
@@ -1327,7 +1253,6 @@
 							<SettingRow
 								id="web-window"
 								label={t('security.window')}
-								help={t('security.window_help')}
 								changed={draft.isChanged('prot_web_window_minutes')}
 							>
 								{#snippet control(f)}{@render numInput(
@@ -1479,7 +1404,6 @@
 						id="call-limits-more"
 						title={tf('settings.security.more_limits', 'More call limits')}
 						level={4}
-						class="is-wide-group"
 					>
 						<div class="disclosure-body">
 							<SettingsGroup id="daily-limits" title={t('security.daily_title')} level={3}>
@@ -1527,20 +1451,28 @@
 								</SettingRow>
 							</SettingsGroup>
 
-							<SettingsGroup
-								id="department-limits"
-								title={t('security.departments_title')}
-								level={3}
-								class="is-wide-group"
-							>
-								<div class="group-body data-table">
-									<Table
-										rows={limits.departments}
-										columns={deptColumns}
-										key={(r) => r.department_id}
-										label={t('security.departments_title')}
-										emptyText={t('security.departments_empty')}
-									/>
+							<SettingsGroup id="department-limits" title={t('security.departments_title')} level={3}>
+								<div class="group-body">
+									<RowList label={t('security.departments_title')}>
+										{#each limits.departments as r (r.department_id)}
+											<ListRow title={r.department_name}>
+												{#snippet sub()}{hasOwnLimits(r.own)
+														? t('security.own_values')
+														: t('security.inherits')},
+													{countryNames(r.effective.allowed_countries)}, {deptSummary(r)}{/snippet}
+												{#snippet actions()}
+													{#if canWriteConfig}
+														<Button size="sm" icon={ICONS.edit} onclick={() => (editingDept = r)}
+															>{t('security.dept_edit')}<span class="sr-only">: {r.department_name}</span
+															></Button
+														>
+													{/if}
+												{/snippet}
+											</ListRow>
+										{:else}
+											<ListRow empty title={t('security.departments_empty')} />
+										{/each}
+									</RowList>
 								</div>
 							</SettingsGroup>
 						</div>
@@ -1590,6 +1522,12 @@
 	}
 	.ldap-test {
 		display: flex;
+		flex-direction: column;
+		gap: var(--space-2);
+		max-width: var(--np-reading-w, 720px);
+	}
+	.test-line {
+		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2);
@@ -1599,21 +1537,12 @@
 		font-size: var(--text-sm);
 	}
 	.test-result {
-		margin-block-end: var(--space-2);
 		overflow-wrap: anywhere;
 	}
 	.linked-note {
 		margin: var(--space-3) 0 0;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
-	}
-	.data-table :global(.cell-sub) {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-	}
-	.data-table :global(td.col-nowrap) {
-		white-space: nowrap;
 	}
 	@media (pointer: coarse) {
 		.ldap-test :global(.btn),

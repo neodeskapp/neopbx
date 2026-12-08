@@ -14,11 +14,12 @@
 	import CountLine from '#lib/ui/CountLine.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
+	import States from '#lib/ui/States.svelte';
 	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
-	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 
@@ -76,42 +77,9 @@
 			if (message) toast.error(message);
 		}
 	}
-
-	const columns = $derived<Column<OidcProvider>[]>([
-		{ id: 'name', label: t('identity.name'), cell: nameCell, primary: true, minWidth: '12rem' },
-		{ id: 'state', label: t('identity.state'), cell: stateCell, class: 'col-nowrap' },
-		{ id: 'accounts', label: t('identity.accounts'), cell: accountsCell, class: 'col-nowrap' },
-		{
-			id: 'actions',
-			label: t('identity.actions'),
-			labelHidden: true,
-			cell: actionsCell,
-			align: 'actions' as const
-		}
-	]);
 </script>
 
-{#snippet nameCell(p: OidcProvider)}{p.name}<span class="cell-sub mono">{p.issuer_url}</span>{/snippet}
-{#snippet stateCell(p: OidcProvider)}<Status
-		tone={p.enabled ? 'good' : 'neutral'}
-		label={p.enabled ? t('identity.state_on') : t('identity.state_off')}
-	/>{/snippet}
-{#snippet accountsCell(p: OidcProvider)}<CountLine
-		text={t(pluralKey('identity.accounts_one', 'identity.accounts_other', p.linked_accounts))}
-		values={{ count: p.linked_accounts }}
-	/>{/snippet}
-{#snippet actionsCell(p: OidcProvider)}
-	{#if canEdit}
-		<MenuButton kebab label={t('identity.actions_for', { name: p.name })}>
-			<MenuItem icon={ICONS.edit} onselect={() => (editing = p)}>{t('identity.edit')}</MenuItem>
-			<MenuItem class="act-remove" icon={ICONS.delete} danger onselect={() => void remove(p)}
-				>{t('identity.remove_menu')}</MenuItem
-			>
-		</MenuButton>
-	{/if}
-{/snippet}
-
-<SettingsGroup id="sso-directory" title={t('settings.tab_sso')} level={3} class="is-wide-group">
+<SettingsGroup id="sso-directory" title={t('settings.tab_sso')} level={3}>
 	{#snippet actions()}
 		{#if canEdit}
 			<Button class="add-provider" size="sm" icon={ICONS.add} onclick={() => (editing = null)}
@@ -119,27 +87,48 @@
 			>
 		{/if}
 	{/snippet}
-	<div id="sso-title" class="providers-table group-body">
-		{#if !loading && !loadError && total > 0}
-			<div class="list-count" aria-live="polite">
-				<CountLine
-					text={t(pluralKey('identity.providers_one', 'identity.providers_other', total))}
-					values={{ count: total }}
-				/>
-			</div>
+	<div id="sso-title" class="group-body">
+		{#if loadError}
+			<States kind="error" message={loadError} onretry={() => void load()} />
+		{:else if loading && !rows.length}
+			<States kind="loading" message={t('identity.loading')} />
+		{:else}
+			{#if total > 0}
+				<p class="list-count" aria-live="polite">
+					<CountLine
+						text={t(pluralKey('identity.providers_one', 'identity.providers_other', total))}
+						values={{ count: total }}
+					/>
+				</p>
+			{/if}
+			<RowList label={t('identity.providers_title')}>
+				{#each rows as p (p.id)}
+					<ListRow title={p.name} onclick={canEdit ? () => (editing = p) : undefined}>
+						{#snippet sub()}<span class="mono">{p.issuer_url}</span>,
+							<CountLine
+								text={t(pluralKey('identity.accounts_one', 'identity.accounts_other', p.linked_accounts))}
+								values={{ count: p.linked_accounts }}
+							/>{/snippet}
+						{#snippet end()}<Status
+								tone={p.enabled ? 'good' : 'neutral'}
+								label={p.enabled ? t('identity.state_on') : t('identity.state_off')}
+							/>{/snippet}
+						{#snippet actions()}
+							{#if canEdit}
+								<MenuButton kebab label={t('identity.actions_for', { name: p.name })}>
+									<MenuItem icon={ICONS.edit} onselect={() => (editing = p)}>{t('identity.edit')}</MenuItem>
+									<MenuItem class="act-remove" icon={ICONS.delete} danger onselect={() => void remove(p)}
+										>{t('identity.remove_menu')}</MenuItem
+									>
+								</MenuButton>
+							{/if}
+						{/snippet}
+					</ListRow>
+				{:else}
+					<ListRow empty title={t('identity.providers_empty')} />
+				{/each}
+			</RowList>
 		{/if}
-		<Table
-			{rows}
-			{columns}
-			key={(p) => p.id}
-			label={t('identity.providers_title')}
-			loading={loading && !rows.length}
-			loadingText={t('identity.loading')}
-			error={loadError}
-			onretry={() => void load()}
-			emptyText={t('identity.providers_empty')}
-			onrowclick={canEdit ? (p: OidcProvider) => (editing = p) : undefined}
-		/>
 	</div>
 </SettingsGroup>
 
@@ -154,15 +143,8 @@
 
 <style>
 	.list-count {
-		margin-bottom: var(--space-2);
-	}
-	.providers-table :global(.cell-sub) {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		overflow-wrap: anywhere;
-	}
-	.providers-table :global(td.col-nowrap) {
-		white-space: nowrap;
+		margin: 0 0 var(--space-2);
+		color: var(--np-ink-2);
+		font-size: 13px;
 	}
 </style>

@@ -15,9 +15,10 @@
 	import Pagination from '#lib/ui/Pagination.svelte';
 	import SearchField from '#lib/ui/SearchField.svelte';
 	import SegmentedFilter from '#lib/ui/SegmentedFilter.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
+	import States from '#lib/ui/States.svelte';
 	import Tag from '#lib/ui/Tag.svelte';
-	import type { Column } from '#lib/ui/table.ts';
 
 	const PAGE_SIZE = 50;
 	const SOURCE_KEY: Record<(typeof SOURCES)[number], string> = {
@@ -73,18 +74,9 @@
 		{ value: '' as const, label: t('system.advanced.source_any') },
 		...SOURCES.map((s) => ({ value: s, label: t(SOURCE_KEY[s]) }))
 	]);
-
-	const columns = $derived<Column<Parameter>[]>([
-		{ id: 'name', label: t('system.advanced.col_name'), cell: nameCell, primary: true, minWidth: '17rem' },
-		{ id: 'value', label: t('system.advanced.col_value'), cell: valueCell, minWidth: '10rem' },
-		{ id: 'source', label: t('system.advanced.col_source'), cell: sourceCell },
-		{ id: 'applies', label: t('system.advanced.col_applies'), cell: appliesCell, minWidth: '9rem' },
-		{ id: 'about', label: t('system.advanced.col_about'), cell: aboutCell, minWidth: '16rem' }
-	]);
 </script>
 
-{#snippet nameCell(p: Parameter)}<span class="mono name" dir="ltr">{p.name}</span>{/snippet}
-{#snippet valueCell(p: Parameter)}
+{#snippet valueText(p: Parameter)}
 	{#if p.secret}
 		{p.set ? t('system.advanced.secret_set') : t('system.advanced.secret_unset')}
 	{:else if p.value}
@@ -93,11 +85,6 @@
 		<span class="muted">{t('system.advanced.empty')}</span>
 	{/if}
 {/snippet}
-{#snippet sourceCell(p: Parameter)}<Tag label={t(SOURCE_KEY[p.source])} />{/snippet}
-{#snippet appliesCell(p: Parameter)}{p.restart
-		? t('system.advanced.restart')
-		: t('system.advanced.on_its_page')}{/snippet}
-{#snippet aboutCell(p: Parameter)}<span lang="en" dir="ltr">{p.about}</span>{/snippet}
 
 <section class="section" aria-labelledby="advanced-title">
 	<h2 id="advanced-title">{t('system.advanced.title')}</h2>
@@ -119,17 +106,27 @@
 			}}
 		/>
 	</div>
-	<Table
-		{rows}
-		{columns}
-		key={(p) => p.name}
-		label={t('system.advanced.title')}
-		loading={loading && !rows.length}
-		loadingText={t('common.loading')}
-		{error}
-		onretry={() => void load()}
-		emptyText={q || source ? t('system.advanced.none_match') : t('system.advanced.empty_list')}
-	/>
+	{#if error}
+		<States kind="error" message={error} onretry={() => void load()} />
+	{:else if loading && !rows.length}
+		<States kind="loading" />
+	{:else}
+		<RowList label={t('system.advanced.title')}>
+			{#each rows as p (p.name)}
+				<ListRow title={p.name}>
+					{#snippet sub()}{@render valueText(p)},
+						{p.restart ? t('system.advanced.restart') : t('system.advanced.on_its_page')}
+						<span class="about" lang="en" dir="ltr">{p.about}</span>{/snippet}
+					{#snippet end()}<Tag label={t(SOURCE_KEY[p.source])} />{/snippet}
+				</ListRow>
+			{:else}
+				<ListRow
+					empty
+					title={q || source ? t('system.advanced.none_match') : t('system.advanced.empty_list')}
+				/>
+			{/each}
+		</RowList>
+	{/if}
 	{#if total > PAGE_SIZE}
 		<Pagination
 			page={pageNo}
@@ -165,9 +162,8 @@
 		font-family: var(--mono);
 		overflow-wrap: anywhere;
 	}
-	.name {
-		overflow-wrap: normal;
-		white-space: nowrap;
+	.about {
+		display: block;
 	}
 	.muted {
 		color: var(--text-muted);
