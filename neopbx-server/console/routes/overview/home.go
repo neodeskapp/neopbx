@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/incoming"
+	"github.com/neodeskapp/neopbx/neopbx-server/lines"
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 	"github.com/neodeskapp/neopbx/neopbx-server/storage"
 	"github.com/neodeskapp/neopbx/neopbx-server/updater"
@@ -80,9 +81,12 @@ const (
 
 // Attention item kinds.
 const (
-	AttentionPhoneEngineDown     = "phone_engine_down"
-	AttentionPhoneEngineOff      = "phone_engine_off"
-	AttentionLinesDown           = "lines_down"
+	AttentionPhoneEngineDown = "phone_engine_down"
+	AttentionPhoneEngineOff  = "phone_engine_off"
+	AttentionLinesDown       = "lines_down"
+	// AttentionEmergency: emergency calls have no line (critical) or no
+	// chosen line (warning); details gap is lines.EmergencyGap's word.
+	AttentionEmergency           = "emergency"
 	AttentionPeopleUnreachable   = "people_unreachable"
 	AttentionVoicemailFull       = "voicemail_full"
 	AttentionBackupFailed        = "backup_failed"
@@ -314,13 +318,15 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		}
 		var downIDs []int64
 		var downNames []string
+		var downStates []lines.State
 		registeredCount := 0
 		enabledCount := 0
 		firstEnabledID := int64(0)
 		firstEnabledName := ""
 		firstUpName := ""
-		for _, t := range trunks {
-			id := idText(t.ID)
+		// A line's state as the Lines pages say it (package lines)
+		states := lines.Reader{PBX: h.d.PBX, Live: h.d.Live}.All(trunks)
+		for i, t := range trunks {
 			if !t.Enabled {
 				continue
 			}
@@ -329,17 +335,16 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 				firstEnabledID = t.ID
 				firstEnabledName = t.Name
 			}
-			if st, ok := h.d.Live.TrunkOf(id); ok {
-				switch st.State {
-				case live.TrunkUp:
-					registeredCount++
-					if firstUpName == "" {
-						firstUpName = t.Name
-					}
-				case live.TrunkDown:
-					downIDs = append(downIDs, t.ID)
-					downNames = append(downNames, t.Name)
+			switch states[i].State {
+			case lines.StateUp:
+				registeredCount++
+				if firstUpName == "" {
+					firstUpName = t.Name
 				}
+			case lines.StateDown:
+				downIDs = append(downIDs, t.ID)
+				downNames = append(downNames, t.Name)
+				downStates = append(downStates, states[i])
 			}
 		}
 		out.Figures.Lines = &LinesFigure{
@@ -355,6 +360,11 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 			details := map[string]string{"names": joinTop(downNames, 3)}
 			if len(downNames) == 1 {
 				details["name"] = downNames[0]
+				// Why and since when, as the line's page says it
+				details["reason"] = downStates[0].Reason
+				if downStates[0].Since != nil {
+					details["since"] = httpx.ISOTime(downStates[0].Since.Time)
+				}
 			}
 			attention = append(attention, AttentionItem{
 				Kind: AttentionLinesDown, Severity: SeverityCritical, Count: len(downIDs),
@@ -372,6 +382,20 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		out.Setup.Steps = append(out.Setup.Steps, SetupStep{
 			Key: StepConnectLine, Done: enabledCount > 0, Href: lineHref, Summary: lineSummary,
 		})
+	}
+
+	// 3b. Emergency calls (route.view): what an emergency call does, from
+	// the engine's own order (lines.EmergencyGap), as the Emergency calls
+	// page says it. A server without any line has the setup guide's first
+	// step instead.
+	if !g.Scope("route.view").None() && h.d.Calling != nil {
+		item, ok, err := h.emergencyAttention(ctx)
+		if err != nil {
+			routeutil.Internal(w, r, "home emergency", err)
+			return
+		} else if ok {
+			attention = append(attention, item)
+		}
 	}
 
 	// 4. Numbers / DIDs (number.view)
@@ -542,7 +566,7 @@ func kindRank(kind string) int {
 	switch kind {
 	case AttentionPhoneEngineDown, AttentionPhoneEngineOff:
 		return 0
-	case AttentionLinesDown:
+	case AttentionLinesDown, AttentionEmergency:
 		return 1
 	case AttentionPeopleUnreachable:
 		return 2
@@ -1351,4 +1375,31 @@ func activitySummary(details map[string]any) string {
 		}
 	}
 	return ""
+}
+
+// emergencyAttention says when emergency calls have no line to go out on
+// (critical) or no line chosen for them (a warning), and nothing on a
+// server without any line.
+func (h *homeHandlers) emergencyAttention(ctx context.Context) (AttentionItem, bool, error) {
+	view, err := h.d.Calling.Directory().Fresh(ctx)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	routing, err := view.Routing(ctx)
+	if err != nil {
+		return AttentionItem{}, false, err
+	}
+	if routing == nil || len(routing.Trunks) == 0 {
+		return AttentionItem{}, false, nil
+	}
+	gap := lines.EmergencyGap(routing)
+	if gap == "" {
+		return AttentionItem{}, false, nil
+	}
+	severity := SeverityWarning
+	if gap == lines.EmergencyNoLine {
+		severity = SeverityCritical
+	}
+	return AttentionItem{Kind: AttentionEmergency, Severity: severity, Count: 1, Href: "/admin/lines/emergency",
+		Details: map[string]string{"gap": gap}}, true, nil
 }

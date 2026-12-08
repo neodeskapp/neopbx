@@ -107,6 +107,55 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 			action: 'Open lines'
 		},
 		{
+			// One line with why, in the words of its page
+			item: {
+				kind: 'lines_down',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/lines/providers/1',
+				details: { name: 'Main line', names: 'Main line', reason: 'rejected' }
+			},
+			title: 'Main line is down',
+			detail: 'The provider refused the sign-in.',
+			action: 'Open lines'
+		},
+		{
+			item: {
+				kind: 'emergency',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/lines/emergency',
+				details: { gap: 'none' }
+			},
+			title: 'Emergency calls cannot go out',
+			detail: 'No line is on. An emergency call from this system goes nowhere.',
+			action: 'Open emergency calls'
+		},
+		{
+			item: {
+				kind: 'emergency',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/lines/emergency',
+				details: { gap: 'no_trunk_set' }
+			},
+			title: 'No line is chosen for emergency calls',
+			detail: 'Emergency calls take whichever line is on.',
+			action: 'Open emergency calls'
+		},
+		{
+			item: {
+				kind: 'emergency',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/lines/emergency',
+				details: { gap: 'trunk_off' }
+			},
+			title: 'The line for emergency calls is off',
+			detail: 'Emergency calls take the other lines that are on.',
+			action: 'Open emergency calls'
+		},
+		{
 			item: {
 				kind: 'people_unreachable',
 				severity: 'warning',
