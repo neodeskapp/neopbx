@@ -261,6 +261,7 @@ func (v *voiceConn) handshake(ctx context.Context, resume bool) error {
 			v.dave.AssignSsrcToCodec(v.ssrc, godave.CodecOpus)
 			v.dave.OnSelectProtocolAck(uint16(s.Version))
 			described = true
+			v.log.Info("connected to a Discord voice server", "mode", s.Mode, "dave_protocol_version", s.Version)
 		default:
 			v.handle(op, d, bin)
 		}

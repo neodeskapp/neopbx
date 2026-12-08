@@ -342,6 +342,9 @@ type voiceChannelView struct {
 	// ConfiguredID is the phone system's channel that dials it, "" for
 	// none.
 	ConfiguredID string `json:"configured_id"`
+	// Hidden is a channel Discord hides from the bot because it may not
+	// view it; its name is then "".
+	Hidden bool `json:"hidden"`
 }
 
 func (h *handlers) voiceChannels(w http.ResponseWriter, r *http.Request) {
@@ -358,7 +361,10 @@ func (h *handlers) voiceChannels(w http.ResponseWriter, r *http.Request) {
 	scope := authn.Grants(r).Scope("discord.view")
 	out := []voiceChannelView{}
 	for _, c := range list {
-		v := voiceChannelView{ID: c.ID, Name: c.Name}
+		v := voiceChannelView{ID: c.ID, Name: c.Name, Hidden: c.Hidden()}
+		if v.Hidden {
+			v.Name = ""
+		}
 		for _, x := range configured {
 			if x.ChannelID == c.ID && scope.Contains(parseID(x.DepartmentID)) {
 				v.ConfiguredID = x.ID

@@ -181,12 +181,27 @@ func (f *Fake) SetBotPerms(guild string, perms uint64) {
 	}
 }
 
-// DenyInChannel takes permissions from the bot in one channel.
+// DenyInChannel takes permissions from the bot in one channel. Like
+// Discord, it tells the bot's gateways with a CHANNEL_UPDATE; a channel
+// the bot may no longer view goes out obfuscated.
 func (f *Fake) DenyInChannel(guild, channel string, deny uint64) {
 	f.mu.Lock()
-	defer f.mu.Unlock()
-	if ch := f.channel(guild, channel); ch != nil {
-		ch.DenyBot = deny
+	var update map[string]any
+	if g := f.guilds[guild]; g != nil {
+		for i, ch := range g.Channels {
+			if ch.ID == channel {
+				ch.DenyBot = deny
+				update = f.channelJSON(g, i, ch)
+				update["guild_id"] = guild
+			}
+		}
+	}
+	gws := f.gatewaysLocked()
+	f.mu.Unlock()
+	if update != nil {
+		for _, g := range gws {
+			g.dispatch("CHANNEL_UPDATE", update)
+		}
 	}
 }
 
@@ -454,13 +469,29 @@ func (f *Fake) guildJSON(g *Guild) map[string]any {
 func (f *Fake) channelsJSON(g *Guild) []map[string]any {
 	out := []map[string]any{{"id": "1300000000000000099", "type": 0, "name": "general", "position": 0}}
 	for i, ch := range g.Channels {
-		c := map[string]any{"id": ch.ID, "type": 2, "name": ch.Name, "position": i + 1, "user_limit": ch.UserLimit}
-		if ch.DenyBot != 0 {
-			c["permission_overwrites"] = []map[string]any{{"id": BotUserID, "type": 1, "allow": "0", "deny": strconv.FormatUint(ch.DenyBot, 10)}}
-		}
-		out = append(out, c)
+		out = append(out, f.channelJSON(g, i, ch))
 	}
 	return out
+}
+
+// channelObfuscated is Discord's flag for a channel hidden from the bot.
+const channelObfuscated = 1 << 17
+
+// channelJSON is a voice channel as the gateway sends it. One the bot
+// may not view goes out the way Discord sends those since November 2026:
+// the placeholder name, the obfuscated flag and a single overwrite that
+// denies View Channel to everyone, with only id, type and position true.
+func (f *Fake) channelJSON(g *Guild, i int, ch *Channel) map[string]any {
+	if g.BotPerms&PermViewChannel == 0 || ch.DenyBot&PermViewChannel != 0 {
+		return map[string]any{"id": ch.ID, "type": 2, "name": "___hidden___", "position": i + 1,
+			"flags":                 channelObfuscated,
+			"permission_overwrites": []map[string]any{{"id": g.ID, "type": 0, "allow": "0", "deny": strconv.Itoa(PermViewChannel)}}}
+	}
+	c := map[string]any{"id": ch.ID, "type": 2, "name": ch.Name, "position": i + 1, "user_limit": ch.UserLimit, "flags": 0}
+	if ch.DenyBot != 0 {
+		c["permission_overwrites"] = []map[string]any{{"id": BotUserID, "type": 1, "allow": "0", "deny": strconv.FormatUint(ch.DenyBot, 10)}}
+	}
+	return c
 }
 
 // gwConn is one gateway connection of the bot.

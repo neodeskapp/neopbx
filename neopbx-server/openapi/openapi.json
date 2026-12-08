@@ -88012,7 +88012,8 @@
         "required": [
           "id",
           "name",
-          "configured_id"
+          "configured_id",
+          "hidden"
         ],
         "additionalProperties": false,
         "properties": {
@@ -88026,6 +88027,10 @@
           "configured_id": {
             "type": "string",
             "description": "The phone system's channel that dials it, \"\" for none or one the caller may not see."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Discord hides the channel from the bot because the bot may not view it; name is then \"\"."
           }
         },
         "description": "A voice channel of a Discord server as the bot sees it."

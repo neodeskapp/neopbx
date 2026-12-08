@@ -65,6 +65,7 @@ type phone struct {
 	mu    sync.Mutex
 	heard []int16
 	hz    float64
+	amp   float64 // the tone's peak, 8000 when 0
 	muted bool
 	stop  chan struct{}
 }
@@ -106,15 +107,18 @@ func (p *phone) send() {
 		case <-tk.C:
 		}
 		p.mu.Lock()
-		muted := p.muted
+		muted, amp := p.muted, p.amp
 		p.mu.Unlock()
+		if amp == 0 {
+			amp = 8000
+		}
 		msg := make([]byte, 3+discord.FrameLen*2)
 		msg[0] = 0x12
 		binary.BigEndian.PutUint16(msg[1:3], uint16(discord.FrameLen*2))
 		for i := 0; i < discord.FrameLen; i++ {
 			v := 0.0
 			if !muted {
-				v = 8000 * math.Sin(phase)
+				v = amp * math.Sin(phase)
 			}
 			phase += 2 * math.Pi * p.hz / discord.SampleRate
 			binary.LittleEndian.PutUint16(msg[3+2*i:], uint16(int16(v)))
@@ -373,6 +377,43 @@ func TestRefusals(t *testing.T) {
 		}
 		if f.BotChannel(discordfake.GuildID) != "" {
 			t.Fatal("the bot joined although nobody could see that a phone listens")
+		}
+	})
+	t.Run("hidden channel", func(t *testing.T) {
+		// Since November 2026 Discord sends a channel the bot may not view
+		// with a placeholder name and the obfuscated flag; the live test
+		// against Discord showed exactly that.
+		f := startFake(t, discordfake.Options{})
+		f.DenyInChannel(discordfake.GuildID, discordfake.ChannelSupport, discordfake.PermViewChannel)
+		m := startManager(t, f, discordfake.Token)
+		support := func() discord.Channel {
+			list, _ := m.Bot(1).VoiceChannels(discordfake.GuildID)
+			for _, c := range list {
+				if c.ID == discordfake.ChannelSupport {
+					return c
+				}
+			}
+			return discord.Channel{}
+		}
+		waitFor(t, "the hidden channel", 10*time.Second, func() bool { return support().ID != "" })
+		if c := support(); !c.Hidden() {
+			t.Fatalf("a channel Discord hides is listed as %+v", c)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		err := m.Test(ctx, 1, discordfake.GuildID, discordfake.ChannelSupport, 0)
+		var pe *discord.PermissionError
+		if !errors.As(err, &pe) || len(pe.Missing) != 1 || pe.Missing[0] != "view_channel" {
+			t.Fatalf("a hidden channel tested as %v", err)
+		}
+		if f.BotJoins() != 0 {
+			t.Fatal("the bot tried a channel it may not view")
+		}
+		// Given View Channel, Discord sends the whole channel again.
+		f.DenyInChannel(discordfake.GuildID, discordfake.ChannelSupport, 0)
+		waitFor(t, "the channel to show", 10*time.Second, func() bool { return support().Name == "Support" && !support().Hidden() })
+		if err := m.Test(ctx, 1, discordfake.GuildID, discordfake.ChannelSupport, 100*time.Millisecond); err != nil {
+			t.Fatalf("the channel after View Channel came back: %v", err)
 		}
 	})
 	t.Run("busy", func(t *testing.T) {

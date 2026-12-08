@@ -466,6 +466,29 @@ func (b *Bot) HumansIn(guild, channel string) int {
 	return n
 }
 
+// InVoice is the voice channel Discord has the bot in on a server, ""
+// for none, as the gateway last told it.
+func (b *Bot) InVoice(guild string) string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if gs := b.guilds[guild]; gs != nil {
+		return gs.voice[b.user.ID]
+	}
+	return ""
+}
+
+// Nick asks Discord for the bot's nickname on a server, "" for none.
+func (b *Bot) Nick(ctx context.Context, guild string) (string, error) {
+	b.mu.Lock()
+	me := b.user.ID
+	b.mu.Unlock()
+	m, err := b.rest.Member(ctx, guild, me)
+	if err != nil || m.Nick == nil {
+		return "", err
+	}
+	return *m.Nick, nil
+}
+
 // check finds out whether the bot can join a channel: it is in the
 // server, the channel is a voice channel, it has the permissions, and the
 // channel has room.
@@ -473,6 +496,9 @@ func (b *Bot) check(ctx context.Context, guild, channel string) error {
 	g, ch, err := b.channelInfo(guild, channel)
 	if err != nil {
 		return err
+	}
+	if ch.Hidden() {
+		return &PermissionError{Missing: []string{"view_channel"}}
 	}
 	b.mu.Lock()
 	me := b.user.ID

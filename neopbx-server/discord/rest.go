@@ -262,11 +262,20 @@ type Channel struct {
 	Overwrites  []Overwrite `json:"permission_overwrites"`
 	UserLimit   int         `json:"user_limit"`
 	RTCRegion   string      `json:"rtc_region"`
+	Flags       uint64      `json:"flags"`
 	VoiceStatus string      `json:"-"`
 }
 
+// ChannelObfuscated marks a channel the bot may not view. Discord still
+// sends it over the gateway, but with a placeholder name and made-up
+// permission overwrites, so nothing but its id, type and position is true.
+const ChannelObfuscated uint64 = 1 << 17
+
 // Voice reports whether people can talk in the channel.
 func (c Channel) Voice() bool { return c.Type == ChannelGuildVoice }
+
+// Hidden reports whether Discord hides the channel from the bot.
+func (c Channel) Hidden() bool { return c.Flags&ChannelObfuscated != 0 }
 
 // Member is a member of a server.
 type Member struct {

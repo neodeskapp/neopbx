@@ -615,6 +615,9 @@ func (s *Service) Describe(x *Channel) error {
 	}
 	for _, c := range list {
 		if c.ID == x.ChannelID {
+			if c.Hidden() {
+				return ErrChannelInvalid
+			}
 			x.ChannelName = c.Name
 			if st := s.Status(x.BotID); st.State != "" {
 				for _, g := range st.Guilds {
