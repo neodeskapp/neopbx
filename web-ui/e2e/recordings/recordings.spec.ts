@@ -227,6 +227,8 @@ test.describe('Settings › Recordings', () => {
 		await retention.fill('90');
 		await page.getByRole('button', { name: /^Save/ }).click();
 		await expect(retention).toHaveValue('90');
+		// Rows scrolled under the sticky top bar count as covered targets for axe
+		await page.evaluate(() => window.scrollTo(0, 0));
 		await expectNoAxeViolations(page);
 	});
 });

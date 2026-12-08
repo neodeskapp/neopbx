@@ -224,6 +224,7 @@ test.describe('Appearance', () => {
 		baseURL
 	}) => {
 		await openTab(page, 'appearance');
+		await openMore(page, 'More appearance settings');
 		const row = page.locator('#logo-dark');
 		const picker = page.getByLabel('Upload a file for Logo for dark backgrounds');
 		await picker.setInputFiles({
