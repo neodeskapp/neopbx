@@ -55,7 +55,9 @@ and `resync` and take the calls from `trunk.calls`. They never ask on a timer.
 6. For a line that signs in, Asterisk sends the sign-in again (`pjsip send register`) and the test
    waits for the provider's answer to it, up to 30 seconds: `signed_in`, `rejected` (refused while
    the provider answers its checks), `no_answer` (the provider does not answer its checks), or
-   `still_trying` when no answer came in time; the line keeps trying and its state says when the
+   `still_trying` when no answer came in time.
+7. After `still_trying`, `no_answer` or `rejected` the server watches the line's sign-in once the
+   test is over (`pbx.Service.WatchRegistration`, see below), and the line's state says when the
    answer comes.
 
 Asterisk 24 has no command that sends a registration without unregistering first
@@ -72,6 +74,16 @@ The answer to the new sign-in is told from a stale state two ways: Asterisk firs
 Unregistered (the unregister) and then Registered or Rejected, and each answer sets the time of the
 next registration (the provider's expiry, or the retry after a refusal) later than the 1 to 11
 seconds Asterisk waits before it sends the sign-in (`lines.freshness`).
+
+While the unregister still waits for the provider's answer (a slow provider, or a lossy link
+with retransmissions), Asterisk drops the sign-in it scheduled and schedules none: the line would
+stay unregistered with its registration overdue (#898). So after a test that got no answer, and
+after Register again (`POST /api/trunks/{id}/register`), the server looks at the registration
+every 2 seconds for up to 3 minutes. When it is more than 5 seconds overdue it sends the sign-in
+again, at most 5 times and 15 seconds apart; it stops once Asterisk has the provider's answer (the
+next registration more than 12 seconds away: the provider's expiry, or Asterisk's own retry after
+a refusal or a timeout). Each look updates the line's state as the background poll does. One
+watch runs per line.
 
 One test of a line runs at a time (409 `trunk_test_running`); a line is tested again only 10
 seconds after its last test started, and at most 4 tests run on the server at once (429

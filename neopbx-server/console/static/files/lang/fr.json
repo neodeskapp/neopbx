@@ -4815,7 +4815,7 @@
     "test_note_register": "Le test réenregistre la ligne. Les appels en cours restent établis, mais pendant quelques secondes les nouveaux appels entrants peuvent ne pas l'atteindre.",
     "test_rejected": "Le fournisseur a refusé la connexion. Vérifiez le nom d'utilisateur et le mot de passe.",
     "test_signed_in": "Le fournisseur à {host} a accepté la connexion.",
-    "test_still_trying": "Le fournisseur à {host} n'a pas encore répondu au nouvel enregistrement. La ligne continue d'essayer, et son état ci-dessus change quand la réponse arrive.",
+    "test_still_trying": "Le fournisseur à {host} n'a pas encore répondu au nouvel enregistrement. Le serveur continue d'enregistrer la ligne pendant quelques minutes, et son état ci-dessus montre quand le fournisseur répond.",
     "testing": "Test de la connexion. Cela peut prendre jusqu'à 30 secondes.",
     "unknown_numbers": "Appels vers des numéros attribués à personne",
     "up_since": "En service depuis",

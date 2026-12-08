@@ -4815,7 +4815,7 @@
     "test_note_register": "The test signs the line in again. Calls on the line stay up, but for a few seconds new incoming calls may not reach it.",
     "test_rejected": "The provider refused the sign-in. Check the user name and the password.",
     "test_signed_in": "The provider at {host} took the sign-in.",
-    "test_still_trying": "The provider at {host} has not answered the new sign-in yet. The line keeps trying, and its state above changes when the answer comes.",
+    "test_still_trying": "The provider at {host} has not answered the new sign-in yet. The server keeps signing the line in for a few minutes, and its state above shows when the provider answers.",
     "testing": "Testing the connection. This can take up to 30 seconds.",
     "unknown_numbers": "Calls to numbers nobody has",
     "up_since": "Up since",

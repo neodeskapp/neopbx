@@ -4815,7 +4815,7 @@
     "test_note_register": "Test loguje linię ponownie. Rozmowy na linii trwają dalej, ale przez kilka sekund nowe połączenia przychodzące mogą do niej nie dotrzeć.",
     "test_rejected": "Operator odrzucił logowanie. Sprawdź nazwę użytkownika i hasło.",
     "test_signed_in": "Operator pod {host} przyjął logowanie.",
-    "test_still_trying": "Operator pod {host} jeszcze nie odpowiedział na nowe logowanie. Linia próbuje dalej, a jej stan powyżej zmieni się, gdy przyjdzie odpowiedź.",
+    "test_still_trying": "Dostawca pod {host} jeszcze nie odpowiedział na nowe logowanie. Serwer przez kilka minut nadal loguje linię, a jej stan powyżej pokaże, kiedy dostawca odpowie.",
     "testing": "Testowanie połączenia. Może to potrwać do 30 sekund.",
     "unknown_numbers": "Połączenia na numery, których nikt nie ma",
     "up_since": "Działa od",

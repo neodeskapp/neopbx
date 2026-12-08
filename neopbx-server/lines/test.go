@@ -35,8 +35,9 @@ const (
 	// reached (address, port, transport or a firewall).
 	TestNoAnswer = "no_answer"
 	// TestStillTrying: the provider answers Asterisk's checks but has not
-	// answered the new sign-in within the test's time; the line keeps
-	// trying, and its state says when the answer comes.
+	// answered the new sign-in within the test's time; the server watches
+	// the sign-in and sends it again for a few minutes (Probe.Watch), and
+	// the line's state says when the answer comes.
 	TestStillTrying = "still_trying"
 )
 
@@ -63,6 +64,11 @@ type Probe struct {
 	// Registration reads the line's registration now.
 	Register     func(ctx context.Context) error
 	Registration func(ctx context.Context) (pbx.RegistrationLine, error)
+	// Watch follows the line's registration in the background after a
+	// test that ended without the provider's answer, and sends the
+	// sign-in again when Asterisk dropped it
+	// (pbx.Service.WatchRegistration); nil watches nothing.
+	Watch func()
 	// Limit is how long the test waits for the provider's answer to the
 	// sign-in; zero is TestLimit. QualifyWait is how long it waits for
 	// the answer to the OPTIONS request; zero is TestQualifyWait. Every
@@ -125,6 +131,22 @@ func Test(ctx context.Context, p Probe) (Result, error) {
 			return Result{Result: TestAddressUnknown}, nil
 		}
 	}
+	res, err := held(ctx, p)
+	// Without the provider's answer the new sign-in may be lost: the
+	// unregister Asterisk sent first can still wait for a slow provider,
+	// and then Asterisk drops the sign-in and schedules none (#898). The
+	// watch starts once the hold is over, so what it sees counts.
+	switch res.Result {
+	case TestStillTrying, TestNoAnswer, TestRejected:
+		if err == nil && p.Registers && p.Watch != nil {
+			p.Watch()
+		}
+	}
+	return res, err
+}
+
+// held is the part of a test that holds the line (Probe.Hold).
+func held(ctx context.Context, p Probe) (Result, error) {
 	c := newClock(p)
 	if p.Hold != nil {
 		defer p.Hold()()
@@ -371,5 +393,6 @@ func ServiceProbe(p Probe, svc *pbx.Service, resource string) Probe {
 	p.Contact = func(ctx context.Context) (pbx.Contact, error) { return svc.ContactNow(ctx, resource) }
 	p.Register = func(ctx context.Context) error { return svc.RefreshRegistration(ctx, resource) }
 	p.Registration = func(ctx context.Context) (pbx.RegistrationLine, error) { return svc.RegistrationNow(ctx, resource) }
+	p.Watch = func() { svc.WatchRegistration(resource) }
 	return p
 }

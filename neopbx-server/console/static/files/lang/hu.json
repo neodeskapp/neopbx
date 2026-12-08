@@ -4815,7 +4815,7 @@
     "test_note_register": "A teszt újra bejelentkezteti a vonalat. A folyamatban lévő hívások megmaradnak, de néhány másodpercig az új bejövő hívások talán nem érik el.",
     "test_rejected": "A szolgáltató elutasította a bejelentkezést. Ellenőrizze a felhasználónevet és a jelszót.",
     "test_signed_in": "A szolgáltató ({host}) elfogadta a bejelentkezést.",
-    "test_still_trying": "A(z) {host} szolgáltató még nem válaszolt az új bejelentkezésre. A vonal tovább próbálkozik, és fent az állapota megváltozik, amikor megjön a válasz.",
+    "test_still_trying": "A(z) {host} szolgáltató még nem válaszolt az új bejelentkezésre. A szerver még néhány percig újra bejelentkezteti a vonalat, és fent az állapota mutatja, mikor válaszol a szolgáltató.",
     "testing": "A kapcsolat tesztelése. Akár 30 másodpercig is tarthat.",
     "unknown_numbers": "Hívások olyan számokra, amelyek senkié",
     "up_since": "Működik ekkor óta:",

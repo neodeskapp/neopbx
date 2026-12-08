@@ -4815,7 +4815,7 @@
     "test_note_register": "Testen logger linjen på igjen. Samtaler på linjen fortsetter, men i noen sekunder kan nye innkommende anrop ikke nå den.",
     "test_rejected": "Leverandøren avviste påloggingen. Sjekk brukernavnet og passordet.",
     "test_signed_in": "Leverandøren på {host} godtok påloggingen.",
-    "test_still_trying": "Leverandøren på {host} har ikke svart på den nye påloggingen ennå. Linjen fortsetter å prøve, og tilstanden over endres når svaret kommer.",
+    "test_still_trying": "Leverandøren på {host} har ikke svart på den nye påloggingen ennå. Serveren fortsetter å logge linjen på i noen minutter, og tilstanden over viser når leverandøren svarer.",
     "testing": "Tester tilkoblingen. Det kan ta opptil 30 sekunder.",
     "unknown_numbers": "Anrop til numre som ingen har",
     "up_since": "Oppe siden",

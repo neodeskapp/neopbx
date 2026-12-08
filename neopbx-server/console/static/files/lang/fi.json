@@ -4815,7 +4815,7 @@
     "test_note_register": "Testi kirjaa linjan uudelleen. Linjan puhelut jatkuvat, mutta muutaman sekunnin ajan uudet saapuvat puhelut eivät ehkä tavoita sitä.",
     "test_rejected": "Operaattori hylkäsi kirjautumisen. Tarkista käyttäjätunnus ja salasana.",
     "test_signed_in": "Operaattori osoitteessa {host} hyväksyi kirjautumisen.",
-    "test_still_trying": "Operaattori osoitteessa {host} ei ole vielä vastannut uuteen kirjautumiseen. Linja yrittää edelleen, ja sen tila yllä muuttuu, kun vastaus tulee.",
+    "test_still_trying": "Palveluntarjoaja osoitteessa {host} ei ole vielä vastannut uuteen kirjautumiseen. Palvelin kirjaa linjaa sisään vielä muutaman minuutin, ja sen tila yllä näyttää, kun palveluntarjoaja vastaa.",
     "testing": "Testataan yhteyttä. Tämä voi kestää enintään 30 sekuntia.",
     "unknown_numbers": "Puhelut numeroihin, joita kellään ei ole",
     "up_since": "Käytössä alkaen",

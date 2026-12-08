@@ -4815,7 +4815,7 @@
     "test_note_register": "Test hattı yeniden kaydeder. Hattaki aramalar sürer, ancak birkaç saniye boyunca yeni gelen aramalar ona ulaşmayabilir.",
     "test_rejected": "Sağlayıcı oturum açmayı reddetti. Kullanıcı adını ve parolayı kontrol edin.",
     "test_signed_in": "{host} adresindeki sağlayıcı oturum açmayı kabul etti.",
-    "test_still_trying": "{host} adresindeki sağlayıcı yeni kayda henüz yanıt vermedi. Hat denemeye devam ediyor ve yanıt geldiğinde yukarıdaki durumu değişir.",
+    "test_still_trying": "{host} adresindeki sağlayıcı yeni oturum açmaya henüz yanıt vermedi. Sunucu hattı birkaç dakika daha oturum açtırmayı sürdürür ve yukarıdaki durum sağlayıcının ne zaman yanıt verdiğini gösterir.",
     "testing": "Bağlantı test ediliyor. Bu 30 saniyeye kadar sürebilir.",
     "unknown_numbers": "Kimseye ait olmayan numaralara gelen aramalar",
     "up_since": "Şu zamandan beri açık:",

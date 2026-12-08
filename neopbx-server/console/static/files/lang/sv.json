@@ -4815,7 +4815,7 @@
     "test_note_register": "Testet registrerar linjen igen. Samtal på linjen fortsätter, men under några sekunder kanske nya inkommande samtal inte når den.",
     "test_rejected": "Operatören nekade inloggningen. Kontrollera användarnamnet och lösenordet.",
     "test_signed_in": "Operatören på {host} godtog inloggningen.",
-    "test_still_trying": "Operatören på {host} har inte svarat på den nya registreringen än. Linjen fortsätter att försöka, och dess tillstånd ovan ändras när svaret kommer.",
+    "test_still_trying": "Leverantören på {host} har inte svarat på den nya inloggningen än. Servern fortsätter att logga in linjen i några minuter, och dess tillstånd ovan visar när leverantören svarar.",
     "testing": "Testar anslutningen. Det kan ta upp till 30 sekunder.",
     "unknown_numbers": "Samtal till nummer som ingen har",
     "up_since": "Uppe sedan",

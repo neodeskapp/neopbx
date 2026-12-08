@@ -4815,7 +4815,7 @@
     "test_note_register": "La prova registra di nuovo la linea. Le chiamate in corso restano attive, ma per qualche secondo le nuove chiamate in arrivo potrebbero non raggiungerla.",
     "test_rejected": "Il provider ha rifiutato l'accesso. Controlla nome utente e password.",
     "test_signed_in": "Il provider a {host} ha accettato l'accesso.",
-    "test_still_trying": "Il provider a {host} non ha ancora risposto alla nuova registrazione. La linea continua a provare e il suo stato qui sopra cambia quando arriva la risposta.",
+    "test_still_trying": "Il provider su {host} non ha ancora risposto alla nuova registrazione. Il server continua a registrare la linea per qualche minuto, e il suo stato qui sopra mostra quando il provider risponde.",
     "testing": "Prova della connessione in corso. Può richiedere fino a 30 secondi.",
     "unknown_numbers": "Chiamate a numeri che nessuno ha",
     "up_since": "In servizio da",

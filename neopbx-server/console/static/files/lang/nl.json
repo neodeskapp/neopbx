@@ -4815,7 +4815,7 @@
     "test_note_register": "De test meldt de lijn opnieuw aan. Gesprekken op de lijn blijven doorgaan, maar een paar seconden kunnen nieuwe inkomende oproepen haar misschien niet bereiken.",
     "test_rejected": "De provider weigerde de aanmelding. Controleer de gebruikersnaam en het wachtwoord.",
     "test_signed_in": "De provider op {host} nam de aanmelding aan.",
-    "test_still_trying": "De provider op {host} heeft nog niet op de nieuwe aanmelding geantwoord. De lijn blijft het proberen, en de status hierboven verandert zodra het antwoord komt.",
+    "test_still_trying": "De provider op {host} heeft nog niet op de nieuwe aanmelding geantwoord. De server blijft de lijn nog een paar minuten aanmelden, en de status hierboven laat zien wanneer de provider antwoordt.",
     "testing": "De verbinding wordt getest. Dit kan tot 30 seconden duren.",
     "unknown_numbers": "Gesprekken naar nummers die niemand heeft",
     "up_since": "Actief sinds",

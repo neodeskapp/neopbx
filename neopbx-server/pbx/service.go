@@ -294,6 +294,11 @@ type Service struct {
 	// endpoint name (HoldTrunk).
 	testMu  sync.Mutex
 	testing map[string]int
+	// watching names the trunks whose registration WatchRegistration
+	// follows, by endpoint name; life is the service's lifetime, which
+	// ends those watches (Start sets it).
+	watching map[string]bool
+	life     context.Context
 
 	// Counters for the tests.
 	applies  atomic.Int64
@@ -428,6 +433,9 @@ func New(o Options) (*Service, error) {
 // once: the server serves its console while Asterisk is unreachable.
 func (s *Service) Start(ctx context.Context) {
 	ctx, s.cancel = context.WithCancel(ctx)
+	s.testMu.Lock()
+	s.life = ctx
+	s.testMu.Unlock()
 	run := func(f func()) {
 		s.wg.Add(1)
 		go func() {

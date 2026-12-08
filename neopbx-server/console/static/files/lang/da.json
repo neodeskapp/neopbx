@@ -4815,7 +4815,7 @@
     "test_note_register": "Testen tilmelder linjen igen. Opkald på linjen fortsætter, men i nogle sekunder når nye indgående opkald den måske ikke.",
     "test_rejected": "Udbyderen afviste tilmeldingen. Tjek brugernavnet og adgangskoden.",
     "test_signed_in": "Udbyderen på {host} tog imod tilmeldingen.",
-    "test_still_trying": "Udbyderen på {host} har endnu ikke svaret på den nye tilmelding. Linjen bliver ved med at prøve, og dens tilstand ovenfor skifter, når svaret kommer.",
+    "test_still_trying": "Udbyderen på {host} har endnu ikke svaret på den nye tilmelding. Serveren bliver ved med at tilmelde linjen i et par minutter, og dens tilstand ovenfor viser, når udbyderen svarer.",
     "testing": "Tester forbindelsen. Det kan tage op til 30 sekunder.",
     "unknown_numbers": "Opkald til numre, som ingen har",
     "up_since": "Oppe siden",

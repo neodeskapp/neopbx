@@ -4815,7 +4815,7 @@
     "test_note_register": "Bài kiểm tra đăng ký lại đường dây. Các cuộc gọi trên đường dây vẫn tiếp tục, nhưng trong vài giây cuộc gọi đến mới có thể không tới được.",
     "test_rejected": "Nhà cung cấp từ chối đăng nhập. Kiểm tra tên người dùng và mật khẩu.",
     "test_signed_in": "Nhà cung cấp tại {host} đã chấp nhận đăng nhập.",
-    "test_still_trying": "Nhà cung cấp tại {host} chưa trả lời lần đăng ký mới. Đường dây tiếp tục thử, và trạng thái ở trên sẽ đổi khi có câu trả lời.",
+    "test_still_trying": "Nhà cung cấp tại {host} chưa trả lời lần đăng ký mới. Máy chủ tiếp tục đăng ký đường dây trong vài phút, và trạng thái ở trên cho biết khi nhà cung cấp trả lời.",
     "testing": "Đang kiểm tra kết nối. Có thể mất tới 30 giây.",
     "unknown_numbers": "Cuộc gọi đến số không ai dùng",
     "up_since": "Hoạt động từ",

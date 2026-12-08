@@ -4815,7 +4815,7 @@
     "test_note_register": "Test linku znovu přihlásí. Hovory na lince zůstanou, ale několik sekund se na ni nemusí dovolat nové příchozí hovory.",
     "test_rejected": "Poskytovatel odmítl přihlášení. Zkontrolujte uživatelské jméno a heslo.",
     "test_signed_in": "Poskytovatel na {host} přijal přihlášení.",
-    "test_still_trying": "Poskytovatel na {host} zatím na nové přihlášení neodpověděl. Linka to zkouší dál a její stav výše se změní, až odpověď přijde.",
+    "test_still_trying": "Poskytovatel na {host} zatím na nové přihlášení neodpověděl. Server linku ještě několik minut znovu přihlašuje a její stav výše ukáže, kdy poskytovatel odpoví.",
     "testing": "Testuje se připojení. Může to trvat až 30 sekund.",
     "unknown_numbers": "Hovory na čísla, která nikdo nemá",
     "up_since": "Funguje od",

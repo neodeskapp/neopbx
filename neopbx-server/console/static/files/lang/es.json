@@ -4815,7 +4815,7 @@
     "test_note_register": "La prueba vuelve a registrar la línea. Las llamadas en curso siguen, pero durante unos segundos puede que las nuevas llamadas entrantes no lleguen.",
     "test_rejected": "El proveedor rechazó el registro. Comprueba el nombre de usuario y la contraseña.",
     "test_signed_in": "El proveedor en {host} aceptó el registro.",
-    "test_still_trying": "El proveedor en {host} aún no ha respondido al nuevo registro. La línea sigue intentándolo y su estado de arriba cambiará cuando llegue la respuesta.",
+    "test_still_trying": "El proveedor en {host} aún no ha respondido al nuevo registro. El servidor sigue registrando la línea durante unos minutos, y su estado arriba muestra cuándo responde el proveedor.",
     "testing": "Probando la conexión. Puede tardar hasta 30 segundos.",
     "unknown_numbers": "Llamadas a números que nadie tiene",
     "up_since": "Funciona desde",

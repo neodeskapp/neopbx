@@ -19680,7 +19680,7 @@
           "trunks"
         ],
         "summary": "Send a trunk's registration again",
-        "description": "Asterisk sends the trunk's REGISTER now. The answer comes before the provider's; GET /api/trunks/{id}/status shows the result once Asterisk has it. A trunk that is off or does not register is refused (trunk_not_registering).",
+        "description": "Asterisk sends the trunk's REGISTER now. The answer comes before the provider's; GET /api/trunks/{id}/status shows the result once Asterisk has it. The server then watches the sign-in for up to 3 minutes and sends it again when Asterisk dropped it. A trunk that is off or does not register is refused (trunk_not_registering).",
         "x-permission": "trunk.edit",
         "security": [
           {
@@ -67574,7 +67574,7 @@
               "no_answer",
               "still_trying"
             ],
-            "description": "The first thing that failed, or how far the test looked: signed_in, answers (a line that does not sign in) and not_checked (it does not sign in and nothing measures whether the provider answers) when nothing failed; still_trying when the provider answers Asterisk's checks but has not answered the new sign-in within 30 seconds (the line keeps trying)."
+            "description": "The first thing that failed, or how far the test looked: signed_in, answers (a line that does not sign in) and not_checked (it does not sign in and nothing measures whether the provider answers) when nothing failed; still_trying when the provider answers Asterisk's checks but has not answered the new sign-in within 30 seconds (the server then watches the sign-in and sends it again for up to 3 minutes)."
           },
           "registration": {
             "type": "string",

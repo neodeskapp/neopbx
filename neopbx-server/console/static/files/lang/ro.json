@@ -4815,7 +4815,7 @@
     "test_note_register": "Testul înregistrează din nou linia. Apelurile de pe linie continuă, dar câteva secunde apelurile noi primite s-ar putea să nu ajungă la ea.",
     "test_rejected": "Furnizorul a refuzat autentificarea. Verifică numele de utilizator și parola.",
     "test_signed_in": "Furnizorul de la {host} a acceptat autentificarea.",
-    "test_still_trying": "Furnizorul de la {host} nu a răspuns încă la noua înregistrare. Linia încearcă în continuare, iar starea ei de mai sus se schimbă când vine răspunsul.",
+    "test_still_trying": "Furnizorul de la {host} nu a răspuns încă la noua înregistrare. Serverul continuă să înregistreze linia câteva minute, iar starea ei de mai sus arată când răspunde furnizorul.",
     "testing": "Se testează conexiunea. Poate dura până la 30 de secunde.",
     "unknown_numbers": "Apeluri către numere pe care nu le are nimeni",
     "up_since": "Funcțională din",
