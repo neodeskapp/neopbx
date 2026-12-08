@@ -95,3 +95,40 @@ func TestEmergencyGapFollowsTheEnginesOrder(t *testing.T) {
 		}
 	}
 }
+
+// Plan names only what the person may see: departments outside
+// SeesDepartment have no route and no callers in the answer, and lines
+// outside SeesLine keep their place without their id.
+func TestPlanLeavesOutWhatThePersonMayNotSee(t *testing.T) {
+	r := &engine.Routing{
+		Trunks: map[string]engine.Trunk{
+			"1": {ID: "1", Enabled: true, MainNumber: "+493023125000"},
+			"2": {ID: "2", Enabled: true, MainNumber: "+493023125200"},
+		},
+		Emergency: engine.EmergencyRoute{TrunkID: "1"},
+		DepartmentEmergency: map[string]engine.EmergencyRoute{
+			"10": {TrunkID: "2", CallerID: "+493023125010"},
+			"20": {CallerID: "+493023125020"},
+		},
+	}
+	caller := func(id, dept string) CallerSource {
+		return CallerSource{Extension: engine.Extension{ID: id, Number: id, DepartmentID: dept, EmergencyCallerID: "+4930231250" + id}}
+	}
+	got := Plan(PlanInput{
+		Routing:        r,
+		SeesLine:       func(id string) bool { return id == "2" },
+		SeesDepartment: func(d string) bool { return d == "10" },
+		Callers:        []CallerSource{caller("31", "10"), caller("32", "20")},
+	})
+	if len(got.Routes) != 2 || got.Routes[0].DepartmentID != "" || got.Routes[1].DepartmentID != "10" {
+		t.Fatalf("routes %+v", got.Routes)
+	}
+	server := got.Routes[0]
+	want := []EmergencyHop{{}, {TrunkID: "2", CallerID: "+493023125200"}}
+	if server.HiddenLines != 1 || len(server.Lines) != 2 || server.Lines[0] != want[0] || server.Lines[1] != want[1] {
+		t.Errorf("the server's route %+v", server)
+	}
+	if len(got.Callers) != 1 || got.Callers[0].ExtensionID != "31" {
+		t.Errorf("callers %+v", got.Callers)
+	}
+}
