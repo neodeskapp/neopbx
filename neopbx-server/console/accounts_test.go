@@ -462,6 +462,7 @@ func TestDisabledAccountsKeepTheirRank(t *testing.T) {
 		}
 
 		admin := s.login("sam", "sam-password", "192.0.2.72")
+		admin.stepUp("sam-password")
 		for _, req := range []struct{ method, path string }{
 			{"POST", "/api/users/" + otto + "/password-link"},
 			{"POST", "/api/users/" + otto + "/enable"},
@@ -647,6 +648,7 @@ func TestPasswordLinksWorkOnce(t *testing.T) {
 			t.Errorf("a used link: %d", a.status)
 		}
 		s.login("nora", "nora-chose-this", "192.0.2.91")
+		owner.stepUp(ownerPassword)
 		second := owner.do("POST", "/api/users/"+a.data()["user"].(map[string]any)["id"].(string)+"/password-link", nil).want(t, 201, "new link").data()
 		_, t2, _ := strings.Cut(second["url"].(string), "#")
 		s.clock.Add(73 * time.Hour)

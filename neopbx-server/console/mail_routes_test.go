@@ -181,6 +181,7 @@ func TestWelcomeMailCarriesThePasswordLinkInTheAccountsLanguage(t *testing.T) {
 		}
 		// An admin's new link goes out only when asked
 		id := a.data()["user"].(map[string]any)["id"].(string)
+		owner.stepUp(ownerPassword)
 		owner.do("POST", "/api/users/"+id+"/password-link", nil).want(t, 201, "link without mail")
 		l := owner.do("POST", "/api/users/"+id+"/password-link", map[string]any{"send_mail": true}).want(t, 201, "link by mail").data()
 		s.deliver()

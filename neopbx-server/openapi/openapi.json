@@ -6966,7 +6966,7 @@
         "operationId": "peekPasswordLink",
         "tags": ["auth"],
         "summary": "Whose password a link sets",
-        "description": "Needs no sign-in. 404 `link_invalid` for an unknown, used or expired link.",
+        "description": "Needs no sign-in. 404 `link_invalid` for an unknown, used or expired link, and for a link whose maker may no longer manage the account.",
         "security": [],
         "parameters": [
           {
@@ -7002,7 +7002,7 @@
         "operationId": "usePasswordLink",
         "tags": ["auth"],
         "summary": "Set the password with a one-time link",
-        "description": "The link works once. The account's sessions end.",
+        "description": "The link works once, and only while its maker may still manage the account (404 `link_invalid`). The account's sessions end.",
         "security": [],
         "parameters": [
           {
@@ -10978,7 +10978,7 @@
         "operationId": "createPasswordLink",
         "tags": ["users"],
         "summary": "Make a one-time password link",
-        "description": "Older links of the account end. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
+        "description": "Older links of the account end. Needs a step-up in a browser. The link works only while the account making it may still manage the account. With send_mail the link also goes to the account's address; mail_queued in the answer says whether it did.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
