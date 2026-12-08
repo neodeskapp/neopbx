@@ -116,6 +116,10 @@
 //	                                                 nat.external_address.
 //	NEOPBX_LOCAL_NETWORKS        (none)              Networks in CIDR form, comma separated, whose phones reach the
 //	                                                 server without NAT. Saved: nat.local_networks.
+//	NEOPBX_PUSH_RELAY_NETWORKS   (none)              Private networks in CIDR form, comma separated, where an own
+//	                                                 mobile push relay may be (Settings, General, Mobile push, Own
+//	                                                 relay). Without it the server sends wakes to public addresses
+//	                                                 only (docs/push-relay.md).
 //	NEOPBX_SIP_TLS               on                  SIP over TLS on NEOPBX_SIP_TLS_PORT with the server's certificate,
 //	                                                 which the server writes into Asterisk's folder. Saved: sip.tls.
 //	NEOPBX_PUBLIC_HOST           (none)              The host name phones and browsers reach the server by, such as

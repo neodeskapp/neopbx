@@ -94,6 +94,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_RTP_PORT_END", Default: "10999", About: "Last UDP port for audio and video.", Saved: "rtp.port_end"},
 	{Env: "NEOPBX_EXTERNAL_ADDRESS", About: "Public IP address or host name for phones outside the local networks.", Saved: "nat.external_address"},
 	{Env: "NEOPBX_LOCAL_NETWORKS", About: "Networks (CIDR, comma separated) whose phones reach the server without NAT.", Saved: "nat.local_networks"},
+	{Env: "NEOPBX_PUSH_RELAY_NETWORKS", About: "Private networks (CIDR, comma separated) where an own push relay may be; the server reaches no private address for push otherwise."},
 	{Env: "NEOPBX_SIP_TLS", Default: "on", About: "SIP over TLS on NEOPBX_SIP_TLS_PORT with the server's certificate.", Saved: "sip.tls"},
 	{Env: "NEOPBX_PUBLIC_HOST", About: "The host name phones and browsers reach the server by; the certificate is made for it.", Saved: "server.public_host"},
 	{Env: "NEOPBX_HTTPS", Default: "off", About: "On serves the console, the API and the web caller over HTTPS with the server's certificate."},
@@ -239,6 +240,9 @@ type Config struct {
 	RTPPortEnd      int
 	ExternalAddress string
 	LocalNetworks   []string
+	// PushRelayNetworks are the private networks an own mobile push relay
+	// may be in (docs/push-relay.md).
+	PushRelayNetworks []string
 	// SIPTLS turns on Asterisk's TLS transport with the certificate.
 	SIPTLS bool
 
@@ -593,6 +597,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		RTPPortEnd:        int(r.number("NEOPBX_RTP_PORT_END", 1024, 65535)),
 		ExternalAddress:   r.text("NEOPBX_EXTERNAL_ADDRESS"),
 		LocalNetworks:     r.networks("NEOPBX_LOCAL_NETWORKS"),
+		PushRelayNetworks: r.networks("NEOPBX_PUSH_RELAY_NETWORKS"),
 		SIPTLS:            r.on("NEOPBX_SIP_TLS"),
 
 		HTTPS:     r.on("NEOPBX_HTTPS"),

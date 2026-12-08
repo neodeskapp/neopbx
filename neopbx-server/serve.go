@@ -26,6 +26,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/static"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/webui"
@@ -368,7 +369,8 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		log.Printf("FATAL: web push: %v", err)
 		return exitFailed
 	}
-	mobile, err := mobilepush.New(mobilepush.Options{DB: db, Secret: secret, Registered: hub.Registered})
+	relayNets, _ := ssrfguard.ParseNetworks(cfg.PushRelayNetworks)
+	mobile, err := mobilepush.New(mobilepush.Options{DB: db, Secret: secret, Registered: hub.Registered, RelayNetworks: relayNets})
 	if err != nil {
 		log.Printf("FATAL: mobile push: %v", err)
 		return exitFailed
