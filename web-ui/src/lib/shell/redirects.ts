@@ -10,21 +10,39 @@ import { defaultHref, navHasHref } from './nav-model.ts';
 /** Static /settings?tab=<x> mappings into the eight-section Settings layout */
 export const SETTINGS_TAB_MAP: Readonly<Record<string, string>> = {
 	general: '/admin/settings/server',
-	appearance: '/admin/settings/server/appearance',
-	calling: '/admin/settings/server/calling',
+	appearance: '/admin/settings/server#brand-group',
+	calling: '/admin/settings/server#calling-numbers-group',
 	network: '/admin/settings/network',
-	media: '/admin/settings/network/media',
-	certificates: '/admin/settings/network/certificates',
+	media: '/admin/settings/network#media-desk_phone',
+	certificates: '/admin/settings/network#certificate-in-use',
 	'sign-in': '/admin/settings/security',
 	signin: '/admin/settings/security',
-	sso: '/admin/settings/security/sso',
-	directory: '/admin/settings/security/directory',
+	sso: '/admin/settings/security#sso-directory',
+	directory: '/admin/settings/security#directory-sync',
 	mail: '/admin/settings/mail',
-	fax: '/admin/settings/mail/fax',
+	fax: '/admin/settings/mail#fax-transfer-group',
 	recordings: '/admin/settings/recording',
-	speech: '/admin/settings/recording/speech',
+	speech: '/admin/settings/recording#speech-transcripts-group',
 	backups: '/admin/settings/backup',
 	backup: '/admin/settings/backup'
+};
+
+const SECURITY_TAB_HASH: Readonly<Record<string, string>> = {
+	addresses: '#addresses-list',
+	protection: '#automatic-blocks',
+	feeds: '#security-feeds',
+	events: '#security-events',
+	passwords: '#password-policy',
+	limits: '#call-limits'
+};
+
+const SYSTEM_TAB_HASH: Readonly<Record<string, string>> = {
+	updates: '#system-updates',
+	storage: '#system-storage',
+	alerts: '#system-alerts',
+	mail: '#system-mail-texts',
+	standby: '#system-standby',
+	advanced: '#system-advanced'
 };
 
 /** Exact legacy path -> new path mappings */
@@ -75,17 +93,30 @@ export const LEGACY_EXACT_MAP: Readonly<Record<string, string>> = {
 	'/supervisor/calls/transcripts': '/supervisor/calls?transcript=1',
 	'/wallboard': '/supervisor/wallboard',
 	'/reports': '/supervisor/reports',
-	'/phone-system': '/admin/settings/network/phone-engine',
-	'/security': '/admin/settings/security/protection',
-	'/recording-rules': '/admin/settings/recording/rules',
-	'/system': '/admin/settings/backup/system',
+	'/phone-system': '/admin/settings/network#phone-engine',
+	'/security': '/admin/settings/security#attack-protection',
+	'/recording-rules': '/admin/settings/recording#recording-rules',
+	'/system': '/admin/settings/backup#system-updates',
 	'/backups': '/admin/settings/backup',
+	'/admin/settings/security/sso': '/admin/settings/security#sso-directory',
+	'/admin/settings/security/directory': '/admin/settings/security#directory-sync',
+	'/admin/settings/security/protection': '/admin/settings/security#attack-protection',
+	'/admin/settings/backup/system': '/admin/settings/backup#system-updates',
 	'/integrations': '/admin/settings/integrations',
-	'/lookup-providers': '/admin/settings/integrations/lookup',
-	'/tokens': '/admin/settings/integrations/tokens',
-	'/developer': '/admin/settings/integrations/api',
+	'/lookup-providers': '/admin/settings/integrations#caller-lookup',
+	'/developer': '/admin/settings/integrations#api-reference',
 	'/audit': '/admin/settings/logs',
-	'/logs': '/admin/settings/logs/events'
+	'/admin/settings/server/appearance': '/admin/settings/server#brand-group',
+	'/admin/settings/server/calling': '/admin/settings/server#calling-numbers-group',
+	'/admin/settings/network/media': '/admin/settings/network#media-desk_phone',
+	'/admin/settings/network/certificates': '/admin/settings/network#certificate-in-use',
+	'/admin/settings/network/phone-engine': '/admin/settings/network#phone-engine',
+	'/admin/settings/mail/fax': '/admin/settings/mail#fax-transfer-group',
+	'/admin/settings/recording/speech': '/admin/settings/recording#speech-transcripts-group',
+	'/admin/settings/recording/rules': '/admin/settings/recording#recording-rules',
+	'/admin/settings/integrations/lookup': '/admin/settings/integrations#caller-lookup',
+	'/admin/settings/integrations/api': '/admin/settings/integrations#api-reference',
+	'/admin/settings/integrations/click-to-call': '/admin/settings/integrations#click-to-call'
 };
 
 /** Parameterised prefix redirects: old prefix -> new prefix (preserving the trailing segment) */
@@ -108,13 +139,15 @@ const PREFIX_MAP: ReadonlyArray<readonly [string, string]> = [
 ];
 
 function appendRest(dest: string, params: URLSearchParams, hash: string): string {
-	const [destPath, existingQuery] = dest.split('?');
+	const [destNoHash, defaultHash] = dest.split('#');
+	const [destPath, existingQuery] = (destNoHash ?? '').split('?');
 	const merged = new URLSearchParams(existingQuery ?? '');
 	for (const [k, v] of params) {
 		if (!merged.has(k)) merged.append(k, v);
 	}
 	const qs = merged.toString();
-	return `${destPath}${qs ? `?${qs}` : ''}${hash || ''}`;
+	const finalHash = hash || (defaultHash ? `#${defaultHash}` : '');
+	return `${destPath}${qs ? `?${qs}` : ''}${finalHash}`;
 }
 
 /**
@@ -145,6 +178,48 @@ export function resolveLegacyRedirect(
 			return appendRest(mapped, params, hash);
 		}
 		return appendRest('/admin/settings', params, hash);
+	}
+
+	// /security and /admin/settings/security/protection (?tab=...) -> single Security page
+	if (clean === '/security' || clean === '/admin/settings/security/protection') {
+		const tab = (params.get('tab') ?? '').toLowerCase();
+		const mappedHash = tab && Object.hasOwn(SECURITY_TAB_HASH, tab) ? SECURITY_TAB_HASH[tab] : undefined;
+		if (mappedHash) params.delete('tab');
+		return appendRest(`/admin/settings/security${mappedHash ?? '#attack-protection'}`, params, hash);
+	}
+
+	// /system and /admin/settings/backup/system (?tab=...) -> single Backup and updates page
+	if (clean === '/system' || clean === '/admin/settings/backup/system') {
+		const tab = (params.get('tab') ?? '').toLowerCase();
+		const mappedHash = tab && Object.hasOwn(SYSTEM_TAB_HASH, tab) ? SYSTEM_TAB_HASH[tab] : undefined;
+		if (mappedHash) params.delete('tab');
+		return appendRest(`/admin/settings/backup${mappedHash ?? '#system-updates'}`, params, hash);
+	}
+
+	// API tokens and webhooks share the Integrations page: their lists keep
+	// their own place in the address (?tokens=all&tokens_page=, ?webhooks_page=)
+	if (clean === '/tokens' || clean === '/admin/settings/integrations/tokens') {
+		if (params.get('all') === '1') params.set('tokens', 'all');
+		params.delete('all');
+		const p = params.get('page');
+		params.delete('page');
+		if (p) params.set('tokens_page', p);
+		return appendRest('/admin/settings/integrations#api-tokens', params, hash);
+	}
+	if (clean === '/integrations' && params.has('page')) {
+		const p = params.get('page') ?? '';
+		params.delete('page');
+		params.set('webhooks_page', p);
+		return appendRest('/admin/settings/integrations', params, hash);
+	}
+
+	// The event log is one of the two logs on the Logs page; its retention sits under More
+	if (clean === '/logs' || clean === '/admin/settings/logs/events') {
+		if (params.get('tab') === 'retention') {
+			params.delete('tab');
+			return appendRest('/admin/settings/logs?log=events#logs-more', params, hash);
+		}
+		return appendRest('/admin/settings/logs?log=events', params, hash);
 	}
 
 	// /chat/settings?tab=sms -> /admin/messaging/sms
@@ -191,7 +266,7 @@ export function resolveLegacyRedirect(
 		// Pairing codes and personal setup live in Phone > Click to call; admins also have it in Settings
 		const dest = navHasHref(nav, '/phone/click-to-call')
 			? '/phone/click-to-call'
-			: '/admin/settings/integrations/click-to-call';
+			: '/admin/settings/integrations#click-to-call';
 		return appendRest(dest, params, hash);
 	}
 

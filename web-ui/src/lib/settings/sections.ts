@@ -1,14 +1,20 @@
 /**
  * The eight Settings sections shown in the vertical side list on
- * /admin/settings (design/console Rail), and the sub-pages inside each
- * section. Pure data + helpers, tested without a DOM.
+ * /admin/settings (design/console Rail), each one page. Pure data and
+ * helpers, tested without a DOM.
  */
+
+export interface SettingsAccessCheck {
+	permission: string;
+	panel?: string;
+}
 
 export interface SettingsSubItem {
 	id: string;
 	href: string;
 	labelKey: string;
 	need: string | readonly string[];
+	checks?: readonly SettingsAccessCheck[];
 }
 
 export interface SettingsSectionDef {
@@ -31,22 +37,11 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		labelKey: 'server.nav.settings_server',
 		items: [
 			{
-				id: 'general',
+				id: 'server',
 				href: '/admin/settings/server',
-				labelKey: 'settings.tab_general',
-				need: 'server.config'
-			},
-			{
-				id: 'appearance',
-				href: '/admin/settings/server/appearance',
-				labelKey: 'settings.tab_appearance',
-				need: 'server.config'
-			},
-			{
-				id: 'calling',
-				href: '/admin/settings/server/calling',
-				labelKey: 'settings.tab_calling',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_server',
+				need: 'server.config',
+				checks: [{ permission: 'server.config', panel: 'settings' }]
 			}
 		]
 	},
@@ -57,26 +52,9 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 			{
 				id: 'network',
 				href: '/admin/settings/network',
-				labelKey: 'settings.tab_network',
-				need: 'server.config'
-			},
-			{
-				id: 'media',
-				href: '/admin/settings/network/media',
-				labelKey: 'settings.tab_media',
-				need: 'server.config'
-			},
-			{
-				id: 'certificates',
-				href: '/admin/settings/network/certificates',
-				labelKey: 'settings.tab_certificates',
-				need: 'server.config'
-			},
-			{
-				id: 'phone-engine',
-				href: '/admin/settings/network/phone-engine',
-				labelKey: 'settings.phone_engine',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_network',
+				need: 'server.config',
+				checks: [{ permission: 'server.config', panel: 'settings' }]
 			}
 		]
 	},
@@ -85,28 +63,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		labelKey: 'server.nav.settings_security',
 		items: [
 			{
-				id: 'signin',
+				id: 'security',
 				href: '/admin/settings/security',
-				labelKey: 'settings.tab_signin',
-				need: 'server.config'
-			},
-			{
-				id: 'sso',
-				href: '/admin/settings/security/sso',
-				labelKey: 'settings.tab_sso',
-				need: 'integration.view'
-			},
-			{
-				id: 'directory',
-				href: '/admin/settings/security/directory',
-				labelKey: 'settings.tab_directory',
-				need: 'integration.view'
-			},
-			{
-				id: 'protection',
-				href: '/admin/settings/security/protection',
-				labelKey: 'settings.attack_protection',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_security',
+				need: ['server.config', 'integration.view'],
+				checks: [
+					{ permission: 'server.config', panel: 'settings' },
+					{ permission: 'integration.view', panel: 'integrations' }
+				]
 			}
 		]
 	},
@@ -114,8 +78,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		id: 'mail',
 		labelKey: 'server.nav.settings_mail',
 		items: [
-			{ id: 'mail', href: '/admin/settings/mail', labelKey: 'settings.tab_mail', need: 'server.config' },
-			{ id: 'fax', href: '/admin/settings/mail/fax', labelKey: 'settings.tab_fax', need: 'server.config' }
+			{
+				id: 'mail',
+				href: '/admin/settings/mail',
+				labelKey: 'server.nav.settings_mail',
+				need: 'server.config',
+				checks: [{ permission: 'server.config', panel: 'settings' }]
+			}
 		]
 	},
 	{
@@ -123,22 +92,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		labelKey: 'server.nav.settings_recording',
 		items: [
 			{
-				id: 'recordings',
+				id: 'recording',
 				href: '/admin/settings/recording',
-				labelKey: 'settings.tab_recordings',
-				need: 'server.config'
-			},
-			{
-				id: 'rules',
-				href: '/admin/settings/recording/rules',
-				labelKey: 'server.nav.recording_rules',
-				need: 'recording.edit'
-			},
-			{
-				id: 'speech',
-				href: '/admin/settings/recording/speech',
-				labelKey: 'settings.tab_speech',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_recording',
+				need: ['server.config', 'recording.edit'],
+				checks: [
+					{ permission: 'server.config', panel: 'settings' },
+					{ permission: 'recording.edit', panel: 'recordings' }
+				]
 			}
 		]
 	},
@@ -147,16 +108,14 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		labelKey: 'server.nav.settings_backup',
 		items: [
 			{
-				id: 'backups',
+				id: 'backup',
 				href: '/admin/settings/backup',
-				labelKey: 'settings.tab_backups',
-				need: 'backup.view'
-			},
-			{
-				id: 'system',
-				href: '/admin/settings/backup/system',
-				labelKey: 'server.nav.system',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_backup',
+				need: ['backup.view', 'server.config'],
+				checks: [
+					{ permission: 'backup.view', panel: 'backup' },
+					{ permission: 'server.config', panel: 'settings' }
+				]
 			}
 		]
 	},
@@ -167,32 +126,13 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 			{
 				id: 'integrations',
 				href: '/admin/settings/integrations',
-				labelKey: 'server.nav.integrations',
-				need: 'integration.view'
-			},
-			{
-				id: 'lookup',
-				href: '/admin/settings/integrations/lookup',
-				labelKey: 'server.nav.lookup_providers',
-				need: 'integration.view'
-			},
-			{
-				id: 'tokens',
-				href: '/admin/settings/integrations/tokens',
-				labelKey: 'server.nav.tokens',
-				need: 'token.create'
-			},
-			{
-				id: 'api',
-				href: '/admin/settings/integrations/api',
-				labelKey: 'server.nav.api',
-				need: ['token.create', 'integration.view', 'server.config']
-			},
-			{
-				id: 'click-to-call',
-				href: '/admin/settings/integrations/click-to-call',
-				labelKey: 'server.nav.click_to_call',
-				need: 'server.config'
+				labelKey: 'server.nav.settings_integrations',
+				need: ['integration.view', 'token.create', 'server.config'],
+				checks: [
+					{ permission: 'integration.view', panel: 'integrations' },
+					{ permission: 'token.create', panel: 'tokens' },
+					{ permission: 'server.config', panel: 'settings' }
+				]
 			}
 		]
 	},
@@ -200,21 +140,33 @@ export const SETTINGS_SECTIONS: readonly SettingsSectionDef[] = [
 		id: 'logs',
 		labelKey: 'server.nav.settings_logs',
 		items: [
-			{ id: 'audit', href: '/admin/settings/logs', labelKey: 'server.nav.audit', need: 'audit.view' },
-			{ id: 'events', href: '/admin/settings/logs/events', labelKey: 'server.nav.logs', need: 'log.view' }
+			{
+				id: 'logs',
+				href: '/admin/settings/logs',
+				labelKey: 'server.nav.settings_logs',
+				need: ['audit.view', 'log.view'],
+				checks: [
+					{ permission: 'audit.view', panel: 'audit' },
+					{ permission: 'log.view', panel: 'logs' }
+				]
+			}
 		]
 	}
 ];
 
 /** Filter sections and sub-items to what this account may open */
 export function visibleSettingsSections(
-	can: (permission: string) => boolean,
+	can: (permission: string, panel?: string) => boolean,
 	denied: (path: string) => boolean = () => false
 ): VisibleSettingsSection[] {
 	const out: VisibleSettingsSection[] = [];
 	for (const sec of SETTINGS_SECTIONS) {
 		const items = sec.items.filter((it) => {
-			const ok = typeof it.need === 'string' ? can(it.need) : it.need.some((p) => can(p));
+			const ok = it.checks
+				? it.checks.some((c) => can(c.permission, c.panel))
+				: typeof it.need === 'string'
+					? can(it.need)
+					: it.need.some((p) => can(p));
 			return ok && !denied(it.href);
 		});
 		const first = items[0];

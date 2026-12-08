@@ -12,6 +12,7 @@
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
 import { e2ePassword } from '../roles.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -189,11 +190,14 @@ test.describe('fax as the owner', () => {
 
 		test('mail to fax saves its own settings and never shows the password', async ({ page }) => {
 			await open(page, '/settings?tab=fax', 'Settings');
+			await openMore(page, 'More fax settings');
 			await expect(page.getByRole('heading', { name: 'Mail to fax' })).toBeVisible();
 			await page.getByLabel('Address of the fax mailbox').fill('fax@fernhill.example.com');
 			await page.getByLabel('IMAP server').fill('imap.fernhill.example.com');
-			await page.getByLabel('User name', { exact: true }).fill('fax@fernhill.example.com');
-			await page.getByLabel('Password', { exact: true }).fill('e2e-imap-password');
+			// The mail server on the same page has a user name and a password too
+			const mailToFax = page.locator('#fax-mail-group');
+			await mailToFax.getByLabel('User name', { exact: true }).fill('fax@fernhill.example.com');
+			await mailToFax.getByLabel('Password', { exact: true }).fill('e2e-imap-password');
 			await page.getByLabel('Trusted mail server').fill('mx.fernhill.example.com');
 			const sent = nextRequest(page, 'PATCH', /^\/api\/fax\/mail-to-fax$/);
 			const saved = page.waitForResponse(
@@ -213,8 +217,9 @@ test.describe('fax as the owner', () => {
 			});
 			expect(await answer.text()).not.toContain('e2e-imap-password');
 			await page.reload();
+			await openMore(page, 'More fax settings');
 			await expect(page.getByLabel('IMAP server')).toHaveValue('imap.fernhill.example.com');
-			await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
+			await expect(mailToFax.getByLabel('Password', { exact: true })).toHaveValue('');
 			await expect(page.getByText('A password is stored. Type a new one to replace it.')).toBeVisible();
 			await expectNoAxeViolations(page);
 		});

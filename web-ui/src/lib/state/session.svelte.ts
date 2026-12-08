@@ -80,7 +80,75 @@ export function can(permission: string): boolean {
 	const here = sectionHere();
 	if (here?.entry?.read === permission) return RANK[here.level] >= RANK.read;
 	if (here?.entry?.write === permission) return RANK[here.level] >= RANK.write;
+	const own = sectionOf(permission);
+	if (own?.entry.read === permission) return RANK[own.level] >= RANK.read;
+	if (own?.entry.write === permission) return RANK[own.level] >= RANK.write;
 	return true;
+}
+
+/**
+ * The panel access section whose read or write permission this is, with the
+ * account's level there: the server caps a permission by its own section
+ * wherever it is used, so a page that shows parts of several sections (a
+ * Settings section) asks each part's permission this way.
+ */
+function sectionOf(permission: string) {
+	const access = session.access;
+	if (!access) return null;
+	const entry =
+		access.catalog.find((e) => e.read === permission) ?? access.catalog.find((e) => e.write === permission);
+	const level = entry ? access.sections[entry.key] : undefined;
+	return entry && level ? { entry, level } : null;
+}
+
+/** The account's panel access level for one section, or null without a policy */
+export function panelLevel(section: string): 'none' | 'read' | 'write' | null {
+	if (session.isOwner) return 'write';
+	if (!session.access) return null;
+	return session.access.sections[section] ?? null;
+}
+
+/**
+ * Whether the signed-in person may view/use a permission in a named panel
+ * section (for unified pages that combine multiple panel sections, such as
+ * Settings). Without a panel section, falls back to the permission's catalog
+ * section if present.
+ */
+export function canPanel(permission: string, panelSection?: string): boolean {
+	if (session.isOwner) return true;
+	if (!session.permissions.includes(permission)) return false;
+	const access = session.access;
+	if (!access) return true;
+	const entry = panelSection
+		? access.catalog.find((e) => e.key === panelSection)
+		: access.catalog.find((e) => e.read === permission || e.write === permission);
+	const key = panelSection ?? entry?.key;
+	if (!key) return true;
+	const level = access.sections[key];
+	if (!level) return true;
+	if (entry?.read === permission) return RANK[level] >= RANK.read;
+	if (entry?.write === permission) return RANK[level] >= RANK.write;
+	return RANK[level] >= RANK.read;
+}
+
+/**
+ * Whether the signed-in person may write with a permission in a named panel
+ * section (requires level 'write' when panel access caps that section, and
+ * refuses impersonation).
+ */
+export function canWritePanel(permission: string, panelSection?: string): boolean {
+	if (session.impersonation) return false;
+	if (!canPanel(permission, panelSection)) return false;
+	if (session.isOwner) return true;
+	const access = session.access;
+	if (!access) return true;
+	const entry = panelSection
+		? access.catalog.find((e) => e.key === panelSection)
+		: access.catalog.find((e) => e.read === permission || e.write === permission);
+	const key = panelSection ?? entry?.key;
+	if (!key) return true;
+	const level = access.sections[key];
+	return !level || level === 'write';
 }
 
 /**
@@ -94,6 +162,8 @@ export function canWrite(permission: string): boolean {
 	if (session.isOwner) return true;
 	const here = sectionHere();
 	if (here?.entry?.read === permission || here?.entry?.write === permission) return here.level === 'write';
+	const own = sectionOf(permission);
+	if (own) return own.level === 'write';
 	return true;
 }
 

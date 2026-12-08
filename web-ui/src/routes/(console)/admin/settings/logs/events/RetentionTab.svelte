@@ -82,8 +82,7 @@
 </script>
 
 <section class="section" aria-labelledby="retention-title">
-	<h2 id="retention-title">{t('logs.tab_retention')}</h2>
-	<p class="section-description">{t('logs.retention_description')}</p>
+	<h4 id="retention-title" class="sr-only">{t('logs.tab_retention')}</h4>
 	<ReadOnlyHint writes={['server.config']} />
 	{#if loading && !settings}
 		<p class="note" role="status">{t('logs.retention_loading')}</p>

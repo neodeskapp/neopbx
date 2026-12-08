@@ -40,6 +40,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 	import PictureRow from '../PictureRow.svelte';
 	import ThemeSheet from '../ThemeSheet.svelte';
@@ -334,92 +335,94 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="pictures-group"
-			title={t('settings.appearance.pictures_title')}
-			description={t('settings.appearance.pictures_desc')}
-			consequence={t('settings.appearance.pictures_now')}
-		>
-			<PictureRow
-				kind="logo"
-				id="logo"
-				label={t('settings.appearance.logo')}
-				help={t('settings.appearance.logo_help')}
-				fallback={link('/img/brand/logo-on-light.svg')}
-				picture={picture('logo')}
-				onchange={() => void refresh()}
-			/>
-			<PictureRow
-				kind="logo_dark"
-				id="logo-dark"
-				label={t('settings.appearance.logo_dark')}
-				help={t('settings.appearance.logo_dark_help')}
-				fallback={link('/img/brand/logo-on-dark.svg')}
-				dark
-				picture={picture('logo_dark')}
-				onchange={() => void refresh()}
-			/>
-			<PictureRow
-				kind="favicon"
-				id="favicon"
-				label={t('settings.appearance.favicon')}
-				help={t('settings.appearance.favicon_help')}
-				fallback="/branding/favicon.svg"
-				picture={picture('favicon')}
-				onchange={() => void refresh()}
-			/>
-		</SettingsGroup>
+		<SettingsMore id="appearance-more" title={t('settings.appearance.more')}>
+			<SettingsGroup
+				id="pictures-group"
+				title={t('settings.appearance.pictures_title')}
+				description={t('settings.appearance.pictures_desc')}
+				consequence={t('settings.appearance.pictures_now')}
+			>
+				<PictureRow
+					kind="logo"
+					id="logo"
+					label={t('settings.appearance.logo')}
+					help={t('settings.appearance.logo_help')}
+					fallback={link('/img/brand/logo-on-light.svg')}
+					picture={picture('logo')}
+					onchange={() => void refresh()}
+				/>
+				<PictureRow
+					kind="logo_dark"
+					id="logo-dark"
+					label={t('settings.appearance.logo_dark')}
+					help={t('settings.appearance.logo_dark_help')}
+					fallback={link('/img/brand/logo-on-dark.svg')}
+					dark
+					picture={picture('logo_dark')}
+					onchange={() => void refresh()}
+				/>
+				<PictureRow
+					kind="favicon"
+					id="favicon"
+					label={t('settings.appearance.favicon')}
+					help={t('settings.appearance.favicon_help')}
+					fallback="/branding/favicon.svg"
+					picture={picture('favicon')}
+					onchange={() => void refresh()}
+				/>
+			</SettingsGroup>
 
-		<SettingsGroup
-			id="themes-group"
-			title={t('settings.appearance.themes_title')}
-			description={t('settings.appearance.themes_desc')}
-			consequence={t('settings.appearance.themes_effect')}
-		>
-			{#snippet actions()}
-				<Button icon="add" onclick={() => (sheet = { theme: null })}
-					>{t('settings.appearance.theme_new')}</Button
-				>
-			{/snippet}
-			{#if current.themes.length === 0}
-				<States kind="empty" message={t('settings.appearance.themes_empty')} />
-			{:else}
-				<RowList label={t('settings.appearance.themes_title')}>
-					{#each current.themes as th (th.id)}
-						<ListRow
-							title={th.name}
-							sub={th.id === current.theme_id ? t('settings.appearance.theme_used') : ''}
-						>
-							{#snippet start()}
-								<span class="swatches" aria-hidden="true">
-									<span class="swatch" style:background={th.light.bgPrimary}
-										><span class="dot" style:background={th.light.accentBlue}></span></span
-									>
-									<span class="swatch" style:background={th.dark.bgPrimary}
-										><span class="dot" style:background={th.dark.accentBlue}></span></span
-									>
-								</span>
-							{/snippet}
-							{#snippet actions()}
-								<MenuButton kebab label={t('settings.appearance.theme_actions', { name: th.name })}>
-									<MenuItem icon={ICONS.edit} haspopup="dialog" onselect={() => (sheet = { theme: th })}
-										>{t('settings.appearance.theme_edit', { name: th.name })}</MenuItem
-									>
-									<MenuItem
-										icon={ICONS.delete}
-										danger
-										disabled={th.id === current?.theme_id}
-										onselect={() => void removeTheme(th)}
-										>{t('settings.appearance.theme_delete_named', { name: th.name })}</MenuItem
-									>
-								</MenuButton>
-							{/snippet}
-						</ListRow>
-					{/each}
-				</RowList>
-			{/if}
-			<FormStatus message={themeMessage} tone={themeTone} />
-		</SettingsGroup>
+			<SettingsGroup
+				id="themes-group"
+				title={t('settings.appearance.themes_title')}
+				description={t('settings.appearance.themes_desc')}
+				consequence={t('settings.appearance.themes_effect')}
+			>
+				{#snippet actions()}
+					<Button icon="add" onclick={() => (sheet = { theme: null })}
+						>{t('settings.appearance.theme_new')}</Button
+					>
+				{/snippet}
+				{#if current.themes.length === 0}
+					<States kind="empty" message={t('settings.appearance.themes_empty')} />
+				{:else}
+					<RowList label={t('settings.appearance.themes_title')}>
+						{#each current.themes as th (th.id)}
+							<ListRow
+								title={th.name}
+								sub={th.id === current.theme_id ? t('settings.appearance.theme_used') : ''}
+							>
+								{#snippet start()}
+									<span class="swatches" aria-hidden="true">
+										<span class="swatch" style:background={th.light.bgPrimary}
+											><span class="dot" style:background={th.light.accentBlue}></span></span
+										>
+										<span class="swatch" style:background={th.dark.bgPrimary}
+											><span class="dot" style:background={th.dark.accentBlue}></span></span
+										>
+									</span>
+								{/snippet}
+								{#snippet actions()}
+									<MenuButton kebab label={t('settings.appearance.theme_actions', { name: th.name })}>
+										<MenuItem icon={ICONS.edit} haspopup="dialog" onselect={() => (sheet = { theme: th })}
+											>{t('settings.appearance.theme_edit', { name: th.name })}</MenuItem
+										>
+										<MenuItem
+											icon={ICONS.delete}
+											danger
+											disabled={th.id === current?.theme_id}
+											onselect={() => void removeTheme(th)}
+											>{t('settings.appearance.theme_delete_named', { name: th.name })}</MenuItem
+										>
+									</MenuButton>
+								{/snippet}
+							</ListRow>
+						{/each}
+					</RowList>
+				{/if}
+				<FormStatus message={themeMessage} tone={themeTone} />
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	{#if sheet}

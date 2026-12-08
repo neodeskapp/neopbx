@@ -1449,6 +1449,24 @@
       ]
     },
     {
+      "name": "sessions all",
+      "summary": "List active browser sessions you may manage.",
+      "route": "GET /api/sessions",
+      "permission": "account.sessions",
+      "list": true,
+      "columns": [
+        "id",
+        "username",
+        "display_name",
+        "last_seen_at",
+        "ip",
+        "current"
+      ],
+      "examples": [
+        "neopbx sessions all"
+      ]
+    },
+    {
       "name": "sessions list",
       "summary": "List the browsers an account is signed in on.",
       "description": "Your own sessions are not listed for API tokens: see Signed-in browsers in the console.",

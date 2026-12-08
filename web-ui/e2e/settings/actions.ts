@@ -10,7 +10,7 @@ import { keptSession, write, type ApiSession } from '../stack.ts';
 
 const TAB_PATH: Record<'general' | 'appearance' | 'network' | 'signin', string> = {
 	general: '/admin/settings/server',
-	appearance: '/admin/settings/server/appearance',
+	appearance: '/admin/settings/server#brand-group',
 	network: '/admin/settings/network',
 	signin: '/admin/settings/security'
 };
@@ -73,4 +73,16 @@ export async function keepSettings<T extends object>(
 		await write(s, 'PATCH', path, before);
 		await s.ctx.dispose();
 	}
+}
+
+/** Opens a section's "More" (rare settings, closed at first) when it is closed */
+export async function openMore(page: Page, title: string | RegExp): Promise<void> {
+	const details = page.locator('details.disclosure').filter({
+		has: page.getByRole('heading', { name: title, exact: typeof title === 'string' })
+	});
+	await expect(details).toHaveCount(1);
+	if (!(await details.evaluate((d) => (d as HTMLDetailsElement).open))) {
+		await details.locator(':scope > summary').click();
+	}
+	await expect(details).toHaveAttribute('open', '');
 }

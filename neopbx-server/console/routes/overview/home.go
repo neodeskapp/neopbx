@@ -257,12 +257,12 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		if h.d.PBX == nil {
 			attention = append(attention, AttentionItem{
 				Kind: AttentionPhoneEngineOff, Severity: SeverityWarning, Count: 1,
-				Href: "/admin/settings/network/phone-engine", Details: map[string]string{},
+				Href: "/admin/settings/network#phone-engine", Details: map[string]string{},
 			})
 		} else if !h.d.PBX.Connected() {
 			attention = append(attention, AttentionItem{
 				Kind: AttentionPhoneEngineDown, Severity: SeverityCritical, Count: 1,
-				Href: "/admin/settings/network/phone-engine", Details: map[string]string{},
+				Href: "/admin/settings/network#phone-engine", Details: map[string]string{},
 			})
 		}
 
@@ -286,7 +286,7 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 				avail = &v
 				attention = append(attention, AttentionItem{
 					Kind: AttentionUpdateReady, Severity: SeverityWarning, Count: 1,
-					Href:    "/admin/settings/backup/system",
+					Href:    "/admin/settings/backup#system-updates",
 					Details: map[string]string{"current": h.d.Version, "available": v},
 				})
 			}
@@ -294,7 +294,7 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		out.Figures.Version = &VersionFigure{
 			Current:   h.d.Version,
 			Available: avail,
-			Href:      "/admin/settings/backup/system",
+			Href:      "/admin/settings/backup#system-updates",
 		}
 	}
 
@@ -700,7 +700,7 @@ func (h *homeHandlers) diskAttention(ctx context.Context) (AttentionItem, bool) 
 	}
 	return AttentionItem{
 		Kind: kind, Severity: sev, Count: affected,
-		Href:    "/admin/settings/backup/system",
+		Href:    "/admin/settings/backup#system-storage",
 		Details: details,
 	}, true
 }
@@ -718,7 +718,7 @@ func (h *homeHandlers) certificateAttention(now time.Time) (AttentionItem, bool)
 			if ss.ErrorCode == certs.ProblemExpired || (ss.Certificate != nil && !ss.Certificate.NotAfter.IsZero() && now.After(ss.Certificate.NotAfter)) {
 				return AttentionItem{
 					Kind: AttentionCertificateExpired, Severity: SeverityCritical, Count: 1,
-					Href:    "/admin/settings/network/certificates",
+					Href:    "/admin/settings/network#certificate-in-use",
 					Details: map[string]string{"host": st.PublicHost},
 				}, true
 			}
@@ -730,7 +730,7 @@ func (h *homeHandlers) certificateAttention(now time.Time) (AttentionItem, bool)
 	if now.After(st.Active.NotAfter) {
 		return AttentionItem{
 			Kind: AttentionCertificateExpired, Severity: SeverityCritical, Count: 1,
-			Href:    "/admin/settings/network/certificates",
+			Href:    "/admin/settings/network#certificate-in-use",
 			Details: map[string]string{"host": st.PublicHost},
 		}, true
 	}
@@ -741,7 +741,7 @@ func (h *homeHandlers) certificateAttention(now time.Time) (AttentionItem, bool)
 		}
 		return AttentionItem{
 			Kind: AttentionCertificateExpiring, Severity: SeverityWarning, Count: 1,
-			Href: "/admin/settings/network/certificates",
+			Href: "/admin/settings/network#certificate-in-use",
 			Details: map[string]string{
 				"days": strconv.Itoa(days),
 				"host": st.PublicHost,

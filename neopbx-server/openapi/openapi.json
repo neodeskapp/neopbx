@@ -11110,6 +11110,57 @@
         }
       }
     },
+    "/api/sessions": {
+      "get": {
+        "operationId": "listActiveSessions",
+        "tags": ["users"],
+        "summary": "Active browser sessions the caller may manage",
+        "description": "Lists the caller's own active browser sessions and those of accounts the caller may manage with account.sessions.",
+        "x-permission": "account.sessions",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 200, "default": 50 },
+            "description": "Page size."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 0, "default": 0 },
+            "description": "Start offset."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/ActiveSessionPage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/users/{id}/sessions": {
       "get": {
         "operationId": "listUserSessions",
@@ -62459,6 +62510,58 @@
           "current": { "type": "boolean" },
           "impersonating_id": { "type": ["string", "null"] }
         }
+      },
+      "ActiveSession": {
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "last_seen_at",
+          "expires_at",
+          "remember",
+          "ip",
+          "user_agent",
+          "current",
+          "impersonating_id",
+          "account_id",
+          "username",
+          "display_name",
+          "can_end"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "description": "An id: digits as text." },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "expires_at": { "type": ["string", "null"], "format": "date-time" },
+          "remember": { "type": "boolean" },
+          "ip": { "type": "string" },
+          "user_agent": { "type": "string" },
+          "current": { "type": "boolean" },
+          "impersonating_id": { "type": ["string", "null"] },
+          "account_id": { "type": "string", "description": "The account's id." },
+          "username": { "type": "string" },
+          "display_name": { "type": "string" },
+          "can_end": { "type": "boolean" }
+        }
+      },
+      "ActiveSessionPage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/ActiveSession" }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "SessionPage": {
         "allOf": [{ "$ref": "#/components/schemas/Page" }],

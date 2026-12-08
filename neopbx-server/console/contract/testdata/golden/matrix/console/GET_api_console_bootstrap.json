@@ -343,64 +343,8 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
-        },
-        {
-         "path": "/admin/settings/recording",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/speech",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/rules",
-         "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
-        },
-        {
-         "path": "/admin/settings/integrations",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/lookup",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/tokens",
-         "section": "tokens"
-        },
-        {
-         "path": "/admin/settings/logs",
-         "section": "audit"
-        },
-        {
-         "prefix": "/admin/settings/logs/events",
-         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
@@ -1163,64 +1107,8 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
-        },
-        {
-         "path": "/admin/settings/recording",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/speech",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/rules",
-         "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
-        },
-        {
-         "path": "/admin/settings/integrations",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/lookup",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/tokens",
-         "section": "tokens"
-        },
-        {
-         "path": "/admin/settings/logs",
-         "section": "audit"
-        },
-        {
-         "prefix": "/admin/settings/logs/events",
-         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
@@ -2109,64 +1997,8 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
-        },
-        {
-         "path": "/admin/settings/recording",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/speech",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/rules",
-         "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
-        },
-        {
-         "path": "/admin/settings/integrations",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/lookup",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/tokens",
-         "section": "tokens"
-        },
-        {
-         "path": "/admin/settings/logs",
-         "section": "audit"
-        },
-        {
-         "prefix": "/admin/settings/logs/events",
-         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
@@ -2781,12 +2613,12 @@
           "text": "Messaging"
          },
          {
-          "href": "/admin/settings/integrations/tokens",
+          "href": "/admin/settings/integrations",
           "id": "<id>",
           "keywords": "options configuration system server",
           "tabs": [
            {
-            "href": "/admin/settings/integrations/tokens",
+            "href": "/admin/settings/integrations",
             "id": "<id>",
             "keywords": "webhooks lookup providers api tokens developer mcp click to call",
             "text": "Integrations and API"
@@ -3242,64 +3074,8 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
-        },
-        {
-         "path": "/admin/settings/recording",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/speech",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/rules",
-         "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
-        },
-        {
-         "path": "/admin/settings/integrations",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/lookup",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/tokens",
-         "section": "tokens"
-        },
-        {
-         "path": "/admin/settings/logs",
-         "section": "audit"
-        },
-        {
-         "prefix": "/admin/settings/logs/events",
-         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
@@ -3933,18 +3709,18 @@
           "text": "Messaging"
          },
          {
-          "href": "/admin/settings/recording/rules",
+          "href": "/admin/settings/recording",
           "id": "<id>",
           "keywords": "options configuration system server",
           "tabs": [
            {
-            "href": "/admin/settings/recording/rules",
+            "href": "/admin/settings/recording",
             "id": "<id>",
             "keywords": "recordings rules speech transcription",
             "text": "Recording and speech"
            },
            {
-            "href": "/admin/settings/integrations/tokens",
+            "href": "/admin/settings/integrations",
             "id": "<id>",
             "keywords": "webhooks lookup providers api tokens developer mcp click to call",
             "text": "Integrations and API"
@@ -4410,64 +4186,8 @@
          "section": "settings"
         },
         {
-         "path": "/admin/settings/security",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/protection",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/security/sso",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/security/directory",
-         "section": "integrations"
-        },
-        {
          "prefix": "/admin/settings/mail",
          "section": "settings"
-        },
-        {
-         "path": "/admin/settings/recording",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/speech",
-         "section": "settings"
-        },
-        {
-         "prefix": "/admin/settings/recording/rules",
-         "section": "recordings"
-        },
-        {
-         "path": "/admin/settings/backup",
-         "section": "backup"
-        },
-        {
-         "prefix": "/admin/settings/backup/system",
-         "section": "settings"
-        },
-        {
-         "path": "/admin/settings/integrations",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/lookup",
-         "section": "integrations"
-        },
-        {
-         "prefix": "/admin/settings/integrations/tokens",
-         "section": "tokens"
-        },
-        {
-         "path": "/admin/settings/logs",
-         "section": "audit"
-        },
-        {
-         "prefix": "/admin/settings/logs/events",
-         "section": "logs"
         },
         {
          "prefix": "/supervisor/wallboard",
@@ -5113,7 +4833,7 @@
            {
             "href": "/admin/settings/security",
             "id": "<id>",
-            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
+            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
             "text": "Sign-in and security"
            },
            {
@@ -5943,7 +5663,7 @@
            {
             "href": "/admin/settings/security",
             "id": "<id>",
-            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits",
+            "keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions",
             "text": "Sign-in and security"
            },
            {

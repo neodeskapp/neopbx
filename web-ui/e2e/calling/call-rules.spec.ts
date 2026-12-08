@@ -22,6 +22,7 @@ import {
 	ruleOrder,
 	toast
 } from './actions.ts';
+import { openMore } from '../settings/actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -211,6 +212,7 @@ test.describe('Settings › Calling', () => {
 			await expect(page.getByLabel('Country')).toHaveValue('DE');
 			await expect(page.getByLabel('Area code')).toHaveValue('30');
 			await expectNoAxeViolations(page);
+			await openMore(page, 'More calling settings');
 			await page.getByLabel('Keep calls for days').fill('400');
 			// A reload before the answer can cancel the save: wait for it
 			const saved = page.waitForResponse(

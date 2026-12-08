@@ -444,7 +444,7 @@ func (n *Notifier) render(r Recipient, code string, details map[string]string, a
 		c.Paragraphs = []string{t("server.mail.system_alert.test_lead", nil)}
 	}
 	if n.PublicURL != nil && n.PublicURL() != "" {
-		c.Button, c.URL = t("server.mail.system_alert.action", nil), strings.TrimSuffix(n.PublicURL(), "/")+"/admin/settings/logs/events"
+		c.Button, c.URL = t("server.mail.system_alert.action", nil), strings.TrimSuffix(n.PublicURL(), "/")+"/admin/settings/logs?log=events"
 	}
 	subject := t("server.mail.system_alert.subject", i18n.Vars{"event": event})
 	c.Heading, c.Preheader = t("server.mail.system_alert.heading", nil), event

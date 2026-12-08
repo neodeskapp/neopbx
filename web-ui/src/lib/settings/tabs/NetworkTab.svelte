@@ -26,6 +26,7 @@
 	import SettingRow from '#lib/ui/settings/SettingRow.svelte';
 	import SettingsBody from '#lib/ui/settings/SettingsBody.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
+	import SettingsMore from '#lib/settings/SettingsMore.svelte';
 	import { SettingsDraft, saveAndConfirm } from '#lib/ui/settings/draft.svelte.ts';
 	import { cidrOk, networkChange, networkValues, portOk, type NetworkValues } from './server-values.ts';
 
@@ -137,7 +138,7 @@
 				<p class="notice-text">{t('settings.network.restart_text')}</p>
 				<RestartActions onrestarted={() => void loadStatus()} />
 				<p class="notice-text">
-					<a href={link('/admin/settings/network/phone-engine')}>{t('settings.network.status_link')}</a>
+					<a href={link('/admin/settings/network#phone-engine')}>{t('settings.network.status_link')}</a>
 				</p>
 			</Notice>
 		{/if}
@@ -173,6 +174,7 @@
 		<SettingsGroup
 			id="rtp-group"
 			title={t('settings.network.rtp_title')}
+			facts
 			description={t('settings.network.rtp_desc', {
 				count: formatNumber(
 					Math.max(0, Number(draft.values.rtp_port_end) - Number(draft.values.rtp_port_start) + 1)
@@ -199,58 +201,60 @@
 			</SettingRow>
 		</SettingsGroup>
 
-		<SettingsGroup
-			id="nat-group"
-			title={t('settings.network.nat_title')}
-			description={t('settings.network.nat_desc')}
-			consequence={t('settings.network.after_restart')}
-		>
-			<SettingRow
-				id="external-address"
-				label={t('settings.network.external')}
-				help={t('settings.network.external_help')}
-				keyName="NEOPBX_EXTERNAL_ADDRESS"
-				changed={draft.isChanged('external_address')}
+		<SettingsMore id="network-more" title={t('settings.network.more')}>
+			<SettingsGroup
+				id="nat-group"
+				title={t('settings.network.nat_title')}
+				description={t('settings.network.nat_desc')}
+				consequence={t('settings.network.after_restart')}
 			>
-				{#snippet control(f)}
-					<Input
-						id={f.id}
-						describedby={f.describedby}
-						width="host"
-						placeholder="203.0.113.10"
-						value={draft.values.external_address}
-						oninput={(e) => draft.set('external_address', e.currentTarget.value)}
+				<SettingRow
+					id="external-address"
+					label={t('settings.network.external')}
+					help={t('settings.network.external_help')}
+					keyName="NEOPBX_EXTERNAL_ADDRESS"
+					changed={draft.isChanged('external_address')}
+				>
+					{#snippet control(f)}
+						<Input
+							id={f.id}
+							describedby={f.describedby}
+							width="host"
+							placeholder="203.0.113.10"
+							value={draft.values.external_address}
+							oninput={(e) => draft.set('external_address', e.currentTarget.value)}
+						/>
+					{/snippet}
+				</SettingRow>
+				<SettingRow
+					id="local-networks"
+					label={t('settings.network.local')}
+					help={t('settings.network.local_help')}
+					keyName="NEOPBX_LOCAL_NETWORKS"
+					changed={draft.isChanged('local_networks')}
+				>
+					{#snippet control(f)}
+						<ListEditor
+							id={f.id}
+							describedby={f.describedby}
+							items={draft.values.local_networks}
+							onchange={(items) => draft.set('local_networks', items)}
+							itemLabel={(n) => t('settings.network.local_entry', { n: formatNumber(n) })}
+							check={(entry) => (cidrOk(entry) ? '' : t('settings.network.local_invalid'))}
+							addLabel={t('settings.network.local_add')}
+						/>
+					{/snippet}
+				</SettingRow>
+				{#if automaticLocalNetworks.length}
+					<Notice
+						tone="info"
+						message={t('settings.network.automatic_local_networks', {
+							networks: automaticLocalNetworks.join(', ')
+						})}
 					/>
-				{/snippet}
-			</SettingRow>
-			<SettingRow
-				id="local-networks"
-				label={t('settings.network.local')}
-				help={t('settings.network.local_help')}
-				keyName="NEOPBX_LOCAL_NETWORKS"
-				changed={draft.isChanged('local_networks')}
-			>
-				{#snippet control(f)}
-					<ListEditor
-						id={f.id}
-						describedby={f.describedby}
-						items={draft.values.local_networks}
-						onchange={(items) => draft.set('local_networks', items)}
-						itemLabel={(n) => t('settings.network.local_entry', { n: formatNumber(n) })}
-						check={(entry) => (cidrOk(entry) ? '' : t('settings.network.local_invalid'))}
-						addLabel={t('settings.network.local_add')}
-					/>
-				{/snippet}
-			</SettingRow>
-			{#if automaticLocalNetworks.length}
-				<Notice
-					tone="info"
-					message={t('settings.network.automatic_local_networks', {
-						networks: automaticLocalNetworks.join(', ')
-					})}
-				/>
-			{/if}
-		</SettingsGroup>
+				{/if}
+			</SettingsGroup>
+		</SettingsMore>
 		{#snippet bar()}<ChangesBar {draft} onsave={save} />{/snippet}
 	</SettingsBody>
 	<StepUpHost />

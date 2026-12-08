@@ -56,8 +56,9 @@ describe('tabs', () => {
 	});
 
 	test('Updates has the bare address, the others a ?tab=', () => {
-		expect(tabHref('updates')).toBe('/admin/settings/backup/system');
-		expect(tabHref('alerts')).toBe('/admin/settings/backup/system?tab=alerts');
+		expect(tabHref('updates')).toBe('/admin/settings/backup#system-updates');
+		expect(tabHref('alerts')).toBe('/admin/settings/backup#system-alerts');
+		expect(tabHref('mail')).toBe('/admin/settings/backup#system-mail-texts');
 	});
 });
 
