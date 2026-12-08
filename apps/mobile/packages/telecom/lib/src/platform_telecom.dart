@@ -27,6 +27,18 @@ class PlatformTelecom implements Telecom {
       binaryMessenger: _binaryMessenger,
       messageChannelSuffix: _messageChannelSuffix,
     );
+    // Android sends events only once Dart listens (TelecomPlugin.kt).
+    unawaited(_listen());
+  }
+
+  Future<void> _listen() async {
+    try {
+      await _androidChannel.invokeMethod<void>('listen');
+    } on MissingPluginException {
+      // iOS delivers events as soon as its engine runs.
+    } on PlatformException {
+      // A host without the Android plugin.
+    }
   }
 
   final TelecomHostApi _hostApi;

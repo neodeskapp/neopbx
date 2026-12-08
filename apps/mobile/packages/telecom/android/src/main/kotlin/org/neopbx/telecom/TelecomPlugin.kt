@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
 import java.util.ArrayDeque
 import java.util.UUID
 
@@ -49,6 +50,18 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
             channel.setMethodCallHandler { call, result -> handleAndroidCall(coord, call.method, call.arguments, result) }
         }
         CallDiagnostics.record("engine_attached")
+        // Events go to Dart once it says it listens ("listen" on the Android
+        // channel): an event sent while the engine's Dart has not started may
+        // never be answered, and every later event would wait behind it. The
+        // coordinator keeps them meanwhile.
+    }
+
+    private fun startSendingEvents() {
+        val coord = coordinator ?: return
+        val api = flutterApi ?: return
+        val mainScope = scope ?: return
+        if (sinkId != null) return
+        CallDiagnostics.record("dart_listens")
         sinkId = coord.attachEventSink { event ->
             mainScope.launch {
                 enqueueEvent(api, event)
@@ -231,7 +244,8 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
             while (!detached && outgoingQueue.isNotEmpty()) {
                 val next = outgoingQueue.peekFirst() ?: break
                 try {
-                    sendEvent(api, next)
+                    // A reply that never comes must not hold every later event.
+                    withTimeout(EVENT_REPLY_TIMEOUT_MS) { sendEvent(api, next) }
                     if (outgoingQueue.isNotEmpty()) {
                         outgoingQueue.removeFirst()
                     }
@@ -313,6 +327,10 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
                 coord.stopTone()
                 result.success(null)
             }
+            "listen" -> {
+                startSendingEvents()
+                result.success(null)
+            }
             "diagnostics" -> result.success(CallDiagnostics.lines())
             "takeRecentWakes" -> result.success(
                 coord.takeRecentWakes().map { wake ->
@@ -346,5 +364,6 @@ class TelecomPlugin : FlutterPlugin, ActivityAware, TelecomHostApi {
 
     companion object {
         const val ANDROID_CHANNEL = "org.neopbx.telecom/android"
+        const val EVENT_REPLY_TIMEOUT_MS = 10_000L
     }
 }
