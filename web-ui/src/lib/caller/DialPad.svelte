@@ -302,9 +302,15 @@
 			height: 92px;
 			overflow: hidden;
 		}
-		/* A strip above the screen takes one more row's room: one match then */
+		/* A strip above the screen takes room: one match, and the keys of the desktop's dial pad */
 		:global(.np-app.has-strip) .assist {
-			height: 48px;
+			height: 44px;
+		}
+		:global(.np-app.has-strip) .np-dial {
+			--np-key: 64px;
+		}
+		:global(.np-app.has-strip) .np-dial :global(.np-keypad) {
+			gap: 8px 32px;
 		}
 	}
 </style>

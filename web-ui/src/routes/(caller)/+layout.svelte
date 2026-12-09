@@ -868,14 +868,21 @@
 		display: flex;
 		flex-direction: column;
 	}
+	/* The sentence and its one action on one line: the button beside the words, not under them */
 	.np-strip {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--np-space-2) var(--np-space-4);
 		padding: var(--np-space-2) var(--np-space-5);
 		border-bottom: 1px solid var(--np-line);
 		color: var(--np-ink-2);
+	}
+	.np-strip > span {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.np-strip button {
+		flex: none;
 	}
 	.np-strip button,
 	.start-error button {
