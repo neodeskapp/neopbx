@@ -308,9 +308,11 @@ func (h *handlers) insertAccount(r *http.Request, tx *store.Tx, n newAccount, se
 	ctx := r.Context()
 	now := h.a.Now()
 	in := n.in
-	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: n.hash, Profile: authn.Profile{
-		Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language, TimeZone: in.TimeZone,
-	}}, now)
+	// An address an admin gives a new account counts as confirmed
+	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: n.hash, EmailConfirmed: true,
+		Profile: authn.Profile{
+			Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language, TimeZone: in.TimeZone,
+		}}, now)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -400,20 +402,24 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, u)
 }
 
-// update changes the profile fields that are sent.
+// update changes the profile fields that are sent. An address the admin
+// sets counts as confirmed: the admin may manage the account and vouches
+// for it. email_confirmed true confirms the address the account has,
+// false takes the confirmation back.
 func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	a, ok := h.manageable(w, r, "account.edit")
 	if !ok {
 		return
 	}
 	var in struct {
-		Email     *string `json:"email"`
-		FirstName *string `json:"first_name"`
-		LastName  *string `json:"last_name"`
-		Language  *string `json:"language"`
-		TimeZone  *string `json:"time_zone"`
-		Formats   *string `json:"formats"`
-		Clock     *string `json:"clock"`
+		Email          *string `json:"email"`
+		EmailConfirmed *bool   `json:"email_confirmed"`
+		FirstName      *string `json:"first_name"`
+		LastName       *string `json:"last_name"`
+		Language       *string `json:"language"`
+		TimeZone       *string `json:"time_zone"`
+		Formats        *string `json:"formats"`
+		Clock          *string `json:"clock"`
 	}
 	if !kit.Bind(w, r, &in) {
 		return
@@ -434,12 +440,31 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	set(&p.TimeZone, in.TimeZone)
 	set(&p.Formats, in.Formats)
 	set(&p.Clock, in.Clock)
+	confirmed := a.EmailConfirmed
+	if p.Email != a.Email {
+		confirmed = true
+	}
+	if in.EmailConfirmed != nil {
+		confirmed = *in.EmailConfirmed
+	}
+	if confirmed && p.Email == "" {
+		confirmed = false
+	}
 	ctx := r.Context()
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if err := authn.UpdateProfile(ctx, tx, a.ID, p, h.a.Now()); err != nil {
 			return err
 		}
-		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.updated", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
+		details := map[string]any{}
+		if p.Email != a.Email || confirmed != a.EmailConfirmed {
+			if err := authn.SetEmail(ctx, tx, a.ID, p.Email, confirmed, h.a.Now()); err != nil {
+				return err
+			}
+			details["email_changed"] = p.Email != a.Email
+			details["email_confirmed"] = confirmed
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.updated", TargetType: "account", TargetID: routeutil.IDText(a.ID),
+			Details: details})
 	})
 	if err != nil {
 		if signin.AccountError(w, r, err) {

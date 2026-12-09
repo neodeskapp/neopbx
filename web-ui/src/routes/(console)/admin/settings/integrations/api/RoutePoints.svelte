@@ -8,10 +8,9 @@
 	import { ApiError } from '#lib/api/client.ts';
 	import { deleteRoutePoint, listRoutePoints, type RoutePoint } from '#lib/api/routepoints.ts';
 	import { formatNumber } from '#lib/i18n/format.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -25,7 +24,6 @@
 	const canEdit = canWrite('route.edit');
 
 	let rows = $state.raw<RoutePoint[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 
@@ -34,7 +32,6 @@
 		try {
 			const page = await listRoutePoints({ limit: 500, offset: 0 });
 			rows = page.items;
-			total = page.total;
 			loadError = null;
 		} catch (err) {
 			loadError = err instanceof ApiError && err.status === 403 ? err.message : t('route_points.list_failed');
@@ -113,12 +110,6 @@
 		{/if}
 	</div>
 	<p class="section-note">{t('route_points.description')}</p>
-	{#if !loading && !loadError}
-		<CountLine
-			text={t(pluralKey('route_points.count_one', 'route_points.count_other', total))}
-			values={{ count: total }}
-		/>
-	{/if}
 	<Table
 		{rows}
 		{columns}

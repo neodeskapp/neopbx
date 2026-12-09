@@ -117,7 +117,8 @@ const baseFeatures: CallFeatures = {
 	noise: null,
 	move: true,
 	mini: false,
-	tips: false
+	tips: false,
+	keypad: true
 };
 
 function callHandlers() {

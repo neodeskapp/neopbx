@@ -1,0 +1,158 @@
+package identity
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/auth/ldap"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+)
+
+// A directory account keeps the DN of its entry, and a sign-in of another
+// entry of the same name is refused (findExternal). When the person's
+// entry moved, an admin gives the account the new entry on the server
+// (neopbx-server forget-directory-entry USERNAME [--dn DN], BindEntry),
+// so no sign-in ever takes an account by its name.
+
+// The refusals of BindEntry.
+var (
+	ErrNotDirectoryAccount = errors.New("the account does not sign in through the directory")
+	ErrDirectoryOff        = errors.New("no directory is set up")
+	ErrNoEntry             = errors.New("the directory has no entry that signs in as this account")
+	ErrSeveralEntries      = errors.New("the directory has more than one entry that would sign in as this account")
+	ErrEntryOfAnotherName  = errors.New("the entry signs in under another name")
+	ErrEntryTaken          = errors.New("another account has this entry")
+)
+
+// EntryRefusal is a refusal with the entries or the account it is about.
+type EntryRefusal struct {
+	Err error
+	// DNs are the entries of ErrSeveralEntries, the DN of the others.
+	DNs []string
+	// Name is the entry's name (ErrEntryOfAnotherName) or the account
+	// that has the entry (ErrEntryTaken).
+	Name string
+}
+
+func (e *EntryRefusal) Error() string {
+	switch {
+	case errors.Is(e.Err, ErrSeveralEntries):
+		return e.Err.Error() + ": " + strings.Join(e.DNs, "; ")
+	case e.Name != "":
+		return e.Err.Error() + ": " + e.Name
+	}
+	return e.Err.Error()
+}
+func (e *EntryRefusal) Unwrap() error { return e.Err }
+
+// Rebound is what BindEntry did.
+type Rebound struct {
+	Username string
+	Old, New string
+	// Unchanged is set when the account had this entry already.
+	Unchanged bool
+}
+
+// BindEntry gives a directory account an entry: dn when it is set, else
+// the one entry the directory has for the account's name. The entry must
+// be one the directory's user filter finds and that signs in under the
+// account's name, and no other account's. The account's sessions end:
+// the person who signs in to it may be another one now. The audit log
+// says account.directory_entry_changed.
+func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username, dn string, actor auditlog.Actor, now time.Time) (Rebound, error) {
+	a, found, err := authn.FindAccount(ctx, db, username)
+	if err != nil {
+		return Rebound{}, err
+	}
+	if !found {
+		return Rebound{}, authn.ErrNoAccount
+	}
+	out := Rebound{Username: a.Username, Old: a.ExternalID}
+	if a.IdentitySource != authn.SourceLDAP {
+		return out, ErrNotDirectoryAccount
+	}
+	set, err := LoadDirectory(ctx, db)
+	if err != nil {
+		return out, err
+	}
+	if set.Host == "" {
+		return out, ErrDirectoryOff
+	}
+	cfg, err := LDAPConfigOf(sealer, set)
+	if err != nil {
+		return out, err
+	}
+	dial := Dialer(set)
+	dn = strings.TrimSpace(dn)
+	if dn != "" {
+		name, ok, err := ldap.EntryName(ctx, cfg, dial, dn)
+		if err != nil {
+			return out, err
+		}
+		if !ok {
+			return out, ErrNoEntry
+		}
+		if name != "" && name != a.Username {
+			return out, &EntryRefusal{Err: ErrEntryOfAnotherName, Name: name}
+		}
+	} else {
+		list, err := ldap.Candidates(ctx, cfg, dial, a.Username)
+		if err != nil {
+			return out, err
+		}
+		switch len(list) {
+		case 0:
+			return out, ErrNoEntry
+		case 1:
+			dn = list[0]
+		default:
+			return out, &EntryRefusal{Err: ErrSeveralEntries, DNs: list}
+		}
+	}
+	out.New = dn
+	if ldap.SameDN(dn, a.ExternalID) {
+		out.Unchanged = true
+		return out, nil
+	}
+	rows, err := db.Query(ctx, `SELECT username, external_id FROM accounts WHERE identity_source = 'ldap' AND id <> ?`, a.ID)
+	if err != nil {
+		return out, err
+	}
+	for rows.Next() {
+		var other, otherDN string
+		if err := rows.Scan(&other, &otherDN); err != nil {
+			rows.Close()
+			return out, err
+		}
+		if ldap.SameDN(otherDN, dn) {
+			rows.Close()
+			return out, &EntryRefusal{Err: ErrEntryTaken, Name: other}
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return out, err
+	}
+	err = db.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET external_id = ?, updated_at = ? WHERE id = ?`, dn, store.TimeValue(now), a.ID); err != nil {
+			return err
+		}
+		if err := lifecycle.EndAccess(ctx, tx, a.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_changed", TargetType: "account",
+			TargetID: strconv.FormatInt(a.ID, 10), Details: map[string]any{"username": a.Username, "previous_dn": a.ExternalID, "dn": dn}})
+	})
+	if err != nil {
+		return out, fmt.Errorf("save the entry: %w", err)
+	}
+	return out, nil
+}

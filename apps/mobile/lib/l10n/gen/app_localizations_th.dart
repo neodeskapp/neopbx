@@ -440,6 +440,250 @@ class AppLocalizationsTh extends AppLocalizations {
   String get cancel => 'ยกเลิก';
 
   @override
+  String get carAddPerson => 'เพิ่มคน';
+
+  @override
+  String get carAddTo => 'เพิ่มในสาย';
+
+  @override
+  String get carAnswer => 'รับสาย';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'ว่าง';
+
+  @override
+  String get carAway => 'ไม่อยู่';
+
+  @override
+  String get carCall => 'โทร';
+
+  @override
+  String get carCallBack => 'โทรกลับ';
+
+  @override
+  String carCalledLine(String line) {
+    return 'โทรถึง $line';
+  }
+
+  @override
+  String get carCalling => 'กำลังโทร';
+
+  @override
+  String get carContacts => 'รายชื่อติดต่อ';
+
+  @override
+  String get carDecline => 'ปฏิเสธ';
+
+  @override
+  String get carDelete => 'ลบ';
+
+  @override
+  String get carDiscordChannels => 'ช่อง Discord';
+
+  @override
+  String get carDoNotDisturb => 'ห้ามรบกวน';
+
+  @override
+  String get carEmptyRoom => 'ไม่มีใครในห้อง';
+
+  @override
+  String get carFavourites => 'รายการโปรด';
+
+  @override
+  String get carHangUp => 'วางสาย';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name พักสายอยู่';
+  }
+
+  @override
+  String get carHold => 'พักสาย';
+
+  @override
+  String get carInUse => 'กำลังใช้';
+
+  @override
+  String get carIncoming => 'สายเข้า';
+
+  @override
+  String get carIncomingCall => 'สายเรียกเข้า';
+
+  @override
+  String get carLockedText => 'ปลดล็อก NeoPBX เมื่อคุณจอดรถแล้ว';
+
+  @override
+  String get carLockedTitle => 'NeoPBX ถูกล็อก';
+
+  @override
+  String get carLoggedIn => 'เข้าสู่ระบบแล้ว';
+
+  @override
+  String get carLoggedOut => 'ออกจากระบบแล้ว';
+
+  @override
+  String get carMarkHeard => 'ทำเครื่องหมายว่าฟังแล้ว';
+
+  @override
+  String get carMarkNew => 'ทำเครื่องหมายว่าใหม่';
+
+  @override
+  String get carMeetings => 'การประชุมและห้อง';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX ใช้ไมโครโฟนไม่ได้ อนุญาตในการตั้งค่าเมื่อคุณจอดรถแล้ว';
+
+  @override
+  String get carMissed => 'ไม่ได้รับ';
+
+  @override
+  String get carMore => 'เพิ่มเติม';
+
+  @override
+  String get carMute => 'ปิดเสียง';
+
+  @override
+  String get carMuted => 'ปิดเสียง';
+
+  @override
+  String get carNeedsPin => 'ต้องใช้ PIN';
+
+  @override
+  String get carNewMessage => 'ใหม่';
+
+  @override
+  String get carNoCalls => 'ยังไม่มีการโทร';
+
+  @override
+  String get carNoColleagues => 'ไม่มีเพื่อนร่วมงาน';
+
+  @override
+  String get carNoContacts => 'ไม่มีรายชื่อติดต่อ';
+
+  @override
+  String get carNoFavourites => 'ยังไม่มีรายการโปรด';
+
+  @override
+  String get carNoMeetings => 'วันนี้ไม่มีการประชุม';
+
+  @override
+  String get carNoNumber => 'ไม่มีหมายเลข';
+
+  @override
+  String get carNoQueues => 'คุณไม่ได้อยู่ในคิวใด';
+
+  @override
+  String get carNoVoicemail => 'ไม่มีข้อความเสียง';
+
+  @override
+  String get carNotByPhone => 'ไม่ใช่ทางโทรศัพท์';
+
+  @override
+  String get carOffline => 'ออฟไลน์';
+
+  @override
+  String get carOfflineText => 'ไม่มีเครือข่าย NeoPBX จะเชื่อมต่อใหม่เอง';
+
+  @override
+  String get carOnCall => 'กำลังคุยสาย';
+
+  @override
+  String get carOnHold => 'พักสาย';
+
+  @override
+  String get carOtherCalls => 'สายอื่น';
+
+  @override
+  String get carOutgoing => 'สายออก';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count คนในห้อง';
+  }
+
+  @override
+  String get carPhoneSystem => 'ระบบโทรศัพท์';
+
+  @override
+  String get carPlay => 'เล่น';
+
+  @override
+  String get carQueues => 'คิว';
+
+  @override
+  String get carRecent => 'ล่าสุด';
+
+  @override
+  String get carReconnecting => 'กำลังเชื่อมต่อใหม่';
+
+  @override
+  String get carResume => 'กลับมาคุย';
+
+  @override
+  String get carRinging => 'กำลังดัง';
+
+  @override
+  String get carRooms => 'ห้องประชุมสาย';
+
+  @override
+  String get carRunningNow => 'กำลังดำเนินอยู่';
+
+  @override
+  String get carSignedOutText => 'ลงชื่อเข้าใช้ NeoPBX เมื่อคุณจอดรถแล้ว';
+
+  @override
+  String get carSignedOutTitle => 'ยังไม่ได้ลงชื่อเข้าใช้';
+
+  @override
+  String carStartsAt(String time) {
+    return 'เริ่มเวลา $time';
+  }
+
+  @override
+  String get carStatus => 'สถานะ';
+
+  @override
+  String get carStop => 'หยุด';
+
+  @override
+  String get carSwap => 'สลับ';
+
+  @override
+  String get carTalking => 'อยู่ในสาย';
+
+  @override
+  String get carTeam => 'ทีม';
+
+  @override
+  String get carToday => 'วันนี้';
+
+  @override
+  String get carTransfer => 'โอนสาย';
+
+  @override
+  String get carTransferTo => 'โอนไปที่';
+
+  @override
+  String get carUnmute => 'เปิดเสียง';
+
+  @override
+  String get carUnreachableText => 'ระบบโทรศัพท์ไม่ตอบ NeoPBX จะลองใหม่เอง';
+
+  @override
+  String get carVoicemail => 'ข้อความเสียง';
+
+  @override
+  String carWaiting(String count) {
+    return 'รอ $count สาย';
+  }
+
+  @override
+  String get carYourRoom => 'ห้องของคุณ';
+
+  @override
   String get chatActionFailed => 'ดำเนินการไม่สำเร็จ ลองอีกครั้ง';
 
   @override
@@ -748,6 +992,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => 'ข้อความแชท';
+
+  @override
+  String get chatNotificationMarkRead => 'ทำเครื่องหมายว่าอ่านแล้ว';
 
   @override
   String get chatNotificationReply => 'ตอบกลับ';
