@@ -50,6 +50,13 @@
     "clock_24": "24 de ore",
     "clock_auto": "După formate",
     "description": "Numele tău, limba, parola, al doilea factor și sesiunile.",
+    "email_confirm_send": "Trimite un link de confirmare",
+    "email_confirm_sent": "Un link a plecat la {email}. Deschide-l ca să confirmi adresa.",
+    "email_pending": "{email} devine adresa ta când deschizi linkul trimis la ea.",
+    "email_pending_cancel": "Anulează schimbarea",
+    "email_pending_cancelled": "Schimbarea a fost anulată.",
+    "email_pending_resend": "Trimite din nou",
+    "email_unconfirmed": "Această adresă nu este încă confirmată.",
     "factor": "Al doilea factor",
     "factor_app_off": "Aplicația de autentificare oprită",
     "factor_app_on": "Aplicația de autentificare pornită",
@@ -404,7 +411,10 @@
     "discord_user_token": "Acesta este tokenul unui cont Discord, nu al unui bot. Discord permite programelor doar boți.",
     "discovery_failed": "Documentul de discovery sau cheile furnizorului nu au putut fi citite. Verifică URL-ul emitentului.",
     "dtmf_invalid": "Sunt permise 0–9, A–D, * și #, cel mult 40.",
+    "email_confirmation_recent": "Un e-mail de confirmare tocmai a plecat. Așteaptă un minut înainte să ceri altul.",
+    "email_confirmation_unavailable": "Acest server nu poate trimite încă e-mailul care confirmă o adresă nouă. Roagă un administrator să îți seteze adresa.",
     "email_invalid": "Aceasta nu este o adresă de e-mail.",
+    "email_nothing_to_confirm": "Nu există nicio adresă de confirmat.",
     "endpoint_invalid": "Un endpoint nu este un URL https.",
     "export_format_invalid": "Alege CSV sau PDF.",
     "extension_not_found": "Această extensie nu există.",
@@ -492,6 +502,7 @@
     "last_owner": "Serverul trebuie să aibă cel puțin un proprietar activ.",
     "limit_invalid": "O limită este un număr de la 0 la 10000, o dată pentru fiecare departament.",
     "link_invalid": "Acest link este necunoscut, folosit sau expirat.",
+    "link_needs_verified_addresses": "Acest furnizor nu spune niciodată dacă o adresă este verificată, așa că legarea conturilor prin adresa de e-mail nu ar lega pe nimeni. Las-o oprită pentru acest furnizor.",
     "login_rate_limited": "Prea multe încercări de autentificare. Încearcă din nou mai târziu.",
     "login_required": "Introdu numele de utilizator sau adresa de e-mail.",
     "logout_time_invalid": "Ora de deconectare este o oră a zilei, de exemplu 18:00.",
@@ -3226,6 +3237,13 @@
     "wait_for_moderator": "Participanții așteaptă un moderator",
     "wait_for_moderator_hint": "Aud muzică până intră un moderator."
   },
+  "confirm_email": {
+    "action": "Confirmă adresa",
+    "done": "{email} este acum adresa lui {username}.",
+    "invalid": "Acest link este necunoscut, folosit sau expirat. Schimbă din nou adresa în Contul tău ca să primești unul nou.",
+    "question": "Folosești {email} ca adresă pentru {username}?",
+    "title": "Confirmă adresa ta de e-mail"
+  },
   "departments": {
     "account": "Cont",
     "action_failed": "Nu a funcționat.",
@@ -4460,7 +4478,7 @@
     "ldap_test_not_found": "Conectat, dar {name} nu a fost găsit.",
     "ldap_test_ok": "Conectat și autentificat cu contul de serviciu.",
     "link_by_email": "Leagă conturile după e-mail",
-    "link_by_email_hint": "Prima conectare a unei persoane cu e-mail verificat preia contul local cu acea adresă. Parola lui nu mai este valabilă. Niciodată pentru proprietari și administratori de sistem.",
+    "link_by_email_hint": "Prima conectare a unei persoane cu o adresă de e-mail verificată preia contul local care are această adresă ca adresă confirmată. Tot ce era conectat înainte la acest cont se încheie. Niciodată pentru proprietari și administratori de sistem.",
     "linked_one": "{count} cont se conectează prin director.",
     "linked_other": "Conturi conectate prin director: {count}.",
     "list_failed": "Furnizorii nu au putut fi încărcați.",
@@ -8344,6 +8362,16 @@
         "subject": "O copie de siguranță a eșuat",
         "targets": "Destinații fără copie"
       },
+      "email_changed": {
+        "lead": "Adresa de e-mail a contului {username} este acum {email}. E-mailurile despre cont nu mai vin la această adresă.",
+        "subject": "Adresa ta de e-mail s-a schimbat"
+      },
+      "email_confirm": {
+        "action": "Confirmă adresa",
+        "ignore": "Dacă nu este contul tău, ignoră acest e-mail. Adresa nu va fi folosită.",
+        "lead": "Cineva a cerut să folosească {email} ca adresă de e-mail a contului {username}. Dacă este contul tău, confirmă adresa cu acest link.",
+        "subject": "Confirmă adresa ta de e-mail"
+      },
       "fact_address": "Adresă",
       "fact_attempts": "Încercări",
       "fact_browser": "Browser",
@@ -8389,6 +8417,12 @@
       "footer_auto": "Acest e-mail a fost trimis automat. Răspunsurile nu sunt citite.",
       "footer_sent": "Trimis de NeoPBX de la {url}.",
       "greeting": "Bună, {name},",
+      "identity_linked": {
+        "ended": "Orice acces anterior la cont s-a încheiat: sesiuni, aplicații, tokenuri API, chei de acces, parola și al doilea factor.",
+        "lead": "{username} se conectează acum prin {provider}, cu adresa la care a mers acest e-mail.",
+        "not_you": "Dacă nu te-ai conectat prin {provider}, spune-i acum administratorului tău.",
+        "subject": "Contul tău se conectează acum prin {provider}"
+      },
       "link_expires": "Linkul funcționează o singură dată, până la {time}.",
       "link_hint": "Dacă butonul nu funcționează, deschide această adresă:",
       "live_chat": {
@@ -10461,6 +10495,11 @@
     "done": "Gata",
     "email": "E-mail",
     "email_invalid": "Introdu o adresă de e-mail ca name@example.com.",
+    "email_mark_confirmed": "Marchează ca confirmată",
+    "email_mark_confirmed_body": "Fă asta doar când știi că adresa este a lui {name}. O adresă confirmată poate lega contul de un furnizor de conectare.",
+    "email_mark_confirmed_title": "Marchezi {email} ca confirmată?",
+    "email_marked_confirmed": "Adresa a fost marcată ca confirmată.",
+    "email_unconfirmed": "Neconfirmată",
     "enable": "Activează contul",
     "enable_consequence": "Contul se poate conecta din nou.",
     "enabled_done": "{name} a fost activat.",

@@ -50,6 +50,13 @@
     "clock_24": "24 horas",
     "clock_auto": "Conforme os formatos",
     "description": "O seu nome, idioma, palavra-passe, segundo fator e sessões.",
+    "email_confirm_send": "Enviar um link de confirmação",
+    "email_confirm_sent": "Um link foi enviado para {email}. Abra-o para confirmar o endereço.",
+    "email_pending": "{email} passa a ser seu endereço quando você abrir o link enviado a ele.",
+    "email_pending_cancel": "Cancelar a mudança",
+    "email_pending_cancelled": "A mudança foi cancelada.",
+    "email_pending_resend": "Enviar de novo",
+    "email_unconfirmed": "Este endereço ainda não foi confirmado.",
     "factor": "Segundo fator",
     "factor_app_off": "Aplicação de autenticação desligada",
     "factor_app_on": "Aplicação de autenticação ligada",
@@ -404,7 +411,10 @@
     "discord_user_token": "Este é o token de uma conta do Discord, não de um bot. O Discord só permite que programas usem bots.",
     "discovery_failed": "Não foi possível ler o documento de descoberta ou as chaves do fornecedor. Verifique o URL do emissor.",
     "dtmf_invalid": "São permitidos 0 a 9, A a D, * e #, no máximo 40.",
+    "email_confirmation_recent": "Um e-mail de confirmação acabou de sair. Espere um minuto antes de pedir outro.",
+    "email_confirmation_unavailable": "Este servidor ainda não pode enviar o e-mail que confirma um novo endereço. Peça a um administrador para definir seu endereço.",
     "email_invalid": "Isto não é um endereço de e-mail.",
+    "email_nothing_to_confirm": "Não há endereço para confirmar.",
     "endpoint_invalid": "Um endpoint não é um URL https.",
     "export_format_invalid": "Escolha CSV ou PDF.",
     "extension_not_found": "Este ramal não existe.",
@@ -492,6 +502,7 @@
     "last_owner": "O servidor precisa de pelo menos um proprietário ativo.",
     "limit_invalid": "Um limite é um número de 0 a 10000, uma vez por departamento.",
     "link_invalid": "Esta ligação é desconhecida, já foi usada ou expirou.",
+    "link_needs_verified_addresses": "Este provedor nunca diz se um endereço foi verificado, então vincular contas por e-mail não vincularia ninguém. Deixe desativado para este provedor.",
     "login_rate_limited": "Demasiadas tentativas de início de sessão. Tente novamente mais tarde.",
     "login_required": "Introduza o seu nome de utilizador ou endereço de email.",
     "logout_time_invalid": "A hora de fim de sessão é uma hora do dia como 18:00.",
@@ -3226,6 +3237,13 @@
     "wait_for_moderator": "Os participantes esperam por um moderador",
     "wait_for_moderator_hint": "Ouvem música até entrar um moderador."
   },
+  "confirm_email": {
+    "action": "Confirmar endereço",
+    "done": "{email} agora é o endereço de {username}.",
+    "invalid": "Este link é desconhecido, já foi usado ou expirou. Mude o endereço de novo em Sua conta para receber um novo.",
+    "question": "Usar {email} como endereço de {username}?",
+    "title": "Confirme seu endereço de e-mail"
+  },
   "departments": {
     "account": "Conta",
     "action_failed": "Não funcionou.",
@@ -4460,7 +4478,7 @@
     "ldap_test_not_found": "Ligado, mas {name} não foi encontrado.",
     "ldap_test_ok": "Ligado e autenticado com a conta de serviço.",
     "link_by_email": "Ligar contas pelo e-mail",
-    "link_by_email_hint": "A primeira entrada de uma pessoa com um e-mail verificado fica com a conta local que tem esse e-mail. A palavra-passe dela deixa de valer. Nunca para proprietários e administradores do sistema.",
+    "link_by_email_hint": "O primeiro login de uma pessoa com um e-mail verificado assume a conta local que tem esse endereço como confirmado. Tudo o que estava conectado a essa conta antes é encerrado. Nunca para proprietários e administradores do sistema.",
     "linked_one": "{count} conta entra através do diretório.",
     "linked_other": "{count} contas entram através do diretório.",
     "list_failed": "Não foi possível carregar os fornecedores.",
@@ -8343,6 +8361,16 @@
         "subject": "Uma cópia de segurança falhou",
         "targets": "Destinos sem cópia"
       },
+      "email_changed": {
+        "lead": "O endereço de e-mail de {username} agora é {email}. E-mails sobre a conta não chegam mais a este endereço.",
+        "subject": "Seu endereço de e-mail mudou"
+      },
+      "email_confirm": {
+        "action": "Confirmar o endereço",
+        "ignore": "Se a conta não for sua, ignore este e-mail. O endereço não será usado.",
+        "lead": "Alguém pediu para usar {email} como endereço de e-mail da conta {username}. Se a conta for sua, confirme o endereço com este link.",
+        "subject": "Confirme seu endereço de e-mail"
+      },
       "fact_address": "Endereço",
       "fact_attempts": "Tentativas",
       "fact_browser": "Navegador",
@@ -8388,6 +8416,12 @@
       "footer_auto": "Este email foi enviado automaticamente. As respostas não são lidas.",
       "footer_sent": "Enviado pelo NeoPBX em {url}.",
       "greeting": "Olá, {name},",
+      "identity_linked": {
+        "ended": "Todo acesso anterior à conta foi encerrado: sessões, apps, tokens de API, passkeys, a senha e o segundo fator.",
+        "lead": "{username} agora entra por {provider}, com o endereço para o qual este e-mail foi enviado.",
+        "not_you": "Se você não entrou por {provider}, avise seu administrador agora.",
+        "subject": "Sua conta agora entra por {provider}"
+      },
       "link_expires": "A ligação funciona uma vez, até {time}.",
       "link_hint": "Se o botão não funcionar, abra este endereço:",
       "live_chat": {
@@ -10458,6 +10492,11 @@
     "done": "Concluído",
     "email": "E-mail",
     "email_invalid": "Introduza um endereço de e-mail como name@example.com.",
+    "email_mark_confirmed": "Marcar como confirmado",
+    "email_mark_confirmed_body": "Faça isso só quando souber que o endereço é de {name}. Um endereço confirmado pode vincular a conta a um provedor de login.",
+    "email_mark_confirmed_title": "Marcar {email} como confirmado?",
+    "email_marked_confirmed": "Endereço marcado como confirmado.",
+    "email_unconfirmed": "Não confirmado",
     "enable": "Ativar conta",
     "enable_consequence": "A conta pode iniciar sessão novamente.",
     "enabled_done": "{name} ativado.",

@@ -327,6 +327,11 @@ Used by the person who got a password link, in the browser, not by an admin. neo
 - `GET /api/auth/password-links/{token}`
 - `POST /api/auth/password-links/{token}`
 
+Used by the person who got the mail that confirms a new address, in the browser. neopbx users update --email sets a confirmed address as an admin.
+
+- `GET /api/auth/email-confirmations/{token}`
+- `POST /api/auth/email-confirmations/{token}`
+
 What Admin Home of the web console loads: attention items, setup steps, figures and recent activity.
 
 - `GET /api/console/home`
@@ -350,7 +355,9 @@ Your own accessibility settings for the web console (motion, contrast): they onl
 
 Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console.
 
+- `DELETE /api/me/email-confirmation`
 - `PATCH /api/me`
+- `POST /api/me/email-confirmation`
 - `PUT /api/me/password`
 
 Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console. neopbx sessions end ends another account's session.

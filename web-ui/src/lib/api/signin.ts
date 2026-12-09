@@ -141,6 +141,29 @@ export function usePasswordLink(token: string, password: string): Promise<unknow
 	});
 }
 
+export const EmailConfirmationInfo = v.object({
+	username: v.string(),
+	display_name: v.string(),
+	email: v.string(),
+	expires_at: v.string()
+});
+export type EmailConfirmationInfo = v.InferOutput<typeof EmailConfirmationInfo>;
+
+/** Which address a confirmation link gives which account; 404 link_invalid when it does not work */
+export function peekEmailConfirmation(token: string): Promise<EmailConfirmationInfo> {
+	return api(wrapped(EmailConfirmationInfo), `/api/auth/email-confirmations/${encodeURIComponent(token)}`, {
+		allowAnonymous: true
+	});
+}
+
+/** POST /api/auth/email-confirmations/{token}: the address becomes the account's; the link works once */
+export function confirmEmail(token: string): Promise<EmailConfirmationInfo> {
+	return api(wrapped(EmailConfirmationInfo), `/api/auth/email-confirmations/${encodeURIComponent(token)}`, {
+		method: 'POST',
+		allowAnonymous: true
+	});
+}
+
 /** POST /api/auth/invitation: whose password an app invitation sets; 404 invitation_invalid when it does not work */
 export function peekInvitation(secret: string): Promise<LinkInfo> {
 	return api(wrapped(LinkInfo), '/api/auth/invitation', {
