@@ -32,9 +32,6 @@ def verdict(needs):
             problems.append("%s: %s" % (job, result))
         elif job in expected and result != "success":
             problems.append("%s: had to run for these changes, but its result is %s" % (job, result))
-    vm = needs.get("vm-image-changes", {})
-    if vm.get("outputs", {}).get("build") == "true" and needs.get("vm-image", {}).get("result") != "success":
-        problems.append("vm-image: the image's parts changed, but its result is %s" % needs.get("vm-image", {}).get("result"))
     return problems
 
 

@@ -40,7 +40,7 @@ class Rules(unittest.TestCase):
              "native-install", "helm", "meetings", "apps", "desktop-calls"},
         )
         for job in ("mobile", "mobile-calling-android", "mobile-push-android", "mobile-car-android",
-                    "mobile-telecom-android", "mobile-telecom-ios", "calls", "contract", "phonefarm"):
+                    "mobile-telecom-android", "mobile-telecom-ios", "calls", "contract", "vm-image"):
             self.assertNotIn(job, got)
 
     def test_the_phone_app_alone_needs_no_browser_and_no_asterisk_for_browsers(self):
@@ -86,11 +86,11 @@ class Rules(unittest.TestCase):
             "VERSION",
         ):
             with self.subTest(f=f):
-                self.assertEqual(run("README.md", f), ALL)
+                self.assertEqual(run("README.md", f), ALL - {"vm-image"})
 
     def test_a_path_no_rule_names_runs_everything(self):
-        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL)
-        self.assertEqual(run("Makefile"), ALL)
+        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - {"vm-image"})
+        self.assertEqual(run("Makefile"), ALL - {"vm-image"})
 
     def test_no_changed_files_and_other_events_run_everything(self):
         self.assertEqual(run(), ALL)
@@ -102,9 +102,21 @@ class Rules(unittest.TestCase):
         self.assertEqual(run(".github/workflows/ci.yml", event="push"), set(jobs.ON_MAIN))
         self.assertTrue(set(jobs.ON_MAIN) <= ALL)
 
+    def test_the_vm_image_is_built_for_its_own_parts_only(self):
+        self.assertNotIn("vm-image", run(".github/workflows/ci.yml"))
+        self.assertNotIn("vm-image", run("neopbx-server/openapi/openapi.json"))
+        self.assertNotIn("vm-image", run("neopbx-server/console/routes/people/people.go"))
+        for f in ("appliance/build.sh", "install/neopbx.sh", "neopbx-server/updater/apply.go",
+                  "neopbx-server/subcommands_update.go", ".github/workflows/vm-image.yml"):
+            with self.subTest(f=f):
+                self.assertIn("vm-image", run(f))
+        for event in ("schedule", "workflow_dispatch"):
+            self.assertIn("vm-image", run(event=event))
+        self.assertNotIn("vm-image", run(event="push"))
+
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
-        self.assertEqual(run("web-ui-kit/a.ts"), ALL)
+        self.assertEqual(run("web-ui-kit/a.ts"), ALL - {"vm-image"})
 
 
 def ci_yml():
@@ -127,7 +139,7 @@ class Workflow(unittest.TestCase):
         text = ci_yml()
         body = text[text.index("\njobs:\n"):]
         ids = re.findall(r"^  ([a-z0-9-]+):\n", body, re.M)
-        self.assertEqual(set(ids) - {"changes", "passed", "vm-image"}, ALL)
+        self.assertEqual(set(ids) - {"changes", "passed"}, ALL)
         for job in jobs.JOBS:
             with self.subTest(job=job):
                 want = "  %s:\n    needs: changes\n    if: contains(fromJSON(needs.changes.outputs.jobs), '%s')\n" % (job, job)
@@ -144,7 +156,6 @@ def needs_for(expected, results=None):
     n = {"changes": need("success", jobs=json.dumps(expected))}
     for job in jobs.JOBS:
         n[job] = need("success" if job in expected else "skipped")
-    n["vm-image"] = need("skipped")
     for job, r in (results or {}).items():
         n[job] = r if isinstance(r, dict) else need(r)
     return n
@@ -179,11 +190,9 @@ class Verdict(unittest.TestCase):
         self.assertTrue(passed.verdict(n))
 
     def test_the_vm_image_must_succeed_when_its_parts_changed(self):
-        n = needs_for(["checks", "vm-image-changes"], {"vm-image-changes": need("success", build="true")})
+        n = needs_for(["checks", "vm-image"], {"vm-image": "skipped"})
         self.assertTrue(passed.verdict(n))
         n["vm-image"] = need("success")
-        self.assertEqual(passed.verdict(n), [])
-        n = needs_for(["checks", "vm-image-changes"], {"vm-image-changes": need("success", build="false")})
         self.assertEqual(passed.verdict(n), [])
 
 
