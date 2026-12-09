@@ -414,3 +414,73 @@ func TestDecliningOnAWokenPhoneStopsOnlyThatPhone(t *testing.T) {
 		t.Fatalf("outcome %q, want %q", rec.Outcome, OutcomeBusy)
 	}
 }
+
+// The person presses Answer on a woken phone near the end of the ring time:
+// the phone starts, registers and answers the leg AnswerPending dialed a few
+// seconds later. The call waits for it instead of giving up as unanswered
+// when the ring time ends (#929), and gives up once that leg's own ring time
+// ends without an answer.
+func TestAnAnswerPressedOnAWokenPhoneOutlastsTheRingTime(t *testing.T) {
+	h := newHarness(t, func(c *Config) {
+		c.Wakeable = func(id string) bool { return id == "b-app" }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bApp := h.device(bob, "b-app", fake.Behaviour{})
+	bApp.SetOnline(false)
+
+	for _, answers := range []bool{true, false} {
+		a1.Dial("202")
+		h.settle()
+		live := h.liveCalls()
+		if len(live) != 1 || !slices.Equal(live[0].WakeDevices, []string{"b-app"}) {
+			t.Fatalf("wake devices = %+v", live)
+		}
+		id := live[0].ID
+
+		// 28 of the 30 seconds pass before the woken phone asks to answer.
+		h.advance(28 * time.Second)
+		bApp.SetOnline(true)
+		if _, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: id, ExtensionID: "bob", DeviceID: "b-app"}); err != nil {
+			t.Fatalf("AnswerPending: %v", err)
+		}
+		h.settle()
+		h.advance(5 * time.Second)
+		if live := h.liveCalls(); len(live) != 1 || live[0].ID != id || !bApp.Ringing() {
+			t.Fatalf("the call gave up while the woken phone answered: live=%+v, ringing=%v", live, bApp.Ringing())
+		}
+
+		if answers {
+			if !bApp.Answer() {
+				t.Fatal("the woken phone could not answer")
+			}
+			h.settle()
+			if !a1.TalksTo(bApp) || !bApp.TalksTo(a1) {
+				t.Fatal("the woken phone does not talk to the caller")
+			}
+			if rec := h.call(id); rec.Outcome != "" && rec.Outcome != OutcomeAnswered {
+				t.Fatalf("outcome = %q", rec.Outcome)
+			}
+			bApp.HangUp()
+			h.settle()
+			bApp.SetOnline(false)
+			continue
+		}
+
+		// The phone does not answer: its leg's own 30 seconds end the call.
+		h.advance(30 * time.Second)
+		if live := h.liveCalls(); len(live) != 0 {
+			t.Fatalf("the call rings on after the woken phone's time: %+v", live)
+		}
+		if bApp.Ringing() || a1.Calls() != 0 {
+			t.Fatal("a leg is left after the call gave up")
+		}
+		if rec := h.call(id); rec.Outcome != OutcomeNoAnswer {
+			t.Fatalf("outcome = %q, want %q", rec.Outcome, OutcomeNoAnswer)
+		}
+	}
+	h.assertClean()
+}

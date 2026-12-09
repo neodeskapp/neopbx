@@ -178,6 +178,7 @@ func (c *Call) startPendingAnswer(req AnswerPendingRequest) (AnswerPendingState,
 		if !leg.Gone {
 			c.Hangup(leg, asterisk.CauseNormal, LegNoAnswer)
 		}
+		c.releaseGiveUp()
 		c.saveIfDirty()
 	})
 	c.Logger().Info("answering pending call", "device", dev.ID, "extension", req.ExtensionID)
@@ -219,7 +220,41 @@ func (c *Call) pendingAnswerEvent(pa *pendingAnswer, _ asterisk.Event) {
 	if leg.Gone {
 		c.cancelTimer(&pa.ring)
 		delete(c.pendingAnswers, leg)
+		c.releaseGiveUp()
 	}
+}
+
+// heldGiveUp is the give-up of an application that waits for a pending
+// answer. The person pressed Answer on a woken phone, which then starts,
+// registers and answers the leg AnswerPending dialed: seconds a phone
+// needs, which may run past the ring time. A "no answer" then waits for
+// that leg (as long as its own ring time at most) instead of sending the
+// call on to voicemail or a forward while the phone connects (#929). The
+// application's other devices ring on meanwhile.
+type heldGiveUp struct {
+	outcome Outcome
+	cause   asterisk.Cause
+}
+
+// answerPending reports whether a leg AnswerPending dialed still rings.
+func (c *Call) answerPending() bool {
+	for leg := range c.pendingAnswers {
+		if !leg.Gone {
+			return true
+		}
+	}
+	return false
+}
+
+// releaseGiveUp gives up as the application asked once no pending answer
+// is left: the woken phone did not answer in its time.
+func (c *Call) releaseGiveUp() {
+	g := c.heldGiveUp
+	if g == nil || c.ended || c.answerPending() {
+		return
+	}
+	c.heldGiveUp = nil
+	c.GiveUp(g.outcome, g.cause)
 }
 
 // abortPendingAnswers cancels any in-flight AnswerPending dials except winner.
