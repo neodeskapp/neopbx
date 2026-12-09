@@ -233,7 +233,8 @@ func recordFlow() *flow {
 func TestARecordingRunsAfterThePromptAndCanBePlayedBack(t *testing.T) {
 	h := newHarness(t, recordFlow().Document)
 	h.callIn()
-	h.advance(2 * time.Second)
+	// The prompt and the beep
+	h.advance(4 * time.Second)
 	var rec string
 	for _, a := range h.ast.Actions() {
 		if strings.HasPrefix(a, "record ") {
@@ -279,7 +280,7 @@ func TestAFlowPlaysOnlyItsOwnRecordings(t *testing.T) {
 func TestARecordingThatStopsAtItsMaximumIsKept(t *testing.T) {
 	h := newHarness(t, recordFlow().Document)
 	h.callIn()
-	h.advance(2*time.Second + 30*time.Second)
+	h.advance(4*time.Second + 30*time.Second)
 	if !strings.Contains(h.ports(), "rec.recorded") {
 		t.Fatalf("ports %s", h.ports())
 	}

@@ -40,6 +40,27 @@ interface Item {
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/** The words of the built-in values, for templates in sentences */
+const VALUE_KEY: Readonly<Record<string, string>> = {
+	'caller.number': 'callflows.story.value.caller_number',
+	'caller.name': 'callflows.story.value.caller_name',
+	'call.did': 'callflows.story.value.call_did',
+	'call.id': 'callflows.story.value.call_id',
+	'call.language': 'callflows.story.value.call_language',
+	'call.seconds': 'callflows.story.value.call_seconds'
+};
+
+/**
+ * A template as a person reads it (#1015): {{caller.number}} becomes "the
+ * caller's number", a variable its name, without the braces.
+ */
+export function readable(text: string, t: Translate): string {
+	return text.replace(/\{\{\s*([^}]*?)\s*\}\}/g, (_, x: string) => {
+		const key = VALUE_KEY[x];
+		return key ? t(key) : x;
+	});
+}
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
@@ -190,7 +211,7 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 		case 'email': {
 			const to = str(c.to);
 			return to
-				? t('callflows.story.email', { to, subject: str(c.subject) })
+				? t('callflows.story.email', { to: readable(to, t), subject: readable(str(c.subject), t) })
 				: t('callflows.story.email_none');
 		}
 		case 'make_call': {
