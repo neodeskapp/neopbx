@@ -251,6 +251,7 @@ listed in openapi.json). The command line has the group `chat` (`neopbx chat lis
 | `chat.max_file_bytes` | 26214400 | the largest file |
 | `chat.digest_minutes` | 0 | mail unread messages after this long; 0 sends no digests |
 | `chat.clamd_address` | empty | check uploads with clamd |
+| `chat.visitor_retention_days` | 30 | delete a website visitor of the live chat (1 to 3650 days after they were last seen), with the chat with them ([live-chat.md](live-chat.md)) |
 | `sms.provider`, `sms.seven.api_key`, `sms.seven.signing_key`, `sms.webhook_token` | | the SMS provider |
 
 ## Tests

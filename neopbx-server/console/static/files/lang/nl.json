@@ -2923,7 +2923,9 @@
       "saved": "De instellingen zijn opgeslagen.",
       "tab_contacts": "Contacten",
       "tab_general": "Algemeen",
-      "tab_quick_replies": "Snelle antwoorden"
+      "tab_quick_replies": "Snelle antwoorden",
+      "visitor_retention": "Websitebezoekers bewaren (dagen)",
+      "visitor_retention_hint": "Een bezoeker van de livechat, wat die typte en de chat met die bezoeker worden zo lang na het laatste bezoek verwijderd."
     },
     "show": {
       "all": "Alle",

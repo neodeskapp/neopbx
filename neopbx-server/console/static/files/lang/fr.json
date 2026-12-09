@@ -2923,7 +2923,9 @@
       "saved": "Les paramètres ont été enregistrés.",
       "tab_contacts": "Contacts",
       "tab_general": "Général",
-      "tab_quick_replies": "Réponses rapides"
+      "tab_quick_replies": "Réponses rapides",
+      "visitor_retention": "Conserver les visiteurs du site (jours)",
+      "visitor_retention_hint": "Un visiteur du chat en direct, ce qu’il a écrit et le chat avec lui sont supprimés ce délai après sa dernière visite."
     },
     "show": {
       "all": "Toutes",

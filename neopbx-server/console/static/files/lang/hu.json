@@ -2923,7 +2923,9 @@
       "saved": "A beállítások elmentve.",
       "tab_contacts": "Kapcsolatok",
       "tab_general": "Általános",
-      "tab_quick_replies": "Gyors válaszok"
+      "tab_quick_replies": "Gyors válaszok",
+      "visitor_retention": "Webhely-látogatók megőrzése (nap)",
+      "visitor_retention_hint": "Az élő chat látogatója, amit írt, és a vele folytatott chat ennyivel az utolsó látogatása után törlődik."
     },
     "show": {
       "all": "Mind",

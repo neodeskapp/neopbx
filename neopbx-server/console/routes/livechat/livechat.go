@@ -25,6 +25,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
 
@@ -67,6 +68,13 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service, c *chat.Service)
 		d.Housekeeping.Add(housekeeping.Rule{
 			Name: "live chat blocks", Table: "chat_widget_blocks", Column: "expires_at",
 			Keep: func(context.Context) time.Duration { return time.Millisecond },
+		})
+	}
+	if d.Jobs != nil {
+		d.Jobs.Every("live chat visitors", housekeeping.Interval, func(ctx context.Context) {
+			if _, err := PurgeVisitors(ctx, d.Store, c, s.Now()); err != nil && ctx.Err() == nil {
+				logging.Logf("live-chat", "ERROR: delete old visitors: %v", err)
+			}
 		})
 	}
 	registerPublic(d, s)
@@ -752,4 +760,33 @@ func (h *handlers) deleteBlock(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, nil)
+}
+
+// PurgeVisitors deletes the website visitors last seen longer ago than
+// the chat's visitor retention (chat.visitor_retention_days): each
+// session with its messages, and the chat's conversation with them (c,
+// nil without the chat). It answers how many sessions went.
+func PurgeVisitors(ctx context.Context, db *store.DB, c *chat.Service, now time.Time) (int, error) {
+	st, err := chat.ReadSettings(ctx, db)
+	if err != nil {
+		return 0, err
+	}
+	before := now.Add(-time.Duration(st.VisitorRetentionDays) * 24 * time.Hour)
+	total := 0
+	for {
+		ids, err := widget.OldSessions(ctx, db, before, 200)
+		if err != nil || len(ids) == 0 {
+			return total, err
+		}
+		if c != nil {
+			if _, err := c.ForgetWeb(ctx, ids); err != nil {
+				return total, err
+			}
+		}
+		n, err := widget.PurgeSessions(ctx, db, ids)
+		total += n
+		if err != nil {
+			return total, err
+		}
+	}
 }

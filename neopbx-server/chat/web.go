@@ -216,3 +216,19 @@ func (s *Service) WebStaffed(ctx context.Context, departmentID int64, d calling.
 		DepartmentID: sql.NullInt64{Int64: dept, Valid: true}, DestinationKind: d.Kind, DestinationID: d.ID})
 	return err == nil && len(agents) > 0
 }
+
+// ForgetWeb deletes what the chat keeps of visitor sessions: the contact
+// of each, and with it the conversations and their messages. The live
+// chat's retention calls it before it deletes the sessions.
+func (s *Service) ForgetWeb(ctx context.Context, sessionIDs []int64) (int, error) {
+	n := 0
+	for _, sid := range sessionIDs {
+		res, err := s.o.DB.Exec(ctx, `DELETE FROM chat_contacts WHERE channel = 'web' AND address = ?`, webAddress(sid))
+		if err != nil {
+			return n, err
+		}
+		k, _ := res.RowsAffected()
+		n += int(k)
+	}
+	return n, nil
+}

@@ -302,3 +302,37 @@ func init() {
 		return calling.Released{Cleared: int(n)}, nil
 	})
 }
+
+// OldSessions lists up to limit visitor sessions last seen before
+// before, oldest first: the ones PurgeSessions deletes.
+func OldSessions(ctx context.Context, q store.Querier, before time.Time, limit int) ([]int64, error) {
+	rows, err := q.Query(ctx, `SELECT id FROM chat_widget_sessions WHERE last_seen_at < ? ORDER BY last_seen_at, id LIMIT ?`,
+		store.TimeValue(before), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// PurgeSessions deletes visitor sessions with their messages.
+func PurgeSessions(ctx context.Context, q store.Querier, ids []int64) (int, error) {
+	n := 0
+	for _, id := range ids {
+		res, err := q.Exec(ctx, `DELETE FROM chat_widget_sessions WHERE id = ?`, id)
+		if err != nil {
+			return n, err
+		}
+		k, _ := res.RowsAffected()
+		n += int(k)
+	}
+	return n, nil
+}

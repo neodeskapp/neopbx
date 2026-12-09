@@ -201,6 +201,10 @@ type Settings struct {
 	// ClamdAddress is a clamd that checks every upload ("host:port" or a
 	// socket path); empty checks nothing.
 	ClamdAddress string `json:"clamd_address"`
+	// VisitorRetentionDays deletes a website visitor's session (who they
+	// said they are, their address, browser and pages) and the chat with
+	// them this long after they were last seen (docs/live-chat.md).
+	VisitorRetentionDays int `json:"visitor_retention_days"`
 }
 
 // The keys of the settings, and their defaults.
@@ -211,24 +215,27 @@ const (
 	keyMaxFile    = "chat.max_file_bytes"
 	keyDigest     = "chat.digest_minutes"
 	keyClamd      = "chat.clamd_address"
+	keyVisitors   = "chat.visitor_retention_days"
 
-	DefaultEditMinutes  = 60
-	DefaultMaxFileBytes = 25 << 20
+	DefaultEditMinutes = 60
+	// DefaultVisitorRetentionDays is how long a website visitor is kept.
+	DefaultVisitorRetentionDays = 30
+	DefaultMaxFileBytes         = 25 << 20
 	// MaxFileBytesLimit is the largest MaxFileBytes may be.
 	MaxFileBytesLimit = 100 << 20
 )
 
 // DefaultSettings are the settings of a new server.
 func DefaultSettings() Settings {
-	return Settings{EditMinutes: DefaultEditMinutes, MaxFileBytes: DefaultMaxFileBytes}
+	return Settings{EditMinutes: DefaultEditMinutes, MaxFileBytes: DefaultMaxFileBytes, VisitorRetentionDays: DefaultVisitorRetentionDays}
 }
 
 // ReadSettings reads the settings, with the defaults for what is not
 // saved.
 func ReadSettings(ctx context.Context, q store.Querier) (Settings, error) {
 	st := DefaultSettings()
-	rows, err := q.Query(ctx, `SELECT key, value FROM server_config WHERE key IN (?, ?, ?, ?, ?, ?)`,
-		keyRetention, keyCloseAfter, keyEdit, keyMaxFile, keyDigest, keyClamd)
+	rows, err := q.Query(ctx, `SELECT key, value FROM server_config WHERE key IN (?, ?, ?, ?, ?, ?, ?)`,
+		keyRetention, keyCloseAfter, keyEdit, keyMaxFile, keyDigest, keyClamd, keyVisitors)
 	if err != nil {
 		return st, err
 	}
@@ -252,6 +259,8 @@ func ReadSettings(ctx context.Context, q store.Querier) (Settings, error) {
 			st.DigestMinutes = int(n)
 		case keyClamd:
 			st.ClamdAddress = v
+		case keyVisitors:
+			st.VisitorRetentionDays = int(n)
 		}
 	}
 	return st, rows.Err()
@@ -265,6 +274,7 @@ func CheckSettings(st Settings) error {
 		st.EditMinutes < 0 || st.EditMinutes > 10080,
 		st.MaxFileBytes < 1<<10 || st.MaxFileBytes > MaxFileBytesLimit,
 		st.DigestMinutes < 0 || st.DigestMinutes > 10080,
+		st.VisitorRetentionDays < 1 || st.VisitorRetentionDays > 3650,
 		len(st.ClamdAddress) > 200:
 		return ErrSettingsInvalid
 	}
@@ -277,6 +287,7 @@ func WriteSettings(ctx context.Context, tx *store.Tx, st Settings, now time.Time
 		keyRetention: strconv.Itoa(st.RetentionDays), keyCloseAfter: strconv.Itoa(st.CloseAfterDays),
 		keyEdit: strconv.Itoa(st.EditMinutes), keyMaxFile: strconv.FormatInt(st.MaxFileBytes, 10),
 		keyDigest: strconv.Itoa(st.DigestMinutes), keyClamd: st.ClamdAddress,
+		keyVisitors: strconv.Itoa(st.VisitorRetentionDays),
 	} {
 		if _, err := tx.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)
 			ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`, k, v, store.TimeValue(now)); err != nil {

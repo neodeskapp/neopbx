@@ -2923,7 +2923,9 @@
       "saved": "تم حفظ الإعدادات.",
       "tab_contacts": "جهات الاتصال",
       "tab_general": "عام",
-      "tab_quick_replies": "ردود سريعة"
+      "tab_quick_replies": "ردود سريعة",
+      "visitor_retention": "الاحتفاظ بزوار الموقع (أيام)",
+      "visitor_retention_hint": "يُحذف زائر الدردشة المباشرة وما كتبه والدردشة معه بعد هذه المدة من آخر زيارة له."
     },
     "show": {
       "all": "الكل",

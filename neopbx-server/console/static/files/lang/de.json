@@ -2923,7 +2923,9 @@
       "saved": "Die Einstellungen wurden gespeichert.",
       "tab_contacts": "Kontakte",
       "tab_general": "Allgemein",
-      "tab_quick_replies": "Schnellantworten"
+      "tab_quick_replies": "Schnellantworten",
+      "visitor_retention": "Besucher der Website aufbewahren (Tage)",
+      "visitor_retention_hint": "Ein Besucher des Live-Chats, was er geschrieben hat, und der Chat mit ihm werden so lange nach seinem letzten Besuch gelöscht."
     },
     "show": {
       "all": "Alle",

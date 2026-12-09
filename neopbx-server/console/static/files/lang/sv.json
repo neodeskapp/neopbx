@@ -2923,7 +2923,9 @@
       "saved": "Inställningarna sparades.",
       "tab_contacts": "Kontakter",
       "tab_general": "Allmänt",
-      "tab_quick_replies": "Snabbsvar"
+      "tab_quick_replies": "Snabbsvar",
+      "visitor_retention": "Behåll besökare på webbplatsen (dagar)",
+      "visitor_retention_hint": "En besökare i livechatten, det besökaren skrev och chatten med besökaren raderas så länge efter det senaste besöket."
     },
     "show": {
       "all": "Alla",

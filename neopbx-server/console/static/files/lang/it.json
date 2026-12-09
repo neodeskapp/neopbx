@@ -2923,7 +2923,9 @@
       "saved": "Impostazioni salvate.",
       "tab_contacts": "Contatti",
       "tab_general": "Generale",
-      "tab_quick_replies": "Risposte rapide"
+      "tab_quick_replies": "Risposte rapide",
+      "visitor_retention": "Conserva i visitatori del sito (giorni)",
+      "visitor_retention_hint": "Un visitatore della chat dal vivo, ciò che ha scritto e la chat con lui vengono eliminati questo tempo dopo la sua ultima visita."
     },
     "show": {
       "all": "Tutte",

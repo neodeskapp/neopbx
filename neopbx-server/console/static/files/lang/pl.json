@@ -2923,7 +2923,9 @@
       "saved": "Ustawienia zostały zapisane.",
       "tab_contacts": "Kontakty",
       "tab_general": "Ogólne",
-      "tab_quick_replies": "Szybkie odpowiedzi"
+      "tab_quick_replies": "Szybkie odpowiedzi",
+      "visitor_retention": "Przechowuj odwiedzających stronę (dni)",
+      "visitor_retention_hint": "Odwiedzający czat na żywo, to, co napisał, i czat z nim są usuwane po tym czasie od jego ostatniej wizyty."
     },
     "show": {
       "all": "Wszystkie",

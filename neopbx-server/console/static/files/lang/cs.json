@@ -2923,7 +2923,9 @@
       "saved": "Nastavení bylo uloženo.",
       "tab_contacts": "Kontakty",
       "tab_general": "Obecné",
-      "tab_quick_replies": "Rychlé odpovědi"
+      "tab_quick_replies": "Rychlé odpovědi",
+      "visitor_retention": "Uchovávat návštěvníky webu (dny)",
+      "visitor_retention_hint": "Návštěvník živého chatu, co napsal, a chat s ním se smažou po této době od jeho poslední návštěvy."
     },
     "show": {
       "all": "Vše",

@@ -2923,7 +2923,9 @@
       "saved": "設定已儲存。",
       "tab_contacts": "聯絡人",
       "tab_general": "一般",
-      "tab_quick_replies": "快速回覆"
+      "tab_quick_replies": "快速回覆",
+      "visitor_retention": "保留網站訪客（天）",
+      "visitor_retention_hint": "即時聊天的訪客、其輸入的內容以及與其的聊天，會在其最後一次造訪後經過這段時間刪除。"
     },
     "show": {
       "all": "全部",

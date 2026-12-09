@@ -26166,6 +26166,13 @@
               "type": "string",
               "help": "a clamd that checks uploads: host:port or a socket path",
               "field": "clamd_address"
+            },
+            {
+              "name": "visitor-retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "delete website visitors and their chats this long after they were last seen",
+              "field": "visitor_retention_days"
             }
           ],
           "permission": "chat.edit",

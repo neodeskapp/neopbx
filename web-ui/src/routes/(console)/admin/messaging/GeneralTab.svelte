@@ -1,8 +1,8 @@
 <!--
   The chat's own settings: how long messages are kept, when quiet
   conversations with contacts close, how long a message can be changed,
-  the largest file and the malware check, and the mail about missed
-  messages. They are the server's: a system role with chat.edit saves them
+  the largest file and the malware check, the mail about missed
+  messages, and how long website visitors of the live chat are kept. They are the server's: a system role with chat.edit saves them
   (after the password again in a browser), everyone else reads them.
 -->
 <script lang="ts">
@@ -24,9 +24,13 @@
 	let status = $state('');
 	let tone = $state<'ok' | 'error'>('ok');
 	let values = $state<
-		Record<'retention' | 'closeAfter' | 'edit' | 'maxMB' | 'digest' | 'clamd', string | number>
+		Record<
+			'retention' | 'closeAfter' | 'edit' | 'maxMB' | 'digest' | 'clamd' | 'visitors',
+			string | number
+		>
 	>({
 		retention: '0',
+		visitors: '30',
 		closeAfter: '0',
 		edit: '60',
 		maxMB: '25',
@@ -38,6 +42,7 @@
 		settings = s;
 		values = {
 			retention: String(s.retention_days),
+			visitors: String(s.visitor_retention_days),
 			closeAfter: String(s.close_after_days),
 			edit: String(s.edit_minutes),
 			maxMB: String(Math.round((s.max_file_bytes / (1024 * 1024)) * 10) / 10),
@@ -70,6 +75,7 @@
 			const s = await withStepUp(() =>
 				saveChatSettings({
 					retention_days: num(values.retention),
+					visitor_retention_days: num(values.visitors),
 					close_after_days: num(values.closeAfter),
 					edit_minutes: num(values.edit),
 					max_file_bytes: Math.round(Number(values.maxMB || 0) * 1024 * 1024),
@@ -115,6 +121,21 @@
 						max="36500"
 						inputmode="numeric"
 						bind:value={values.retention}
+					/>{/snippet}
+			</Field>
+			<Field
+				label={t('chat.settings.visitor_retention')}
+				hint={t('chat.settings.visitor_retention_hint')}
+				effect={t('chat.settings.applies_hourly')}
+				width="short"
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						type="number"
+						min="1"
+						max="3650"
+						inputmode="numeric"
+						bind:value={values.visitors}
 					/>{/snippet}
 			</Field>
 			<Field

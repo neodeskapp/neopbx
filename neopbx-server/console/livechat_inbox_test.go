@@ -5,6 +5,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/livechat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/widget"
 )
@@ -243,5 +245,80 @@ func TestLiveChatCallsGoOffWithTheirDestination(t *testing.T) {
 			t.Errorf("after its call destination went: %v", w)
 		}
 		lc.owner.do("PATCH", "/api/live-chat/widgets/"+id, map[string]any{"name": "Shop"}).want(t, 200, "a change after the delete")
+	})
+}
+
+// #628: a visitor's session, its messages and the chat with them go after
+// the visitor retention; nothing else does.
+func TestLiveChatVisitorsAreDeletedAfterTheRetention(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		lc := newLiveChatWithChat(t, db)
+		head := defaultDepartment(t, lc.owner)
+		benID := lc.addUser(lc.owner, "ben", head, "user")
+		ext := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "205", "name": "Ben", "department_id": head, "account_id": benID}).
+			want(t, 201, "ben's extension").data()["id"].(string)
+		ben := lc.login("ben", "ben-password", "192.0.2.181")
+		_, key := lc.widget(t, map[string]any{"destination": map[string]any{"kind": "extension", "id": ext}})
+		lc.session(t, lc.visitor("198.51.100.44"), key, map[string]any{"name": "Old", "text": "Hello"})
+		convs := ben.do("GET", "/api/chat/conversations?show=mine", nil).want(t, 200, "ben's chats").items()
+		if len(convs) != 1 {
+			t.Fatalf("ben's conversations %v", convs)
+		}
+		id := convs[0].(map[string]any)["id"].(string)
+		team := ben.do("POST", "/api/chat/conversations", map[string]any{"kind": "direct", "account_id": lc.userID(lc.owner, "olivia")}).
+			want(t, 201, "a team conversation").data()["id"].(string)
+		if s := lc.owner.do("GET", "/api/chat/settings", nil).want(t, 200, "settings").data(); s["visitor_retention_days"] != float64(30) {
+			t.Errorf("the default retention %v", s["visitor_retention_days"])
+		}
+		svc := chat.New(chat.Options{DB: db})
+		count := func(q string) int {
+			var n int
+			if err := db.QueryRow(context.Background(), q).Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		purge := func(days int) int {
+			n, err := livechat.PurgeVisitors(context.Background(), db, svc, time.Now().Add(time.Duration(days)*24*time.Hour))
+			if err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+		// An SMS contact of the same department stays.
+		if _, err := db.Exec(context.Background(), `INSERT INTO chat_contacts (department_id, channel, address, created_at, updated_at)
+			VALUES (?, 'sms', '+493023125831', ?, ?)`, head, store.TimeValue(time.Now()), store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		if n := purge(29); n != 0 {
+			t.Errorf("29 days later %d visitors went", n)
+		}
+		lc.owner.stepUp(ownerPassword)
+		if a := lc.owner.do("PATCH", "/api/chat/settings", map[string]any{"visitor_retention_days": 0}); a.status != 400 {
+			t.Errorf("a retention of 0 days: %d %s", a.status, a.raw)
+		}
+		lc.owner.do("PATCH", "/api/chat/settings", map[string]any{"visitor_retention_days": 60}).want(t, 200, "60 days")
+		if n := purge(31); n != 0 {
+			t.Errorf("31 days later with 60 days kept %d visitors went", n)
+		}
+		lc.owner.do("PATCH", "/api/chat/settings", map[string]any{"visitor_retention_days": 30}).want(t, 200, "30 days")
+		if n := purge(31); n != 1 {
+			t.Errorf("31 days later %d visitors went", n)
+		}
+		if n := count(`SELECT COUNT(*) FROM chat_widget_sessions`) + count(`SELECT COUNT(*) FROM chat_widget_messages`); n != 0 {
+			t.Errorf("%d visitor rows are left", n)
+		}
+		if a := ben.do("GET", "/api/chat/conversations/"+id, nil); a.status != 404 {
+			t.Errorf("the visitor's conversation is left: %d %s", a.status, a.raw)
+		}
+		if n := count(`SELECT COUNT(*) FROM chat_contacts WHERE channel = 'sms'`); n != 1 {
+			t.Errorf("SMS contacts left: %d", n)
+		}
+		if n := count(`SELECT COUNT(*) FROM chat_contacts WHERE channel = 'web'`) + count(`SELECT COUNT(*) FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id WHERE c.channel = 'web'`); n != 0 {
+			t.Errorf("%d rows of the visitor are left in the chat", n)
+		}
+		if a := ben.do("GET", "/api/chat/conversations/"+team, nil); a.status != 200 {
+			t.Errorf("a team conversation went with the visitors: %d", a.status)
+		}
 	})
 }

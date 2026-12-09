@@ -2923,7 +2923,9 @@
       "saved": "Pengaturan disimpan.",
       "tab_contacts": "Kontak",
       "tab_general": "Umum",
-      "tab_quick_replies": "Balasan cepat"
+      "tab_quick_replies": "Balasan cepat",
+      "visitor_retention": "Simpan pengunjung situs web selama (hari)",
+      "visitor_retention_hint": "Pengunjung obrolan langsung, apa yang mereka ketik, dan obrolan dengan mereka dihapus selama ini setelah kunjungan terakhir mereka."
     },
     "show": {
       "all": "Semua",

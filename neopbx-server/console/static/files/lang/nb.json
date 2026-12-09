@@ -2923,7 +2923,9 @@
       "saved": "Innstillingene ble lagret.",
       "tab_contacts": "Kontakter",
       "tab_general": "Generelt",
-      "tab_quick_replies": "Hurtigsvar"
+      "tab_quick_replies": "Hurtigsvar",
+      "visitor_retention": "Behold besøkende på nettstedet (dager)",
+      "visitor_retention_hint": "En besøkende i livechatten, det vedkommende skrev, og chatten med vedkommende slettes så lenge etter siste besøk."
     },
     "show": {
       "all": "Alle",

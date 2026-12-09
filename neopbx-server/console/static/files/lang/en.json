@@ -2923,7 +2923,9 @@
       "saved": "The settings were saved.",
       "tab_contacts": "Contacts",
       "tab_general": "General",
-      "tab_quick_replies": "Quick replies"
+      "tab_quick_replies": "Quick replies",
+      "visitor_retention": "Keep website visitors for (days)",
+      "visitor_retention_hint": "A visitor of the live chat, what they typed and the chat with them are deleted this long after their last visit."
     },
     "show": {
       "all": "All",

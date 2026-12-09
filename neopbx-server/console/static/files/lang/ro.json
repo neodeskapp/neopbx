@@ -2923,7 +2923,9 @@
       "saved": "Setările au fost salvate.",
       "tab_contacts": "Contacte",
       "tab_general": "General",
-      "tab_quick_replies": "Răspunsuri rapide"
+      "tab_quick_replies": "Răspunsuri rapide",
+      "visitor_retention": "Păstrează vizitatorii site-ului (zile)",
+      "visitor_retention_hint": "Un vizitator al chatului live, ce a scris și chatul cu el se șterg la acest interval după ultima lui vizită."
     },
     "show": {
       "all": "Toate",

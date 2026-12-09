@@ -2923,7 +2923,9 @@
       "saved": "As definições foram guardadas.",
       "tab_contacts": "Contatos",
       "tab_general": "Geral",
-      "tab_quick_replies": "Respostas rápidas"
+      "tab_quick_replies": "Respostas rápidas",
+      "visitor_retention": "Manter visitantes do site por (dias)",
+      "visitor_retention_hint": "Um visitante do chat ao vivo, o que escreveu e o chat com ele são apagados este tempo depois da última visita."
     },
     "show": {
       "all": "Todas",

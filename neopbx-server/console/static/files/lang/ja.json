@@ -2923,7 +2923,9 @@
       "saved": "設定を保存しました。",
       "tab_contacts": "連絡先",
       "tab_general": "一般",
-      "tab_quick_replies": "クイック返信"
+      "tab_quick_replies": "クイック返信",
+      "visitor_retention": "Webサイト訪問者の保存期間（日）",
+      "visitor_retention_hint": "ライブチャットの訪問者、入力した内容、その訪問者とのチャットは、最後の訪問からこの期間が過ぎると削除されます。"
     },
     "show": {
       "all": "すべて",

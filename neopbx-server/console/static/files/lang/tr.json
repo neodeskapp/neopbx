@@ -2923,7 +2923,9 @@
       "saved": "Ayarlar kaydedildi.",
       "tab_contacts": "Kişiler",
       "tab_general": "Genel",
-      "tab_quick_replies": "Hızlı yanıtlar"
+      "tab_quick_replies": "Hızlı yanıtlar",
+      "visitor_retention": "Web sitesi ziyaretçilerini sakla (gün)",
+      "visitor_retention_hint": "Canlı sohbetin bir ziyaretçisi, yazdıkları ve onunla yapılan sohbet, son ziyaretinden bu kadar sonra silinir."
     },
     "show": {
       "all": "Tümü",

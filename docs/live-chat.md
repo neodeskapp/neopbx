@@ -184,6 +184,20 @@ visitor's conversation: the name, mail address and phone the visitor gave, the p
 and where they came from, their browser and address, and the rating. The Live chat page shows the
 same in a visitor's sheet.
 
+## What is kept, and for how long
+
+A visitor's session keeps what the widget learnt: the name, mail address and phone number they
+typed, their address, browser, language, page, page title and referrer, their messages as the
+widget shows them, and the rating. The chat keeps the conversation with them (a contact of the
+channel "web" for the session, and its messages). Agents see nothing else of a visitor.
+
+`chat.visitor_retention_days` (30 by default, 1 to 3650, under Messaging in the console) says how
+long after a visitor was last seen both are deleted: a job runs every hour, deletes the chat's
+contact with its conversations and messages first and the session with its messages after it.
+The visitor's token stops working after a day without a request (`SessionIdle`) anyway.
+`chat.retention_days` can delete the chat's messages earlier; it does not keep visitors longer.
+Department blocks are deleted when they expire.
+
 ## Calls from the browser
 
 A visitor's call is audio only and can reach exactly one destination, the widget's

@@ -2923,7 +2923,9 @@
       "saved": "Đã lưu cài đặt.",
       "tab_contacts": "Liên hệ",
       "tab_general": "Chung",
-      "tab_quick_replies": "Trả lời nhanh"
+      "tab_quick_replies": "Trả lời nhanh",
+      "visitor_retention": "Giữ khách truy cập website trong (ngày)",
+      "visitor_retention_hint": "Khách truy cập trò chuyện trực tiếp, những gì họ đã nhập và cuộc trò chuyện với họ bị xóa sau chừng này thời gian kể từ lần truy cập cuối."
     },
     "show": {
       "all": "Tất cả",

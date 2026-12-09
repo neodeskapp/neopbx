@@ -54891,6 +54891,9 @@
                   "clamd_address": {
                     "type": "string",
                     "maxLength": 800
+                  },
+                  "visitor_retention_days": {
+                    "type": "integer"
                   }
                 }
               }
@@ -85118,6 +85121,7 @@
           "max_file_bytes",
           "digest_minutes",
           "clamd_address",
+          "visitor_retention_days",
           "can_edit",
           "file_types"
         ],
@@ -85150,6 +85154,12 @@
           "clamd_address": {
             "type": "string",
             "description": "A clamd that checks every upload: host:port or a socket path; empty checks nothing."
+          },
+          "visitor_retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "description": "Website visitors of the live chat (their session, messages and the chat with them) are deleted this long after they were last seen."
           },
           "can_edit": {
             "type": "boolean",
