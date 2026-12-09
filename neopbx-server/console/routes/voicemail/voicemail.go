@@ -516,6 +516,9 @@ func (h *handlers) updateBox(w http.ResponseWriter, r *http.Request) {
 		routeutil.Forbidden(w, r)
 		return
 	}
+	if !routeutil.Unchanged(w, r, b.UpdatedAt) {
+		return
+	}
 	p := vm.Patch{Enabled: in.Enabled, TakeUnanswered: in.TakeUnanswered, SkipPINOwnDevice: in.SkipPINOwnDevice, PlayCallerID: in.PlayCallerID,
 		PlayReceivedAt: in.PlayReceivedAt, Language: in.Language, TemporaryGreeting: in.TemporaryGreeting, TemporaryUntil: in.TemporaryUntil,
 		Delivery: in.Delivery, MailAddress: in.MailAddress, Name: in.Name, Number: in.Number, Operator: in.Operator, MaxMessages: in.MaxMessages}

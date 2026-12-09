@@ -1,11 +1,11 @@
 <!--
   Settings > Backup and updates (/admin/settings/backup): one tidy page
   combining Automatic backups, Backup targets, Recent backups (backup.view /
-  backup.run / backup.restore), System updates (UpdatesTab kept intact per
-  brief for vm-image), Storage, System notifications, Mail texts, Standby
-  server and Advanced parameters (server.config; standby changes need
-  backup.restore). One unified ChangesBar saves edited schedule, storage,
-  alert and standby settings cleanly.
+  backup.run / backup.restore), System updates (UpdatesTab, server.config),
+  Storage, System notifications, Mail texts, Standby server and Advanced
+  parameters (server.config; standby changes need backup.restore). One
+  ChangesBar saves the schedule, the update channel and daily look, storage,
+  alert and standby settings.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -18,14 +18,17 @@
 		type BackupTarget
 	} from '#lib/api/backups.ts';
 	import {
+		CHANNELS,
 		ROLES,
 		getAlerts,
+		getUpdates,
 		getStandby,
 		getStorage,
 		measureStorage,
 		saveAlerts,
 		saveStandby,
 		saveStorageThresholds,
+		saveUpdateSettings,
 		syncStandby,
 		takeOver,
 		testAlerts,
@@ -34,7 +37,8 @@
 		type Standby,
 		type StorageArea,
 		type StorageDisk,
-		type StorageReport
+		type StorageReport,
+		type UpdateStatus
 	} from '#lib/api/system.ts';
 	import TargetsGroup from '#lib/backups/TargetsGroup.svelte';
 	import { FREQUENCY_KEY, scheduleBody, scheduleProblems } from '#lib/backups/backups.ts';
@@ -50,6 +54,7 @@
 		ACTIVE_KEY,
 		ACTIVE_TONE,
 		AREA_KEY,
+		CHANNEL_KEY,
 		DISK_KEY,
 		DISK_TONE,
 		TOPIC_KEY,
@@ -108,7 +113,7 @@
 	};
 
 	const draft = new SettingsDraft<BackupDraftValues>(
-		buildBackupDraftValues({ schedule: null, storage: null, alerts: null, standby: null }),
+		buildBackupDraftValues({ schedule: null, updates: null, storage: null, alerts: null, standby: null }),
 		{
 			sched_enabled: { label: t('backups.schedule_enabled') },
 			sched_frequency: { label: t('backups.frequency') },
@@ -122,6 +127,11 @@
 				format: () => t('identity.secret_hidden')
 			},
 			sched_remove_passphrase: { label: t('backups.schedule_passphrase_remove') },
+			upd_channel: {
+				label: t('system.updates.channel'),
+				format: (v) => t(CHANNEL_KEY[v as (typeof CHANNELS)[number]] ?? String(v))
+			},
+			upd_check_enabled: { label: t('system.updates.daily') },
 			stor_low_free_percent: { label: t('system.storage.low') },
 			stor_full_free_percent: { label: t('system.storage.full') },
 			alert_topics: { label: t('system.alerts.topics') },
@@ -144,6 +154,7 @@
 	let backupStatus = $state.raw<BackupStatus | null>(null);
 	let schedule = $state.raw<BackupSchedule | null>(null);
 	let targets = $state.raw<BackupTarget[]>([]);
+	let updates = $state.raw<UpdateStatus | null>(null);
 	let storage = $state.raw<StorageReport | null>(null);
 	let alerts = $state.raw<AlertSettings | null>(null);
 	let standby = $state.raw<Standby | null>(null);
@@ -151,7 +162,7 @@
 	let error = $state<string | null>(null);
 
 	function syncDraft() {
-		draft.load(buildBackupDraftValues({ schedule, storage, alerts, standby }));
+		draft.load(buildBackupDraftValues({ schedule, updates, storage, alerts, standby }));
 	}
 
 	async function load() {
@@ -168,7 +179,8 @@
 			}
 			if (hasConfig) {
 				tasks.push(
-					Promise.all([getStorage(), getAlerts(), getStandby()]).then(([st, al, sb]) => {
+					Promise.all([getUpdates(), getStorage(), getAlerts(), getStandby()]).then(([up, st, al, sb]) => {
+						updates = up;
 						storage = st;
 						alerts = al;
 						standby = sb;
@@ -236,6 +248,7 @@
 	async function save() {
 		const changed = draft.changes.map((c) => c.field);
 		const schedChanged = changed.filter((f) => f.startsWith('sched_'));
+		const updChanged = changed.filter((f) => f.startsWith('upd_'));
 		const storChanged = changed.filter((f) => f.startsWith('stor_'));
 		const alertChanged = changed.filter((f) => f.startsWith('alert_'));
 		const standbyChanged = changed.filter((f) => f.startsWith('standby_'));
@@ -278,6 +291,16 @@
 
 			await runStep(schedChanged, async () => {
 				schedule = await setBackupSchedule(scheduleBody(schedVals));
+			});
+
+			await runStep(updChanged, async () => {
+				const next = await withStepUp(() =>
+					saveUpdateSettings({
+						channel: draft.values.upd_channel,
+						check_enabled: draft.values.upd_check_enabled
+					})
+				);
+				if (updates) updates = { ...updates, channel: next.channel, check_enabled: next.check_enabled };
 			});
 
 			await runStep(storChanged, async () => {
@@ -408,6 +431,11 @@
 		draft.set('sched_target_ids', on ? [...next, id] : next);
 	}
 
+	function topicHint(key: AlertTopicKey): string | undefined {
+		const hint = TOPIC_KEY[key].hint;
+		return hint ? t(hint) : undefined;
+	}
+
 	function toggleAlertTopic(key: string, on: boolean) {
 		draft.set('alert_topics', { ...draft.values.alert_topics, [key]: on });
 	}
@@ -496,7 +524,6 @@
 								<SettingRow
 									id="backup-schedule-enabled"
 									label={t('backups.schedule_enabled')}
-									help={t('backups.schedule_enabled_help')}
 									changed={draft.isChanged('sched_enabled')}
 								>
 									{#snippet control(f)}
@@ -700,16 +727,52 @@
 			{/if}
 
 			{#if hasConfig}
-				<!-- System updates: leave UpdatesTab untouched per brief (rebuilt by vm-image) -->
 				<div id="system-updates" class="updates-slot">
-					<UpdatesTab />
+					<UpdatesTab bind:status={updates} />
+					<SettingsGroup id="update-settings" title={t('system.tab_updates')} level={3}>
+						<SettingRow
+							id="update-channel"
+							label={t('system.updates.channel')}
+							changed={draft.isChanged('upd_channel')}
+						>
+							{#snippet control(f)}
+								<Select
+									id={f.id}
+									describedby={f.describedby}
+									options={CHANNELS.map((c) => ({ value: c, label: t(CHANNEL_KEY[c]) }))}
+									disabled={!canWriteConfig}
+									value={draft.values.upd_channel}
+									onchange={(e) =>
+										draft.set(
+											'upd_channel',
+											(e.currentTarget as HTMLSelectElement).value as (typeof CHANNELS)[number]
+										)}
+								/>
+							{/snippet}
+						</SettingRow>
+						<SettingRow
+							id="update-daily"
+							label={t('system.updates.daily')}
+							help={t('system.updates.daily_hint')}
+							changed={draft.isChanged('upd_check_enabled')}
+						>
+							{#snippet control(f)}
+								<RailToggle
+									id={f.id}
+									describedby={f.describedby}
+									checked={draft.values.upd_check_enabled}
+									disabled={!canWriteConfig}
+									onchange={(on) => draft.set('upd_check_enabled', on)}
+								/>
+							{/snippet}
+						</SettingRow>
+					</SettingsGroup>
 				</div>
 
 				<Disclosure
 					id="system-more"
 					title={tf('settings.backup.more_system', 'More system settings')}
 					level={4}
-					class="is-wide-group"
 				>
 					<div class="disclosure-body">
 						{#if storage}
@@ -726,12 +789,7 @@
 									</div>
 								</SettingsGroup>
 
-								<SettingsGroup
-									id="storage-areas"
-									title={t('system.storage.areas_title')}
-									level={3}
-									class="is-wide-group"
-								>
+								<SettingsGroup id="storage-areas" title={t('system.storage.areas_title')} level={3}>
 									{#snippet actions()}
 										<Button size="sm" icon="refresh" busy={measuring} onclick={() => void measure()}
 											>{t('system.storage.measure')}</Button
@@ -831,7 +889,7 @@
 										<SettingRow
 											id={`alert-topic-${topic.key}`}
 											label={t(TOPIC_KEY[topic.key].label)}
-											help={t(TOPIC_KEY[topic.key].hint)}
+											help={topicHint(topic.key)}
 											changed={draft.isChanged('alert_topics') &&
 												draft.values.alert_topics[topic.key] !== draft.loaded.alert_topics[topic.key]}
 										>
@@ -1215,7 +1273,7 @@
 		color: var(--np-ink-2);
 	}
 	.embedded-tab {
-		max-width: 920px;
+		max-width: var(--np-reading-w, 720px);
 	}
 	.embedded-tab :global(h2) {
 		font-size: 13px;

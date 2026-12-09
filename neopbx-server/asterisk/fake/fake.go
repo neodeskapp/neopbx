@@ -137,6 +137,10 @@ type channel struct {
 	moh       string
 	ringing   bool // the far end hears ringing from us (Ring)
 	snoopOf   asterisk.ChannelID
+	// external is the host of an external media channel, format its
+	// format.
+	external  string
+	format    string
 	spy       asterisk.Direction
 	whisper   asterisk.Direction
 	dialplan  asterisk.DialplanTarget

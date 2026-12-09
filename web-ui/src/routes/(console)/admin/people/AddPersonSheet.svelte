@@ -3,42 +3,43 @@
   phone's device and the voicemail box, and ends with what the person
   needs to start (docs/people.md).
 
-  - The account (POST /api/users, account.create): first and last name,
-    address, a username taken from the address or the name, the department
-    and the role there. Without a password the server answers a one-time
-    link to set one, mailed to the address when the server can send mail.
-  - The extension (POST /api/extensions, extension.edit): the next free
-    number of the department (GET /api/numbers/free), linked to the account.
-  - How they take calls: the apps (they sign in themselves, admins cannot
-    enrol another person's app, docs/app-sign-in.md), a desk phone (a
-    device of kind desk phone, POST /api/devices after a step-up), or both.
-  - Voicemail on or off: the box the voicemail part makes for every
-    extension (PATCH /api/voicemail/boxes/{id}, voicemail.edit).
+  One request makes it all or nothing (POST /api/people): the account
+  (account.create) with first and last name, address, a username taken
+  from the address or the name, the department and the role there; the
+  extension (extension.edit), the next free number of the department
+  (GET /api/numbers/free) linked to the account; a desk phone on it
+  (device.edit, after a step-up) when the person takes calls there; and
+  the voicemail box the extension gets, switched off when asked
+  (voicemail.edit). A part the server refuses, or a step-up that is
+  cancelled, makes nothing, so no account stays without its extension
+  or desk phone. A part the admin may not make (a desk phone without
+  device.edit, voicemail off without voicemail.edit) is left out and named
+  at the end. Without a password the server answers a one-time link to
+  set one, mailed to the address when the server can send mail. The apps:
+  the person signs in themselves (admins cannot enrol another person's
+  app, docs/app-sign-in.md).
 
   The extension's number is checked with the server first
   (POST /api/extensions/bulk/check), so a number that is taken, outside the
-  department's range or not allowed keeps the sheet open and makes nothing.
+  department's range or not allowed shows at the field.
   The second step offers, for a person who gets the apps, Invite to the app:
   one code that sets up the app and lets them choose their own password
   (POST /api/users/{id}/app-invitations after a step-up, InvitationCard),
   with the password link below it for a browser; a person without the apps
   gets the password link as a QR code and as text. Then the desk phone's
-  steps. A part the server refuses
-  after the account was made is named there; what was made stays made.
+  steps.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Department } from '#lib/api/departments.ts';
-	import { checkExtensions, createDevice, createExtension, freeNumbers } from '#lib/api/extensions.ts';
-	import { getPerson } from '#lib/api/people.ts';
+	import { checkExtensions, freeNumbers } from '#lib/api/extensions.ts';
+	import { addPerson, type NewPersonExtension } from '#lib/api/people.ts';
 	import {
 		createAppInvitation,
-		createUser,
 		type AppInvitationCreated,
 		type PasswordLink,
 		type User
 	} from '#lib/api/users.ts';
-	import { updateBox } from '#lib/api/voicemail.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { assignableRoles, roleName } from '#lib/people/people.ts';
@@ -126,75 +127,43 @@
 				if (verdict && !verdict.ok)
 					throw new FormError(verdict.error || t('people.extension_failed'), 'number');
 			}
-			const answer = await createUser({
+			const problems: string[] = [];
+			let extension: NewPersonExtension | undefined;
+			if (canExtension) {
+				const desk = v.devices !== 'apps';
+				if (desk && !canDevice) problems.push(t('people.device_not_allowed'));
+				if (!v.voicemail && !canVoicemail) problems.push(t('people.voicemail_not_allowed'));
+				extension = {
+					number: v.number.trim(),
+					desk_phone: desk && canDevice,
+					...(desk && canDevice ? { desk_phone_name: t('people.desk_phone_name') } : {}),
+					...(canVoicemail ? { voicemail: v.voicemail } : {})
+				};
+			}
+			const body = {
 				username: v.username.trim() || suggestUsername(v.email, v.first_name, v.last_name),
 				first_name: v.first_name.trim(),
 				last_name: v.last_name.trim(),
 				email: v.email.trim(),
 				department_id: v.department_id || departments[0]?.id || '',
 				role: v.role,
-				...(v.sign_in === 'password' ? { password: v.password } : {})
-			});
+				...(v.sign_in === 'password' ? { password: v.password } : {}),
+				...(extension ? { extension } : {})
+			};
+			// A desk phone hands out a SIP login: the server asks for the password first
+			const answer = await (extension?.desk_phone ? withStepUp(() => addPerson(body)) : addPerson(body));
 			onsaved(answer.user);
 			const out: Done = {
 				user: answer.user,
 				link: answer.password_link,
-				number: '',
+				number: answer.extension?.number ?? '',
 				devices: v.devices,
-				voicemail: v.voicemail,
-				problems: []
+				voicemail: v.voicemail || !canVoicemail,
+				problems
 			};
-			if (canExtension) {
-				try {
-					const x = await createExtension({
-						number: v.number.trim(),
-						name,
-						department_id: v.department_id || undefined,
-						account_id: answer.user.id
-					});
-					out.number = x.number;
-					if (v.devices !== 'apps') {
-						if (canDevice) {
-							try {
-								await withStepUp(() =>
-									createDevice({ extension_id: x.id, name: t('people.desk_phone_name'), kind: 'desk_phone' })
-								);
-							} catch (err) {
-								out.problems.push(failureText(err, t('people.device_failed')) ?? t('people.device_failed'));
-							}
-						} else out.problems.push(t('people.device_not_allowed'));
-					}
-					if (!v.voicemail) {
-						if (canVoicemail) {
-							try {
-								await voicemailOff(answer.user.id);
-							} catch (err) {
-								out.problems.push(
-									failureText(err, t('people.voicemail_failed')) ?? t('people.voicemail_failed')
-								);
-							}
-						} else out.problems.push(t('people.voicemail_not_allowed'));
-					}
-				} catch (err) {
-					out.problems.push(failureText(err, t('people.extension_failed')) ?? t('people.extension_failed'));
-				}
-			}
 			done = out;
 		}
 	});
-
-	/** The voicemail part makes the box when the extension is saved; ask a few times, then give up */
-	async function voicemailOff(userId: string) {
-		for (let i = 0; i < 4; i++) {
-			const p = await getPerson(userId);
-			if (p.voicemail_box_id) {
-				await updateBox(p.voicemail_box_id, { enabled: false });
-				return;
-			}
-			await new Promise((r) => setTimeout(r, 400 * (i + 1)));
-		}
-		throw new Error(t('people.voicemail_failed'));
-	}
 
 	interface Done {
 		user: User;

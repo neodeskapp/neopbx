@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -122,4 +123,22 @@ func PasskeyRP(r *http.Request, publicURL string) (passkeys.RP, error) {
 		scheme = "https"
 	}
 	return passkeys.RelyingParty(scheme+"://"+kit.Host(r), publicURL, "NeoPBX")
+}
+
+// Unchanged checks a change made on a copy the client loaded earlier: the
+// If-Match header carries the updated_at of that copy, as its answer had
+// it ("2026-12-05T14:03:05.123Z", with or without quotes). When the record
+// changed since, the change answers 412 changed_meanwhile and the client
+// loads it again. A request without the header goes through, as before.
+func Unchanged(w http.ResponseWriter, r *http.Request, updatedAt httpx.Time) bool {
+	h := strings.TrimSpace(r.Header.Get("If-Match"))
+	if h == "" || h == "*" {
+		return true
+	}
+	h = strings.Trim(strings.TrimPrefix(h, "W/"), `"`)
+	if !updatedAt.IsZero() && h == httpx.ISOTime(updatedAt.Time) {
+		return true
+	}
+	Fail(w, r, http.StatusPreconditionFailed, "api_errors.changed_meanwhile", "changed_meanwhile")
+	return false
 }

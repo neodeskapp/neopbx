@@ -55,14 +55,16 @@ test('Add a person makes the account and the next free extension, and the page s
 	const username = uniqueName('hannah');
 	try {
 		await page.goto(`${UI}/admin/people`);
-		const ext = nextRequest(page, 'POST', /^\/api\/extensions$/);
+		// One request makes the account and the extension (#812)
+		const person = nextRequest(page, 'POST', /^\/api\/people$/);
 		await addPerson(page, {
 			username,
 			firstName: 'Hannah',
 			lastName: 'Richter',
 			email: `${username}@fernhill.example`
 		});
-		const number = (JSON.parse((await ext).postData() ?? '{}') as { number: string }).number;
+		const number = (JSON.parse((await person).postData() ?? '{}') as { extension: { number: string } })
+			.extension.number;
 		expect(number).toMatch(/^[1-9]\d+$/);
 		const sheet = dialog(page, 'Ready for Hannah Richter');
 		await expect(sheet.getByText(`Extension ${number} created`)).toBeVisible();

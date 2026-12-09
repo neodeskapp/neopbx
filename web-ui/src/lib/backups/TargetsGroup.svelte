@@ -23,10 +23,11 @@
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import Status from '#lib/ui/Status.svelte';
-	import Table from '#lib/ui/Table.svelte';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
+	import States from '#lib/ui/States.svelte';
 	import SettingsGroup from '#lib/ui/settings/SettingsGroup.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
-	import type { Column } from '#lib/ui/table.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import TargetSheet from './TargetSheet.svelte';
@@ -108,41 +109,9 @@
 			toast.error(failureText(err, t('backups.target_remove_failed')) ?? t('backups.target_remove_failed'));
 		}
 	}
-
-	const columns = $derived<Column<BackupTarget>[]>([
-		{ id: 'name', label: t('backups.target_col_name'), cell: nameCell, primary: true, minWidth: '12rem' },
-		{ id: 'kind', label: t('backups.target_col_kind'), cell: kindCell, class: 'col-nowrap' },
-		{ id: 'state', label: t('backups.target_col_state'), cell: stateCell, class: 'col-nowrap' },
-		{
-			id: 'actions',
-			label: t('backups.col_actions'),
-			labelHidden: true,
-			cell: actionsCell,
-			align: 'actions' as const
-		}
-	]);
 </script>
 
-{#snippet nameCell(tg: BackupTarget)}{tg.name}<span class="cell-sub mono">{targetPlace(tg)}</span>{/snippet}
-{#snippet kindCell(tg: BackupTarget)}{t(TARGET_KIND_KEY[tg.kind])}{/snippet}
-{#snippet stateCell(tg: BackupTarget)}{@const s = targetState(tg)}<Status
-		tone={s.tone}
-		label={t(s.key)}
-		title={tg.last_error ?? undefined}
-	/>{/snippet}
-{#snippet actionsCell(tg: BackupTarget)}
-	{#if canRun}
-		<MenuButton kebab label={t('backups.actions_for', { name: tg.name })}>
-			<MenuItem icon={ICONS.edit} onselect={() => (editing = tg)}>{t('backups.target_edit')}</MenuItem>
-			<MenuItem icon={ICONS.refresh} onselect={() => void test(tg)}>{t('backups.target_test')}</MenuItem>
-			<MenuItem class="act-remove" icon={ICONS.delete} danger onselect={() => void remove(tg)}
-				>{t('backups.target_remove_menu')}</MenuItem
-			>
-		</MenuButton>
-	{/if}
-{/snippet}
-
-<SettingsGroup id="backup-targets" title={t('backups.targets_title')} {level} class="is-wide-group">
+<SettingsGroup id="backup-targets" title={t('backups.targets_title')} {level}>
 	{#snippet actions()}
 		{#if canRun}
 			<Button class="add-target" size="sm" icon={ICONS.add} onclick={() => (editing = null)}
@@ -150,19 +119,44 @@
 			>
 		{/if}
 	{/snippet}
-	<div class="targets-table group-body">
-		<Table
-			{rows}
-			{columns}
-			key={(tg) => tg.id}
-			label={t('backups.targets_title')}
-			loading={loading && !rows.length}
-			loadingText={t('backups.loading')}
-			error={loadError}
-			onretry={() => void load()}
-			emptyText={t('backups.targets_empty')}
-			onrowclick={canRun ? (tg: BackupTarget) => (editing = tg) : undefined}
-		/>
+	<div class="group-body">
+		{#if loadError}
+			<States kind="error" message={loadError} onretry={() => void load()} />
+		{:else if loading && !rows.length}
+			<States kind="loading" message={t('backups.loading')} />
+		{:else}
+			<RowList label={t('backups.targets_title')}>
+				{#each rows as tg (tg.id)}
+					{@const s = targetState(tg)}
+					<ListRow title={tg.name} onclick={canRun ? () => (editing = tg) : undefined}>
+						{#snippet sub()}{t(TARGET_KIND_KEY[tg.kind])},
+							<span class="mono">{targetPlace(tg)}</span>{/snippet}
+						{#snippet end()}<Status
+								tone={s.tone}
+								label={t(s.key)}
+								title={tg.last_error ?? undefined}
+							/>{/snippet}
+						{#snippet actions()}
+							{#if canRun}
+								<MenuButton kebab label={t('backups.actions_for', { name: tg.name })}>
+									<MenuItem icon={ICONS.edit} onselect={() => (editing = tg)}
+										>{t('backups.target_edit')}</MenuItem
+									>
+									<MenuItem icon={ICONS.refresh} onselect={() => void test(tg)}
+										>{t('backups.target_test')}</MenuItem
+									>
+									<MenuItem class="act-remove" icon={ICONS.delete} danger onselect={() => void remove(tg)}
+										>{t('backups.target_remove_menu')}</MenuItem
+									>
+								</MenuButton>
+							{/if}
+						{/snippet}
+					</ListRow>
+				{:else}
+					<ListRow empty title={t('backups.targets_empty')} />
+				{/each}
+			</RowList>
+		{/if}
 	</div>
 </SettingsGroup>
 
@@ -176,18 +170,3 @@
 		}}
 	/>
 {/if}
-
-<style>
-	.group-body {
-		padding-inline: var(--row-pad-x);
-	}
-	.targets-table :global(.cell-sub) {
-		display: block;
-		color: var(--text-muted);
-		font-size: var(--text-sm);
-		overflow-wrap: anywhere;
-	}
-	.targets-table :global(td.col-nowrap) {
-		white-space: nowrap;
-	}
-</style>

@@ -41,6 +41,12 @@ func init() {
 			Name: "update", Method: "PATCH", Path: "/api/users/{user}",
 			Body: map[string]any{"first_name": "Carlotta", "time_zone": "Europe/Berlin", "clock": "24h"},
 		},
+		// A change made on a copy older than the last change is refused (#813)
+		contract.Case{
+			Name: "update-old-copy", Method: "PATCH", Path: "/api/users/{user}",
+			Headers: map[string]string{"If-Match": `"2026-01-01T00:00:00.000Z"`},
+			Body:    map[string]any{"last_name": "Weiß"},
+		},
 		contract.Case{Name: "disable", Method: "POST", Path: "/api/users/{user}/disable"},
 		contract.Case{Name: "enable", Method: "POST", Path: "/api/users/{user}/enable"},
 		contract.Case{

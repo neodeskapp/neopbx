@@ -776,7 +776,6 @@
 				<SettingRow
 					id="speech-text-model"
 					label={t('speech.text_model')}
-					help={t('speech.text_model_help')}
 					changed={draft.isChanged('text_model')}
 				>
 					{#snippet control(f)}{@render line('text_model', f, 'medium')}{/snippet}
@@ -802,7 +801,6 @@
 				<SettingRow
 					id="speech-timeout"
 					label={t('speech.timeout')}
-					help={t('speech.timeout_help')}
 					changed={draft.isChanged('timeout_seconds')}
 					error={err('timeout_seconds', 'speech.timeout_invalid')}
 				>
