@@ -511,6 +511,8 @@ export const SupervisorLiveParkSlot = v.object({
 	name: v.string(),
 	department_id: v.string(),
 	capacity: v.number(),
+	/** How long a call stays parked before it comes back */
+	timeout_seconds: v.number(),
 	may_retrieve: v.boolean()
 });
 export type SupervisorLiveParkSlot = v.InferOutput<typeof SupervisorLiveParkSlot>;
