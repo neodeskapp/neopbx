@@ -874,6 +874,10 @@ func (a *app) stop(c *engine.Call, result, detail string) {
 	a.st = stDone
 	a.trace(c, "end", "", result+": "+detail)
 	a.closeSegment(c, result)
+	if a.hungUp {
+		// The caller is gone: nobody to send to the fallback or to tell
+		return
+	}
 	if f := a.p.Doc.Fallback; f != nil {
 		c.SendTo(engine.Ref{Kind: engine.DestinationKind(f.Kind), ID: f.ID})
 		return
@@ -1389,11 +1393,12 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 	}
 }
 
-// needsCaller reports whether a step talks to the caller or sends them
-// on, so it cannot run once they hung up.
+// needsCaller reports whether a step talks to the caller, sends them on
+// or places a call, so it cannot run once they hung up.
 func needsCaller(n *CompiledNode) bool {
 	switch n.Config.(type) {
-	case *PlayConfig, *MenuConfig, *InputConfig, *RecordConfig, *SpeechInputConfig, *DisconnectConfig, *TransferConfig:
+	case *PlayConfig, *MenuConfig, *InputConfig, *RecordConfig, *SpeechInputConfig, *DisconnectConfig, *TransferConfig,
+		*MakeCallConfig:
 		return true
 	}
 	return false
