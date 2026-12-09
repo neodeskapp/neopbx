@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -169,11 +170,12 @@ type discordState struct {
 	rooms   map[string]*discordRoom
 	bridges map[asterisk.BridgeID]*discordRoom
 	chans   map[asterisk.ChannelID]*discordRoom
-	// leaving holds, per channel, a channel that is closed once the bot
-	// of the channel's last room has left: the next room's bot joins only
-	// after that, so the old link's leave cannot take the new one out.
-	leaving map[string]chan struct{}
-	seq     int
+	// last holds, per channel, the gone channel of the channel's last
+	// room: the next room's bot joins only once that room's bot failed to
+	// join or has left, so the bridge does not find the channel busy and
+	// the old link's leave cannot take the new one out.
+	last map[string]chan struct{}
+	seq  int
 }
 
 // discordRoom is a channel with callers. A room is one join of the bot:
@@ -189,6 +191,9 @@ type discordRoom struct {
 	mediaWait *timer
 	open      bool
 	closed    bool
+	// gone is closed once the room's bot failed to join or has left.
+	gone      chan struct{}
+	goneOnce  sync.Once
 	members   []*discordApp
 	waiting   []*discordApp
 	startedAt time.Time
@@ -197,7 +202,7 @@ type discordRoom struct {
 func (e *Engine) discords() *discordState {
 	if e.dc == nil {
 		e.dc = &discordState{rooms: map[string]*discordRoom{}, bridges: map[asterisk.BridgeID]*discordRoom{}, chans: map[asterisk.ChannelID]*discordRoom{},
-			leaving: map[string]chan struct{}{}}
+			last: map[string]chan struct{}{}}
 	}
 	return e.dc
 }
@@ -591,44 +596,48 @@ func (e *Engine) discordRoom(ch DiscordChannel) *discordRoom {
 	}
 	st.bridges[r.bridge] = r
 	peer := e.cfg.Discord.Peer
-	prev := st.leaving[ch.ID]
+	prev := st.last[ch.ID]
+	r.gone = make(chan struct{})
+	st.last[ch.ID] = r.gone
 	go func() {
 		if prev != nil {
-			// The bot of the channel's last room is still leaving; joining
-			// now would find the channel busy, or have that leave take the
-			// new join out with it.
+			// The bot of the channel's last room is still joining or
+			// leaving; joining now would find the channel busy, or have
+			// that leave take the new join out with it.
 			select {
 			case <-prev:
 			case <-e.runCtx.Done():
+				r.left()
 				return
 			}
 		}
 		ctx, cancel := context.WithTimeout(e.runCtx, discordOpenTimeout)
 		link, err := peer.Open(ctx, ch)
 		cancel()
-		if !e.post(func() { e.discordOpened(r, link, err) }) && link != nil {
-			link.Close()
+		if !e.post(func() { e.discordOpened(r, link, err) }) {
+			if link != nil {
+				link.Close()
+			}
+			r.left()
 		}
 	}()
 	return r
 }
 
-// discordLeave lets a room's bot leave the channel outside the loop and
-// keeps the channel's next join waiting until it has.
-func (e *Engine) discordLeave(channelID string, link DiscordLink) {
-	st := e.discords()
-	done := make(chan struct{})
-	prev := st.leaving[channelID]
-	st.leaving[channelID] = done
+// left marks the room's bot as gone: it failed to join or has left.
+func (r *discordRoom) left() {
+	r.goneOnce.Do(func() { close(r.gone) })
+}
+
+// discordLeave lets a room's bot leave the channel outside the loop; the
+// channel's next join waits until it has.
+func (e *Engine) discordLeave(r *discordRoom, link DiscordLink) {
 	go func() {
-		if prev != nil {
-			<-prev
-		}
 		link.Close()
-		close(done)
+		r.left()
 		e.post(func() {
-			if st.leaving[channelID] == done {
-				delete(st.leaving, channelID)
+			if st := e.discords(); st.last[r.ch.ID] == r.gone {
+				delete(st.last, r.ch.ID)
 			}
 		})
 	}()
@@ -636,9 +645,12 @@ func (e *Engine) discordLeave(channelID string, link DiscordLink) {
 
 // discordOpened runs when the bot joined or failed.
 func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
+	if link == nil {
+		r.left()
+	}
 	if r.closed {
 		if link != nil {
-			e.discordLeave(r.ch.ID, link)
+			e.discordLeave(r, link)
 		}
 		return
 	}
@@ -776,7 +788,7 @@ func (e *Engine) closeDiscordRoom(r *discordRoom) {
 		r.mediaWait = nil
 	}
 	if link := r.link; link != nil {
-		e.discordLeave(r.ch.ID, link)
+		e.discordLeave(r, link)
 	}
 	ctx, cancel := e.command()
 	defer cancel()

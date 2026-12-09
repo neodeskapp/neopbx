@@ -113,6 +113,8 @@ type discordPeer struct {
 	gate  chan struct{}
 	// leave is given to every link the peer opens from now on.
 	leave chan struct{}
+	// joining counts the joins under way.
+	joining int
 }
 
 func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink, error) {
@@ -120,14 +122,24 @@ func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink,
 	p.opens++
 	gate, fail, leave := p.gate, p.fail, p.leave
 	// Like the bridge, the bot is in one channel at a time: while an
-	// earlier link has not left, the channel is busy.
+	// earlier link is still joining or has not left, the channel is busy.
+	busy := p.joining > 0
 	for _, l := range p.links {
 		if !l.isClosed() {
-			p.mu.Unlock()
-			return nil, errBusyHere
+			busy = true
 		}
 	}
+	if busy {
+		p.mu.Unlock()
+		return nil, errBusyHere
+	}
+	p.joining++
 	p.mu.Unlock()
+	defer func() {
+		p.mu.Lock()
+		p.joining--
+		p.mu.Unlock()
+	}()
 	if gate != nil {
 		select {
 		case <-gate:
@@ -668,5 +680,39 @@ func TestABotThatLeavesBeforeTheAudioIsUpIsExplained(t *testing.T) {
 		t.Fatalf("outcome %s", rec.Outcome)
 	}
 	wantSegments(t, rec, "discord_channel:alice:removed")
+	w.assertClean()
+}
+
+// A caller who hangs up while the bot is still joining leaves that join
+// running; a caller who dials the channel right then waits for it to end
+// and gets a join of their own, not "busy".
+func TestACallerRightAfterOneWhoGaveUpWaitsForTheBot(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	gate := make(chan struct{})
+	w.peer.gate = gate
+	w.a1.Dial("850")
+	w.until("alice to wait for the bot", func() bool { return w.a1.Hears() == "moh" })
+	w.a1.HangUp()
+	w.settle()
+	w.peer.mu.Lock()
+	w.peer.gate = nil
+	w.peer.mu.Unlock()
+	w.b1.Dial("850")
+	w.until("bob to wait for the bot", func() bool { return w.b1.Hears() == "moh" })
+	close(gate)
+	w.until("bob to be in the channel", func() bool {
+		st := w.channels()
+		return len(st) == 1 && st[0].Connected && len(st[0].Members) == 1
+	})
+	if strings.Contains(w.said(), "discord.busy") {
+		t.Fatalf("bob heard %s", w.said())
+	}
+	waitTrue(t, "alice's bot to leave", w.peer.link(0).isClosed)
+	if l := w.peer.link(1); l == nil || l.isClosed() {
+		t.Fatal("bob's room has no bot")
+	}
+	w.b1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(1).isClosed)
 	w.assertClean()
 }
