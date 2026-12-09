@@ -257,6 +257,36 @@ export function findFlatViolations(scope: FlatScope): FlatViolation[] {
 			const filled = visible(s.backgroundColor) && !same(s.backgroundColor, behind(el));
 			if ((sides === 4 || ring) && !filled && (el.textContent ?? '').trim()) {
 				report(el, 'outlined', `outlined ${sides === 4 ? s.borderTopColor : 'ring'}`);
+			} else if (
+				sides < 4 &&
+				!ring &&
+				!filled &&
+				(el.getAttribute('aria-label') || (el.textContent ?? '').trim())
+			) {
+				// A round key draws its shape on a face inside the button: a framed face without a fill,
+				// holding an icon and no words of its own, is an outline too. Avatars (initials) and
+				// switch tracks (a knob) are not faces.
+				const ICON = 'svg, .material-icons, .np-glyph';
+				for (const face of Array.from(el.children)) {
+					const fs = getComputedStyle(face);
+					const fr = face.getBoundingClientRect();
+					if (fr.width < 24 || fr.height < 24) continue;
+					if (!face.querySelector(ICON)) continue;
+					const clone = face.cloneNode(true) as Element;
+					for (const icon of Array.from(clone.querySelectorAll(ICON))) icon.remove();
+					if ((clone.textContent ?? '').trim()) continue;
+					const faceSides = ['top', 'right', 'bottom', 'left'].filter(
+						(side) =>
+							px(fs.getPropertyValue(`border-${side}-width`)) >= 0.5 &&
+							fs.getPropertyValue(`border-${side}-style`) !== 'none' &&
+							visible(fs.getPropertyValue(`border-${side}-color`))
+					).length;
+					const faceFilled = visible(fs.backgroundColor) && !same(fs.backgroundColor, behind(face));
+					if (faceSides === 4 && !faceFilled) {
+						report(el, 'outlined', `outlined face ${fs.borderTopColor}`);
+						break;
+					}
+				}
 			}
 		}
 
