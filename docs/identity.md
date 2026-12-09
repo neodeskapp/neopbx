@@ -241,6 +241,37 @@ its provider with `prompt=login` and `max_age=0`; the callback sets the session'
 same person (`sub`) signed in again within five minutes, and comes back with `?step_up=done` or
 `?step_up=failed`.
 
+**When a person leaves the provider.** The server cannot ask a provider whether a person is still
+there: OpenID Connect has no lookup by `sub` like the directory's search. A provider account signs in
+through the provider each time it uses the provider's button, but a passkey, a session, an app
+session or an API token never asks the provider. So without more, a person removed or disabled at
+the provider keeps using what they set up here until an admin disables the account. The standards
+offer three ways for the provider to tell, none of which the server takes yet:
+
+- a refresh token (scope `offline_access`) the server would use now and then; a provider refuses it
+  for a person it disabled. Providers also end refresh tokens after their own idle times, so a
+  refused one does not prove that the person left;
+- OpenID Connect Back-Channel Logout, where the provider posts a signed logout token for a `sub` or
+  a session; it says the person signed out at the provider, not that they left;
+- SCIM, where the provider's directory deactivates the user here.
+
+What the server has is **Sign in at the provider again after (days)** per provider
+(`fresh_sign_in_days`, 0 to 3650, 0 by default: off). With it set, an account of the provider must
+have signed in or stepped up at the provider within that many days
+(`accounts.provider_signed_in_at`). After that, until it does:
+
+- a passkey sign-in or step-up is refused with 403 `provider_sign_in_needed`;
+- an API token gets 401 `provider_sign_in_needed`;
+- a session and an app session end with 401 `session_provider_sign_in`, and the sign-in page and the
+  phone app ask for a sign-in again;
+- the console and app sockets of the account close.
+
+A person the provider no longer has cannot sign in there, so their account stops within that many
+days of leaving. Turn it on when people can leave the provider without an admin here hearing of it.
+The shorter the days, the sooner the account stops, and the more often everyone signs in at the
+provider. The audit log records each refused passkey sign-in with `provider_sign_in_needed`. Local
+and directory accounts are never asked.
+
 A directory account steps up with its directory password. The password must prove the session's
 own account: when the directory's entry for the account's name belongs to another account now, the
 step-up fails. Either kind of account adds its first passkey after such a step-up.

@@ -70,6 +70,7 @@ export const OidcProvider = v.object({
 	default_role: v.string(),
 	group_map: v.array(GroupRule),
 	sign_out_at_provider: v.boolean(),
+	fresh_sign_in_days: v.number(),
 	linked_accounts: v.number(),
 	/** The callback to register at the provider */
 	redirect_url: v.string(),

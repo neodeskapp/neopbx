@@ -51,6 +51,7 @@
       "default_role": "user",
       "enabled": true,
       "end_session_url": "",
+      "fresh_sign_in_days": 0,
       "group_map": [],
       "icon_set": true,
       "icon_url": "/api/settings/oidc/providers/2/icon?v=08bb2f45396f5a5256d1de185392dcfa7a388a9e05876ca9b5a45da23b6cede8",

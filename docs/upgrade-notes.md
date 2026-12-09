@@ -3,6 +3,15 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Provider accounts that must sign in at their provider again (migration 0053)
+
+A provider gets **Sign in at the provider again after (days)**, off by default. Nothing changes
+until an admin sets it. With it set, a provider account whose last sign-in at its provider is older
+loses its passkey sign-in, sessions, app sessions and API tokens until it signs in there again
+([identity.md](identity.md#the-provider-sign-in)). The update takes each provider account's last
+sign-in of any kind as its last one at the provider, so turning the setting on can end the sessions
+and tokens of people who signed in by passkey only for longer than that.
+
 ## Directory entries followed by their unique id (migration 0052)
 
 Directory accounts now follow their entry by its unique id (`entryUUID`, or `objectGUID` in Active

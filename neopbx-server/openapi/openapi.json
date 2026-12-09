@@ -14061,6 +14061,12 @@
                     "type": "boolean",
                     "description": "After the console's sign-out, the browser goes to the provider's sign-out."
                   },
+                  "fresh_sign_in_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "0 (default): off. Else an account of the provider must have signed in at the provider within this many days, up to 3650: after that it must sign in there again: passkey sign-in gets 403 provider_sign_in_needed, API tokens 401 provider_sign_in_needed, sessions and app sessions 401 session_provider_sign_in."
+                  },
                   "client_secret": {
                     "type": "string",
                     "description": "Write-only. Left out keeps the stored secret, \"\" removes it."
@@ -14287,6 +14293,12 @@
                   "sign_out_at_provider": {
                     "type": "boolean",
                     "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+                  },
+                  "fresh_sign_in_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "0 (default): off. Else an account of the provider must have signed in at the provider within this many days, up to 3650: after that it must sign in there again: passkey sign-in gets 403 provider_sign_in_needed, API tokens 401 provider_sign_in_needed, sessions and app sessions 401 session_provider_sign_in."
                   },
                   "client_secret": {
                     "type": "string",
@@ -66474,6 +66486,7 @@
           "default_role",
           "group_map",
           "sign_out_at_provider",
+          "fresh_sign_in_days",
           "client_secret_set",
           "linked_accounts",
           "redirect_url",
@@ -66531,6 +66544,10 @@
           "sign_out_at_provider": {
             "type": "boolean",
             "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+          },
+          "fresh_sign_in_days": {
+            "type": "integer",
+            "description": "0 (default): off. Else an account of the provider must have signed in at the provider within this many days, up to 3650: after that it must sign in there again: passkey sign-in gets 403 provider_sign_in_needed, API tokens 401 provider_sign_in_needed, sessions and app sessions 401 session_provider_sign_in."
           },
           "client_secret_set": {
             "type": "boolean",

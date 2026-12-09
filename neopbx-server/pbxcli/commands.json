@@ -2811,6 +2811,13 @@
           "type": "bool",
           "help": "send the browser to the provider's sign-out after the console's",
           "field": "sign_out_at_provider"
+        },
+        {
+          "name": "fresh-sign-in-days",
+          "in": "body",
+          "type": "int",
+          "help": "make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off",
+          "field": "fresh_sign_in_days"
         }
       ],
       "examples": [
@@ -2994,6 +3001,13 @@
           "type": "bool",
           "help": "send the browser to the provider's sign-out after the console's",
           "field": "sign_out_at_provider"
+        },
+        {
+          "name": "fresh-sign-in-days",
+          "in": "body",
+          "type": "int",
+          "help": "make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off",
+          "field": "fresh_sign_in_days"
         }
       ],
       "examples": [

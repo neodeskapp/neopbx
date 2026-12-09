@@ -26,7 +26,8 @@ export interface LoginQuery {
 export const ENDED_BY: Record<string, string> = {
 	session_idle: 'auth.ended_idle',
 	session_signed_out: 'auth.ended_signed_out',
-	session_expired: 'auth.ended_expired'
+	session_expired: 'auth.ended_expired',
+	session_provider_sign_in: 'auth.ended_provider_sign_in'
 };
 
 export function readLoginQuery(search: string): LoginQuery {

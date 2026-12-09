@@ -152,6 +152,7 @@ export interface ProviderValues {
 	default_role: string;
 	group_map: RuleRow[];
 	sign_out_at_provider: boolean;
+	fresh_sign_in_days: number;
 }
 
 const URL_FIELDS = ['authorization_url', 'token_url', 'userinfo_url', 'jwks_url', 'end_session_url'] as const;
@@ -182,7 +183,8 @@ export function providerValues(p: OidcProvider | null, defaultDepartment: string
 		default_department_id: p?.default_department_id ?? defaultDepartment,
 		default_role: p?.default_role ?? 'user',
 		group_map: (p?.group_map ?? []).map((r) => ({ ...r })),
-		sign_out_at_provider: p?.sign_out_at_provider ?? false
+		sign_out_at_provider: p?.sign_out_at_provider ?? false,
+		fresh_sign_in_days: p?.fresh_sign_in_days ?? 0
 	};
 }
 
@@ -203,6 +205,9 @@ export function providerProblems(v: ProviderValues): Partial<Record<string, stri
 	if (badNet !== undefined) out.allowed_networks = 'identity.network_invalid';
 	for (const f of ['claim_username', 'claim_email', 'claim_name', 'claim_groups'] as const)
 		if (!/^[A-Za-z0-9_.:/-]{1,100}$/.test(v[f].trim())) out[f] = 'identity.claim_invalid';
+	const days = Number(v.fresh_sign_in_days);
+	if (!Number.isInteger(days) || days < 0 || days > 3650)
+		out.fresh_sign_in_days = 'identity.fresh_sign_in_days_invalid';
 	return out;
 }
 
@@ -238,7 +243,8 @@ export function providerBody(
 		default_department_id: v.default_department_id,
 		default_role: v.default_role,
 		group_map: cleanRules(v.group_map, systemRoles),
-		sign_out_at_provider: v.sign_out_at_provider
+		sign_out_at_provider: v.sign_out_at_provider,
+		fresh_sign_in_days: Math.round(Number(v.fresh_sign_in_days))
 	};
 	const out: OidcProviderInput = {};
 	if (!loaded) Object.assign(out, next);
