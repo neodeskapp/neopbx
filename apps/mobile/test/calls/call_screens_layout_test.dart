@@ -253,6 +253,24 @@ void main() {
     expect(_key(tester, 'Add person').onPressed, isNull);
     await tester.tap(find.bySemanticsLabel('Transfer'));
     expect(actions.asked, ['completeTransfer']);
+
+    // While the colleague's phone still rings the person may hand over
+    // already, as on main and in the web caller.
+    actions.asked.clear();
+    await _pump(
+      tester,
+      CallViewState(
+        party: CallSamples.transferAskFirst.party,
+        phase: CallPhase.outgoing,
+        outgoing: true,
+        ringingOut: true,
+        onHoldCall: CallSamples.transferAskFirst.onHoldCall,
+        consulting: true,
+      ),
+      actions: actions,
+    );
+    await tester.tap(find.bySemanticsLabel('Transfer'));
+    expect(actions.asked, ['completeTransfer']);
   });
 
   testWidgets('a key this server or phone cannot offer is not drawn', (tester) async {

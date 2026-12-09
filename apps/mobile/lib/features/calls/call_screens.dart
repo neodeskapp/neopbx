@@ -504,11 +504,12 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         },
       ),
       // After Ask first the same key hands the held call over: one Transfer,
-      // in its place, rather than a second one on the other call's row.
+      // in its place, rather than a second one on the other call's row. As
+      // in the web caller, also while the colleague's phone still rings.
       _Key(
         icon: NeoIcons.transfer,
         label: l10n.callTransfer,
-        enabled: state.consulting ? talking : answered && state.transferAllowed && !two,
+        enabled: state.consulting ? !reconnecting : answered && state.transferAllowed && !two,
         onPressed: (anchor) => state.consulting
             ? actions.completeTransfer()
             : showTransferSheet(context, name: state.party.name, actions: actions, anchor: anchor),
