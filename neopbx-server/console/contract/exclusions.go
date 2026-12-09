@@ -113,8 +113,9 @@ var matrixVolatile = map[string][]string{
 	// The seeded kiosk link's token is random, and its hint with it
 	"GET /api/wallboards": {"data.items[*].kiosk_hint"},
 	// The sizes of the seeded backups differ with the database's pages,
-	// their database's kind with the stack's
-	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"},
+	// their database's kind with the stack's. Their schema version is the
+	// number of migrations, which every new migration would change here
+	"GET /api/backups": {"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database", "data.items[*].schema_version"},
 	// Whether PDFs can be sent depends on poppler-utils on the machine
 	"GET /api/fax/limits": {"data.pdf", "data.types"},
 	// The free space of the instance's disk; the encrypted seeded
@@ -126,8 +127,9 @@ var matrixVolatile = map[string][]string{
 	"GET /api/system/storage":          {"data.measured_at", "data.disks", "data.areas"},
 	"POST /api/system/storage/measure": {"data.measured_at", "data.disks", "data.areas"},
 	// The instance's port and folders, and the database's address on
-	// PostgreSQL
-	"GET /api/system/parameters": {"data.items[*].value", "data.items[*].set", "data.items[*].source"},
+	// PostgreSQL. The count goes up with every new setting, and the list
+	// says which ones there are
+	"GET /api/system/parameters": {"data.items[*].value", "data.items[*].set", "data.items[*].source", "data.total"},
 	// Admin Home attention depends on the runner's disk space, version on the
 	// build, and recent activity on the seed's timestamps and earlier requests.
 	"GET /api/console/home": {"data.attention", "data.figures.version.current", "data.recent_activity"},

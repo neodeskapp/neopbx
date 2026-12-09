@@ -1,59 +1,27 @@
 import Foundation
 
+/// Sends what the driver asks for to Dart while a Flutter engine is attached.
 public protocol CarActionDispatcher: AnyObject {
     func dispatchCallRequest(_ request: CarCallRequestItem)
-    func dispatchVoicemailRequest(_ request: CarVoicemailRequestItem)
+    func dispatchAction(_ request: CarActionRequestItem)
     func dispatchDrivingState(_ state: CarDrivingStateItem)
 }
 
+/// What the CarPlay build adds: Siri's vocabulary and interactions.
 public protocol CarHostIntegration: AnyObject {
     func donateContacts(_ contacts: [CarFavouriteItem])
 }
 
-/// Thread-safe in-process state shared between the Flutter plugin, the CarPlay
-/// scene delegate and Siri call intent handlers.
+/// The car's state in the app's process, shared by the Flutter plugin, the CarPlay scene and
+/// Siri: the model Dart built, the people for Siri, the car's state, and requests that came
+/// before Dart listened.
 public final class CarDataStore: @unchecked Sendable {
     public static let defaultMaxListItems = 12
     public static let maxPendingQueue = 32
     public static let shared = CarDataStore()
 
-    public static func defaultEnglishStrings() -> CarStringsItem {
-        return CarStringsItem(
-            favouritesTab: "Favourites",
-            recentCallsTab: "Recent calls",
-            voicemailTab: "Voicemail",
-            emptyFavourites: "No favourites",
-            emptyRecentCalls: "No recent calls",
-            emptyVoicemail: "No voicemail",
-            signInRequiredTitle: "Sign in on your phone",
-            signInRequiredBody: "Open NeoPBX on your phone to sign in.",
-            lockedTitle: "NeoPBX is locked",
-            lockedBody: "Open NeoPBX on your phone when parked to unlock.",
-            missedLabel: "Missed",
-            incomingLabel: "Incoming",
-            outgoingLabel: "Outgoing",
-            callAction: "Call",
-            playVoicemailAction: "Play",
-            newVoicemailLabel: "New",
-            numbersSection: "Numbers",
-            voiceCallPrompt: "Call with NeoPBX"
-        )
-    }
-
-    public static func defaultSnapshot() -> CarSnapshotItem {
-        return CarSnapshotItem(
-            favourites: [],
-            recentCalls: [],
-            voicemails: [],
-            languageCode: "en",
-            signedIn: false,
-            locked: false,
-            strings: defaultEnglishStrings()
-        )
-    }
-
     public static func defaultDrivingState() -> CarDrivingStateItem {
-        return CarDrivingStateItem(
+        CarDrivingStateItem(
             connected: false,
             platform: .none,
             driving: false,
@@ -63,49 +31,48 @@ public final class CarDataStore: @unchecked Sendable {
     }
 
     private let lock = NSLock()
-    private var snapshot: CarSnapshotItem = CarDataStore.defaultSnapshot()
-    private var hasSnapshotFromDart: Bool = false
-    private var donatedContacts: [CarFavouriteItem] = []
+    private var model: CarModelItem = .starting
+    private var fromDart = false
+    private var voiceContacts: [CarFavouriteItem] = []
     private var drivingState: CarDrivingStateItem = CarDataStore.defaultDrivingState()
-    private var pendingCallRequests: [CarCallRequestItem] = []
-    private var pendingVoicemailRequests: [CarVoicemailRequestItem] = []
+    private var pendingCalls: [CarCallRequestItem] = []
+    private var pendingActions: [CarActionRequestItem] = []
     private weak var dispatcher: CarActionDispatcher?
     private var hostIntegration: CarHostIntegration?
     private var listeners: [UUID: () -> Void] = [:]
 
     public init() {}
 
-    public func currentSnapshot() -> CarSnapshotItem {
+    public func currentModel() -> CarModelItem {
         lock.lock()
         defer { lock.unlock() }
-        return snapshot
+        return model
     }
 
-    public func hasReceivedSnapshot() -> Bool {
+    public func hasModelFromDart() -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        return hasSnapshotFromDart
+        return fromDart
     }
 
-    public func isCallAllowedBySnapshot() -> Bool {
+    /// Voice calls are refused while signed out or locked. Before Dart sent its first model
+    /// they wait for it, and Dart checks again.
+    public func isCallAllowed() -> Bool {
         lock.lock()
         defer { lock.unlock() }
-        if !hasSnapshotFromDart {
-            return true
-        }
-        return snapshot.signedIn && !snapshot.locked
+        return !fromDart || !model.blocked
     }
 
-    public func currentStrings() -> CarStringsItem {
+    public func screen(_ id: String) -> CarScreenItem? {
         lock.lock()
         defer { lock.unlock() }
-        return snapshot.strings
+        return model.screen(id)
     }
 
-    public func currentDonatedContacts() -> [CarFavouriteItem] {
+    public func currentVoiceContacts() -> [CarFavouriteItem] {
         lock.lock()
         defer { lock.unlock() }
-        return donatedContacts
+        return voiceContacts
     }
 
     public func currentDrivingState() -> CarDrivingStateItem {
@@ -126,71 +93,46 @@ public final class CarDataStore: @unchecked Sendable {
         return hostIntegration
     }
 
-    public func updateSnapshot(_ next: CarSnapshotItem) {
+    public func updateModel(_ next: CarModelItem) {
         let callbacks: [() -> Void]
         lock.lock()
-        snapshot = next
-        hasSnapshotFromDart = true
+        model = next
+        fromDart = true
         callbacks = Array(listeners.values)
         lock.unlock()
         callbacks.forEach { $0() }
     }
 
-    public func updateStrings(_ strings: CarStringsItem) {
-        let callbacks: [() -> Void]
+    public func updateVoiceContacts(_ contacts: [CarFavouriteItem]) {
         lock.lock()
-        snapshot = CarSnapshotItem(
-            favourites: snapshot.favourites,
-            recentCalls: snapshot.recentCalls,
-            voicemails: snapshot.voicemails,
-            languageCode: snapshot.languageCode,
-            signedIn: snapshot.signedIn,
-            locked: snapshot.locked,
-            strings: strings
-        )
-        callbacks = Array(listeners.values)
-        lock.unlock()
-        callbacks.forEach { $0() }
-    }
-
-    public func updateDonatedContacts(_ contacts: [CarFavouriteItem]) {
-        lock.lock()
-        donatedContacts = contacts
+        voiceContacts = contacts
         lock.unlock()
     }
 
     public func updateDrivingState(_ next: CarDrivingStateItem) {
-        let activeDispatcher: CarActionDispatcher?
+        let target: CarActionDispatcher?
         lock.lock()
         if drivingState == next {
             lock.unlock()
             return
         }
         drivingState = next
-        activeDispatcher = dispatcher
+        target = dispatcher
         lock.unlock()
-        activeDispatcher?.dispatchDrivingState(next)
+        target?.dispatchDrivingState(next)
     }
 
     public func updatePhoneLocked(_ locked: Bool) {
-        let activeDispatcher: CarActionDispatcher?
-        let nextState: CarDrivingStateItem
-        lock.lock()
-        if drivingState.phoneLocked == locked {
-            lock.unlock()
-            return
-        }
-        nextState = CarDrivingStateItem(
-            connected: drivingState.connected,
-            platform: drivingState.platform,
-            driving: drivingState.driving,
-            phoneLocked: locked,
-            maxListItems: drivingState.maxListItems
+        let current = currentDrivingState()
+        updateDrivingState(
+            CarDrivingStateItem(
+                connected: current.connected,
+                platform: current.platform,
+                driving: current.driving,
+                phoneLocked: locked,
+                maxListItems: current.maxListItems
+            )
         )
-        drivingState = nextState
-        activeDispatcher = dispatcher
-        lock.unlock()
-        activeDispatcher?.dispatchDrivingState(nextState)
     }
 
     public func setDispatcher(_ next: CarActionDispatcher?) {
@@ -207,47 +149,49 @@ public final class CarDataStore: @unchecked Sendable {
         lock.unlock()
     }
 
-    public func enqueueOrDispatchCall(_ request: CarCallRequestItem) {
-        let activeDispatcher: CarActionDispatcher?
+    /// A tap on the car's screen; held until Dart listens.
+    public func dispatchAction(_ actionId: String, origin: CarOriginKind = .carPlay) {
+        let request = CarActionRequestItem(actionId: actionId, origin: origin)
+        let target: CarActionDispatcher?
         lock.lock()
-        activeDispatcher = dispatcher
-        if activeDispatcher == nil {
-            if pendingCallRequests.count >= Self.maxPendingQueue {
-                pendingCallRequests.removeFirst()
+        target = dispatcher
+        if target == nil {
+            if pendingActions.count >= Self.maxPendingQueue {
+                pendingActions.removeFirst()
             }
-            pendingCallRequests.append(request)
+            pendingActions.append(request)
         }
         lock.unlock()
-        activeDispatcher?.dispatchCallRequest(request)
+        target?.dispatchAction(request)
     }
 
-    public func enqueueOrDispatchVoicemail(_ request: CarVoicemailRequestItem) {
-        let activeDispatcher: CarActionDispatcher?
+    public func enqueueOrDispatchCall(_ request: CarCallRequestItem) {
+        let target: CarActionDispatcher?
         lock.lock()
-        activeDispatcher = dispatcher
-        if activeDispatcher == nil {
-            if pendingVoicemailRequests.count >= Self.maxPendingQueue {
-                pendingVoicemailRequests.removeFirst()
+        target = dispatcher
+        if target == nil {
+            if pendingCalls.count >= Self.maxPendingQueue {
+                pendingCalls.removeFirst()
             }
-            pendingVoicemailRequests.append(request)
+            pendingCalls.append(request)
         }
         lock.unlock()
-        activeDispatcher?.dispatchVoicemailRequest(request)
+        target?.dispatchCallRequest(request)
     }
 
     public func takePendingCallRequests() -> [CarCallRequestItem] {
         lock.lock()
         defer { lock.unlock() }
-        let items = pendingCallRequests
-        pendingCallRequests.removeAll()
+        let items = pendingCalls
+        pendingCalls.removeAll()
         return items
     }
 
-    public func takePendingVoicemailRequests() -> [CarVoicemailRequestItem] {
+    public func takePendingActions() -> [CarActionRequestItem] {
         lock.lock()
         defer { lock.unlock() }
-        let items = pendingVoicemailRequests
-        pendingVoicemailRequests.removeAll()
+        let items = pendingActions
+        pendingActions.removeAll()
         return items
     }
 
@@ -268,12 +212,12 @@ public final class CarDataStore: @unchecked Sendable {
 
     public func resetForTesting() {
         lock.lock()
-        snapshot = Self.defaultSnapshot()
-        hasSnapshotFromDart = false
-        donatedContacts = []
+        model = .starting
+        fromDart = false
+        voiceContacts = []
         drivingState = Self.defaultDrivingState()
-        pendingCallRequests = []
-        pendingVoicemailRequests = []
+        pendingCalls = []
+        pendingActions = []
         dispatcher = nil
         hostIntegration = nil
         listeners.removeAll()

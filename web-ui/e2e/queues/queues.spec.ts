@@ -24,7 +24,9 @@ test.describe('Queues', () => {
 		const row = page.getByRole('row', { name: /Support line/ });
 		await expect(row.getByText('Number 700')).toBeVisible();
 		await expect(row.getByText('Round robin')).toBeVisible();
-		await expect(row.getByText('No live numbers while the link to Asterisk is off.')).toBeVisible();
+		// Without the phone engine the list says so once, not in every row
+		await expect(page.getByText('No live numbers while the link to Asterisk is off.')).toHaveCount(1);
+		await expect(row.getByText('No live numbers while the link to Asterisk is off.')).toHaveCount(0);
 		await expect(
 			page.getByRole('row', { name: /Sales/ }).getByText('By skill, ring all of a level')
 		).toBeVisible();

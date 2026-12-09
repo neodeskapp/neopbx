@@ -641,6 +641,343 @@
   "@cancel": {
     "description": "Product key common.cancel"
   },
+  "carAddPerson": "Add someone",
+  "@carAddPerson": {
+    "description": "Product key mobile.car.add_person"
+  },
+  "carAddTo": "Add to the call",
+  "@carAddTo": {
+    "description": "Product key mobile.car.add_to"
+  },
+  "carAnswer": "Answer",
+  "@carAnswer": {
+    "description": "Product key mobile.car.answer"
+  },
+  "carAppName": "NeoPBX",
+  "@carAppName": {
+    "description": "Product key mobile.car.app_name"
+  },
+  "carAvailable": "Free",
+  "@carAvailable": {
+    "description": "Product key mobile.car.available"
+  },
+  "carAway": "Away",
+  "@carAway": {
+    "description": "Product key mobile.car.away"
+  },
+  "carCall": "Call",
+  "@carCall": {
+    "description": "Product key mobile.car.call"
+  },
+  "carCallBack": "Call back",
+  "@carCallBack": {
+    "description": "Product key mobile.car.call_back"
+  },
+  "carCalledLine": "Called {line}",
+  "@carCalledLine": {
+    "description": "Product key mobile.car.called_line",
+    "placeholders": {
+      "line": {
+        "type": "String"
+      }
+    }
+  },
+  "carCalling": "Calling",
+  "@carCalling": {
+    "description": "Product key mobile.car.calling"
+  },
+  "carContacts": "Contacts",
+  "@carContacts": {
+    "description": "Product key mobile.car.contacts"
+  },
+  "carDecline": "Decline",
+  "@carDecline": {
+    "description": "Product key mobile.car.decline"
+  },
+  "carDelete": "Delete",
+  "@carDelete": {
+    "description": "Product key mobile.car.delete"
+  },
+  "carDiscordChannels": "Discord channels",
+  "@carDiscordChannels": {
+    "description": "Product key mobile.car.discord_channels"
+  },
+  "carDoNotDisturb": "Do not disturb",
+  "@carDoNotDisturb": {
+    "description": "Product key mobile.car.do_not_disturb"
+  },
+  "carEmptyRoom": "Nobody in the room",
+  "@carEmptyRoom": {
+    "description": "Product key mobile.car.empty_room"
+  },
+  "carFavourites": "Favourites",
+  "@carFavourites": {
+    "description": "Product key mobile.car.favourites"
+  },
+  "carHangUp": "Hang up",
+  "@carHangUp": {
+    "description": "Product key mobile.car.hang_up"
+  },
+  "carHeldCall": "{name}, on hold",
+  "@carHeldCall": {
+    "description": "Product key mobile.car.held_call",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "carHold": "Hold",
+  "@carHold": {
+    "description": "Product key mobile.car.hold"
+  },
+  "carInUse": "In use",
+  "@carInUse": {
+    "description": "Product key mobile.car.in_use"
+  },
+  "carIncoming": "Incoming",
+  "@carIncoming": {
+    "description": "Product key mobile.car.incoming"
+  },
+  "carIncomingCall": "Incoming call",
+  "@carIncomingCall": {
+    "description": "Product key mobile.car.incoming_call"
+  },
+  "carLockedText": "Unlock NeoPBX when you are parked.",
+  "@carLockedText": {
+    "description": "Product key mobile.car.locked_text"
+  },
+  "carLockedTitle": "NeoPBX is locked",
+  "@carLockedTitle": {
+    "description": "Product key mobile.car.locked_title"
+  },
+  "carLoggedIn": "Logged in",
+  "@carLoggedIn": {
+    "description": "Product key mobile.car.logged_in"
+  },
+  "carLoggedOut": "Logged out",
+  "@carLoggedOut": {
+    "description": "Product key mobile.car.logged_out"
+  },
+  "carMarkHeard": "Mark as heard",
+  "@carMarkHeard": {
+    "description": "Product key mobile.car.mark_heard"
+  },
+  "carMarkNew": "Mark as new",
+  "@carMarkNew": {
+    "description": "Product key mobile.car.mark_new"
+  },
+  "carMeetings": "Meetings and rooms",
+  "@carMeetings": {
+    "description": "Product key mobile.car.meetings"
+  },
+  "carMicrophoneText": "NeoPBX may not use the microphone. Allow it in the settings when you are parked.",
+  "@carMicrophoneText": {
+    "description": "Product key mobile.car.microphone_text"
+  },
+  "carMissed": "Missed",
+  "@carMissed": {
+    "description": "Product key mobile.car.missed"
+  },
+  "carMore": "More",
+  "@carMore": {
+    "description": "Product key mobile.car.more"
+  },
+  "carMute": "Mute",
+  "@carMute": {
+    "description": "Product key mobile.car.mute"
+  },
+  "carMuted": "Muted",
+  "@carMuted": {
+    "description": "Product key mobile.car.muted"
+  },
+  "carNeedsPin": "Needs a PIN",
+  "@carNeedsPin": {
+    "description": "Product key mobile.car.needs_pin"
+  },
+  "carNewMessage": "New",
+  "@carNewMessage": {
+    "description": "Product key mobile.car.new_message"
+  },
+  "carNoCalls": "No calls yet",
+  "@carNoCalls": {
+    "description": "Product key mobile.car.no_calls"
+  },
+  "carNoColleagues": "No colleagues",
+  "@carNoColleagues": {
+    "description": "Product key mobile.car.no_colleagues"
+  },
+  "carNoContacts": "No contacts",
+  "@carNoContacts": {
+    "description": "Product key mobile.car.no_contacts"
+  },
+  "carNoFavourites": "No favourites yet",
+  "@carNoFavourites": {
+    "description": "Product key mobile.car.no_favourites"
+  },
+  "carNoMeetings": "No meetings today",
+  "@carNoMeetings": {
+    "description": "Product key mobile.car.no_meetings"
+  },
+  "carNoNumber": "No number",
+  "@carNoNumber": {
+    "description": "Product key mobile.car.no_number"
+  },
+  "carNoQueues": "You are in no queue",
+  "@carNoQueues": {
+    "description": "Product key mobile.car.no_queues"
+  },
+  "carNoVoicemail": "No voicemail",
+  "@carNoVoicemail": {
+    "description": "Product key mobile.car.no_voicemail"
+  },
+  "carNotByPhone": "Not by phone",
+  "@carNotByPhone": {
+    "description": "Product key mobile.car.not_by_phone"
+  },
+  "carOffline": "Offline",
+  "@carOffline": {
+    "description": "Product key mobile.car.offline"
+  },
+  "carOfflineText": "No network. NeoPBX connects again by itself.",
+  "@carOfflineText": {
+    "description": "Product key mobile.car.offline_text"
+  },
+  "carOnCall": "On a call",
+  "@carOnCall": {
+    "description": "Product key mobile.car.on_call"
+  },
+  "carOnHold": "On hold",
+  "@carOnHold": {
+    "description": "Product key mobile.car.on_hold"
+  },
+  "carOtherCalls": "Other calls",
+  "@carOtherCalls": {
+    "description": "Product key mobile.car.other_calls"
+  },
+  "carOutgoing": "Outgoing",
+  "@carOutgoing": {
+    "description": "Product key mobile.car.outgoing"
+  },
+  "carPeopleInRoom": "{count} in the room",
+  "@carPeopleInRoom": {
+    "description": "Product key mobile.car.people_in_room",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "carPhoneSystem": "Phone system",
+  "@carPhoneSystem": {
+    "description": "Product key mobile.car.phone_system"
+  },
+  "carPlay": "Play",
+  "@carPlay": {
+    "description": "Product key mobile.car.play"
+  },
+  "carQueues": "Queues",
+  "@carQueues": {
+    "description": "Product key mobile.car.queues"
+  },
+  "carRecent": "Recent",
+  "@carRecent": {
+    "description": "Product key mobile.car.recent"
+  },
+  "carReconnecting": "Reconnecting",
+  "@carReconnecting": {
+    "description": "Product key mobile.car.reconnecting"
+  },
+  "carResume": "Resume",
+  "@carResume": {
+    "description": "Product key mobile.car.resume"
+  },
+  "carRinging": "Ringing",
+  "@carRinging": {
+    "description": "Product key mobile.car.ringing"
+  },
+  "carRooms": "Conference rooms",
+  "@carRooms": {
+    "description": "Product key mobile.car.rooms"
+  },
+  "carRunningNow": "Running now",
+  "@carRunningNow": {
+    "description": "Product key mobile.car.running_now"
+  },
+  "carSignedOutText": "Sign in to NeoPBX when you are parked.",
+  "@carSignedOutText": {
+    "description": "Product key mobile.car.signed_out_text"
+  },
+  "carSignedOutTitle": "Not signed in",
+  "@carSignedOutTitle": {
+    "description": "Product key mobile.car.signed_out_title"
+  },
+  "carStartsAt": "Starts at {time}",
+  "@carStartsAt": {
+    "description": "Product key mobile.car.starts_at",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "carStatus": "Status",
+  "@carStatus": {
+    "description": "Product key mobile.car.status"
+  },
+  "carStop": "Stop",
+  "@carStop": {
+    "description": "Product key mobile.car.stop"
+  },
+  "carSwap": "Swap",
+  "@carSwap": {
+    "description": "Product key mobile.car.swap"
+  },
+  "carTalking": "In a call",
+  "@carTalking": {
+    "description": "Product key mobile.car.talking"
+  },
+  "carTeam": "Team",
+  "@carTeam": {
+    "description": "Product key mobile.car.team"
+  },
+  "carToday": "Today",
+  "@carToday": {
+    "description": "Product key mobile.car.today"
+  },
+  "carTransfer": "Transfer",
+  "@carTransfer": {
+    "description": "Product key mobile.car.transfer"
+  },
+  "carTransferTo": "Transfer to",
+  "@carTransferTo": {
+    "description": "Product key mobile.car.transfer_to"
+  },
+  "carUnmute": "Unmute",
+  "@carUnmute": {
+    "description": "Product key mobile.car.unmute"
+  },
+  "carUnreachableText": "The phone system does not answer. NeoPBX tries again by itself.",
+  "@carUnreachableText": {
+    "description": "Product key mobile.car.unreachable_text"
+  },
+  "carVoicemail": "Voicemail",
+  "@carVoicemail": {
+    "description": "Product key mobile.car.voicemail"
+  },
+  "carWaiting": "{count} waiting",
+  "@carWaiting": {
+    "description": "Product key mobile.car.waiting",
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "carYourRoom": "Your room",
+  "@carYourRoom": {
+    "description": "Product key mobile.car.your_room"
+  },
   "chatActionFailed": "That did not work. Try again.",
   "@chatActionFailed": {
     "description": "Product key chat.action_failed"
@@ -1086,6 +1423,10 @@
   "chatNotificationChannel": "Chat messages",
   "@chatNotificationChannel": {
     "description": "Product key mobile.chat.notification_channel"
+  },
+  "chatNotificationMarkRead": "Mark as read",
+  "@chatNotificationMarkRead": {
+    "description": "Product key fax.mark_read"
   },
   "chatNotificationReply": "Reply",
   "@chatNotificationReply": {

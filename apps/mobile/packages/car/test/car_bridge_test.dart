@@ -1,435 +1,372 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx_car/neopbx_car.dart';
 import 'package:neopbx_car/src/messages.g.dart';
 
-class _RecordingHostApi extends CarHostApi {
-  _RecordingHostApi();
+import 'fixtures.dart';
 
-  final List<WireCarSnapshot> snapshots = <WireCarSnapshot>[];
-  final List<WireCarStrings> stringUpdates = <WireCarStrings>[];
-  final List<List<WireFavourite>> donations = <List<WireFavourite>>[];
+class FakeHost extends CarHostApi {
+  FakeHost() : super(binaryMessenger: null);
 
-  WireDrivingState drivingState = WireDrivingState(
-    connected: false,
-    platform: WireCarPlatform.none,
+  final models = <WireCarModel>[];
+  final donations = <List<WireVoiceContact>>[];
+  WireDrivingState driving = WireDrivingState(
+    connected: true,
+    platform: WireCarPlatform.androidAuto,
     driving: false,
     phoneLocked: false,
     maxListItems: 12,
   );
+  List<WireCallRequest> pendingCalls = [];
+  List<WireCarActionRequest> pendingActions = [];
 
-  WireCarCapabilities capabilities = WireCarCapabilities(
-    platform: WireCarPlatform.carPlay,
-    carUiEnabled: false,
-    keypadAllowed: false,
+  @override
+  Future<void> updateModel(WireCarModel model) async => models.add(model);
+
+  @override
+  Future<void> donateContacts(List<WireVoiceContact> contacts) async => donations.add(contacts);
+
+  @override
+  Future<WireCarCapabilities> getCapabilities() async => WireCarCapabilities(
+    platform: WireCarPlatform.androidAuto,
+    carUiEnabled: true,
     voiceCallingSupported: true,
     maxListItems: 12,
-    maxTabs: 3,
+    maxTabs: 4,
   );
 
-  List<WireCallRequest> pendingCalls = <WireCallRequest>[];
-  List<WireVoicemailRequest> pendingVoicemails = <WireVoicemailRequest>[];
-
   @override
-  Future<void> updateSnapshot(WireCarSnapshot snapshot) async {
-    snapshots.add(snapshot);
-  }
-
-  @override
-  Future<void> updateStrings(WireCarStrings strings) async {
-    stringUpdates.add(strings);
-  }
-
-  @override
-  Future<void> donateContacts(List<WireFavourite> contacts) async {
-    donations.add(List<WireFavourite>.from(contacts));
-  }
-
-  @override
-  Future<WireCarCapabilities> getCapabilities() async => capabilities;
-
-  @override
-  Future<WireDrivingState> getDrivingState() async => drivingState;
+  Future<WireDrivingState> getDrivingState() async => driving;
 
   @override
   Future<List<WireCallRequest>> takePendingCallRequests() async {
-    final copy = List<WireCallRequest>.from(pendingCalls);
-    pendingCalls.clear();
-    return copy;
+    final out = pendingCalls;
+    pendingCalls = [];
+    return out;
   }
 
   @override
-  Future<List<WireVoicemailRequest>> takePendingVoicemailRequests() async {
-    final copy = List<WireVoicemailRequest>.from(pendingVoicemails);
-    pendingVoicemails.clear();
-    return copy;
+  Future<List<WireCarActionRequest>> takePendingActions() async {
+    final out = pendingActions;
+    pendingActions = [];
+    return out;
   }
 }
 
-CarSnapshot _sampleSnapshot({
-  String languageCode = 'en',
-  bool signedIn = true,
-  bool locked = false,
-}) {
-  return CarSnapshot(
-    languageCode: languageCode,
-    signedIn: signedIn,
-    locked: locked,
-    favourites: const <CarFavourite>[
-      CarFavourite(
-        id: 'lea',
-        name: 'Lea Brandt',
-        number: '+49 30 23125 202',
-        additionalNumbers: <CarPhoneNumber>[
-          CarPhoneNumber(label: 'Extension', number: '202'),
-          CarPhoneNumber(label: 'Mobile', number: '+49 30 23125 502'),
-        ],
-        phoneSystemId: 'fernhill',
-        phoneSystemName: 'Fernhill IT',
-      ),
-    ],
-    recentCalls: const <CarRecentCall>[
-      CarRecentCall(
-        id: 'rc-1',
-        name: 'Jonas Weber',
-        number: '030 23125 234',
-        time: '09:42',
-        direction: CarCallDirection.missed,
-        phoneSystemId: 'fernhill',
-        phoneSystemName: 'Fernhill IT',
-      ),
-    ],
-    voicemails: const <CarVoicemail>[
-      CarVoicemail(
-        id: 'vm-1',
-        name: 'Klara Hoffmann',
-        number: '+49 30 23125 417',
-        time: '08:15',
-        duration: '00:48',
-        phoneSystemId: 'fernhill',
-        phoneSystemName: 'Fernhill IT',
-        heard: false,
-      ),
-    ],
-  );
+/// A host that, once [hold] was called, takes a model only after [release],
+/// as a busy car does.
+class _SlowHost extends FakeHost {
+  Completer<void>? _gate;
+
+  void hold() => _gate = Completer<void>();
+
+  void release() => _gate?.complete();
+
+  @override
+  Future<void> updateModel(WireCarModel model) async {
+    await _gate?.future;
+    models.add(model);
+  }
 }
 
+WireCarActionRequest tap(String id) => WireCarActionRequest(actionId: id, origin: WireCarOrigin.androidAuto);
+
 void main() {
-  group('PlatformCarBridge', () {
-    test('binds source, syncs snapshot and donates contacts', () async {
-      final hostApi = _RecordingHostApi();
-      final source = MemoryCarDataSource(_sampleSnapshot(languageCode: 'de'));
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-      await bridge.bind(source);
+  late FakeHost host;
+  late PlatformCarBridge bridge;
 
-      expect(hostApi.snapshots.length, 1);
-      final pushed = hostApi.snapshots.single;
-      expect(pushed.favourites.single.name, 'Lea Brandt');
-      expect(pushed.favourites.single.number, '+49 30 23125 202');
-      expect(pushed.recentCalls.single.direction, WireCallDirection.missed);
-      expect(pushed.voicemails.single.id, 'vm-1');
-      expect(pushed.strings.favouritesTab, 'Favoriten');
-      expect(pushed.strings.recentCallsTab, 'Anrufliste');
-
-      expect(hostApi.donations.length, 1);
-      expect(hostApi.donations.single.single.name, 'Lea Brandt');
-
-      final caps = await bridge.getCapabilities();
-      expect(caps.carUiEnabled, isFalse);
-      expect(caps.keypadAllowed, isFalse);
-
-      await bridge.dispose();
-      await source.dispose();
-    });
-
-    test('drains cold-start pending call and voicemail requests on bind', () async {
-      final hostApi = _RecordingHostApi()
-        ..pendingCalls = <WireCallRequest>[
-          WireCallRequest(
-            personName: 'Lea Brandt',
-            phoneSystemId: 'fernhill',
-            origin: WireCarOrigin.siri,
-          ),
-        ]
-        ..pendingVoicemails = <WireVoicemailRequest>[
-          WireVoicemailRequest(
-            voicemailId: 'vm-1',
-            phoneSystemId: 'fernhill',
-            origin: WireCarOrigin.carPlay,
-          ),
-        ];
-
-      final source = MemoryCarDataSource(_sampleSnapshot());
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
-
-      final receivedCalls = <CarCallRequest>[];
-      final receivedVoicemails = <CarVoicemailRequest>[];
-      bridge.callRequests.listen(receivedCalls.add);
-      bridge.voicemailRequests.listen(receivedVoicemails.add);
-
-      await bridge.bind(source);
-      await Future<void>.delayed(Duration.zero);
-
-      expect(receivedCalls.length, 1);
-      expect(receivedCalls.single.personName, 'Lea Brandt');
-      expect(receivedCalls.single.origin, CarCallOrigin.siri);
-
-      expect(receivedVoicemails.length, 1);
-      expect(receivedVoicemails.single.voicemailId, 'vm-1');
-      expect(receivedVoicemails.single.origin, CarCallOrigin.carPlay);
-
-      await bridge.dispose();
-      await source.dispose();
-    });
-
-    test('freezes list updates while driving and flushes when parked', () async {
-      final hostApi = _RecordingHostApi();
-      final source = MemoryCarDataSource(_sampleSnapshot());
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
-
-      await bridge.bind(source);
-      expect(hostApi.snapshots.length, 1);
-
-      bridge.handleWireDrivingState(
-        WireDrivingState(
-          connected: true,
-          platform: WireCarPlatform.androidAuto,
-          driving: true,
-          phoneLocked: false,
-          maxListItems: 6,
-        ),
-      );
-
-      // Source changes while moving: list must stay static until parked.
-      source.update(
-        _sampleSnapshot().copyWith(
-          favourites: const <CarFavourite>[
-            CarFavourite(
-              id: 'mira',
-              name: 'Mira Lindner',
-              number: '+49 30 23125 205',
-              phoneSystemId: 'fernhill',
-              phoneSystemName: 'Fernhill IT',
-            ),
-          ],
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(hostApi.snapshots.length, 1);
-
-      // Car parks: deferred update flushes automatically.
-      bridge.handleWireDrivingState(
-        WireDrivingState(
-          connected: true,
-          platform: WireCarPlatform.androidAuto,
-          driving: false,
-          phoneLocked: false,
-          maxListItems: 6,
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(hostApi.snapshots.length, 2);
-      expect(hostApi.snapshots.last.favourites.single.name, 'Mira Lindner');
-
-      await bridge.dispose();
-      await source.dispose();
-    });
-
-    test('uses custom stringsResolver from app language pipeline', () async {
-      final hostApi = _RecordingHostApi();
-      final source = MemoryCarDataSource(_sampleSnapshot(languageCode: 'fr'));
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
-
-      await bridge.bind(
-        source,
-        stringsResolver: (code) {
-          expect(code, 'fr');
-          return CarStrings.fromMap(const <String, String>{
-            CarStringKeys.favouritesTab: 'Favoris',
-            CarStringKeys.recentCallsTab: 'Appels récents',
-            CarStringKeys.voicemailTab: 'Messagerie vocale',
-          });
-        },
-      );
-
-      expect(hostApi.snapshots.single.strings.favouritesTab, 'Favoris');
-      await bridge.dispose();
-      await source.dispose();
-    });
-
-    test('clears donated contacts when signed out', () async {
-      final hostApi = _RecordingHostApi();
-      final source = MemoryCarDataSource(_sampleSnapshot(signedIn: false));
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
-
-      await bridge.bind(source);
-      expect(hostApi.donations.single, isEmpty);
-
-      await bridge.dispose();
-      await source.dispose();
-    });
-
-    test('drops malformed empty call requests', () async {
-      final hostApi = _RecordingHostApi();
-      final source = MemoryCarDataSource(_sampleSnapshot());
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
-
-      final calls = <CarCallRequest>[];
-      bridge.callRequests.listen(calls.add);
-
-      await bridge.bind(source);
-      bridge.handleWireCallRequest(
-        WireCallRequest(origin: WireCarOrigin.googleAssistant),
-      );
-      bridge.handleWireCallRequest(
-        WireCallRequest(
-          number: '+49 30 23125 202',
-          phoneSystemId: 'fernhill',
-          origin: WireCarOrigin.androidAuto,
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-
-      expect(calls.length, 1);
-      expect(calls.single.number, '+49 30 23125 202');
-
-      await bridge.dispose();
-      await source.dispose();
-    });
-
-    test('strips lists and clears donated contacts immediately when locked, even while driving', () async {
-      final hostApi = _RecordingHostApi();
-      final source = MemoryCarDataSource(_sampleSnapshot());
-      final bridge = PlatformCarBridge(
-        hostApi: hostApi,
-        registerFlutterApi: false,
-      );
-
-      await bridge.bind(source);
-      expect(hostApi.snapshots.single.favourites, isNotEmpty);
-      expect(hostApi.donations.last, isNotEmpty);
-
-      bridge.handleWireDrivingState(
-        WireDrivingState(
-          connected: true,
-          platform: WireCarPlatform.carPlay,
-          driving: true,
-          phoneLocked: true,
-          maxListItems: 6,
-        ),
-      );
-      expect(bridge.currentDrivingState.phoneLocked, isTrue);
-
-      // Locking the app must push an empty, locked snapshot immediately even while driving.
-      source.update(_sampleSnapshot(locked: true));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(hostApi.snapshots.length, 2);
-      final lockedSnapshot = hostApi.snapshots.last;
-      expect(lockedSnapshot.locked, isTrue);
-      expect(lockedSnapshot.signedIn, isTrue);
-      expect(lockedSnapshot.favourites, isEmpty);
-      expect(lockedSnapshot.recentCalls, isEmpty);
-      expect(lockedSnapshot.voicemails, isEmpty);
-      expect(hostApi.donations.last, isEmpty);
-
-      // Unlocking restores the lists and re-donates contacts.
-      source.update(_sampleSnapshot(locked: false));
-      await Future<void>.delayed(Duration.zero);
-
-      expect(hostApi.snapshots.length, 3);
-      expect(hostApi.snapshots.last.locked, isFalse);
-      expect(hostApi.snapshots.last.favourites.single.name, 'Lea Brandt');
-      expect(hostApi.donations.last.single.name, 'Lea Brandt');
-
-      await bridge.dispose();
-      await source.dispose();
-    });
+  setUp(() {
+    host = FakeHost();
+    bridge = PlatformCarBridge(
+      hostApi: host,
+      registerFlutterApi: false,
+      coalesceWindow: const Duration(milliseconds: 200),
+    );
   });
 
-  group('FakeCarBridge', () {
-    test('records snapshots and delivers simulated car actions', () async {
-      final fake = FakeCarBridge();
-      final source = MemoryCarDataSource(_sampleSnapshot(languageCode: 'en'));
+  tearDown(() => bridge.dispose());
 
-      final calls = <CarCallRequest>[];
-      final voicemails = <CarVoicemailRequest>[];
-      fake.callRequests.listen(calls.add);
-      fake.voicemailRequests.listen(voicemails.add);
+  Future<void> settle() => Future<void>.delayed(Duration.zero);
 
-      await fake.bind(source);
-      expect(fake.latestSnapshot?.favourites.single.name, 'Lea Brandt');
-      expect(fake.latestStrings, CarStringsTable.english);
-      expect(fake.donatedContacts.single.id, 'lea');
+  test('start pushes the model built from the state', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    expect(host.models, hasLength(1));
+    final wire = host.models.single;
+    expect(wire.tabs.map((t) => t.title), ['Favourites', 'Recent', 'Voicemail', 'More']);
+    expect(
+      wire.screens.firstWhere((s) => s.id == 'favourites').sections.expand((s) => s.items).first.title,
+      'Weekly team call',
+    );
+  });
 
-      fake.simulateCallRequest(
-        const CarCallRequest(
-          number: '+49 30 23125 202',
-          personName: 'Lea Brandt',
-          contactId: 'lea',
-          phoneSystemId: 'fernhill',
-          origin: CarCallOrigin.carPlay,
+  test('only actions the car was given come through, as commands', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    final got = <CarCommand>[];
+    bridge.commands.listen(got.add);
+    bridge.handleAction(tap(const CallNumber('201', name: 'Jonas Weber').id));
+    bridge.handleAction(tap(const CallNumber('0900 666 666').id));
+    bridge.handleAction(tap('format|disk'));
+    await settle();
+    expect(got, [const CallNumber('201', name: 'Jonas Weber')]);
+  });
+
+  test('a locked car passes on no action and no voice call', () async {
+    bridge.update(withState(sampleState, locked: true));
+    await bridge.start();
+    await bridge.flush();
+    final actions = <CarCommand>[];
+    final calls = <CarCallRequest>[];
+    bridge.commands.listen(actions.add);
+    bridge.callRequests.listen(calls.add);
+    bridge.handleAction(tap(const CallNumber('201', name: 'Jonas Weber').id));
+    bridge.handleCallRequest(
+      WireCallRequest(personName: 'Jonas Weber', origin: WireCarOrigin.googleAssistant, trusted: true),
+    );
+    await settle();
+    expect(actions, isEmpty);
+    expect(calls, isEmpty);
+    expect(host.models.single.blocked, isTrue);
+    expect(host.models.single.screens.single.kind, WireCarScreenKind.message);
+  });
+
+  test('voice calls come through when signed in', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah Becker', origin: WireCarOrigin.siri, trusted: true));
+    bridge.handleCallRequest(WireCallRequest(origin: WireCarOrigin.siri, trusted: true));
+    await settle();
+    expect(calls, [const CarCallRequest(personName: 'Hannah Becker', origin: CarOrigin.siri, trusted: true)]);
+  });
+
+  test('requests made before the app started are handled at start', () async {
+    host.pendingCalls = [WireCallRequest(contactId: '201', origin: WireCarOrigin.googleAssistant, trusted: true)];
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(sampleState);
+    await bridge.start();
+    await settle();
+    expect(calls.single.contactId, '201');
+  });
+
+  test('a burst of changes is pushed once after the window (#740)', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    expect(host.models, hasLength(1));
+    for (var i = 0; i < 10; i++) {
+      bridge.update(
+        withState(
+          sampleState,
+          favourites: [CarPerson(id: '$i', name: 'P$i', number: '3$i')],
         ),
       );
-      fake.simulateVoicemailRequest(
-        const CarVoicemailRequest(
-          voicemailId: 'vm-1',
-          phoneSystemId: 'fernhill',
-          origin: CarCallOrigin.androidAuto,
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
+    }
+    await settle();
+    expect(host.models, hasLength(1), reason: 'nothing more inside the window');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    expect(host.models, hasLength(2));
+    final fav = host.models.last.screens.firstWhere((s) => s.id == 'favourites');
+    expect(fav.sections.last.items.single.title, 'P9');
+  });
 
-      expect(calls.single.contactId, 'lea');
-      expect(voicemails.single.voicemailId, 'vm-1');
+  test('locking is pushed at once, inside the window', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(withState(sampleState, favourites: const [jonas]));
+    await settle();
+    expect(host.models, hasLength(1), reason: 'an ordinary change waits for the window');
+    bridge.update(withState(sampleState, favourites: const [jonas], locked: true));
+    await settle();
+    await settle();
+    expect(host.models, hasLength(2));
+    expect(host.models.last.blocked, isTrue);
+  });
 
-      // Driving freeze works identically in the fake so app tests cover it.
-      fake.simulateDrivingState(
-        const CarDrivingState(
-          connected: true,
-          platform: CarPlatform.carPlay,
-          driving: true,
-          maxListItems: 6,
-        ),
-      );
-      source.update(_sampleSnapshot(languageCode: 'de'));
-      await Future<void>.delayed(Duration.zero);
-      expect(fake.hasPendingDeferredSync, isTrue);
-      expect(fake.syncedSnapshots.length, 1);
+  test('an incoming call is pushed at once, inside the window', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(withState(sampleState, favourites: const [jonas]));
+    await settle();
+    bridge.update(
+      withState(
+        sampleState,
+        favourites: const [jonas],
+        call: const CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.incoming),
+      ),
+    );
+    await settle();
+    await settle();
+    expect(host.models, hasLength(2));
+    expect(host.models.last.screens.any((s) => s.id == 'incoming'), isTrue);
+  });
 
-      fake.simulateDrivingState(
-        const CarDrivingState(
-          connected: true,
-          platform: CarPlatform.carPlay,
-          driving: false,
-          maxListItems: 6,
-        ),
-      );
-      await Future<void>.delayed(Duration.zero);
-      expect(fake.hasPendingDeferredSync, isFalse);
-      expect(fake.syncedSnapshots.length, 2);
-      expect(fake.latestStrings, CarStringsTable.german);
+  test('a tap that arrives while the locked model is on its way is refused', () async {
+    final slow = _SlowHost();
+    final b = PlatformCarBridge(hostApi: slow, registerFlutterApi: false);
+    addTearDown(b.dispose);
+    b.update(sampleState);
+    await b.start();
+    await b.flush();
+    final got = <CarCommand>[];
+    b.commands.listen(got.add);
+    final call = const CallNumber('201', name: 'Jonas Weber').id;
+    b.handleAction(tap(call));
+    await settle();
+    expect(got, hasLength(1), reason: 'the unlocked car may call');
+    // The phone locks: the locked model is pushed, but the car has not taken
+    // it yet and still shows the old rows.
+    slow.hold();
+    b.update(withState(sampleState, locked: true));
+    await settle();
+    b.handleAction(tap(call));
+    await settle();
+    expect(got, hasLength(1), reason: 'no call while the phone is locked');
+    b.update(withState(sampleState, signedIn: false));
+    await settle();
+    b.handleAction(tap(call));
+    await settle();
+    expect(got, hasLength(1), reason: 'no call while signed out');
+    slow.release();
+  });
 
-      await fake.dispose();
-      await source.dispose();
-    });
+  test('a second incoming call in the window is pushed at once with its own name', () async {
+    const first = CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.incoming);
+    const second = CarCall(name: 'Hannah Becker', number: '202', phase: CarCallPhase.incoming);
+    bridge.update(withState(sampleState, call: first));
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(withState(sampleState, call: second));
+    await settle();
+    await settle();
+    expect(host.models, hasLength(2), reason: 'who calls must not wait for the window');
+    final pane = host.models.last.screens.firstWhere((s) => s.id == 'incoming');
+    expect(pane.message, contains('Hannah Becker'));
+    expect(pane.message, isNot(contains('Jonas Weber')));
+  });
+
+  test('an answered call is pushed at once, inside the window', () async {
+    const ringing = CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.incoming);
+    const talking = CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.active);
+    bridge.update(withState(sampleState, call: ringing));
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(withState(sampleState, call: talking));
+    await settle();
+    await settle();
+    expect(host.models, hasLength(2), reason: 'the call screen must not wait for the window');
+    expect(host.models.last.screens.any((s) => s.id == 'incoming'), isFalse);
+    expect(host.models.last.screens.any((s) => s.id == 'call'), isTrue);
+  });
+
+  test('the same model is not pushed twice', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(sampleState);
+    await bridge.flush();
+    expect(host.models, hasLength(1));
+  });
+
+  test('a smaller car list limit rebuilds the lists', () async {
+    host.driving = WireDrivingState(
+      connected: false,
+      platform: WireCarPlatform.none,
+      driving: false,
+      phoneLocked: false,
+      maxListItems: 12,
+    );
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    bridge.handleDrivingState(
+      WireDrivingState(
+        connected: true,
+        platform: WireCarPlatform.androidAuto,
+        driving: false,
+        phoneLocked: false,
+        maxListItems: 2,
+      ),
+    );
+    await bridge.flush();
+    final team = host.models.last.screens.firstWhere((s) => s.id == 'team');
+    expect(team.sections.expand((s) => s.items), hasLength(2));
+    expect(bridge.currentDrivingState.platform, CarPlatform.androidAuto);
+  });
+
+  test('contacts are donated, none while locked', () async {
+    bridge.update(sampleState);
+    await bridge.start();
+    await bridge.flush();
+    await bridge.donateContacts(const [
+      CarVoiceContact(id: '201', name: 'Jonas Weber', number: '201', phoneSystemId: 's'),
+    ]);
+    expect(host.donations.last.single.name, 'Jonas Weber');
+    bridge.update(withState(sampleState, locked: true));
+    await bridge.flush();
+    await bridge.donateContacts(const [
+      CarVoiceContact(id: '201', name: 'Jonas Weber', number: '201', phoneSystemId: 's'),
+    ]);
+    expect(host.donations.last, isEmpty);
+  });
+
+  test('a voice call taken at start while the app still loads waits and is placed once signed in (#981)', () async {
+    host.pendingCalls = [
+      WireCallRequest(personName: 'Hannah Becker', origin: WireCarOrigin.googleAssistant, trusted: true),
+    ];
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(const CarState(signedIn: false, loading: true));
+    await bridge.start();
+    await settle();
+    expect(calls, isEmpty, reason: 'not known yet whether the app may call');
+    expect(host.models.last.screens.single.title, 'NeoPBX');
+    bridge.update(sampleState);
+    await settle();
+    expect(calls.single.personName, 'Hannah Becker');
+    expect(calls.single.trusted, isTrue);
+  });
+
+  test('a waiting voice call is dropped when the app turns out signed out or locked', () async {
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(const CarState(signedIn: false, loading: true));
+    await bridge.start();
+    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah', origin: WireCarOrigin.siri, trusted: true));
+    bridge.update(withState(sampleState, locked: true));
+    await settle();
+    expect(calls, isEmpty);
+    bridge.update(sampleState);
+    await settle();
+    expect(calls, isEmpty, reason: 'the request was answered by the lock, not kept');
+  });
+
+  test('a waiting voice call is given up after the wait', () async {
+    bridge = PlatformCarBridge(hostApi: host, registerFlutterApi: false, callWait: const Duration(milliseconds: 50));
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(const CarState(signedIn: false, loading: true));
+    await bridge.start();
+    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah', origin: WireCarOrigin.siri, trusted: true));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    bridge.update(sampleState);
+    await settle();
+    expect(calls, isEmpty);
+  });
+
+  test('a disposed bridge refuses to start', () async {
+    await bridge.dispose();
+    expect(() => bridge.start(), throwsStateError);
+    unawaited(Future<void>.value());
   });
 }

@@ -351,6 +351,12 @@
 	/** Pages that take the list and the side column together on the desktop */
 	const wideRoute = $derived(tab === 'settings');
 	const reg = $derived(snap?.registration ?? 'off');
+	/** A strip above the screen: another tab, a registration problem, or a call on another device */
+	const hasStrip = $derived(
+		reg === 'other_tab' ||
+			(reg === 'failed' && !!snap?.error) ||
+			(!ui.firstRun && !!caller.profile?.features.move && caller.own.elsewhere.length > 0)
+	);
 
 	// A call that ended loads the recent calls again
 	let lastUp = 0;
@@ -525,7 +531,13 @@
 	<meta name="theme-color" content="#141616" media="(prefers-color-scheme: dark)" />
 </svelte:head>
 
-<svelte:window {onkeydown} {onpaste} />
+<svelte:window
+	{onkeydown}
+	{onpaste}
+	onpointerdown={() => {
+		if (ui.failure) ui.failure = '';
+	}}
+/>
 
 {#if session.ready}
 	<SkipLink />
@@ -541,7 +553,7 @@
 				onhelp={() => (helpOpen = !helpOpen)}
 			/>
 		{/if}
-		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
+		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run', hasStrip && 'has-strip']}>
 			<header class="np-bar">
 				{#if showAreaRail && viewport.layout !== 'phone'}
 					<a class="site-link" href={link('/phone')}>{session.serverName || session.appName}</a>
@@ -564,7 +576,7 @@
 				<span class="fill"></span>
 				{#if !ui.firstRun}
 					{#if viewport.layout !== 'phone'}<StatusButton />{/if}
-					<SystemButton />
+					{#if desktopSystems.list.length > 1 || desktopSystems.canManage}<SystemButton />{/if}
 					<a
 						class="icon-link"
 						href={link(settingsOpen ? '/phone' : '/phone/settings')}
@@ -607,7 +619,7 @@
 				{/if}
 			</header>
 
-			{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
+			{#if hasStrip}
 				<div class="np-strips">
 					{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
 						<div class="np-strip" role="status">
@@ -856,22 +868,30 @@
 		display: flex;
 		flex-direction: column;
 	}
+	/* The sentence and its one action on one line: the button beside the words, not under them */
 	.np-strip {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--np-space-2) var(--np-space-4);
 		padding: var(--np-space-2) var(--np-space-5);
 		border-bottom: 1px solid var(--np-line);
 		color: var(--np-ink-2);
 	}
+	.np-strip > span {
+		flex: 1 1 auto;
+		min-width: 0;
+	}
+	.np-strip button {
+		flex: none;
+	}
+	/* The one action of a strip: a filled pill a finger hits, no frame */
 	.np-strip button,
 	.start-error button {
 		min-height: var(--np-touch);
 		padding: 0 var(--np-space-4);
-		border: 1px solid var(--np-line-strong);
-		border-radius: var(--np-radius-m);
-		background: none;
+		border: 0;
+		border-radius: var(--np-radius-round);
+		background: color-mix(in srgb, var(--np-ink) 8%, var(--np-bg));
 		color: var(--np-ink);
 		font: inherit;
 		font-weight: 500;
@@ -944,11 +964,6 @@
 	}
 	.np-dial-col {
 		overflow: auto;
-	}
-	.np-live-col.live,
-	.screen.live {
-		background: var(--np-tint);
-		box-shadow: inset 0 2px 0 var(--np-lime);
 	}
 	.list-tabs {
 		display: flex;
@@ -1058,8 +1073,9 @@
 		.icon-link:hover,
 		.list-tab:hover,
 		.tab:hover,
-		.np-strip button:hover {
-			background: var(--np-hover);
+		.np-strip button:hover,
+		.start-error button:hover {
+			background: color-mix(in srgb, var(--np-ink) 14%, var(--np-bg));
 		}
 	}
 	@media (max-width: 359px) {

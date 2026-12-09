@@ -159,14 +159,6 @@
 
 		<section class="section" aria-labelledby="sites-title">
 			<h2 id="sites-title">{t('server.nav.sites')}</h2>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('sites.count_one', 'sites.count_other', rows.length))}
-						values={{ count: formatNumber(rows.length) }}
-					/>
-				</div>
-			{/if}
 			<div class="sites-table">
 				<Table
 					{rows}
@@ -200,9 +192,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.sites-table :global(.cell-sub) {
 		display: block;
 		color: var(--text-muted);

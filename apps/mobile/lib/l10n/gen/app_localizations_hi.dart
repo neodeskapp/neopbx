@@ -442,6 +442,250 @@ class AppLocalizationsHi extends AppLocalizations {
   String get cancel => 'रद्द करना';
 
   @override
+  String get carAddPerson => 'किसी को जोड़ें';
+
+  @override
+  String get carAddTo => 'कॉल में जोड़ें';
+
+  @override
+  String get carAnswer => 'उत्तर दें';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'उपलब्ध';
+
+  @override
+  String get carAway => 'दूर';
+
+  @override
+  String get carCall => 'कॉल करें';
+
+  @override
+  String get carCallBack => 'वापस कॉल करें';
+
+  @override
+  String carCalledLine(String line) {
+    return '$line पर कॉल किया';
+  }
+
+  @override
+  String get carCalling => 'कॉल हो रही है';
+
+  @override
+  String get carContacts => 'संपर्क';
+
+  @override
+  String get carDecline => 'अस्वीकार करें';
+
+  @override
+  String get carDelete => 'हटाएं';
+
+  @override
+  String get carDiscordChannels => 'Discord चैनल';
+
+  @override
+  String get carDoNotDisturb => 'परेशान न करें';
+
+  @override
+  String get carEmptyRoom => 'कमरे में कोई नहीं';
+
+  @override
+  String get carFavourites => 'पसंदीदा';
+
+  @override
+  String get carHangUp => 'कॉल काटें';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, होल्ड पर';
+  }
+
+  @override
+  String get carHold => 'होल्ड करें';
+
+  @override
+  String get carInUse => 'उपयोग में';
+
+  @override
+  String get carIncoming => 'आने वाली';
+
+  @override
+  String get carIncomingCall => 'आने वाली कॉल';
+
+  @override
+  String get carLockedText => 'पार्क होने पर NeoPBX अनलॉक करें।';
+
+  @override
+  String get carLockedTitle => 'NeoPBX लॉक है';
+
+  @override
+  String get carLoggedIn => 'लॉग इन';
+
+  @override
+  String get carLoggedOut => 'लॉग आउट';
+
+  @override
+  String get carMarkHeard => 'सुना हुआ चिह्नित करें';
+
+  @override
+  String get carMarkNew => 'नया चिह्नित करें';
+
+  @override
+  String get carMeetings => 'मीटिंग और कमरे';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX माइक्रोफ़ोन का उपयोग नहीं कर सकता। पार्क होने पर सेटिंग में इसकी अनुमति दें।';
+
+  @override
+  String get carMissed => 'छूटी हुई';
+
+  @override
+  String get carMore => 'और';
+
+  @override
+  String get carMute => 'म्यूट करें';
+
+  @override
+  String get carMuted => 'म्यूट';
+
+  @override
+  String get carNeedsPin => 'PIN चाहिए';
+
+  @override
+  String get carNewMessage => 'नया';
+
+  @override
+  String get carNoCalls => 'अभी कोई कॉल नहीं';
+
+  @override
+  String get carNoColleagues => 'कोई सहकर्मी नहीं';
+
+  @override
+  String get carNoContacts => 'कोई संपर्क नहीं';
+
+  @override
+  String get carNoFavourites => 'अभी कोई पसंदीदा नहीं';
+
+  @override
+  String get carNoMeetings => 'आज कोई मीटिंग नहीं';
+
+  @override
+  String get carNoNumber => 'कोई नंबर नहीं';
+
+  @override
+  String get carNoQueues => 'आप किसी कतार में नहीं हैं';
+
+  @override
+  String get carNoVoicemail => 'कोई वॉइसमेल नहीं';
+
+  @override
+  String get carNotByPhone => 'फ़ोन से नहीं';
+
+  @override
+  String get carOffline => 'ऑफ़लाइन';
+
+  @override
+  String get carOfflineText => 'नेटवर्क नहीं है। NeoPBX अपने आप फिर से जुड़ जाएगा।';
+
+  @override
+  String get carOnCall => 'कॉल पर';
+
+  @override
+  String get carOnHold => 'होल्ड पर';
+
+  @override
+  String get carOtherCalls => 'अन्य कॉल';
+
+  @override
+  String get carOutgoing => 'जाने वाली';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return 'कमरे में $count';
+  }
+
+  @override
+  String get carPhoneSystem => 'फ़ोन सिस्टम';
+
+  @override
+  String get carPlay => 'चलाएं';
+
+  @override
+  String get carQueues => 'कतारें';
+
+  @override
+  String get carRecent => 'हाल के';
+
+  @override
+  String get carReconnecting => 'फिर से जुड़ रहा है';
+
+  @override
+  String get carResume => 'फिर शुरू करें';
+
+  @override
+  String get carRinging => 'बज रहा है';
+
+  @override
+  String get carRooms => 'कॉन्फ़्रेंस रूम';
+
+  @override
+  String get carRunningNow => 'अभी चल रही है';
+
+  @override
+  String get carSignedOutText => 'पार्क होने पर NeoPBX में साइन इन करें।';
+
+  @override
+  String get carSignedOutTitle => 'साइन इन नहीं है';
+
+  @override
+  String carStartsAt(String time) {
+    return '$time बजे शुरू';
+  }
+
+  @override
+  String get carStatus => 'स्थिति';
+
+  @override
+  String get carStop => 'रोकें';
+
+  @override
+  String get carSwap => 'बदलें';
+
+  @override
+  String get carTalking => 'कॉल पर';
+
+  @override
+  String get carTeam => 'टीम';
+
+  @override
+  String get carToday => 'आज';
+
+  @override
+  String get carTransfer => 'ट्रांसफ़र करें';
+
+  @override
+  String get carTransferTo => 'इन्हें ट्रांसफ़र करें';
+
+  @override
+  String get carUnmute => 'अनम्यूट करें';
+
+  @override
+  String get carUnreachableText => 'फ़ोन सिस्टम जवाब नहीं दे रहा। NeoPBX अपने आप फिर से कोशिश करेगा।';
+
+  @override
+  String get carVoicemail => 'वॉइसमेल';
+
+  @override
+  String carWaiting(String count) {
+    return '$count प्रतीक्षा में';
+  }
+
+  @override
+  String get carYourRoom => 'आपका कमरा';
+
+  @override
   String get chatActionFailed => 'यह काम नहीं कर सका। फिर प्रयास करें।';
 
   @override
@@ -751,6 +995,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => 'चैट संदेश';
+
+  @override
+  String get chatNotificationMarkRead => 'पढ़ा हुआ चिह्नित करें';
 
   @override
   String get chatNotificationReply => 'जवाब दें';

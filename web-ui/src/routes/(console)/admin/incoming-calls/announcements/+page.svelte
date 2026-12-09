@@ -23,12 +23,11 @@
 		type MusicDepartment
 	} from '#lib/api/media.ts';
 	import { formatDuration, formatNumber } from '#lib/i18n/format.ts';
-	import { pluralKey, t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { usageText } from '#lib/media/media.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
@@ -210,14 +209,6 @@
 
 		<section class="section" aria-labelledby="music-classes">
 			<h2 id="music-classes">{t('music.classes')}</h2>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('music.count_one', 'music.count_other', classes.length))}
-						values={{ count: formatNumber(classes.length) }}
-					/>
-				</div>
-			{/if}
 			<div class="music-table">
 				<Table
 					rows={classes}
@@ -290,9 +281,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.music-table :global(.cell-sub) {
 		display: block;
 		color: var(--text-muted);

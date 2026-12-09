@@ -30,6 +30,7 @@
     "data.items[*].database",
     "data.items[*].files_bytes",
     "data.items[*].files_count",
+    "data.items[*].schema_version",
     "data.items[*].size_bytes"
    ],
    "body": {
@@ -69,6 +70,7 @@
     "data.items[*].database",
     "data.items[*].files_bytes",
     "data.items[*].files_count",
+    "data.items[*].schema_version",
     "data.items[*].size_bytes"
    ],
    "body": {
@@ -106,6 +108,7 @@
     "data.items[*].database",
     "data.items[*].files_bytes",
     "data.items[*].files_count",
+    "data.items[*].schema_version",
     "data.items[*].size_bytes"
    ],
    "body": {
@@ -135,7 +138,7 @@
         ],
         "name": "Before the phone rollout",
         "product_version": "<version>",
-        "schema_version": 49,
+        "schema_version": 0,
         "secret_matches": true,
         "size_bytes": 0
        },
@@ -164,7 +167,7 @@
         ],
         "name": "",
         "product_version": "<version>",
-        "schema_version": 49,
+        "schema_version": 0,
         "secret_matches": true,
         "size_bytes": 0
        }

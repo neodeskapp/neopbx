@@ -60,6 +60,7 @@
        "disabled_at": null,
        "display_name": "Pia Contract",
        "email": "",
+       "email_confirmed": false,
        "first_name": "Pia",
        "formats": "",
        "has_password": false,
