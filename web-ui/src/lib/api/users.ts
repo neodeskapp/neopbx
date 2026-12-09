@@ -223,7 +223,7 @@ export type InvitationHours = (typeof INVITATION_HOURS)[number];
 
 export const AppInvitation = v.object({
 	id: v.string(),
-	state: v.picklist(['open', 'used', 'withdrawn', 'replaced', 'expired']),
+	state: v.picklist(['open', 'unusable', 'used', 'withdrawn', 'replaced', 'expired']),
 	created_at: Time,
 	expires_at: Time,
 	/** The username of the admin who made it */

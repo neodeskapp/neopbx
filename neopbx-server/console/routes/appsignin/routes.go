@@ -41,6 +41,7 @@ func Register(d *kit.Deps, a *authn.Service, id *identity.Service) func(http.Res
 	rt.Get("/api/app/sign-in/provider/browser", h.providerBrowser)
 	rt.Post(confirmPath, h.providerConfirm)
 	rt.Post("/api/app/sign-in/provider/exchange", h.providerExchange, kit.MachineCall, appVersion)
+	rt.Post("/api/app/enrolment", h.peekEnrolment, login, kit.MachineCall)
 	rt.Post("/api/app/sign-in/enrolment", h.enrol, login, kit.MachineCall, appVersion)
 	rt.Post("/api/app/refresh", h.refresh, kit.MachineCall, appVersion)
 	rt.Post("/api/app/step-up", h.stepUp, d.RequireAuth, requireApp, second, appVersion)

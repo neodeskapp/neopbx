@@ -2592,11 +2592,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get signInCodeTitle => 'Nhập mã';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Tài khoản: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Hãy chắc chắn rằng bạn tin cậy hệ thống điện thoại này trước khi tiếp tục. Điện thoại này sẽ đăng nhập vào tài khoản đã tạo mã.';
 

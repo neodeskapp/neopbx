@@ -251,6 +251,10 @@ The native app calls it while an invited person sets up their own sign-in.
 - `POST /api/app/setup/passkey/options`
 - `POST /api/app/setup/password`
 
+The native app calls it with an enrolment code to show whose account it is; neopbx account enrol-app makes one.
+
+- `POST /api/app/enrolment`
+
 The native app calls it with an invitation; neopbx users app-invite makes one.
 
 - `POST /api/app/invitation`

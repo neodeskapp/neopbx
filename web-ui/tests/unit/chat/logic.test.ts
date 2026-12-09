@@ -4,6 +4,7 @@ import {
 	canEdit,
 	compareIds,
 	conversationSub,
+	conversationTitle,
 	dayBreaks,
 	newestId,
 	prependPage,
@@ -134,13 +135,19 @@ describe('the words of a list', () => {
 			state: 'waiting',
 			destination_name: '600 Support line'
 		});
-		expect(conversationSub(ext, t)).toBe('chat.sms_via(number=+493023125005), 600 Support line');
+		expect(conversationSub(ext, t)).toBe('chat.sms_via(number=+49 30 23125 005), 600 Support line');
 		expect(
 			conversationSub(
 				{ ...ext, state: 'active', assignee: { id: '2', username: 'ben', name: 'Ben Schulz' } },
 				t
 			)
-		).toBe('chat.sms_via(number=+493023125005), chat.taken_by(name=Ben Schulz)');
+		).toBe('chat.sms_via(number=+49 30 23125 005), chat.taken_by(name=Ben Schulz)');
 		expect(conversationSub(conv(), t)).toBe('chat.members_count(count=4)');
+	});
+
+	test('a customer known only by their number has it written as a number', () => {
+		expect(conversationTitle({ kind: 'external', title: '+493023125821' })).toBe('+49 30 23125 821');
+		expect(conversationTitle({ kind: 'external', title: 'Frieda Lorenz' })).toBe('Frieda Lorenz');
+		expect(conversationTitle({ kind: 'group', title: '2026' })).toBe('2026');
 	});
 });

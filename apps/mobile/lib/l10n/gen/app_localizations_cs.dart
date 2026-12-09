@@ -2587,11 +2587,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get signInCodeTitle => 'Zadej kód';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Účet: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Než budeš pokračovat, ujisti se, že téhle ústředně důvěřuješ. Telefon se přihlásí k účtu, který kód vytvořil.';
 

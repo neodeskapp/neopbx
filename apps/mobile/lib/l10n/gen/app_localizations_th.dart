@@ -2578,11 +2578,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInCodeTitle => 'ป้อนรหัส';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'บัญชี: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'ตรวจสอบให้แน่ใจว่าคุณเชื่อถือระบบโทรศัพท์นี้ก่อนดำเนินการต่อ โทรศัพท์นี้จะเข้าสู่ระบบด้วยบัญชีที่สร้างโค้ดนี้';
 

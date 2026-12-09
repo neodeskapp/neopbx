@@ -176,22 +176,25 @@ void main() {
     await shot(tester, 'settings-signed-out-dark');
     expect(find.textContaining('Signed out'), findsWidgets);
 
-    // Redeem the real server's one-time QR/enrolment link: confirm server first,
-    // redeem over POST /api/app/sign-in/enrolment, then verify reuse is rejected.
+    // Redeem the real server's one-time QR/enrolment link: the server names
+    // whose account it is (POST /api/app/enrolment), the person confirms
+    // server and account, the app redeems over POST /api/app/sign-in/enrolment,
+    // then reuse is rejected.
     restartedContainer.read(pendingEnrolmentLinkProvider.notifier).offer(enrolment.link);
     unawaited(router.push('/add'));
     await waitFor(tester, find.text('Confirm setup'));
     expect(find.textContaining('127.0.0.1'), findsWidgets);
+    expect(find.text('Account: Clara Fernhill (e2e_owner)'), findsOneWidget);
     await tester.tap(find.text('Sign in to this phone system'));
     await waitFor(tester, find.byType(DialScreen));
     await waitFor(tester, find.text('Extension 200'));
 
-    // Offering the spent link again gives the plain expired/used sentence.
+    // Offering the spent link again gives the plain expired/used sentence
+    // before any confirmation: the server says the code no longer works.
     restartedContainer.read(pendingEnrolmentLinkProvider.notifier).offer(enrolment.link);
     unawaited(router.push('/add'));
-    await waitFor(tester, find.text('Confirm setup'));
-    await tester.tap(find.text('Sign in to this phone system'));
     await waitFor(tester, find.textContaining('expired or was already used'));
+    expect(find.text('Confirm setup'), findsNothing);
 
     // Redeem the invitation: the app names the account, signs in once, and
     // the new colleague chooses their own password before anything else.

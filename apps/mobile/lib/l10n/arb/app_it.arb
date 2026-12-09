@@ -780,7 +780,6 @@
   "signInCode": "Codice",
   "signInCodeText": "Apri l’app di autenticazione e inserisci le sei cifre che mostra per questo centralino.",
   "signInCodeTitle": "Inserisci il codice",
-  "signInEnrolAccount": "Account: {account}",
   "signInEnrolAccountNote": "Assicurati di fidarti di questo centralino prima di continuare. Il telefono accederà all’account che ha creato il codice.",
   "signInEnrolCameraDenied": "Consenti l’accesso alla fotocamera nelle impostazioni del telefono per scansionare un codice QR, oppure importa un file di configurazione.",
   "signInEnrolCameraUnavailable": "Nessuna fotocamera disponibile su questo dispositivo. Importa invece un file di configurazione.",

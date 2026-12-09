@@ -780,7 +780,6 @@
   "signInCode": "驗證碼",
   "signInCodeText": "開啟你的驗證器 App，輸入它為這個電話系統顯示的六位數字。",
   "signInCodeTitle": "輸入驗證碼",
-  "signInEnrolAccount": "帳號：{account}",
   "signInEnrolAccountNote": "繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。",
   "signInEnrolCameraDenied": "請在手機設定中允許相機權限以掃描 QR 碼，或改為匯入設定檔。",
   "signInEnrolCameraUnavailable": "這個裝置沒有可用的相機。請改為匯入設定檔。",
