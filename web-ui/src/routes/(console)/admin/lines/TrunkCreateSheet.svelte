@@ -149,6 +149,12 @@
 		return t(fieldLabelKey(f?.label_key ?? '', id));
 	};
 
+	/* The account's own fields: those the template names, less what a row asks per number */
+	const hasAccountFields = $derived(
+		(variant?.fields ?? []).some((f) => f.id !== 'numbers' && !(variant?.login_per_number && f.per_number)) ||
+			!variant?.login_per_number
+	);
+
 	/* One login per number: the numbers as rows, each with what the provider gave for it */
 	const perNumber = $derived(!!variant?.login_per_number);
 	const perNumberIds: Set<string> = $derived(
@@ -303,7 +309,7 @@
 				tr === v.recommended_transport
 					? t('trunks.transport_recommended', { transport: t(transportKey(v, tr)) })
 					: t(transportKey(v, tr)),
-			description: tr.toUpperCase()
+			description: tr === 'tls' ? 'TLS' : ''
 		}));
 	});
 
@@ -482,41 +488,43 @@
 						/>
 					</FormSection>
 				{/if}
-				<FormSection title={t('trunks.account')}>
-					<p class="note">{t('trunks.account_note', { provider: chosen.provider })}</p>
-					{#if fieldIds.has('login') && !(perNumber && perNumberIds.has('login'))}{@render inputFor(
-							'login'
-						)}{/if}
-					{#if fieldIds.has('auth_login')}{@render inputFor('auth_login')}{/if}
-					{#if fieldIds.has('password') && !(perNumber && perNumberIds.has('password'))}
-						<Field label={labelOf('password')} error={tpl.errors.password} required={required('password')}>
-							{#snippet children(f)}<Input
-									{...f}
-									type="password"
-									autocomplete="new-password"
-									bind:value={tpl.values.password}
-								/>{/snippet}
-						</Field>
-					{/if}
-					{#if fieldIds.has('domain')}{@render inputFor('domain')}{/if}
-					{#if fieldIds.has('host')}{@render inputFor('host')}{/if}
-					{#if fieldIds.has('proxy')}{@render inputFor('proxy')}{/if}
-					{#if fieldIds.has('numbers') && !perNumber}
-						<Field
-							label={labelOf('numbers')}
-							hint={t('trunks.numbers_hint')}
-							error={tpl.errors.numbers}
-							required={required('numbers')}
-						>
-							{#snippet children(f)}<Textarea
-									{...f}
-									rows={3}
-									placeholder="+49 30 23125000"
-									bind:value={tpl.values.numbers}
-								/>{/snippet}
-						</Field>
-					{/if}
-				</FormSection>
+				{#if hasAccountFields}
+					<FormSection title={t('trunks.account')}>
+						<p class="note">{t('trunks.account_note', { provider: chosen.provider })}</p>
+						{#if fieldIds.has('login') && !(perNumber && perNumberIds.has('login'))}{@render inputFor(
+								'login'
+							)}{/if}
+						{#if fieldIds.has('auth_login')}{@render inputFor('auth_login')}{/if}
+						{#if fieldIds.has('password') && !(perNumber && perNumberIds.has('password'))}
+							<Field label={labelOf('password')} error={tpl.errors.password} required={required('password')}>
+								{#snippet children(f)}<Input
+										{...f}
+										type="password"
+										autocomplete="new-password"
+										bind:value={tpl.values.password}
+									/>{/snippet}
+							</Field>
+						{/if}
+						{#if fieldIds.has('domain')}{@render inputFor('domain')}{/if}
+						{#if fieldIds.has('host')}{@render inputFor('host')}{/if}
+						{#if fieldIds.has('proxy')}{@render inputFor('proxy')}{/if}
+						{#if fieldIds.has('numbers') && !perNumber}
+							<Field
+								label={labelOf('numbers')}
+								hint={t('trunks.numbers_hint')}
+								error={tpl.errors.numbers}
+								required={required('numbers')}
+							>
+								{#snippet children(f)}<Textarea
+										{...f}
+										rows={3}
+										placeholder="+49 30 23125000"
+										bind:value={tpl.values.numbers}
+									/>{/snippet}
+							</Field>
+						{/if}
+					</FormSection>
+				{/if}
 				{#if perNumber}
 					<FormSection title={t('trunks.numbers_title')}>
 						<p class="note">{t('trunks.per_number_note')}</p>
@@ -740,6 +748,10 @@
 		align-items: end;
 		gap: 0 var(--space-4);
 		margin-block-end: var(--space-3);
+	}
+	/* The search lines up with the country field, which keeps a field's gap under it */
+	.pick-row > :global(.search-wrapper) {
+		margin-block-end: var(--space-4);
 	}
 	.notes {
 		margin: 0;
