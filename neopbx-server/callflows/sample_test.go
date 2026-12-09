@@ -35,6 +35,8 @@ func sampleFlow() Document {
 		node("callback", TypeMakeCall, MakeCallConfig{ExtensionID: "1", Number: "{{caller.number}}", When: "after_call"}).
 		node("ext", TypeExtensionGet, ExtensionStatusConfig{ExtensionID: "1", Variable: "state"}).
 		node("consent", TypeRecordCall, RecordCallConfig{Record: "no"}).
+		node("tag", TypeTagCall, TagCallConfig{Tag: "sales"}).
+		node("vip", TypeShowCallerAs, ShowCallerAsConfig{Name: "Sales: {{caller.name}}"}).
 		node("text", TypeSendSMS, SendSMSConfig{To: "{{caller.number}}", Text: "We call you back soon."}).
 		node("team", TypeChatPost, ChatPostConfig{Text: "{{caller.number}} left a message"}).
 		node("hook", TypeWebhook, WebhookConfig{Event: "message_left", Variables: []string{"message"}}).
@@ -50,7 +52,7 @@ func sampleFlow() Document {
 		edge("hours", "open", "xmas").edge("hours", "closed", "rec").edge("hours", "break", "rec").edge("hours", "holiday", "rec").
 		edge("xmas", "match", "rec").edge("xmas", "no_match", "menu").
 		edge("menu", "1", "ext").edge("menu", "2", "pin").edge("menu", "3", "voice").edge("menu", "timeout", "bye").edge("menu", "invalid", "bye").
-		edge("ext", "next", "consent").edge("consent", "next", "german").edge("german", "next", "queue").
+		edge("ext", "next", "tag").edge("tag", "next", "vip").edge("vip", "next", "consent").edge("consent", "next", "german").edge("german", "next", "queue").
 		edge("queue", "available", "sales").edge("queue", "busy", "sales").edge("queue", "nobody", "bye").edge("queue", "error", "bye").
 		edge("pin", "valid", "lookup").edge("pin", "invalid", "count").edge("pin", "timeout", "bye").
 		edge("count", "next", "again").edge("again", "repeat", "pin").edge("again", "done", "bye").

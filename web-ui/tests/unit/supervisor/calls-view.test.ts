@@ -57,6 +57,7 @@ const T = (key: string, vars?: Record<string, string>) => {
 		'supervisor.path_rang': `Rang ${vars?.duration ?? ''}`,
 		'supervisor.path_voicemail': 'Voicemail',
 		'supervisor.path_ended': 'Call ended',
+		'supervisor.path_tag': `Tagged: ${vars?.tag ?? ''}`,
 		'supervisor.path_caller_hung_up': 'Caller hung up',
 		'supervisor.path_callee_hung_up': 'Callee hung up',
 		'supervisor.path_system_ended': 'Ended by system'
@@ -316,6 +317,33 @@ describe('buildCallPath', () => {
 		});
 		const steps = buildCallPath(missed, NAMES, T);
 		expect(steps.map((s) => s.title)).toEqual(['+49 30 23125 100', 'Mira Novak 300', 'Call ended']);
+	});
+
+	test("a call flow's tag is a step of its own, not a raw segment kind", () => {
+		const tagged = sampleCall({
+			answered_at: null,
+			talk_ms: 0,
+			outcome: 'no_answer',
+			ended_by: 'system',
+			segments: [
+				{
+					kind: 'tag',
+					extension_id: '',
+					device_id: '',
+					trunk_id: '',
+					target_kind: 'call_flow',
+					target_id: '4',
+					started_at: '2026-12-07T11:14:02.000Z',
+					ended_at: '2026-12-07T11:14:02.000Z',
+					duration_ms: 0,
+					result: '',
+					detail: 'order line',
+					recording_id: ''
+				}
+			]
+		});
+		const steps = buildCallPath(tagged, NAMES, T);
+		expect(steps.map((s) => s.title)).toContain('Tagged: order line');
 	});
 
 	test('represents queue offers, holds, transfers, conferences and ring-group fan-outs accurately', () => {

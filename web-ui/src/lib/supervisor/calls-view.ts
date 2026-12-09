@@ -513,6 +513,15 @@ export function buildCallPath(
 				steps.push({ at: s.started_at, title, detail, kind: 'step' });
 				break;
 			}
+			case 'tag': {
+				steps.push({
+					at: s.started_at,
+					title: t('supervisor.path_tag', { tag: s.detail }),
+					detail: '',
+					kind: 'step'
+				});
+				break;
+			}
 			case 'park': {
 				const title = s.target_name
 					? [s.target_name, s.target_number].filter(Boolean).join(' ')

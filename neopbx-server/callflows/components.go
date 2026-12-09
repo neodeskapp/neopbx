@@ -37,6 +37,8 @@ const (
 	TypeWebhook      = "webhook_event"
 	TypeSubFlow      = "sub_flow"
 	TypeGoBack       = "go_back"
+	TypeTagCall      = "tag_call"
+	TypeShowCallerAs = "show_caller_as"
 )
 
 // Item is one thing a component says: a prompt of the catalogue with its
@@ -266,6 +268,18 @@ type (
 
 	GoBackConfig struct{}
 
+	TagCallConfig struct {
+		// Tag is a word or a few for reports and the call log, such as
+		// "order line"; the journal keeps it with the call.
+		Tag string `json:"tag"`
+	}
+
+	ShowCallerAsConfig struct {
+		// Name is what the phones show as the caller from here, a template
+		// such as "VIP {{caller.name}}".
+		Name string `json:"name"`
+	}
+
 	ExtensionStatusConfig struct {
 		ExtensionID string `json:"extension_id"`
 		// Variable takes the status: offline, idle, ringing, on_call,
@@ -454,6 +468,10 @@ var Components = []Component{
 	{Type: TypeMakeCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &MakeCallConfig{} },
 		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "number", Kind: FieldTemplate, Required: true},
 			{Name: "when", Kind: FieldChoice, Required: true, Options: []string{"now", "after_call"}, Default: "after_call"}}},
+	{Type: TypeTagCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &TagCallConfig{} },
+		Fields: []Field{{Name: "tag", Kind: FieldText, Required: true}}},
+	{Type: TypeShowCallerAs, Category: "phone_system", Ports: ports("next"), config: func() any { return &ShowCallerAsConfig{} },
+		Fields: []Field{{Name: "name", Kind: FieldTemplate, Required: true, Default: "{{caller.name}}"}}},
 	{Type: TypeRecordCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &RecordCallConfig{} },
 		Fields: []Field{{Name: "record", Kind: FieldChoice, Required: true, Options: []string{"yes", "no"}, Default: "yes"}}},
 	{Type: TypeQueueStatus, Category: "phone_system", Ports: ports("available", "busy", "nobody", "error"), Waits: true,

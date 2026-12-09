@@ -138,6 +138,14 @@ describe('sentence', () => {
 		expect(sentence(node('go_back', {}), names, t)).toBe('Go back to the flow that ran this one');
 	});
 
+	test('the tag and the name shown read in the sentence', () => {
+		expect(sentence(node('tag_call', { tag: ' order line ' }), names, t)).toBe('Tag the call: order line');
+		expect(sentence(node('tag_call', { tag: '' }), names, t)).toBe('Tag the call (no tag yet)');
+		expect(sentence(node('show_caller_as', { name: 'VIP {{caller.name}}' }), names, t)).toBe(
+			'Show the call as: VIP {{caller.name}}'
+		);
+	});
+
 	test('a lookup names where it looks', () => {
 		expect(sentence(node('lookup', { provider: 'phonebook', number: 'caller.number' }), names, t)).toBe(
 			'Look up caller.number in the phonebook'

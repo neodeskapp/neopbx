@@ -421,6 +421,14 @@ func (c *checker) configs() {
 			for i, v := range x.Outputs {
 				c.variable(fmt.Sprintf("outputs.%d", i), v, true)
 			}
+		case *TagCallConfig:
+			if c.required("tag", x.Tag) && !ValidTag(x.Tag) {
+				c.err(FindTag, "tag", map[string]string{"max": strconv.Itoa(MaxTagRunes)})
+			}
+		case *ShowCallerAsConfig:
+			if c.required("name", x.Name) {
+				c.template("name", x.Name, false)
+			}
 		case *MakeCallConfig:
 			c.extension("extension_id", x.ExtensionID)
 			if c.required("number", x.Number) {

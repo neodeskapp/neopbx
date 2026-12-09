@@ -78,7 +78,9 @@ export const TYPE_KEY: Readonly<Record<string, string>> = {
 	chat_post: 'callflows.type.chat_post',
 	webhook_event: 'callflows.type.webhook_event',
 	sub_flow: 'callflows.type.sub_flow',
-	go_back: 'callflows.type.go_back'
+	go_back: 'callflows.type.go_back',
+	tag_call: 'callflows.type.tag_call',
+	show_caller_as: 'callflows.type.show_caller_as'
 };
 
 /** What each component type does, in one sentence */
@@ -109,7 +111,9 @@ export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
 	chat_post: 'callflows.type_about.chat_post',
 	webhook_event: 'callflows.type_about.webhook_event',
 	sub_flow: 'callflows.type_about.sub_flow',
-	go_back: 'callflows.type_about.go_back'
+	go_back: 'callflows.type_about.go_back',
+	tag_call: 'callflows.type_about.tag_call',
+	show_caller_as: 'callflows.type_about.show_caller_as'
 };
 
 /** The text of a key a table gives for a word, or the fallback when the table has none */
@@ -183,7 +187,9 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	variables: 'callflows.field.variables',
 	flow_id: 'callflows.field.flow_id',
 	inputs: 'callflows.field.inputs',
-	outputs: 'callflows.field.outputs'
+	outputs: 'callflows.field.outputs',
+	tag: 'callflows.field.tag',
+	name: 'callflows.field.name'
 };
 
 /** Hints under some settings */
@@ -201,7 +207,8 @@ export const FIELD_HINT_KEY: Readonly<Record<string, string>> = {
 	stop_key: 'callflows.hint.stop_key',
 	event: 'callflows.hint.event',
 	inputs: 'callflows.hint.inputs',
-	outputs: 'callflows.hint.outputs'
+	outputs: 'callflows.hint.outputs',
+	tag: 'callflows.hint.tag'
 };
 
 export const fieldLabel = (name: string) => textOf(FIELD_KEY, name);
@@ -288,5 +295,7 @@ export const ADD_KEY: Readonly<Record<string, string>> = {
 	chat_post: 'callflows.story.add.chat_post',
 	webhook_event: 'callflows.story.add.webhook_event',
 	sub_flow: 'callflows.story.add.sub_flow',
-	go_back: 'callflows.story.add.go_back'
+	go_back: 'callflows.story.add.go_back',
+	tag_call: 'callflows.story.add.tag_call',
+	show_caller_as: 'callflows.story.add.show_caller_as'
 };

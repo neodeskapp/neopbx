@@ -258,6 +258,10 @@ const (
 	ResultLoopLimit    = "loop_limit"
 	// ResultSubFlow is a flow that ran another one; ResultWentBack is the
 	// other one going back to it.
+	// SegmentTag is a finished journal segment a flow's "Tag the call"
+	// adds; its detail is the tag, its target the flow.
+	SegmentTag = "tag"
+
 	ResultSubFlow  = "sub_flow"
 	ResultWentBack = "went_back"
 )

@@ -230,6 +230,14 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 		}
 		case 'go_back':
 			return t('callflows.story.go_back');
+		case 'tag_call': {
+			const tag = str(c.tag).trim();
+			return tag ? t('callflows.story.tag_call', { tag }) : t('callflows.story.tag_call_none');
+		}
+		case 'show_caller_as': {
+			const name = clipped(str(c.name));
+			return name ? t('callflows.story.show_caller_as', { name }) : t('callflows.story.show_caller_as_none');
+		}
 		case 'record_call':
 			return c.record === 'no' ? t('callflows.story.record_call_no') : t('callflows.story.record_call_yes');
 		case 'queue_status': {

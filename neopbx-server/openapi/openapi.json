@@ -22780,6 +22780,15 @@
             "description": "Calls that passed through this queue (only queues the caller may see)."
           },
           {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls a call flow tagged with this tag (\"Tag the call\"), without case; q finds tags too."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -31135,6 +31144,15 @@
               "type": "string"
             },
             "description": "Calls that passed through this queue (only queues the caller may see)."
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Calls a call flow tagged with this tag (\"Tag the call\"), without case; q finds tags too."
           }
         ],
         "responses": {
@@ -76323,6 +76341,17 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigShowCallerAs": {
+        "additionalProperties": false,
+        "description": "The settings of a show caller as component.",
+        "properties": {
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigSpeechInput": {
         "additionalProperties": false,
         "description": "The settings of a speech input component.",
@@ -76372,6 +76401,17 @@
             },
             "maxItems": 100,
             "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigTagCall": {
+        "additionalProperties": false,
+        "description": "The settings of a tag call component.",
+        "properties": {
+          "tag": {
+            "type": "string"
           }
         },
         "required": [],
@@ -76891,6 +76931,12 @@
                 "$ref": "#/components/schemas/CallFlowConfigMakeCall"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigTagCall"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigShowCallerAs"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigRecordCall"
               },
               {
@@ -76936,6 +76982,8 @@
               "chat_post",
               "webhook_event",
               "make_call",
+              "tag_call",
+              "show_caller_as",
               "record_call",
               "queue_status",
               "extension_status"
