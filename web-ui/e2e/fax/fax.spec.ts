@@ -36,14 +36,14 @@ test.describe('fax as the owner', () => {
 		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Office fax' });
 		await expect(page).toHaveURL(/box=\d+/);
 		await expect(page.getByText('4 faxes')).toBeVisible();
-		await expect(page.getByRole('row', { name: /\+493023125993/ })).toContainText('Unread');
-		await expect(page.getByRole('row', { name: /\+493023125994/ })).toContainText('No page arrived.');
+		await expect(page.getByRole('row', { name: /\+49 30 23125 993/ })).toContainText('Unread');
+		await expect(page.getByRole('row', { name: /\+49 30 23125 994/ })).toContainText('No page arrived.');
 		await expectNoAxeViolations(page);
 	});
 
 	test('a fax is marked as read and its PDF opens', async ({ page }) => {
 		await open(page, '/supervisor/calls/faxes?unread=1', /^(Calls|Faxes|Fax)$/);
-		const row = page.getByRole('row', { name: /\+493023125993/ });
+		const row = page.getByRole('row', { name: /\+49 30 23125 993/ });
 		const link = row.getByRole('link', { name: /Open PDF \(Fax/ });
 		const href = await link.getAttribute('href');
 		const pdf = await page.request.get(href ?? '');
@@ -95,7 +95,7 @@ test.describe('fax as the owner', () => {
 		await page.getByRole('combobox', { name: 'Box', exact: true }).selectOption({ label: 'Invoices' });
 		// The seeded invoice and the new fax, with the cover page and the image
 		await expect(page.getByText('2 faxes')).toBeVisible();
-		const arrived = page.getByRole('row', { name: /\+493023125009/ });
+		const arrived = page.getByRole('row', { name: /\+49 30 23125 009/ });
 		await expect(arrived).toContainText('Unread');
 		await expect(arrived.getByRole('cell', { name: '2', exact: true })).toHaveCount(1);
 	});

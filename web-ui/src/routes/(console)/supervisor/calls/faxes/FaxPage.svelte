@@ -49,7 +49,7 @@
 		type FaxTab,
 		type FaxView
 	} from '#lib/fax/fax.ts';
-	import { formatModemRate, formatNumber } from '#lib/i18n/format.ts';
+	import { formatModemRate, formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { appPath, link } from '#lib/nav.ts';
 	import EntryTabs from '#lib/shell/EntryTabs.svelte';
@@ -445,12 +445,12 @@
 </script>
 
 {#snippet whenCell(f: Fax)}<Time value={f.created_at} />{/snippet}
-{#snippet fromCell(f: Fax)}{f.remote_number ||
+{#snippet fromCell(f: Fax)}{formatPhone(f.remote_number) ||
 		t('fax.unknown_number')}{#if f.remote_station_id && f.remote_station_id !== f.remote_number}<span
 			class="cell-sub">{t('fax.station', { id: f.remote_station_id })}</span
 		>{/if}{/snippet}
-{#snippet toCell(f: Fax)}{f.remote_name || f.remote_number}{#if f.remote_name}<span class="cell-sub"
-			>{f.remote_number}</span
+{#snippet toCell(f: Fax)}{f.remote_name || formatPhone(f.remote_number)}{#if f.remote_name}<span
+			class="cell-sub">{formatPhone(f.remote_number)}</span
 		>{/if}{#if f.subject}<span class="cell-sub">{f.subject}</span>{/if}{/snippet}
 {#snippet boxCell(f: Fax)}{f.box_name}{/snippet}
 {#snippet pagesCell(f: Fax)}{formatNumber(f.pages)}{/snippet}
@@ -588,7 +588,7 @@
 					{/if}
 				{/snippet}
 			</Toolbar>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && (view.box || view.status || view.unread || total > PAGE_SIZE)}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('fax.count_one', 'fax.count_other', total))}
