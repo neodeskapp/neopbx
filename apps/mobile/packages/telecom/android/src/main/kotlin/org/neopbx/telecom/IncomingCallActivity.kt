@@ -21,9 +21,10 @@ import java.util.UUID
 /**
  * Full-screen incoming call activity shown over the lock screen when a call rings.
  *
- * Styled with the NeoPBX Quiet (round two) tokens in light and dark themes: 32 sp caller name,
- * 16 sp tabular-numeral handle, 14 sp caption, and 72 dp round Answer (lime fill, dark on-lime
- * glyph) and Decline (red fill, white glyph) controls with 12 sp labels underneath.
+ * Styled with the NeoPBX Quiet (round two) tokens in light and dark themes, as the app's own
+ * ringing screen: the caller's name (32 sp) and number (16 sp, tabular figures) in the upper
+ * part, and 72 dp round Decline (red) and Answer (lime) at the foot, where the thumb is. A
+ * line above the name appears only for a video call; every ringing screen is an incoming call.
  *
  * Observes [TelecomCoordinator] so delayed caller names update live on the lock screen and the
  * activity dismisses itself as soon as the call ends or is answered elsewhere.
@@ -151,16 +152,19 @@ class IncomingCallActivity : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
+            gravity = Gravity.CENTER_HORIZONTAL
             setBackgroundColor(bgColor)
             setPadding(dp(24), dp(48), dp(24), dp(48))
+            // The screen reader still hears what this screen is.
+            contentDescription = if (hasVideo) TelecomLabels.incomingVideoCall else TelecomLabels.incomingCall
         }
 
         val labelView = TextView(this).apply {
-            text = if (hasVideo) TelecomLabels.incomingVideoCall else TelecomLabels.incomingCall
+            text = TelecomLabels.incomingVideoCall
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
             setTextColor(ink2Color)
             gravity = Gravity.CENTER
+            visibility = if (hasVideo) View.VISIBLE else View.GONE
         }
 
         val callerNameView = TextView(this).apply {
@@ -178,7 +182,6 @@ class IncomingCallActivity : Activity() {
             fontFeatureSettings = "tnum"
             setTextColor(ink2Color)
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, dp(48))
         }
         handleView = callerHandleView
         updateHandleVisibility(handle, callerName)
@@ -217,9 +220,14 @@ class IncomingCallActivity : Activity() {
         buttonRow.addView(declineControl, declineParams)
         buttonRow.addView(answerControl)
 
+        fun spacer(weight: Float) = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, weight)
+        }
+        root.addView(spacer(1f))
         root.addView(labelView)
         root.addView(callerNameView)
         root.addView(callerHandleView)
+        root.addView(spacer(2f))
         root.addView(buttonRow)
         setContentView(root)
     }
