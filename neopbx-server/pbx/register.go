@@ -6,8 +6,10 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
 
 // ErrNoRegistration is what RefreshRegistration returns for a trunk
@@ -80,6 +82,15 @@ func (s *Service) HoldTrunk(resource string) (release func()) {
 			s.liveTrunks()
 		})
 	}
+}
+
+// TrunkHeld reports whether a connection test holds a trunk, by its id:
+// the engine moves an outside call refused on it to the next trunk.
+func (s *Service) TrunkHeld(trunkID string) bool {
+	if s == nil {
+		return false
+	}
+	return s.underTest(engine.TrunkEndpointPrefix + trunkID)
 }
 
 // underTest reports whether a connection test holds the trunk.
@@ -228,6 +239,114 @@ func (s *Service) Qualify(ctx context.Context, resource string) error {
 	}
 	_, err := s.o.Control.Command(ctx, "pjsip qualify "+resource)
 	return err
+}
+
+// The limits of WatchRegistration.
+const (
+	// registrationWatchFor is how long a watch follows a registration at
+	// most, registrationWatchEvery the step between two looks.
+	registrationWatchFor   = 3 * time.Minute
+	registrationWatchEvery = 2 * time.Second
+	// registrationOverdue is how far past its time a registration may be
+	// before the watch counts it as dropped: Asterisk sends a scheduled
+	// registration on time, and "exp." is rounded to the second.
+	registrationOverdue = 5 * time.Second
+	// registrationUnderWay is the time to the next registration that says
+	// Asterisk has its answer and keeps the line going on its own: the
+	// provider's expiry, or the retry after a refusal or a timeout. A
+	// registration it was told to send waits 1 to 11 seconds.
+	registrationUnderWay = 12 * time.Second
+	// registrationResends is how often a watch sends a dropped sign-in
+	// again, registrationResendGap the least time between two sends.
+	registrationResends   = 5
+	registrationResendGap = 15 * time.Second
+)
+
+// WatchRegistration follows a trunk's registration (its endpoint name,
+// trk-<id>) in the background after its sign-in was sent again and no
+// answer came yet: a connection test that ended without one, or Register
+// again. "pjsip send register" sends an unregister first and the new
+// sign-in 1 to 11 seconds later; while the unregister still waits for a
+// slow provider's answer, Asterisk drops that sign-in and schedules none,
+// so the line would stay unregistered (#898). The watch sends the sign-in
+// again whenever the registration is overdue, a few times, until Asterisk
+// has the provider's answer (registered, or refused with its own retry
+// scheduled) or registrationWatchFor ends. Each look updates the line's
+// state as the background poll does. One watch runs per trunk; the
+// service's end ends it.
+func (s *Service) WatchRegistration(resource string) {
+	if s == nil || s.o.Control == nil {
+		return
+	}
+	s.testMu.Lock()
+	if s.watching == nil {
+		s.watching = map[string]bool{}
+	}
+	if s.watching[resource] {
+		s.testMu.Unlock()
+		return
+	}
+	s.watching[resource] = true
+	ctx := s.life
+	s.testMu.Unlock()
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	go func() {
+		defer func() {
+			s.testMu.Lock()
+			delete(s.watching, resource)
+			s.testMu.Unlock()
+		}()
+		s.watchRegistration(ctx, resource, func(d time.Duration) bool {
+			t := time.NewTimer(d)
+			defer t.Stop()
+			select {
+			case <-ctx.Done():
+				return false
+			case <-t.C:
+				return true
+			}
+		})
+	}()
+}
+
+// watchRegistration is WatchRegistration's loop; sleep waits a step and
+// says false when the watch must end.
+func (s *Service) watchRegistration(ctx context.Context, resource string, sleep func(time.Duration) bool) {
+	var waited time.Duration
+	var lastSend time.Duration
+	sends := 0
+	for {
+		qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		reg, err := s.RegistrationNow(qctx, resource)
+		cancel()
+		switch {
+		case err != nil || !reg.Known:
+			// Asterisk is gone, or the line with it: nothing to watch.
+			return
+		case time.Duration(reg.Next)*time.Second > registrationUnderWay:
+			return
+		case time.Duration(-reg.Next)*time.Second > registrationOverdue &&
+			(sends == 0 || waited-lastSend >= registrationResendGap):
+			if sends == registrationResends {
+				logging.Logf("pbx", "WARN: %s is still not registered after %d sign-ins sent again", resource, sends)
+				return
+			}
+			qctx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			err := s.RefreshRegistration(qctx, resource)
+			cancel()
+			if err != nil {
+				return
+			}
+			sends++
+			lastSend = waited
+		}
+		if waited >= registrationWatchFor || !sleep(registrationWatchEvery) {
+			return
+		}
+		waited += registrationWatchEvery
+	}
 }
 
 // NewControlOnly is a service that talks to Asterisk only through its

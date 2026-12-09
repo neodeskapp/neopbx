@@ -214,7 +214,8 @@ func (h *handlers) orderOutbound(w http.ResponseWriter, r *http.Request) {
 
 // registerTrunk has Asterisk send the trunk's REGISTER again now. The
 // answer comes before the provider's; GET /api/trunks/{id}/status shows
-// it once Asterisk has it.
+// it once Asterisk has it. The server watches the sign-in meanwhile and
+// sends it again when Asterisk drops it (pbx.Service.WatchRegistration).
 func (h *handlers) registerTrunk(w http.ResponseWriter, r *http.Request) {
 	t, ok := h.trunk(w, r, "trunk.edit")
 	if !ok {
@@ -236,6 +237,7 @@ func (h *handlers) registerTrunk(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "register", err)
 		return
 	}
+	h.d.PBX.WatchRegistration("trk-" + idText(t.ID))
 	if err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
 		return audit(r, tx, auditlog.Entry{Action: "trunk.registration_sent", TargetType: "trunk", TargetID: idText(t.ID),
 			Details: map[string]any{"name": t.Name}})

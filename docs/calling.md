@@ -266,7 +266,11 @@ At call time the engine tries the trunks in order (`engine.OutboundDial`):
 - A call that fails in a way that means "try elsewhere" falls over to the next trunk: 5xx, 408, no
   answer from the provider (Q.850 causes 18, 27, 34, 38, 41, 42, 47, 102, 127, and the dial
   statuses CONGESTION and CHANUNAVAIL). A busy (486, 600) or refused (603) call does not, nor a
-  number the provider does not know (404).
+  number the provider does not know (404). On a trunk a connection test holds (it sends the
+  trunk's sign-in again, [lines.md](lines.md#test-connection)) a call the provider rejects
+  (401, 403, 407 and 603, which Asterisk gives as cause 21) falls over too
+  (`engine.Config.TrunkHeld`): the provider may refuse a line that is not signed in for those
+  seconds.
 - The trunk's leg is made without a caller channel, with the caller ID in `CONNECTEDLINE(...)`:
   chan_pjsip writes From and P-Asserted-Identity from the outgoing channel's connected line. A
   provider that reads P-Preferred-Identity gets it through `PJSIP_HEADER(add,...)`.
@@ -281,6 +285,13 @@ A number of the emergency list, dialled from any device in any state:
   trunks nobody chose, those that can carry the emergency caller ID come first and those that
   cannot (a trunk that sets `from_user` without `send_pai`, as the PPI templates do) last: they
   are still tried, because a call with the trunk's own number beats none (decision P42);
+- in multi-company mode tries the trunks nobody chose in three groups, each ordered as above: the
+  trunks the caller's company may use, the trunks no company is assigned to, and last the trunks
+  of other companies (decision P71). Another company's trunk is a last resort, better than no way
+  out: the emergency service may then see that trunk's number instead of the caller's company's,
+  when no emergency caller ID is set, the trunk cannot carry it, or the provider replaces it. The
+  Emergency calls page says so for each route that ends on such trunks. Every trunk that is on
+  stays in the order, so a call has as many ways out as in single-company mode;
 - carries the emergency caller ID of the device, else of the extension, else of the department,
   else of the server, always shown;
 - is never queued behind anything, and is journalled with `emergency: true` and the direction
@@ -288,15 +299,16 @@ A number of the emergency list, dialled from any device in any state:
 
 The same data generates the failsafe (asterisk-config.md): the server's emergency route and, for a
 device whose route differs (its department's trunk first, or a caller ID of its own), a route of
-its own on its endpoint. Both list the trunks in the engine's order, each with the caller ID in
+its own on its endpoint. Both list the trunks in the engine's order (`engine.Routing.EmergencyOrder`), each with the caller ID in
 that trunk's format, and the failsafe tries them in turn after any failure, as the engine does. A
 department's own trunk works without a server trunk. The dialled forms with a prefix go out as the
 number itself. Trunks the server does not offer (TLS without a certificate) and trunks that are off
 are left out before the order is made.
 
 `POST /api/emergency/dry-run` shows where an emergency call would go without dialling; each trunk
-says whether it can carry the caller ID (`carries_caller_id`), and `caller_id_warning` is true when
-the first trunk tried cannot. `GET /api/pbx/status` names the failsafe's first emergency trunk as
+says whether it can carry the caller ID (`carries_caller_id`) and whether it is another company's
+trunk tried as a last resort (`last_resort`), and `caller_id_warning` is true when the first trunk
+tried cannot. `GET /api/pbx/status` names the failsafe's first emergency trunk as
 the last apply wrote it and says the same (`emergency`).
 
 ### Inbound calls

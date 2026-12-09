@@ -2,11 +2,11 @@
   Admin > Home (/admin): operational triage for a running system, or the
   4-step setup guide for a new system, backed by GET /api/console/home.
 
-  Running system: Needs attention (each item with one action leading to the
-  page that fixes it, or a calm "Everything is running normally" band),
-  typographic metric ribbon (up to 4 figures shaped by permissions), and
-  Recent activity from the audit log. New system: server-evaluated setup
-  steps with progress bar and one primary action on the next undone step.
+  Running system: Needs attention as plain rows (a mark, what is wrong, what
+  to do, one text action leading to the page that fixes it), or one line
+  when nothing does; up to four figures as links (shaped by permissions);
+  Recent activity from the audit log. New system: the setup steps the
+  server evaluates, with the one primary action on the next undone step.
 
   Loads once on entry and refreshes only on live events (never in a polling
   loop). While live updates are paused, changes wait behind NewEntries.
@@ -20,12 +20,11 @@
 		attentionCopy,
 		nextSetupStepKey,
 		reloadsHome,
-		setupPercent,
 		setupStepCopy,
 		visibleFigureCount
 	} from '#lib/home/home.ts';
 	import { formatNumber } from '#lib/i18n/format.ts';
-	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
@@ -34,6 +33,9 @@
 	import { setHomeAttentionCount } from '#lib/state/home-badge.svelte.ts';
 	import { markUpdated } from '#lib/state/live-updates.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
+	import AttentionRow from '#lib/ui/AttentionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import NewEntries from '#lib/ui/NewEntries.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import { announce } from '#lib/ui/announce.svelte.ts';
@@ -130,7 +132,6 @@
 
 	const figureCount = $derived(home ? visibleFigureCount(home) : 0);
 	const nextStep = $derived(home ? nextSetupStepKey(home.setup) : null);
-	const progressPct = $derived(home ? setupPercent(home.setup) : 0);
 	const showBroadNormal = $derived(!!home && (home.figures.lines !== null || home.figures.version !== null));
 </script>
 
@@ -138,99 +139,37 @@
 	<NoAccess />
 {:else}
 	<div class="home-page" bind:this={pageBox}>
-		<div class="home-head">
-			<h1 class="home-title">{t('server.nav.entry_home')}</h1>
-		</div>
+		<h1>{t('server.nav.entry_home')}</h1>
 
 		{#if !home}
 			{#if loadError}
 				<div class="home-state" role="alert">
-					<div class="state-circle" aria-hidden="true">
-						<svg
-							viewBox="0 0 24 24"
-							width="24"
-							height="24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="1.75"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-						>
-							<circle cx="12" cy="12" r="9" />
-							<path d="M12 8v5" />
-							<circle cx="12" cy="16.2" r="0.6" fill="currentColor" stroke="none" />
-						</svg>
-					</div>
 					<h2>{t('home.error_title')}</h2>
 					<p class="state-msg">{loadError}</p>
-					<button type="button" class="home-btn home-btn-primary" onclick={() => void load(true)}>
-						{t('actions.retry')}
-					</button>
+					<Button variant="primary" onclick={() => void load(true)}>{t('actions.retry')}</Button>
 				</div>
 			{:else}
 				<div class="home-skeleton" aria-busy="true">
 					<span class="sr-only">{t('home.loading')}</span>
-					<div class="skel-band"></div>
-					<div class="skel-figures">
-						<div class="skel-fig">
-							<div class="skel-bar w-sm"></div>
-							<div class="skel-bar w-md"></div>
-						</div>
-						<div class="skel-fig">
-							<div class="skel-bar w-sm"></div>
-							<div class="skel-bar w-md"></div>
-						</div>
-						<div class="skel-fig">
-							<div class="skel-bar w-xs"></div>
-							<div class="skel-bar w-md"></div>
-						</div>
-						<div class="skel-fig">
-							<div class="skel-bar w-sm"></div>
-							<div class="skel-bar w-md"></div>
-						</div>
-					</div>
-					<div class="skel-rows">
+					{#each [0, 1, 2] as i (i)}
 						<div class="skel-row">
 							<div class="skel-bar w-lg"></div>
 							<div class="skel-bar w-xs"></div>
 						</div>
-						<div class="skel-row">
-							<div class="skel-bar w-md"></div>
-							<div class="skel-bar w-xs"></div>
-						</div>
-						<div class="skel-row">
-							<div class="skel-bar w-lg"></div>
-							<div class="skel-bar w-xs"></div>
-						</div>
-					</div>
+					{/each}
 				</div>
 			{/if}
 		{:else if home.mode === 'setup'}
 			<NewEntries {held} focus={() => pageBox} />
 			<section class="home-section" aria-labelledby="home-setup-heading">
-				<div class="section-head is-borderless">
-					<h2 id="home-setup-heading" class="section-title">
-						{t('home.setup_heading', { name: home.server_name })}
-					</h2>
-					<span class="section-sub num">
+				<div class="home-section-head">
+					<h2 id="home-setup-heading">{t('home.setup_heading', { name: home.server_name })}</h2>
+					<p class="home-section-meta num">
 						{t('home.setup_progress', {
 							done: formatNumber(home.setup.done),
 							total: formatNumber(home.setup.count)
 						})}
-					</span>
-				</div>
-
-				<div class="setup-progress">
-					<div
-						class="progress-bar"
-						role="progressbar"
-						aria-labelledby="home-setup-heading"
-						aria-valuenow={progressPct}
-						aria-valuemin={0}
-						aria-valuemax={100}
-					>
-						<div class="progress-fill" style:width={`${progressPct}%`}></div>
-					</div>
+					</p>
 				</div>
 
 				<ol class="setup-steps">
@@ -239,24 +178,12 @@
 						{@const isNext = step.key === nextStep}
 						<li class={['setup-step', step.done && 'is-done']}>
 							{#if step.done}
-								<span class="step-num is-done">
+								<span class="step-mark is-done">
 									<span class="sr-only">{t('home.setup_done_label')}</span>
-									<svg
-										viewBox="0 0 20 20"
-										width="14"
-										height="14"
-										fill="none"
-										stroke="currentColor"
-										stroke-width="2.2"
-										stroke-linecap="round"
-										stroke-linejoin="round"
-										aria-hidden="true"
-									>
-										<path d="M4.5 10.5l3.5 3.5L15.5 6.5" />
-									</svg>
+									<Icon name="check" />
 								</span>
 							{:else}
-								<span class={['step-num', isNext && 'is-next']} aria-hidden="true">
+								<span class={['step-mark', isNext && 'is-next']} aria-hidden="true">
 									{formatNumber(index + 1)}
 								</span>
 							{/if}
@@ -264,54 +191,47 @@
 								<strong>{copy.title}</strong>
 								<span>{copy.description}</span>
 							</div>
-							<a
+							<Button
+								class="step-action"
 								href={link(step.href)}
-								class={['home-btn', isNext && 'home-btn-primary', step.done && 'home-btn-sm']}
+								variant={isNext ? 'primary' : 'secondary'}
+								size={step.done ? 'sm' : 'default'}
 							>
 								{copy.actionLabel}
-							</a>
+							</Button>
 						</li>
 					{/each}
 				</ol>
 			</section>
 		{:else}
 			<NewEntries {held} focus={() => pageBox} />
-			<section class="home-section" aria-labelledby="home-attention-heading">
-				<div class="section-head is-borderless">
-					<h2 id="home-attention-heading" class="section-title">{t('home.attention_title')}</h2>
-					<span class="section-sub num">
-						{tn('home.attention_count_one', 'home.attention_count_other', home.attention.length)}
-					</span>
-				</div>
-
-				{#if home.attention.length > 0}
-					<div class="attention-list">
+			{#if home.attention.length > 0}
+				<section class="home-section" aria-labelledby="home-attention-heading">
+					<h2 id="home-attention-heading">{t('home.attention_title')}</h2>
+					<ul class="attention-list">
 						{#each home.attention as item (item.kind)}
 							{@const copy = attentionCopy(item)}
-							<div class={['attention-item', item.severity === 'critical' && 'is-critical']}>
-								<div class="attention-copy">
-									<strong>{copy.title}</strong>
-									<span>{copy.detail}</span>
-								</div>
-								<a href={link(item.href)} class="home-btn home-btn-sm">{copy.actionLabel}</a>
-							</div>
+							<li>
+								<AttentionRow
+									tone={item.severity === 'critical' ? 'critical' : 'warning'}
+									title={copy.title}
+									detail={copy.detail}
+									action={copy.actionLabel}
+									href={link(item.href)}
+								/>
+							</li>
 						{/each}
-					</div>
-				{:else}
-					<div class="normal-band">
-						<div class="normal-copy">
-							<span class="normal-headline">
-								<span class="pm pm-available" aria-hidden="true"></span>
-								{t('home.all_normal_title')}
-							</span>
-							<p>{showBroadNormal ? t('home.all_normal_text') : t('home.all_normal_scoped')}</p>
-						</div>
-					</div>
-				{/if}
-			</section>
+					</ul>
+				</section>
+			{:else}
+				<p class="all-normal">
+					<Icon name="check_circle" class="all-normal-mark" />
+					{showBroadNormal ? t('home.all_normal_title') : t('home.all_normal_scoped')}
+				</p>
+			{/if}
 
 			{#if figureCount > 0}
-				<nav class={['figures', `cols-${figureCount}`]} aria-label={t('home.figures_label')}>
+				<nav class="figures" aria-label={t('home.figures_label')}>
 					{#if home.figures.people}
 						<a class="figure" href={link(home.figures.people.href)}>
 							<span class="figure-val num">
@@ -337,10 +257,7 @@
 					{#if home.figures.live_calls}
 						<a class="figure" href={link(home.figures.live_calls.href)}>
 							<span class="figure-val num">
-								<span
-									class={['pm', home.figures.live_calls.count > 0 ? 'pm-available' : 'pm-off']}
-									aria-hidden="true"
-								></span>
+								{#if home.figures.live_calls.count > 0}<span class="live-dot" aria-hidden="true"></span>{/if}
 								{formatNumber(home.figures.live_calls.count)}
 							</span>
 							<span class="figure-label">{t('home.figure_live_calls')}</span>
@@ -361,9 +278,9 @@
 
 			{#if home.recent_activity !== null}
 				<section class="home-section" aria-labelledby="home-activity-heading">
-					<div class="section-head">
-						<h2 id="home-activity-heading" class="section-title">{t('home.activity_title')}</h2>
-						<a href={link('/admin/settings/logs')} class="link-action">{t('home.activity_all_logs')}</a>
+					<div class="home-section-head">
+						<h2 id="home-activity-heading">{t('home.activity_title')}</h2>
+						<a href={link('/admin/settings/logs')}>{t('home.activity_all_logs')}</a>
 					</div>
 
 					{#if home.recent_activity.length > 0}
@@ -391,293 +308,85 @@
 
 <style>
 	.home-page {
-		max-width: var(--np-reading-w);
-		min-width: 0;
-	}
-	.home-head {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 20px;
-		min-height: 40px;
-		margin-bottom: 18px;
-	}
-	.home-title {
-		margin: 0;
-		font-family: var(--np-font-display);
-		font-size: var(--title-size);
-		font-weight: 500;
-		line-height: var(--title-line);
-		letter-spacing: -0.02em;
-		color: var(--np-ink);
+		flex-direction: column;
+		gap: var(--space-6);
+		max-width: var(--reading-w);
+		min-width: 0;
 	}
 	.num {
 		font-variant-numeric: var(--np-numbers);
 	}
 
 	.home-section {
-		margin-top: 24px;
-	}
-	.home-head + .home-section {
-		margin-top: 0;
-	}
-	.section-head {
 		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 16px;
-		padding-bottom: 10px;
-		border-bottom: 1px solid var(--np-line);
-	}
-	.section-head.is-borderless {
-		border-bottom: 0;
-	}
-	.section-title {
-		margin: 0;
-		font-family: var(--np-font-text);
-		font-size: 13px;
-		font-weight: 600;
-		line-height: 18px;
-		letter-spacing: 0.01em;
-		color: var(--np-ink-2);
-	}
-	.section-sub {
-		font-size: 12px;
-		line-height: 16px;
-		color: var(--np-ink-3);
-	}
-
-	/* Buttons & action links matching the Rail mock-up */
-	.home-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 7px;
-		min-height: 38px;
-		padding: 0 15px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 10px;
-		background: var(--np-bg);
-		color: var(--np-ink);
-		font-family: var(--np-font-text);
-		font-size: 14px;
-		font-weight: 500;
-		line-height: 1.25;
-		text-decoration: none;
-		white-space: nowrap;
-		cursor: pointer;
-		transition:
-			background-color var(--np-motion-press),
-			border-color var(--np-motion-press),
-			transform var(--np-motion-press) var(--np-ease-out);
-	}
-	.home-btn:active {
-		transform: scale(var(--np-press-scale));
-	}
-	.home-btn-sm {
-		min-height: 32px;
-		padding: 0 11px;
-		border-radius: var(--np-radius-s);
-		font-size: 13px;
-	}
-	.home-btn-primary {
-		border-color: var(--np-blue);
-		background: var(--np-blue);
-		color: var(--np-on-blue);
-	}
-	@media (hover: hover) {
-		.home-btn:hover {
-			background: var(--np-hover);
-			color: var(--np-ink);
-		}
-		.home-btn-primary:hover {
-			border-color: var(--np-blue-hover);
-			background: var(--np-blue-hover);
-			color: var(--np-on-blue);
-		}
-	}
-
-	.link-action {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		padding: 4px 6px;
-		border-radius: 6px;
-		color: var(--np-blue-ink);
-		font-size: 14px;
-		font-weight: 500;
-		text-decoration: none;
-		white-space: nowrap;
-		transition: background-color var(--np-motion-fill);
-	}
-	@media (hover: hover) {
-		.link-action:hover {
-			background: var(--np-blue-tint);
-			color: var(--np-blue-ink);
-		}
-	}
-
-	/* Status dots */
-	.pm {
-		position: relative;
-		display: inline-block;
-		flex: none;
-		width: 9px;
-		height: 9px;
-		border-radius: 50%;
-	}
-	.pm-available {
-		background: var(--np-lime-ink);
-	}
-	.pm-off {
-		box-shadow: inset 0 0 0 1.6px var(--np-ink-3);
-	}
-
-	/* Attention items */
-	.attention-list {
-		display: grid;
-		gap: 8px;
-	}
-	.attention-item {
-		position: relative;
-		overflow: hidden;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 20px;
-		padding-block: 14px;
-		padding-inline: 20px 18px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-amber-tint);
-	}
-	.attention-item::before {
-		content: '';
-		position: absolute;
-		inset-inline-start: 0;
-		top: 0;
-		bottom: 0;
-		width: 3px;
-		background: var(--np-amber);
-	}
-	.attention-item.is-critical {
-		background: var(--np-red-tint);
-	}
-	.attention-item.is-critical::before {
-		background: var(--np-red);
-	}
-	.attention-copy {
-		display: grid;
-		gap: 3px;
+		flex-direction: column;
+		gap: var(--space-2);
 		min-width: 0;
 	}
-	.attention-copy strong {
-		font-size: 15px;
-		font-weight: 600;
-		line-height: 20px;
-		color: var(--np-ink);
+	.home-section-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: var(--space-1) var(--space-4);
 	}
-	.attention-copy span {
-		font-size: 13px;
-		line-height: 18px;
-		color: var(--np-ink-2);
+	.home-section-meta {
+		color: var(--text-muted);
 	}
 
-	/* Calm band when nothing needs attention */
-	.normal-band {
-		position: relative;
-		overflow: hidden;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		align-items: center;
-		padding-block: 14px;
-		padding-inline: 20px 18px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-tint);
-	}
-	.normal-band::before {
-		content: '';
-		position: absolute;
-		inset-inline-start: 0;
-		top: 0;
-		bottom: 0;
-		width: 3px;
-		background: var(--np-lime);
-	}
-	.normal-copy {
-		display: grid;
-		gap: 4px;
-	}
-	.normal-headline {
+	/* Nothing needs attention: one line */
+	.all-normal {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 15px;
+		gap: var(--space-2);
 		font-weight: 600;
-		line-height: 20px;
-		color: var(--np-ink);
 	}
-	.normal-copy p {
-		margin: 0;
-		font-size: 13px;
-		line-height: 18px;
-		color: var(--np-ink-2);
+	.all-normal > :global(.all-normal-mark) {
+		font-size: 20px;
+		color: var(--success);
 	}
 
-	/* Typographic metric ribbon */
+	/* The figures: links in one row, a hairline above and below */
 	.figures {
 		display: grid;
-		margin-top: 22px;
-		border-top: 1px solid var(--np-line);
-		border-bottom: 1px solid var(--np-line);
-	}
-	.figures.cols-1 {
-		grid-template-columns: minmax(0, 1fr);
-	}
-	.figures.cols-2 {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-	.figures.cols-3 {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-	}
-	.figures.cols-4 {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+		border-block: 1px solid var(--rule);
 	}
 	.figure {
 		display: flex;
 		flex-direction: column;
-		gap: 3px;
-		padding-block: 14px;
-		padding-inline: 0 18px;
-		text-align: start;
+		gap: 2px;
+		padding: var(--space-4) var(--space-4) var(--space-4) 0;
+		color: var(--text);
 		text-decoration: none;
-		transition: background-color var(--np-motion-fill);
-	}
-	.figure + .figure {
-		padding-inline-start: 18px;
-		border-inline-start: 1px solid var(--np-line);
-	}
-	@media (hover: hover) {
-		.figure:hover {
-			background: var(--np-hover);
-		}
 	}
 	.figure-val {
 		display: inline-flex;
 		align-items: center;
-		gap: 10px;
-		font-family: var(--np-font-display);
-		font-size: 28px;
+		gap: var(--space-2);
+		font-family: var(--font-display);
+		font-size: var(--title-size);
 		font-weight: 500;
-		line-height: 32px;
+		line-height: var(--title-line);
 		letter-spacing: -0.02em;
-		color: var(--np-ink);
 	}
 	.figure-label {
-		font-size: 13px;
-		line-height: 18px;
-		color: var(--np-ink-2);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	@media (hover: hover) {
+		.figure:hover .figure-label {
+			color: var(--text);
+			text-decoration: underline;
+		}
+	}
+	/* A call is on: the one lime of the page */
+	.live-dot {
+		width: 9px;
+		height: 9px;
+		border-radius: 50%;
+		background: var(--np-lime-ink);
 	}
 
 	/* Recent activity */
@@ -685,293 +394,145 @@
 		margin: 0;
 		padding: 0;
 		list-style: none;
+		border-top: 1px solid var(--rule);
 	}
 	.activity-row {
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
-		gap: 16px;
+		gap: var(--space-4);
 		min-height: 52px;
-		padding-block: 12px;
-		border-bottom: 1px solid var(--np-line);
+		padding-block: var(--space-2);
+		border-bottom: 1px solid var(--rule);
 	}
 	.activity-main {
 		display: grid;
 		gap: 2px;
 		min-width: 0;
 	}
-	.activity-title {
-		overflow: hidden;
-		font-size: 14px;
-		font-weight: 500;
-		line-height: 20px;
-		color: var(--np-ink);
-		text-overflow: ellipsis;
-		white-space: nowrap;
-	}
+	.activity-title,
 	.activity-sub {
 		overflow: hidden;
-		font-size: 13px;
-		line-height: 18px;
-		color: var(--np-ink-2);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	.activity-title {
+		font-weight: 500;
+	}
+	.activity-sub,
 	.activity-meta {
-		font-size: 12px;
-		line-height: 16px;
-		color: var(--np-ink-3);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+	.activity-meta {
 		white-space: nowrap;
 	}
 	.activity-empty {
-		margin: 0;
-		padding-block: 18px;
-		font-size: 13px;
-		color: var(--np-ink-2);
+		color: var(--text-muted);
 	}
 
 	/* Setup guide */
-	.setup-progress {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		margin-bottom: 24px;
-	}
-	.progress-bar {
-		flex: 1;
-		height: 4px;
-		border-radius: 2px;
-		background: var(--np-fill);
-		overflow: hidden;
-	}
-	.progress-fill {
-		height: 100%;
-		border-radius: 2px;
-		background: var(--np-ink);
-		transition: width var(--np-motion-sheet) var(--np-ease-out);
-	}
 	.setup-steps {
 		margin: 0;
 		padding: 0;
-		border-top: 1px solid var(--np-line);
+		border-top: 1px solid var(--rule);
 		list-style: none;
 	}
 	.setup-step {
 		display: grid;
-		grid-template-columns: 32px minmax(0, 1fr) auto;
+		grid-template-columns: 28px minmax(0, 1fr) auto;
 		align-items: start;
-		gap: 16px;
-		padding-block: 20px;
-		border-bottom: 1px solid var(--np-line);
+		gap: var(--space-2) var(--space-4);
+		padding-block: var(--space-4);
+		border-bottom: 1px solid var(--rule);
 	}
-	.step-num {
+	.step-mark {
 		display: grid;
 		place-items: center;
 		width: 28px;
 		height: 28px;
-		margin-top: 1px;
-		border: 1px solid var(--np-line-strong);
+		border: 1px solid var(--border);
 		border-radius: 50%;
-		font-size: 13px;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 		font-weight: 600;
 		font-variant-numeric: var(--np-numbers);
-		color: var(--np-ink-2);
 	}
-	.step-num.is-done {
-		border-color: var(--np-lime);
-		background: var(--np-lime);
-		color: var(--np-on-lime);
+	.step-mark.is-next {
+		border-color: var(--text);
+		background: var(--text);
+		color: var(--bg);
 	}
-	.step-num.is-next {
-		border-color: var(--np-ink);
-		background: var(--np-ink);
-		color: var(--np-inverse);
+	.step-mark.is-done {
+		border-color: transparent;
+		color: var(--success);
+	}
+	.step-mark.is-done :global(.material-icons) {
+		font-size: 22px;
 	}
 	.step-copy {
 		display: grid;
-		gap: 4px;
+		gap: 2px;
 		min-width: 0;
 	}
 	.step-copy strong {
-		font-size: 16px;
+		font-size: var(--text-md);
 		font-weight: 500;
-		line-height: 22px;
-		color: var(--np-ink);
 	}
 	.step-copy span {
-		font-size: 14px;
-		line-height: 20px;
-		color: var(--np-ink-2);
+		color: var(--text-muted);
 	}
 	.setup-step.is-done .step-copy strong {
-		color: var(--np-ink-2);
+		color: var(--text-muted);
+	}
+	.setup-step > :global(.step-action:not(.btn-primary)) {
+		margin-inline-end: calc(-1 * var(--control-pad-x));
 	}
 
 	/* Error state */
 	.home-state {
 		display: flex;
 		flex-direction: column;
-		align-items: center;
-		justify-content: center;
-		gap: 10px;
-		max-width: 420px;
-		margin: 36px auto 0;
-		padding: 40px 24px;
-		text-align: center;
-	}
-	.state-circle {
-		display: grid;
-		place-items: center;
-		width: 56px;
-		height: 56px;
-		margin-bottom: 4px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 50%;
-		color: var(--np-red-ink);
-	}
-	.home-state h2 {
-		margin: 0;
-		font-family: var(--np-font-display);
-		font-size: 20px;
-		font-weight: 500;
-		line-height: 26px;
-		color: var(--np-ink);
+		align-items: flex-start;
+		gap: var(--space-2);
 	}
 	.state-msg {
-		margin: 0 0 8px;
-		font-size: 14px;
-		line-height: 20px;
-		color: var(--np-ink-2);
+		margin-bottom: var(--space-2);
+		color: var(--text-muted);
 	}
 
-	/* Loading skeleton */
-	.home-skeleton {
-		display: grid;
-		gap: 22px;
-	}
-	.skel-band {
-		height: 68px;
-		border-radius: 10px;
-		background: var(--np-fill);
-		animation: skel-pulse 1.5s ease-in-out infinite;
-	}
-	.skel-figures {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		border-top: 1px solid var(--np-line);
-		border-bottom: 1px solid var(--np-line);
-	}
-	.skel-fig {
-		display: grid;
-		gap: 8px;
-		padding-block: 16px;
-		padding-inline: 0 18px;
-	}
-	.skel-fig + .skel-fig {
-		padding-inline-start: 18px;
-		border-inline-start: 1px solid var(--np-line);
-	}
-	.skel-rows {
-		border-top: 1px solid var(--np-line);
-	}
+	/* Loading */
 	.skel-row {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 16px;
+		gap: var(--space-4);
 		min-height: 52px;
-		padding-block: 12px;
-		border-bottom: 1px solid var(--np-line);
+		border-bottom: 1px solid var(--rule);
 	}
 	.skel-bar {
 		height: 12px;
 		border-radius: 6px;
-		background: var(--np-fill);
-		animation: skel-pulse 1.5s ease-in-out infinite;
+		background: var(--hover);
 	}
 	.skel-bar.w-xs {
 		width: 64px;
-	}
-	.skel-bar.w-sm {
-		width: 84px;
-		height: 22px;
-	}
-	.skel-bar.w-md {
-		width: 120px;
 	}
 	.skel-bar.w-lg {
 		width: 240px;
 		max-width: 65%;
 	}
-	@keyframes skel-pulse {
-		0%,
-		100% {
-			opacity: 0.55;
-		}
-		50% {
-			opacity: 1;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.skel-band,
-		.skel-bar {
-			animation: none;
-		}
-	}
 
-	/* Phone layout (390px) */
-	@media (max-width: 767px) {
-		.attention-item {
-			grid-template-columns: minmax(0, 1fr);
-			gap: 10px;
-		}
-		.attention-item .home-btn {
-			width: 100%;
-		}
-		.figures.cols-2,
-		.figures.cols-3,
-		.figures.cols-4 {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.figures.cols-2 .figure:nth-child(odd),
-		.figures.cols-3 .figure:nth-child(odd),
-		.figures.cols-4 .figure:nth-child(odd) {
-			padding-inline-start: 0;
-			border-inline-start: 0;
-		}
-		.figures.cols-3 .figure:nth-child(n + 3),
-		.figures.cols-4 .figure:nth-child(n + 3) {
-			border-top: 1px solid var(--np-line);
-		}
-		.skel-figures {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-		.skel-fig:nth-child(odd) {
-			padding-inline-start: 0;
-			border-inline-start: 0;
-		}
-		.skel-fig:nth-child(n + 3) {
-			border-top: 1px solid var(--np-line);
-		}
-	}
-
-	@media (max-width: 359px) {
+	@media (max-width: 599px) {
 		.setup-step {
 			grid-template-columns: 28px minmax(0, 1fr);
-			gap: 12px;
 		}
-		.setup-step .home-btn {
+		.setup-step > :global(.step-action) {
 			grid-column: 2;
 			justify-self: start;
 		}
-	}
-
-	@media (pointer: coarse) {
-		.home-btn {
-			min-height: 44px;
-		}
-		.home-btn-sm {
-			min-height: 40px;
+		.setup-step > :global(.step-action:not(.btn-primary)) {
+			margin-inline: calc(-1 * var(--control-pad-x));
 		}
 	}
 </style>

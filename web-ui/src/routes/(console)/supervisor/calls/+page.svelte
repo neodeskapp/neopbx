@@ -1073,9 +1073,9 @@
 		gap: 7px;
 		min-height: 36px;
 		padding: 0 14px;
-		border: 1px solid var(--np-line-strong);
+		border: 1px solid transparent;
 		border-radius: 8px;
-		background: var(--np-bg);
+		background: transparent;
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 13px;
@@ -1168,8 +1168,8 @@
 	}
 	.chip.is-active {
 		color: var(--np-ink);
-		background: var(--np-surface);
-		border-color: var(--np-line-strong);
+		background: var(--np-pressed);
+		font-weight: 600;
 	}
 
 	/* Advanced filter disclosure */
@@ -1177,10 +1177,6 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
 		gap: 10px 14px;
-		padding: 14px 16px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-surface);
 		align-items: end;
 	}
 	.adv-field {

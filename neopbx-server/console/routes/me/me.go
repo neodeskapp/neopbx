@@ -601,6 +601,12 @@ func (h *handlers) saveSettings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.a.SettingsChanged()
+	// Multi-company mode decides which lines a department may use and the
+	// emergency order (decision P71): the calling directory, the engine
+	// and the failsafe read it again.
+	if in.MultiCompany != nil && h.d.Calling != nil {
+		h.d.Calling.Changed()
+	}
 	if h.d.Bus != nil {
 		// Open sockets check the allow list again at once.
 		h.d.Bus.SettingsChanged(events.SettingsAccounts)

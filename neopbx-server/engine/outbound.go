@@ -66,6 +66,22 @@ func failover(cause asterisk.Cause, status asterisk.DialStatus) bool {
 	return false
 }
 
+// heldRefusal reports a trunk's leg the provider refused while a
+// connection test held the trunk: the test sends the trunk's sign-in
+// again, and for a few seconds the provider may refuse calls as it does
+// for a line that is not signed in (401, 403 or 407, which Asterisk gives
+// as call rejected). The person being busy or not answering, or a number
+// that does not exist or is incomplete, is no such refusal.
+func (e *Engine) heldRefusal(leg *Leg) bool {
+	if e.cfg.TrunkHeld == nil || !e.cfg.TrunkHeld(leg.Trunk) {
+		return false
+	}
+	if leg.DialStatus == asterisk.DialBusy || leg.DialStatus == asterisk.DialNoAnswer {
+		return false
+	}
+	return leg.Cause == asterisk.CauseRejected
+}
+
 // tryNext dials the next usable trunk, or gives up when none is left.
 func (o *OutboundDial) tryNext(c *Call) {
 	for o.next < len(o.d.Trunks) {
@@ -143,8 +159,9 @@ func (o *OutboundDial) Event(c *Call, leg *Leg, ev asterisk.Event) {
 	o.leg = nil
 	c.trunk, c.trunkDept = "", ""
 	// An emergency call tries every trunk it has, whatever the last one
-	// answered.
-	if o.emergency || failover(leg.Cause, leg.DialStatus) {
+	// answered; an outside call tries the next after a refusal on a trunk
+	// a connection test holds.
+	if o.emergency || failover(leg.Cause, leg.DialStatus) || c.e.heldRefusal(leg) {
 		c.e.noteTrunkFailure(leg.Trunk, fmt.Sprintf("cause_%d", leg.Cause))
 		o.tryNext(c)
 		return

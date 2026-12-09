@@ -366,3 +366,50 @@ func TestATrunkUnderTestKeepsItsStateAndSince(t *testing.T) {
 		t.Errorf("the hub keeps %+v", got)
 	}
 }
+
+// A line's first state after a start began when the event log says, if
+// it is the state the log last wrote; else the hub cannot tell, and its
+// since is when the hub first saw it, marked as at least. A line made
+// after the start, and every change the hub sees, has its own time (#876).
+func TestTrunkSinceSurvivesARestartWhereTheLogKnowsIt(t *testing.T) {
+	bus := events.NewBus()
+	start := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	now := start
+	h := NewHub(Options{Bus: bus, Lookup: lookup{}, Now: func() time.Time { return now }})
+	wentDown := start.Add(-3 * time.Hour)
+	h.SeedTrunks(map[string]TrunkMark{
+		"3": {State: TrunkDown, At: wentDown},
+		"4": {State: TrunkDown, At: wentDown},
+		"5": {},
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel)
+	go h.Run(ctx)
+	ht := &hubTest{t: t, hub: h, bus: bus, sub: bus.SubscribeBuffered(BusType, 1000)}
+	h.TrunksRegistered(map[string]Registration{
+		"trk-3": {Status: "Rejected"},   // still down: since the log's time
+		"trk-4": {Status: "Registered"}, // up again: since at least now
+		"trk-5": {Status: "Registered"}, // nothing in the log
+		"trk-6": {Status: "Registered"}, // made after the start
+	})
+	ht.messages()
+	want := map[string]struct {
+		at      time.Time
+		atLeast bool
+	}{"3": {wentDown, false}, "4": {start, true}, "5": {start, true}, "6": {start, false}}
+	for id, w := range want {
+		st, ok := h.TrunkOf(id)
+		if !ok || st.Since == nil || !st.Since.Time.Equal(w.at) || st.SinceAtLeast != w.atLeast {
+			t.Errorf("trunk %s: %+v (since %v), want %s at least %v", id, st, st.Since, w.at, w.atLeast)
+		}
+	}
+	// A change the hub sees has its own time, and the seed is used once.
+	now = start.Add(time.Minute)
+	h.TrunksRegistered(map[string]Registration{"trk-4": {Status: "Rejected"}, "trk-3": {Status: "Registered"}})
+	ht.messages()
+	for _, id := range []string{"3", "4"} {
+		if st, _ := h.TrunkOf(id); st.Since == nil || !st.Since.Time.Equal(now) || st.SinceAtLeast {
+			t.Errorf("trunk %s after a change: %+v", id, st)
+		}
+	}
+}

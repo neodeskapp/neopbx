@@ -355,11 +355,13 @@ type trunkStatus struct {
 	CallsUp      int         `json:"calls_up"`
 	LastError    string      `json:"last_error"`
 	LastErrorAt  *httpx.Time `json:"last_error_at"`
-	// State, Reason and Since are the line's state in the console's words
-	// (package lines), as GET /api/trunks/states and the admin home say it.
-	State  string      `json:"state"`
-	Reason string      `json:"reason"`
-	Since  *httpx.Time `json:"since"`
+	// State, Reason, Since and SinceAtLeast are the line's state in the
+	// console's words (package lines), as GET /api/trunks/states and the
+	// admin home say it.
+	State        string      `json:"state"`
+	Reason       string      `json:"reason"`
+	Since        *httpx.Time `json:"since"`
+	SinceAtLeast bool        `json:"since_at_least"`
 	// Host, Port and Transport are the provider's address the line uses.
 	Host      string `json:"host"`
 	Port      int    `json:"port"`
@@ -379,7 +381,7 @@ func (h *handlers) trunkStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	out := trunkStatus{TrunkID: idText(t.ID), Enabled: t.Enabled, Asterisk: "off"}
 	st := lines.Reader{PBX: h.d.PBX, Live: h.d.Live}.Of(t)
-	out.State, out.Reason, out.Since = st.State, st.Reason, st.Since
+	out.State, out.Reason, out.Since, out.SinceAtLeast = st.State, st.Reason, st.Since, st.SinceAtLeast
 	// A template builds the address from the account's fields, which only
 	// trunk.edit of a system role reads (hideLogin)
 	if at, err := lineAddress(t); err == nil {

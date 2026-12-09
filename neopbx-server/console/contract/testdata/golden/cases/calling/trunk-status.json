@@ -136,6 +136,7 @@
       "registers": false,
       "registration": "",
       "since": null,
+      "since_at_least": false,
       "state": "off",
       "transport": "udp",
       "trunk_id": "{trunk}"
