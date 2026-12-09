@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { passkeyKind, removesLastFactor } from '../../../src/lib/account/passkeys.ts';
+import { passkeyAddedLine, passkeyKind, removesLastFactor } from '../../../src/lib/account/passkeys.ts';
 import {
 	creationOptions,
 	credentialJSON,
@@ -9,6 +9,15 @@ import {
 } from '../../../src/lib/api/passkeys.ts';
 
 describe('the words for a passkey', () => {
+	test('a passkey added under the default name is not named twice (#198)', () => {
+		expect(passkeyAddedLine('Passkey', 'Passkey').key).toBe('account.passkey_added_plain');
+		expect(passkeyAddedLine('', 'Passkey').key).toBe('account.passkey_added_plain');
+		expect(passkeyAddedLine('Work laptop', 'Passkey')).toEqual({
+			key: 'account.passkey_added',
+			values: { name: 'Work laptop' }
+		});
+	});
+
 	test('a synced passkey, one on a device and a security key read apart', () => {
 		expect(passkeyKind({ synced: true, passwordless: true })).toBe('account.passkey_kind_synced');
 		expect(passkeyKind({ synced: false, passwordless: true })).toBe('account.passkey_kind_device');

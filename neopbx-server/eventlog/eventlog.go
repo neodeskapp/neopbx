@@ -48,11 +48,12 @@ const (
 	SourceUpdates     = "updates"
 	SourceStorage     = "storage"
 	SourceFailover    = "failover"
+	SourceAccounts    = "accounts"
 )
 
 // Sources lists every source.
 var Sources = []string{SourceServer, SourceAsterisk, SourceTrunk, SourceCertificate, SourceBackup, SourceSecurity, SourceReports,
-	SourceUpdates, SourceStorage, SourceFailover}
+	SourceUpdates, SourceStorage, SourceFailover, SourceAccounts}
 
 // The codes of the events this package and the server's parts write.
 // Each has the sentence server.eventlog.<code with "_" for ".">.
@@ -82,6 +83,17 @@ const (
 	CodeFailoverActiveDown = "failover.active_down"
 	CodeFailoverActiveBack = "failover.active_back"
 	CodeFailoverTookOver   = "failover.took_over"
+	// The directory check disabled accounts whose entry is gone, enabled
+	// them again when it came back, or held back because the directory
+	// answered for too many entries at once that they are gone
+	// (console/identity, CheckEntries).
+	CodeDirectoryDisabled  = "accounts.directory_disabled"
+	CodeDirectoryEnabled   = "accounts.directory_enabled"
+	CodeDirectoryCheckHeld = "accounts.directory_check_held"
+	// A provider's person took over an account whose extension has
+	// phones that sign in with their own password and kept working
+	// (console/identity, rule 2).
+	CodeLinkedPhonesKept = "accounts.linked_phones_kept"
 )
 
 // Codes lists every code with its level and source.
@@ -109,6 +121,10 @@ var Codes = map[string][2]string{
 	CodeFailoverActiveDown:   {LevelWarning, SourceFailover},
 	CodeFailoverActiveBack:   {LevelInfo, SourceFailover},
 	CodeFailoverTookOver:     {LevelWarning, SourceFailover},
+	CodeDirectoryDisabled:    {LevelWarning, SourceAccounts},
+	CodeDirectoryEnabled:     {LevelInfo, SourceAccounts},
+	CodeDirectoryCheckHeld:   {LevelWarning, SourceAccounts},
+	CodeLinkedPhonesKept:     {LevelWarning, SourceAccounts},
 }
 
 // Event is one entry of the event log.

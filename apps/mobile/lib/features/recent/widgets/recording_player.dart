@@ -167,115 +167,76 @@ class _RecordingPlayerCardState extends ConsumerState<RecordingPlayerCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          padding: const EdgeInsets.all(NeoSpace.s3),
-          decoration: BoxDecoration(
-            border: Border.all(color: c.lineStrong),
-            borderRadius: BorderRadius.circular(NeoRadius.m),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        Row(
+          children: [
+            NeoIconButton(
+              icon: playing ? NeoIcons.hold : NeoIcons.resume,
+              label: playing ? l10n.recentPause : l10n.recentPlay,
+              disc: true,
+              on: playing,
+              onPressed: _loading ? null : _togglePlay,
+            ),
+            const SizedBox(width: NeoSpace.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  NeoIconButton(
-                    icon: playing ? NeoIcons.hold : NeoIcons.resume,
-                    label: playing ? l10n.recentPause : l10n.recentPlay,
-                    outline: true,
-                    on: playing,
-                    onPressed: _loading ? null : _togglePlay,
+                  Semantics(
+                    label: l10n.recentPosition,
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        activeTrackColor: c.ink,
+                        inactiveTrackColor: c.lineStrong,
+                        thumbColor: c.ink,
+                        overlayColor: c.pressed,
+                        trackHeight: 3,
+                        thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+                      ),
+                      child: Slider(
+                        value: sliderValue,
+                        max: maxMs,
+                        onChanged: total > Duration.zero ? (v) => setState(() => _scrubMs = v) : null,
+                        onChangeEnd: total > Duration.zero
+                            ? (v) async {
+                                setState(() => _scrubMs = null);
+                                final ok = await _ensureLoaded();
+                                if (!ok) return;
+                                await ref.read(recordingAudioPlayerProvider).seek(Duration(milliseconds: v.round()));
+                              }
+                            : null,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: NeoSpace.s3),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s2),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Semantics(
-                          label: l10n.recentPosition,
-                          child: SliderTheme(
-                            data: SliderTheme.of(context).copyWith(
-                              activeTrackColor: c.ink,
-                              inactiveTrackColor: c.lineStrong,
-                              thumbColor: c.ink,
-                              overlayColor: c.pressed,
-                              trackHeight: 3,
-                              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                            ),
-                            child: Slider(
-                              value: sliderValue,
-                              max: maxMs,
-                              onChanged: total > Duration.zero ? (v) => setState(() => _scrubMs = v) : null,
-                              onChangeEnd: total > Duration.zero
-                                  ? (v) async {
-                                      setState(() => _scrubMs = null);
-                                      final ok = await _ensureLoaded();
-                                      if (!ok) return;
-                                      await ref
-                                          .read(recordingAudioPlayerProvider)
-                                          .seek(Duration(milliseconds: v.round()));
-                                    }
-                                  : null,
-                            ),
-                          ),
+                        Text(
+                          _formatClock(position),
+                          textDirection: TextDirection.ltr,
+                          style: NeoText.caption.copyWith(color: c.ink2),
                         ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s2),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text(
-                                _formatClock(position),
-                                textDirection: TextDirection.ltr,
-                                style: NeoText.caption.copyWith(color: c.ink2),
-                              ),
-                              Text(
-                                _formatClock(total),
-                                textDirection: TextDirection.ltr,
-                                style: NeoText.caption.copyWith(color: c.ink2),
-                              ),
-                            ],
-                          ),
+                        Text(
+                          _formatClock(total),
+                          textDirection: TextDirection.ltr,
+                          style: NeoText.caption.copyWith(color: c.ink2),
                         ),
                       ],
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: NeoSpace.s2),
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: NeoPressable(
-                  onPressed: _toggleOutputRoute,
-                  toggled: speakerOn,
-                  semanticLabel: speakerOn ? l10n.speaker : l10n.recentEarpiece,
-                  builder: (context, state) => Container(
-                    constraints: const BoxConstraints(minHeight: NeoSize.touch),
-                    padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                    decoration: BoxDecoration(
-                      color: speakerOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
-                      borderRadius: BorderRadius.circular(NeoRadius.round),
-                      border: Border.all(color: speakerOn ? c.ink : c.lineStrong),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          speakerOn ? NeoIcons.audio : NeoIcons.call,
-                          size: 18,
-                          color: speakerOn ? c.inverse : c.ink,
-                        ),
-                        const SizedBox(width: NeoSpace.s2),
-                        Text(
-                          speakerOn ? l10n.speaker : l10n.recentEarpiece,
-                          style: NeoText.bodyStrong.copyWith(color: speakerOn ? c.inverse : c.ink),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+            // Where the sound goes, at the end of the same row: the ear or the
+            // speaker (filled while it is on).
+            NeoIconButton(
+              icon: speakerOn ? NeoIcons.speaker : NeoIcons.audio,
+              label: speakerOn ? l10n.speaker : l10n.recentEarpiece,
+              on: speakerOn,
+              onPressed: _toggleOutputRoute,
+            ),
+          ],
         ),
         if (_failed)
           Padding(

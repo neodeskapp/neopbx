@@ -72,6 +72,23 @@ func init() {
 		contract.Case{
 			Name: "password-link", Method: "POST", Path: "/api/users/{user}/password-link",
 		},
+		// Addresses that link nobody (#994, #996): the owner takes the new
+		// account's confirmation back, each role lists such accounts, marks
+		// them confirmed at once, and is refused an address another account
+		// has as a confirmed one
+		contract.Case{
+			Name: "email-unconfirm", Method: "PATCH", Path: "/api/users/{user}",
+			Body: map[string]any{"email_confirmed": false}, As: "owner",
+		},
+		contract.Case{Name: "people-unconfirmed", Path: "/api/people", Query: url.Values{"flag": {"email_unconfirmed"}}},
+		contract.Case{
+			Name: "confirm-emails", Method: "POST", Path: "/api/users/email-confirmations",
+			Body: map[string]any{"user_ids": []any{"{user}"}},
+		},
+		contract.Case{
+			Name: "confirm-elsewhere", Method: "PATCH", Path: "/api/users/{user}",
+			Body: map[string]any{"email": "martin.hoffmann@fernhill.example", "email_confirmed": true},
+		},
 		contract.Case{Name: "panel-access", Path: "/api/users/{user}/panel-access"},
 		contract.Case{
 			Name: "panel-access-set", Method: "PUT", Path: "/api/users/{user}/panel-access",

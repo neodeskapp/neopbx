@@ -89,11 +89,14 @@
   "@callAddTitle": {
     "description": "Product key mobile.call.add_title"
   },
-  "callCalledYou": "Called you from {number}",
-  "@callCalledYou": {
-    "description": "Product key mobile.call.called_you",
+  "callAnd": "{first} and {second}",
+  "@callAnd": {
+    "description": "Product key mobile.call.and",
     "placeholders": {
-      "number": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
         "type": "String"
       }
     }
@@ -220,22 +223,9 @@
   "@callFindColleague": {
     "description": "Product key mobile.call.find_colleague"
   },
-  "callGood": "Good connection",
-  "@callGood": {
-    "description": "Product key mobile.call.good"
-  },
   "callHangUp": "Hang up",
   "@callHangUp": {
     "description": "Product key mobile.call.hang_up"
-  },
-  "callHeldRow": "{name}, on hold. Swap to this call",
-  "@callHeldRow": {
-    "description": "Product key mobile.call.held_row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "callHereNow": "This call is here now",
   "@callHereNow": {
@@ -384,18 +374,6 @@
     "description": "Product key mobile.call.on_hold",
     "placeholders": {
       "time": {
-        "type": "String"
-      }
-    }
-  },
-  "callOnLineFrom": "On {line} from {number}",
-  "@callOnLineFrom": {
-    "description": "Product key mobile.call.on_line_from",
-    "placeholders": {
-      "line": {
-        "type": "String"
-      },
-      "number": {
         "type": "String"
       }
     }
@@ -624,15 +602,6 @@
     "description": "Product key mobile.call.with",
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "callYouCalled": "You called {number}",
-  "@callYouCalled": {
-    "description": "Product key mobile.call.you_called",
-    "placeholders": {
-      "number": {
         "type": "String"
       }
     }
@@ -3303,10 +3272,6 @@
   "@settingsCallWaiting": {
     "description": "Product key mobile.settings.call_waiting"
   },
-  "settingsCallWaitingHint": "Allow a second call to ring while you are on a call.",
-  "@settingsCallWaitingHint": {
-    "description": "Product key mobile.settings.call_waiting_hint"
-  },
   "settingsCalls": "Calls",
   "@settingsCalls": {
     "description": "Product key mobile.settings.calls"
@@ -3415,10 +3380,6 @@
   "settingsNotifyCalls": "Incoming calls",
   "@settingsNotifyCalls": {
     "description": "Product key mobile.settings.notify_calls"
-  },
-  "settingsNotifyCallsHint": "Always on so you do not miss a call.",
-  "@settingsNotifyCallsHint": {
-    "description": "Product key mobile.settings.notify_calls_hint"
   },
   "settingsNotifyHidePreview": "Hide sender and message text",
   "@settingsNotifyHidePreview": {
@@ -3602,14 +3563,6 @@
   "settingsTestSpeaker": "Play a test tone",
   "@settingsTestSpeaker": {
     "description": "Product key webcaller.settings.test_speaker"
-  },
-  "settingsTextSize": "Text size",
-  "@settingsTextSize": {
-    "description": "Product key mobile.settings.text_size"
-  },
-  "settingsTextSizeHint": "Follows the phone’s text size setting.",
-  "@settingsTextSizeHint": {
-    "description": "Product key mobile.settings.text_size_hint"
   },
   "settingsTitle": "Settings",
   "@settingsTitle": {
@@ -3872,18 +3825,6 @@
   "signInScanQr": "Scan QR code",
   "@signInScanQr": {
     "description": "Product key mobile.sign_in.scan_qr"
-  },
-  "signInServer": "{host}, NeoPBX {version}",
-  "@signInServer": {
-    "description": "Product key mobile.sign_in.server",
-    "placeholders": {
-      "host": {
-        "type": "String"
-      },
-      "version": {
-        "type": "String"
-      }
-    }
   },
   "signInSessionEnded": "Your session ended on the server, so you need to sign in again.",
   "@signInSessionEnded": {
@@ -4155,18 +4096,6 @@
   "@teamDepartment": {
     "description": "Product key calls.department"
   },
-  "teamDepartmentExtension": "{department}, extension {number}",
-  "@teamDepartmentExtension": {
-    "description": "Product key mobile.team.department_extension",
-    "placeholders": {
-      "department": {
-        "type": "String"
-      },
-      "number": {
-        "type": "String"
-      }
-    }
-  },
   "teamEmptyText": "Your colleagues and their status show up here.",
   "@teamEmptyText": {
     "description": "Product key mobile.team.empty_text"
@@ -4253,18 +4182,6 @@
         "type": "String"
       },
       "state": {
-        "type": "String"
-      }
-    }
-  },
-  "teamQueuesSummary": "{active} of {total} active",
-  "@teamQueuesSummary": {
-    "description": "Product key mobile.team.queues_summary",
-    "placeholders": {
-      "active": {
-        "type": "String"
-      },
-      "total": {
         "type": "String"
       }
     }
@@ -4525,10 +4442,6 @@
   "voicemailGreetingsFailed": "The greetings could not be loaded.",
   "@voicemailGreetingsFailed": {
     "description": "Product key voicemail.greetings_failed"
-  },
-  "voicemailGreetingsIntro": "Callers hear a greeting before the tone. Without one of your own the default prompt plays.",
-  "@voicemailGreetingsIntro": {
-    "description": "Product key voicemail.greetings_intro"
   },
   "voicemailGroupAdmin": "Mailbox",
   "@voicemailGroupAdmin": {

@@ -39,6 +39,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	h := &handlers{d: d, a: a}
 	d.Router.Get("/api/users", h.list, d.RequirePermission("account.view"))
 	d.Router.Post("/api/users", h.create, d.RequirePermission("account.create"))
+	d.Router.Post("/api/users/email-confirmations", h.confirmEmails, d.RequirePermission("account.edit"), a.StepUpForSessions)
 	d.Router.Get("/api/users/{id}", h.get, d.RequirePermission("account.view"))
 	d.Router.Patch("/api/users/{id}", h.update, d.RequirePermission("account.edit"))
 	d.Router.Delete("/api/users/{id}", h.remove, d.RequirePermission("account.delete"))
@@ -308,8 +309,13 @@ func (h *handlers) insertAccount(r *http.Request, tx *store.Tx, n newAccount, se
 	ctx := r.Context()
 	now := h.a.Now()
 	in := n.in
-	// An address an admin gives a new account counts as confirmed
-	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: n.hash, EmailConfirmed: true,
+	// An address an admin gives a new account counts as confirmed, unless
+	// another account has it as a confirmed one
+	elsewhere, err := authn.ConfirmedElsewhere(ctx, tx, 0, in.Email)
+	if err != nil {
+		return 0, nil, err
+	}
+	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: in.Username, PasswordHash: n.hash, EmailConfirmed: !elsewhere,
 		Profile: authn.Profile{
 			Email: strings.TrimSpace(in.Email), FirstName: in.FirstName, LastName: in.LastName, Language: in.Language, TimeZone: in.TimeZone,
 		}}, now)
@@ -405,7 +411,10 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 // update changes the profile fields that are sent. An address the admin
 // sets counts as confirmed: the admin may manage the account and vouches
 // for it. email_confirmed true confirms the address the account has,
-// false takes the confirmation back.
+// false takes the confirmation back. An address another local account
+// has as a confirmed one is never confirmed twice: email_confirmed true
+// is refused (409 email_confirmed_elsewhere), and an address the admin
+// sets stays unconfirmed.
 func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	a, ok := h.manageable(w, r, "account.edit")
 	if !ok {
@@ -452,6 +461,16 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if confirmed && (p.Email != a.Email || !a.EmailConfirmed) {
+			elsewhere, err := authn.ConfirmedElsewhere(ctx, tx, a.ID, p.Email)
+			if err != nil {
+				return err
+			}
+			if elsewhere && in.EmailConfirmed != nil {
+				return authn.ErrEmailConfirmedElsewhere
+			}
+			confirmed = !elsewhere
+		}
 		if err := authn.UpdateProfile(ctx, tx, a.ID, p, h.a.Now()); err != nil {
 			return err
 		}
@@ -466,6 +485,10 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "account.updated", TargetType: "account", TargetID: routeutil.IDText(a.ID),
 			Details: details})
 	})
+	if errors.Is(err, authn.ErrEmailConfirmedElsewhere) {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.email_confirmed_elsewhere", "email_confirmed_elsewhere")
+		return
+	}
 	if err != nil {
 		if signin.AccountError(w, r, err) {
 			return

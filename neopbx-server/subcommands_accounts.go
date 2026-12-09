@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"os/user"
+	"strconv"
 	"strings"
 	"time"
 
@@ -219,13 +220,22 @@ func runConsoleAllowFrom(args []string, stdout, stderr io.Writer) int {
 	return exitOK
 }
 
+// count is "1 passkey" or "2 passkeys".
+func count(n int64, noun string) string {
+	if n == 1 {
+		return "1 " + noun
+	}
+	return strconv.FormatInt(n, 10) + " " + noun + "s"
+}
+
 // runForgetDirectoryEntry is "forget-directory-entry": a directory account
 // keeps the DN of the entry it was made for, and a sign-in of another
 // entry with the same name is refused. When the person's entry moved to
 // another DN, this gives the account the new entry: the one --dn names,
 // or, without it, the one entry the directory has for the account's name.
 // With more than one such entry it refuses and lists them, so no sign-in
-// ever takes the account by its name (identity.BindEntry).
+// ever takes the account by its name (identity.BindEntry). The new entry
+// may be another person, so every credential of the account ends.
 func runForgetDirectoryEntry(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("forget-directory-entry", flag.ContinueOnError)
 	fs.SetOutput(stderr)
@@ -267,7 +277,23 @@ func runForgetDirectoryEntry(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "%s belongs to %s already.\n", r.Username, r.New)
 		return exitOK
 	case err == nil:
-		fmt.Fprintf(stdout, "%s now belongs to %s (was %s). Its sessions ended.\n", r.Username, r.New, r.Old)
+		// Another entry may be another person: what signed in to the
+		// account before is gone, and the command says what
+		fmt.Fprintf(stdout, "%s now belongs to %s (was %s).\n", r.Username, r.New, r.Old)
+		factor := "no second factor"
+		if r.Ended.SecondFactor {
+			factor = "the second factor"
+		}
+		fmt.Fprintf(stdout, "Ended, as the entry may be another person's: %s, %s, %s, %s, %s.\n", count(r.Ended.Sessions, "session"),
+			count(r.Ended.AppSessions, "app session"), count(r.Ended.Tokens, "API token"), count(r.Ended.Passkeys, "passkey"), factor)
+		if r.Ended.VoicemailPIN || r.Ended.HotDeskPIN {
+			fmt.Fprintln(stdout, "The PINs of the account's extension for voicemail and shared phones were reset.")
+		}
+		if len(r.Ended.Phones) > 0 {
+			fmt.Fprintf(stdout, "These phones keep their own sign-in; set them up again if they are not the person's: %s.\n",
+				lifecycle.PhoneNames(r.Ended.Phones))
+		}
+		fmt.Fprintln(stdout, "The person signs in with their directory password and sets up passkeys, a second factor and API tokens again.")
 		return exitOK
 	case errors.Is(err, authn.ErrNoAccount):
 		fmt.Fprintf(stderr, "neopbx-server: there is no account %q\n", authn.NormalizeUsername(username))

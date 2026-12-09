@@ -29,12 +29,11 @@ class ElsewhereCallStrip extends StatelessWidget {
       builder: (context, state) => Container(
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s3, 0),
+        // A plain row with a hairline under it, as the web caller's strip:
+        // no tint and no coloured edge ("Flat").
         decoration: BoxDecoration(
-          color: state.pressed ? c.pressed : c.tint,
-          border: Border(
-            top: BorderSide(color: c.lime, width: 2),
-            bottom: BorderSide(color: c.line),
-          ),
+          color: state.pressed ? c.pressed : null,
+          border: Border(bottom: BorderSide(color: c.line)),
         ),
         child: Row(
           children: [
@@ -47,7 +46,7 @@ class ElsewhereCallStrip extends StatelessWidget {
               ),
             ),
             const SizedBox(width: NeoSpace.s3),
-            Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink2)),
+            Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
             Icon(NeoIcons.next, color: c.ink2),
           ],
         ),

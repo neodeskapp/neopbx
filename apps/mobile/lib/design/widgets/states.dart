@@ -1,25 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../icons.dart';
 import '../theme.dart';
 
-/// The round 72 px mark of an empty or blocked state.
+/// The mark of an empty or blocked state: the icon alone, without a ring.
 class StateMark extends StatelessWidget {
   const StateMark({required this.icon, super.key});
 
   final IconData icon;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: NeoSize.avatarCall,
-      height: NeoSize.avatarCall,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: context.neo.lineStrong),
-      ),
-      child: Icon(icon, size: 30, color: context.neo.ink2),
-    ),
-  );
+  Widget build(BuildContext context) => ExcludeSemantics(child: Icon(icon, size: 40, color: context.neo.ink2));
 }
 
 /// A designed empty state: the mark, a title, a sentence and an optional
@@ -44,10 +35,17 @@ class EmptyState extends StatelessWidget {
           const SizedBox(height: NeoSpace.s3 + NeoSpace.s2),
           Semantics(
             header: true,
-            child: Text(
-              title,
-              textAlign: TextAlign.center,
-              style: NeoText.pageTitle.copyWith(color: c.ink),
+            // Up to 150 % and never broken inside a word: a word wider than
+            // the screen is drawn smaller.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.5,
+              child: LayoutBuilder(
+                builder: (context, box) => Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: fitWords(context, title, NeoText.pageTitle.copyWith(color: c.ink), box.maxWidth),
+                ),
+              ),
             ),
           ),
           const SizedBox(height: NeoSpace.s3),
@@ -64,6 +62,25 @@ class EmptyState extends StatelessWidget {
       ),
     );
   }
+}
+
+/// [style] made smaller, when needed, so that the longest word of [text]
+/// fits in [width] at the context's text scale: text wraps between words
+/// and never inside one.
+TextStyle fitWords(BuildContext context, String text, TextStyle style, double width) {
+  if (!width.isFinite) return style;
+  var widest = 0.0;
+  for (final word in text.split(RegExp(r'\s+'))) {
+    final painter = TextPainter(
+      text: TextSpan(text: word, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    if (painter.width > widest) widest = painter.width;
+    painter.dispose();
+  }
+  return widest > width ? style.copyWith(fontSize: (style.fontSize ?? 14) * width / widest) : style;
 }
 
 /// A page title in Funnel Display, 24 px.
@@ -116,7 +133,8 @@ class NeoTextField extends StatelessWidget {
     this.textDirection,
   });
 
-  /// The visible label above the field, also what a screen reader says.
+  /// The visible label above the field, also what a screen reader says. A
+  /// search field (with [NeoIcons.search]) shows it inside, as its hint.
   final String label;
   final TextEditingController? controller;
   final IconData? icon;
@@ -144,15 +162,19 @@ class NeoTextField extends StatelessWidget {
       borderRadius: BorderRadius.circular(NeoRadius.m),
       borderSide: BorderSide(color: errorText == null ? c.lineStrong : c.red),
     );
+    final search = icon == NeoIcons.search;
     final field = MergeSemantics(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: NeoSpace.s1),
-            child: Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
-          ),
+          if (search)
+            Semantics(label: label, child: const SizedBox.shrink())
+          else
+            Padding(
+              padding: const EdgeInsets.only(bottom: NeoSpace.s1),
+              child: Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
+            ),
           TextField(
             key: fieldKey,
             controller: controller,
@@ -171,7 +193,7 @@ class NeoTextField extends StatelessWidget {
             style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w400),
             cursorColor: c.ink,
             decoration: InputDecoration(
-              hintText: hint,
+              hintText: hint ?? (search ? label : null),
               hintStyle: NeoText.rowTitle.copyWith(color: c.ink3, fontWeight: FontWeight.w400),
               isDense: true,
               filled: true,
@@ -205,7 +227,7 @@ class NeoTextField extends StatelessWidget {
   }
 }
 
-/// A sentence that says what went wrong, in a hairline box.
+/// A sentence that says what went wrong, as a plain row with its mark.
 class NoticeBox extends StatelessWidget {
   const NoticeBox({required this.text, super.key, this.icon});
 
@@ -217,12 +239,9 @@ class NoticeBox extends StatelessWidget {
     final c = context.neo;
     return Semantics(
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsets.all(NeoSpace.s3),
-        decoration: BoxDecoration(
-          border: Border.all(color: c.lineStrong),
-          borderRadius: BorderRadius.circular(NeoRadius.m),
-        ),
+      // A plain row: the mark and one sentence, no box ("Flat").
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

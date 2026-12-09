@@ -163,7 +163,7 @@ void main() {
     expect(find.text('post@voss-partner.example'), findsOneWidget);
     // On tablet, Call button in detail pane must be outline (the dial pad holds the one lime fill).
     final callBtn = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Call'));
-    expect(callBtn.kind, NeoButtonKind.outline);
+    expect(callBtn.kind, NeoButtonKind.text);
   });
 
   testWidgets('changing search while viewing On this phone never queries server until returning to Phonebook', (

@@ -272,13 +272,19 @@ class _PersonDetailBodyState extends ConsumerState<PersonDetailBody> {
               label: l10n.call,
               icon: NeoIcons.call,
               // On a tablet the dial pad already holds the one lime fill.
-              kind: tablet ? NeoButtonKind.outline : NeoButtonKind.lime,
+              kind: tablet ? NeoButtonKind.fill : NeoButtonKind.lime,
               onPressed: person.number.isNotEmpty ? () => unawaited(_startCall(person.number)) : null,
             ),
-            NeoButton(label: l10n.teamChatAction, icon: NeoIcons.chat, onPressed: widget.onOpenChat),
+            NeoButton(
+              label: l10n.teamChatAction,
+              icon: NeoIcons.chat,
+              kind: NeoButtonKind.fill,
+              onPressed: widget.onOpenChat,
+            ),
             NeoButton(
               label: l10n.callVideo,
               icon: NeoIcons.video,
+              kind: NeoButtonKind.fill,
               onPressed: person.number.isNotEmpty ? () => unawaited(_startVideo(person.number)) : null,
             ),
           ],

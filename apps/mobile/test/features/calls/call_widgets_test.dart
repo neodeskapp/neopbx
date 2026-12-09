@@ -122,9 +122,7 @@ void main() {
     expect(find.text('Poor connection: high packet loss'), findsOneWidget);
   });
 
-  testWidgets('Audio sheet lists earpiece, speaker, wired, Bluetooth and car routes from telecom and selects by id', (
-    tester,
-  ) async {
+  testWidgets('Audio sheet lists the routes from telecom, follows the live call and picks by id', (tester) async {
     final actions = _SpyActions();
     const state = CallViewState(
       party: CallParty(name: 'Jonas Weber', number: '201'),
@@ -138,12 +136,14 @@ void main() {
       ],
     );
 
+    final live = ValueNotifier(state);
+    addTearDown(live.dispose);
     await pumpLook(
       tester,
       Builder(
         builder: (ctx) => Center(
           child: TextButton(
-            onPressed: () => unawaited(showAudioSheet(ctx, state: state, actions: actions)),
+            onPressed: () => unawaited(showAudioSheet(ctx, live: live, actions: actions)),
             child: const Text('Open Audio'),
           ),
         ),
@@ -160,10 +160,27 @@ void main() {
     expect(find.widgetWithText(OptionRow, 'Wired headset'), findsOneWidget);
     expect(find.widgetWithText(OptionRow, 'AirPods Pro'), findsOneWidget);
     expect(find.widgetWithText(OptionRow, 'Car audio'), findsOneWidget);
+    bool picked(String title) => tester.widget<OptionRow>(find.widgetWithText(OptionRow, title)).selected;
+    expect(picked('Phone'), isTrue);
 
+    // A route that changes while the sheet is open (the car took the call) shows at once.
+    live.value = CallViewState(
+      party: state.party,
+      phase: state.phase,
+      audioRouteItems: [
+        for (final r in state.audioRouteItems)
+          CallAudioRouteItem(id: r.id, name: r.name, kind: r.kind, active: r.kind == CallAudioRouteKind.car),
+      ],
+    );
+    await tester.pump();
+    expect(picked('Car audio'), isTrue);
+    expect(picked('Phone'), isFalse);
+
+    // A tap asks for the route and closes the sheet; it never marks a route the phone has not taken.
     await tester.tap(find.widgetWithText(OptionRow, 'AirPods Pro'));
     await tester.pumpAndSettle();
     expect(actions.selectedAudioRoute, 'bt-airpods');
+    expect(find.widgetWithText(OptionRow, 'AirPods Pro'), findsNothing);
   });
 
   testWidgets('CallSessionHost shows emergency dialer sheet and one-sentence permission rationale', (tester) async {

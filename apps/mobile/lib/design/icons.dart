@@ -22,6 +22,10 @@ abstract final class NeoIcons {
   static const hold = Icons.pause;
   static const resume = Icons.play_arrow;
   static const audio = Icons.volume_up_outlined;
+  static const speaker = Icons.volume_up;
+  static const bluetooth = Icons.bluetooth_audio;
+  static const headset = Icons.headset_mic_outlined;
+  static const car = Icons.directions_car_outlined;
   static const transfer = Icons.phone_forwarded_outlined;
   static const addPerson = Icons.person_add_alt;
   static const record = Icons.fiber_manual_record;
@@ -61,4 +65,19 @@ abstract final class NeoIcons {
   static const copy = Icons.copy_outlined;
   static const paste = Icons.content_paste_outlined;
   static const email = Icons.mail_outline;
+
+  // Chat
+  static const attach = Icons.attach_file;
+  static const camera = Icons.photo_camera_outlined;
+  static const photo = Icons.photo_outlined;
+  static const file = Icons.description_outlined;
+  static const more = Icons.more_vert;
+  static const reply = Icons.reply;
+  static const edit = Icons.edit_outlined;
+  static const muted = Icons.notifications_off_outlined;
+  static const quickReply = Icons.bolt_outlined;
+  static const download = Icons.download_outlined;
+  static const sms = Icons.sms_outlined;
+  static const checkDone = Icons.done_all;
+  static const clock = Icons.schedule;
 }

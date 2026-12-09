@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -220,88 +221,64 @@ class _MoveSheetState extends State<MoveSheet> {
   }
 }
 
-/// Audio: where the sound goes.
+/// Audio: where the sound goes. The sheet follows [live], so a headset
+/// plugged in, a car that takes the call or a route the phone refused shows
+/// as it is; a tap picks the route and closes the sheet.
 Future<void> showAudioSheet(
   BuildContext context, {
-  required CallViewState state,
+  required ValueListenable<CallViewState> live,
   required CallActions actions,
   BuildContext? anchor,
 }) => showNeoSheet<void>(
   context: context,
   anchor: anchor,
-  builder: (context, bottom) => NeoSheet(
-    title: context.l10n.audio,
-    bottom: bottom,
-    actions: [
-      NeoButton(
-        label: context.l10n.commonDone,
-        kind: NeoButtonKind.primary,
-        height: bottom ? 48 : 44,
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-    ],
-    body: _AudioRoutes(state: state, actions: actions),
-  ),
+  builder: (context, bottom) => AudioSheet(live: live, actions: actions, bottom: bottom),
 );
 
-class _AudioRoutes extends StatefulWidget {
-  const _AudioRoutes({required this.state, required this.actions});
+class AudioSheet extends StatelessWidget {
+  const AudioSheet({required this.live, required this.actions, super.key, this.bottom = true});
 
-  final CallViewState state;
+  final ValueListenable<CallViewState> live;
   final CallActions actions;
+  final bool bottom;
 
-  @override
-  State<_AudioRoutes> createState() => _AudioRoutesState();
-}
-
-class _AudioRoutesState extends State<_AudioRoutes> {
-  late String? _route = widget.state.audioRouteItems.isNotEmpty
-      ? widget.state.audioRouteItems.where((r) => r.active).firstOrNull?.id
-      : widget.state.audioRoute;
-
-  static String _labelForItem(AppLocalizations l10n, CallAudioRouteItem item) {
-    if (item.name.isNotEmpty && (item.kind == CallAudioRouteKind.bluetooth || item.kind == CallAudioRouteKind.car)) {
-      return item.name;
-    }
-    return switch (item.kind) {
-      CallAudioRouteKind.earpiece => l10n.settingsRouteEarpiece,
-      CallAudioRouteKind.speaker => l10n.settingsRouteSpeaker,
-      CallAudioRouteKind.bluetooth => item.name.isNotEmpty ? item.name : l10n.settingsRouteBluetooth,
-      CallAudioRouteKind.wired => l10n.callRouteWired,
-      CallAudioRouteKind.car => item.name.isNotEmpty ? item.name : l10n.callRouteCar,
-    };
-  }
+  /// "AirPods Pro" for a device with a name, else the kind of route.
+  static String labelFor(AppLocalizations l10n, CallAudioRouteItem item) => switch (item.kind) {
+    CallAudioRouteKind.earpiece => l10n.settingsRouteEarpiece,
+    CallAudioRouteKind.speaker => l10n.settingsRouteSpeaker,
+    CallAudioRouteKind.bluetooth => item.name.isNotEmpty ? item.name : l10n.settingsRouteBluetooth,
+    CallAudioRouteKind.wired => l10n.callRouteWired,
+    CallAudioRouteKind.car => item.name.isNotEmpty ? item.name : l10n.callRouteCar,
+  };
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final items = widget.state.audioRouteItems;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        GroupLabel(l10n.speaker),
-        const Hairline(),
-        if (items.isNotEmpty)
-          for (final item in items)
-            OptionRow(
-              title: _labelForItem(l10n, item),
-              selected: item.id == _route,
-              onPressed: () {
-                setState(() => _route = item.id);
-                widget.actions.setAudioRoute(item.id);
-              },
-            )
-        else
-          for (final r in widget.state.audioRoutes)
-            OptionRow(
-              title: r,
-              selected: r == _route,
-              onPressed: () {
-                setState(() => _route = r);
-                widget.actions.setAudioRoute(r);
-              },
-            ),
-      ],
+    return NeoSheet(
+      title: l10n.audio,
+      bottom: bottom,
+      body: ValueListenableBuilder<CallViewState>(
+        valueListenable: live,
+        builder: (context, state, _) {
+          void pick(String id) {
+            actions.setAudioRoute(id);
+            Navigator.of(context).maybePop();
+          }
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Hairline(),
+              if (state.audioRouteItems.isNotEmpty)
+                for (final item in state.audioRouteItems)
+                  OptionRow(title: labelFor(l10n, item), selected: item.active, onPressed: () => pick(item.id))
+              else
+                for (final r in state.audioRoutes)
+                  OptionRow(title: r, selected: r == state.audioRoute, onPressed: () => pick(r)),
+            ],
+          );
+        },
+      ),
     );
   }
 }

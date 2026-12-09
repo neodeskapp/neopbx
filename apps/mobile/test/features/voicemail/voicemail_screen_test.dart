@@ -652,7 +652,7 @@ void main() {
   });
 
   group('Tablet, large text, RTL and semantics', () {
-    testWidgets('tablet landscape shows two columns, tab unread count, and outline Call back button', (tester) async {
+    testWidgets('tablet landscape shows two columns, tab unread count, and a filled Call back button', (tester) async {
       final repo = FakeVoicemailRepository.fernhill(now: _fixedNow);
       await pumpApp(
         tester,
@@ -671,9 +671,9 @@ void main() {
       // List and detail pane are visible at the same time.
       expect(find.byKey(const Key('voicemail_row_v1')), findsOneWidget);
       expect(find.byKey(const Key('voicemail_transcript_v1')), findsOneWidget);
-      // On tablet the dial pad already holds the one lime fill; Call back uses outline.
+      // On tablet the dial pad already holds the one lime fill; Call back is filled without a frame.
       final callBack = tester.widget<NeoButton>(find.byKey(const Key('voicemail_callback_v1')));
-      expect(callBack.kind, NeoButtonKind.outline);
+      expect(callBack.kind, NeoButtonKind.fill);
       expect(tester.takeException(), isNull);
     });
 

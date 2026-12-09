@@ -186,6 +186,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
 
   final Map<String, _SystemSlot> _slots = <String, _SystemSlot>{};
   final Map<String, _CallMeta> _callMeta = <String, _CallMeta>{};
+
+  /// The calls that were joined into a call of three, by their keys, and the
+  /// names of everyone else in it per phone system, read from the engine's
+  /// live calls after Join and again on every call event while it lasts.
+  final Set<String> _joinedKeys = <String>{};
+  final Map<String, List<String>> _conferenceNames = <String, List<String>>{};
   final Map<String, String> _telecomToKey = <String, String>{};
   final Map<String, String> _keyToTelecom = <String, String>{};
 
@@ -550,6 +556,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
     if (message.type == LiveMessage.resync || message.type.startsWith('call.') || message.type.startsWith('device.')) {
       unawaited(_refreshSlotOwnState(systemId));
+      unawaited(_refreshConference(systemId));
     }
   }
 
@@ -1002,6 +1009,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
         }
       }
       _callMeta.remove(key);
+      _joinedKeys.remove(key);
     }
     await engineDispose;
     if (_movedCall?.systemId == systemId) {
@@ -1669,6 +1677,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
 
     _callMeta.remove(key);
+    _joinedKeys.remove(key);
     unawaited(_refreshSlotOwnState(slot.system.id));
   }
 
@@ -2249,7 +2258,13 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (pair == null || pair.active.slot.system.id != pair.held.slot.system.id) return null;
     if (!(pair.active.slot.features?.merge ?? false)) return null;
     _consulting = false;
-    unawaited(pair.active.slot.engine.mergeCalls(pair.held.snapshot.id, pair.active.snapshot.id));
+    final systemId = pair.active.slot.system.id;
+    unawaited(
+      pair.active.slot.engine.mergeCalls(pair.held.snapshot.id, pair.active.snapshot.id).then((_) {
+        _joinedKeys.addAll([pair.active.key, pair.held.key]);
+        return _refreshConference(systemId);
+      }, onError: (Object _) {}),
+    );
     return pair;
   }
 
@@ -2284,6 +2299,45 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   }
 
   // ---- Server call matching & merge delegate -------------------------------
+
+  /// Reads who is in the joined call of [systemId] now: everyone but this
+  /// phone, so the call screen names them all, and one name again when
+  /// someone left.
+  Future<void> _refreshConference(String systemId) async {
+    final slot = _slots[systemId];
+    if (slot == null || _disposed) return;
+    final joined = [
+      for (final c in _allLiveCalls())
+        if (c.slot.system.id == systemId && _joinedKeys.contains(c.key)) c,
+    ];
+    if (joined.isEmpty) {
+      if (_conferenceNames.remove(systemId) != null) _rebuildAndEmit();
+      return;
+    }
+    final List<api.LiveCall> items;
+    try {
+      items = (await slot.connection.api.liveCalls()).items;
+    } on Object {
+      return;
+    }
+    if (_disposed) return;
+    final deviceId = slot.deviceId ?? '';
+    List<String>? names;
+    for (final call in joined) {
+      final id = _matchLiveCallId(items, call.snapshot, deviceId);
+      final live = items.where((c) => c.id == id).firstOrNull;
+      if (live == null) continue;
+      final found = conferenceNames(live, deviceId);
+      if (found.isNotEmpty && (names == null || found.length > names.length)) names = found;
+    }
+    final before = _conferenceNames[systemId];
+    if (names == null) {
+      _conferenceNames.remove(systemId);
+    } else {
+      _conferenceNames[systemId] = names;
+    }
+    if (before?.join('\n') != names?.join('\n')) _rebuildAndEmit();
+  }
 
   Future<void> _mergeCallsOnServer(
     _SystemSlot slot,
@@ -2470,8 +2524,11 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final moveAllowed = slot.features?.move ?? false;
     final devices = moveAllowed ? _buildMoveDevices(slot) : const <CallDevice>[];
 
+    final conference = _joinedKeys.contains(primary.key) ? _conferenceNames[slot.system.id] : null;
+    final party = meta?.displayParty ?? _partyFromSnapshot(snap);
     return CallViewState(
-      party: meta?.displayParty ?? _partyFromSnapshot(snap),
+      party: conference != null && conference.length == 1 ? CallParty(name: conference.single) : party,
+      others: conference != null && conference.length >= 2 ? conference : const [],
       phase: phase,
       line: meta?.lineName,
       elapsed: elapsed,
@@ -2482,7 +2539,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       recordingFor: recordingFor,
       video: false,
       videoAllowed: false,
-      recordAllowed: (slot.features?.record ?? false) && snap.isEstablished,
+      // What the server can do at all: the call screen keeps the key in
+      // place, dimmed, until the call is answered.
+      recordAllowed: slot.features?.record ?? false,
       noiseSuppression: slot.engine.state.noiseSuppressionEnabled,
       quality: quality,
       qualityLevel: sample?.level,
@@ -2491,7 +2550,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       ringingOut: snap.state == ce.CallState.ringingOut || snap.state == ce.CallState.earlyMedia,
       joinAllowed: slot.features?.merge ?? false,
       transferAllowed: snap.isEstablished,
-      moveAllowed: moveAllowed && snap.isEstablished,
+      moveAllowed: moveAllowed,
       onHoldCall: onHold == null ? null : (_callMeta[onHold.key]?.displayParty ?? _partyFromSnapshot(onHold.snapshot)),
       onHoldFor: onHoldFor,
       waiting: waiting == null ? null : (_callMeta[waiting.key]?.displayParty ?? _partyFromSnapshot(waiting.snapshot)),
@@ -3126,4 +3185,21 @@ class _MovedCallState {
   final String deviceName;
   final Duration elapsed;
   final bool outgoing;
+}
+
+/// The others in an engine call of three or more as the call screen names
+/// them: everyone but [deviceId], once each, by name or else by extension or
+/// number. One other gives that one name; none gives [].
+List<String> conferenceNames(api.LiveCall call, String deviceId) {
+  if (call.state == 'ended') return const [];
+  final seen = <String>{};
+  final out = <String>[];
+  for (final p in [call.from, call.to, ?call.answeredBy, ...call.parties]) {
+    if (p.deviceId.isNotEmpty && p.deviceId == deviceId) continue;
+    final number = p.extension.isNotEmpty ? p.extension : p.number;
+    final key = number.isNotEmpty ? number : p.name;
+    if (key.isEmpty || !seen.add(key)) continue;
+    out.add(p.name.isNotEmpty ? p.name : number);
+  }
+  return out;
 }
