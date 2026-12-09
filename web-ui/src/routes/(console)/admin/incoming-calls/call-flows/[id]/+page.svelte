@@ -213,6 +213,11 @@
 			.filter((d) => d.kind === 'queue')
 			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
 	);
+	const flowOptions = $derived(
+		destinations
+			.filter((d) => d.kind === 'call_flow' && d.id !== flow?.id)
+			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
+	);
 	const wholeFindings = $derived(findings.filter((f) => !f.node_id));
 	const unpublished = $derived(publishedDoc ? changes(publishedDoc, editor.doc) : []);
 	const fallbackText = $derived.by(() => {
@@ -607,6 +612,7 @@
 				{schedules}
 				{promptOptions}
 				queues={queueOptions}
+				flows={flowOptions}
 				departmentId={flow.department_id}
 				readonly={!canEdit}
 				path={lastRun?.path ?? []}
@@ -672,6 +678,7 @@
 						{extensions}
 						{schedules}
 						queues={queueOptions}
+						flows={flowOptions}
 						departmentId={flow.department_id}
 						readonly={!canEdit}
 						ondelete={(nodeId) => void removeNodeAsk(nodeId)}

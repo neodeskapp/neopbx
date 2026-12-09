@@ -35,6 +35,8 @@ const (
 	TypeSendSMS      = "send_sms"
 	TypeChatPost     = "chat_post"
 	TypeWebhook      = "webhook_event"
+	TypeSubFlow      = "sub_flow"
+	TypeGoBack       = "go_back"
 )
 
 // Item is one thing a component says: a prompt of the catalogue with its
@@ -251,6 +253,19 @@ type (
 		Variables []string `json:"variables"`
 	}
 
+	SubFlowConfig struct {
+		// FlowID is the flow to run; its published version runs.
+		FlowID string `json:"flow_id"`
+		// Inputs are this flow's variables whose values the other flow's
+		// variables of the same name start with.
+		Inputs []string `json:"inputs"`
+		// Outputs are this flow's variables that take the values of the
+		// other flow's variables of the same name when it goes back.
+		Outputs []string `json:"outputs"`
+	}
+
+	GoBackConfig struct{}
+
 	ExtensionStatusConfig struct {
 		ExtensionID string `json:"extension_id"`
 		// Variable takes the status: offline, idle, ringing, on_call,
@@ -298,6 +313,7 @@ const (
 	FieldLanguage    = "language"  // a language code, such as de or en-GB
 	FieldQueue       = "queue"     // the id of a queue
 	FieldVariables   = "variables" // a list of the flow's variables
+	FieldFlow        = "flow"      // the id of another call flow
 )
 
 // Port is an output of a component.
@@ -409,6 +425,10 @@ var Components = []Component{
 			{Name: "variable", Kind: FieldVariable}}},
 	{Type: TypeLog, Category: "logic", Ports: ports("next"), config: func() any { return &LogConfig{} },
 		Fields: []Field{{Name: "message", Kind: FieldTemplate, Required: true}}},
+	{Type: TypeSubFlow, Category: "logic", Ports: ports("done", "error"), Waits: true, config: func() any { return &SubFlowConfig{} },
+		Fields: []Field{{Name: "flow_id", Kind: FieldFlow, Required: true}, {Name: "inputs", Kind: FieldVariables},
+			{Name: "outputs", Kind: FieldVariables}}},
+	{Type: TypeGoBack, Category: "logic", Terminal: true, config: func() any { return &GoBackConfig{} }},
 	{Type: TypeHTTP, Category: "tools", Ports: ports("ok", "error"), Waits: true, config: func() any { return &HTTPConfig{} },
 		Fields: []Field{{Name: "method", Kind: FieldChoice, Required: true, Options: methods, Default: "GET"},
 			{Name: "url", Kind: FieldSecretTpl, Required: true}, {Name: "headers", Kind: FieldHeaders},

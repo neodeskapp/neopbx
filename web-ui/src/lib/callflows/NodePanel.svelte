@@ -30,6 +30,8 @@
 		extensions: readonly Option[];
 		schedules: readonly Option[];
 		queues?: Option[];
+		/** The other flows a sub-flow step may run */
+		flows?: Option[];
 		departmentId: string;
 		readonly?: boolean;
 		ondelete: (id: string) => void;
@@ -43,6 +45,7 @@
 		extensions,
 		schedules,
 		queues = [],
+		flows = [],
 		departmentId,
 		readonly = false,
 		ondelete,
@@ -126,6 +129,7 @@
 					{extensions}
 					{schedules}
 					{queues}
+					{flows}
 					{findings}
 					{departmentId}
 					disabled={readonly}

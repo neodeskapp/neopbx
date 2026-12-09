@@ -59,7 +59,9 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 		// hours themselves, from a fresh read.
 		Hours: func(ctx context.Context, id string, at time.Time) (engine.HoursState, error) {
 			return schedules.New(d.Store).HoursState(ctx, id, at)
-		}}
+		},
+		// A try runs the published versions of the flows it runs.
+		Flows: flows}
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)
@@ -149,6 +151,14 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 		},
 		Queue: func(id string) bool {
 			return calling.CheckDestination(ctx, q, &calling.Destination{Kind: "queue", ID: id}, dept) == nil
+		},
+		Flow: func(id string) bool {
+			n, err := strconv.ParseInt(id, 10, 64)
+			if err != nil || n == flowID {
+				return false
+			}
+			f, err := callflows.Get(ctx, q, n)
+			return err == nil && (!multi || f.DepartmentID == dept)
 		},
 		Providers: Providers,
 		Secrets:   names,

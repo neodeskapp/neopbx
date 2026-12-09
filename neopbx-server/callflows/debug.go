@@ -168,6 +168,9 @@ type Debugger struct {
 	Hours func(ctx context.Context, id string, at time.Time) (engine.HoursState, error)
 	// Kinds are the destination kinds a run ends at; nil is a fixed list.
 	Kinds []string
+	// Flows gives the published versions of the flows a run's sub-flow
+	// steps run; nil makes them take "error".
+	Flows Flows
 }
 
 // debugKinds are the destination kinds a test run ends at: the run
@@ -191,10 +194,21 @@ type flowOnly struct {
 }
 
 func (f flowOnly) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, error) {
-	if ref.ID == f.id {
+	if ref.ID == f.id || runsOrGoesBack(c, ref.ID) {
 		return f.rt.Resolve(c, ref)
 	}
 	return stopApp{}, nil
+}
+
+// runsOrGoesBack reports whether a sub-flow step runs the flow id, or a
+// flow goes back to it: a run follows those, and stops at a transfer to a
+// flow.
+func runsOrGoesBack(c *engine.Call, id string) bool {
+	if in, ok := c.Value(valueInputs).(*inputs); ok && in.flow == id {
+		return true
+	}
+	st := stackOf(c)
+	return len(st) > 0 && st[len(st)-1].flow == id && st[len(st)-1].back != nil
 }
 
 type namedSpeaker struct{}
@@ -380,7 +394,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	scripted := &scriptLookups{list: append([]ScriptLookup(nil), s.Lookups...),
 		node: func() string { mu.Lock(); defer mu.Unlock(); return current }}
 	rt := &Runtime{
-		Flows:    staticFlows{id: running.Flow.ID, run: running},
+		Flows:    staticFlows{id: running.Flow.ID, run: running, others: dbg.Flows},
 		Speaker:  namedSpeaker{},
 		Requests: reqs,
 		Lookups:  map[string]LookupProvider{"phonebook": scripted, ProvidersName: scripted},
@@ -568,11 +582,16 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 type staticFlows struct {
 	id  int64
 	run *Running
+	// others are the published flows a sub-flow step runs.
+	others Flows
 }
 
-func (s staticFlows) Running(_ context.Context, id int64) (*Running, error) {
-	if id != s.id {
-		return nil, ErrNotFound
+func (s staticFlows) Running(ctx context.Context, id int64) (*Running, error) {
+	if id == s.id {
+		return s.run, nil
 	}
-	return s.run, nil
+	if s.others != nil {
+		return s.others.Running(ctx, id)
+	}
+	return nil, ErrNotFound
 }

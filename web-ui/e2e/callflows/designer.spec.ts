@@ -339,6 +339,29 @@ test.describe('call flows as the owner', () => {
 		await confirm(page, 'Delete E2E messages?', 'Delete');
 	});
 
+	test('a step runs another flow with a variable and goes on when it goes back', async ({ page }) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E runs another');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('874');
+		await sheet.getByRole('radio', { name: /^A short welcome/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E runs another' })).toBeVisible();
+		await addStep(page, 'Add step after When someone calls', 'Run another flow');
+		const flowPick = page.getByRole('combobox', { name: 'Flow', exact: true });
+		// The flow itself is not offered
+		await expect(flowPick.locator('option', { hasText: 'E2E runs another' })).toHaveCount(0);
+		await flowPick.selectOption({ label: 'After hours messages (681)' });
+		await expect(step(page, 'Run the flow After hours messages (681)')).toBeVisible();
+		// Both ways go on to what came after it; one sent elsewhere splits them
+		await expect(page.getByRole('combobox', { name: 'When it goes back' })).toHaveValue('welcome');
+		await page.getByRole('combobox', { name: 'If it fails' }).selectOption({ label: 'Hang up' });
+		await expect(step(page, 'When it goes back')).toBeVisible();
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E runs another?', 'Delete');
+	});
+
 	test('the survey after the call reads as a transfer with a way on after the call', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 		await page.getByRole('button', { name: 'Add call flow' }).click();

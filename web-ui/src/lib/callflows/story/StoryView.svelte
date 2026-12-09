@@ -64,6 +64,8 @@
 		schedules: readonly Option[];
 		promptOptions: Option[];
 		queues?: Option[];
+		/** The other flows a sub-flow step may run */
+		flows?: Option[];
 		departmentId: string;
 		readonly?: boolean;
 		/** The node ids a tried call passed, in order */
@@ -81,6 +83,7 @@
 		schedules,
 		promptOptions,
 		queues = [],
+		flows = [],
 		departmentId,
 		readonly = false,
 		path = [],
@@ -517,6 +520,7 @@
 							{schedules}
 							{promptOptions}
 							{queues}
+							{flows}
 							{departmentId}
 							{readonly}
 							ways={portsOf(r.node, catalogue).map((port) => ({

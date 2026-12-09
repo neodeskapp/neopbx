@@ -823,3 +823,74 @@ func TestCallFlowTextsPostsAndTellsTheWebhooks(t *testing.T) {
 		t.Errorf("the event %+v", ev)
 	}
 }
+
+// A call flow on the real Asterisk runs another flow with the order: the
+// other flow says its prompt, finds the order shipped and goes back with
+// that, and the first flow puts the caller through to Bob, with the audio
+// checked both ways. The journal has both flows' segments.
+func TestCallFlowRunsAnotherFlowAndGoesOnWithWhatItHandsBack(t *testing.T) {
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	outer := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+		Variables: []callflows.Variable{{Name: "order", Type: "string", Default: "4711"}, {Name: "state", Type: "string"}},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "check", Type: callflows.TypeSubFlow, Config: cfg(callflows.SubFlowConfig{FlowID: "2", Inputs: []string{"order"},
+				Outputs: []string{"state"}})},
+			{ID: "shipped", Type: callflows.TypeCondition, Config: cfg(callflows.ConditionConfig{
+				Branches: []callflows.Branch{{ID: "yes", When: "state == 'shipped'"}}})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+			{ID: "bye", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "check"}, {From: "check", Port: "done", To: "shipped"},
+			{From: "check", Port: "error", To: "bye"}, {From: "shipped", Port: "yes", To: "bob"}, {From: "shipped", Port: "else", To: "bye"}}}
+	inner := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+		Variables: []callflows.Variable{{Name: "order", Type: "string"}, {Name: "state", Type: "string", Default: "unknown"}},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "look", Type: callflows.TypeSet, Config: cfg(callflows.SetConfig{Assignments: []callflows.Assignment{
+				{Variable: "state", Value: "if(order == '4711', 'shipped', 'unknown')"}}})},
+			{ID: "say", Type: callflows.TypePlay, Config: cfg(callflows.PlayConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+			{ID: "back", Type: callflows.TypeGoBack, Config: cfg(callflows.GoBackConfig{})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "look"}, {From: "look", Port: "next", To: "say"},
+			{From: "say", Port: "next", To: "back"}}}
+	flows := flowStore{}
+	for id, d := range map[int64]callflows.Document{1: outer, 2: inner} {
+		prog, fs := callflows.Check(d, callflows.Env{})
+		if callflows.HasErrors(fs) {
+			t.Fatalf("flow %d has problems: %+v", id, fs)
+		}
+		flows[id] = &callflows.Running{Flow: callflows.Flow{ID: id, Number: fmt.Sprint(699 + id), DepartmentID: 1, PublishedVersion: 1},
+			Program: prog}
+	}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone,
+		"general.goodbye": flowByeTone}}
+	pbx := startFlowWith(t, flows, speaker)
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	// The other flow's prompt
+	must(t, out.Hears(ctx, flowMenuTone))
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(ctx, outside.Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	var got []string
+	for _, s := range rec.Segments {
+		if s.Kind == callflows.SegmentCallFlow {
+			got = append(got, s.Target.ID+":"+s.Result+":"+s.Detail)
+		}
+	}
+	want := []string{"1:sub_flow:start,check", "2:went_back:start,look,say,back", "1:transfer:start,check,shipped,bob"}
+	if strings.Join(got, " ") != strings.Join(want, " ") {
+		t.Errorf("segments %v, want %v", got, want)
+	}
+}

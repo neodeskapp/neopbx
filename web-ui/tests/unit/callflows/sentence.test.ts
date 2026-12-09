@@ -24,7 +24,9 @@ const names: Names = {
 			? 'Support line (600)'
 			: kind === 'queue' && id === '7'
 				? 'Support queue (801)'
-				: undefined,
+				: kind === 'call_flow' && id === '4'
+					? 'Customer check (711)'
+					: undefined,
 	schedule: (id) => (id === '1' ? 'Head office' : undefined),
 	extension: (id) => (id === '1' ? '200 Clara Fernhill' : undefined),
 	weekday: (d) => ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d] ?? '',
@@ -123,6 +125,17 @@ describe('sentence', () => {
 		expect(sentence(node('webhook_event', { event: '', variables: [] }), names, t)).toBe(
 			'Tell the webhooks (no name yet)'
 		);
+	});
+
+	test('a sub-flow names the flow it runs, and its way back reads as going back', () => {
+		const sub = node('sub_flow', { flow_id: '4', inputs: ['order'], outputs: ['state'] });
+		expect(sentence(sub, names, t)).toBe('Run the flow Customer check (711)');
+		expect(sentence(node('sub_flow', { flow_id: '', inputs: [], outputs: [] }), names, t)).toBe(
+			'Run another flow (none chosen yet)'
+		);
+		expect(wayText(sub, ['done'], t, names)).toBe('When it goes back');
+		expect(wayText(node('loop', { count: 3 }), ['done'], t, names)).toBe('After the last round');
+		expect(sentence(node('go_back', {}), names, t)).toBe('Go back to the flow that ran this one');
 	});
 
 	test('a lookup names where it looks', () => {

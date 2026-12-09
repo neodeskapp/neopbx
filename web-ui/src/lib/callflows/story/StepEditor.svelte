@@ -33,6 +33,8 @@
 		schedules: readonly Option[];
 		promptOptions: Option[];
 		queues?: Option[];
+		/** The other flows a sub-flow step may run */
+		flows?: Option[];
 		/** The step's ways on, when it has several: each with its words and where it leads */
 		ways?: { port: string; label: string; to: string; optional?: boolean }[];
 		/** Steps a way can go on at */
@@ -61,6 +63,7 @@
 		schedules,
 		promptOptions,
 		queues = [],
+		flows = [],
 		ways = [],
 		targets = [],
 		departmentId,
@@ -100,7 +103,8 @@
 		record_call: ['record'],
 		send_sms: ['to', 'text'],
 		chat_post: ['text'],
-		webhook_event: ['event', 'variables']
+		webhook_event: ['event', 'variables'],
+		sub_flow: ['flow_id', 'inputs', 'outputs']
 	};
 
 	const comp = $derived(componentOf(catalogue, node.type));
@@ -149,6 +153,7 @@
 		{departmentId}
 		{promptOptions}
 		{queues}
+		{flows}
 		newVariables
 		disabled={readonly}
 		onchange={(v) => setField(field, v)}

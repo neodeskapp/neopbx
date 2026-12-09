@@ -411,6 +411,16 @@ func (c *checker) configs() {
 			for i, v := range x.Variables {
 				c.variable(fmt.Sprintf("variables.%d", i), v, true)
 			}
+		case *SubFlowConfig:
+			if c.required("flow_id", x.FlowID) && c.env.Flow != nil && !c.env.Flow(x.FlowID) {
+				c.err(FindFlow, "flow_id", nil)
+			}
+			for i, v := range x.Inputs {
+				c.variable(fmt.Sprintf("inputs.%d", i), v, true)
+			}
+			for i, v := range x.Outputs {
+				c.variable(fmt.Sprintf("outputs.%d", i), v, true)
+			}
 		case *MakeCallConfig:
 			c.extension("extension_id", x.ExtensionID)
 			if c.required("number", x.Number) {

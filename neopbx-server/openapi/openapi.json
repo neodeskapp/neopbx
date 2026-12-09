@@ -75935,6 +75935,13 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigGoBack": {
+        "additionalProperties": false,
+        "description": "The settings of a go back component.",
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigHTTPRequest": {
         "additionalProperties": false,
         "description": "The settings of a http request component.",
@@ -76342,6 +76349,31 @@
         "additionalProperties": false,
         "description": "The settings of a start component.",
         "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigSubFlow": {
+        "additionalProperties": false,
+        "description": "The settings of a sub flow component.",
+        "properties": {
+          "flow_id": {
+            "type": "string"
+          },
+          "inputs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          },
+          "outputs": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
+          }
+        },
         "required": [],
         "type": "object"
       },
@@ -76832,6 +76864,12 @@
                 "$ref": "#/components/schemas/CallFlowConfigLog"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigSubFlow"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigGoBack"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigHTTPRequest"
               },
               {
@@ -76889,6 +76927,8 @@
               "set",
               "loop",
               "log",
+              "sub_flow",
+              "go_back",
               "http_request",
               "lookup",
               "email",
