@@ -421,3 +421,18 @@ func GroupMatches(key string, p Person) bool {
 	}
 	return false
 }
+
+// SameDN reports whether two DNs name the same entry: the same parts,
+// letter case and spaces between parts aside. An empty DN names no entry.
+func SameDN(a, b string) bool {
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	if a == "" || b == "" {
+		return false
+	}
+	pa, errA := ldapv3.ParseDN(a)
+	pb, errB := ldapv3.ParseDN(b)
+	if errA != nil || errB != nil {
+		return strings.EqualFold(a, b)
+	}
+	return pa.EqualFold(pb)
+}

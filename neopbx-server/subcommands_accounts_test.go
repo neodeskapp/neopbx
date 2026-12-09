@@ -122,3 +122,41 @@ func TestConsoleAllowFromClear(t *testing.T) {
 		t.Errorf("no argument: %d", code)
 	}
 }
+
+func TestForgetDirectoryEntryClearsTheDNOfADirectoryAccountOnly(t *testing.T) {
+	isolate(t)
+	db := account(t)
+	ctx := context.Background()
+	err := db.InTx(ctx, func(tx *store.Tx) error {
+		_, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: "lea", IdentitySource: authn.SourceLDAP,
+			ExternalID: "uid=lea,ou=people,dc=fernhill,dc=test"}, time.Now())
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out, errOut bytes.Buffer
+	if code := run([]string{"forget-directory-entry", "Lea"}, &out, &errOut); code != 0 {
+		t.Fatalf("%d %s", code, errOut.String())
+	}
+	a, _, _ := authn.FindAccount(ctx, db, "lea")
+	if a.ExternalID != "" || a.IdentitySource != authn.SourceLDAP {
+		t.Errorf("after forgetting: %q %q", a.IdentitySource, a.ExternalID)
+	}
+	var audit int
+	_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'account.directory_entry_forgotten' AND via = 'local' AND details LIKE ?`,
+		"%ou=people%").Scan(&audit)
+	if audit != 1 {
+		t.Errorf("audit entries: %d", audit)
+	}
+	// A local account has no entry to forget
+	if code := run([]string{"forget-directory-entry", "olivia"}, &out, &errOut); code != 1 {
+		t.Errorf("a local account: %d", code)
+	}
+	if code := run([]string{"forget-directory-entry", "nobody"}, &out, &errOut); code != 1 {
+		t.Errorf("an unknown account: %d", code)
+	}
+	if code := run([]string{"forget-directory-entry"}, &out, &errOut); code != 2 {
+		t.Errorf("no username: %d", code)
+	}
+}
