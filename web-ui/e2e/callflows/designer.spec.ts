@@ -178,6 +178,9 @@ test.describe('call flows as the owner', () => {
 		await d.getByRole('button', { name: 'Publish' }).click();
 		await expect(page.getByText('Version 2 published. Calls run it from now on.').first()).toBeVisible();
 		await expect(page.getByText('Calls run version 2.')).toBeVisible();
+		// Nothing left to publish: Publish is no filled action and does nothing (#1018)
+		await expect(page.getByRole('button', { name: 'Publish…' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Publish…' })).not.toHaveClass(/primary/);
 		await more(page, 'Versions');
 		const sheet = dialog(page, 'Versions');
 		await expect(sheet.getByRole('row', { name: /Label of the wait/ })).toContainText('Calls run it');

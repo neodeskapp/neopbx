@@ -67,6 +67,8 @@
 		departmentId: string;
 		/** The flow's id: steps cut from it paste back with their ways */
 		flowId?: string;
+		/** The office hours a new office hours step checks; '' leaves it to choose */
+		defaultSchedule?: string;
 		readonly?: boolean;
 		/** The node ids a tried call passed, in order */
 		path?: readonly string[];
@@ -84,6 +86,7 @@
 		promptOptions,
 		departmentId,
 		flowId = '',
+		defaultSchedule = '',
 		readonly = false,
 		path = [],
 		current = ''
@@ -169,8 +172,8 @@
 		const comp = componentOf(catalogue, type);
 		if (!comp) return undefined;
 		const cfg = defaultsOf(comp);
-		const first = schedules[0];
-		if (type === 'office_hours' && first) cfg.schedule_id = first.value;
+		// The department's own hours, never another's (#1014)
+		if (type === 'office_hours' && defaultSchedule) cfg.schedule_id = defaultSchedule;
 		return cfg;
 	}
 
