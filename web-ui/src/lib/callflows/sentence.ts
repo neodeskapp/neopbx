@@ -40,6 +40,12 @@ interface Item {
 }
 
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/** A message's text on one line, cut after 80 characters */
+function clipped(text: string): string {
+	const line = text.replace(/\s+/g, ' ').trim();
+	return line.length > 80 ? `${line.slice(0, 79)}…` : line;
+}
 const num = (v: unknown) => (typeof v === 'number' ? v : 0);
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 
@@ -199,6 +205,22 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 			return c.when === 'now'
 				? t('callflows.story.make_call_now', { number, extension: ext })
 				: t('callflows.story.make_call_after', { number, extension: ext });
+		}
+		case 'send_sms': {
+			const to = str(c.to).trim();
+			const text = clipped(str(c.text));
+			if (!text) return t('callflows.story.send_sms_none');
+			return to === '{{caller.number}}' || !to
+				? t('callflows.story.send_sms_caller', { text })
+				: t('callflows.story.send_sms', { to, text });
+		}
+		case 'chat_post': {
+			const text = clipped(str(c.text));
+			return text ? t('callflows.story.chat_post', { text }) : t('callflows.story.chat_post_none');
+		}
+		case 'webhook_event': {
+			const event = str(c.event);
+			return event ? t('callflows.story.webhook_event', { event }) : t('callflows.story.webhook_event_none');
 		}
 		case 'record_call':
 			return c.record === 'no' ? t('callflows.story.record_call_no') : t('callflows.story.record_call_yes');

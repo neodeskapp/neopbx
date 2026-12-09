@@ -32,6 +32,9 @@ const (
 	TypeSetLanguage  = "set_language"
 	TypeQueueStatus  = "queue_status"
 	TypeRecordCall   = "record_call"
+	TypeSendSMS      = "send_sms"
+	TypeChatPost     = "chat_post"
+	TypeWebhook      = "webhook_event"
 )
 
 // Item is one thing a component says: a prompt of the catalogue with its
@@ -229,6 +232,25 @@ type (
 		LongestVariable string `json:"longest_variable"`
 	}
 
+	SendSMSConfig struct {
+		// To is the number to text, a template: the caller by default.
+		To   string `json:"to"`
+		Text string `json:"text"`
+	}
+
+	ChatPostConfig struct {
+		// Text is the message for the team chat of the flow's department,
+		// a template.
+		Text string `json:"text"`
+	}
+
+	WebhookConfig struct {
+		// Event is the name the webhooks get, such as order_checked.
+		Event string `json:"event"`
+		// Variables are the flow's variables sent with their values.
+		Variables []string `json:"variables"`
+	}
+
 	ExtensionStatusConfig struct {
 		ExtensionID string `json:"extension_id"`
 		// Variable takes the status: offline, idle, ringing, on_call,
@@ -273,8 +295,9 @@ const (
 	FieldNumbers     = "numbers" // a list of E.164 numbers
 	FieldSchedule    = "schedule"
 	FieldExtension   = "extension"
-	FieldLanguage    = "language" // a language code, such as de or en-GB
-	FieldQueue       = "queue"    // the id of a queue
+	FieldLanguage    = "language"  // a language code, such as de or en-GB
+	FieldQueue       = "queue"     // the id of a queue
+	FieldVariables   = "variables" // a list of the flow's variables
 )
 
 // Port is an output of a component.
@@ -401,6 +424,13 @@ var Components = []Component{
 	{Type: TypeEmail, Category: "tools", Ports: ports("sent", "failed"), config: func() any { return &EmailConfig{} },
 		Fields: []Field{{Name: "to", Kind: FieldTemplate, Required: true}, {Name: "subject", Kind: FieldTemplate, Required: true},
 			{Name: "body", Kind: FieldTemplate, Required: true}}},
+	{Type: TypeSendSMS, Category: "tools", Ports: ports("sent", "failed"), config: func() any { return &SendSMSConfig{} },
+		Fields: []Field{{Name: "to", Kind: FieldTemplate, Required: true, Default: "{{caller.number}}"},
+			{Name: "text", Kind: FieldTemplate, Required: true}}},
+	{Type: TypeChatPost, Category: "tools", Ports: ports("sent", "failed"), config: func() any { return &ChatPostConfig{} },
+		Fields: []Field{{Name: "text", Kind: FieldTemplate, Required: true}}},
+	{Type: TypeWebhook, Category: "tools", Ports: ports("next"), config: func() any { return &WebhookConfig{} },
+		Fields: []Field{{Name: "event", Kind: FieldText, Required: true}, {Name: "variables", Kind: FieldVariables}}},
 	{Type: TypeMakeCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &MakeCallConfig{} },
 		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "number", Kind: FieldTemplate, Required: true},
 			{Name: "when", Kind: FieldChoice, Required: true, Options: []string{"now", "after_call"}, Default: "after_call"}}},

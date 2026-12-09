@@ -35,6 +35,9 @@ func sampleFlow() Document {
 		node("callback", TypeMakeCall, MakeCallConfig{ExtensionID: "1", Number: "{{caller.number}}", When: "after_call"}).
 		node("ext", TypeExtensionGet, ExtensionStatusConfig{ExtensionID: "1", Variable: "state"}).
 		node("consent", TypeRecordCall, RecordCallConfig{Record: "no"}).
+		node("text", TypeSendSMS, SendSMSConfig{To: "{{caller.number}}", Text: "We call you back soon."}).
+		node("team", TypeChatPost, ChatPostConfig{Text: "{{caller.number}} left a message"}).
+		node("hook", TypeWebhook, WebhookConfig{Event: "message_left", Variables: []string{"message"}}).
 		node("german", TypeSetLanguage, SetLanguageConfig{Language: "de"}).
 		node("queue", TypeQueueStatus, QueueStatusConfig{QueueID: "1", WaitingVariable: "waiting"}).
 		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: &calling.Destination{Kind: "extension", ID: "1"}}).
@@ -55,7 +58,9 @@ func sampleFlow() Document {
 		edge("note", "next", "outside").
 		edge("voice", "recognized", "note").edge("voice", "no_match", "bye").edge("voice", "error", "bye").
 		edge("rec", "recorded", "mail").edge("rec", "empty", "bye").
-		edge("mail", "sent", "callback").edge("mail", "failed", "callback").
+		edge("mail", "sent", "text").edge("mail", "failed", "text").
+		edge("text", "sent", "team").edge("text", "failed", "team").
+		edge("team", "sent", "hook").edge("team", "failed", "hook").edge("hook", "next", "callback").
 		edge("callback", "next", "bye")
 	f.TimeZone = "Europe/Berlin"
 	return f.Document

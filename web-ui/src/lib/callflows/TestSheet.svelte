@@ -347,6 +347,18 @@
 					{#each run.mails as m, i (i)}<li>{m}</li>{/each}
 				</ul>
 			{/if}
+			{#if run.messages.length}
+				<h4>{t('callflows.test_messages')}</h4>
+				<ul>
+					{#each run.messages as m, i (i)}<li>
+							{m.kind === 'sms'
+								? t('callflows.test_message_sms', { to: m.to, text: m.text })
+								: m.kind === 'chat'
+									? t('callflows.test_message_chat', { text: m.text })
+									: t('callflows.test_message_webhook', { event: m.text })}
+						</li>{/each}
+				</ul>
+			{/if}
 			{#if varFacts.length}
 				<h4>{t('callflows.test_variables')}</h4>
 				<Facts items={varFacts} />

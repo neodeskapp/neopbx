@@ -73,7 +73,10 @@ export const TYPE_KEY: Readonly<Record<string, string>> = {
 	extension_status: 'callflows.type.extension_status',
 	set_language: 'callflows.type.set_language',
 	queue_status: 'callflows.type.queue_status',
-	record_call: 'callflows.type.record_call'
+	record_call: 'callflows.type.record_call',
+	send_sms: 'callflows.type.send_sms',
+	chat_post: 'callflows.type.chat_post',
+	webhook_event: 'callflows.type.webhook_event'
 };
 
 /** What each component type does, in one sentence */
@@ -99,7 +102,10 @@ export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
 	extension_status: 'callflows.type_about.extension_status',
 	set_language: 'callflows.type_about.set_language',
 	queue_status: 'callflows.type_about.queue_status',
-	record_call: 'callflows.type_about.record_call'
+	record_call: 'callflows.type_about.record_call',
+	send_sms: 'callflows.type_about.send_sms',
+	chat_post: 'callflows.type_about.chat_post',
+	webhook_event: 'callflows.type_about.webhook_event'
 };
 
 /** The text of a key a table gives for a word, or the fallback when the table has none */
@@ -167,7 +173,10 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	queue_id: 'callflows.field.queue_id',
 	waiting_variable: 'callflows.field.waiting_variable',
 	longest_variable: 'callflows.field.longest_variable',
-	record: 'callflows.field.record'
+	record: 'callflows.field.record',
+	text: 'callflows.field.text',
+	event: 'callflows.field.event',
+	variables: 'callflows.field.variables'
 };
 
 /** Hints under some settings */
@@ -182,7 +191,8 @@ export const FIELD_HINT_KEY: Readonly<Record<string, string>> = {
 	extract: 'callflows.hint.extract',
 	timeout_ms: 'callflows.hint.timeout_ms',
 	max_bytes: 'callflows.hint.max_bytes',
-	stop_key: 'callflows.hint.stop_key'
+	stop_key: 'callflows.hint.stop_key',
+	event: 'callflows.hint.event'
 };
 
 export const fieldLabel = (name: string) => textOf(FIELD_KEY, name);
@@ -262,5 +272,8 @@ export const ADD_KEY: Readonly<Record<string, string>> = {
 	log: 'callflows.story.add.log',
 	set_language: 'callflows.story.add.set_language',
 	queue_status: 'callflows.story.add.queue_status',
-	record_call: 'callflows.story.add.record_call'
+	record_call: 'callflows.story.add.record_call',
+	send_sms: 'callflows.story.add.send_sms',
+	chat_post: 'callflows.story.add.chat_post',
+	webhook_event: 'callflows.story.add.webhook_event'
 };

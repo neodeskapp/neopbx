@@ -6,18 +6,23 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat/channel"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -26,6 +31,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
+	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 )
 
 // A call flow through the real Asterisk: a caller from the simulator hears
@@ -151,10 +157,17 @@ func startFlowWith(t *testing.T, flows flowStore, speaker callflows.ToneSpeaker)
 func startFlowWithLookups(t *testing.T, flows flowStore, speaker callflows.ToneSpeaker,
 	lookups map[string]callflows.LookupProvider) *calls.PBX {
 	t.Helper()
-	rt := &callflows.Runtime{Lookups: lookups, Flows: flows, Speaker: speaker, Requests: callflows.HTTPRequester{
+	return startFlowRuntime(t, &callflows.Runtime{Lookups: lookups, Flows: flows, Speaker: speaker}, speaker)
+}
+
+// startFlowRuntime starts a phone system whose first DID goes to flow 1 of
+// the runtime's flows. Its HTTP requests reach only 127.0.0.1.
+func startFlowRuntime(t *testing.T, rt *callflows.Runtime, speaker callflows.ToneSpeaker) *calls.PBX {
+	t.Helper()
+	rt.Requests = callflows.HTTPRequester{
 		Settings: func(context.Context) (callflows.Settings, error) {
 			return callflows.Settings{AllowedNetworks: []string{"127.0.0.1"}, AllowHTTP: true}, nil
-		}}}
+		}}
 	s := outsideSetup(func(r *engine.Routing) {
 		d := r.DIDs[carriersim.RegistrationDID(1)]
 		d.Destination = engine.Ref{Kind: callflows.Kind, ID: "1"}
@@ -652,5 +665,161 @@ func TestCallFlowLooksTheCallerUpWithTheLookupProviders(t *testing.T) {
 				t.Errorf("the NeoDesk was asked %v", q)
 			}
 		})
+	}
+}
+
+// smsBox is the SMS channel of the messages test: it keeps what it sends.
+type smsBox struct {
+	mu   sync.Mutex
+	sent []channel.Outbound
+}
+
+func (b *smsBox) Name() string               { return chat.ChannelSMS }
+func (b *smsBox) Ready(context.Context) bool { return true }
+func (b *smsBox) Send(_ context.Context, m channel.Outbound) (string, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	b.sent = append(b.sent, m)
+	return fmt.Sprintf("box-%d", len(b.sent)), nil
+}
+
+// A call flow on the real Asterisk texts the caller through the chat
+// part's SMS outbox, posts in the team chat and tells a webhook (a server
+// of the test, reached through the guard with loopback allowed), and the
+// caller is put through to Bob at once, with the audio checked both ways.
+func TestCallFlowTextsPostsAndTellsTheWebhooks(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	now := store.TimeValue(time.Now())
+	const smsNumber = "+493023125005"
+	must(t, db.InTx(ctx, func(tx *store.Tx) error {
+		trunk, err := tx.Insert(ctx, `INSERT INTO trunks (name, created_at, updated_at) VALUES ('SMS line', ?, ?)`, now, now)
+		if err != nil {
+			return err
+		}
+		did, err := tx.Insert(ctx, `INSERT INTO dids (number, trunk_id, department_id, created_at, updated_at) VALUES (?, ?, 1, ?, ?)`,
+			smsNumber, trunk, now, now)
+		if err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO chat_sms_numbers (did_id, department_id, created_at, updated_at) VALUES (?, 1, ?, ?)`, did, now, now)
+		return err
+	}))
+	box := &smsBox{}
+	reg := channel.NewRegistry()
+	reg.Add(box)
+	chatSvc := chat.New(chat.Options{DB: db, Channels: reg})
+
+	type hit struct {
+		event string
+		body  []byte
+	}
+	var mu sync.Mutex
+	var hits []hit
+	receiver := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body, _ := io.ReadAll(r.Body)
+		mu.Lock()
+		hits = append(hits, hit{r.Header.Get(webhooks.HeaderEvent), body})
+		mu.Unlock()
+	}))
+	t.Cleanup(receiver.Close)
+	sealer, err := auth.NewSealerFor(strings.Repeat("s", 64), "neopbx webhook secrets")
+	must(t, err)
+	hooks := webhooks.New(webhooks.Options{DB: db, Sealer: sealer})
+	must(t, db.InTx(ctx, func(tx *store.Tx) error {
+		_, _, err := hooks.Create(ctx, tx, webhooks.Input{Name: "Shop", URL: receiver.URL, Events: []string{webhooks.TypeCallFlowEvent},
+			AllowedNetworks: []string{"127.0.0.0/8"}, Enabled: true})
+		return err
+	}))
+	hooks.Changed()
+
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+		Variables: []callflows.Variable{{Name: "order", Type: "string", Default: "4711"}, {Name: "pin", Type: "string", Default: "1234"}},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "sms", Type: callflows.TypeSendSMS, Config: cfg(callflows.SendSMSConfig{To: "{{caller.number}}",
+				Text: "Order {{order}} is on its way"})},
+			{ID: "post", Type: callflows.TypeChatPost, Config: cfg(callflows.ChatPostConfig{Text: "{{caller.number}} asked about order {{order}}"})},
+			{ID: "hook", Type: callflows.TypeWebhook, Config: cfg(callflows.WebhookConfig{Event: "order_checked", Variables: []string{"order"}})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+			{ID: "bye", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "sms"}, {From: "sms", Port: "sent", To: "post"},
+			{From: "sms", Port: "failed", To: "bye"}, {From: "post", Port: "sent", To: "hook"}, {From: "post", Port: "failed", To: "bye"},
+			{From: "hook", Port: "next", To: "bob"}}}
+	prog, fs := callflows.Check(d, callflows.Env{})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, Name: "Orders", PublishedVersion: 1}, Program: prog}}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"general.goodbye": flowByeTone}}
+	rt := &callflows.Runtime{Flows: flows, Speaker: speaker, Messages: callflows.Messages{Chat: chatSvc, Webhooks: hooks}}
+	pbx := startFlowRuntime(t, rt, speaker)
+	pctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(pctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(pctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	in, err := pbx.Phone("b1").WaitCall(pctx)
+	must(t, err)
+	must(t, in.Answer(pctx))
+	must(t, out.WaitAnswered(pctx))
+	must(t, out.HearsOnly(pctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(pctx, outside.Tone()))
+	must(t, out.Hangup(pctx))
+	rec, err := pbx.WaitEnded(pctx, "c1")
+	must(t, err)
+	if seg := flowSegment(t, rec); seg.Detail != "start,sms,post,hook,bob" {
+		t.Fatalf("path %q", seg.Detail)
+	}
+	rt.Wait()
+
+	// The SMS goes out from the department's number to the caller.
+	if _, err := chatSvc.SendQueued(ctx); err != nil {
+		t.Fatal(err)
+	}
+	caller := rec.From.Number
+	box.mu.Lock()
+	sent := append([]channel.Outbound(nil), box.sent...)
+	box.mu.Unlock()
+	if len(sent) != 1 || sent[0].From != smsNumber || sent[0].To.Address != caller || sent[0].Text != "Order 4711 is on its way" {
+		t.Errorf("SMS %+v, caller %q", sent, caller)
+	}
+	// The post is in the department's team chat, by the flow.
+	var author, body string
+	must(t, db.QueryRow(ctx, `SELECT m.author_name, m.body FROM chat_messages m JOIN chat_conversations c ON c.id = m.conversation_id
+		WHERE c.kind = 'department' AND c.department_id = 1`).Scan(&author, &body))
+	if author != "Orders" || body != caller+" asked about order 4711" {
+		t.Errorf("the post %q by %q", body, author)
+	}
+	// The webhook gets call_flow.event with the order and not the PIN.
+	hooks.Step(ctx, nil, nil)
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		mu.Lock()
+		n := len(hits)
+		mu.Unlock()
+		if n > 0 || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(hits) != 1 || hits[0].event != webhooks.TypeCallFlowEvent {
+		t.Fatalf("the webhook got %d deliveries %+v", len(hits), hits)
+	}
+	var payload struct {
+		Event struct {
+			Data webhooks.FlowEvent `json:"data"`
+		} `json:"event"`
+	}
+	must(t, json.Unmarshal(hits[0].body, &payload))
+	ev := payload.Event.Data
+	if ev.Name != "order_checked" || ev.CallID != "c1" || ev.FlowName != "Orders" || ev.Caller.Number != caller ||
+		len(ev.Values) != 1 || ev.Values["order"] != "4711" {
+		t.Errorf("the event %+v", ev)
 	}
 }

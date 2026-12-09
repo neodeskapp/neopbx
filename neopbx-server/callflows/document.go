@@ -84,7 +84,8 @@ type Limits struct {
 	MaxSeconds int `json:"max_seconds"`
 	// MaxRequests is how many HTTP requests and lookups one call may make.
 	MaxRequests int `json:"max_requests"`
-	// MaxMails is how many mails one call may send.
+	// MaxMails is how many mails, texts, team chat posts and webhook
+	// events one call may send together.
 	MaxMails int `json:"max_mails"`
 	// MaxCalls is how many calls one call may place.
 	MaxCalls int `json:"max_calls"`
