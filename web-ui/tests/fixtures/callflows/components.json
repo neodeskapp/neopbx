@@ -341,10 +341,7 @@
 					"max": null,
 					"min": null,
 					"name": "target",
-					"options": [
-						"destination",
-						"number"
-					],
+					"options": ["destination", "number"],
 					"required": true
 				},
 				{
@@ -670,13 +667,7 @@
 					"max": null,
 					"min": null,
 					"name": "method",
-					"options": [
-						"GET",
-						"POST",
-						"PUT",
-						"PATCH",
-						"DELETE"
-					],
+					"options": ["GET", "POST", "PUT", "PATCH", "DELETE"],
 					"required": true
 				},
 				{
@@ -904,10 +895,7 @@
 					"max": null,
 					"min": null,
 					"name": "when",
-					"options": [
-						"now",
-						"after_call"
-					],
+					"options": ["now", "after_call"],
 					"required": true
 				}
 			],
@@ -1157,20 +1145,7 @@
 			"signature": "time_of_day() string"
 		}
 	],
-	"keys": [
-		"1",
-		"2",
-		"3",
-		"4",
-		"5",
-		"6",
-		"7",
-		"8",
-		"9",
-		"0",
-		"*",
-		"#"
-	],
+	"keys": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "*", "#"],
 	"max_limits": {
 		"max_calls": 5,
 		"max_mails": 10,
@@ -1178,9 +1153,7 @@
 		"max_seconds": 14400,
 		"max_steps": 1000
 	},
-	"providers": [
-		"phonebook"
-	],
+	"providers": ["phonebook"],
 	"speech_to_text": false,
 	"text_to_speech": false
 }
