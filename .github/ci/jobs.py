@@ -1,0 +1,186 @@
+#!/usr/bin/env python3
+"""Which jobs of ci.yml a pull request runs, from the files it changes.
+
+A job runs when a changed file matches one of its patterns, or when a
+changed file is shared (SHARED) or known to no rule at all: then every job
+runs. Runs that are not for a pull request (the nightly run, a run by hand)
+run every job. "CI passed" fails when a job this script names did not
+succeed (.github/ci/passed.py), so a skipped job can only be one no rule
+asked for.
+
+A pattern is a path; "/**" at its end takes everything under it.
+
+  jobs.py [--event <name>] < changed-files     one job id per line
+  jobs.py --table                              the table in ci.yml's head
+"""
+
+import argparse
+import fnmatch
+import sys
+
+# Every job runs when one of these changes: the workflows and their tools,
+# the test stack, the images and the files every part is made from.
+SHARED = [
+    ".github/**",
+    "docker/**",
+    "design/**",
+    "neopbx-server/openapi/openapi.json",
+    "neopbx-server/pbxcli/commands.json",
+    "neopbx-server/console/static/files/lang/**",
+    "neopbx-server/go.mod",
+    "neopbx-server/go.sum",
+    "VERSION",
+    ".node-version",
+    ".gitattributes",
+    ".gitignore",
+]
+
+# The paths of files no test reads: they run the repo checks alone.
+DOCS_ONLY = [
+    "README.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "TRADEMARKS.md",
+    "NOTICE.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+]
+
+SERVER = "neopbx-server/**"
+WEB = "web-ui/**"
+DOCS = "docs/**"
+INSTALL = "install/**"
+APP = "apps/mobile/**"
+# A name that starts with "@" stands for a group of patterns
+GROUPS = {
+    "@calls": [
+        "neopbx-server/calling/**",
+        "neopbx-server/engine/**",
+        "neopbx-server/console/sipws/**",
+        "neopbx-server/console/handlers/**",
+        "neopbx-server/asterisk/astconf/**",
+        "neopbx-server/phonefarm/**",
+    ],
+}
+
+# The job ids of ci.yml and what runs them. "checks" runs for every change.
+JOBS = {
+    "checks": ["**"],
+    "go": [SERVER, WEB, DOCS, INSTALL],
+    "phonefarm": [SERVER],
+    "go-foundation": [SERVER, WEB, DOCS],
+    "asterisk": [],
+    "web": [WEB],
+    "calls": [SERVER],
+    "browser-calls": [SERVER, WEB],
+    "e2e": [SERVER, WEB],
+    "install-checks": [INSTALL, "appliance/**"],
+    "install": [SERVER, WEB, INSTALL],
+    "contract": [SERVER],
+    "native-install": [SERVER, WEB, INSTALL],
+    "vm-image-changes": [SERVER, INSTALL, "appliance/**"],
+    "helm": [SERVER, WEB, "deploy/**"],
+    "meetings": [SERVER, WEB],
+    "apps": [SERVER, WEB, "apps/desktop/**", "apps/browser-extension/**"],
+    "sbc": [SERVER, INSTALL],
+    "push-relay": ["relay/**"],
+    "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls"],
+    "mobile-car-android": ["apps/mobile/packages/car/**"],
+    "mobile-car-ios": ["apps/mobile/packages/car/**"],
+    "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
+    "mobile-telecom-android": ["apps/mobile/packages/telecom/**"],
+    "mobile-telecom-ios": ["apps/mobile/packages/telecom/**"],
+    "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**"],
+    "mobile-calling-android": [APP, "@calls"],
+    "mobile-car-e2e-android": [APP, "@calls"],
+    "mobile-push-android": [
+        APP,
+        "relay/**",
+        "neopbx-server/mobilepush/**",
+        "neopbx-server/notifications/**",
+        "neopbx-server/console/routes/mobilepush/**",
+        "@calls",
+    ],
+}
+
+# The areas every path of the repository falls in; a path in none of them
+# is unknown and runs everything.
+def patterns(job):
+    out = []
+    for p in JOBS[job]:
+        out += GROUPS.get(p, [p])
+    return out
+
+
+KNOWN = sorted({p for j in JOBS for p in patterns(j) if p != "**"} | set(SHARED) | set(DOCS_ONLY))
+
+
+def matches(path, pattern):
+    if pattern.endswith("/**"):
+        return path.startswith(pattern[:-2])
+    return fnmatch.fnmatchcase(path, pattern)
+
+
+def jobs_for(files, event="pull_request"):
+    files = [f.strip() for f in files if f.strip()]
+    if event != "pull_request" or not files:
+        return list(JOBS)
+    for f in files:
+        if any(matches(f, p) for p in SHARED):
+            return list(JOBS)
+        if not any(matches(f, p) for p in KNOWN):
+            return list(JOBS)
+    return [j for j in JOBS if any(matches(f, p) for f in files for p in patterns(j))]
+
+
+def _names(ps):
+    return [p[:-3] if p.endswith("/**") else p for p in ps]
+
+
+def _rows(label, width, words):
+    """label, then the words joined by commas, wrapped at 78 columns."""
+    rows, line = [], ""
+    for i, w in enumerate(words):
+        w += "," if i < len(words) - 1 else ""
+        if line and len("#   %-*s  %s %s" % (width, "", line, w)) > 78:
+            rows.append(line)
+            line = w
+        else:
+            line = (line + " " + w).strip()
+    rows.append(line)
+    return ["#   %-*s  %s" % (width, label if i == 0 else "", r) for i, r in enumerate(rows)]
+
+
+def table():
+    """The lines of the table in ci.yml's head comment."""
+    width = max(len(j) for j in JOBS)
+    out = ["#   %-*s  %s" % (width, "job", "runs for changes under")]
+    for job, ps in JOBS.items():
+        words = ["every change"] if ps == ["**"] else (_names(ps) or ["shared files only"])
+        out += _rows(job, width, words)
+    out.append("#")
+    for name, ps in GROUPS.items():
+        out += _rows(name, width, _names(ps))
+    out.append("#")
+    out.append("#   These run every job, and so does any path no rule names:")
+    out += _rows("", width, _names(SHARED))
+    out.append("#   These run the repo checks alone:")
+    out += _rows("", width, DOCS_ONLY)
+    return out
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--event", default="pull_request")
+    ap.add_argument("--table", action="store_true")
+    args = ap.parse_args(argv)
+    if args.table:
+        print("\n".join(table()))
+        return 0
+    for job in jobs_for(sys.stdin.read().splitlines(), args.event):
+        print(job)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
