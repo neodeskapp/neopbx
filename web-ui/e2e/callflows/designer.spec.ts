@@ -310,6 +310,35 @@ test.describe('call flows as the owner', () => {
 		await confirm(page, 'Delete E2E queue?', 'Delete');
 	});
 
+	test('an SMS and a webhook event are added in the story and listed by a try, which sends nothing', async ({
+		page
+	}) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E messages');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('875');
+		await sheet.getByRole('radio', { name: /^A short welcome/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E messages' })).toBeVisible();
+		await addStep(page, 'Add step after When someone calls', 'Send an SMS');
+		await expect(page.getByRole('textbox', { name: 'To', exact: true })).toHaveValue('{{caller.number}}');
+		await page.getByRole('textbox', { name: 'Text', exact: true }).fill('Thanks for calling');
+		await expect(step(page, 'SMS to the caller: Thanks for calling')).toBeVisible();
+		await addStep(page, 'Add step after SMS to the caller: Thanks for calling', 'Tell the webhooks');
+		await page.getByRole('textbox', { name: 'Event name' }).fill('order_checked');
+		await expect(step(page, 'Tell the webhooks order_checked')).toBeVisible();
+		await page.getByRole('button', { name: 'Try it' }).click();
+		const tryIt = dialog(page, 'Try it');
+		await tryIt.getByRole('button', { name: 'Run', exact: true }).click();
+		await expect(tryIt.getByRole('heading', { name: 'Messages it would send' })).toBeVisible();
+		await expect(tryIt.getByText(/^SMS to \+\d+: Thanks for calling$/)).toBeVisible();
+		await expect(tryIt.getByText('Webhook event order_checked', { exact: true })).toBeVisible();
+		await tryIt.getByRole('button', { name: 'Close' }).first().click();
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E messages?', 'Delete');
+	});
+
 	test('the survey after the call reads as a transfer with a way on after the call', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 		await page.getByRole('button', { name: 'Add call flow' }).click();
