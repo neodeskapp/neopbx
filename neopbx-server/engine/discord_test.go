@@ -67,6 +67,9 @@ type discordLink struct {
 	closed  bool
 	prompt  string
 	humans  int
+	// leave, when set, holds Close until it is closed: the bot takes a
+	// moment to leave Discord.
+	leave chan struct{}
 }
 
 func (l *discordLink) Address() string       { return "127.0.0.1:40000" }
@@ -80,6 +83,9 @@ func (l *discordLink) Callers(names []string) {
 	l.callers = append(l.callers, names)
 }
 func (l *discordLink) Close() {
+	if l.leave != nil {
+		<-l.leave
+	}
 	l.mu.Lock()
 	l.closed = true
 	l.mu.Unlock()
@@ -105,12 +111,22 @@ type discordPeer struct {
 	links []*discordLink
 	fail  error
 	gate  chan struct{}
+	// leave is given to every link the peer opens from now on.
+	leave chan struct{}
 }
 
 func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink, error) {
 	p.mu.Lock()
 	p.opens++
-	gate, fail := p.gate, p.fail
+	gate, fail, leave := p.gate, p.fail, p.leave
+	// Like the bridge, the bot is in one channel at a time: while an
+	// earlier link has not left, the channel is busy.
+	for _, l := range p.links {
+		if !l.isClosed() {
+			p.mu.Unlock()
+			return nil, errBusyHere
+		}
+	}
 	p.mu.Unlock()
 	if gate != nil {
 		select {
@@ -122,7 +138,7 @@ func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink,
 	if fail != nil {
 		return nil, fail
 	}
-	l := &discordLink{done: make(chan struct{}), humans: 2}
+	l := &discordLink{done: make(chan struct{}), humans: 2, leave: leave}
 	p.mu.Lock()
 	p.links = append(p.links, l)
 	p.mu.Unlock()
@@ -550,4 +566,107 @@ func TestDiscordCallsEnd(t *testing.T) {
 		waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
 		w.assertClean()
 	})
+}
+
+// Asterisk answers the request for the room's audio channel before that
+// channel is in the application (#959). The engine waits for it instead of
+// giving up at once: the caller gets into the channel and the bot stays.
+func TestTheChannelsAudioJoinsOnceAsteriskHasIt(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(300 * time.Millisecond)
+	w.a1.Dial("850")
+	w.until("alice to be in the channel", func() bool {
+		st := w.channels()
+		return len(st) == 1 && st[0].Connected && len(st[0].Members) == 1
+	})
+	if got := w.a1.Audible(); !slices.Equal(got, []string{"external:127.0.0.1:40000"}) {
+		t.Fatalf("alice hears %v, want the channel", got)
+	}
+	if w.peer.link(0).isClosed() || strings.Contains(w.said(), "discord.unavailable") {
+		t.Fatalf("the bot left; alice heard %s", w.said())
+	}
+	w.a1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	wantSegments(t, w.call("c1"), "discord_channel:alice:left")
+	w.assertClean()
+}
+
+// When Asterisk never connects the room's audio, the waiting caller hears
+// that the channel is not reachable, the call log says so, and the bot
+// leaves; nobody waits in silence.
+func TestAChannelWhoseAudioNeverConnectsIsExplained(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(time.Hour)
+	w.a1.Dial("850")
+	w.until("the call to end", w.ended("c1"))
+	if !strings.Contains(w.said(), "discord.unavailable") {
+		t.Fatalf("alice heard %s", w.said())
+	}
+	rec := w.call("c1")
+	if rec.Outcome != OutcomeDiscordRefused {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	wantSegments(t, rec, "discord_channel:alice:unavailable")
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// A caller who dials right after the last one hung up, while the bot is
+// still leaving, waits for that and gets a new join: not "busy", and the
+// old leave does not take the new link with it.
+func TestACallerRightAfterTheLastWaitsForTheBotToLeave(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.a1.Dial("850")
+	w.connected()
+	first := w.peer.link(0)
+	leave := make(chan struct{})
+	first.leave = leave
+	w.a1.HangUp()
+	w.settle()
+	w.b1.Dial("850")
+	w.until("bob to wait for the bot", func() bool { return w.b1.Hears() == "moh" })
+	w.peer.mu.Lock()
+	opens := w.peer.opens
+	w.peer.mu.Unlock()
+	if opens != 1 || strings.Contains(w.said(), "discord.busy") {
+		t.Fatalf("the bot joined again (%d joins) before it had left; heard %s", opens, w.said())
+	}
+	close(leave)
+	w.until("bob to be in the channel", func() bool {
+		st := w.channels()
+		return len(st) == 1 && st[0].Connected && len(st[0].Members) == 1
+	})
+	second := w.peer.link(1)
+	if second == nil || second.isClosed() {
+		t.Fatal("bob's room has no bot")
+	}
+	if got := w.b1.Audible(); !slices.Equal(got, []string{"external:127.0.0.1:40000"}) {
+		t.Fatalf("bob hears %v, want the channel", got)
+	}
+	w.b1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", second.isClosed)
+	w.assertClean()
+}
+
+// The bot leaves on Discord's side while Asterisk still connects the
+// room's audio: the waiting caller is refused with the reason instead of
+// being let into a room without a bot.
+func TestABotThatLeavesBeforeTheAudioIsUpIsExplained(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(time.Hour)
+	w.a1.Dial("850")
+	w.until("the bot to join", func() bool { return w.peer.link(0) != nil && w.media() != "" })
+	w.peer.link(0).remove("discord.removed")
+	w.until("the call to end", w.ended("c1"))
+	if !strings.Contains(w.said(), "discord.removed") {
+		t.Fatalf("alice heard %s", w.said())
+	}
+	rec := w.call("c1")
+	if rec.Outcome != OutcomeDiscordRefused {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	wantSegments(t, rec, "discord_channel:alice:removed")
+	w.assertClean()
 }
