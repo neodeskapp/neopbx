@@ -428,3 +428,61 @@ func TestRefusals(t *testing.T) {
 		}
 	})
 }
+
+// A link opened while the last link of the same server is still leaving
+// waits for that leave to finish: the old leave must neither reset the new
+// link's nickname nor take the bot out of the channel (#959).
+func TestALinkOpenedWhileTheLastLeavesWaitsForIt(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	m := startManager(t, f, discordfake.Token)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	req := discord.LinkRequest{BotID: 1, GuildID: discordfake.GuildID, ChannelID: discordfake.ChannelSupport, Nick: "Phone connected"}
+	first, err := m.Open(ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	release := f.HoldNickResets()
+	defer release()
+	go first.Close()
+	waitFor(t, "the first link to start leaving", 5*time.Second, func() bool { return f.HeldNickResets() == 1 })
+
+	type result struct {
+		l   *discord.Link
+		err error
+	}
+	opened := make(chan result, 1)
+	go func() {
+		l, err := m.Open(ctx, req)
+		opened <- result{l, err}
+	}()
+	var second result
+	select {
+	case second = <-opened:
+	case <-time.After(time.Second):
+	}
+	release()
+	if second.l == nil && second.err == nil {
+		second = <-opened
+	}
+	if second.err != nil {
+		t.Fatalf("the second link: %v", second.err)
+	}
+	defer second.l.Close()
+	<-first.Done()
+	waitFor(t, "the bot to be in the channel", 5*time.Second, func() bool {
+		return f.BotChannel(discordfake.GuildID) == discordfake.ChannelSupport
+	})
+	time.Sleep(200 * time.Millisecond)
+	if got := f.BotNick(discordfake.GuildID); got != "Phone connected" {
+		t.Errorf("the bot's nickname is %q while the second link is in the channel", got)
+	}
+	if got := f.BotChannel(discordfake.GuildID); got != discordfake.ChannelSupport {
+		t.Errorf("the bot is in %q while the second link is open", got)
+	}
+	select {
+	case <-second.l.Done():
+		t.Errorf("the second link ended: %s", second.l.Reason())
+	default:
+	}
+}

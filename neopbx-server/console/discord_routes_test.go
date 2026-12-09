@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/discord"
 	"github.com/neodeskapp/neopbx/neopbx-server/discord/discordfake"
 	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
 // discordServer is a console with the Discord service against a fake
@@ -251,4 +252,136 @@ func TestEveryDiscordRefusalHasAText(t *testing.T) {
 			}
 		}
 	}
+}
+
+// A person lists the channels they may dial from their extension without
+// discord.view (#945): the channels whose inside rules let the
+// extension's department in, when the person has discord.use there. In
+// multi-company mode a channel stays in its company.
+func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, _ := discordServer(t, db)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		bot := connectBot(t, owner)
+		support := owner.do("POST", "/api/discord/channels", supportInput(bot, main, "850")).want(t, 201, "support").data()["id"].(string)
+		lounge := owner.do("POST", "/api/discord/channels", map[string]any{"bot_id": bot, "guild_id": discordfake.GuildID,
+			"channel_id": discordfake.ChannelLounge, "number": "851", "name": "Sales room", "department_id": sales}).want(t, 201, "lounge").data()["id"].(string)
+		// A role without discord.use: its people may not dial a channel.
+		owner.do("POST", "/api/roles", map[string]any{"key": "no_discord", "name": "No Discord", "base_role": "user",
+			"permissions": []string{"presence.view"}}).want(t, 201, "role")
+		extOf := map[string]string{}
+		person := func(name, member, extDept, number string) *client {
+			role := "user"
+			if name == "una" {
+				role = "no_discord"
+			}
+			id := s.addUser(owner, name, member, role)
+			if extDept != "" {
+				extOf[name] = owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "department_id": extDept, "account_id": id}).
+					want(t, 201, "extension of "+name).data()["id"].(string)
+			}
+			return s.login(name, name+"-password", "192.0.2.19"+number[len(number)-1:])
+		}
+		uma := person("uma", main, main, "201")
+		sam := person("sam", sales, sales, "202")
+		// una is in Sales without discord.use.
+		una := person("una", sales, sales, "203")
+		ned := person("ned", main, "", "204")
+		mine := func(c *client, who string) []string {
+			t.Helper()
+			d := c.do("GET", "/api/me/discord-channels", nil).want(t, 200, who).data()
+			var out []string
+			for _, it := range d["items"].([]any) {
+				m := it.(map[string]any)
+				if len(m) != 3 || m["bot_id"] != nil || m["guild_id"] != nil {
+					t.Errorf("%s gets %v", who, m)
+				}
+				out = append(out, m["number"].(string)+" "+m["name"].(string))
+			}
+			if int(d["total"].(float64)) != len(out) {
+				t.Errorf("%s: total %v for %v", who, d["total"], out)
+			}
+			return out
+		}
+		// The list and a call agree: a channel is listed exactly when a call
+		// from the person's extension gets in.
+		admitting, err := discordcalls.New(discordcalls.Options{DB: db, Secret: "a-test-secret-of-length"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		agree := func(stage string, people map[string]*client) {
+			t.Helper()
+			admitting.Invalidate()
+			for who, c := range people {
+				listed := map[string]bool{}
+				for _, it := range c.do("GET", "/api/me/discord-channels", nil).want(t, 200, who).items() {
+					listed[it.(map[string]any)["id"].(string)] = true
+				}
+				for _, ch := range []string{support, lounge} {
+					ok, _, err := admitting.Admit(context.Background(), engine.DiscordChannel{ID: ch},
+						engine.DiscordCaller{Internal: true, ExtensionID: extOf[who]})
+					if err != nil {
+						t.Fatal(err)
+					}
+					if ok != listed[ch] {
+						t.Errorf("%s: %s may call channel %s: %v, listed: %v", stage, who, ch, ok, listed[ch])
+					}
+				}
+			}
+		}
+		want := func(got []string, want ...string) {
+			t.Helper()
+			if strings.Join(got, ", ") != strings.Join(want, ", ") {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		}
+		want(mine(uma, "uma"), "850 Support on Discord")
+		want(mine(sam, "sam"), "851 Sales room")
+		want(mine(una, "una"))
+		want(mine(ned, "ned"))
+		agree("at first", map[string]*client{"uma": uma, "sam": sam, "una": una})
+		if a := uma.do("GET", "/api/discord/channels", nil); a.status != 403 {
+			t.Errorf("a user lists the channels with their settings: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/discord/channels/"+support, map[string]any{"inside_department_ids": []string{main, sales}}).want(t, 200, "inside")
+		want(mine(sam, "sam"), "850 Support on Discord", "851 Sales room")
+		want(mine(uma, "uma"), "850 Support on Discord")
+		want(mine(una, "una"))
+		agree("with two departments inside", map[string]*client{"uma": uma, "sam": sam, "una": una})
+		if a := s.client("192.0.2.199").do("GET", "/api/me/discord-channels", nil); a.status != 401 {
+			t.Errorf("nobody signed in: %d %s", a.status, a.raw)
+		}
+		// The owner may use every channel but has no extension to call
+		// from, not even a channel open to everyone.
+		owner.do("PATCH", "/api/discord/channels/"+support, map[string]any{"inside_everyone": true}).want(t, 200, "everyone")
+		want(mine(owner, "the owner without an extension"))
+		want(mine(una, "una"))
+		ownerID := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "205", "name": "owner", "department_id": main, "account_id": ownerID}).
+			want(t, 201, "extension of the owner")
+		want(mine(owner, "the owner"), "850 Support on Discord")
+		// A token reaches only what its permissions allow.
+		owner.stepUp(ownerPassword)
+		token := func(perms ...string) *client {
+			tok := owner.do("POST", "/api/tokens", map[string]any{"name": "car " + strings.Join(perms, " "), "permissions": perms}).
+				want(t, 201, "token").data()["token"].(string)
+			c := s.client("192.0.2.198")
+			c.bearer = tok
+			return c
+		}
+		want(mine(token("presence.view"), "a token without discord.use"))
+		want(mine(token("discord.use"), "a token with discord.use"), "850 Support on Discord")
+		owner.do("PATCH", "/api/discord/channels/"+support, map[string]any{"inside_everyone": false}).want(t, 200, "not everyone")
+
+		// Multi-company mode: Support lets in its own company only.
+		if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		want(mine(sam, "sam in multi-company mode"), "851 Sales room")
+		want(mine(uma, "uma in multi-company mode"), "850 Support on Discord")
+		agree("in multi-company mode", map[string]*client{"uma": uma, "sam": sam, "una": una})
+	})
 }
