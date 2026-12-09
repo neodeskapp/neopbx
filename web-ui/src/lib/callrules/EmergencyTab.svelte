@@ -156,7 +156,7 @@
 {#snippet trunkCell(r: Row)}{#if r.own?.trunk_id}{trunkName(r.own.trunk_id)}{:else}<Empty
 			word={t('callrules.emergency_server_value')}
 		/>{/if}{/snippet}
-{#snippet callerCell(r: Row)}{#if r.own?.caller_id}{r.own.caller_id}{:else}<Empty
+{#snippet callerCell(r: Row)}{#if r.own?.caller_id}{formatPhone(r.own.caller_id)}{:else}<Empty
 			word={t('callrules.emergency_server_value')}
 		/>{/if}{/snippet}
 {#snippet editCell(r: Row)}<Button

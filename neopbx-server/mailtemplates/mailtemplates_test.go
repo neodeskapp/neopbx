@@ -2,6 +2,7 @@ package mailtemplates
 
 import (
 	"errors"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -71,5 +72,23 @@ func TestAnOverrideWinsOnlyInItsLanguage(t *testing.T) {
 	p, err := Render(b, w, "de", map[string]string{"server.mail.welcome.lead": "Name: {username}"})
 	if err != nil || p.Subject != "Willkommen" || !strings.Contains(p.Text, "Name: mia.weber") || !strings.Contains(p.Text, "Hallo Mia,") {
 		t.Fatalf("preview %q %q %v", p.Subject, p.Text, err)
+	}
+}
+
+// Every variable of every mail in the console's English file has a value
+// in the preview, so an admin never sees a bare {name} there.
+func TestEveryVariableOfTheMailsHasASample(t *testing.T) {
+	b := i18n.New(os.DirFS("../console/static/files/lang"))
+	if err := b.Load(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tmpl := range Templates(b) {
+		for _, key := range tmpl.Keys {
+			for _, v := range Variables(Default(b, "en", key)) {
+				if _, ok := sample[v]; !ok {
+					t.Errorf("%s: {%s} has no sample", key, v)
+				}
+			}
+		}
 	}
 }

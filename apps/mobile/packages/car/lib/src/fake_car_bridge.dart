@@ -1,246 +1,109 @@
 import 'dart:async';
 
 import 'car_bridge.dart';
-import 'car_data_source.dart';
-import 'car_strings.dart';
+
+import 'commands.dart';
 import 'distraction.dart';
 import 'models.dart';
+import 'screens.dart';
+import 'state.dart';
+import 'strings.dart';
 
-/// In-memory fake [CarBridge] for unit and widget tests in the phone app.
+/// A [CarBridge] in memory for the phone app's tests: it keeps what the app
+/// hands over and lets a test tap rows as the car would.
 class FakeCarBridge implements CarBridge {
-  FakeCarBridge({
-    CarCapabilities? capabilities,
-    CarDrivingState initialDrivingState = CarDrivingState.disconnected,
-  }) : _capabilities =
-           capabilities ??
-           const CarCapabilities(
-             platform: CarPlatform.androidAuto,
-             carUiEnabled: true,
-             keypadAllowed: false,
-             voiceCallingSupported: true,
-             maxListItems: CarDistractionLimits.defaultMaxListItems,
-             maxTabs: CarDistractionLimits.tabCount,
-           ),
-       _drivingState = initialDrivingState;
+  FakeCarBridge({this.maxListItems = CarLimits.defaultListItems});
 
-  CarCapabilities _capabilities;
-  CarDrivingState _drivingState;
+  int maxListItems;
+  final List<CarState> states = <CarState>[];
+  final List<List<CarVoiceContact>> donations = <List<CarVoiceContact>>[];
+  CarStringsResolver strings = CarStrings.builtIn;
+  CarCapabilities capabilities = const CarCapabilities(
+    platform: CarPlatform.androidAuto,
+    carUiEnabled: true,
+    voiceCallingSupported: true,
+    maxListItems: 12,
+    maxTabs: 4,
+  );
+  bool started = false;
+  bool disposed = false;
 
-  final List<CarSnapshot> _syncedSnapshots = <CarSnapshot>[];
-  final List<CarStrings> _syncedStrings = <CarStrings>[];
-  List<CarFavourite> _donatedContacts = const <CarFavourite>[];
+  final _commands = StreamController<CarCommand>.broadcast();
+  final _calls = StreamController<CarCallRequest>.broadcast();
+  final _driving = StreamController<CarDrivingState>.broadcast();
+  CarDrivingState _drivingState = CarDrivingState.disconnected;
 
-  final StreamController<CarCallRequest> _callController =
-      StreamController<CarCallRequest>.broadcast();
-  final StreamController<CarVoicemailRequest> _voicemailController =
-      StreamController<CarVoicemailRequest>.broadcast();
-  final StreamController<CarDrivingState> _drivingController =
-      StreamController<CarDrivingState>.broadcast();
+  CarState? get latest => states.lastOrNull;
 
-  CarDataSource? _source;
-  CarStringsResolver? _stringsResolver;
-  CarStrings? _explicitStrings;
-  String? _explicitStringsLanguage;
-  String? _lastLanguageCode;
-  StreamSubscription<void>? _sourceSubscription;
-  bool _hasPushedInitialSnapshot = false;
-  bool _lastPushedSignedIn = true;
-  bool _lastPushedLocked = false;
-  bool _pendingDeferredSync = false;
-  int _syncGeneration = 0;
-  bool _disposed = false;
-
-  /// Every sanitized snapshot pushed since creation, oldest first.
-  List<CarSnapshot> get syncedSnapshots =>
-      List<CarSnapshot>.unmodifiable(_syncedSnapshots);
-
-  /// Most recently pushed sanitized snapshot, if any.
-  CarSnapshot? get latestSnapshot =>
-      _syncedSnapshots.isEmpty ? null : _syncedSnapshots.last;
-
-  /// Every [CarStrings] value pushed via sync or [updateStrings].
-  List<CarStrings> get syncedStrings =>
-      List<CarStrings>.unmodifiable(_syncedStrings);
-
-  /// Most recently pushed localized strings, if any.
-  CarStrings? get latestStrings =>
-      _syncedStrings.isEmpty ? null : _syncedStrings.last;
-
-  /// Contacts most recently donated via [donateContacts].
-  List<CarFavourite> get donatedContacts =>
-      List<CarFavourite>.unmodifiable(_donatedContacts);
-
-  /// True when a data update arrived while driving and awaits parking.
-  bool get hasPendingDeferredSync => _pendingDeferredSync;
+  /// The model the car would show for the last state.
+  CarModel? get model {
+    final s = latest;
+    if (s == null) return null;
+    return sanitizeCarModel(
+      buildCarModel(s, strings(s.languageCode), maxListItems: maxListItems),
+      maxListItems: maxListItems,
+    );
+  }
 
   @override
-  Stream<CarCallRequest> get callRequests => _callController.stream;
+  Stream<CarCommand> get commands => _commands.stream;
 
   @override
-  Stream<CarVoicemailRequest> get voicemailRequests =>
-      _voicemailController.stream;
+  Stream<CarCallRequest> get callRequests => _calls.stream;
 
   @override
-  Stream<CarDrivingState> get drivingState => _drivingController.stream;
+  Stream<CarDrivingState> get drivingState => _driving.stream;
 
   @override
   CarDrivingState get currentDrivingState => _drivingState;
 
-  void setCapabilities(CarCapabilities capabilities) {
-    _capabilities = capabilities;
-  }
-
-  /// Simulates a driver starting a call from CarPlay, Android Auto or voice.
-  void simulateCallRequest(CarCallRequest request) {
-    if (_disposed || !request.hasTarget) {
-      return;
-    }
-    _callController.add(request);
-  }
-
-  /// Simulates a driver opening a voicemail message in the car.
-  void simulateVoicemailRequest(CarVoicemailRequest request) {
-    if (_disposed || request.voicemailId.trim().isEmpty) {
-      return;
-    }
-    _voicemailController.add(request);
-  }
-
-  /// Simulates the car connecting, moving, parking or changing item limits.
-  void simulateDrivingState(CarDrivingState next) {
-    if (_disposed) {
-      return;
-    }
-    final previous = _drivingState;
-    _drivingState = next;
-    _drivingController.add(next);
-
-    final becameParkedOrDisconnected =
-        (!next.driving || !next.connected) &&
-        (previous.driving && previous.connected);
-    final limitChanged = next.maxListItems != previous.maxListItems;
-
-    if ((_pendingDeferredSync && becameParkedOrDisconnected) ||
-        (limitChanged && !next.driving)) {
-      unawaited(syncNow(allowWhileDriving: true));
-    }
+  @override
+  Future<void> start({CarStringsResolver? strings}) async {
+    if (strings != null) this.strings = strings;
+    started = true;
   }
 
   @override
-  Future<void> bind(
-    CarDataSource source, {
-    CarStringsResolver? stringsResolver,
-  }) async {
-    _ensureNotDisposed();
-    await _sourceSubscription?.cancel();
-    _source = source;
-    _stringsResolver = stringsResolver;
-    _hasPushedInitialSnapshot = false;
-    _pendingDeferredSync = false;
-    _syncGeneration = 0;
-
-    await syncNow(allowWhileDriving: true);
-    _sourceSubscription = source.onChanged.listen((_) {
-      unawaited(syncNow());
-    });
-  }
+  void update(CarState state) => states.add(state);
 
   @override
-  Future<void> syncNow({bool allowWhileDriving = false}) async {
-    _ensureNotDisposed();
-    final source = _source;
-    if (source == null) {
-      return;
-    }
-
-    final generation = ++_syncGeneration;
-    final raw = await source.loadSnapshot();
-    if (_disposed || generation != _syncGeneration) {
-      return;
-    }
-
-    final securityStateChanged =
-        raw.signedIn != _lastPushedSignedIn || raw.locked != _lastPushedLocked;
-
-    if (_hasPushedInitialSnapshot &&
-        _drivingState.connected &&
-        _drivingState.driving &&
-        !allowWhileDriving &&
-        !securityStateChanged &&
-        raw.signedIn &&
-        !raw.locked) {
-      _pendingDeferredSync = true;
-      return;
-    }
-
-    final limit = CarDistractionLimits.clampListLimit(
-      _drivingState.maxListItems,
-    );
-    final sanitized = sanitizeCarSnapshot(raw, maxListItems: limit);
-    if (_lastLanguageCode != null &&
-        _lastLanguageCode != sanitized.languageCode &&
-        _explicitStringsLanguage != sanitized.languageCode) {
-      _explicitStrings = null;
-      _explicitStringsLanguage = null;
-    }
-    _lastLanguageCode = sanitized.languageCode;
-    final strings = sanitizeCarStrings(
-      _stringsResolver?.call(sanitized.languageCode) ??
-          _explicitStrings ??
-          CarStringsTable.resolve(sanitized.languageCode),
-    );
-
-    _syncedSnapshots.add(sanitized);
-    _syncedStrings.add(strings);
-    _hasPushedInitialSnapshot = true;
-    _lastPushedSignedIn = sanitized.signedIn;
-    _lastPushedLocked = sanitized.locked;
-    _pendingDeferredSync = false;
-
-    if (sanitized.signedIn && !sanitized.locked) {
-      _donatedContacts = sanitizeDonatedContacts(raw.favourites);
-    } else {
-      _donatedContacts = const <CarFavourite>[];
-    }
-  }
+  Future<void> flush() async {}
 
   @override
-  Future<void> updateStrings(CarStrings strings) async {
-    _ensureNotDisposed();
-    final sanitized = sanitizeCarStrings(strings);
-    _explicitStrings = sanitized;
-    _explicitStringsLanguage = _lastLanguageCode;
-    _syncedStrings.add(sanitized);
-  }
+  Future<void> donateContacts(List<CarVoiceContact> contacts) async => donations.add(List.of(contacts));
 
   @override
-  Future<void> donateContacts(List<CarFavourite> contacts) async {
-    _ensureNotDisposed();
-    _donatedContacts = sanitizeDonatedContacts(contacts);
+  Future<CarCapabilities> getCapabilities() async => capabilities;
+
+  /// Taps the row [itemId] of [screenId] as the car would; false when the
+  /// row is not there or does nothing.
+  bool tap(String screenId, String itemId) {
+    final screen = model?.screen(screenId);
+    final action =
+        screen?.item(itemId)?.actionId ??
+        screen?.buttons.where((b) => b.actionId.startsWith(itemId)).firstOrNull?.actionId;
+    if (action == null || (model?.blocked ?? true)) return false;
+    final command = CarCommand.parse(action);
+    if (command == null) return false;
+    _commands.add(command);
+    return true;
   }
 
-  @override
-  Future<CarCapabilities> getCapabilities() async {
-    _ensureNotDisposed();
-    return _capabilities;
-  }
+  /// Sends a command as if a row with it was tapped.
+  void send(CarCommand command) => _commands.add(command);
 
-  void _ensureNotDisposed() {
-    if (_disposed) {
-      throw StateError('FakeCarBridge has been disposed.');
-    }
+  void simulateCallRequest(CarCallRequest request) => _calls.add(request);
+
+  void simulateDrivingState(CarDrivingState state) {
+    _drivingState = state;
+    _driving.add(state);
   }
 
   @override
   Future<void> dispose() async {
-    if (_disposed) {
-      return;
-    }
-    _disposed = true;
-    await _sourceSubscription?.cancel();
-    _sourceSubscription = null;
-    await _callController.close();
-    await _voicemailController.close();
-    await _drivingController.close();
+    disposed = true;
+    await _commands.close();
+    await _calls.close();
+    await _driving.close();
   }
 }
