@@ -6775,6 +6775,7 @@
     "invitation_made": "由 {name} 于 {date} 创建",
     "invitation_open": "有效至 {date}",
     "invitation_replaced": "于 {date} 被更新的邀请取代",
+    "invitation_unusable": "已无法使用",
     "invitation_used_app": "于 {date} 在应用 {install} 中从 {address} 使用",
     "invitation_used_browser": "于 {date} 在浏览器中从 {address} 使用",
     "invitation_withdraw": "撤回",

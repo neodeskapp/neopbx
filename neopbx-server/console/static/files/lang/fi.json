@@ -6775,6 +6775,7 @@
     "invitation_made": "Luonut {name} {date}",
     "invitation_open": "Avoinna {date} asti",
     "invitation_replaced": "Korvattu uudemmalla kutsulla {date}",
+    "invitation_unusable": "Ei enää toimi",
     "invitation_used_app": "Käytetty {date} sovelluksessa {install} osoitteesta {address}",
     "invitation_used_browser": "Käytetty {date} selaimessa osoitteesta {address}",
     "invitation_withdraw": "Peru",

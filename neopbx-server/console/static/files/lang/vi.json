@@ -6775,6 +6775,7 @@
     "invitation_made": "Do {name} tạo ngày {date}",
     "invitation_open": "Mở đến {date}",
     "invitation_replaced": "Được thay bằng lời mời mới hơn ngày {date}",
+    "invitation_unusable": "Không còn dùng được",
     "invitation_used_app": "Đã dùng ngày {date} trong ứng dụng {install} từ {address}",
     "invitation_used_browser": "Đã dùng ngày {date} trong trình duyệt từ {address}",
     "invitation_withdraw": "Thu hồi",

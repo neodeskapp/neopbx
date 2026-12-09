@@ -6775,6 +6775,7 @@
     "invitation_made": "Laget av {name} {date}",
     "invitation_open": "Åpen til {date}",
     "invitation_replaced": "Erstattet av en nyere invitasjon {date}",
+    "invitation_unusable": "Virker ikke lenger",
     "invitation_used_app": "Brukt {date} i appen {install} fra {address}",
     "invitation_used_browser": "Brukt {date} i en nettleser fra {address}",
     "invitation_withdraw": "Trekk tilbake",

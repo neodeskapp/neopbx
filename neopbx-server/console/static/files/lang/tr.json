@@ -6775,6 +6775,7 @@
     "invitation_made": "{name} tarafından {date} tarihinde oluşturuldu",
     "invitation_open": "{date} tarihine kadar açık",
     "invitation_replaced": "{date} tarihinde daha yeni bir davetle değiştirildi",
+    "invitation_unusable": "Artık çalışmıyor",
     "invitation_used_app": "{date} tarihinde {install} uygulamasında {address} adresinden kullanıldı",
     "invitation_used_browser": "{date} tarihinde bir tarayıcıda {address} adresinden kullanıldı",
     "invitation_withdraw": "Geri çek",

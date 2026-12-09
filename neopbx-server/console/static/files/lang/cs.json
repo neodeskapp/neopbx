@@ -6775,6 +6775,7 @@
     "invitation_made": "Vytvořil(a) {name} {date}",
     "invitation_open": "Otevřená do {date}",
     "invitation_replaced": "Nahrazena novější pozvánkou {date}",
+    "invitation_unusable": "Už nefunguje",
     "invitation_used_app": "Použita {date} v aplikaci {install} z adresy {address}",
     "invitation_used_browser": "Použita {date} v prohlížeči z adresy {address}",
     "invitation_withdraw": "Stáhnout",

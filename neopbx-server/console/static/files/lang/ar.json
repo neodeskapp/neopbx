@@ -6775,6 +6775,7 @@
     "invitation_made": "أنشأها {name} في {date}",
     "invitation_open": "مفتوحة حتى {date}",
     "invitation_replaced": "استُبدلت بدعوة أحدث في {date}",
+    "invitation_unusable": "لم تعد تعمل",
     "invitation_used_app": "استُخدمت في {date} في التطبيق {install} من {address}",
     "invitation_used_browser": "استُخدمت في {date} في متصفح من {address}",
     "invitation_withdraw": "سحب",

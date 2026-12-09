@@ -6775,6 +6775,7 @@
     "invitation_made": "Létrehozta: {name}, {date}",
     "invitation_open": "Nyitva eddig: {date}",
     "invitation_replaced": "Újabb meghívó váltotta fel: {date}",
+    "invitation_unusable": "Már nem működik",
     "invitation_used_app": "Felhasználva: {date}, a(z) {install} alkalmazásban, innen: {address}",
     "invitation_used_browser": "Felhasználva: {date}, böngészőben, innen: {address}",
     "invitation_withdraw": "Visszavonás",

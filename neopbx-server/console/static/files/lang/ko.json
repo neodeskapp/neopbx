@@ -6775,6 +6775,7 @@
     "invitation_made": "{name} 님이 {date}에 만듦",
     "invitation_open": "{date}까지 열려 있음",
     "invitation_replaced": "{date}에 새 초대로 대체됨",
+    "invitation_unusable": "더 이상 사용할 수 없음",
     "invitation_used_app": "{date}에 앱 {install}에서 {address}로부터 사용됨",
     "invitation_used_browser": "{date}에 브라우저에서 {address}로부터 사용됨",
     "invitation_withdraw": "철회",

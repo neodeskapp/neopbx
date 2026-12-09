@@ -6775,6 +6775,7 @@
     "invitation_made": "Gemaakt door {name} op {date}",
     "invitation_open": "Open tot {date}",
     "invitation_replaced": "Op {date} vervangen door een nieuwere uitnodiging",
+    "invitation_unusable": "Werkt niet meer",
     "invitation_used_app": "Gebruikt op {date} in de app {install} vanaf {address}",
     "invitation_used_browser": "Gebruikt op {date} in een browser vanaf {address}",
     "invitation_withdraw": "Intrekken",

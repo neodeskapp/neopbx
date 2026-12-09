@@ -61792,12 +61792,13 @@
             "type": "string",
             "enum": [
               "open",
+              "unusable",
               "used",
               "withdrawn",
               "replaced",
               "expired"
             ],
-            "description": "open until used, withdrawn, replaced by a newer invitation or expired."
+            "description": "open until used, withdrawn, replaced by a newer invitation or expired. unusable: still open, but its use would be refused now, because its maker no longer manages the account or the account cannot take an invitation any more; it works again if that changes back."
           },
           "created_at": {
             "type": "string",

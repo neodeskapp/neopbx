@@ -6775,6 +6775,7 @@
     "invitation_made": "Créée par {name} le {date}",
     "invitation_open": "Ouverte jusqu'au {date}",
     "invitation_replaced": "Remplacée par une invitation plus récente le {date}",
+    "invitation_unusable": "Ne fonctionne plus",
     "invitation_used_app": "Utilisée le {date} dans l'application {install} depuis {address}",
     "invitation_used_browser": "Utilisée le {date} dans un navigateur depuis {address}",
     "invitation_withdraw": "Retirer",

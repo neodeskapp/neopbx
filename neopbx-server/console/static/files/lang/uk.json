@@ -6775,6 +6775,7 @@
     "invitation_made": "Створив(ла) {name} {date}",
     "invitation_open": "Відкрите до {date}",
     "invitation_replaced": "Замінено новішим запрошенням {date}",
+    "invitation_unusable": "Більше не працює",
     "invitation_used_app": "Використано {date} у застосунку {install} з адреси {address}",
     "invitation_used_browser": "Використано {date} у браузері з адреси {address}",
     "invitation_withdraw": "Відкликати",

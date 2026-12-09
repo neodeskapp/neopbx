@@ -317,10 +317,13 @@ Rules the server holds:
 - It works once. A new invitation for the account ends the open one (`replaced`) and ends a setup
   session an earlier invitation left unfinished. An admin can withdraw an open one with
   `DELETE /api/users/{id}/app-invitations/{invitation_id}`.
-- `GET /api/users/{id}/app-invitations` lists the newest 20 with their state (`open`, `used`,
-  `withdrawn`, `replaced`, `expired`), who made each, and for a used one where (`app` or
+- `GET /api/users/{id}/app-invitations` lists the newest 20 with their state (`open`, `unusable`,
+  `used`, `withdrawn`, `replaced`, `expired`), who made each, and for a used one where (`app` or
   `browser`), from which address and which install. `possible` says whether the account can get
-  one now. The audit log has `app_invitation.created`, `.withdrawn`, `.expired`, `.used` (with
+  one now. `unusable` is an open invitation its use would refuse now (its maker no longer
+  manages the account, or the account cannot take an invitation any more); the list computes it
+  with the same check as the use, and it turns `open` again if that changes back, until it is
+  withdrawn, replaced or expires. The audit log has `app_invitation.created`, `.withdrawn`, `.expired`, `.used` (with
   the person as actor and their address) and `.setup_finished`.
 - An invitation that is unknown, used, withdrawn, replaced, expired or whose account cannot take
   it any more answers `404 invitation_invalid` with the same sentence. Every request counts

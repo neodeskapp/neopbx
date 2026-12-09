@@ -6775,6 +6775,7 @@
     "invitation_made": "{name} ने {date} को बनाया",
     "invitation_open": "{date} तक खुला",
     "invitation_replaced": "{date} को नए आमंत्रण से बदला गया",
+    "invitation_unusable": "अब काम नहीं करता",
     "invitation_used_app": "{date} को ऐप {install} में {address} से उपयोग हुआ",
     "invitation_used_browser": "{date} को ब्राउज़र में {address} से उपयोग हुआ",
     "invitation_withdraw": "वापस लें",

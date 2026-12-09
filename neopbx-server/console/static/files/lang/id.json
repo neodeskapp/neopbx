@@ -6775,6 +6775,7 @@
     "invitation_made": "Dibuat oleh {name} pada {date}",
     "invitation_open": "Terbuka sampai {date}",
     "invitation_replaced": "Diganti undangan yang lebih baru pada {date}",
+    "invitation_unusable": "Tidak berfungsi lagi",
     "invitation_used_app": "Digunakan pada {date} di aplikasi {install} dari {address}",
     "invitation_used_browser": "Digunakan pada {date} di browser dari {address}",
     "invitation_withdraw": "Tarik",

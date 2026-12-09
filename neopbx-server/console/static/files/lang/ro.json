@@ -6775,6 +6775,7 @@
     "invitation_made": "Creată de {name} pe {date}",
     "invitation_open": "Deschisă până la {date}",
     "invitation_replaced": "Înlocuită de o invitație mai nouă pe {date}",
+    "invitation_unusable": "Nu mai funcționează",
     "invitation_used_app": "Folosită pe {date} în aplicația {install} de la {address}",
     "invitation_used_browser": "Folosită pe {date} într-un browser de la {address}",
     "invitation_withdraw": "Retrage",

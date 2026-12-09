@@ -6775,6 +6775,7 @@
     "invitation_made": "{name} が {date} に作成",
     "invitation_open": "{date} まで有効",
     "invitation_replaced": "{date} に新しい招待で置き換え",
+    "invitation_unusable": "使えなくなりました",
     "invitation_used_app": "{date} にアプリ {install} で {address} から使用",
     "invitation_used_browser": "{date} にブラウザーで {address} から使用",
     "invitation_withdraw": "取り消す",
