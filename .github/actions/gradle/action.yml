@@ -1,0 +1,105 @@
+# The one way a job of this repository runs Gradle (the phone app, the car
+# and telecom examples, the test scripts that build an APK): Gradle's files
+# from the Actions cache, its downloads tried again, and the build's plugins
+# fetched before the build so a refused download is tried again instead of
+# failing the job. Maven Central answers runners with 429 Too Many Requests
+# at times, for minutes. .github/actions/gradle/check.py fails CI when a job
+# runs Gradle without this action before it.
+#
+#   - uses: ./.github/actions/gradle
+#     with:
+#       project: apps/mobile          # the Flutter app with the android folder
+#
+# Run it after Java and Flutter are set up. A job that builds apps/mobile
+# keeps the cache for the next runs with a second call at its end:
+#
+#   - uses: ./.github/actions/gradle
+#     with:
+#       project: apps/mobile
+#       save: 'true'
+#
+# One cache for every project (2.3 GB, keyed by the phone app's build
+# files): the examples share the Gradle version, the Android and Kotlin
+# plugins with the app and download the rest. Like the apt action's cache,
+# it is saved by runs on main and only read by pull requests.
+name: Gradle with retried downloads
+description: Gradle's caches, retries for its downloads and its plugins fetched before the build
+inputs:
+  project:
+    description: The Flutter app whose android folder Gradle builds
+    required: true
+  save:
+    description: "'true' keeps Gradle's files in the cache (runs on main only) instead of setting Gradle up"
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    # Gradle 9 tries a refused download (429, 408, 5xx, a broken connection)
+    # max.tentatives times in all, waiting initial.backoff ms, then twice
+    # that, and so on: 2 s, 4 s, ... 128 s, about four minutes in all. The
+    # names are Gradle's own (ErrorHandlingModuleComponentRepository,
+    # NetworkOperationBackOffAndRetry).
+    # In GRADLE_OPTS for the Gradle that Flutter and the test scripts start,
+    # and in gradle.properties for a build that runs in a daemon.
+    - name: Gradle tries a refused download again
+      if: inputs.save != 'true'
+      shell: bash
+      run: |
+        props=(
+          org.gradle.internal.repository.max.tentatives=8
+          org.gradle.internal.repository.initial.backoff=2000
+          org.gradle.internal.network.retry.max.attempts=8
+          org.gradle.internal.network.retry.initial.backOff=2000
+        )
+        opts="${GRADLE_OPTS:-}"
+        mkdir -p ~/.gradle
+        for p in "${props[@]}"; do
+          opts="${opts:+$opts }-D$p"
+          echo "systemProp.$p" >>~/.gradle/gradle.properties
+        done
+        echo "GRADLE_OPTS=$opts" >>"$GITHUB_ENV"
+        echo "GRADLE_OPTS=$opts"
+
+    - name: Gradle's caches
+      if: inputs.save != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+        restore-keys: gradle-${{ runner.os }}-
+
+    # The wrapper and local.properties come from Flutter's configuration of
+    # the project; "help" resolves the settings' and build scripts' plugins
+    - name: Gradle's plugins, tried again when a download breaks
+      if: inputs.save != 'true'
+      shell: bash
+      working-directory: ${{ inputs.project }}
+      env:
+        RETRY: ${{ github.action_path }}/../../retry.sh
+      run: |
+        flutter build apk --debug --config-only
+        cd android && RETRY_WAIT=60 "$RETRY" 3 600 ./gradlew --no-daemon --quiet help
+
+    # The job's own condition decides whether this runs (always() in the jobs
+    # whose emulator step may fail after the build filled the cache)
+    - name: Is the cache there already?
+      id: saved
+      if: always() && inputs.save == 'true' && github.event_name != 'pull_request'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+        lookup-only: true
+
+    - name: Keep Gradle's caches for the next runs
+      if: always() && inputs.save == 'true' && github.event_name != 'pull_request' && steps.saved.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
