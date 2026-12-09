@@ -14,12 +14,12 @@
 //   - an incoming call from phone B shows who calls and is answered from the
 //     car, with audio both ways
 //   - a conference room is joined (the server lists the phone in it)
-//   - a voicemail is played from the car (its sound level on the emulator is
-//     logged, #967)
+//   - a voicemail is played from the car and heard on the emulator's speaker
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:audio_session/audio_session.dart';
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -241,33 +241,30 @@ void main() {
     expect(await tapShown(tester, car, 'call', 'hangup'), 'action');
     await waitFor(tester, () async => calls.current == null, 'left the room');
 
-    // 8. Play the newest voicemail from the car: the phone's speaker plays it.
+    // 8. Play the newest voicemail from the car: it is heard on the phone's
+    // speaker, where media goes without a car (#967). The emulator starts
+    // with media below full; a driver turns the car up.
+    final audio = AndroidAudioManager();
+    final maxMedia = await audio.getStreamMaxVolume(AndroidStreamType.music);
+    await audio.setStreamVolume(AndroidStreamType.music, maxMedia, const AndroidAudioVolumeFlags(0));
     await waitFor(tester, () async => _items(await car.screen('voicemail')).isNotEmpty, 'voicemail on the car');
     final message = _items(await car.screen('voicemail')).first;
     final detail = message['screen']! as String;
     expect(await car.tap('voicemail', message['id']! as String), 'open:$detail');
+    final heard = control.post('/step/verify-speaker-audio');
     expect(await tapShown(tester, car, detail, 'play'), 'action');
     await waitFor(
       tester,
       () async => container.read(voicemailPlayerProvider).current.status == VoicemailPlaybackStatus.playing,
       'the voicemail playing',
     );
-    final routesNow = container.read(voicemailPlayerProvider).current;
     debugPrint(
-      'car voicemail: routes ${routesNow.routes.map((r) => '${r.kind.name}${r.active ? '*' : ''}').join(',')}, '
-      'active ${routesNow.activeRoute.kind.name}',
+      'car voicemail: mode ${await audio.getMode()}, media '
+      '${await audio.getStreamVolume(AndroidStreamType.music)} of $maxMedia, call '
+      '${await audio.getStreamVolume(AndroidStreamType.voiceCall)} of '
+      '${await audio.getStreamMaxVolume(AndroidStreamType.voiceCall)}',
     );
-    // The player runs through the message: its position moves on.
-    final startedAt = container.read(voicemailPlayerProvider).current.position;
-    await waitFor(
-      tester,
-      () async => container.read(voicemailPlayerProvider).current.position - startedAt >= const Duration(seconds: 2),
-      'the voicemail playing on',
-    );
-    final playback = container.read(voicemailPlayerProvider).current;
-    if (playback.routes.any((r) => r.kind.name == 'speaker')) {
-      expect(playback.activeRoute.kind.name, isNot('earpiece'), reason: 'the car plays voicemail aloud');
-    }
+    await pumping(tester, heard);
     await waitFor(tester, () async => _items(await car.screen(detail)).first['title'] == 'Stop', 'Stop on the car');
     expect(await tapShown(tester, car, detail, 'play'), 'action');
     await waitFor(
@@ -275,22 +272,6 @@ void main() {
       () async => container.read(voicemailPlayerProvider).current.status != VoicemailPlaybackStatus.playing,
       'the voicemail stopped from the car',
     );
-
-    // What the emulator's speaker hears, for the log only: voicemail plays near
-    // the silence level there (#967).
-    String? heard;
-    var asked = false;
-    unawaited(
-      control
-          .post('/step/verify-speaker-audio')
-          .then((_) => heard = 'the speaker heard it', onError: (Object e) => heard = 'the speaker did not hear it: $e')
-          .whenComplete(() => asked = true),
-    );
-    expect(await tapShown(tester, car, detail, 'play'), 'action');
-    while (!asked) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    debugPrint('car voicemail: $heard');
   });
 }
 
