@@ -64,7 +64,9 @@ class NeoPbxCarSession(
     private fun handleIntent(intent: Intent) {
         if (!CarFormatting.isUserUnlocked(carContext) || !store.isCallAllowed()) return
         val request = CarVoiceIntentParser.parse(intent, store.currentVoiceContacts()) ?: return
-        store.enqueueOrDispatchCall(request)
+        // Only an allowed car host binds the session (NeoPbxCarAppService), so the platform
+        // vouches for its call intents: the car's call button, the Assistant in the car.
+        store.enqueueOrDispatchCall(request.copy(trusted = true))
     }
 
     private fun registerReceiver() {

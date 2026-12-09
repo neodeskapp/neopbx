@@ -586,7 +586,14 @@ class WireVoiceContact {
 }
 
 class WireCallRequest {
-  WireCallRequest({this.number, this.personName, this.contactId, this.phoneSystemId, required this.origin});
+  WireCallRequest({
+    this.number,
+    this.personName,
+    this.contactId,
+    this.phoneSystemId,
+    required this.origin,
+    required this.trusted,
+  });
 
   String? number;
 
@@ -598,8 +605,13 @@ class WireCallRequest {
 
   WireCarOrigin origin;
 
+  /// The platform vouches that the person asked for this call: Android Auto
+  /// (an allowed host), Siri, or one of the app's own shortcuts. Anything else
+  /// opens the app on the number and places nothing.
+  bool trusted;
+
   List<Object?> _toList() {
-    return <Object?>[number, personName, contactId, phoneSystemId, origin];
+    return <Object?>[number, personName, contactId, phoneSystemId, origin, trusted];
   }
 
   Object encode() {
@@ -614,6 +626,7 @@ class WireCallRequest {
       contactId: result[2] as String?,
       phoneSystemId: result[3] as String?,
       origin: result[4]! as WireCarOrigin,
+      trusted: result[5]! as bool,
     );
   }
 
@@ -630,7 +643,8 @@ class WireCallRequest {
         _deepEquals(personName, other.personName) &&
         _deepEquals(contactId, other.contactId) &&
         _deepEquals(phoneSystemId, other.phoneSystemId) &&
-        _deepEquals(origin, other.origin);
+        _deepEquals(origin, other.origin) &&
+        _deepEquals(trusted, other.trusted);
   }
 
   @override
@@ -639,7 +653,7 @@ class WireCallRequest {
 
   @override
   String toString() {
-    return 'WireCallRequest(number: $number, personName: $personName, contactId: $contactId, phoneSystemId: $phoneSystemId, origin: $origin)';
+    return 'WireCallRequest(number: $number, personName: $personName, contactId: $contactId, phoneSystemId: $phoneSystemId, origin: $origin, trusted: $trusted)';
   }
 }
 

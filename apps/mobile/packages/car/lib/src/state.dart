@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 class CarState {
   const CarState({
     this.signedIn = true,
+    this.loading = false,
     this.locked = false,
     this.notice,
     this.languageCode = 'en',
@@ -27,6 +28,10 @@ class CarState {
 
   /// False: no phone system is signed in.
   final bool signedIn;
+
+  /// The app has not read its phone systems or its lock yet, right after it
+  /// started: whether it may call is not known.
+  final bool loading;
 
   /// The phone is not unlocked since it started, or the app lock is on: the
   /// car shows nothing but that.

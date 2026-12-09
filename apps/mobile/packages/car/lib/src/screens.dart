@@ -46,6 +46,8 @@ class _Builder {
   final List<CarScreen> _screens = <CarScreen>[];
 
   CarModel build() {
+    // Starting: only the app's name until it knows whether it may show more.
+    if (s.loading) return _notice(t[CarText.appName], null, blocked: true);
     if (s.locked) return _notice(t[CarText.lockedTitle], t[CarText.lockedText], blocked: true);
     if (!s.signedIn || s.notice == CarNotice.signedOut) {
       return _notice(t[CarText.signedOutTitle], t[CarText.signedOutText], blocked: true);
@@ -89,7 +91,7 @@ class _Builder {
     );
   }
 
-  CarModel _notice(String title, String text, {required bool blocked}) => CarModel(
+  CarModel _notice(String title, String? text, {required bool blocked}) => CarModel(
     rootScreenId: CarScreenIds.notice,
     screens: [CarScreen(id: CarScreenIds.notice, kind: CarScreenKind.message, title: title, message: text)],
     blocked: blocked,

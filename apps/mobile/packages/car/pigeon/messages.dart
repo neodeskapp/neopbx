@@ -215,6 +215,7 @@ class WireCallRequest {
     this.contactId,
     this.phoneSystemId,
     required this.origin,
+    required this.trusted,
   });
 
   String? number;
@@ -222,6 +223,11 @@ class WireCallRequest {
   String? contactId;
   String? phoneSystemId;
   WireCarOrigin origin;
+
+  /// The platform vouches that the person asked for this call: Android Auto
+  /// (an allowed host), Siri, or one of the app's own shortcuts. Anything else
+  /// opens the app on the number and places nothing.
+  bool trusted;
 }
 
 class WireCarActionRequest {

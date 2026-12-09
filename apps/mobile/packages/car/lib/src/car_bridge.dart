@@ -55,6 +55,7 @@ class PlatformCarBridge implements CarBridge {
     BinaryMessenger? binaryMessenger,
     this._registerFlutterApi = true,
     this.coalesceWindow = const Duration(seconds: 1),
+    this.callWait = const Duration(seconds: 5),
   }) : _hostApi = hostApi ?? CarHostApi(binaryMessenger: binaryMessenger),
        _binaryMessenger = binaryMessenger;
 
@@ -66,6 +67,10 @@ class PlatformCarBridge implements CarBridge {
   /// throttles an app that refreshes its templates in quick succession.
   final Duration coalesceWindow;
 
+  /// How long a voice call that arrived before the app knew its phone
+  /// systems waits for them.
+  final Duration callWait;
+
   final _commands = StreamController<CarCommand>.broadcast();
   final _calls = StreamController<CarCallRequest>.broadcast();
   final _driving = StreamController<CarDrivingState>.broadcast();
@@ -73,6 +78,8 @@ class PlatformCarBridge implements CarBridge {
   CarStringsResolver _strings = CarStrings.builtIn;
   CarDrivingState _drivingState = CarDrivingState.disconnected;
   CarState? _state;
+  final List<CarCallRequest> _heldCalls = <CarCallRequest>[];
+  Timer? _heldTimer;
   CarModel? _pushed;
   Set<String> _allowedActions = const <String>{};
   DateTime? _lastPushAt;
@@ -124,6 +131,7 @@ class PlatformCarBridge implements CarBridge {
     if (_disposed) return;
     final previous = _state;
     _state = state;
+    _releaseHeldCalls(state);
     if (!_started) return;
     if (previous == null || _urgent(previous, state)) {
       unawaited(flush());
@@ -209,10 +217,40 @@ class PlatformCarBridge implements CarBridge {
   @visibleForTesting
   void handleCallRequest(WireCallRequest request) {
     if (_disposed) return;
-    final state = _state;
-    if (state == null || state.locked || !state.signedIn) return;
     final r = fromWireCallRequest(request);
-    if (r.hasTarget) _calls.add(r);
+    if (!r.hasTarget) return;
+    final state = _state;
+    if (state == null || state.loading) {
+      // "Call Hannah with NeoPBX" said while the app was closed arrives
+      // before the app read its phone systems (#981): it waits for them.
+      if (_heldCalls.length >= 4) _heldCalls.removeAt(0);
+      _heldCalls.add(r);
+      _heldTimer ??= Timer(callWait, _dropHeldCalls);
+      return;
+    }
+    _passCall(r, state);
+  }
+
+  void _passCall(CarCallRequest r, CarState state) {
+    // Signed out or locked: the car shows why, and nothing is called.
+    if (state.locked || !state.signedIn) return;
+    _calls.add(r);
+  }
+
+  void _releaseHeldCalls(CarState state) {
+    if (_heldCalls.isEmpty || state.loading) return;
+    _heldTimer?.cancel();
+    _heldTimer = null;
+    final held = List.of(_heldCalls);
+    _heldCalls.clear();
+    for (final r in held) {
+      _passCall(r, state);
+    }
+  }
+
+  void _dropHeldCalls() {
+    _heldTimer = null;
+    _heldCalls.clear();
   }
 
   @visibleForTesting
@@ -236,6 +274,7 @@ class PlatformCarBridge implements CarBridge {
     if (_disposed) return;
     _disposed = true;
     _timer?.cancel();
+    _heldTimer?.cancel();
     if (_flutterApiSet) CarFlutterApi.setUp(null, binaryMessenger: _binaryMessenger);
     await _commands.close();
     await _calls.close();

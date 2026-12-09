@@ -279,13 +279,25 @@ class CarVoiceContact {
 /// A call asked for by voice ("Call Lea with NeoPBX").
 @immutable
 class CarCallRequest {
-  const CarCallRequest({this.number, this.personName, this.contactId, this.phoneSystemId, required this.origin});
+  const CarCallRequest({
+    this.number,
+    this.personName,
+    this.contactId,
+    this.phoneSystemId,
+    required this.origin,
+    this.trusted = false,
+  });
 
   final String? number;
   final String? personName;
   final String? contactId;
   final String? phoneSystemId;
   final CarOrigin origin;
+
+  /// The platform vouches that the person asked for it (Android Auto, Siri,
+  /// the app's own shortcut). Otherwise the app opens on the number and
+  /// places nothing.
+  final bool trusted;
 
   bool get hasTarget =>
       (number?.trim().isNotEmpty ?? false) ||
@@ -299,10 +311,11 @@ class CarCallRequest {
       other.personName == personName &&
       other.contactId == contactId &&
       other.phoneSystemId == phoneSystemId &&
-      other.origin == origin;
+      other.origin == origin &&
+      other.trusted == trusted;
 
   @override
-  int get hashCode => Object.hash(number, personName, contactId, phoneSystemId, origin);
+  int get hashCode => Object.hash(number, personName, contactId, phoneSystemId, origin, trusted);
 
   @override
   String toString() => 'CarCallRequest($origin, contact: $contactId, name: $personName)';

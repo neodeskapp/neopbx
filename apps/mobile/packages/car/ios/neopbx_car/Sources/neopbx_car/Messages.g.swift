@@ -651,6 +651,10 @@ struct WireCallRequest: Hashable, CustomStringConvertible {
   var contactId: String? = nil
   var phoneSystemId: String? = nil
   var origin: WireCarOrigin
+  /// The platform vouches that the person asked for this call: Android Auto
+  /// (an allowed host), Siri, or one of the app's own shortcuts. Anything else
+  /// opens the app on the number and places nothing.
+  var trusted: Bool
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
@@ -660,13 +664,15 @@ struct WireCallRequest: Hashable, CustomStringConvertible {
     let contactId: String? = nilOrValue(pigeonVar_list[2])
     let phoneSystemId: String? = nilOrValue(pigeonVar_list[3])
     let origin = pigeonVar_list[4] as! WireCarOrigin
+    let trusted = pigeonVar_list[5] as! Bool
 
     return WireCallRequest(
       number: number,
       personName: personName,
       contactId: contactId,
       phoneSystemId: phoneSystemId,
-      origin: origin
+      origin: origin,
+      trusted: trusted
     )
   }
   func toList() -> [Any?] {
@@ -676,13 +682,14 @@ struct WireCallRequest: Hashable, CustomStringConvertible {
       contactId,
       phoneSystemId,
       origin,
+      trusted,
     ]
   }
   static func == (lhs: WireCallRequest, rhs: WireCallRequest) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.personName, rhs.personName) && MessagesPigeonInternal.deepEquals(lhs.contactId, rhs.contactId) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId) && MessagesPigeonInternal.deepEquals(lhs.origin, rhs.origin)
+    return MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.personName, rhs.personName) && MessagesPigeonInternal.deepEquals(lhs.contactId, rhs.contactId) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId) && MessagesPigeonInternal.deepEquals(lhs.origin, rhs.origin) && MessagesPigeonInternal.deepEquals(lhs.trusted, rhs.trusted)
   }
 
   func hash(into hasher: inout Hasher) {
@@ -692,10 +699,11 @@ struct WireCallRequest: Hashable, CustomStringConvertible {
     MessagesPigeonInternal.deepHash(value: contactId, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: phoneSystemId, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: origin, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: trusted, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireCallRequest(number: \(String(describing: number)), personName: \(String(describing: personName)), contactId: \(String(describing: contactId)), phoneSystemId: \(String(describing: phoneSystemId)), origin: \(String(describing: origin)))"
+    return "WireCallRequest(number: \(String(describing: number)), personName: \(String(describing: personName)), contactId: \(String(describing: contactId)), phoneSystemId: \(String(describing: phoneSystemId)), origin: \(String(describing: origin)), trusted: \(String(describing: trusted)))"
   }
 }
 

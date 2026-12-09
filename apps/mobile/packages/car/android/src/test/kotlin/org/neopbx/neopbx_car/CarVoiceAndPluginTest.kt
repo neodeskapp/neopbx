@@ -156,6 +156,44 @@ class CarVoiceAndPluginTest {
     }
 
     @Test
+    fun onlyTheAppsOwnShortcutsPlaceACallOtherAppsOnlyOpenIt() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val store = CarDataStore()
+        store.updateVoiceContacts(contacts)
+        val plugin = NeopbxCarPlugin(store)
+
+        // Another app sends neopbx://call: the request is passed on to open the app, not trusted.
+        assertTrue(plugin.handleActivityIntent(Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea")), context))
+        assertFalse(store.takePendingCallRequests().single().trusted)
+
+        // A forged token is not trusted either.
+        val forged = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea")).apply {
+            putExtra(CarContactShortcuts.EXTRA_SHORTCUT_TOKEN, "00112233445566778899aabbccddeeff")
+        }
+        assertTrue(plugin.handleActivityIntent(forged, context))
+        assertFalse(store.takePendingCallRequests().single().trusted)
+
+        // The app's own shortcut carries the install's token and places the call.
+        val own = CarContactShortcuts.buildShortcut(context, contacts[0]).intent
+        assertTrue(plugin.handleActivityIntent(Intent(own), context))
+        val call = store.takePendingCallRequests().single()
+        assertTrue(call.trusted)
+        assertEquals("+49 30 23125 202", call.number)
+        assertEquals(CarContactShortcuts.shortcutToken(context), CarContactShortcuts.shortcutToken(context))
+    }
+
+    @Test
+    fun theCarServiceAcceptsOnlyAllowlistedHostsAlsoInDebugBuilds() {
+        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
+        app.applicationInfo.flags = app.applicationInfo.flags or android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE
+        val service = org.robolectric.Robolectric.buildService(NeoPbxCarAppService::class.java).create().get()
+        val validator = service.createHostValidator()
+        val stranger = androidx.car.app.HostInfo("com.example.not.a.car", android.os.Process.myUid() + 1)
+        assertFalse(validator.isValidHost(stranger))
+        assertFalse(validator == androidx.car.app.validation.HostValidator.ALLOW_ALL_HOSTS_VALIDATOR)
+    }
+
+    @Test
     fun pluginCapabilitiesReportAndroidAutoWithoutKeypad() {
         val store = CarDataStore()
         val plugin = NeopbxCarPlugin(store)

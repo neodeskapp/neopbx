@@ -126,7 +126,9 @@ void main() {
     bridge.commands.listen(actions.add);
     bridge.callRequests.listen(calls.add);
     bridge.handleAction(tap(const CallNumber('201', name: 'Jonas Weber').id));
-    bridge.handleCallRequest(WireCallRequest(personName: 'Jonas Weber', origin: WireCarOrigin.googleAssistant));
+    bridge.handleCallRequest(
+      WireCallRequest(personName: 'Jonas Weber', origin: WireCarOrigin.googleAssistant, trusted: true),
+    );
     await settle();
     expect(actions, isEmpty);
     expect(calls, isEmpty);
@@ -139,14 +141,14 @@ void main() {
     await bridge.start();
     final calls = <CarCallRequest>[];
     bridge.callRequests.listen(calls.add);
-    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah Becker', origin: WireCarOrigin.siri));
-    bridge.handleCallRequest(WireCallRequest(origin: WireCarOrigin.siri));
+    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah Becker', origin: WireCarOrigin.siri, trusted: true));
+    bridge.handleCallRequest(WireCallRequest(origin: WireCarOrigin.siri, trusted: true));
     await settle();
-    expect(calls, [const CarCallRequest(personName: 'Hannah Becker', origin: CarOrigin.siri)]);
+    expect(calls, [const CarCallRequest(personName: 'Hannah Becker', origin: CarOrigin.siri, trusted: true)]);
   });
 
   test('requests made before the app started are handled at start', () async {
-    host.pendingCalls = [WireCallRequest(contactId: '201', origin: WireCarOrigin.googleAssistant)];
+    host.pendingCalls = [WireCallRequest(contactId: '201', origin: WireCarOrigin.googleAssistant, trusted: true)];
     final calls = <CarCallRequest>[];
     bridge.callRequests.listen(calls.add);
     bridge.update(sampleState);
@@ -316,6 +318,50 @@ void main() {
       CarVoiceContact(id: '201', name: 'Jonas Weber', number: '201', phoneSystemId: 's'),
     ]);
     expect(host.donations.last, isEmpty);
+  });
+
+  test('a voice call taken at start while the app still loads waits and is placed once signed in (#981)', () async {
+    host.pendingCalls = [
+      WireCallRequest(personName: 'Hannah Becker', origin: WireCarOrigin.googleAssistant, trusted: true),
+    ];
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(const CarState(signedIn: false, loading: true));
+    await bridge.start();
+    await settle();
+    expect(calls, isEmpty, reason: 'not known yet whether the app may call');
+    expect(host.models.last.screens.single.title, 'NeoPBX');
+    bridge.update(sampleState);
+    await settle();
+    expect(calls.single.personName, 'Hannah Becker');
+    expect(calls.single.trusted, isTrue);
+  });
+
+  test('a waiting voice call is dropped when the app turns out signed out or locked', () async {
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(const CarState(signedIn: false, loading: true));
+    await bridge.start();
+    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah', origin: WireCarOrigin.siri, trusted: true));
+    bridge.update(withState(sampleState, locked: true));
+    await settle();
+    expect(calls, isEmpty);
+    bridge.update(sampleState);
+    await settle();
+    expect(calls, isEmpty, reason: 'the request was answered by the lock, not kept');
+  });
+
+  test('a waiting voice call is given up after the wait', () async {
+    bridge = PlatformCarBridge(hostApi: host, registerFlutterApi: false, callWait: const Duration(milliseconds: 50));
+    final calls = <CarCallRequest>[];
+    bridge.callRequests.listen(calls.add);
+    bridge.update(const CarState(signedIn: false, loading: true));
+    await bridge.start();
+    bridge.handleCallRequest(WireCallRequest(personName: 'Hannah', origin: WireCarOrigin.siri, trusted: true));
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    bridge.update(sampleState);
+    await settle();
+    expect(calls, isEmpty);
   });
 
   test('a disposed bridge refuses to start', () async {

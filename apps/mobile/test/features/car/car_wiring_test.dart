@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/app/router.dart';
 import 'package:neopbx/core/api/generated/neopbx_api.g.dart' as api;
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/car/car_wiring.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/recent/recent_providers.dart';
 import 'package:neopbx/features/recent/recent_repository.dart';
 import 'package:neopbx/features/settings/app_lock_guard.dart';
@@ -189,13 +191,15 @@ void main() {
     final row = car.model!.screen(CarScreenIds.voicemail)!.items.first;
     final id = row.id.substring(2);
     car.tap(row.screenId!, 'play');
+    // The audio session (none in tests) is given a second before playback.
+    await tester.pump(const Duration(seconds: 2));
     for (var i = 0; i < 5; i++) {
       await tester.pumpAndSettle();
     }
     final playback = container.read(voicemailPlayerProvider).current;
     expect(playback.sourceKey, 'msg:$id');
     expect(playback.status, VoicemailPlaybackStatus.playing);
-    expect(playback.activeRoute.kind.name, isNot('earpiece'));
+    expect(playback.activeRoute.kind.name, 'earpiece', reason: 'the car leaves the call route alone (#967)');
     expect(car.latest!.playingVoicemailId, id);
     expect(car.model!.screen(CarScreenIds.message(id))!.item('play')!.title, 'Stop');
 
@@ -247,9 +251,28 @@ void main() {
   testWidgets('"Call Jonas with NeoPBX" calls the one Jonas', (tester) async {
     await start(tester);
     await connect(tester);
-    car.simulateCallRequest(const CarCallRequest(personName: 'jonas', origin: CarOrigin.googleAssistant));
+    car.simulateCallRequest(
+      const CarCallRequest(personName: 'jonas', origin: CarOrigin.googleAssistant, trusted: true),
+    );
     await tester.pumpAndSettle();
     expect(calls.dialled, ['201']);
+  });
+
+  testWidgets('a voice call without a car finds the person in the team', (tester) async {
+    await start(tester);
+    car.simulateCallRequest(const CarCallRequest(personName: 'Mira Novak', origin: CarOrigin.siri, trusted: true));
+    await tester.pumpAndSettle();
+    expect(calls.dialled, ['300']);
+  });
+
+  testWidgets('a call link another app sent opens the dial pad on the number and calls nobody (#980)', (tester) async {
+    final container = await start(tester);
+    await connect(tester);
+    car.simulateCallRequest(const CarCallRequest(personName: 'Jonas Weber', origin: CarOrigin.googleAssistant));
+    await tester.pumpAndSettle();
+    expect(calls.dialled, isEmpty);
+    expect(container.read(dialProvider).typed, '201');
+    expect(container.read(routerProvider).routerDelegate.currentConfiguration.uri.path, '/dial');
   });
 
   testWidgets('the car speaks the language the app speaks', (tester) async {

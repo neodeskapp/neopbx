@@ -59,6 +59,7 @@ CarCallRequest fromWireCallRequest(WireCallRequest r) => CarCallRequest(
   contactId: r.contactId,
   phoneSystemId: r.phoneSystemId,
   origin: fromWireOrigin(r.origin),
+  trusted: r.trusted,
 );
 
 CarActionRequest fromWireActionRequest(WireCarActionRequest r) =>

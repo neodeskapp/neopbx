@@ -143,7 +143,11 @@ class NeopbxCarPlugin(
             allowRawTelIntent = false,
         ) ?: return false
         intent.putExtra(EXTRA_INTENT_CONSUMED, true)
-        store.enqueueOrDispatchCall(request)
+        // Any installed app can send neopbx://call. Only the app's own shortcuts (started by the
+        // launcher or the Assistant) carry the install's token; anything else opens the app on
+        // the number and places nothing (#980).
+        val trusted = context != null && CarContactShortcuts.isOwnShortcut(context, intent)
+        store.enqueueOrDispatchCall(request.copy(trusted = trusted))
         return true
     }
 

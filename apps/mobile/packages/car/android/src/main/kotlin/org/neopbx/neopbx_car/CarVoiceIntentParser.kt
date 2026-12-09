@@ -57,6 +57,7 @@ object CarVoiceIntentParser {
             contactId = contactId,
             phoneSystemId = phoneSystemId,
             origin = WireCarOrigin.GOOGLE_ASSISTANT,
+            trusted = false,
         )
     }
 
@@ -82,6 +83,7 @@ object CarVoiceIntentParser {
             contactId = contactId,
             phoneSystemId = phoneSystemId,
             origin = WireCarOrigin.GOOGLE_ASSISTANT,
+            trusted = false,
         )
     }
 
@@ -97,6 +99,7 @@ object CarVoiceIntentParser {
             contactId = null,
             phoneSystemId = intent.getStringExtra(EXTRA_PHONE_SYSTEM_ID)?.trim()?.takeIf { it.isNotEmpty() },
             origin = WireCarOrigin.GOOGLE_ASSISTANT,
+            trusted = false,
         )
     }
 

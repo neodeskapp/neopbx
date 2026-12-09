@@ -281,6 +281,7 @@ class CarScreensTest {
             val call = store.takePendingCallRequests().single()
             assertEquals("202", call.number)
             assertEquals("Lea Brandt", call.personName)
+            assertTrue("the car host vouches for its call intents", call.trusted)
             controller.moveToState(Lifecycle.State.DESTROYED)
             assertFalse(store.currentDrivingState().connected)
         } finally {

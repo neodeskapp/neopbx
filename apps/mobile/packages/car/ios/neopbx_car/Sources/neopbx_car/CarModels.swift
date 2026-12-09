@@ -344,7 +344,10 @@ enum CarWireMapper {
             personName: item.personName,
             contactId: item.contactId,
             phoneSystemId: item.phoneSystemId,
-            origin: toWire(item.origin)
+            origin: toWire(item.origin),
+            // On iOS only Siri asks for calls (INStartCallIntent, delivered by the system); the
+            // app takes no call URL, so every request is the person's own.
+            trusted: true
         )
     }
 

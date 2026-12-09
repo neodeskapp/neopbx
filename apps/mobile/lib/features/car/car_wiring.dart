@@ -5,12 +5,14 @@
 import 'dart:async';
 import 'dart:ui' show PlatformDispatcher;
 
+import 'package:audio_session/audio_session.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:neopbx_car/neopbx_car.dart';
 
 import '../../app/providers.dart';
+import '../../app/router.dart';
 import '../../core/api/api_caller.dart';
 import '../../core/api/generated/neopbx_api.g.dart' as api;
 import '../../core/phone_systems/phone_system.dart';
@@ -21,6 +23,7 @@ import '../calls/call_providers.dart';
 import '../calls/call_state.dart';
 import '../contacts/contacts_models.dart';
 import '../contacts/contacts_providers.dart';
+import '../dialpad/dial_controller.dart';
 import '../dialpad/number_format.dart';
 import '../recent/recent_models.dart';
 import '../recent/recent_providers.dart';
@@ -77,13 +80,20 @@ final carLanguageProvider = Provider<String>((ref) {
   return code;
 });
 
-/// The app lock covers the app: the car shows nothing but that.
-final _appLockedProvider = Provider<bool>((ref) {
+/// The app lock covers the app: the car shows nothing but that. Read from the
+/// setting, not only from the lock screen's widget: a car that starts the app
+/// in the background builds no screen, and the lock has to hold there too.
+/// Null while the setting is still being read.
+final _appLockedProvider = Provider<bool?>((ref) {
   final guard = ref.watch(appLockGuardProvider);
   void changed() => ref.invalidateSelf();
   guard.addListener(changed);
   ref.onDispose(() => guard.removeListener(changed));
-  return guard.isLocked;
+  final settings = ref.watch(appLockSettingsProvider);
+  if (settings.hasError) return true;
+  final lock = settings.value;
+  if (lock == null) return null;
+  return guard.isLocked || (lock.enabled && !guard.unlockedOnce);
 });
 
 /// The network as the call engine sees it.
@@ -159,9 +169,16 @@ class _Meetings {
 /// states that decide whether the car may show anything are read.
 final carStateProvider = Provider<CarState>((ref) {
   final language = ref.watch(carLanguageProvider);
-  final systems = ref.watch(phoneSystemsProvider).value;
+  final systemsAsync = ref.watch(phoneSystemsProvider);
+  final systems = systemsAsync.value;
   final active = systems?.active;
-  final locked = ref.watch(_appLockedProvider);
+  final lockState = ref.watch(_appLockedProvider);
+  // Right after a start the phone systems and the lock are still read: a call
+  // asked for by voice waits for them (#981).
+  if (lockState == null || (systems == null && !systemsAsync.hasError)) {
+    return CarState(signedIn: false, loading: true, languageCode: language);
+  }
+  final locked = lockState;
   final carSystems = [
     for (final s in systems?.systems ?? const <PhoneSystem>[])
       CarPhoneSystem(
@@ -258,7 +275,7 @@ final carStateProvider = Provider<CarState>((ref) {
             live: m.liveSince != null,
             startsSoon: _soon(m),
             // The server calls the organiser's own extension into the meeting.
-            canJoin: m.organiser?.id == meetings.accountId && meetings.extensionNumber.isNotEmpty,
+            canJoin: carMeetingJoinable(m, accountId: meetings.accountId, extensionNumber: meetings.extensionNumber),
           ),
     ],
     status: status == null || !status.hasExtension
@@ -298,6 +315,13 @@ CarRoom carRoomOf(api.ConferenceRoom r, {required String extensionId}) {
     canJoin: !r.locked && (moderator || !asksPin),
   );
 }
+
+/// Whether the car may join [m] by phone: the server calls a phone into a
+/// meeting for its organiser only (`POST /api/meetings/{id}/dial-out`), and it
+/// calls the person's own extension, so they need one (#939).
+@visibleForTesting
+bool carMeetingJoinable(api.Meeting m, {required String accountId, required String extensionNumber}) =>
+    accountId.isNotEmpty && m.organiser?.id == accountId && extensionNumber.isNotEmpty;
 
 /// A Discord channel as the car offers it. The phone system asks only callers
 /// from outside for a channel's PIN; the app calls as one of the person's
@@ -430,6 +454,10 @@ class CarService {
   // The people the voice assistant may call: favourites, the team, the
   // phonebook, each once.
   Future<void> _donate(CarState s) async {
+    if (s.loading) return;
+    final blocked = s.locked || !s.signedIn;
+    // Without a car the state carries no lists: the people donated last stay.
+    if (!blocked && s.favourites.isEmpty && s.team.isEmpty && s.contacts.isEmpty) return;
     final seen = <String>{};
     final people = [
       for (final p in [...s.favourites, ...s.team, ...s.contacts])
@@ -497,23 +525,19 @@ class CarService {
     }
   }
 
+  /// Plays a voicemail over the car (#967). It plays as spoken media, the
+  /// audio Android Auto and CarPlay send to the car's speakers (or the phone's
+  /// speaker without a car), with transient focus so the radio pauses for it.
+  /// The communication route Telecom steers is left alone: it carries only
+  /// call audio, and a route set outside a call would follow the next call. A
+  /// call that comes in pauses the message (VoicemailController).
   Future<void> _playVoicemail(String id) async {
     final entry = _ref.read(voicemailControllerProvider).value?.messages.where((m) => m.id == id).firstOrNull;
     if (entry == null) return;
-    final player = _ref.read(voicemailPlayerProvider);
-    // Over the car: the car's Bluetooth route when there is one, else the
-    // phone's speaker, never the earpiece; chosen before the sound starts.
-    Future<void> carRoute() async {
-      final routes = player.current.routes;
-      final route =
-          routes.where((r) => r.kind.name == 'bluetooth').firstOrNull ??
-          routes.where((r) => r.kind.name == 'speaker').firstOrNull;
-      if (route != null && player.current.activeRoute.id != route.id) await player.setAudioRoute(route.id);
-    }
-
-    await carRoute();
+    // The session is set before the sound starts; a platform without one
+    // does not hold the message up.
+    await carVoicemailAudio().timeout(const Duration(seconds: 1), onTimeout: () {});
     await _ref.read(voicemailControllerProvider.notifier).togglePlayMessage(entry);
-    await carRoute();
   }
 
   Future<void> _deleteVoicemail(String id) async {
@@ -541,24 +565,19 @@ class CarService {
     }
   }
 
-  /// A call asked for by voice: a known person by id or name, or a number.
+  /// A call asked for by voice or a link: a known person by id or name, or a
+  /// number. Only a request the platform vouches for is placed (#980); any
+  /// other one opens the app on the number with its Call button.
   Future<void> handleVoice(CarCallRequest r) async {
-    final known = _donated;
-    String? number;
-    final id = r.contactId?.trim();
-    final name = r.personName?.trim().toLowerCase();
-    if (id != null && id.isNotEmpty) number = known.where((c) => c.id == id).firstOrNull?.number;
-    if (number == null && name != null && name.isNotEmpty) {
-      final exact = known.where((c) => c.name.toLowerCase() == name).toList();
-      final first = known.where((c) => c.name.toLowerCase().startsWith('$name ')).toList();
-      if (exact.length == 1) {
-        number = exact.single.number;
-      } else if (exact.isEmpty && first.length == 1) {
-        number = first.single.number;
-      }
-    }
-    number ??= r.number?.trim();
+    final number = await _numberFor(r);
     if (number == null || number.isEmpty) return;
+    if (!r.trusted) {
+      _ref.read(dialProvider.notifier)
+        ..clear()
+        ..type(number);
+      _ref.read(routerProvider).go('/dial');
+      return;
+    }
     final system = r.phoneSystemId;
     final systems = _ref.read(phoneSystemsProvider).value;
     if (system != null &&
@@ -568,6 +587,51 @@ class CarService {
       await _ref.read(phoneSystemsProvider.notifier).setActive(system);
     }
     await _ref.read(callStarterProvider).call(number);
+  }
+
+  /// The number of the person asked for: by id or a unique name among the
+  /// people donated, else among the team and the phonebook (read now when no
+  /// car loaded them), else the number given.
+  Future<String?> _numberFor(CarCallRequest r) async {
+    final id = r.contactId?.trim() ?? '';
+    final name = r.personName?.trim().toLowerCase() ?? '';
+    String? find(List<CarVoiceContact> people) {
+      if (id.isNotEmpty) {
+        final byId = people.where((c) => c.id == id).firstOrNull;
+        if (byId != null) return byId.number;
+      }
+      if (name.isEmpty) return null;
+      final exact = people.where((c) => c.name.toLowerCase() == name).toList();
+      if (exact.length == 1) return exact.single.number;
+      final first = people.where((c) => c.name.toLowerCase().startsWith('$name ')).toList();
+      return exact.isEmpty && first.length == 1 ? first.single.number : null;
+    }
+
+    final given = r.number?.trim();
+    if (given != null && given.isNotEmpty) return given;
+    final known = find(_donated);
+    if (known != null || (id.isEmpty && name.isEmpty)) return known;
+    final people = <CarVoiceContact>[];
+    try {
+      final team = await _ref.read(teamProvider.future);
+      people.addAll([
+        for (final c in team.snapshot.colleagues)
+          CarVoiceContact(id: c.extensionId, name: c.name, number: c.number, phoneSystemId: ''),
+      ]);
+    } on Object {
+      // No team to search.
+    }
+    try {
+      final contacts = await _ref.read(_contactsProvider.future);
+      people.addAll([
+        for (final c in contacts)
+          if (c.numbers.isNotEmpty)
+            CarVoiceContact(id: c.id, name: c.name, number: c.numbers.first.number, phoneSystemId: ''),
+      ]);
+    } on Object {
+      // No phonebook to search.
+    }
+    return find(people);
   }
 
   void dispose() {
@@ -658,3 +722,25 @@ String _text(AppLocalizations l, CarText t) => switch (t) {
   CarText.unreachableText => l.carUnreachableText,
   CarText.microphoneText => l.carMicrophoneText,
 };
+
+/// The audio session of a voicemail played from the car: spoken media with
+/// transient focus, so it comes out of the car and pauses the radio.
+Future<void> carVoicemailAudio() async {
+  try {
+    final session = await AudioSession.instance;
+    await session.configure(
+      const AudioSessionConfiguration(
+        avAudioSessionCategory: AVAudioSessionCategory.playback,
+        avAudioSessionMode: AVAudioSessionMode.spokenAudio,
+        androidAudioAttributes: AndroidAudioAttributes(
+          contentType: AndroidAudioContentType.speech,
+          usage: AndroidAudioUsage.media,
+        ),
+        androidAudioFocusGainType: AndroidAudioFocusGainType.gainTransient,
+        androidWillPauseWhenDucked: true,
+      ),
+    );
+  } on Object {
+    // No audio session on this platform (tests, desktop).
+  }
+}

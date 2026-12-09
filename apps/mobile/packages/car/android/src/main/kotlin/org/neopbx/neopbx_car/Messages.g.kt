@@ -690,7 +690,13 @@ data class WireCallRequest (
   val personName: String? = null,
   val contactId: String? = null,
   val phoneSystemId: String? = null,
-  val origin: WireCarOrigin
+  val origin: WireCarOrigin,
+  /**
+   * The platform vouches that the person asked for this call: Android Auto
+   * (an allowed host), Siri, or one of the app's own shortcuts. Anything else
+   * opens the app on the number and places nothing.
+   */
+  val trusted: Boolean
 )
  {
   companion object {
@@ -700,7 +706,8 @@ data class WireCallRequest (
       val contactId = pigeonVar_list[2] as String?
       val phoneSystemId = pigeonVar_list[3] as String?
       val origin = pigeonVar_list[4] as WireCarOrigin
-      return WireCallRequest(number, personName, contactId, phoneSystemId, origin)
+      val trusted = pigeonVar_list[5] as Boolean
+      return WireCallRequest(number, personName, contactId, phoneSystemId, origin, trusted)
     }
   }
   fun toList(): List<Any?> {
@@ -710,6 +717,7 @@ data class WireCallRequest (
       contactId,
       phoneSystemId,
       origin,
+      trusted,
     )
   }
   override fun equals(other: Any?): Boolean {
@@ -720,7 +728,7 @@ data class WireCallRequest (
       return true
     }
     val other = other as WireCallRequest
-    return MessagesPigeonUtils.deepEquals(this.number, other.number) && MessagesPigeonUtils.deepEquals(this.personName, other.personName) && MessagesPigeonUtils.deepEquals(this.contactId, other.contactId) && MessagesPigeonUtils.deepEquals(this.phoneSystemId, other.phoneSystemId) && MessagesPigeonUtils.deepEquals(this.origin, other.origin)
+    return MessagesPigeonUtils.deepEquals(this.number, other.number) && MessagesPigeonUtils.deepEquals(this.personName, other.personName) && MessagesPigeonUtils.deepEquals(this.contactId, other.contactId) && MessagesPigeonUtils.deepEquals(this.phoneSystemId, other.phoneSystemId) && MessagesPigeonUtils.deepEquals(this.origin, other.origin) && MessagesPigeonUtils.deepEquals(this.trusted, other.trusted)
   }
 
   override fun hashCode(): Int {
@@ -730,10 +738,11 @@ data class WireCallRequest (
     result = 31 * result + MessagesPigeonUtils.deepHash(this.contactId)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.phoneSystemId)
     result = 31 * result + MessagesPigeonUtils.deepHash(this.origin)
+    result = 31 * result + MessagesPigeonUtils.deepHash(this.trusted)
     return result
   }
   override fun toString(): String {
-    return "WireCallRequest(number=$number, personName=$personName, contactId=$contactId, phoneSystemId=$phoneSystemId, origin=$origin)"
+    return "WireCallRequest(number=$number, personName=$personName, contactId=$contactId, phoneSystemId=$phoneSystemId, origin=$origin, trusted=$trusted)"
   }
 }
 
