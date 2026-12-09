@@ -23,7 +23,8 @@ export const SOURCES = [
 	'reports',
 	'updates',
 	'storage',
-	'failover'
+	'failover',
+	'accounts'
 ] as const;
 
 export const ServerEvent = v.object({

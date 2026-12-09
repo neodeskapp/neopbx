@@ -49,6 +49,18 @@ type Server struct {
 	// unauthenticated: a bind with a DN and an empty password passes as
 	// an anonymous one (AllowUnauthenticatedBinds)
 	unauthenticated bool
+	// answer, when set, may answer a search itself (AnswerSearches)
+	answer func(base string) int64
+}
+
+// AnswerSearches makes the directory misbehave: fn sees the base of every
+// search before it runs and returns an LDAP result code to answer it with
+// (a referral, a size or time limit, an error), or 0 to search as usual.
+// nil takes it out.
+func (s *Server) AnswerSearches(fn func(base string) int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.answer = fn
 }
 
 const startTLSOID = "1.3.6.1.4.1.1466.20037"
@@ -189,8 +201,31 @@ func (s *Server) handle(conn net.Conn) {
 			base, _ := op.Children[0].Value.(string)
 			scope, _ := op.Children[1].Value.(int64)
 			limit, _ := op.Children[3].Value.(int64)
+			s.mu.Lock()
+			answer := s.answer
+			s.mu.Unlock()
+			if answer != nil {
+				if code := answer(base); code != 0 {
+					write(conn, id, result(ldapv3.ApplicationSearchResultDone, code))
+					continue
+				}
+			}
 			found := 0
-			for _, e := range s.entries {
+			// A base that is no entry and has none beneath it is no
+			// object, as a directory answers (noSuchObject)
+			entries := s.snapshot()
+			known := base == ""
+			for _, e := range entries {
+				if sameDN(e.DN, base) || inScope(e, base, ldapv3.ScopeWholeSubtree) {
+					known = true
+					break
+				}
+			}
+			if !known {
+				write(conn, id, result(ldapv3.ApplicationSearchResultDone, ldapv3.LDAPResultNoSuchObject))
+				continue
+			}
+			for _, e := range entries {
 				if !inScope(e, base, scope) || !readable(e, bound) || !matches(e, op.Children[6]) {
 					continue
 				}
@@ -252,12 +287,45 @@ func sameDN(a, b string) bool {
 }
 
 func (s *Server) find(dn string) *Entry {
-	for i := range s.entries {
-		if sameDN(s.entries[i].DN, dn) {
-			return &s.entries[i]
+	for _, e := range s.snapshot() {
+		if sameDN(e.DN, dn) {
+			return &e
 		}
 	}
 	return nil
+}
+
+// snapshot is the entries now; Remove and Put change them while the
+// directory runs.
+func (s *Server) snapshot() []Entry {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Entry(nil), s.entries...)
+}
+
+// Remove takes an entry out of the directory, as when a person leaves.
+func (s *Server) Remove(dn string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.entries {
+		if sameDN(s.entries[i].DN, dn) {
+			s.entries = append(s.entries[:i], s.entries[i+1:]...)
+			return
+		}
+	}
+}
+
+// Put adds an entry, or replaces the one of its DN.
+func (s *Server) Put(e Entry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.entries {
+		if sameDN(s.entries[i].DN, e.DN) {
+			s.entries[i] = e
+			return
+		}
+	}
+	s.entries = append(s.entries, e)
 }
 
 func inScope(e Entry, base string, scope int64) bool {

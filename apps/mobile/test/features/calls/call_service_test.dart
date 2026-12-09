@@ -1352,6 +1352,69 @@ void main() {
       expect(first.hungUp, isFalse);
     });
 
+    test('Record and Move follow what the server can do, and a device that registers mid-call brings Move', () async {
+      Map<String, Object?> device(String id, String name, String kind, {required bool registered}) => <String, Object?>{
+        'id': id,
+        'name': name,
+        'kind': kind,
+        'client_kind': kind == 'app' ? 'mobile' : 'desktop',
+        'own': true,
+        'enabled': true,
+        'registered': registered,
+        'created_at': now.toIso8601String(),
+      };
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..featureRecord = true
+        ..featureMove = true
+        ..ownDevices = [
+          device('dev-app-1', 'Phone app on Pixel 8', 'app', registered: true),
+          device('dev-desk-2', 'Desktop app', 'web', registered: false),
+        ];
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+
+      // Ringing out: the server records and moves calls, so both keys are
+      // there (the screen dims them until the call is answered).
+      await service.call('201');
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.outgoing);
+      expect(service.current?.recordAllowed, isTrue);
+      expect(service.current?.moveAllowed, isTrue);
+      expect(service.current?.devices.any((d) => !d.current), isFalse);
+
+      // The desktop app registers during the call: Move this call has a place to go.
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      expect(service.current?.devices.any((d) => !d.current), isFalse);
+      api.ownDevices = [
+        device('dev-app-1', 'Phone app on Pixel 8', 'app', registered: true),
+        device('dev-desk-2', 'Desktop app', 'web', registered: true),
+      ];
+      service.handleLiveMessage(
+        'fernhill',
+        LiveMessage('device.registration', now, const {'type': 'device.registration'}),
+      );
+      await _pumpMicrotasks();
+      expect(service.current?.devices.where((d) => !d.current).map((d) => d.id), ['dev-desk-2']);
+    });
+
+    test('a server that does not record or move calls gets neither key', () async {
+      final api = _FakeApiCaller()
+        ..deviceId = 'dev-app-1'
+        ..featureRecord = false
+        ..featureMove = false;
+      callers['fernhill'] = api;
+      await sync([_system('fernhill')]);
+      await service.call('201');
+      await _pumpMicrotasks();
+      await uas['fernhill']!.sessions.last.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      expect(service.current?.phase, CallPhase.active);
+      expect(service.current?.recordAllowed, isFalse);
+      expect(service.current?.moveAllowed, isFalse);
+    });
+
     test('second call swap, join, ask-first transfer, move call, take call, and hangup while reconnecting', () async {
       final s1 = _system('fernhill');
       final api = _FakeApiCaller()
@@ -1488,6 +1551,39 @@ void main() {
       service.join();
       await _pumpMicrotasks();
       expect(api.requests.any((r) => r.method == 'POST' && r.path.endsWith('/merge')), isTrue);
+
+      // The joined call is named by everyone in it, read from the engine's call of three.
+      Map<String, Object?> party(String ext, String name, String device) => <String, Object?>{
+        'extension_id': 'ext-$ext',
+        'extension': ext,
+        'name': name,
+        'device_id': device,
+        'number': ext,
+        'trunk_id': '',
+      };
+      Map<String, Object?> conference(List<Map<String, Object?>> parties) => <String, Object?>{
+        ...api.liveCalls.first,
+        'parties': parties,
+      };
+      api.liveCalls = [
+        conference([
+          party('200', 'Clara', 'dev-app-1'),
+          party('201', 'Jonas', 'dev-201'),
+          party('203', 'Lukas', 'dev-203'),
+        ]),
+      ];
+      service.handleLiveMessage('fernhill', LiveMessage('call.updated', now, const {'type': 'call.updated'}));
+      await _pumpMicrotasks();
+      expect(service.current?.others, ['Jonas', 'Lukas']);
+
+      // Lukas leaves: one name again.
+      api.liveCalls = [
+        conference([party('200', 'Clara', 'dev-app-1'), party('201', 'Jonas', 'dev-201')]),
+      ];
+      service.handleLiveMessage('fernhill', LiveMessage('call.updated', now, const {'type': 'call.updated'}));
+      await _pumpMicrotasks();
+      expect(service.current?.others, isEmpty);
+      expect(service.current?.party.name, 'Jonas');
 
       // End second call, then move active call to Desktop app.
       sB.simulateRemoteEnd();

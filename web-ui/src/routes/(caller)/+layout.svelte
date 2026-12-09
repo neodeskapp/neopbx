@@ -39,6 +39,7 @@
 	import SearchBox from '#lib/caller/SearchBox.svelte';
 	import SheetHost from '#lib/caller/SheetHost.svelte';
 	import SideDetail from '#lib/caller/SideDetail.svelte';
+	import { pastedNumber } from '#lib/caller/smartpaste.ts';
 	import StatusButton from '#lib/caller/StatusButton.svelte';
 	import { myStatus } from '#lib/caller/status.svelte.ts';
 	import SystemButton from '#lib/caller/SystemButton.svelte';
@@ -84,7 +85,7 @@
 	import SkipLink from '#lib/ui/SkipLink.svelte';
 	import ToastHost from '#lib/ui/ToastHost.svelte';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
-	import { cleanNumber, isNumberLike } from '#lib/webcaller/dial.ts';
+	import { cleanNumber } from '#lib/webcaller/dial.ts';
 	import { onAnswerRequest, sendTexts, startInstall } from '#lib/webcaller/install.svelte.ts';
 	import { closeIncoming, notifyIncoming } from '#lib/webcaller/notify.ts';
 	import { secondNow } from '#lib/caller/tick.svelte.ts';
@@ -494,10 +495,11 @@
 	function onpaste(e: ClipboardEvent) {
 		const target = e.target as HTMLElement | null;
 		if (target?.closest('input, textarea, [contenteditable="true"]') || up.length) return;
-		const text = e.clipboardData?.getData('text') ?? '';
-		if (!isNumberLike(text)) return;
+		// The same rules as Paste and the phone app (lib/caller/smartpaste.ts)
+		const n = pastedNumber(e.clipboardData?.getData('text') ?? '');
+		if (!n) return;
 		e.preventDefault();
-		ui.paste(text);
+		ui.paste(n);
 	}
 
 	function openTab(href: string) {

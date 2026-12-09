@@ -75,8 +75,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callAddTitle => '통화에 사람 추가';
 
   @override
-  String callCalledYou(String number) {
-    return '$number에서 전화함';
+  String callAnd(String first, String second) {
+    return '$first, $second';
   }
 
   @override
@@ -168,15 +168,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callFindColleague => '동료 찾기';
 
   @override
-  String get callGood => '연결 좋음';
-
-  @override
   String get callHangUp => '통화 종료';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, 보류 중. 이 통화로 전환';
-  }
 
   @override
   String get callHereNow => '이 통화는 이제 여기 있습니다';
@@ -270,11 +262,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return '보류 중 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '$line에서 $number';
   }
 
   @override
@@ -427,11 +414,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String callWith(String name) {
     return '$name과(와) 통화';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '$number에 전화함';
   }
 
   @override
@@ -2265,9 +2247,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsCallWaiting => '통화 대기';
 
   @override
-  String get settingsCallWaitingHint => '통화 중일 때 두 번째 전화가 울리도록 허용합니다.';
-
-  @override
   String get settingsCalls => '통화';
 
   @override
@@ -2346,9 +2325,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => '수신 전화';
-
-  @override
-  String get settingsNotifyCallsHint => '전화를 놓치지 않도록 항상 켜져 있습니다.';
 
   @override
   String get settingsNotifyHidePreview => '보낸 사람과 메시지 내용 숨기기';
@@ -2477,12 +2453,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => '테스트 음 재생';
-
-  @override
-  String get settingsTextSize => '텍스트 크기';
-
-  @override
-  String get settingsTextSizeHint => '휴대폰의 텍스트 크기 설정을 따릅니다.';
 
   @override
   String get settingsTitle => '설정';
@@ -2662,11 +2632,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get signInScanQr => 'QR 코드 스캔';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => '서버에서 세션이 종료되어 다시 로그인해야 합니다.';
@@ -2857,11 +2822,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get teamDepartment => '부서';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, 내선 $number';
-  }
-
-  @override
   String get teamEmptyText => '동료와 그 상태가 여기에 표시됩니다.';
 
   @override
@@ -2919,11 +2879,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count명 대기 중';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$total개 중 $active개 활성';
   }
 
   @override
@@ -3109,9 +3064,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => '인사말을 불러오지 못했습니다.';
-
-  @override
-  String get voicemailGreetingsIntro => '발신자는 신호음 전에 인사말을 듣습니다. 내 인사말이 없으면 기본 안내가 재생됩니다.';
 
   @override
   String get voicemailGroupAdmin => '음성 사서함';

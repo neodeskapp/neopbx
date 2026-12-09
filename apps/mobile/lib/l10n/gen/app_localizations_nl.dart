@@ -77,8 +77,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callAddTitle => 'Een persoon aan het gesprek toevoegen';
 
   @override
-  String callCalledYou(String number) {
-    return 'Belde je vanaf $number';
+  String callAnd(String first, String second) {
+    return '$first en $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callFindColleague => 'Collega zoeken';
 
   @override
-  String get callGood => 'Goede verbinding';
-
-  @override
   String get callHangUp => 'Ophangen';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, in de wacht. Naar dit gesprek wisselen';
-  }
 
   @override
   String get callHereNow => 'Dit gesprek is nu hier';
@@ -274,11 +266,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'In de wacht $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Op $line van $number';
   }
 
   @override
@@ -432,11 +419,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Gesprek met $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Je belde $number';
   }
 
   @override
@@ -2295,9 +2277,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get settingsCallWaiting => 'Wisselgesprek';
 
   @override
-  String get settingsCallWaitingHint => 'Sta toe dat een tweede oproep overgaat tijdens een gesprek.';
-
-  @override
   String get settingsCalls => 'Oproepen';
 
   @override
@@ -2377,9 +2356,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Inkomende oproepen';
-
-  @override
-  String get settingsNotifyCallsHint => 'Altijd aan zodat je geen oproep mist.';
 
   @override
   String get settingsNotifyHidePreview => 'Afzender en berichttekst verbergen';
@@ -2510,12 +2486,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Testtoon afspelen';
-
-  @override
-  String get settingsTextSize => 'Tekstgrootte';
-
-  @override
-  String get settingsTextSizeHint => 'Volgt de tekstgrootte van de telefoon.';
 
   @override
   String get settingsTitle => 'Instellingen';
@@ -2707,11 +2677,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInScanQr => 'QR-code scannen';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Je sessie is op de server beëindigd, dus je moet je opnieuw aanmelden.';
 
   @override
@@ -2901,11 +2866,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get teamDepartment => 'Afdeling';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, toestel $number';
-  }
-
-  @override
   String get teamEmptyText => 'Je collega’s en hun status verschijnen hier.';
 
   @override
@@ -2963,11 +2923,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count in de wacht';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active van $total actief';
   }
 
   @override
@@ -3154,10 +3109,6 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'De begroetingen konden niet worden geladen.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Bellers horen een begroeting voor de toon. Zonder eigen begroeting speelt de standaardmelding.';
 
   @override
   String get voicemailGroupAdmin => 'Voicemailbox';

@@ -329,8 +329,9 @@ because keys and sessions cannot move to another phone.
   session removable including this phone's, and sign out of this phone), and About (app version,
   server version per phone system from `GET /api/health`, open-source licences and Save diagnostics).
 - **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
-  `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone
-  system, microphone permission with a plain reason, notification permission and the audio test.
+  `no_microphone_view.dart`): after the first sign-in, `/setup` walks through choosing the phone
+  system (only when there are several), microphone permission with a plain reason, notification
+  permission, the audio test and what keeps calls from ringing while the app is closed.
   Any step can be skipped and opened again from Settings. When microphone permission is denied,
   the dial pad, setup microphone and audio steps, and Settings audio test show the blocked state
   with one button to open the phone's settings.
@@ -470,7 +471,13 @@ the voicemail tab branch in `router.dart`.
   non-plain-text clips, unchanged timestamps and text over 160 characters). Clipboard contents and
   in-memory deduplication fingerprints never reach logs, preferences, diagnostics or the network.
   Emergency numbers pasted or chosen through smart paste go through the same native-dialer handoff
-  as typed ones.
+  as typed ones. Smart paste never offers four to eight digits that do not start with 0 or +, also
+  written in groups such as "482 913" (a sign-in code or TAN); Paste still takes them. On iOS the
+  offer shows before the app may read the text, so its Call checks the text by the same rule and
+  puts a code into the field instead of calling it. The web caller has the same rules
+  (`web-ui/src/lib/caller/smartpaste.ts`), and both test suites read the same cases from
+  `web-ui/tests/fixtures/smart-paste.json`: a change to the rules is a change to that file and
+  both implementations.
 - **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
   `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
   phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's
@@ -610,11 +617,11 @@ right after a failure and send the file.
 1. Earpiece: place a call with the phone at your ear. You hear the ring-back (a 425 Hz beep, one
    second in five) until the other side answers, then both of you hear each other. The screen
    turns off when the phone is at your ear and on again when you take it away.
-2. Speaker and back: open Audio in the call and pick Speaker, then Phone. The sound moves each
-   time, and the Audio sheet marks the route you hear. With a watch or a car that can switch the
+2. Speaker and back: tap Audio in the call (it says Speaker now), then tap it again. The sound
+   moves each time, and the key shows the route you hear. With a watch or a car that can switch the
    route, switch it there: the app follows.
 3. Headsets: plug in a wired headset during a call, then connect a Bluetooth headset or car. The
-   sound moves to each, the Audio sheet lists it by name and shows it as the route. Unplug or
+   sound moves to each, the Audio key shows it by name, and the Audio sheet lists every route. Unplug or
    disconnect: the sound returns to the earpiece. On Android 12 and later the app asks for the
    nearby devices permission the first time you pick Bluetooth.
 4. Leaving the app: during a call press Home, open another app, swipe NeoPBX away from the recent
@@ -693,9 +700,21 @@ web caller). `dart run tool/gen_tokens.dart` writes `lib/design/tokens.g.dart` f
   `NeoSheet` and `showNeoSheet` (bottom sheet on a phone, popover on a tablet), `NeoTopBar`,
   `NeoTabBar`, `NeoListTabs`, `StatusPicker`, `PhoneSystemPicker`, `QualityBars`, `Avatar`,
   `PresenceMark`, `EmptyState`, `NeoTextField`. Every tappable thing is a `NeoPressable`.
+- Flat, as the console and the web caller ("Flat" in design/console/README.md): a page is one
+  surface, lists are rows with hairlines, no card, no box and no bar at an edge. `NeoButton`'s
+  default is a word without a frame (`NeoButtonKind.text`); one filled action per page
+  (`primary`, or `lime` for the one that starts a call); `fill` is a filled shape without a frame
+  for an action of a call next to it (Chat beside Call back). `NeoIconButton(disc: true)` is the
+  call keys' filled disc. Filters (`FilterChips`) are words, the chosen one underlined, in one
+  line that scrolls sideways. `NoticeBox` is a plain row with its mark; `StateMark` is the icon
+  alone. A search field shows its label inside. `LineRow(opens: false)` drops the chevron of a
+  row that acts at once (Copy number). `test/app/pages_golden_test.dart` draws every tab and
+  Settings on 320 by 568, 430 by 932 and 1024 by 768, in light, dark and at 200 % text.
 - The gallery (Settings, Component gallery, debug builds) shows all of them and every call
-  screen. The golden tests in `test/design/` and `test/calls/` draw the same in light, dark and
-  at 200 % text.
+  screen. The golden tests in `test/design/` draw the components in light, dark and at 200 %
+  text; `test/calls/` draws every call screen on the smallest phone (320 by 568), a large phone
+  (430 by 932) and a phone on its side (740 by 360), each in light, dark and at the largest
+  text.
 
 The fonts are under the SIL Open Font License 1.1; their notices are in `assets/fonts/` and on
 the app's licence page. The icons are Flutter's Material icons (Apache-2.0).
@@ -707,6 +726,47 @@ notification's small icon from its alpha only, so it is the one-colour mark
 (`res/values*/colors.xml`). `packages/telecom` uses them for the call notifications through
 `TelecomRuntime.notificationSmallIcon` and `notificationAccentColor`, which `NeoPbxApplication`
 sets. `test/app_icon_test.dart` fails when a notification uses another small icon.
+
+### The call screens
+
+`lib/features/calls/call_screens.dart` draws the ringing screen and the call by the same rules as
+the web caller (docs/caller-design.md), so the two read as one product:
+
+- The name large, one quiet line under it (the number when it is not the name, and the contact
+  person), then the time. No picture or initials, no "called you" line. Quality bars and their
+  sentence only when the call goes bad. A call of three or more is named by everyone in it
+  ("Lea Brandt and Jonas Weber"), read from the engine after Join and on every call event.
+- Ringing: Send to voicemail and Reply as two quiet words under the name, Decline and Answer
+  large at the foot. The line it came in on under the number. The lock screen's own ringing
+  screen on Android (`packages/telecom`, `IncomingCallActivity`) has the same parts.
+- Every action of a call is a round key with its word under it: Mute, Hold, Keypad, Audio,
+  Transfer, Add person, Record, Move this call, Noise suppression (and Video once video calls
+  exist). A key that works again in a moment stays in its place, dimmed: all but Audio and
+  Noise suppression while the call rings out; Mute, Keypad and Record on hold; Transfer and Add
+  person while a second call is up; all of them while the call reconnects. A key the server or
+  the phone cannot offer is not drawn (Record without the server's recorder, Move this call
+  without another device, Video). After Ask first the same Transfer key hands the held call
+  over.
+- Audio says where the sound is: "Audio" at the ear, and filled, with the route's name
+  (Speaker, AirPods Pro, Car audio), anywhere else. With only the earpiece and the speaker one
+  tap switches between them; with more routes it opens the Audio sheet, which follows the call
+  while it is open and closes on a pick.
+- The other call is a plain row at the top with a hairline under it and its actions as pills
+  (Decline and Hold and answer while it rings, Swap and Join while it waits on hold); on a
+  phone on its side it runs across the top on one line.
+- Hang up is the widest thing on the screen, at the foot, in the same place in every state.
+
+`CallLayout.compute` takes every size from the space the screen has: the keys four to a row
+(three when four would leave one or two alone in the last row, below 332 px and with large
+text), each as large as its column allows up to 60 px on a 320 px phone and 80 px from 430 px,
+smaller when the height is short, never under 44 px. Answer and Decline 64 to 84 px. The name
+24 px on screens under 640 px high, 32 px above. On a tall phone the keys sit right above Hang
+up, in reach of the thumb; on a phone on its side the call is on the left and the keys on the
+right. Text follows the system's size up to 1.5 times (`callTextScaleLimit`); the words under
+the keys take two lines, and a word longer than its column is drawn smaller. At the normal text
+size nothing scrolls from 320 by 568 up, also with two calls; at the largest text the smallest
+phones scroll the upper part and keep Hang up, Answer and Decline in place.
+`test/calls/call_screens_layout_test.dart` holds these rules.
 
 ## Accounts and keys
 

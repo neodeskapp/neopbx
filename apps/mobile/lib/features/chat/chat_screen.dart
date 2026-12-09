@@ -374,12 +374,8 @@ class _ConversationListPane extends ConsumerWidget {
                 ),
                 const SizedBox(width: NeoSpace.s2),
                 Builder(
-                  builder: (anchor) => NeoIconButton(
-                    icon: NeoIcons.plus,
-                    outline: true,
-                    label: l10n.chatNew,
-                    onPressed: () => onNew(anchor),
-                  ),
+                  builder: (anchor) =>
+                      NeoIconButton(icon: NeoIcons.plus, label: l10n.chatNew, onPressed: () => onNew(anchor)),
                 ),
               ],
             ),
@@ -503,7 +499,7 @@ class _ConversationListRow extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: c.lineStrong),
         ),
-        child: Icon(ChatIcons.sms, size: 18, color: c.ink2),
+        child: Icon(NeoIcons.sms, size: 18, color: c.ink2),
       ),
       'department' => Container(
         width: NeoSize.avatarRow,
@@ -539,7 +535,7 @@ class _ConversationListRow extends StatelessWidget {
               style: NeoText.body.copyWith(color: unread > 0 ? c.ink : c.ink2),
             ),
           ),
-          if (conversation.muted) ...[const SizedBox(width: 4), Icon(ChatIcons.muted, size: 14, color: c.ink3)],
+          if (conversation.muted) ...[const SizedBox(width: 4), Icon(NeoIcons.muted, size: 14, color: c.ink3)],
         ],
       ),
       trailing: Column(

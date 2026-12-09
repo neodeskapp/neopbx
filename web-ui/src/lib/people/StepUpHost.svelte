@@ -136,7 +136,7 @@
 	<Dialog
 		class="step-up-dialog"
 		title={t('stepup.title')}
-		message={t('stepup.message')}
+		message={passkeyOnly && !provider ? t('stepup.message_passkey') : t('stepup.message')}
 		beforeclose={() => !form.busy}
 		onclose={() => stepUpRequest.finish(false)}
 	>

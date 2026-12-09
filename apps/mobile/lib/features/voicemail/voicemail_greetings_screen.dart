@@ -231,25 +231,10 @@ class _VoicemailGreetingsScreenState extends ConsumerState<VoicemailGreetingsScr
                           const SizedBox(height: NeoSpace.s3),
                         ],
                         GroupLabel(l10n.voicemailActiveGreeting),
-                        Container(
+                        // Which greeting callers hear now, as plain text.
+                        KeyedSubtree(
                           key: const Key('voicemail_active_greeting_summary'),
-                          padding: const EdgeInsets.all(NeoSpace.s3),
-                          decoration: BoxDecoration(
-                            color: c.fill,
-                            borderRadius: BorderRadius.circular(NeoRadius.m),
-                            border: Border.all(color: c.line),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                _activeSummary(l10n, box, now),
-                                style: NeoText.rowTitle.copyWith(color: c.ink, fontWeight: FontWeight.w600),
-                              ),
-                              const SizedBox(height: NeoSpace.s1),
-                              Text(l10n.voicemailGreetingsIntro, style: NeoText.body.copyWith(color: c.ink2)),
-                            ],
-                          ),
+                          child: Text(_activeSummary(l10n, box, now), style: NeoText.rowTitle.copyWith(color: c.ink)),
                         ),
                         const SizedBox(height: NeoSpace.s3),
                         LineRow(
@@ -394,14 +379,15 @@ class _GreetingSlotCard extends StatelessWidget {
                 ),
               ),
               if (active)
-                Container(
+                // A check and the word, no badge.
+                Row(
                   key: Key('voicemail_greeting_active_${kind.wire}'),
-                  padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s2, vertical: 2),
-                  decoration: BoxDecoration(color: c.ink, borderRadius: BorderRadius.circular(NeoRadius.round)),
-                  child: Text(
-                    l10n.statusActive,
-                    style: NeoText.caption.copyWith(color: c.inverse, fontWeight: FontWeight.w500),
-                  ),
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(NeoIcons.check, size: 18, color: c.ink),
+                    const SizedBox(width: NeoSpace.s1),
+                    Text(l10n.statusActive, style: NeoText.body.copyWith(color: c.ink)),
+                  ],
                 ),
             ],
           ),
