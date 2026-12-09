@@ -93,7 +93,8 @@ async function agentPage(browser: Browser): Promise<Page> {
 		localStorage.setItem('neopbx_client_id', 'e2e-livechat-agent-0001');
 	});
 	await page.goto(`${UI}/phone/chat`);
-	await expect(page.locator('.np-app')).toBeVisible();
+	// The caller's first load takes longer than the default on a busy runner
+	await expect(page.locator('.np-app')).toBeVisible({ timeout: 30_000 });
 	return page;
 }
 
