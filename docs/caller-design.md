@@ -23,9 +23,10 @@ Colour:
   nothing else.
 - Red fill only on what ends a call: Hang up, Decline. The record dot is the one other red.
 - Amber only for a call in trouble: the quality bars and the sentence that says why.
-- The live call is marked by the tint background and a 2 px lime rule on its top edge: the
-  desktop's call column, the split layout's call, the mini window, the phone's "Back to the call"
-  strip. The phone's own call screen is not tinted.
+- Flat, as the console ("Flat" in design/console/README.md): the live call is drawn on the page
+  itself, without a tinted surface or a coloured bar on an edge. What marks it is its content: the
+  name, the timer and the red Hang up. The other call, "Back to the call" and "In a call on your
+  desk phone" are plain rows with a hairline under them.
 - Text on lime is white in light and on-lime (dark) in dark. Text on red is white.
 
 Numbers:
@@ -40,9 +41,13 @@ Numbers:
 Sizes:
 
 - Type scale: 12, 14, 16, 24, 32, 44 px (`--np-size-1` to `--np-size-6`). Nothing else.
-- Dial pad keys 72 px, call controls 64 px with a 12 px label under each, Answer and Decline 72
-  px, the Call button 56 px high and as wide as the key grid, Hang up 56 px high and the full width
-  of the call area.
+- Dial pad keys 72 px. Every action of a call is a 64 px round key, a filled disc without a
+  frame, with its word under it, four to a row (three below 360 px). A key that works again in a
+  moment (while the call rings out or reconnects, Transfer and Add person during a second call)
+  stays in its place, dimmed, so the grid never jumps; one this server or device cannot do is not
+  drawn. The other call's actions (Swap, Join, Transfer, Decline, Hold and answer) are pills.
+  Answer and Decline 72 px, the Call button 56 px high and as wide as the key grid, Hang up 56 px
+  high and the full width of the call area.
 - Touch targets at least 44 px. Rows 56 px. Radius 8 (inputs), 12 (buttons), 16 (sheets), round
   (keys, pills).
 - The on-state of a control: filled with ink, icon reversed, 120 ms. Recording shows a red dot and
@@ -72,7 +77,7 @@ under `caller.` (or an older `webcaller.` key) in all 26 language files.
 | Layout | Width | What it shows |
 |---|---|---|
 | phone | below 720 px | Top bar, one screen, the tab bar (Dial pad, Recent, Team, Chat, Voicemail). A live call covers the screen; looking at a tab during a call shows the "Back to the call" strip. |
-| split | 720 to 1099 px | The dial pad (312 px) beside one column with the tabs on top; a live call covers that column, tinted. |
+| split | 720 to 1099 px | The dial pad (312 px) beside one column with the tabs on top; a live call covers that column. |
 | wide | from 1100 px | Dial pad (312 px), the lists with their tabs, and a 364 to 480 px column with the call, the chosen item, or the team's favourites; capped at 1600 px on very wide screens. Settings and chat take the last two columns while no call is up. Search in the top bar. |
 
 Nothing overflows from 320 px to 2560 px: below 360 px the dial pad's gaps and the call controls
@@ -112,7 +117,7 @@ section "Caller (Quiet)") in every state.
 | `TypedNumber` | The typed number with its size steps |
 | `CallButton`, `Hangup`, `RoundAction`, `Pill`, `Btn` | The lime Call button, red Hang up, the 72 px Answer and Decline, the pills of panels, the plain button |
 | `Control`, `KeyTip` | A 64 px round control with its on-state; the tooltip with key caps |
-| `QualityBars`, `PresenceMark`, `Avatar` | Four bars, the presence mark, initials in a hairline circle |
+| `QualityBars`, `PresenceMark`, `Avatar` | Four bars (on the call screen only when the call goes bad), the presence mark, initials in a hairline circle (lists, not the call screen) |
 | `Row`, `Rows`, `Option`, `LineRow`, `Chips`, `SearchField` | List rows with hairlines, choices in sheets, quiet rows with a switch or chevron, the list filter, a search field |
 | `Sheet` | The one sheet: bottom sheet or popover |
 | `CallPanel`, `IncomingPanel`, `MiniCall` | The call screen, the incoming call (screen or panel), the mini window's content; plain props from `types.ts` |
@@ -129,13 +134,13 @@ yet, so the controls stay hidden until they set it.
 | Part | Prop | Where it comes from | Shown as |
 |---|---|---|---|
 | Several devices | `CallView.movedTo: string \| null` | the device the call moved to | "Now on {device}" with Move back instead of the controls |
-| Several devices | `CallFeatures.move: boolean` | the person has another device that can take the call | the "Move this call" row |
+| Several devices | `CallFeatures.move: boolean` | the person has another device that can take the call | the round key "Move this call" |
 | Several devices | `on.move(anchor)`, `on.moveBack()` in `CallArea` | open `MoveCallSheet` with `devices: MoveDevice[]` and `picked`; call the move route | the sheet; `SheetHost` keeps the kind `move` for it |
 | Several devices | `DeskCallStrip` props `device`, `name`, `busy`, `ontake` | a call of another device of the person | the strip above the screen ("In a call on your desk phone, take it here") |
 | Call quality | `CallView.quality: 'unknown' \| 'good' \| 'weak'`, `CallView.weakText` | `quality.ts` from the softphone's numbers (round trip, jitter, loss); the part may replace the thresholds there | the bars, amber with the sentence |
 | Reconnecting | `CallView.reconnectingSeconds: number \| null` | today the softphone's `recovering` state, timed by `ui.recoveringSince` | "Reconnecting, 4 s", controls dimmed, Hang up live |
 | Noise suppression | `CallFeatures.noise: { on: boolean } \| null`, `on.noise()` | the media's suppression setting (#671) | the switch row |
-| Video | not yet | | the controls grid has room for an eighth control |
+| Video | not yet | | a round key in the grid |
 
 ## The phone apps
 

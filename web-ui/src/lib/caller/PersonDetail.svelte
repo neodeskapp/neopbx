@@ -103,7 +103,7 @@
 		{/if}
 	</div>
 	<Facts items={[{ label: t('caller.team.extension'), value: person.number }]} />
-	{#if caller.deviceId}
+	{#if caller.favouritesDeviceId}
 		<LineRow
 			label={t('caller.team.favourite')}
 			glyph="star"

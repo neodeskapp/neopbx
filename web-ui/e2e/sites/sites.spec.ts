@@ -27,7 +27,7 @@ test.describe('Remote sites', () => {
 
 	test('lists the seeded sites with their gateway and devices; axe finds nothing', async ({ page }) => {
 		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
-		await expect(page.getByText('2 sites')).toBeVisible();
+		await expect(page.getByRole('table', { name: 'Sites' }).locator('tbody tr:not(.spacer)')).toHaveCount(2);
 		const potsdam = page
 			.getByRole('table', { name: 'Sites' })
 			.getByRole('row', { name: /Potsdam warehouse/ });
@@ -153,7 +153,7 @@ test.describe('Remote sites', () => {
 		await confirm(page, 'Delete site', 'Delete site');
 		await expectToast(page, 'Cottbus office is deleted.');
 		await expect(page.getByRole('heading', { level: 1, name: /^(Lines|Sites and links)$/ })).toBeVisible();
-		await expect(page.getByText('2 sites')).toBeVisible();
+		await expect(page.getByRole('table', { name: 'Sites' }).locator('tbody tr:not(.spacer)')).toHaveCount(2);
 	});
 });
 
