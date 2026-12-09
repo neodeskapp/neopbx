@@ -167,12 +167,7 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	if change && prof.Email != "" {
 		// One confirmation mail a minute, so a step-up cannot mail any
 		// address again and again
-		if pending, waiting, err := emailconfirm.Of(ctx, h.d.Store, a.ID, now); err != nil {
-			routeutil.Internal(w, r, "pending address", err)
-			return
-		} else if waiting && now.Sub(pending.CreatedAt) < emailconfirm.Cooldown {
-			w.Header().Set("Retry-After", strconv.Itoa(int((emailconfirm.Cooldown-now.Sub(pending.CreatedAt)).Seconds())+1))
-			routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.email_confirmation_recent", "email_confirmation_recent")
+		if !h.cooledDown(w, r, a.ID, now) {
 			return
 		}
 		var ok bool
@@ -242,6 +237,23 @@ func (h *handlers) confirmationBase(w http.ResponseWriter, r *http.Request) (str
 	return set.PublicURL, true
 }
 
+// cooledDown answers 429 itself when the account's last confirmation mail
+// went out less than emailconfirm.Cooldown ago, whether its change was
+// cancelled since or not.
+func (h *handlers) cooledDown(w http.ResponseWriter, r *http.Request, account int64, now time.Time) bool {
+	last, ok, err := emailconfirm.LastSent(r.Context(), h.d.Store, account)
+	if err != nil {
+		routeutil.Internal(w, r, "last confirmation", err)
+		return false
+	}
+	if ok && now.Sub(last) < emailconfirm.Cooldown {
+		w.Header().Set("Retry-After", strconv.Itoa(int((emailconfirm.Cooldown-now.Sub(last)).Seconds())+1))
+		routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.email_confirmation_recent", "email_confirmation_recent")
+		return false
+	}
+	return true
+}
+
 // queueConfirmation makes the link that gives the account the address and
 // mails it there.
 func (h *handlers) queueConfirmation(r *http.Request, tx *store.Tx, sender *securitymail.Sender, a authn.Account, email, base string,
@@ -284,9 +296,8 @@ func (h *handlers) sendConfirmation(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		email = a.Email
-	} else if now.Sub(pending.CreatedAt) < emailconfirm.Cooldown {
-		w.Header().Set("Retry-After", strconv.Itoa(int((emailconfirm.Cooldown-now.Sub(pending.CreatedAt)).Seconds())+1))
-		routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.email_confirmation_recent", "email_confirmation_recent")
+	}
+	if !h.cooledDown(w, r, a.ID, now) {
 		return
 	}
 	base, ok := h.confirmationBase(w, r)
@@ -309,7 +320,7 @@ func (h *handlers) cancelConfirmation(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	ctx := r.Context()
 	if err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-		if err := emailconfirm.Cancel(ctx, tx, p.Account.ID); err != nil {
+		if err := emailconfirm.End(ctx, tx, p.Account.ID, h.a.Now()); err != nil {
 			return err
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.email_change_cancelled", TargetType: "account",

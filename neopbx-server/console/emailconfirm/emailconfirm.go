@@ -65,6 +65,29 @@ func Cancel(ctx context.Context, q store.Querier, accountID int64) error {
 	return err
 }
 
+// End ends the account's change that waits; the address stays. The row
+// stays until housekeeping removes it, so LastSent still sees when its
+// mail went out.
+func End(ctx context.Context, q store.Querier, accountID int64, now time.Time) error {
+	_, err := q.Exec(ctx, `UPDATE email_confirmations SET expires_at = ? WHERE account_id = ? AND expires_at > ?`,
+		store.TimeValue(now), accountID, store.TimeValue(now))
+	return err
+}
+
+// LastSent is when the account's newest link was made, used or not, ended
+// or not; false when it has none. Cooldown counts from it.
+func LastSent(ctx context.Context, q store.Querier, accountID int64) (time.Time, bool, error) {
+	var created httpx.Time
+	err := q.QueryRow(ctx, `SELECT created_at FROM email_confirmations WHERE account_id = ? ORDER BY id DESC LIMIT 1`, accountID).Scan(&created)
+	if errors.Is(err, sql.ErrNoRows) {
+		return time.Time{}, false, nil
+	}
+	if err != nil {
+		return time.Time{}, false, err
+	}
+	return created.Time, true, nil
+}
+
 // Of is the account's change that waits, false when there is none.
 func Of(ctx context.Context, q store.Querier, accountID int64, now time.Time) (Pending, bool, error) {
 	p := Pending{AccountID: accountID}

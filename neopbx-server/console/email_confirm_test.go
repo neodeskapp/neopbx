@@ -169,6 +169,16 @@ func TestOwnAddressChangeNeedsAStepUpAndTheMailedLink(t *testing.T) {
 		if a := anon.do("POST", "/api/auth/email-confirmations/"+late[1], nil); a.status != 404 {
 			t.Fatalf("a cancelled change was confirmed: %d %s", a.status, a.raw)
 		}
+		// Cancelling does not start the one-mail-a-minute limit afresh,
+		// else one step-up could mail any address again and again
+		if a := bc.do("PATCH", "/api/me", map[string]any{"email": "b.schulz@fernhill-it.example"}); a.status != 429 ||
+			a.code() != "email_confirmation_recent" {
+			t.Fatalf("a change right after a cancelled one: %d %s", a.status, a.raw)
+		}
+		if got := mails(); len(got) != 0 {
+			t.Fatalf("mails within the minute: %+v", got)
+		}
+		s.clock.Add(time.Minute)
 		bc.do("PATCH", "/api/me", map[string]any{"email": "b.schulz@fernhill-it.example"}).want(t, 200, "third change")
 		late = confirmLinkInMail.FindStringSubmatch(mails()[0].text)
 		s.clock.Add(25 * time.Hour)

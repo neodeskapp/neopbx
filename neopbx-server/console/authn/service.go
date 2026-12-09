@@ -40,6 +40,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/emailconfirm"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/session"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -259,7 +260,10 @@ func (s *Service) Housekeeping(h *housekeeping.Service) {
 	h.Add(housekeeping.Rule{Name: "ended sessions", Table: "sessions", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "sign-in challenges", Table: "sign_in_challenges", Column: "expires_at", Keep: gone})
 	h.Add(housekeeping.Rule{Name: "passkey ceremonies", Table: "passkey_ceremonies", Column: "expires_at", Keep: gone})
-	h.Add(housekeeping.Rule{Name: "e-mail confirmations", Table: "email_confirmations", Column: "expires_at", Keep: gone})
+	// An ended link's row stays a minute, so cancelling a change does not
+	// start emailconfirm.Cooldown afresh
+	h.Add(housekeeping.Rule{Name: "e-mail confirmations", Table: "email_confirmations", Column: "expires_at",
+		Keep: func(context.Context) time.Duration { return emailconfirm.Cooldown }})
 	h.Add(housekeeping.Rule{Name: "password links", Table: "password_links", Column: "expires_at",
 		Keep: func(context.Context) time.Duration { return 30 * 24 * time.Hour }})
 	h.Add(housekeeping.Rule{Name: "sign-in attempts", Table: "sign_in_attempts", Column: "at", Keep: func(ctx context.Context) time.Duration {

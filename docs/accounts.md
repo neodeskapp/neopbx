@@ -349,8 +349,10 @@ console address the change is refused with 409 `email_confirmation_unavailable`;
 address then. Opening the link (`GET` reads it, the page's button sends
 `POST /api/auth/email-confirmations/{token}`; no sign-in needed) makes the address the account's,
 as a confirmed one, mails the old address (`email_changed`) and writes `profile.email_confirmed`.
-`POST /api/me/email-confirmation` mails the link again, at most once a minute, or, with no change
-waiting, a link that confirms the unconfirmed address the account has. Taking the own address away
+`POST /api/me/email-confirmation` mails the link again, or, with no change waiting, a link that
+confirms the unconfirmed address the account has. One account gets at most one such mail a minute
+(429 `email_confirmation_recent`), whichever route sent it and whether its change was cancelled
+since or not. Taking the own address away
 (an empty `email`) needs the step-up too.
 
 **Addresses from before.** Migration 0050 leaves every address that existed unconfirmed, except
@@ -363,7 +365,8 @@ asks the person to open Your account, where the address has **Send a confirmatio
 same transaction (`lifecycle.EndCredentials`): console sessions with their step-ups, app sessions
 and grants, sign-in challenges and the impersonations that speak for it, API tokens, passkeys, the
 second factor and recovery codes, the password and its links, open app invitations, an address
-change that waits, web push subscriptions and the secret of faxes sent by mail. The audit entry
+change that waits, web push subscriptions, the secret of faxes sent by mail, and click to call
+pairings that were approved but have not fetched their token yet. The audit entry
 `account.identity_linked` counts what ended, and the account's address gets `identity_linked`.
 That address is the one the account had confirmed and the provider's verified one, so the person
 who signed in and the account's former holder both read it. What belongs to the account and is no
