@@ -162,14 +162,24 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	now := h.a.Now()
 	var base string
 	if change && prof.Email != "" {
+		// One confirmation mail a minute, so a step-up cannot mail any
+		// address again and again
+		if pending, waiting, err := emailconfirm.Of(ctx, h.d.Store, a.ID, now); err != nil {
+			routeutil.Internal(w, r, "pending address", err)
+			return
+		} else if waiting && now.Sub(pending.CreatedAt) < emailconfirm.Cooldown {
+			w.Header().Set("Retry-After", strconv.Itoa(int((emailconfirm.Cooldown-now.Sub(pending.CreatedAt)).Seconds())+1))
+			routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.email_confirmation_recent", "email_confirmation_recent")
+			return
+		}
 		var ok bool
 		if base, ok = h.confirmationBase(w, r); !ok {
 			return
 		}
 	}
-	now := h.a.Now()
 	sender := securitymail.New(h.d)
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		if err := authn.UpdateProfile(ctx, tx, a.ID, prof, now); err != nil {

@@ -135,6 +135,10 @@ func TestOwnAddressChangeNeedsAStepUpAndTheMailedLink(t *testing.T) {
 		if a := bc.do("POST", "/api/me/email-confirmation", nil); a.status != 429 || a.code() != "email_confirmation_recent" {
 			t.Fatalf("a second mail at once: %d %s", a.status, a.raw)
 		}
+		if a := bc.do("PATCH", "/api/me", map[string]any{"email": "someone.else@fernhill-it.example"}); a.status != 429 ||
+			a.code() != "email_confirmation_recent" {
+			t.Fatalf("a second change at once: %d %s", a.status, a.raw)
+		}
 		anon := s.client("198.51.100.141")
 		info := anon.do("GET", "/api/auth/email-confirmations/"+link[1], nil).want(t, 200, "peek").data()
 		if info["username"] != "ben" || info["email"] != "ben.schulz@fernhill-it.example" {

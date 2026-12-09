@@ -7982,7 +7982,7 @@
         "operationId": "updateMe",
         "tags": ["me"],
         "summary": "Change the own profile",
-        "description": "Browser sessions only. A new `email` needs a step-up (403 `step_up_required`) and is not the account's at once: the server mails a link to it (`email_pending`), and the address changes when the link is opened (`POST /api/auth/email-confirmations/{token}`). Without mail or the console address that is 409 `email_confirmation_unavailable`. An empty `email` takes the address away (with a step-up).",
+        "description": "Browser sessions only. A new `email` needs a step-up (403 `step_up_required`) and is not the account's at once: the server mails a link to it (`email_pending`), and the address changes when the link is opened (`POST /api/auth/email-confirmations/{token}`). Without mail or the console address that is 409 `email_confirmation_unavailable`, and within a minute of the last confirmation mail 429 `email_confirmation_recent`. An empty `email` takes the address away (with a step-up).",
         "security": [
           { "session": [] }
         ],
