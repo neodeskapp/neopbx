@@ -40,6 +40,10 @@ type Service struct {
 
 	mu      sync.Mutex
 	clients map[int64]cachedClient
+
+	// taking is a test hook: it runs in take between reading a sign-in
+	// and removing it
+	taking func()
 }
 
 type cachedClient struct {

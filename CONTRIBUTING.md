@@ -8,6 +8,11 @@ request needs, and the notes in [docs/](docs/) describe how the parts work.
   [security advisory](https://github.com/neodeskapp/neopbx/security/advisories/new),
   never in a public issue.
 - Code copied from another project names its source in an `UPSTREAM.md`.
+- `openapi.json`, the CLI's `commands.json` and the language files grow with
+  every part. Run `sh .github/merge/setup.sh` once in your clone: a merge of
+  `main` then merges them by name (a route, a command, a string) instead of
+  by line, and leaves conflict markers only where both sides changed the
+  same value.
 - Commit messages, AI-assisted contributions and the code of conduct follow
   the [guide of the neodeskapp organisation](https://github.com/neodeskapp/.github/blob/main/CONTRIBUTING.md).
 

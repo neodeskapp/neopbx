@@ -49,9 +49,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.SessionOnly)
 	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
-	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly)
+	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly, second)
 	d.Router.Post("/api/auth/passkey/options", h.passkeyOptions, login)
-	d.Router.Post("/api/auth/passkey", h.passkeySignIn, login)
+	d.Router.Post("/api/auth/passkey", h.passkeySignIn, stepLimit(d.Limits.Login, d.Limits.SecondFactor))
 	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
 	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
 	d.Router.Post("/api/auth/invitation", h.peekInvitation, login)
@@ -573,7 +573,9 @@ func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 			signInError(w, r, err)
 			return
 		}
-		if err != nil {
+		// The password must prove the session's own account: a directory
+		// finds the entry by name, and that entry can be another account's
+		if err != nil || a.ID != p.Account.ID {
 			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
 			return
 		}

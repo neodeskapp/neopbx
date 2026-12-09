@@ -318,7 +318,15 @@
 			</div>
 		</header>
 
-		<div class="scroll" bind:this={scroller}>
+		<!-- The thread scrolls when it is long: a keyboard must reach it (#810) -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="scroll"
+			bind:this={scroller}
+			tabindex="0"
+			role="region"
+			aria-label={t('chat.messages_label', { title })}
+		>
 			{#if chat.threadLoading && chat.messages.length === 0}
 				<ListState state="loading" />
 			{:else if chat.threadError && chat.messages.length === 0}
@@ -689,6 +697,10 @@
 		padding: var(--np-space-4);
 		overflow-y: auto;
 		scrollbar-width: thin;
+	}
+	.scroll:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
 	}
 	.older {
 		display: flex;
