@@ -214,7 +214,7 @@ class ChatNotifications(context: Context) {
                     .addRemoteInput(remoteInput)
                     .setAllowGeneratedReplies(false)
                     .setSemanticAction(Notification.Action.SEMANTIC_ACTION_REPLY)
-                    .setShowsUserInterface(false)
+                    .addExtras(noScreenExtras())
                     .build()
                 val readAction = if (readLabel.isBlank()) null else {
                     val readIntent = Intent(context, ChatNotificationReplyReceiver::class.java).apply {
@@ -230,7 +230,7 @@ class ChatNotifications(context: Context) {
                     )
                     Notification.Action.Builder(null as Icon?, readLabel, readPending)
                         .setSemanticAction(Notification.Action.SEMANTIC_ACTION_MARK_AS_READ)
-                        .setShowsUserInterface(false)
+                        .addExtras(noScreenExtras())
                         .build()
                 }
 
@@ -275,6 +275,15 @@ class ChatNotifications(context: Context) {
 
         fun deliverOpen(systemId: String, conversationId: String) {
             dispatch("onNotificationOpen", mapOf("systemId" to systemId, "conversationId" to conversationId))
+        }
+
+        /**
+         * Marks an action as one that shows no screen. The platform builder has no setter for
+         * it; AndroidX's NotificationCompat, which Android Auto reads actions with, takes it
+         * from this extra.
+         */
+        private fun noScreenExtras(): android.os.Bundle = android.os.Bundle().apply {
+            putBoolean("android.support.action.showsUserInterface", false)
         }
 
         fun deliverRead(systemId: String, conversationId: String) {
