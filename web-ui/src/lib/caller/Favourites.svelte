@@ -109,7 +109,7 @@
 		width: var(--np-touch);
 		height: var(--np-touch);
 		padding: 0;
-		border: 1px solid var(--np-line-strong);
+		border: 0;
 		border-radius: 50%;
 		background: none;
 		color: var(--np-ink);

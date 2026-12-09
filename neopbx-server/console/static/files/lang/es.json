@@ -1798,9 +1798,7 @@
       "title": "Ajustes"
     },
     "setup": {
-      "skip": "Omitir",
       "start": "Empezar",
-      "step": "Paso {n} de {total}",
       "test_sound": "Reproducir un sonido de prueba",
       "text": "Di algo. La barra se mueve cuando el micrófono te oye.",
       "title": "Prueba tu audio"
@@ -10933,7 +10931,6 @@
       "chat_title": "Nuevo mensaje de chat",
       "denied": "El navegador bloquea las notificaciones de este sitio. Permítelas en los ajustes del sitio.",
       "dismissed": "No se permitieron las notificaciones.",
-      "explain": "Recibe una notificación de las llamadas entrantes cuando no hay ninguna pestaña del teléfono abierta. Un clic abre el teléfono y contesta si aún suena.",
       "failed": "No se pudo cambiar el push. Inténtalo de nuevo.",
       "install_first": "En iPhone y iPad, añade primero el teléfono a la pantalla de inicio (Compartir, luego Añadir a pantalla de inicio) y ábrelo desde allí.",
       "missed": "Llamada perdida",

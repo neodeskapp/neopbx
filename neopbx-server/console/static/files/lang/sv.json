@@ -1798,9 +1798,7 @@
       "title": "Inställningar"
     },
     "setup": {
-      "skip": "Hoppa över",
       "start": "Börja",
-      "step": "Steg {n} av {total}",
       "test_sound": "Spela ett testljud",
       "text": "Säg något. Stapeln rör sig när mikrofonen hör dig.",
       "title": "Testa ditt ljud"
@@ -10933,7 +10931,6 @@
       "chat_title": "Nytt chattmeddelande",
       "denied": "Webbläsaren blockerar aviseringar för den här webbplatsen. Tillåt dem i webbplatsens inställningar.",
       "dismissed": "Aviseringar tilläts inte.",
-      "explain": "Få en avisering om inkommande samtal när ingen flik med telefonen är öppen. Ett klick öppnar telefonen och svarar om det fortfarande ringer.",
       "failed": "Push kunde inte ändras. Försök igen.",
       "install_first": "På iPhone och iPad lägger du först till telefonen på hemskärmen (Dela, sedan Lägg till på hemskärmen) och öppnar den därifrån.",
       "missed": "Missat samtal",

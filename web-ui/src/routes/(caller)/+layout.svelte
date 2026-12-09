@@ -865,11 +865,12 @@
 		border-bottom: 1px solid var(--np-line);
 		color: var(--np-ink-2);
 	}
+	/* What to do, as a text button at the end of the line: no outlined box */
 	.np-strip button,
 	.start-error button {
 		min-height: var(--np-touch);
-		padding: 0 var(--np-space-4);
-		border: 1px solid var(--np-line-strong);
+		padding: 0 var(--np-space-3);
+		border: 0;
 		border-radius: var(--np-radius-m);
 		background: none;
 		color: var(--np-ink);
@@ -1053,7 +1054,8 @@
 		.icon-link:hover,
 		.list-tab:hover,
 		.tab:hover,
-		.np-strip button:hover {
+		.np-strip button:hover,
+		.start-error button:hover {
 			background: var(--np-hover);
 		}
 	}

@@ -1798,9 +1798,7 @@
       "title": "Nastavení"
     },
     "setup": {
-      "skip": "Přeskočit",
       "start": "Začít",
-      "step": "Krok {n} z {total}",
       "test_sound": "Přehrát zkušební zvuk",
       "text": "Něco řekněte. Pruh se pohne, když vás mikrofon slyší.",
       "title": "Vyzkoušejte zvuk"
@@ -10936,7 +10934,6 @@
       "chat_title": "Nová zpráva v chatu",
       "denied": "Prohlížeč blokuje oznámení pro tento web. Povolte je v nastavení webu.",
       "dismissed": "Oznámení nebyla povolena.",
-      "explain": "Dostávejte oznámení o příchozích hovorech, když není otevřená žádná karta telefonu. Kliknutí otevře telefon a přijme hovor, pokud ještě zvoní.",
       "failed": "Push se nepodařilo přepnout. Zkuste to znovu.",
       "install_first": "Na iPhonu a iPadu nejprve přidejte telefon na plochu (Sdílet, pak Přidat na plochu) a otevírejte ho odtud.",
       "missed": "Zmeškaný hovor",

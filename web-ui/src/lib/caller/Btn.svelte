@@ -1,7 +1,8 @@
 <!--
-  The caller's plain button: outlined by default, `primary` filled with ink
-  (the one primary action of a sheet or a page), `lime` for a call action
-  where it is the only lime of the view, `text` without an outline. `wide`
+  The caller's plain button: a word in ink by default, without a frame
+  ("Flat"), `primary` filled with ink (the one primary action of a sheet or
+  a page), `lime` for a call action where it is the only lime of the view,
+  `text` a quieter word in ink 2. `wide`
   takes the full width. With `href` it is a link that looks the same.
 -->
 <script lang="ts">
@@ -65,7 +66,7 @@
 		gap: var(--np-space-2);
 		min-height: var(--np-touch);
 		padding: 0 var(--np-space-4);
-		border: 1px solid var(--np-line-strong);
+		border: 1px solid transparent;
 		border-radius: var(--np-radius-m);
 		background: none;
 		color: var(--np-ink);
@@ -101,7 +102,7 @@
 		width: 100%;
 	}
 	.np-btn:disabled {
-		border-color: var(--np-line);
+		border-color: transparent;
 		background: none;
 		color: var(--np-ink-3);
 		cursor: default;

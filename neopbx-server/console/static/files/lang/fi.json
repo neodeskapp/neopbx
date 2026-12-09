@@ -1798,9 +1798,7 @@
       "title": "Asetukset"
     },
     "setup": {
-      "skip": "Ohita",
       "start": "Aloita",
-      "step": "Vaihe {n}/{total}",
       "test_sound": "Toista testiääni",
       "text": "Sano jotain. Palkki liikkuu, kun mikrofoni kuulee sinut.",
       "title": "Testaa äänesi"
@@ -10933,7 +10931,6 @@
       "chat_title": "Uusi chat-viesti",
       "denied": "Selain estää tämän sivuston ilmoitukset. Salli ne sivuston asetuksissa.",
       "dismissed": "Ilmoituksia ei sallittu.",
-      "explain": "Saat ilmoituksen saapuvista puheluista, kun mikään puhelimen välilehti ei ole auki. Napsautus avaa puhelimen ja vastaa, jos puhelu vielä soi.",
       "failed": "Pushia ei voitu vaihtaa. Yritä uudelleen.",
       "install_first": "Lisää iPhonessa ja iPadissa puhelin ensin Koti-valikkoon (Jaa, sitten Lisää Koti-valikkoon) ja avaa se sieltä.",
       "missed": "Vastaamaton puhelu",
