@@ -19,24 +19,23 @@
 #   job                     runs for changes under
 #   checks                  every change
 #   go                      neopbx-server, web-ui, docs, install
-#   phonefarm               neopbx-server
 #   go-foundation           neopbx-server, web-ui, docs
 #   asterisk                shared files only
 #   web                     web-ui
 #   calls                   neopbx-server
 #   browser-calls           neopbx-server, web-ui
 #   e2e                     neopbx-server, web-ui
-#   install-checks          install, appliance
 #   install                 neopbx-server, web-ui, install
 #   contract                neopbx-server
 #   native-install          neopbx-server, web-ui, install
-#   vm-image-changes        neopbx-server, install, appliance
+#   vm-image                appliance, install, @vm-image,
+#                           .github/workflows/vm-image.yml,
+#                           (not for shared files)
 #   helm                    neopbx-server, web-ui, deploy
 #   meetings                neopbx-server, web-ui
 #   apps                    neopbx-server, web-ui, apps/desktop,
 #                           apps/browser-extension
 #   sbc                     neopbx-server, install
-#   push-relay              relay
 #   mobile-call-engine      apps/mobile/packages/call_engine, @calls
 #   mobile-car-android      apps/mobile/packages/car
 #   mobile-car-ios          apps/mobile/packages/car
@@ -51,13 +50,19 @@
 #                           neopbx-server/notifications,
 #                           neopbx-server/console/routes/mobilepush, @calls
 #
+#   @vm-image               neopbx-server/updater,
+#                           neopbx-server/cmd/releasesign,
+#                           neopbx-server/subcommands_appliance.go,
+#                           neopbx-server/subcommands_update.go,
+#                           neopbx-server/console/routes/sysadmin/updates.go
 #   @calls                  neopbx-server/calling, neopbx-server/engine,
 #                           neopbx-server/console/sipws,
 #                           neopbx-server/console/handlers,
 #                           neopbx-server/asterisk/astconf,
 #                           neopbx-server/phonefarm
 #
-#   These run every job, and so does any path no rule names:
+#   These run every job but the ones marked, and so does any path no
+#   rule names:
 #                           .github, docker, design,
 #                           neopbx-server/openapi/openapi.json,
 #                           neopbx-server/pbxcli/commands.json,
@@ -129,7 +134,7 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.jobs), 'checks')
     name: repo checks
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       # Change both together: the SHA-256 of the linux_x64 tarball is in
       # gitleaks_<version>_checksums.txt of the release.
@@ -175,6 +180,70 @@ jobs:
       - name: The parity ledger is generated from its data and names tests that exist
         working-directory: neopbx-server
         run: go run ./cmd/repotool parity --check
+
+      # The phone farm (neopbx-server/phonefarm). The calls through a real
+      # Asterisk build only with the tag "calls". They skip here, but they
+      # must keep compiling.
+      - name: The phone farm's go vet with the calls tag
+        working-directory: neopbx-server
+        run: go vet -tags calls ./phonefarm/...
+
+      # The self-tests use real sockets and timing. Running them several
+      # times in a row shows a flaky test before it reaches main.
+      - name: The phone farm's self-tests, five times in a row
+        working-directory: neopbx-server
+        run: go test -race -count=5 ./phonefarm/...
+
+      # The Docker install's scripts and files: ShellCheck, the scripts' own
+      # tests, and the pins the image and the compose file must agree on
+      - name: ShellCheck of the install scripts
+        run: |
+          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
+            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
+            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh \
+            appliance/*.sh appliance/test/*.sh appliance/rootfs/usr/lib/neopbx-appliance/*
+
+      - name: The install scripts' tests
+        run: |
+          install/test/unit.sh
+          install/test/native-unit.sh
+          install/test/remote-update.sh
+          install/test/release.sh
+          appliance/test/unit.sh
+
+      - name: The image builds the web app with the Node.js of .node-version
+        run: |
+          want=$(tr -d '[:space:]' < .node-version)
+          got=$(sed -n 's/^ARG NODE_VERSION=//p' docker/Dockerfile)
+          if [ "$got" != "$want" ]; then
+            echo "docker/Dockerfile has ARG NODE_VERSION=$got, .node-version says $want."
+            echo "Change both, and the node image's digest in the Dockerfile with them."
+            exit 1
+          fi
+
+      - name: compose.yml runs the Asterisk image of this checkout
+        run: |
+          want=$(docker/asterisk/ref.sh)
+          got=$(sed -n 's/.*ASTERISK_TAG:-\([^}]*\)}.*/\1/p' install/compose.yml)
+          if [ "$got" != "$want" ]; then
+            echo "install/compose.yml runs Asterisk $got, docker/asterisk/ref.sh says $want."
+            echo "Set the default of ASTERISK_TAG in install/compose.yml to $want."
+            exit 1
+          fi
+
+      - name: compose.yml reads
+        run: docker compose -f install/compose.yml config --quiet
+
+      # The mobile push relay (relay, its own Go module)
+      - name: Build, vet and test the relay
+        working-directory: relay
+        run: |
+          go build ./cmd/neopbx-relay
+          go vet ./...
+          go test -race ./...
+
+      - name: Build the relay image
+        run: docker build -t neopbx-relay:ci relay
 
   go:
     needs: changes
@@ -241,34 +310,6 @@ jobs:
           fi
           # shellcheck disable=SC2086
           go test -race -count=1 $pkgs
-
-  phonefarm:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.jobs), 'phonefarm')
-    name: phone farm
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: neopbx-server/go.mod
-          cache-dependency-path: neopbx-server/go.mod
-
-      # The calls through a real Asterisk build only with the tag "calls".
-      # They skip here, but they must keep compiling.
-      - name: go vet with the calls tag
-        working-directory: neopbx-server
-        run: go vet -tags calls ./phonefarm/...
-
-      # The self-tests use real sockets and timing. Running them several
-      # times in a row shows a flaky test before it reaches main.
-      - name: self-tests, five times in a row
-        working-directory: neopbx-server
-        run: go test -race -count=5 ./phonefarm/...
 
   go-foundation:
     needs: changes
@@ -792,57 +833,6 @@ jobs:
         run: |
           for n in main fresh idle live; do .github/test-stack/up.sh stop "$n"; done
 
-  # The Docker install's scripts and files: ShellCheck, the scripts' own
-  # tests, and the pins the image and the compose file must agree on
-  install-checks:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.jobs), 'install-checks')
-    name: install scripts and files
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 1
-
-      - name: ShellCheck
-        run: |
-          docker run --rm -v "$PWD:/mnt:ro" -w /mnt \
-            koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d \
-            -x install/*.sh install/test/*.sh docker/entrypoint.sh docker/healthcheck.sh \
-            appliance/*.sh appliance/test/*.sh appliance/rootfs/usr/lib/neopbx-appliance/*
-
-      - name: The scripts' tests
-        run: |
-          install/test/unit.sh
-          install/test/native-unit.sh
-          install/test/remote-update.sh
-          install/test/release.sh
-          appliance/test/unit.sh
-
-      - name: The image builds the web app with the Node.js of .node-version
-        run: |
-          want=$(tr -d '[:space:]' < .node-version)
-          got=$(sed -n 's/^ARG NODE_VERSION=//p' docker/Dockerfile)
-          if [ "$got" != "$want" ]; then
-            echo "docker/Dockerfile has ARG NODE_VERSION=$got, .node-version says $want."
-            echo "Change both, and the node image's digest in the Dockerfile with them."
-            exit 1
-          fi
-
-      - name: compose.yml runs the Asterisk image of this checkout
-        run: |
-          want=$(docker/asterisk/ref.sh)
-          got=$(sed -n 's/.*ASTERISK_TAG:-\([^}]*\)}.*/\1/p' install/compose.yml)
-          if [ "$got" != "$want" ]; then
-            echo "install/compose.yml runs Asterisk $got, docker/asterisk/ref.sh says $want."
-            echo "Set the default of ASTERISK_TAG in install/compose.yml to $want."
-            exit 1
-          fi
-
-      - name: compose.yml reads
-        run: docker compose -f install/compose.yml config --quiet
-
   # The Docker install from start to end on the runner, which has the
   # host's ports to itself: install with --images-from, sign in, update,
   # stop the server alone, start, uninstall (install/test/e2e.sh)
@@ -1034,41 +1024,10 @@ jobs:
       - name: Install, sign in, update, roll back, stop the server, update Asterisk, uninstall, purge
         run: install/test/native-container.sh "${{ matrix.system }}" dist/first dist/second
 
-  # Whether a pull request changes what the VM image is made of or how it
-  # updates. The nightly run and a run by hand always build the image.
-  vm-image-changes:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.jobs), 'vm-image-changes')
-    name: VM image needed
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      build: ${{ steps.changed.outputs.build }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          # The merge commit and its first parent, the base it is tested on
-          fetch-depth: 2
-
-      - name: Did the image's parts change?
-        id: changed
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != pull_request ] ||
-            ! git diff --quiet HEAD^1 HEAD -- appliance install \
-              neopbx-server/updater neopbx-server/cmd/releasesign \
-              neopbx-server/subcommands_appliance.go neopbx-server/subcommands_update.go \
-              neopbx-server/console/routes/sysadmin/updates.go \
-              .github/workflows/vm-image.yml; then
-            echo "build=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "build=false" >> "$GITHUB_OUTPUT"
-            echo "Nothing the VM image is made of changed; the nightly run builds it."
-          fi
-
   # The VM image, built, booted and updated (.github/workflows/vm-image.yml)
   vm-image:
-    needs: vm-image-changes
-    if: needs.vm-image-changes.outputs.build == 'true'
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.jobs), 'vm-image')
     permissions:
       contents: read
       packages: read
@@ -1419,27 +1378,6 @@ jobs:
           for system in $SYSTEMS; do
             install/sbc/test.sh "$system" dist
           done
-
-  push-relay:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.jobs), 'push-relay')
-    name: mobile push relay
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: relay/go.mod
-          cache-dependency-path: relay/go.mod
-      - name: Build, vet and test the relay
-        working-directory: relay
-        run: |
-          go build ./cmd/neopbx-relay
-          go vet ./...
-          go test -race ./...
-      - name: Build the relay image
-        run: docker build -t neopbx-relay:ci relay
 
   # Mobile call engine (apps/mobile/packages/call_engine): strict Dart/Flutter
   # analysis, offline unit tests and a real-Asterisk integration test using the
@@ -3199,7 +3137,7 @@ jobs:
           pkill -f "Xvfb :99" >/dev/null 2>&1 || true
 
   passed:
-    needs: [changes, checks, go, phonefarm, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install-checks, install, native-install, vm-image-changes, vm-image, helm, meetings, apps, sbc, push-relay, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android]
+    needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android]
     if: always()
     name: CI passed
     runs-on: ubuntu-latest

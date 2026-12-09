@@ -58,6 +58,13 @@ INSTALL = "install/**"
 APP = "apps/mobile/**"
 # A name that starts with "@" stands for a group of patterns
 GROUPS = {
+    "@vm-image": [
+        "neopbx-server/updater/**",
+        "neopbx-server/cmd/releasesign/**",
+        "neopbx-server/subcommands_appliance.go",
+        "neopbx-server/subcommands_update.go",
+        "neopbx-server/console/routes/sysadmin/updates.go",
+    ],
     "@calls": [
         "neopbx-server/calling/**",
         "neopbx-server/engine/**",
@@ -69,26 +76,26 @@ GROUPS = {
 }
 
 # The job ids of ci.yml and what runs them. "checks" runs for every change.
+# A job whose list starts with "!" runs for its own paths alone, not for
+# shared files: the VM image (15 minutes with KVM) is built by a pull
+# request that changes what it is made of, and every night.
 JOBS = {
     "checks": ["**"],
     "go": [SERVER, WEB, DOCS, INSTALL],
-    "phonefarm": [SERVER],
     "go-foundation": [SERVER, WEB, DOCS],
     "asterisk": [],
     "web": [WEB],
     "calls": [SERVER],
     "browser-calls": [SERVER, WEB],
     "e2e": [SERVER, WEB],
-    "install-checks": [INSTALL, "appliance/**"],
     "install": [SERVER, WEB, INSTALL],
     "contract": [SERVER],
     "native-install": [SERVER, WEB, INSTALL],
-    "vm-image-changes": [SERVER, INSTALL, "appliance/**"],
+    "vm-image": ["!", "appliance/**", INSTALL, "@vm-image", ".github/workflows/vm-image.yml"],
     "helm": [SERVER, WEB, "deploy/**"],
     "meetings": [SERVER, WEB],
     "apps": [SERVER, WEB, "apps/desktop/**", "apps/browser-extension/**"],
     "sbc": [SERVER, INSTALL],
-    "push-relay": ["relay/**"],
     "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls"],
     "mobile-car-android": ["apps/mobile/packages/car/**"],
     "mobile-car-ios": ["apps/mobile/packages/car/**"],
@@ -113,8 +120,13 @@ JOBS = {
 def patterns(job):
     out = []
     for p in JOBS[job]:
-        out += GROUPS.get(p, [p])
+        if p != "!":
+            out += GROUPS.get(p, [p])
     return out
+
+
+def own_paths_only(job):
+    return JOBS[job][:1] == ["!"]
 
 
 KNOWN = sorted({p for j in JOBS for p in patterns(j) if p != "**"} | set(SHARED) | set(DOCS_ONLY))
@@ -132,12 +144,14 @@ def jobs_for(files, event="pull_request"):
         return list(ON_MAIN)
     if event != "pull_request" or not files:
         return list(JOBS)
-    for f in files:
-        if any(matches(f, p) for p in SHARED):
-            return list(JOBS)
-        if not any(matches(f, p) for p in KNOWN):
-            return list(JOBS)
-    return [j for j in JOBS if any(matches(f, p) for f in files for p in patterns(j))]
+    everything = any(
+        any(matches(f, p) for p in SHARED) or not any(matches(f, p) for p in KNOWN) for f in files
+    )
+    return [
+        j
+        for j in JOBS
+        if (everything and not own_paths_only(j)) or any(matches(f, p) for f in files for p in patterns(j))
+    ]
 
 
 def _names(ps):
@@ -163,13 +177,16 @@ def table():
     width = max(len(j) for j in JOBS)
     out = ["#   %-*s  %s" % (width, "job", "runs for changes under")]
     for job, ps in JOBS.items():
-        words = ["every change"] if ps == ["**"] else (_names(ps) or ["shared files only"])
+        words = ["every change"] if ps == ["**"] else (_names([p for p in ps if p != "!"]) or ["shared files only"])
+        if ps[:1] == ["!"]:
+            words.append("(not for shared files)")
         out += _rows(job, width, words)
     out.append("#")
     for name, ps in GROUPS.items():
         out += _rows(name, width, _names(ps))
     out.append("#")
-    out.append("#   These run every job, and so does any path no rule names:")
+    out.append("#   These run every job but the ones marked, and so does any path no")
+    out.append("#   rule names:")
     out += _rows("", width, _names(SHARED))
     out.append("#   These run the repo checks alone:")
     out += _rows("", width, DOCS_ONLY)
