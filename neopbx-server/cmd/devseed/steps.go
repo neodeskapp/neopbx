@@ -263,7 +263,7 @@ func (s *seeder) create(ctx context.Context, tx *store.Tx, p person, hash string
 		return 0, fmt.Errorf("%s: no department %q", p.username, p.department)
 	}
 	id, err := authn.CreateAccount(ctx, tx, authn.NewAccount{
-		Username: p.username, SystemRole: p.systemRole, PasswordHash: hash,
+		Username: p.username, SystemRole: p.systemRole, PasswordHash: hash, EmailConfirmed: true,
 		Profile: authn.Profile{Email: p.email(), FirstName: p.first, LastName: p.last},
 	}, s.now)
 	if err != nil {

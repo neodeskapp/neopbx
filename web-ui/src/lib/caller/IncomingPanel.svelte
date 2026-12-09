@@ -1,15 +1,15 @@
 <!--
-  A call that rings here. On the phone (`panel` false) it fills the
-  screen: which line was called at the top, the person in the middle with
-  a soft pulse, Decline and Answer as 72 px circles at the bottom. On the
-  desktop it is a compact panel at the top of the call column, with pills.
+  A call that rings here: who, the number, which line was called when it
+  is known, Decline and Answer. On the phone (`panel` false) it fills the
+  screen with the name in the middle and Decline and Answer as 72 px
+  circles at the bottom. On the desktop it is the top of the call column,
+  with pills. Send to voicemail and Reply stay quiet words.
   Answer takes the focus, so Enter answers; Escape declines (the layout's
   keyboard map). `othersUp` says that answering holds the current call.
 -->
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
-	import Avatar from './Avatar.svelte';
 	import Pill from './Pill.svelte';
 	import RoundAction from './RoundAction.svelte';
 	import type { RingingView } from './types.ts';
@@ -47,13 +47,10 @@
 	class={['np-incoming', panel && 'panel']}
 	aria-label={t('webcaller.incoming.announce', { name: call.name })}
 >
-	<p class="line">{call.line}</p>
 	<div class="party">
-		<Avatar name={call.name} size={panel ? 'm' : 'l'} ring />
-		<div class="copy">
-			<h2 class="name">{call.name}</h2>
-			{#if call.detail}<p class="meta">{call.detail}</p>{/if}
-		</div>
+		<h2 class="name">{call.name}</h2>
+		{#if call.detail}<p class="meta">{call.detail}</p>{/if}
+		{#if call.line}<p class="line">{call.line}</p>{/if}
 	</div>
 	{#if othersUp}<p class="note">{t('webcaller.incoming.holds_current')}</p>{/if}
 	{#if onvoicemail || onreply}
@@ -121,19 +118,7 @@
 		min-height: 100%;
 		padding: 0 var(--np-space-5) var(--np-space-5);
 	}
-	.line {
-		margin: 0;
-		padding-top: var(--np-space-6);
-		font-size: var(--np-size-3);
-		font-weight: 500;
-		line-height: var(--np-line-3);
-		text-align: center;
-	}
 	.party {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--np-space-4);
 		margin: auto 0;
 		text-align: center;
 	}
@@ -144,9 +129,11 @@
 		overflow-wrap: anywhere;
 		unicode-bidi: plaintext;
 	}
-	.meta {
+	.meta,
+	.line {
 		margin: var(--np-space-2) 0 0;
 		color: var(--np-ink-2);
+		font-variant-numeric: var(--np-numbers);
 	}
 	.note {
 		margin: 0 0 var(--np-space-3);
@@ -193,27 +180,19 @@
 	}
 	.panel {
 		min-height: 0;
-		padding: var(--np-space-4) var(--np-space-5) var(--np-space-5);
+		padding: var(--np-space-5) var(--np-space-5) var(--np-space-5);
 		border-bottom: 1px solid var(--np-line);
 	}
-	.panel .line {
-		padding-top: 0;
-		color: var(--np-ink-2);
-		font-size: var(--np-size-2);
-		font-weight: 400;
-		text-align: start;
-	}
 	.panel .party {
-		flex-direction: row;
 		margin: 0;
-		padding-top: var(--np-space-3);
 		text-align: start;
 	}
 	.panel .name {
 		font-size: var(--np-size-4);
 		line-height: var(--np-line-4);
 	}
-	.panel .meta {
+	.panel .meta,
+	.panel .line {
 		margin-top: 0;
 	}
 	.panel .note {
@@ -222,7 +201,7 @@
 	}
 	.panel .quiet-actions {
 		justify-content: flex-start;
-		margin: var(--np-space-3) calc(var(--np-space-3) * -1) 0;
+		margin: var(--np-space-2) calc(var(--np-space-3) * -1) 0;
 	}
 	.panel .actions {
 		display: flex;

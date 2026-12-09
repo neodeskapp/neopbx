@@ -23,7 +23,7 @@ test('lists the shared phones, who is logged in and the dial code, and axe finds
 	page
 }) => {
 	await open(page, '/admin/devices/hot-desking', /^(Devices|Hot desking)$/);
-	await expect(said(page, '2 shared phones')).toBeVisible();
+	await expect(page.locator('main tbody tr:not(.spacer)')).toHaveCount(2);
 	const window = page.getByRole('row', { name: /Desk by the window/ });
 	await expect(window).toContainText('Mira Novak (300)');
 	await expect(window).toContainText('18:00');
@@ -128,7 +128,7 @@ test('shares a new desk phone and stops sharing it', async ({ page, baseURL }) =
 		await d.getByRole('button', { name: 'Share' }).click();
 		await shared;
 		await expect(said(page, 'E2E spare desk is shared now.')).toBeVisible();
-		await expect(said(page, '3 shared phones')).toBeVisible();
+		await expect(page.getByRole('row', { name: /E2E spare desk/ })).toBeVisible();
 
 		await rowMenu(page, 'Actions for E2E spare desk', 'Stop sharing…');
 		await confirm(page, 'Stop sharing the phone?', 'Stop sharing');

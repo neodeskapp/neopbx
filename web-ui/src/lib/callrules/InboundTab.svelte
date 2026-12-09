@@ -8,7 +8,7 @@
 	import { deleteInboundRule, listInboundRules, type InboundRule } from '#lib/api/callrules.ts';
 	import { ApiError } from '#lib/api/client.ts';
 	import { listDIDs, listDestinations, type DID, type DestinationOption } from '#lib/api/trunks.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -64,7 +64,10 @@
 		return () => ctrl.abort();
 	});
 
-	const didNumber = (id: string) => dids.find((d) => d.id === id)?.number ?? id;
+	const didNumber = (id: string) => {
+		const n = dids.find((d) => d.id === id)?.number;
+		return n ? formatPhone(n) : id;
+	};
 
 	let editing = $state<{ rule: InboundRule | null } | null>(null);
 

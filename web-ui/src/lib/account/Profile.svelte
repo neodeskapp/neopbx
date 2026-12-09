@@ -2,16 +2,27 @@
   Your account › Profile (#profile): the name and email of the signed-in
   account (PATCH /api/me), with the username and roles as facts. One form,
   one save.
+
+  A new email address needs a step-up and is not the account's at once: the
+  server mails a link to it, and the address changes when the link is
+  opened. Until then a line under the field names the waiting address, with
+  Send again and Cancel change. An address nobody confirmed (from before,
+  or typed without a link) gets a warning row with Send a confirmation
+  link: only a confirmed address links the account to single sign-on.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { updateMe, type Me } from '#lib/api/me.ts';
+	import { cancelEmailChange, sendEmailConfirmation, updateMe, type Me } from '#lib/api/me.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { membershipLine } from '#lib/people/people.ts';
+	import AttentionRow from '#lib/ui/AttentionRow.svelte';
+	import Button from '#lib/ui/Button.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { createForm, warnOnLeave } from '#lib/ui/form.svelte.ts';
 
 	let { me, onchange }: { me: Me; onchange: (me: Me) => void } = $props();
@@ -21,18 +32,49 @@
 		initial: untrack(() => ({ first_name: me.first_name, last_name: me.last_name, email: me.email })),
 		validate: (v) => ({ email: v.email && !v.email.includes('@') ? t('users.email_invalid') : undefined }),
 		submit: async (v) => {
-			const saved = await updateMe({
-				first_name: v.first_name.trim(),
-				last_name: v.last_name.trim(),
-				email: v.email.trim()
-			});
+			const email = v.email.trim();
+			const change = { first_name: v.first_name.trim(), last_name: v.last_name.trim(), email };
+			// A new address needs the password again; names do not
+			const saved = email === me.email ? await updateMe(change) : await withStepUp(() => updateMe(change));
 			onchange(saved);
+			if (email !== saved.email && saved.email_pending === email) {
+				toast.info(t('account.email_confirm_sent', { email }));
+			}
 			return { first_name: saved.first_name, last_name: saved.last_name, email: saved.email };
 		},
 		savedMessage: t('account.profile_saved')
 	});
 
 	$effect(() => warnOnLeave(() => form.dirty));
+
+	let busy = $state<'' | 'send' | 'cancel'>('');
+
+	async function send() {
+		busy = 'send';
+		try {
+			const saved = await sendEmailConfirmation();
+			onchange(saved);
+			toast.info(t('account.email_confirm_sent', { email: saved.email_pending || saved.email }));
+		} catch (err) {
+			const text = failureText(err, t('errors.network'));
+			if (text) toast.error(text);
+		} finally {
+			busy = '';
+		}
+	}
+
+	async function cancel() {
+		busy = 'cancel';
+		try {
+			onchange(await cancelEmailChange());
+			toast.success(t('account.email_pending_cancelled'));
+		} catch (err) {
+			const text = failureText(err, t('errors.network'));
+			if (text) toast.error(text);
+		} finally {
+			busy = '';
+		}
+	}
 
 	const facts = $derived([
 		{ label: t('users.username'), value: me.username },
@@ -67,6 +109,44 @@
 					bind:value={form.values.email}
 				/>{/snippet}
 		</Field>
+		{#if me.email_pending}
+			<div class="email-pending" role="status">
+				<p>{t('account.email_pending', { email: me.email_pending })}</p>
+				<span class="email-actions">
+					<Button size="sm" busy={busy === 'send'} onclick={() => void send()}
+						>{t('account.email_pending_resend')}</Button
+					>
+					<Button size="sm" busy={busy === 'cancel'} onclick={() => void cancel()}
+						>{t('account.email_pending_cancel')}</Button
+					>
+				</span>
+			</div>
+		{:else if me.email && !me.email_confirmed}
+			<AttentionRow
+				tone="warning"
+				title={t('account.email_unconfirmed')}
+				action={t('account.email_confirm_send')}
+				onclick={() => void send()}
+			/>
+		{/if}
 		<SaveBar {form} label={t('account.save_profile')} />
 	</form>
 </section>
+
+<style>
+	.email-pending {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: var(--space-2) var(--space-4);
+	}
+	.email-pending p {
+		margin: 0;
+		color: var(--text-muted);
+		overflow-wrap: anywhere;
+	}
+	.email-actions {
+		display: inline-flex;
+		gap: var(--space-2);
+	}
+</style>

@@ -8,7 +8,8 @@
 
 	interface Props {
 		label: string;
-		tone: 'lime' | 'red';
+		/** lime picks up a call, red ends or declines one, plain is every other action */
+		tone: 'lime' | 'red' | 'plain';
 		glyph: GlyphName;
 		tall?: boolean;
 		keyshortcuts?: string;
@@ -69,6 +70,10 @@
 		background: var(--np-red);
 		color: var(--np-on-red);
 	}
+	.plain {
+		background: color-mix(in srgb, var(--np-ink) 8%, var(--np-bg));
+		color: var(--np-ink);
+	}
 	.red:active {
 		background: var(--np-red-pressed);
 	}
@@ -79,6 +84,9 @@
 	@media (hover: hover) {
 		.lime:hover {
 			background: var(--np-lime-hover);
+		}
+		.plain:hover {
+			background: color-mix(in srgb, var(--np-ink) 14%, var(--np-bg));
 		}
 		.red:hover {
 			background: var(--np-red-hover);

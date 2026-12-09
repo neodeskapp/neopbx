@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -32,7 +33,7 @@ func init() {
 		run:   runResetPassword,
 	}
 	subcommands["forget-directory-entry"] = subcommand{
-		usage: "forget-directory-entry USERNAME   let the next directory sign-in of this name take the account (after its entry moved)",
+		usage: "forget-directory-entry USERNAME [--dn DN]   give a directory account the entry its person has now (after the entry moved)",
 		run:   runForgetDirectoryEntry,
 	}
 	subcommands["console-allow-from"] = subcommand{
@@ -221,45 +222,73 @@ func runConsoleAllowFrom(args []string, stdout, stderr io.Writer) int {
 // runForgetDirectoryEntry is "forget-directory-entry": a directory account
 // keeps the DN of the entry it was made for, and a sign-in of another
 // entry with the same name is refused. When the person's entry moved to
-// another DN, this forgets the stored one; the next directory sign-in of
-// the account's name takes the account and the audit log says
-// account.directory_entry_changed with the new DN.
+// another DN, this gives the account the new entry: the one --dn names,
+// or, without it, the one entry the directory has for the account's name.
+// With more than one such entry it refuses and lists them, so no sign-in
+// ever takes the account by its name (identity.BindEntry).
 func runForgetDirectoryEntry(args []string, stdout, stderr io.Writer) int {
-	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
+	fs := flag.NewFlagSet("forget-directory-entry", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	dn := fs.String("dn", "", "the DN of the person's entry now")
+	var username string
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		username, args = args[0], args[1:]
+	}
+	if err := fs.Parse(args); err != nil || username == "" || fs.NArg() != 0 {
 		fmt.Fprintln(stderr, "usage: neopbx-server "+subcommands["forget-directory-entry"].usage)
 		return exitUsage
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 	defer cancel()
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
 	db, ok := localStore(ctx, stderr)
 	if !ok {
 		return exitFailed
 	}
 	defer db.Close()
-	a, found, err := authn.FindAccount(ctx, db, args[0])
+	secret, err := cfg.LoadSecret()
 	if err != nil {
 		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
 		return exitFailed
 	}
-	if !found {
-		fmt.Fprintf(stderr, "neopbx-server: there is no account %q\n", authn.NormalizeUsername(args[0]))
+	sealer, err := auth.NewSealer(secret)
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
 		return exitFailed
 	}
-	if a.IdentitySource != authn.SourceLDAP {
-		fmt.Fprintf(stderr, "neopbx-server: %s does not sign in through the directory\n", a.Username)
-		return exitFailed
-	}
-	err = db.InTx(ctx, func(tx *store.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET external_id = '', updated_at = ? WHERE id = ?`, store.TimeValue(time.Now()), a.ID); err != nil {
-			return err
+	r, err := identity.BindEntry(ctx, db, sealer, username, *dn, localActor(), time.Now())
+	var refusal *identity.EntryRefusal
+	switch {
+	case err == nil && r.Unchanged:
+		fmt.Fprintf(stdout, "%s belongs to %s already.\n", r.Username, r.New)
+		return exitOK
+	case err == nil:
+		fmt.Fprintf(stdout, "%s now belongs to %s (was %s). Its sessions ended.\n", r.Username, r.New, r.Old)
+		return exitOK
+	case errors.Is(err, authn.ErrNoAccount):
+		fmt.Fprintf(stderr, "neopbx-server: there is no account %q\n", authn.NormalizeUsername(username))
+	case errors.Is(err, identity.ErrNotDirectoryAccount):
+		fmt.Fprintf(stderr, "neopbx-server: %s does not sign in through the directory\n", r.Username)
+	case errors.As(err, &refusal) && errors.Is(err, identity.ErrSeveralEntries):
+		fmt.Fprintf(stderr, "neopbx-server: the directory has %d entries that would sign in as %s:\n", len(refusal.DNs), r.Username)
+		for _, d := range refusal.DNs {
+			fmt.Fprintf(stderr, "  %s\n", d)
 		}
-		return auditlog.Write(ctx, tx, localActor(), auditlog.Entry{Action: "account.directory_entry_forgotten", TargetType: "account",
-			TargetID: fmt.Sprint(a.ID), Details: map[string]any{"username": a.Username, "dn": a.ExternalID}})
-	})
-	if err != nil {
+		fmt.Fprintln(stderr, "Name the person's entry: neopbx-server forget-directory-entry "+r.Username+" --dn DN")
+	case errors.As(err, &refusal) && errors.Is(err, identity.ErrEntryOfAnotherName):
+		fmt.Fprintf(stderr, "neopbx-server: that entry signs in as %s, not %s\n", refusal.Name, r.Username)
+	case errors.As(err, &refusal) && errors.Is(err, identity.ErrEntryTaken):
+		fmt.Fprintf(stderr, "neopbx-server: that entry belongs to the account %s\n", refusal.Name)
+	case errors.Is(err, identity.ErrNoEntry) && *dn != "":
+		fmt.Fprintf(stderr, "neopbx-server: the directory has no entry %s that its user filter finds\n", *dn)
+	case errors.Is(err, identity.ErrNoEntry):
+		fmt.Fprintf(stderr, "neopbx-server: the directory has no entry that signs in as %s\n", r.Username)
+	default:
 		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
-		return exitFailed
 	}
-	fmt.Fprintf(stdout, "%s no longer belongs to %s. The next directory sign-in of this name takes the account.\n", a.Username, a.ExternalID)
-	return exitOK
+	return exitFailed
 }

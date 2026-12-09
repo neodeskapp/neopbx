@@ -295,16 +295,34 @@ export function deviceOf(userAgent: string): { browser: string; system: string }
 	return { browser, system };
 }
 
-/** A custom role's key from its name: "Night shift lead" → "night_shift_lead" */
+/**
+ * A custom role's key from its name: "Night shift lead" → "night_shift_lead".
+ * The server takes ^[a-z][a-z0-9_]{1,39}$ (auth.ValidCustomKey): a name that
+ * starts with a digit gets "role_" before it ("1st line" → "role_1st_line"),
+ * and a name without Latin letters, such as one in Arabic or Chinese, gets
+ * "role_" and a short code of the name, the same each time (#149). Only an
+ * empty name has no key.
+ */
 export function roleKeyOf(name: string): string {
-	return name
+	const trimmed = name.trim();
+	if (!trimmed) return '';
+	const latin = trimmed
 		.toLowerCase()
 		.normalize('NFKD')
-		.replace(/[̀-ͯ]/g, '')
+		.replace(/[\u0300-\u036f]/g, '')
 		.replace(/[^a-z0-9\s_]/g, '')
 		.trim()
 		.replace(/\s+/g, '_')
-		.slice(0, 40);
+		.replace(/^_+|_+$/g, '');
+	if (/^[a-z][a-z0-9_]{1,39}$/.test(latin)) return latin;
+	if (latin) return `role_${latin}`.slice(0, 40);
+	// FNV-1a over the name's code points: a short code that stays the same for the same name
+	let h = 0x811c9dc5;
+	for (const ch of trimmed) {
+		h ^= ch.codePointAt(0) ?? 0;
+		h = Math.imul(h, 0x01000193) >>> 0;
+	}
+	return `role_${h.toString(36)}`;
 }
 
 /** The permissions after an Undo: each changed one back to what it was */
@@ -318,4 +336,17 @@ export function undoPermissions(
 		else back.delete(c.field);
 	}
 	return [...back].sort();
+}
+
+/**
+ * A form after the record was loaded again (a live resync): the fresh
+ * values, with each field the person edited since the last load (`mine`
+ * differs from `was`) kept as they typed it, so nothing unsaved is lost.
+ */
+export function keepEdits<T extends object>(fresh: T, mine: T, was: T): T {
+	const out = { ...fresh };
+	for (const key of Object.keys(fresh) as (keyof T)[]) {
+		if (JSON.stringify(mine[key]) !== JSON.stringify(was[key])) out[key] = mine[key];
+	}
+	return out;
 }
