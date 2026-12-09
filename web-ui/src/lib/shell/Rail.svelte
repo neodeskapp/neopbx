@@ -143,22 +143,11 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* The open area: filled, in ink; no frame and no bar at its edge */
 	.rail-item[aria-current='true'] {
-		background: var(--np-bg);
-		box-shadow: inset 0 0 0 1px var(--np-line);
+		background: var(--np-pressed);
 		color: var(--np-ink);
 		font-weight: 600;
-	}
-	.rail-item[aria-current='true']::before {
-		position: absolute;
-		inset-inline-start: -6px;
-		top: 13px;
-		bottom: 13px;
-		width: 3px;
-		border-start-end-radius: 2px;
-		border-end-end-radius: 2px;
-		background: var(--np-ink);
-		content: '';
 	}
 	.rail-foot {
 		display: flex;
@@ -184,9 +173,15 @@
 			color var(--np-motion-fill);
 	}
 	.rail-icon-btn[aria-expanded='true'] {
-		background: var(--np-bg);
-		box-shadow: inset 0 0 0 1px var(--np-line);
+		background: var(--np-pressed);
 		color: var(--np-ink);
+	}
+	/* Windows contrast themes drop the fill: the open area gets a frame */
+	@media (forced-colors: active) {
+		.rail-item[aria-current='true'] {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
 	}
 	@media (hover: hover) {
 		.rail-item:not([aria-current='true']):hover,

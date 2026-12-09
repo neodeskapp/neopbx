@@ -154,6 +154,12 @@
 		color: var(--np-ink);
 		font-weight: 600;
 	}
+	@media (forced-colors: active) {
+		.nav-entry[aria-current='page'] {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
+	}
 	.area-nav-foot {
 		display: flex;
 		flex: none;

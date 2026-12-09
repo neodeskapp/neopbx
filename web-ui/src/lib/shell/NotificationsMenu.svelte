@@ -289,8 +289,6 @@
 		row-gap: 2px;
 		min-height: var(--row-h);
 		padding: var(--space-2) var(--space-3);
-		padding-inline-start: calc(var(--space-3) - 3px);
-		border-inline-start: 3px solid transparent;
 		color: var(--text);
 		font-size: var(--text-sm);
 		line-height: 1.4;
@@ -303,13 +301,6 @@
 	.notif-row:focus-visible {
 		outline: 2px solid var(--focus);
 		outline-offset: -2px;
-	}
-	.notif-row.is-unread {
-		border-inline-start-color: var(--accent);
-		background: color-mix(in srgb, var(--accent) 8%, transparent);
-	}
-	.notif-row.is-unread:hover {
-		background: color-mix(in srgb, var(--accent) 14%, transparent);
 	}
 	.notif-mark {
 		grid-area: mark;
@@ -328,8 +319,12 @@
 		grid-area: kind;
 		min-width: 0;
 	}
+	/* Unread: its words and its mark in full ink; read rows are muted */
 	.notif-row.is-unread .notif-kind {
 		font-weight: 600;
+	}
+	.notif-row.is-unread .notif-mark {
+		color: var(--text);
 	}
 	.notif-detail {
 		grid-area: detail;
