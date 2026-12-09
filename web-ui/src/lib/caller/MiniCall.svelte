@@ -3,8 +3,7 @@
   "On hold 00:42" or "Reconnecting, 4 s"), with Mute, Hold and Hang up; a
   ringing call with Decline and Answer. It is drawn into the browser's
   picture-in-picture window or the desktop app's small window that stays
-  on top (mini.ts), and in the kit. Tinted, with the lime rule on top like
-  every view of a live call.
+  on top (mini.ts), and in the kit.
 -->
 <script lang="ts">
 	import { formatClock, formatNumber } from '#lib/i18n/format.ts';
@@ -113,8 +112,7 @@
 		min-height: 120px;
 		margin: 0;
 		padding: var(--np-space-3) var(--np-space-4);
-		background: var(--np-tint);
-		box-shadow: inset 0 2px 0 var(--np-lime);
+		background: var(--np-bg);
 		color: var(--np-ink);
 		font-family: var(--np-font-text);
 		font-size: var(--np-size-2);

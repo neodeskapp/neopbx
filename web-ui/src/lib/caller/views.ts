@@ -3,8 +3,9 @@
  * snapshot. Pure, so the tests and the kit get the same words as the app.
  */
 
-import type { CallMove, OwnDevice } from '#lib/api/owndevices.ts';
-import { formatPhone } from '#lib/i18n/format.ts';
+import type { CallMove, OwnCall, OwnDevice } from '#lib/api/owndevices.ts';
+import { formatPhone, formatWords } from '#lib/i18n/format.ts';
+import { sameNumber } from '#lib/softphone/owncalls.ts';
 import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
 import { CALL_LABEL } from '#lib/softphone/labels.ts';
 import type { CallSnapshot } from '#lib/softphone/types.ts';
@@ -48,11 +49,8 @@ export function callView(c: CallSnapshot, x: ViewContext): CallView {
 	const number = shownNumber(c.remote.number);
 	const held = c.state === 'held';
 	const talking = ['active', 'held', 'remote_held', 'recovering'].includes(c.state);
-	const meta = name
-		? t(c.direction === 'incoming' ? 'caller.call.called_you' : 'caller.call.you_called', {
-				number: inSentence(number)
-			})
-		: t(c.direction === 'incoming' ? 'caller.call.incoming_call' : 'caller.call.outgoing_call');
+	// The number under the name; nothing when the name is the number
+	const meta = name && c.remote.number ? number : '';
 	const reason = weakReason(c.quality);
 	return {
 		id: c.id,
@@ -89,7 +87,9 @@ export function ringingView(c: CallSnapshot, nameOf: (call: CallSnapshot) => str
 		id: c.id,
 		name: name || shownNumber(c.remote.number),
 		detail: name && c.remote.number ? formatPhone(c.remote.number) : '',
-		line: t('webcaller.incoming.title')
+		// Which number or queue was called is not known to the softphone yet; the
+		// generic "Incoming call" said nothing the ringing screen does not
+		line: ''
 	};
 }
 
@@ -104,6 +104,15 @@ const MOVE_FAILED: Record<string, string> = {
 /** Where a call move goes, as the person named it */
 export function moveTargetName(m: CallMove, deviceName: (id: string) => string): string {
 	return m.to_mobile ? t('webcaller.move.mobile') : deviceName(m.to_device_id) || m.to_device_id;
+}
+
+/**
+ * The move of a call away from this device, or null. A move that brought
+ * the call here from another device of the person is not one: on the
+ * device that took it, the call is an ordinary call with its controls.
+ */
+export function moveAway(m: CallMove | null, here: string | null): CallMove | null {
+	return m && here && m.from_device_id === here ? m : null;
 }
 
 /** One line about a move of this device's call, null while none is under way */
@@ -161,4 +170,35 @@ export function moveDevices(
 		});
 	}
 	return out;
+}
+
+/**
+ * A call that came to this device by a move from another of the person's
+ * devices rings from the person's own extension, so its remote party is the
+ * person. The far party is the one of the person's engine call that moves
+ * or moved to this device (ringing here or answered), or else the one
+ * talking call here.
+ * Returns the call as it should be named, unchanged when nothing is known.
+ */
+export function withFarParty(
+	call: CallSnapshot,
+	own: readonly OwnCall[],
+	deviceId: string | null,
+	ownNumber: string | null
+): CallSnapshot {
+	if (!deviceId || !ownNumber || !sameNumber(call.remote.number, ownNumber)) return call;
+	const here = own.filter((o) => o.device_id === deviceId && o.state === 'talking');
+	const far = (o: OwnCall) => o.remote.extension || o.remote.number;
+	const moved = own.filter((o) => o.move && o.move.to_device_id === deviceId && o.move.state !== 'failed');
+	const pick = (moved.length === 1 ? moved : here.length === 1 ? here : [])[0];
+	if (!pick || !far(pick) || sameNumber(far(pick), ownNumber)) return call;
+	return { ...call, remote: { ...call.remote, number: far(pick), name: pick.remote.name } };
+}
+
+/** The others of a call of three or more as its name: "Jonas Weber and Lukas Meyer" */
+export function conferenceName(
+	parties: readonly { number: string; name: string }[],
+	nameOf: (number: string, name: string) => string
+): string {
+	return formatWords(parties.map((p) => nameOf(p.number, p.name) || shownNumber(p.number)));
 }

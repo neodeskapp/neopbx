@@ -227,7 +227,7 @@
 			<Toolbar class="paging-group-filters">
 				{#snippet search()}<SearchField label={t('paging.search')} bind:value={searchInput} />{/snippet}
 			</Toolbar>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && (q || total > PAGE_SIZE)}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('paging.count_one', 'paging.count_other', total))}

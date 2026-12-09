@@ -26,7 +26,7 @@
 		type Department,
 		type Member
 	} from '#lib/api/departments.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import MultiCompanyLine from '#lib/people/MultiCompanyLine.svelte';
 	import { assignableRoles, roleName } from '#lib/people/people.ts';
@@ -36,7 +36,6 @@
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import DangerZone from '#lib/ui/DangerZone.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
@@ -234,7 +233,7 @@
 
 	const columns = $derived<Column<Member>[]>([
 		{ id: 'name', label: t('departments.member'), cell: nameCell, primary: true, minWidth: '12rem' },
-		{ id: 'role', label: t('users.role'), cell: roleCell },
+		{ id: 'role', label: t('users.role'), cell: roleCell, minWidth: '9rem' },
 		{ id: 'since', label: t('departments.member_since'), cell: sinceCell, class: 'col-nowrap' },
 		...(canMembers
 			? [
@@ -317,9 +316,9 @@
 					>
 				</div>
 			{/if}
-			<p class="page-description">
-				{department.is_default ? t('departments.default_description') : t('departments.detail_description')}
-			</p>
+			{#if department.is_default}
+				<p class="page-description">{t('departments.default_description')}</p>
+			{/if}
 		</div>
 		{#if multiCompany !== null}<MultiCompanyLine on={multiCompany} />{/if}
 
@@ -337,14 +336,6 @@
 					>
 				{/if}
 			</div>
-			{#if !membersLoading && !membersError}
-				<div class="list-count">
-					<CountLine
-						text={t(pluralKey('departments.members_one', 'departments.members_other', memberTotal))}
-						values={{ count: memberTotal }}
-					/>
-				</div>
-			{/if}
 			<Table
 				rows={members}
 				{columns}
@@ -411,7 +402,6 @@
 {/if}
 
 <style>
-	.list-count,
 	.page > p {
 		margin: 0;
 	}

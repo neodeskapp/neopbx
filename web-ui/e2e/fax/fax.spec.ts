@@ -78,7 +78,7 @@ test.describe('fax as the owner', () => {
 		const sheet = dialog(page, 'Send a fax');
 		await sheet
 			.getByRole('combobox', { name: 'From box' })
-			.selectOption({ label: 'Office fax (+493023125009)' });
+			.selectOption({ label: 'Office fax (+49 30 23125 009)' });
 		await sheet.getByRole('textbox', { name: 'To' }).fill('887');
 		await sheet.getByRole('textbox', { name: 'Subject' }).fill('Browser test');
 		await sheet
@@ -120,9 +120,9 @@ test.describe('fax as the owner', () => {
 
 	test('a box is added and deleted', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
-		await expect(page.getByRole('row', { name: /^Office fax/ })).toContainText('+493023125009');
+		await expect(page.getByRole('row', { name: /^Office fax/ })).toContainText('+49 30 23125 009');
 		// The main number listens for fax machines and sends them to the office box
-		await expect(page.getByRole('row', { name: /^\+493023125000/ })).toContainText('Office fax');
+		await expect(page.getByRole('row', { name: /^\+49 30 23125 000/ })).toContainText('Office fax');
 		await page.getByRole('button', { name: 'Add a box' }).click();
 		const sheet = dialog(page, 'New fax box');
 		await sheet.getByRole('textbox', { name: 'Name' }).fill('Browser box');
@@ -141,25 +141,25 @@ test.describe('fax as the owner', () => {
 
 	test('a voice number starts and stops listening for fax machines', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/fax?tab=boxes', /^(Incoming calls|Fax)$/);
-		const row = page.getByRole('row', { name: /^\+493023125005/ });
+		const row = page.getByRole('row', { name: /^\+49 30 23125 005/ });
 		await expect(row).toHaveCount(0);
 		await page.getByRole('button', { name: 'Add a number' }).click();
 		const ask = dialog(page, 'Fax detection');
 		const numbers = ask.getByRole('combobox', { name: 'Number' });
-		const option = numbers.locator('option', { hasText: /^\+493023125005/ });
+		const option = numbers.locator('option', { hasText: /^\+49 30 23125 005/ });
 		await numbers.selectOption({ value: (await option.getAttribute('value')) ?? '' });
 		await ask.getByRole('combobox', { name: 'Faxes go to' }).selectOption({ label: 'Invoices' });
 		await expectNoAxeViolations(page);
 		const sent = nextRequest(page, 'PUT', /^\/api\/fax\/detection\/\d+$/);
 		await ask.getByRole('button', { name: 'Turn on' }).click();
 		expect(bodyOf(await sent)).toMatchObject({ box_id: expect.any(String) });
-		await toastSays(page, '+493023125005 now listens for fax machines.');
+		await toastSays(page, '+49 30 23125 005 now listens for fax machines.');
 		await expect(row).toContainText('Invoices');
 
-		await row.getByRole('button', { name: 'Actions for +493023125005' }).click();
+		await row.getByRole('button', { name: 'Actions for +49 30 23125 005' }).click();
 		await page.getByRole('menuitem', { name: 'Stop listening…' }).click();
 		await confirm(page, 'Stop fax detection', 'Stop listening');
-		await toastSays(page, '+493023125005 no longer listens for fax machines.');
+		await toastSays(page, '+49 30 23125 005 no longer listens for fax machines.');
 		await expect(row).toHaveCount(0);
 	});
 

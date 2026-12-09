@@ -34,7 +34,7 @@
 	import OutboundRuleSheet from './OutboundRuleSheet.svelte';
 	import TryNumber from './TryNumber.svelte';
 	import { ruleSentence } from '#lib/lines/lines.ts';
-	import { moved, ruleChanges, ruleConditions } from './callrules.ts';
+	import { moved, movesOnlyOwn, ruleChanges, ruleConditions } from './callrules.ts';
 
 	interface Props {
 		trunks: Trunk[];
@@ -85,13 +85,15 @@
 		return [...when, ...what].join(', ');
 	}
 	const movable = (r: OutboundRule) => canEdit && (serverWide || r.department_id !== null);
+	/* A move shifts every rule between the two places; each of them must be one the person may change (#379) */
+	const canMove = (from: number, to: number) => movesOnlyOwn(rules, from, to, movable);
 
 	/* ── The order ── */
 
 	let saving = $state(false);
 
 	async function move(from: number, to: number) {
-		if (saving || from === to || to < 0 || to >= rules.length) return;
+		if (saving || !canMove(from, to)) return;
 		const before = rules;
 		const rule = before[from];
 		if (!rule) return;
@@ -190,7 +192,7 @@
 						e.dataTransfer?.setData('text/plain', r.id);
 					}}
 					ondragover={(e) => {
-						if (dragFrom === null) return;
+						if (dragFrom === null || !canMove(dragFrom, i)) return;
 						e.preventDefault();
 						dragOver = i;
 					}}
@@ -214,13 +216,13 @@
 							<IconButton
 								icon="expand_less"
 								label={t('callrules.move_up', { name: r.name })}
-								disabled={i === 0 || saving}
+								disabled={!canMove(i, i - 1) || saving}
 								onclick={() => void move(i, i - 1)}
 							/>
 							<IconButton
 								icon="expand_more"
 								label={t('callrules.move_down', { name: r.name })}
-								disabled={i === rules.length - 1 || saving}
+								disabled={!canMove(i, i + 1) || saving}
 								onclick={() => void move(i, i + 1)}
 							/>
 						{/if}

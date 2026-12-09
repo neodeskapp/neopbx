@@ -43,7 +43,10 @@ test.describe('People', () => {
 		const rows = page.getByRole('list', { name: 'People' });
 		await expect(rows.getByRole('link', { name: /^Lena Hoffmann 400/ })).toContainText('Cannot be reached');
 		await expect(rows.getByRole('link', { name: /^Lena Hoffmann/ })).toContainText('Desk phone offline');
-		await expect(rows.getByRole('link', { name: /^Noah Wolf/ })).toContainText('No device set up');
+		// The state says it once; the line under the name does not repeat it
+		const noah = rows.getByRole('link', { name: /^Noah Wolf/ });
+		await expect(noah).toContainText('No device');
+		await expect(noah).not.toContainText(/No device.*No device/);
 		await expect(rows.getByRole('link', { name: /^Jonas Becker 201/ })).toContainText('On a call');
 		await expect(rows.getByRole('link', { name: /^Mia Wagner/ })).toContainText('Away');
 		await expect(rows.getByRole('link', { name: /^Sara Klein/ })).toContainText('Disabled');

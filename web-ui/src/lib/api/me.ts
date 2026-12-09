@@ -24,7 +24,11 @@ export const Me = v.object({
 	/** Passkeys work at this address (a host name with HTTPS, or localhost) */
 	passkeys_available: v.boolean(),
 	/** The domain passkeys are made for here; '' when they do not work */
-	passkey_rp_id: v.string()
+	passkey_rp_id: v.string(),
+	/** A new address that becomes the account's once the link mailed to it is opened; '' when none waits */
+	email_pending: v.string(),
+	/** When that link ends */
+	email_pending_until: v.nullable(v.string())
 });
 export type Me = v.InferOutput<typeof Me>;
 
@@ -48,6 +52,16 @@ export interface MeChange extends UserChange {
 
 export function updateMe(body: MeChange): Promise<Me> {
 	return api(wrapped(Me), '/api/me', { method: 'PATCH', body });
+}
+
+/** Mails the link of the waiting address change again, or one that confirms the unconfirmed address */
+export function sendEmailConfirmation(): Promise<Me> {
+	return api(wrapped(Me), '/api/me/email-confirmation', { method: 'POST' });
+}
+
+/** Cancels the waiting address change; the address stays */
+export function cancelEmailChange(): Promise<Me> {
+	return api(wrapped(Me), '/api/me/email-confirmation', { method: 'DELETE' });
 }
 
 /** Ends the account's other sessions; answers how many */

@@ -118,7 +118,7 @@
 
 		<section class="section" aria-labelledby="schedules-title">
 			<h2 id="schedules-title" class="sr-only">{t('server.nav.office_hours')}</h2>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && total > PAGE_SIZE}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('officehours.count_one', 'officehours.count_other', total))}

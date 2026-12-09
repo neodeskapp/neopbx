@@ -443,6 +443,251 @@ class AppLocalizationsUk extends AppLocalizations {
   String get cancel => 'Скасувати';
 
   @override
+  String get carAddPerson => 'Додати когось';
+
+  @override
+  String get carAddTo => 'Додати до розмови';
+
+  @override
+  String get carAnswer => 'Відповісти';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Вільний';
+
+  @override
+  String get carAway => 'Відійшов';
+
+  @override
+  String get carCall => 'Подзвонити';
+
+  @override
+  String get carCallBack => 'Передзвонити';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Дзвонив на $line';
+  }
+
+  @override
+  String get carCalling => 'Виклик';
+
+  @override
+  String get carContacts => 'Контакти';
+
+  @override
+  String get carDecline => 'Відхилити';
+
+  @override
+  String get carDelete => 'Видалити';
+
+  @override
+  String get carDiscordChannels => 'Канали Discord';
+
+  @override
+  String get carDoNotDisturb => 'Не турбувати';
+
+  @override
+  String get carEmptyRoom => 'У кімнаті нікого немає';
+
+  @override
+  String get carFavourites => 'Вибране';
+
+  @override
+  String get carHangUp => 'Завершити';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, на утриманні';
+  }
+
+  @override
+  String get carHold => 'Поставити на утримання';
+
+  @override
+  String get carInUse => 'Використовується';
+
+  @override
+  String get carIncoming => 'Вхідні';
+
+  @override
+  String get carIncomingCall => 'Вхідний дзвінок';
+
+  @override
+  String get carLockedText => 'Розблокуй NeoPBX, коли припаркуєшся.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX заблоковано';
+
+  @override
+  String get carLoggedIn => 'Увійшов';
+
+  @override
+  String get carLoggedOut => 'Вийшов';
+
+  @override
+  String get carMarkHeard => 'Позначити як прослухане';
+
+  @override
+  String get carMarkNew => 'Позначити як нове';
+
+  @override
+  String get carMeetings => 'Зустрічі й кімнати';
+
+  @override
+  String get carMicrophoneText =>
+      'NeoPBX не може використовувати мікрофон. Дозволь це в налаштуваннях, коли припаркуєшся.';
+
+  @override
+  String get carMissed => 'Пропущені';
+
+  @override
+  String get carMore => 'Більше';
+
+  @override
+  String get carMute => 'Вимкнути мікрофон';
+
+  @override
+  String get carMuted => 'Мікрофон вимкнено';
+
+  @override
+  String get carNeedsPin => 'Потрібен PIN';
+
+  @override
+  String get carNewMessage => 'Нове';
+
+  @override
+  String get carNoCalls => 'Ще немає дзвінків';
+
+  @override
+  String get carNoColleagues => 'Немає колег';
+
+  @override
+  String get carNoContacts => 'Немає контактів';
+
+  @override
+  String get carNoFavourites => 'Ще немає вибраного';
+
+  @override
+  String get carNoMeetings => 'Сьогодні немає зустрічей';
+
+  @override
+  String get carNoNumber => 'Без номера';
+
+  @override
+  String get carNoQueues => 'Ти не в жодній черзі';
+
+  @override
+  String get carNoVoicemail => 'Немає голосових повідомлень';
+
+  @override
+  String get carNotByPhone => 'Не телефоном';
+
+  @override
+  String get carOffline => 'Не в мережі';
+
+  @override
+  String get carOfflineText => 'Немає мережі. NeoPBX з\'єднається знову сам.';
+
+  @override
+  String get carOnCall => 'Розмовляє';
+
+  @override
+  String get carOnHold => 'На утриманні';
+
+  @override
+  String get carOtherCalls => 'Інші дзвінки';
+
+  @override
+  String get carOutgoing => 'Вихідні';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count у кімнаті';
+  }
+
+  @override
+  String get carPhoneSystem => 'Телефонна станція';
+
+  @override
+  String get carPlay => 'Відтворити';
+
+  @override
+  String get carQueues => 'Черги';
+
+  @override
+  String get carRecent => 'Останні';
+
+  @override
+  String get carReconnecting => 'Повторне з\'єднання';
+
+  @override
+  String get carResume => 'Продовжити';
+
+  @override
+  String get carRinging => 'Дзвонить';
+
+  @override
+  String get carRooms => 'Конференц-кімнати';
+
+  @override
+  String get carRunningNow => 'Триває зараз';
+
+  @override
+  String get carSignedOutText => 'Увійди в NeoPBX, коли припаркуєшся.';
+
+  @override
+  String get carSignedOutTitle => 'Вхід не виконано';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Починається о $time';
+  }
+
+  @override
+  String get carStatus => 'Статус';
+
+  @override
+  String get carStop => 'Зупинити';
+
+  @override
+  String get carSwap => 'Перемкнути';
+
+  @override
+  String get carTalking => 'У розмові';
+
+  @override
+  String get carTeam => 'Команда';
+
+  @override
+  String get carToday => 'Сьогодні';
+
+  @override
+  String get carTransfer => 'Переадресувати';
+
+  @override
+  String get carTransferTo => 'Переадресувати до';
+
+  @override
+  String get carUnmute => 'Увімкнути мікрофон';
+
+  @override
+  String get carUnreachableText => 'Телефонна станція не відповідає. NeoPBX спробує знову сам.';
+
+  @override
+  String get carVoicemail => 'Голосова пошта';
+
+  @override
+  String carWaiting(String count) {
+    return '$count чекають';
+  }
+
+  @override
+  String get carYourRoom => 'Твоя кімната';
+
+  @override
   String get chatActionFailed => 'Не вдалося виконати дію. Спробуй ще раз.';
 
   @override
@@ -751,6 +996,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => 'Повідомлення чату';
+
+  @override
+  String get chatNotificationMarkRead => 'Позначити як прочитаний';
 
   @override
   String get chatNotificationReply => 'Відповісти';

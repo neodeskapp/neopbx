@@ -22,7 +22,7 @@
 		type FaxMailMe
 	} from '#lib/api/fax.ts';
 	import { fileAccept, fileProblem } from '#lib/fax/fax.ts';
-	import { formatBytes, formatNumber } from '#lib/i18n/format.ts';
+	import { formatBytes, formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -76,7 +76,10 @@
 	let files = $state<FileList | null>(null);
 	const file = $derived(files?.[0] ?? null);
 	const boxOptions = $derived(
-		boxes.map((b) => ({ value: b.id, label: b.fax_number ? `${b.name} (${b.fax_number})` : b.name }))
+		boxes.map((b) => ({
+			value: b.id,
+			label: b.fax_number ? `${b.name} (${formatPhone(b.fax_number)})` : b.name
+		}))
 	);
 
 	const form = createForm({
