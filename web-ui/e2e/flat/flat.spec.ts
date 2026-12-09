@@ -12,30 +12,43 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures.ts';
 import { UI } from '../roles.ts';
-import { findFlatViolations, type FlatAllow, type FlatViolation } from './flat-rules.ts';
+import { ALLOW, findFlatViolations, type FlatAllow, type FlatViolation } from './flat-rules.ts';
 
-/** The exceptions to the rules, each with its reason. Keep it short. */
-const ALLOW: FlatAllow[] = [
-	{
-		selector: '.rail',
-		kinds: ['box'],
-		reason: 'the rail is the frame of the console, not content on a page; it keeps its own tone'
-	},
-	{
-		selector: '.code-block, pre, .value-field',
-		kinds: ['box'],
-		reason:
-			'a block of code or a value to copy reads as one piece, and is copied as one, only on its own surface'
-	},
-	{
-		selector: '.chart',
-		kinds: ['box'],
-		reason: "a chart's plot area is drawn, not a container"
-	}
+/** The web caller is walked on its own below (CALLER_PAGES) */
+const NOT_CONSOLE = /^\/phone\/?$/;
+
+/** The web caller's own pages (docs/web-caller.md), drawn by the same rules */
+const CALLER_PAGES = [
+	'/phone',
+	'/phone/recent',
+	'/phone/team',
+	'/phone/chat',
+	'/phone/voicemail',
+	'/phone/contacts',
+	'/phone/settings',
+	'/phone/history',
+	// The call states through the demo line (builds with the component kit, as CI's): the round keys
+	// are filled discs without a frame, the other call's actions and a strip's action are pills
+	'/phone?demo=incoming',
+	'/phone?demo=active',
+	'/phone?demo=waiting',
+	'/phone?demo=two'
 ];
 
-/** The web caller has its own design (docs/caller-design.md) and its own checks */
-const NOT_CONSOLE = /^\/phone\/?$/;
+/** What the web caller may keep besides ALLOW */
+const CALLER_ALLOW: FlatAllow[] = [
+	...ALLOW,
+	{
+		selector: '.np-key',
+		kinds: ['outlined'],
+		reason: "the dial pad's keys are a phone's keys: round outlined keys are how people find and hit them"
+	},
+	{
+		selector: '.phone-bottom-rail',
+		kinds: ['box'],
+		reason: 'the area rail at phone width is the frame of the console, as .rail is on a wide screen'
+	}
+];
 
 type Area = { id: string; href: string; entries: { href: string; tabs: { href: string }[] }[] };
 
@@ -80,24 +93,33 @@ test.describe('the checker', () => {
 				<div id="framed" style="border:1px solid #ccc;padding:8px"><p>Framed</p><a href="#">Go</a></div>
 				<fieldset id="fs"><legend>Group</legend><label>Name <input></label></fieldset>
 				<button id="outlined" style="border:1px solid #888;background:transparent">Open mail</button>
+				<button id="faced" aria-label="Mute" style="border:0;background:none"><span style="display:block;width:40px;height:40px;border:1px solid #888;border-radius:50%"><svg width="20" height="20"></svg></span>Mute</button>
+				<button id="person" style="border:0;background:none"><span style="display:block;width:40px;height:40px;border:1px solid #888;border-radius:50%">MN</span>Mira Novak</button>
+				<button id="disc" aria-label="Hold" style="border:0;background:none"><span style="display:block;width:40px;height:40px;border:0;border-radius:50%;background:#e8e9e8"><svg width="20" height="20"></svg></span>Hold</button>
 				<ul id="rows" style="list-style:none;padding:0"><li style="border-bottom:1px solid #ddd"><p>Row</p></li></ul>
 				<div id="field" style="border:1px solid #888;display:flex;height:36px"><input style="border:0"><button style="border:0;background:none">x</button></div>
 				<button id="primary" style="border:1px solid #1f6feb;background:#1f6feb;color:#fff">Save</button>
-				<div role="dialog" style="background:#fff;border:1px solid #ccc;box-shadow:0 4px 12px #0003"><h2>Dialog</h2><p>Floats</p></div>
+				<div role="dialog" style="background:#fff;border:1px solid #ccc;box-shadow:0 4px 12px #0003"><h2>Dialog</h2><p>Floats</p>
+					<div style="border:1px solid #ccc;padding:8px"><p>Boxed in a dialog</p></div>
+				</div>
 			</main>
 			<style>#pseudo::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#c0272d}</style>
 		</body></html>`);
 		const found = await page.evaluate(findFlatViolations, [] as FlatAllow[]);
 		const by = (kind: FlatViolation['kind']) => found.filter((v) => v.kind === kind).map((v) => v.text);
 		expect(by('bar')).toEqual(['Bar by border', 'Bar by pseudo element']);
-		expect(by('box')).toEqual(['Card On a tint', 'Framed Go', 'Group Name']);
-		expect(by('outlined')).toEqual(['Open mail']);
+		expect(by('box')).toEqual(['Card On a tint', 'Framed Go', 'Group Name', 'Boxed in a dialog']);
+		// A round key's framed face is an outline; a filled disc without a frame, or initials in a circle, are not
+		expect(by('outlined')).toEqual(['Open mail', 'Mute']);
 		// An allowed selector takes the element out, for the kinds it names only
 		const allowed = await page.evaluate(findFlatViolations, [
 			{ selector: '#card', kinds: ['box'], reason: 'test' }
 		] as FlatAllow[]);
 		expect(allowed.some((v) => v.text === 'Card On a tint')).toBe(false);
 		expect(allowed.some((v) => v.text === 'Framed Go')).toBe(true);
+		// Inside an open layer only: the dialog's own surface is fine, a box in it is not
+		const inLayer = await page.evaluate(findFlatViolations, { allow: [], within: '[role="dialog"]' });
+		expect(inLayer.map((v) => `${v.kind} ${v.text}`)).toEqual(['box Boxed in a dialog']);
 	});
 });
 
@@ -148,5 +170,90 @@ test.describe('console pages', () => {
 				expect(found, 'looks the Flat rules rule out').toEqual([]);
 			});
 		}
+	}
+});
+
+// The call flows' list opens a flow from a table row, which the walk above does not follow
+test.describe('the call flow designer', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ allowProblems: /./ });
+	test.describe.configure({ mode: 'parallel' });
+
+	const RUNS = [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	];
+	for (const run of RUNS) {
+		test(`a flow's story and map at ${run.width} px in ${run.scheme} have no bars, cards or outlined buttons`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			const found: string[] = [];
+			const check = async (where: string) => {
+				await settle(page);
+				for (const v of await page.evaluate(findFlatViolations, ALLOW)) {
+					found.push(`${where} ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+				}
+			};
+			await page.goto(`${UI}/admin/incoming-calls/call-flows`);
+			await settle(page);
+			await page
+				.locator('main')
+				.getByRole('row', { name: /Order line/ })
+				.click();
+			await expect(page.locator('main h1')).toHaveText('Order line');
+			await check('story');
+			await page.getByRole('button', { name: /^Ask for 4 to 10 digits/ }).click();
+			await check('a step opened');
+			await page.getByRole('tab', { name: 'Map' }).click();
+			await expect(page.getByRole('group', { name: 'Canvas' })).toBeVisible();
+			await check('map');
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
+	}
+});
+
+test.describe('web caller pages', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ allowProblems: /./ });
+	test.describe.configure({ mode: 'parallel' });
+
+	const RUNS = [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	];
+	for (const run of RUNS) {
+		test(`the caller at ${run.width} px in ${run.scheme} has no bars, cards or outlined buttons`, async ({
+			page
+		}) => {
+			test.setTimeout(5 * 60_000);
+			await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			const found: string[] = [];
+			for (const href of CALLER_PAGES) {
+				await page.goto(`${UI}${href}`);
+				await expect(page.locator('.np-app')).toBeVisible({ timeout: 15_000 });
+				await page
+					.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), undefined, { timeout: 5_000 })
+					.catch(() => undefined);
+				// A demo call comes up a moment after the page; two calls need the second answered
+				if (href.includes('demo=')) {
+					await expect(page.locator('.np-incoming, .np-call').first()).toBeVisible({ timeout: 10_000 });
+					if (href.endsWith('=two')) {
+						const take = page.getByRole('button', { name: 'Hold and answer' });
+						if (await take.isVisible()) await take.click();
+						await expect(page.locator('.np-call .other')).toBeVisible();
+					}
+				}
+				await page.mouse.move(1, run.height - 1);
+				await page.waitForTimeout(250);
+				for (const v of await page.evaluate(findFlatViolations, CALLER_ALLOW)) {
+					found.push(`${href} ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+				}
+			}
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
 	}
 });

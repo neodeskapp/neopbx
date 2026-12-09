@@ -235,7 +235,7 @@
 			<Toolbar class="ring-group-filters">
 				{#snippet search()}<SearchField label={t('ring_groups.search')} bind:value={searchInput} />{/snippet}
 			</Toolbar>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && (q || total > PAGE_SIZE)}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('ring_groups.count_one', 'ring_groups.count_other', total))}

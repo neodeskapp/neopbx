@@ -81,6 +81,24 @@ type Metadata struct {
 	JWKSURI               string   `json:"jwks_uri"`
 	EndSessionEndpoint    string   `json:"end_session_endpoint"`
 	TokenAuthMethods      []string `json:"token_endpoint_auth_methods_supported"`
+	// ClaimsSupported is the claims the provider says it sends; often
+	// left out.
+	ClaimsSupported []string `json:"claims_supported"`
+}
+
+// NeverVerifiesAddresses reports whether the discovery document lists the
+// claims the provider sends and email_verified is not among them: such a
+// provider never says an address is verified.
+func (m Metadata) NeverVerifiesAddresses() bool {
+	if len(m.ClaimsSupported) == 0 {
+		return false
+	}
+	for _, c := range m.ClaimsSupported {
+		if c == "email_verified" {
+			return false
+		}
+	}
+	return true
 }
 
 // Discover reads the provider's discovery document. Its issuer must be

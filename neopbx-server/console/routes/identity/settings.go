@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -315,6 +316,9 @@ func (h *handlers) createProvider(w http.ResponseWriter, r *http.Request) {
 	} else if err != nil {
 		return
 	}
+	if p.LinkByEmail && !h.linkAllowed(w, r, p) {
+		return
+	}
 	var id int64
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		var err error
@@ -331,6 +335,24 @@ func (h *handlers) createProvider(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.answerProvider(w, r, id, http.StatusCreated)
+}
+
+// linkAllowed refuses Link accounts by e-mail address for a provider that
+// never says an address is verified (its discovery document lists the
+// claims it sends, without email_verified, as Microsoft Entra ID's does):
+// with it the setting would link no one, and its addresses are ones
+// people can change. A provider whose document cannot be read now, or
+// lists no claims, passes; each sign-in still links only a verified
+// address. It answers the refusal itself.
+func (h *handlers) linkAllowed(w http.ResponseWriter, r *http.Request, p identity.Provider) bool {
+	ctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
+	defer cancel()
+	m, err := oidc.Discover(ctx, identity.HTTPClient(p.AllowedNetworks), strings.TrimSpace(p.IssuerURL))
+	if err != nil || !m.NeverVerifiesAddresses() {
+		return true
+	}
+	routeutil.Fail(w, r, http.StatusConflict, "api_errors.link_needs_verified_addresses", "link_needs_verified_addresses")
+	return false
 }
 
 func defaultDepartment(ctx context.Context, q store.Querier) (int64, error) {
@@ -380,6 +402,9 @@ func (h *handlers) updateProvider(w http.ResponseWriter, r *http.Request) {
 		if !settingError(w, r, err) {
 			routeutil.Internal(w, r, "seal", err)
 		}
+		return
+	}
+	if p.LinkByEmail && (slices.Contains(changed, "link_by_email") || slices.Contains(changed, "issuer_url")) && !h.linkAllowed(w, r, p) {
 		return
 	}
 	ctx := r.Context()

@@ -109,9 +109,10 @@
 		width: var(--np-touch);
 		height: var(--np-touch);
 		padding: 0;
-		border: 1px solid var(--np-line-strong);
+		border: 0;
 		border-radius: 50%;
-		background: none;
+		/* A filled disc without a frame: it starts a call */
+		background: color-mix(in srgb, var(--np-ink) 8%, var(--np-bg));
 		color: var(--np-ink);
 		cursor: pointer;
 	}
@@ -133,9 +134,11 @@
 		color: var(--np-ink);
 	}
 	@media (hover: hover) {
-		.who:hover,
-		.call:not(:disabled):hover {
+		.who:hover {
 			background: var(--np-hover);
+		}
+		.call:not(:disabled):hover {
+			background: color-mix(in srgb, var(--np-ink) 14%, var(--np-bg));
 		}
 	}
 </style>

@@ -411,7 +411,7 @@
 		{#if tab === 'widgets'}
 			<section class="section" aria-labelledby="widgets-title">
 				<h2 id="widgets-title" class="sr-only">{t('live_chat.tab_widgets')}</h2>
-				{#if !widgetsLoading && !widgetsError}
+				{#if !widgetsLoading && !widgetsError && widgetTotal > PAGE_SIZE}
 					<div aria-live="polite">
 						<CountLine
 							text={t(pluralKey('live_chat.count_one', 'live_chat.count_other', widgetTotal))}
@@ -444,7 +444,7 @@
 		{:else if tab === 'blocks' && can('chat.edit')}
 			<section class="section" aria-labelledby="blocks-title">
 				<h2 id="blocks-title" class="sr-only">{t('live_chat.tab_blocks')}</h2>
-				{#if !blocksLoading && !blocksError}
+				{#if !blocksLoading && !blocksError && blockTotal > PAGE_SIZE}
 					<div aria-live="polite">
 						<CountLine
 							text={t(pluralKey('live_chat.blocks_count_one', 'live_chat.blocks_count_other', blockTotal))}
@@ -482,7 +482,7 @@
 					checked={activeOnly}
 					onchange={(e) => show({ active: e.currentTarget.checked })}
 				/>
-				{#if !visitorsLoading && !visitorsError}
+				{#if !visitorsLoading && !visitorsError && visitorTotal > PAGE_SIZE}
 					<div aria-live="polite">
 						<CountLine
 							text={t(

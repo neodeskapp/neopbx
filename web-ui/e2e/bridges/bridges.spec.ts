@@ -52,7 +52,7 @@ test.describe('Bridges', () => {
 		page
 	}) => {
 		await open(page, '/admin/lines/sites', /^(Lines|Sites and links)$/);
-		await expect(page.getByText('2 bridges')).toBeVisible();
+		await expect(links(page).locator('tbody tr:not(.spacer)')).toHaveCount(2);
 		const hamburg = links(page).getByRole('row', { name: /Hamburg office/ });
 		await expect(hamburg).toContainText('The other server registers here');
 		await expect(hamburg).toContainText('95');
@@ -151,7 +151,7 @@ test.describe('Bridges', () => {
 			await expectToast(page, `${name} was deleted.`);
 			await expect(links(page).getByRole('row', { name: new RegExp(name) })).toHaveCount(0);
 		}
-		await expect(page.getByText('2 bridges')).toBeVisible();
+		await expect(links(page).locator('tbody tr:not(.spacer)')).toHaveCount(2);
 	});
 });
 

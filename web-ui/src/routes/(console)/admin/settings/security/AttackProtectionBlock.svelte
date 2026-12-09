@@ -379,7 +379,7 @@
 				/>
 				<SearchField label={t('security.search')} bind:value={addrSearch} small />
 			</div>
-			{#if !addrLoading && !addrError && addrTotal > 0}
+			{#if !addrLoading && !addrError && addrTotal > 0 && addrTotal > PAGE_SIZE}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('security.count_one', 'security.count_other', addrTotal))}

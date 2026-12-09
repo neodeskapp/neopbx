@@ -19,6 +19,25 @@ export function moved<T>(list: readonly T[], from: number, to: number): T[] {
 	return out;
 }
 
+/**
+ * Whether moving the item at `from` to `to` changes the place of only items
+ * the person may change. The server refuses an order that moves anything
+ * else (PUT /api/outbound-rules/order), so the page offers only these moves.
+ */
+export function movesOnlyOwn<T>(
+	list: readonly T[],
+	from: number,
+	to: number,
+	changeable: (item: T) => boolean
+): boolean {
+	if (from === to || from < 0 || to < 0 || from >= list.length || to >= list.length) return false;
+	for (let i = Math.min(from, to); i <= Math.max(from, to); i++) {
+		const item = list[i];
+		if (item === undefined || !changeable(item)) return false;
+	}
+	return true;
+}
+
 /** The words of a dry run's decision, by kind, and the tone it is shown in */
 export const DECISION: Readonly<Record<string, { key: string; tone: Tone }>> = {
 	internal: { key: 'callrules.decision_internal', tone: 'good' },

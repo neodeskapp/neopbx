@@ -3,6 +3,11 @@ import 'package:pigeon/pigeon.dart';
 // Pigeon schema for the NeoPBX car plugin.
 // Regenerate after edits with:
 //   dart run pigeon --input pigeon/messages.dart
+//
+// Dart builds every car screen as a plain model (WireCarModel): screens with
+// sections of rows, a few buttons or a one-sentence message. Android Auto and
+// CarPlay only draw that model with their own templates and send the action
+// id of a row or button back. No text is made on the native side.
 
 @ConfigurePigeon(
   PigeonOptions(
@@ -10,17 +15,9 @@ import 'package:pigeon/pigeon.dart';
     dartOut: 'lib/src/messages.g.dart',
     kotlinOut: 'android/src/main/kotlin/org/neopbx/neopbx_car/Messages.g.kt',
     kotlinOptions: KotlinOptions(package: 'org.neopbx.neopbx_car'),
-    swiftOut: [
-      'ios/neopbx_car/Sources/neopbx_car/Messages.g.swift',
-    ],
+    swiftOut: 'ios/neopbx_car/Sources/neopbx_car/Messages.g.swift',
   ),
 )
-enum WireCallDirection {
-  incoming,
-  outgoing,
-  missed,
-}
-
 enum WireCarOrigin {
   carPlay,
   androidAuto,
@@ -34,144 +31,181 @@ enum WireCarPlatform {
   androidAuto,
 }
 
-class WirePhoneNumber {
-  WirePhoneNumber({
-    required this.label,
-    required this.number,
-  });
-
-  String label;
-  String number;
+/// The platform icon a row, tab or button shows. Each platform maps it to its
+/// own symbol (a vector drawable on Android, an SF Symbol on iOS).
+enum WireCarIcon {
+  none,
+  call,
+  callMissed,
+  callIncoming,
+  callOutgoing,
+  favourite,
+  person,
+  team,
+  recent,
+  voicemail,
+  play,
+  stop,
+  conference,
+  meeting,
+  status,
+  queue,
+  phoneSystem,
+  more,
+  mute,
+  unmute,
+  hold,
+  resume,
+  swap,
+  transfer,
+  addPerson,
+  hangUp,
+  answer,
+  decline,
+  delete,
+  heard,
+  contacts,
+  available,
+  onCall,
+  away,
+  doNotDisturb,
+  offline,
+  selected,
 }
 
-class WireFavourite {
-  WireFavourite({
+enum WireCarScreenKind {
+  /// Rows in sections (ListTemplate, CPListTemplate).
+  list,
+
+  /// One sentence and at most two buttons (PaneTemplate or MessageTemplate,
+  /// CPListTemplate with button rows).
+  pane,
+
+  /// One sentence and nothing to do (MessageTemplate, an empty
+  /// CPListTemplate).
+  message,
+}
+
+class WireCarItem {
+  WireCarItem({
     required this.id,
-    required this.name,
-    required this.number,
-    required this.additionalNumbers,
-    required this.phoneSystemId,
-    required this.phoneSystemName,
-    this.subtitle,
+    required this.title,
+    required this.texts,
+    required this.icon,
+    this.actionId,
+    this.screenId,
+    required this.selected,
   });
 
   String id;
-  String name;
-  String number;
-  List<WirePhoneNumber> additionalNumbers;
-  String phoneSystemId;
-  String phoneSystemName;
-  String? subtitle;
+  String title;
+
+  /// At most two short lines under the title.
+  List<String> texts;
+  WireCarIcon icon;
+
+  /// Sent back to Dart when the row is tapped.
+  String? actionId;
+
+  /// The screen the row opens instead of an action.
+  String? screenId;
+
+  /// Shown as chosen (the current status, the phone system in use).
+  bool selected;
 }
 
-class WireRecentCall {
-  WireRecentCall({
+class WireCarSection {
+  WireCarSection({this.title, required this.items});
+
+  String? title;
+  List<WireCarItem> items;
+}
+
+class WireCarButton {
+  WireCarButton({
+    required this.actionId,
+    required this.title,
+    required this.icon,
+    required this.primary,
+  });
+
+  String actionId;
+  String title;
+  WireCarIcon icon;
+  bool primary;
+}
+
+class WireCarScreen {
+  WireCarScreen({
     required this.id,
-    required this.name,
-    required this.number,
-    required this.time,
-    this.duration,
-    required this.direction,
-    required this.phoneSystemId,
-    required this.phoneSystemName,
-    this.contactId,
-    required this.additionalNumbers,
+    required this.kind,
+    required this.title,
+    required this.sections,
+    required this.buttons,
+    this.message,
+    required this.emptyText,
   });
 
   String id;
-  String name;
-  String number;
-  String time;
-  String? duration;
-  WireCallDirection direction;
-  String phoneSystemId;
-  String phoneSystemName;
-  String? contactId;
-  List<WirePhoneNumber> additionalNumbers;
+  WireCarScreenKind kind;
+  String title;
+  List<WireCarSection> sections;
+  List<WireCarButton> buttons;
+  String? message;
+  String emptyText;
 }
 
-class WireVoicemail {
-  WireVoicemail({
-    required this.id,
-    required this.name,
-    required this.number,
-    required this.time,
-    required this.duration,
-    required this.phoneSystemId,
-    required this.phoneSystemName,
-    required this.heard,
+class WireCarTab {
+  WireCarTab({
+    required this.title,
+    required this.icon,
+    required this.screenId,
+    required this.badge,
   });
 
-  String id;
-  String name;
-  String number;
-  String time;
-  String duration;
-  String phoneSystemId;
-  String phoneSystemName;
-  bool heard;
+  String title;
+  WireCarIcon icon;
+  String screenId;
+
+  /// Something new waits on this tab (missed calls, new voicemail).
+  bool badge;
 }
 
-class WireCarStrings {
-  WireCarStrings({
-    required this.favouritesTab,
-    required this.recentCallsTab,
-    required this.voicemailTab,
-    required this.emptyFavourites,
-    required this.emptyRecentCalls,
-    required this.emptyVoicemail,
-    required this.signInRequiredTitle,
-    required this.signInRequiredBody,
-    required this.lockedTitle,
-    required this.lockedBody,
-    required this.missedLabel,
-    required this.incomingLabel,
-    required this.outgoingLabel,
-    required this.callAction,
-    required this.playVoicemailAction,
-    required this.newVoicemailLabel,
-    required this.numbersSection,
-    required this.voiceCallPrompt,
-  });
-
-  String favouritesTab;
-  String recentCallsTab;
-  String voicemailTab;
-  String emptyFavourites;
-  String emptyRecentCalls;
-  String emptyVoicemail;
-  String signInRequiredTitle;
-  String signInRequiredBody;
-  String lockedTitle;
-  String lockedBody;
-  String missedLabel;
-  String incomingLabel;
-  String outgoingLabel;
-  String callAction;
-  String playVoicemailAction;
-  String newVoicemailLabel;
-  String numbersSection;
-  String voiceCallPrompt;
-}
-
-class WireCarSnapshot {
-  WireCarSnapshot({
-    required this.favourites,
-    required this.recentCalls,
-    required this.voicemails,
+class WireCarModel {
+  WireCarModel({
+    required this.tabs,
+    required this.rootScreenId,
+    required this.screens,
+    required this.blocked,
     required this.languageCode,
-    required this.signedIn,
-    required this.locked,
-    required this.strings,
+    required this.revision,
   });
 
-  List<WireFavourite> favourites;
-  List<WireRecentCall> recentCalls;
-  List<WireVoicemail> voicemails;
+  /// Two to four tabs, or none when the root is one screen (a notice).
+  List<WireCarTab> tabs;
+  String rootScreenId;
+  List<WireCarScreen> screens;
+
+  /// Signed out or locked: voice requests are refused natively too.
+  bool blocked;
   String languageCode;
-  bool signedIn;
-  bool locked;
-  WireCarStrings strings;
+  int revision;
+}
+
+/// A person the platform's voice assistant may call ("Call Hannah Becker with
+/// NeoPBX"): donated to Siri and as Android shortcuts.
+class WireVoiceContact {
+  WireVoiceContact({
+    required this.id,
+    required this.name,
+    required this.number,
+    required this.phoneSystemId,
+  });
+
+  String id;
+  String name;
+  String number;
+  String phoneSystemId;
 }
 
 class WireCallRequest {
@@ -181,6 +215,7 @@ class WireCallRequest {
     this.contactId,
     this.phoneSystemId,
     required this.origin,
+    required this.trusted,
   });
 
   String? number;
@@ -188,17 +223,17 @@ class WireCallRequest {
   String? contactId;
   String? phoneSystemId;
   WireCarOrigin origin;
+
+  /// The platform vouches that the person asked for this call: Android Auto
+  /// (an allowed host), Siri, or one of the app's own shortcuts. Anything else
+  /// opens the app on the number and places nothing.
+  bool trusted;
 }
 
-class WireVoicemailRequest {
-  WireVoicemailRequest({
-    required this.voicemailId,
-    required this.phoneSystemId,
-    required this.origin,
-  });
+class WireCarActionRequest {
+  WireCarActionRequest({required this.actionId, required this.origin});
 
-  String voicemailId;
-  String phoneSystemId;
+  String actionId;
   WireCarOrigin origin;
 }
 
@@ -222,7 +257,6 @@ class WireCarCapabilities {
   WireCarCapabilities({
     required this.platform,
     required this.carUiEnabled,
-    required this.keypadAllowed,
     required this.voiceCallingSupported,
     required this.maxListItems,
     required this.maxTabs,
@@ -230,7 +264,6 @@ class WireCarCapabilities {
 
   WireCarPlatform platform;
   bool carUiEnabled;
-  bool keypadAllowed;
   bool voiceCallingSupported;
   int maxListItems;
   int maxTabs;
@@ -238,18 +271,17 @@ class WireCarCapabilities {
 
 @HostApi()
 abstract class CarHostApi {
-  void updateSnapshot(WireCarSnapshot snapshot);
-  void updateStrings(WireCarStrings strings);
-  void donateContacts(List<WireFavourite> contacts);
+  void updateModel(WireCarModel model);
+  void donateContacts(List<WireVoiceContact> contacts);
   WireCarCapabilities getCapabilities();
   WireDrivingState getDrivingState();
   List<WireCallRequest> takePendingCallRequests();
-  List<WireVoicemailRequest> takePendingVoicemailRequests();
+  List<WireCarActionRequest> takePendingActions();
 }
 
 @FlutterApi()
 abstract class CarFlutterApi {
   void onCallRequested(WireCallRequest request);
-  void onVoicemailRequested(WireVoicemailRequest request);
+  void onAction(WireCarActionRequest request);
   void onDrivingStateChanged(WireDrivingState state);
 }

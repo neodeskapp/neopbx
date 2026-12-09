@@ -51,6 +51,38 @@ function involves(c: LiveCall, deviceId: string): boolean {
 	);
 }
 
+/**
+ * The device a softphone call runs on, for matching it in the engine: the
+ * device this browser registered as (every browser and app install is a
+ * device of its own, docs/own-devices.md), and only before it registered
+ * the profile's web device.
+ */
+export function callDeviceId(
+	registered: string | null | undefined,
+	profileDevice: string | null | undefined
+): string | null {
+	return registered || profileDevice || null;
+}
+
+/**
+ * The others in an engine call of three or more, as the call screen names
+ * them: everyone but this device, once each, by extension or number. A
+ * call of two gives []: its one other party is the call's own name.
+ */
+export function conferenceParties(c: LiveCall, deviceId: string): { number: string; name: string }[] {
+	if (c.state === 'ended') return [];
+	const seen = new Set<string>();
+	const out: { number: string; name: string }[] = [];
+	for (const p of c.parties.filter((x) => x.device_id !== deviceId)) {
+		const number = partyNumber(p);
+		const key = number || p.name;
+		if (!key || seen.has(key)) continue;
+		seen.add(key);
+		out.push({ number, name: p.name });
+	}
+	return out.length >= 2 ? out : [];
+}
+
 /** The engine's call for a softphone call, or null when none matches for sure. */
 export function engineCallFor(
 	call: CallSnapshot,

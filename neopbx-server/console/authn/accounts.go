@@ -29,9 +29,15 @@ const (
 
 // Account is a row of the accounts table.
 type Account struct {
-	ID             int64
-	Username       string
-	Email          string
+	ID       int64
+	Username string
+	Email    string
+	// EmailConfirmed says the address was proven to be the account's: an
+	// admin who may manage the account set it, the person confirmed it
+	// through a mail sent to it, or the directory or the provider gave it
+	// as verified. Only such an address links a provider's person
+	// (console/identity).
+	EmailConfirmed bool
 	FirstName      string
 	LastName       string
 	Language       string
@@ -75,7 +81,7 @@ func (a Account) DisplayName() string {
 const accountColumns = `id, username, email, first_name, last_name, language, time_zone, formats, clock, status,
 	identity_source, external_id, system_role, password_hash, password_changed_at, second_factor, totp_secret,
 	totp_pending_secret, totp_last_step, recovery_codes, accessibility, theme, last_sign_in_at, last_sign_in_ip,
-	disabled_at, created_at, updated_at, identity_provider_id, app_auth_version`
+	disabled_at, created_at, updated_at, identity_provider_id, app_auth_version, email_confirmed`
 
 func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	var a Account
@@ -83,7 +89,7 @@ func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	err := s.Scan(&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.Language, &a.TimeZone, &a.Formats,
 		&a.Clock, &a.Status, &a.IdentitySource, &a.ExternalID, &a.SystemRole, &a.PasswordHash, &a.PasswordChangedAt,
 		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility, &a.Theme,
-		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider, &a.AppAuthVersion)
+		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider, &a.AppAuthVersion, &a.EmailConfirmed)
 	a.IdentityProviderID = provider.Int64
 	return a, err
 }
@@ -212,6 +218,9 @@ type NewAccount struct {
 	IdentitySource     string
 	IdentityProviderID int64
 	ExternalID         string
+	// EmailConfirmed is true for an address an admin set or the source
+	// gave as verified, false for one the person typed themselves.
+	EmailConfirmed bool
 }
 
 // CreateAccount adds an account and returns its id.
@@ -242,29 +251,55 @@ func CreateAccount(ctx context.Context, tx *store.Tx, n NewAccount, now time.Tim
 	if n.IdentityProviderID > 0 {
 		provider = n.IdentityProviderID
 	}
-	return tx.Insert(ctx, `INSERT INTO accounts (username, email, first_name, last_name, language, time_zone, formats, clock,
+	return tx.Insert(ctx, `INSERT INTO accounts (username, email, email_confirmed, first_name, last_name, language, time_zone, formats, clock,
 		system_role, password_hash, password_changed_at, identity_source, identity_provider_id, external_id, created_at, updated_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		name, p.Email, strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language, p.TimeZone, p.Formats, p.Clock,
-		n.SystemRole, n.PasswordHash, changed, source, provider, n.ExternalID, t, t)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		name, p.Email, flag(n.EmailConfirmed && p.Email != ""), strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language,
+		p.TimeZone, p.Formats, p.Clock, n.SystemRole, n.PasswordHash, changed, source, provider, n.ExternalID, t, t)
 }
 
-// UpdateProfile saves the profile fields of an account.
+func flag(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
+
+// UpdateProfile saves the profile fields of an account except the e-mail
+// address, which only SetEmail changes. p.Email is checked all the same.
 func UpdateProfile(ctx context.Context, tx *store.Tx, id int64, p Profile, now time.Time) error {
 	if err := p.Check(); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `UPDATE accounts SET email = ?, first_name = ?, last_name = ?, language = ?, time_zone = ?,
+	_, err := tx.Exec(ctx, `UPDATE accounts SET first_name = ?, last_name = ?, language = ?, time_zone = ?,
 		formats = ?, clock = ?, updated_at = ? WHERE id = ?`,
-		p.Email, strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language, p.TimeZone, p.Formats, p.Clock,
+		strings.TrimSpace(p.FirstName), strings.TrimSpace(p.LastName), p.Language, p.TimeZone, p.Formats, p.Clock,
 		store.TimeValue(now), id)
 	return err
 }
 
-// SetPassword stores a new password hash.
+// SetEmail gives the account an address and says whether it is
+// confirmed (Account.EmailConfirmed); an empty address is never
+// confirmed. A change it waited for by mail ends.
+func SetEmail(ctx context.Context, tx *store.Tx, id int64, email string, confirmed bool, now time.Time) error {
+	email = strings.TrimSpace(email)
+	if err := (Profile{Email: email}).Check(); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET email = ?, email_confirmed = ?, updated_at = ? WHERE id = ?`,
+		email, flag(confirmed && email != ""), store.TimeValue(now), id); err != nil {
+		return err
+	}
+	_, err := tx.Exec(ctx, `DELETE FROM email_confirmations WHERE account_id = ?`, id)
+	return err
+}
+
+// SetPassword stores a new password hash. It does not move updated_at:
+// the password is no field of the person page, whose saves updated_at
+// guards (#891).
 func SetPassword(ctx context.Context, tx *store.Tx, id int64, hash string, now time.Time) error {
-	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
-		hash, store.TimeValue(now), store.TimeValue(now), id); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ? WHERE id = ?`,
+		hash, store.TimeValue(now), id); err != nil {
 		return err
 	}
 	_, err := appsession.EndAccount(ctx, tx, id)

@@ -26,6 +26,14 @@ func init() {
 			Name: "update-back", Method: "PATCH", Path: "/api/me",
 			Body: map[string]any{"time_zone": "", "formats": "", "clock": ""},
 		},
+		// A new address of one's own needs a step-up first; the seed's
+		// addresses are confirmed, so no confirmation waits to be sent
+		contract.Case{
+			Name: "update-email-before-step-up", Method: "PATCH", Path: "/api/me",
+			Body: map[string]any{"email": "someone.new@fernhill-it.example"}, Roles: user,
+		},
+		contract.Case{Name: "email-confirmation-send", Method: "POST", Path: "/api/me/email-confirmation"},
+		contract.Case{Name: "email-confirmation-cancel", Method: "DELETE", Path: "/api/me/email-confirmation"},
 		contract.Case{Name: "sessions", Path: "/api/me/sessions"},
 		contract.Case{Name: "end-session-missing", Method: "DELETE", Path: "/api/me/sessions/999999999"},
 

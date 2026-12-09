@@ -6962,6 +6962,81 @@
         }
       }
     },
+    "/api/auth/email-confirmations/{token}": {
+      "get": {
+        "operationId": "peekEmailConfirmation",
+        "tags": ["auth"],
+        "summary": "Which address a confirmation link gives which account",
+        "description": "Needs no sign-in. Reading changes nothing. 404 `link_invalid` for an unknown, used, cancelled or expired link.",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The token from the link's fragment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/EmailConfirmationInfo" }
+                  }
+                }
+              }
+            }
+          },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "post": {
+        "operationId": "confirmEmail",
+        "tags": ["auth"],
+        "summary": "Confirm an address with the link mailed to it",
+        "description": "Needs no sign-in: the link is the proof that the address is the account's. The address becomes the account's, as a confirmed one, and the old address gets a notice. The link works once (404 `link_invalid`).",
+        "security": [],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The token from the link's fragment."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/EmailConfirmationInfo" }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/auth/password-links/{token}": {
       "get": {
         "operationId": "peekPasswordLink",
@@ -7907,7 +7982,7 @@
         "operationId": "updateMe",
         "tags": ["me"],
         "summary": "Change the own profile",
-        "description": "Browser sessions only.",
+        "description": "Browser sessions only. A new `email` needs a step-up (403 `step_up_required`) and is not the account's at once: the server mails a link to it (`email_pending`), and the address changes when the link is opened (`POST /api/auth/email-confirmations/{token}`). Without mail or the console address that is 409 `email_confirmation_unavailable`, and within a minute of the last confirmation mail 429 `email_confirmation_recent`. An empty `email` takes the address away (with a step-up).",
         "security": [
           { "session": [] }
         ],
@@ -7953,8 +8028,72 @@
           "400": { "$ref": "#/components/responses/Error" },
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/me/email-confirmation": {
+      "post": {
+        "operationId": "sendEmailConfirmation",
+        "tags": ["me"],
+        "summary": "Mail the link that confirms an address",
+        "description": "Browser sessions only. Mails the link of the address change that waits once more, or, with none, a link to the account's unconfirmed address that confirms it. 409 `email_nothing_to_confirm` when the address is confirmed or empty and no change waits; 429 `email_confirmation_recent` within a minute of the last mail; 409 `email_confirmation_unavailable` without mail or the console address.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Me" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "cancelEmailChange",
+        "tags": ["me"],
+        "summary": "Cancel the address change that waits",
+        "description": "Browser sessions only. The link mailed for it stops working; the address stays.",
+        "security": [
+          { "session": [] }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/Me" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
@@ -10812,7 +10951,7 @@
         "operationId": "updateUser",
         "tags": ["users"],
         "summary": "Change an account's profile",
-        "description": "Only the members sent change.",
+        "description": "Only the members sent change. An address set here counts as confirmed: the admin may manage the account and vouches for it. `email_confirmed` true confirms the address the account has, false takes the confirmation back.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -10846,6 +10985,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "email": { "type": "string" },
+                  "email_confirmed": { "type": "boolean" },
                   "first_name": { "type": "string" },
                   "last_name": { "type": "string" },
                   "language": { "type": "string" },
@@ -13774,7 +13914,7 @@
                   },
                   "link_by_email": {
                     "type": "boolean",
-                    "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+                    "description": "Link the one local account (without a system role) whose confirmed e-mail address (`email_confirmed`) is the person's verified one; every credential the account had ends. Refused with 409 `link_needs_verified_addresses` for a provider whose discovery document lists the claims it sends without `email_verified`."
                   },
                   "default_department_id": { "type": "string" },
                   "default_role": {
@@ -14001,7 +14141,7 @@
                   },
                   "link_by_email": {
                     "type": "boolean",
-                    "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+                    "description": "Link the one local account (without a system role) whose confirmed e-mail address (`email_confirmed`) is the person's verified one; every credential the account had ends. Refused with 409 `link_needs_verified_addresses` for a provider whose discovery document lists the claims it sends without `email_verified`."
                   },
                   "default_department_id": { "type": "string" },
                   "default_role": {
@@ -63584,6 +63724,7 @@
           "username",
           "display_name",
           "email",
+          "email_confirmed",
           "first_name",
           "last_name",
           "language",
@@ -63610,6 +63751,10 @@
           "username": { "type": "string" },
           "display_name": { "type": "string" },
           "email": { "type": "string" },
+          "email_confirmed": {
+            "type": "boolean",
+            "description": "The address was proven to be the account's: an admin who may manage the account set it, the person confirmed it through the link mailed to it, or the directory or a provider gave it as verified. Only a confirmed address links a provider's person (Link accounts by e-mail address). False for an empty address."
+          },
           "first_name": { "type": "string" },
           "last_name": { "type": "string" },
           "language": { "type": "string" },
@@ -64041,7 +64186,16 @@
         "allOf": [{ "$ref": "#/components/schemas/UserFields" }],
         "description": "Your own account: an account with what only its owner sees.",
         "type": "object",
-        "required": ["recovery_codes_left", "must_enrol", "theme", "second_factor_methods", "passkeys_available", "passkey_rp_id"],
+        "required": [
+          "recovery_codes_left",
+          "must_enrol",
+          "theme",
+          "second_factor_methods",
+          "passkeys_available",
+          "passkey_rp_id",
+          "email_pending",
+          "email_pending_until"
+        ],
         "properties": {
           "recovery_codes_left": { "type": "integer" },
           "must_enrol": { "type": "boolean" },
@@ -64061,6 +64215,15 @@
           "passkey_rp_id": {
             "type": "string",
             "description": "The domain passkeys are made for here; empty when they do not work."
+          },
+          "email_pending": {
+            "type": "string",
+            "description": "A new address that becomes the account's once the link mailed to it is opened; empty when no change waits."
+          },
+          "email_pending_until": {
+            "type": ["string", "null"],
+            "format": "date-time",
+            "description": "When the link of the waiting change ends; null when none waits."
           }
         },
         "unevaluatedProperties": false
@@ -64614,6 +64777,17 @@
             "format": "date-time",
             "description": "RFC 3339 in UTC with milliseconds."
           }
+        }
+      },
+      "EmailConfirmationInfo": {
+        "type": "object",
+        "required": ["username", "display_name", "email", "expires_at"],
+        "additionalProperties": false,
+        "properties": {
+          "username": { "type": "string" },
+          "display_name": { "type": "string" },
+          "email": { "type": "string", "description": "The address the link confirms." },
+          "expires_at": { "type": "string", "format": "date-time", "description": "RFC 3339 in UTC with milliseconds." }
         }
       },
       "Impersonation": {
@@ -66140,7 +66314,7 @@
           },
           "link_by_email": {
             "type": "boolean",
-            "description": "Link the one local account (without a system role) whose e-mail address is the person's verified one."
+            "description": "Link the one local account (without a system role) whose confirmed e-mail address (`email_confirmed`) is the person's verified one; every credential the account had ends. Refused with 409 `link_needs_verified_addresses` for a provider whose discovery document lists the claims it sends without `email_verified`."
           },
           "default_department_id": { "type": "string" },
           "default_role": {
