@@ -1647,7 +1647,6 @@
     "call": {
       "add": "Kişi ekle",
       "audio": "Ses",
-      "called_you": "{number} numarasından seni aradı",
       "controls": "Arama denetimleri",
       "duration": "Arama süresi",
       "ended_after": "Arama {time} sonra bitti",
@@ -1656,7 +1655,6 @@
       "hangup": "Kapat",
       "hold": "Beklet",
       "hold_and_answer": "Beklet ve cevapla",
-      "incoming_call": "Gelen arama",
       "join": "Birleştir",
       "joined": "{name} aramaya katıldı",
       "keypad": "Tuş takımı",
@@ -1664,7 +1662,6 @@
       "mute": "Sessiz",
       "noise": "Gürültü azaltma",
       "on_hold": "Beklemede {time}",
-      "outgoing_call": "Giden arama",
       "reconnecting": "Yeniden bağlanıyor, {seconds} sn",
       "record": "Kaydet",
       "resume": "Sürdür",
@@ -1673,8 +1670,7 @@
       "transfer": "Aktar",
       "weak_connection": "Zayıf bağlantı",
       "weak_delay": "Zayıf bağlantı: sesin geç ulaşıyor",
-      "weak_loss": "Zayıf bağlantı: ağın ses kaybediyor",
-      "you_called": "{number} numarasını aradın"
+      "weak_loss": "Zayıf bağlantı: ağın ses kaybediyor"
     },
     "chat": {
       "write": "Bir mesaj yazın"

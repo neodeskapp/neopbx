@@ -1,6 +1,5 @@
 <!--
-  The dial pad, the caller's home: on the phone the status and one's own
-  extension at the top; the typed number, large; under it up to three
+  The dial pad, the caller's home: on the phone the status at the top; the typed number, large; under it up to three
   matches from the colleagues, the phonebooks and the recent calls, the
   best one shaded (Enter calls it), or with nothing typed the last number
   dialled as a quiet redial row; the keys; the lime Call button. In the
@@ -110,9 +109,6 @@
 		{#if !column}
 			<div class="top">
 				<StatusButton />
-				{#if caller.profile?.extension}<span class="caption"
-						>{t('caller.dial.extension', { number: caller.profile.extension.number })}</span
-					>{/if}
 			</div>
 		{/if}
 		<TypedNumber
@@ -122,6 +118,9 @@
 			emptyLabel={t('caller.dial.nothing_typed')}
 		/>
 		<div class="assist">
+			{#if ui.failure && !ui.number}
+				<p class="failed" role="status">{ui.failure}</p>
+			{/if}
 			{#if ui.number}
 				{#each matches as m, i (m.key)}
 					<button type="button" class={['match', i === 0 && 'best']} onclick={() => callMatch(m)}>
@@ -189,11 +188,6 @@
 		height: 48px;
 		margin-inline-start: calc(var(--np-space-2) * -1);
 	}
-	.caption {
-		color: var(--np-ink-2);
-		font-size: var(--np-size-1);
-		line-height: var(--np-line-1);
-	}
 	.note {
 		position: absolute;
 		inset-inline: var(--np-space-5);
@@ -217,6 +211,16 @@
 	}
 	.column .assist {
 		height: 132px;
+	}
+	/* Why the last call failed: in place, until the next key, call or click */
+	.failed {
+		display: flex;
+		align-items: center;
+		min-height: var(--np-touch);
+		margin: 0;
+		padding: 0 var(--np-space-3);
+		color: var(--np-ink);
+		font-weight: 500;
 	}
 	.match {
 		display: grid;
@@ -288,9 +292,25 @@
 			column-gap: var(--np-space-4);
 		}
 	}
-	@media (max-height: 700px) and (max-width: 719px) {
+	/*
+	 * Phones up to 900 px high (390 by 844, with the console's area bar under
+	 * the tabs for people who manage): two matches instead of three, so the
+	 * Call button stays above the tab bars without scrolling
+	 */
+	@media (max-height: 900px) and (max-width: 719px) {
 		.assist {
 			height: 92px;
+			overflow: hidden;
+		}
+		/* A strip above the screen takes room: one match, and the keys of the desktop's dial pad */
+		:global(.np-app.has-strip) .assist {
+			height: 44px;
+		}
+		:global(.np-app.has-strip) .np-dial {
+			--np-key: 64px;
+		}
+		:global(.np-app.has-strip) .np-dial :global(.np-keypad) {
+			gap: 8px 32px;
 		}
 	}
 </style>

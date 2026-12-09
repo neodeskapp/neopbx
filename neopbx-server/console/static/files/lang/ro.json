@@ -1647,7 +1647,6 @@
     "call": {
       "add": "Adaugă persoană",
       "audio": "Audio",
-      "called_you": "Te-a sunat de la {number}",
       "controls": "Comenzile apelului",
       "duration": "Durata apelului",
       "ended_after": "Apel încheiat după {time}",
@@ -1656,7 +1655,6 @@
       "hangup": "Închide",
       "hold": "Așteptare",
       "hold_and_answer": "Pune în așteptare și răspunde",
-      "incoming_call": "Apel primit",
       "join": "Unește",
       "joined": "{name} s-a alăturat apelului",
       "keypad": "Tastatură",
@@ -1664,7 +1662,6 @@
       "mute": "Fără sunet",
       "noise": "Reducerea zgomotului",
       "on_hold": "În așteptare {time}",
-      "outgoing_call": "Apel efectuat",
       "reconnecting": "Reconectare, {seconds} s",
       "record": "Înregistrează",
       "resume": "Reia",
@@ -1673,8 +1670,7 @@
       "transfer": "Transferă",
       "weak_connection": "Conexiune slabă",
       "weak_delay": "Conexiune slabă: vocea ta ajunge cu întârziere",
-      "weak_loss": "Conexiune slabă: rețeaua ta pierde sunet",
-      "you_called": "Ai sunat la {number}"
+      "weak_loss": "Conexiune slabă: rețeaua ta pierde sunet"
     },
     "chat": {
       "write": "Scrie un mesaj"

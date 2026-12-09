@@ -1647,7 +1647,6 @@
     "call": {
       "add": "Tilføj person",
       "audio": "Lyd",
-      "called_you": "Ringede til dig fra {number}",
       "controls": "Opkaldsknapper",
       "duration": "Opkaldets varighed",
       "ended_after": "Opkald afsluttet efter {time}",
@@ -1656,7 +1655,6 @@
       "hangup": "Læg på",
       "hold": "Parkér",
       "hold_and_answer": "Parkér og besvar",
-      "incoming_call": "Indgående opkald",
       "join": "Saml",
       "joined": "{name} kom med i opkaldet",
       "keypad": "Tastatur",
@@ -1664,7 +1662,6 @@
       "mute": "Slå lyd fra",
       "noise": "Støjdæmpning",
       "on_hold": "Parkeret {time}",
-      "outgoing_call": "Udgående opkald",
       "reconnecting": "Genopretter forbindelse, {seconds} s",
       "record": "Optag",
       "resume": "Genoptag",
@@ -1673,8 +1670,7 @@
       "transfer": "Viderestil",
       "weak_connection": "Svag forbindelse",
       "weak_delay": "Svag forbindelse: din stemme kommer for sent frem",
-      "weak_loss": "Svag forbindelse: dit netværk mister lyd",
-      "you_called": "Du ringede til {number}"
+      "weak_loss": "Svag forbindelse: dit netværk mister lyd"
     },
     "chat": {
       "write": "Skriv en besked"
