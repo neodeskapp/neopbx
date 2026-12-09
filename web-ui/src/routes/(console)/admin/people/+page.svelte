@@ -357,8 +357,10 @@
 
 	{#if adding}
 		<AddPersonSheet {departments} onclose={() => (adding = false)} onsaved={() => void load()} />
+	{:else}
+		<!-- One step-up dialog per page: the sheet brings its own -->
+		<StepUpHost />
 	{/if}
-	<StepUpHost />
 {/if}
 
 <style>
