@@ -33,6 +33,7 @@ class NeopbxCarPlugin(
     private var activityBinding: ActivityPluginBinding? = null
     private var scope: CoroutineScope? = null
     private var engineDispatcher: CarActionDispatcher? = null
+    private var testHostChannel: io.flutter.plugin.common.MethodChannel? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = flutterPluginBinding.applicationContext
@@ -49,9 +50,9 @@ class NeopbxCarPlugin(
                 }
             }
 
-            override fun dispatchVoicemailRequest(request: WireVoicemailRequest) {
+            override fun dispatchAction(request: WireCarActionRequest) {
                 mainScope.launch {
-                    runCatching { api.onVoicemailRequested(request) }
+                    runCatching { api.onAction(request) }
                 }
             }
 
@@ -63,12 +64,19 @@ class NeopbxCarPlugin(
         }
         engineDispatcher = dispatcher
         store.setDispatcher(dispatcher)
+        val debuggable = (flutterPluginBinding.applicationContext.applicationInfo.flags and
+            android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (debuggable) {
+            testHostChannel = CarTestHost(store).attach(flutterPluginBinding.binaryMessenger)
+        }
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         engineDispatcher?.let { store.clearDispatcher(it) }
         engineDispatcher = null
         CarHostApi.setUp(binding.binaryMessenger, null)
+        testHostChannel?.setMethodCallHandler(null)
+        testHostChannel = null
         scope?.cancel()
         scope = null
         flutterApi = null
@@ -114,15 +122,12 @@ class NeopbxCarPlugin(
         if (context != null && CarFormatting.isPhoneLocked(context)) {
             return false
         }
-        if (!store.isCallAllowedBySnapshot()) {
+        if (!store.isCallAllowed()) {
             return false
-        }
-        val known = store.currentDonatedContacts().ifEmpty {
-            store.currentSnapshot().favourites
         }
         val request = CarVoiceIntentParser.parse(
             intent = intent,
-            knownContacts = known,
+            knownContacts = store.currentVoiceContacts(),
             allowRawTelIntent = false,
         ) ?: return false
         intent.putExtra(EXTRA_INTENT_CONSUMED, true)
@@ -130,31 +135,24 @@ class NeopbxCarPlugin(
         return true
     }
 
-    override fun updateSnapshot(snapshot: WireCarSnapshot) {
-        store.updateSnapshot(snapshot)
+    override fun updateModel(model: WireCarModel) {
+        store.updateModel(model)
     }
 
-    override fun updateStrings(strings: WireCarStrings) {
-        store.updateStrings(strings)
-    }
-
-    override fun donateContacts(contacts: List<WireFavourite>) {
-        store.updateDonatedContacts(contacts)
+    override fun donateContacts(contacts: List<WireVoiceContact>) {
+        store.updateVoiceContacts(contacts)
         val context = applicationContext ?: return
         CarContactShortcuts.syncShortcuts(context, contacts)
     }
 
     override fun getCapabilities(): WireCarCapabilities {
-        val maxItems = CarFormatting.clampListLimit(
-            store.currentDrivingState().maxListItems.toInt(),
-        )
+        val maxItems = CarFormatting.clampListLimit(store.currentDrivingState().maxListItems.toInt())
         return WireCarCapabilities(
             platform = WireCarPlatform.ANDROID_AUTO,
             carUiEnabled = true,
-            keypadAllowed = false,
             voiceCallingSupported = true,
             maxListItems = maxItems.toLong(),
-            maxTabs = 3L,
+            maxTabs = 4L,
         )
     }
 
@@ -173,7 +171,7 @@ class NeopbxCarPlugin(
         return store.takePendingCallRequests()
     }
 
-    override fun takePendingVoicemailRequests(): List<WireVoicemailRequest> {
-        return store.takePendingVoicemailRequests()
+    override fun takePendingActions(): List<WireCarActionRequest> {
+        return store.takePendingActions()
     }
 }

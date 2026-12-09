@@ -9,22 +9,14 @@ import 'dart:typed_data' show Float64List, Int32List, Int64List;
 import 'package:flutter/services.dart';
 import 'package:meta/meta.dart' show immutable, protected, visibleForTesting;
 
-Object? _extractReplyValueOrThrow(
-    List<Object?>? replyList,
-    String channelName, {
-    required bool isNullValid,
-}) {
+Object? _extractReplyValueOrThrow(List<Object?>? replyList, String channelName, {required bool isNullValid}) {
   if (replyList == null) {
     throw PlatformException(
       code: 'channel-error',
       message: 'Unable to establish connection on channel: "$channelName".',
     );
   } else if (replyList.length > 1) {
-    throw PlatformException(
-      code: replyList[0]! as String,
-      message: replyList[1] as String?,
-      details: replyList[2],
-    );
+    throw PlatformException(code: replyList[0]! as String, message: replyList[1] as String?, details: replyList[2]);
   } else if (!isNullValid && (replyList.isNotEmpty && replyList[0] == null)) {
     throw PlatformException(
       code: 'null-error',
@@ -33,7 +25,6 @@ Object? _extractReplyValueOrThrow(
   }
   return replyList.firstOrNull;
 }
-
 
 List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty = false}) {
   if (empty) {
@@ -44,6 +35,7 @@ List<Object?> wrapResponse({Object? result, PlatformException? error, bool empty
   }
   return <Object?>[error.code, error.message, error.details];
 }
+
 bool _deepEquals(Object? a, Object? b) {
   if (identical(a, b)) {
     return true;
@@ -55,9 +47,7 @@ bool _deepEquals(Object? a, Object? b) {
     return a == b;
   }
   if (a is List && b is List) {
-    return a.length == b.length &&
-        a.indexed
-            .every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
+    return a.length == b.length && a.indexed.every(((int, dynamic) item) => _deepEquals(item.$2, b[item.$1]));
   }
   if (a is Map && b is Map) {
     if (a.length != b.length) {
@@ -106,139 +96,131 @@ int _deepHash(Object? value) {
   return value.hashCode;
 }
 
+enum WireCarOrigin { carPlay, androidAuto, siri, googleAssistant }
 
-enum WireCallDirection {
-  incoming,
-  outgoing,
-  missed;
-}
+enum WireCarPlatform { none, carPlay, androidAuto }
 
-enum WireCarOrigin {
-  carPlay,
-  androidAuto,
-  siri,
-  googleAssistant;
-}
-
-enum WireCarPlatform {
+/// The platform icon a row, tab or button shows. Each platform maps it to its
+/// own symbol (a vector drawable on Android, an SF Symbol on iOS).
+enum WireCarIcon {
   none,
-  carPlay,
-  androidAuto;
+  call,
+  callMissed,
+  callIncoming,
+  callOutgoing,
+  favourite,
+  person,
+  team,
+  recent,
+  voicemail,
+  play,
+  stop,
+  conference,
+  meeting,
+  status,
+  queue,
+  phoneSystem,
+  more,
+  mute,
+  unmute,
+  hold,
+  resume,
+  swap,
+  transfer,
+  addPerson,
+  hangUp,
+  answer,
+  decline,
+  delete,
+  heard,
+  contacts,
+  available,
+  onCall,
+  away,
+  doNotDisturb,
+  offline,
+  selected,
 }
 
-class WirePhoneNumber {
-  WirePhoneNumber({
-    required this.label,
-    required this.number,
-  });
+enum WireCarScreenKind {
+  /// Rows in sections (ListTemplate, CPListTemplate).
+  list,
 
-  String label;
+  /// One sentence and at most two buttons (PaneTemplate or MessageTemplate,
+  /// CPListTemplate with button rows).
+  pane,
 
-  String number;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      label,
-      number,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static WirePhoneNumber decode(Object result) {
-    result as List<Object?>;
-    return WirePhoneNumber(
-      label: result[0]! as String,
-      number: result[1]! as String,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! WirePhoneNumber || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(label, other.label) && _deepEquals(number, other.number);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'WirePhoneNumber(label: $label, number: $number)';
-  }
+  /// One sentence and nothing to do (MessageTemplate, an empty
+  /// CPListTemplate).
+  message,
 }
 
-class WireFavourite {
-  WireFavourite({
+class WireCarItem {
+  WireCarItem({
     required this.id,
-    required this.name,
-    required this.number,
-    required this.additionalNumbers,
-    required this.phoneSystemId,
-    required this.phoneSystemName,
-    this.subtitle,
+    required this.title,
+    required this.texts,
+    required this.icon,
+    this.actionId,
+    this.screenId,
+    required this.selected,
   });
 
   String id;
 
-  String name;
+  String title;
 
-  String number;
+  /// At most two short lines under the title.
+  List<String> texts;
 
-  List<WirePhoneNumber> additionalNumbers;
+  WireCarIcon icon;
 
-  String phoneSystemId;
+  /// Sent back to Dart when the row is tapped.
+  String? actionId;
 
-  String phoneSystemName;
+  /// The screen the row opens instead of an action.
+  String? screenId;
 
-  String? subtitle;
+  /// Shown as chosen (the current status, the phone system in use).
+  bool selected;
 
   List<Object?> _toList() {
-    return <Object?>[
-      id,
-      name,
-      number,
-      additionalNumbers,
-      phoneSystemId,
-      phoneSystemName,
-      subtitle,
-    ];
+    return <Object?>[id, title, texts, icon, actionId, screenId, selected];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
-  static WireFavourite decode(Object result) {
+  static WireCarItem decode(Object result) {
     result as List<Object?>;
-    return WireFavourite(
+    return WireCarItem(
       id: result[0]! as String,
-      name: result[1]! as String,
-      number: result[2]! as String,
-      additionalNumbers: (result[3]! as List<Object?>).cast<WirePhoneNumber>(),
-      phoneSystemId: result[4]! as String,
-      phoneSystemName: result[5]! as String,
-      subtitle: result[6] as String?,
+      title: result[1]! as String,
+      texts: (result[2]! as List<Object?>).cast<String>(),
+      icon: result[3]! as WireCarIcon,
+      actionId: result[4] as String?,
+      screenId: result[5] as String?,
+      selected: result[6]! as bool,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! WireFavourite || other.runtimeType != runtimeType) {
+    if (other is! WireCarItem || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(number, other.number) && _deepEquals(additionalNumbers, other.additionalNumbers) && _deepEquals(phoneSystemId, other.phoneSystemId) && _deepEquals(phoneSystemName, other.phoneSystemName) && _deepEquals(subtitle, other.subtitle);
+    return _deepEquals(id, other.id) &&
+        _deepEquals(title, other.title) &&
+        _deepEquals(texts, other.texts) &&
+        _deepEquals(icon, other.icon) &&
+        _deepEquals(actionId, other.actionId) &&
+        _deepEquals(screenId, other.screenId) &&
+        _deepEquals(selected, other.selected);
   }
 
   @override
@@ -247,88 +229,168 @@ class WireFavourite {
 
   @override
   String toString() {
-    return 'WireFavourite(id: $id, name: $name, number: $number, additionalNumbers: $additionalNumbers, phoneSystemId: $phoneSystemId, phoneSystemName: $phoneSystemName, subtitle: $subtitle)';
+    return 'WireCarItem(id: $id, title: $title, texts: $texts, icon: $icon, actionId: $actionId, screenId: $screenId, selected: $selected)';
   }
 }
 
-class WireRecentCall {
-  WireRecentCall({
+class WireCarSection {
+  WireCarSection({this.title, required this.items});
+
+  String? title;
+
+  List<WireCarItem> items;
+
+  List<Object?> _toList() {
+    return <Object?>[title, items];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static WireCarSection decode(Object result) {
+    result as List<Object?>;
+    return WireCarSection(title: result[0] as String?, items: (result[1]! as List<Object?>).cast<WireCarItem>());
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! WireCarSection || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(title, other.title) && _deepEquals(items, other.items);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'WireCarSection(title: $title, items: $items)';
+  }
+}
+
+class WireCarButton {
+  WireCarButton({required this.actionId, required this.title, required this.icon, required this.primary});
+
+  String actionId;
+
+  String title;
+
+  WireCarIcon icon;
+
+  bool primary;
+
+  List<Object?> _toList() {
+    return <Object?>[actionId, title, icon, primary];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static WireCarButton decode(Object result) {
+    result as List<Object?>;
+    return WireCarButton(
+      actionId: result[0]! as String,
+      title: result[1]! as String,
+      icon: result[2]! as WireCarIcon,
+      primary: result[3]! as bool,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! WireCarButton || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(actionId, other.actionId) &&
+        _deepEquals(title, other.title) &&
+        _deepEquals(icon, other.icon) &&
+        _deepEquals(primary, other.primary);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'WireCarButton(actionId: $actionId, title: $title, icon: $icon, primary: $primary)';
+  }
+}
+
+class WireCarScreen {
+  WireCarScreen({
     required this.id,
-    required this.name,
-    required this.number,
-    required this.time,
-    this.duration,
-    required this.direction,
-    required this.phoneSystemId,
-    required this.phoneSystemName,
-    this.contactId,
-    required this.additionalNumbers,
+    required this.kind,
+    required this.title,
+    required this.sections,
+    required this.buttons,
+    this.message,
+    required this.emptyText,
   });
 
   String id;
 
-  String name;
+  WireCarScreenKind kind;
 
-  String number;
+  String title;
 
-  String time;
+  List<WireCarSection> sections;
 
-  String? duration;
+  List<WireCarButton> buttons;
 
-  WireCallDirection direction;
+  String? message;
 
-  String phoneSystemId;
-
-  String phoneSystemName;
-
-  String? contactId;
-
-  List<WirePhoneNumber> additionalNumbers;
+  String emptyText;
 
   List<Object?> _toList() {
-    return <Object?>[
-      id,
-      name,
-      number,
-      time,
-      duration,
-      direction,
-      phoneSystemId,
-      phoneSystemName,
-      contactId,
-      additionalNumbers,
-    ];
+    return <Object?>[id, kind, title, sections, buttons, message, emptyText];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
-  static WireRecentCall decode(Object result) {
+  static WireCarScreen decode(Object result) {
     result as List<Object?>;
-    return WireRecentCall(
+    return WireCarScreen(
       id: result[0]! as String,
-      name: result[1]! as String,
-      number: result[2]! as String,
-      time: result[3]! as String,
-      duration: result[4] as String?,
-      direction: result[5]! as WireCallDirection,
-      phoneSystemId: result[6]! as String,
-      phoneSystemName: result[7]! as String,
-      contactId: result[8] as String?,
-      additionalNumbers: (result[9]! as List<Object?>).cast<WirePhoneNumber>(),
+      kind: result[1]! as WireCarScreenKind,
+      title: result[2]! as String,
+      sections: (result[3]! as List<Object?>).cast<WireCarSection>(),
+      buttons: (result[4]! as List<Object?>).cast<WireCarButton>(),
+      message: result[5] as String?,
+      emptyText: result[6]! as String,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! WireRecentCall || other.runtimeType != runtimeType) {
+    if (other is! WireCarScreen || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(number, other.number) && _deepEquals(time, other.time) && _deepEquals(duration, other.duration) && _deepEquals(direction, other.direction) && _deepEquals(phoneSystemId, other.phoneSystemId) && _deepEquals(phoneSystemName, other.phoneSystemName) && _deepEquals(contactId, other.contactId) && _deepEquals(additionalNumbers, other.additionalNumbers);
+    return _deepEquals(id, other.id) &&
+        _deepEquals(kind, other.kind) &&
+        _deepEquals(title, other.title) &&
+        _deepEquals(sections, other.sections) &&
+        _deepEquals(buttons, other.buttons) &&
+        _deepEquals(message, other.message) &&
+        _deepEquals(emptyText, other.emptyText);
   }
 
   @override
@@ -337,78 +399,53 @@ class WireRecentCall {
 
   @override
   String toString() {
-    return 'WireRecentCall(id: $id, name: $name, number: $number, time: $time, duration: $duration, direction: $direction, phoneSystemId: $phoneSystemId, phoneSystemName: $phoneSystemName, contactId: $contactId, additionalNumbers: $additionalNumbers)';
+    return 'WireCarScreen(id: $id, kind: $kind, title: $title, sections: $sections, buttons: $buttons, message: $message, emptyText: $emptyText)';
   }
 }
 
-class WireVoicemail {
-  WireVoicemail({
-    required this.id,
-    required this.name,
-    required this.number,
-    required this.time,
-    required this.duration,
-    required this.phoneSystemId,
-    required this.phoneSystemName,
-    required this.heard,
-  });
+class WireCarTab {
+  WireCarTab({required this.title, required this.icon, required this.screenId, required this.badge});
 
-  String id;
+  String title;
 
-  String name;
+  WireCarIcon icon;
 
-  String number;
+  String screenId;
 
-  String time;
-
-  String duration;
-
-  String phoneSystemId;
-
-  String phoneSystemName;
-
-  bool heard;
+  /// Something new waits on this tab (missed calls, new voicemail).
+  bool badge;
 
   List<Object?> _toList() {
-    return <Object?>[
-      id,
-      name,
-      number,
-      time,
-      duration,
-      phoneSystemId,
-      phoneSystemName,
-      heard,
-    ];
+    return <Object?>[title, icon, screenId, badge];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
-  static WireVoicemail decode(Object result) {
+  static WireCarTab decode(Object result) {
     result as List<Object?>;
-    return WireVoicemail(
-      id: result[0]! as String,
-      name: result[1]! as String,
-      number: result[2]! as String,
-      time: result[3]! as String,
-      duration: result[4]! as String,
-      phoneSystemId: result[5]! as String,
-      phoneSystemName: result[6]! as String,
-      heard: result[7]! as bool,
+    return WireCarTab(
+      title: result[0]! as String,
+      icon: result[1]! as WireCarIcon,
+      screenId: result[2]! as String,
+      badge: result[3]! as bool,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! WireVoicemail || other.runtimeType != runtimeType) {
+    if (other is! WireCarTab || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(id, other.id) && _deepEquals(name, other.name) && _deepEquals(number, other.number) && _deepEquals(time, other.time) && _deepEquals(duration, other.duration) && _deepEquals(phoneSystemId, other.phoneSystemId) && _deepEquals(phoneSystemName, other.phoneSystemName) && _deepEquals(heard, other.heard);
+    return _deepEquals(title, other.title) &&
+        _deepEquals(icon, other.icon) &&
+        _deepEquals(screenId, other.screenId) &&
+        _deepEquals(badge, other.badge);
   }
 
   @override
@@ -417,203 +454,69 @@ class WireVoicemail {
 
   @override
   String toString() {
-    return 'WireVoicemail(id: $id, name: $name, number: $number, time: $time, duration: $duration, phoneSystemId: $phoneSystemId, phoneSystemName: $phoneSystemName, heard: $heard)';
+    return 'WireCarTab(title: $title, icon: $icon, screenId: $screenId, badge: $badge)';
   }
 }
 
-class WireCarStrings {
-  WireCarStrings({
-    required this.favouritesTab,
-    required this.recentCallsTab,
-    required this.voicemailTab,
-    required this.emptyFavourites,
-    required this.emptyRecentCalls,
-    required this.emptyVoicemail,
-    required this.signInRequiredTitle,
-    required this.signInRequiredBody,
-    required this.lockedTitle,
-    required this.lockedBody,
-    required this.missedLabel,
-    required this.incomingLabel,
-    required this.outgoingLabel,
-    required this.callAction,
-    required this.playVoicemailAction,
-    required this.newVoicemailLabel,
-    required this.numbersSection,
-    required this.voiceCallPrompt,
-  });
-
-  String favouritesTab;
-
-  String recentCallsTab;
-
-  String voicemailTab;
-
-  String emptyFavourites;
-
-  String emptyRecentCalls;
-
-  String emptyVoicemail;
-
-  String signInRequiredTitle;
-
-  String signInRequiredBody;
-
-  String lockedTitle;
-
-  String lockedBody;
-
-  String missedLabel;
-
-  String incomingLabel;
-
-  String outgoingLabel;
-
-  String callAction;
-
-  String playVoicemailAction;
-
-  String newVoicemailLabel;
-
-  String numbersSection;
-
-  String voiceCallPrompt;
-
-  List<Object?> _toList() {
-    return <Object?>[
-      favouritesTab,
-      recentCallsTab,
-      voicemailTab,
-      emptyFavourites,
-      emptyRecentCalls,
-      emptyVoicemail,
-      signInRequiredTitle,
-      signInRequiredBody,
-      lockedTitle,
-      lockedBody,
-      missedLabel,
-      incomingLabel,
-      outgoingLabel,
-      callAction,
-      playVoicemailAction,
-      newVoicemailLabel,
-      numbersSection,
-      voiceCallPrompt,
-    ];
-  }
-
-  Object encode() {
-    return _toList();  }
-
-  static WireCarStrings decode(Object result) {
-    result as List<Object?>;
-    return WireCarStrings(
-      favouritesTab: result[0]! as String,
-      recentCallsTab: result[1]! as String,
-      voicemailTab: result[2]! as String,
-      emptyFavourites: result[3]! as String,
-      emptyRecentCalls: result[4]! as String,
-      emptyVoicemail: result[5]! as String,
-      signInRequiredTitle: result[6]! as String,
-      signInRequiredBody: result[7]! as String,
-      lockedTitle: result[8]! as String,
-      lockedBody: result[9]! as String,
-      missedLabel: result[10]! as String,
-      incomingLabel: result[11]! as String,
-      outgoingLabel: result[12]! as String,
-      callAction: result[13]! as String,
-      playVoicemailAction: result[14]! as String,
-      newVoicemailLabel: result[15]! as String,
-      numbersSection: result[16]! as String,
-      voiceCallPrompt: result[17]! as String,
-    );
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  bool operator ==(Object other) {
-    if (other is! WireCarStrings || other.runtimeType != runtimeType) {
-      return false;
-    }
-    if (identical(this, other)) {
-      return true;
-    }
-    return _deepEquals(favouritesTab, other.favouritesTab) && _deepEquals(recentCallsTab, other.recentCallsTab) && _deepEquals(voicemailTab, other.voicemailTab) && _deepEquals(emptyFavourites, other.emptyFavourites) && _deepEquals(emptyRecentCalls, other.emptyRecentCalls) && _deepEquals(emptyVoicemail, other.emptyVoicemail) && _deepEquals(signInRequiredTitle, other.signInRequiredTitle) && _deepEquals(signInRequiredBody, other.signInRequiredBody) && _deepEquals(lockedTitle, other.lockedTitle) && _deepEquals(lockedBody, other.lockedBody) && _deepEquals(missedLabel, other.missedLabel) && _deepEquals(incomingLabel, other.incomingLabel) && _deepEquals(outgoingLabel, other.outgoingLabel) && _deepEquals(callAction, other.callAction) && _deepEquals(playVoicemailAction, other.playVoicemailAction) && _deepEquals(newVoicemailLabel, other.newVoicemailLabel) && _deepEquals(numbersSection, other.numbersSection) && _deepEquals(voiceCallPrompt, other.voiceCallPrompt);
-  }
-
-  @override
-  // ignore: avoid_equals_and_hash_code_on_mutable_classes
-  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
-
-  @override
-  String toString() {
-    return 'WireCarStrings(favouritesTab: $favouritesTab, recentCallsTab: $recentCallsTab, voicemailTab: $voicemailTab, emptyFavourites: $emptyFavourites, emptyRecentCalls: $emptyRecentCalls, emptyVoicemail: $emptyVoicemail, signInRequiredTitle: $signInRequiredTitle, signInRequiredBody: $signInRequiredBody, lockedTitle: $lockedTitle, lockedBody: $lockedBody, missedLabel: $missedLabel, incomingLabel: $incomingLabel, outgoingLabel: $outgoingLabel, callAction: $callAction, playVoicemailAction: $playVoicemailAction, newVoicemailLabel: $newVoicemailLabel, numbersSection: $numbersSection, voiceCallPrompt: $voiceCallPrompt)';
-  }
-}
-
-class WireCarSnapshot {
-  WireCarSnapshot({
-    required this.favourites,
-    required this.recentCalls,
-    required this.voicemails,
+class WireCarModel {
+  WireCarModel({
+    required this.tabs,
+    required this.rootScreenId,
+    required this.screens,
+    required this.blocked,
     required this.languageCode,
-    required this.signedIn,
-    required this.locked,
-    required this.strings,
+    required this.revision,
   });
 
-  List<WireFavourite> favourites;
+  /// Two to four tabs, or none when the root is one screen (a notice).
+  List<WireCarTab> tabs;
 
-  List<WireRecentCall> recentCalls;
+  String rootScreenId;
 
-  List<WireVoicemail> voicemails;
+  List<WireCarScreen> screens;
+
+  /// Signed out or locked: voice requests are refused natively too.
+  bool blocked;
 
   String languageCode;
 
-  bool signedIn;
-
-  bool locked;
-
-  WireCarStrings strings;
+  int revision;
 
   List<Object?> _toList() {
-    return <Object?>[
-      favourites,
-      recentCalls,
-      voicemails,
-      languageCode,
-      signedIn,
-      locked,
-      strings,
-    ];
+    return <Object?>[tabs, rootScreenId, screens, blocked, languageCode, revision];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
-  static WireCarSnapshot decode(Object result) {
+  static WireCarModel decode(Object result) {
     result as List<Object?>;
-    return WireCarSnapshot(
-      favourites: (result[0]! as List<Object?>).cast<WireFavourite>(),
-      recentCalls: (result[1]! as List<Object?>).cast<WireRecentCall>(),
-      voicemails: (result[2]! as List<Object?>).cast<WireVoicemail>(),
-      languageCode: result[3]! as String,
-      signedIn: result[4]! as bool,
-      locked: result[5]! as bool,
-      strings: result[6]! as WireCarStrings,
+    return WireCarModel(
+      tabs: (result[0]! as List<Object?>).cast<WireCarTab>(),
+      rootScreenId: result[1]! as String,
+      screens: (result[2]! as List<Object?>).cast<WireCarScreen>(),
+      blocked: result[3]! as bool,
+      languageCode: result[4]! as String,
+      revision: result[5]! as int,
     );
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! WireCarSnapshot || other.runtimeType != runtimeType) {
+    if (other is! WireCarModel || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(favourites, other.favourites) && _deepEquals(recentCalls, other.recentCalls) && _deepEquals(voicemails, other.voicemails) && _deepEquals(languageCode, other.languageCode) && _deepEquals(signedIn, other.signedIn) && _deepEquals(locked, other.locked) && _deepEquals(strings, other.strings);
+    return _deepEquals(tabs, other.tabs) &&
+        _deepEquals(rootScreenId, other.rootScreenId) &&
+        _deepEquals(screens, other.screens) &&
+        _deepEquals(blocked, other.blocked) &&
+        _deepEquals(languageCode, other.languageCode) &&
+        _deepEquals(revision, other.revision);
   }
 
   @override
@@ -622,18 +525,68 @@ class WireCarSnapshot {
 
   @override
   String toString() {
-    return 'WireCarSnapshot(favourites: $favourites, recentCalls: $recentCalls, voicemails: $voicemails, languageCode: $languageCode, signedIn: $signedIn, locked: $locked, strings: $strings)';
+    return 'WireCarModel(tabs: $tabs, rootScreenId: $rootScreenId, screens: $screens, blocked: $blocked, languageCode: $languageCode, revision: $revision)';
+  }
+}
+
+/// A person the platform's voice assistant may call ("Call Hannah Becker with
+/// NeoPBX"): donated to Siri and as Android shortcuts.
+class WireVoiceContact {
+  WireVoiceContact({required this.id, required this.name, required this.number, required this.phoneSystemId});
+
+  String id;
+
+  String name;
+
+  String number;
+
+  String phoneSystemId;
+
+  List<Object?> _toList() {
+    return <Object?>[id, name, number, phoneSystemId];
+  }
+
+  Object encode() {
+    return _toList();
+  }
+
+  static WireVoiceContact decode(Object result) {
+    result as List<Object?>;
+    return WireVoiceContact(
+      id: result[0]! as String,
+      name: result[1]! as String,
+      number: result[2]! as String,
+      phoneSystemId: result[3]! as String,
+    );
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  bool operator ==(Object other) {
+    if (other is! WireVoiceContact || other.runtimeType != runtimeType) {
+      return false;
+    }
+    if (identical(this, other)) {
+      return true;
+    }
+    return _deepEquals(id, other.id) &&
+        _deepEquals(name, other.name) &&
+        _deepEquals(number, other.number) &&
+        _deepEquals(phoneSystemId, other.phoneSystemId);
+  }
+
+  @override
+  // ignore: avoid_equals_and_hash_code_on_mutable_classes
+  int get hashCode => _deepHash(<Object?>[runtimeType, ..._toList()]);
+
+  @override
+  String toString() {
+    return 'WireVoiceContact(id: $id, name: $name, number: $number, phoneSystemId: $phoneSystemId)';
   }
 }
 
 class WireCallRequest {
-  WireCallRequest({
-    this.number,
-    this.personName,
-    this.contactId,
-    this.phoneSystemId,
-    required this.origin,
-  });
+  WireCallRequest({this.number, this.personName, this.contactId, this.phoneSystemId, required this.origin});
 
   String? number;
 
@@ -646,17 +599,12 @@ class WireCallRequest {
   WireCarOrigin origin;
 
   List<Object?> _toList() {
-    return <Object?>[
-      number,
-      personName,
-      contactId,
-      phoneSystemId,
-      origin,
-    ];
+    return <Object?>[number, personName, contactId, phoneSystemId, origin];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WireCallRequest decode(Object result) {
     result as List<Object?>;
@@ -678,7 +626,11 @@ class WireCallRequest {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(number, other.number) && _deepEquals(personName, other.personName) && _deepEquals(contactId, other.contactId) && _deepEquals(phoneSystemId, other.phoneSystemId) && _deepEquals(origin, other.origin);
+    return _deepEquals(number, other.number) &&
+        _deepEquals(personName, other.personName) &&
+        _deepEquals(contactId, other.contactId) &&
+        _deepEquals(phoneSystemId, other.phoneSystemId) &&
+        _deepEquals(origin, other.origin);
   }
 
   @override
@@ -691,49 +643,36 @@ class WireCallRequest {
   }
 }
 
-class WireVoicemailRequest {
-  WireVoicemailRequest({
-    required this.voicemailId,
-    required this.phoneSystemId,
-    required this.origin,
-  });
+class WireCarActionRequest {
+  WireCarActionRequest({required this.actionId, required this.origin});
 
-  String voicemailId;
-
-  String phoneSystemId;
+  String actionId;
 
   WireCarOrigin origin;
 
   List<Object?> _toList() {
-    return <Object?>[
-      voicemailId,
-      phoneSystemId,
-      origin,
-    ];
+    return <Object?>[actionId, origin];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
-  static WireVoicemailRequest decode(Object result) {
+  static WireCarActionRequest decode(Object result) {
     result as List<Object?>;
-    return WireVoicemailRequest(
-      voicemailId: result[0]! as String,
-      phoneSystemId: result[1]! as String,
-      origin: result[2]! as WireCarOrigin,
-    );
+    return WireCarActionRequest(actionId: result[0]! as String, origin: result[1]! as WireCarOrigin);
   }
 
   @override
   // ignore: avoid_equals_and_hash_code_on_mutable_classes
   bool operator ==(Object other) {
-    if (other is! WireVoicemailRequest || other.runtimeType != runtimeType) {
+    if (other is! WireCarActionRequest || other.runtimeType != runtimeType) {
       return false;
     }
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(voicemailId, other.voicemailId) && _deepEquals(phoneSystemId, other.phoneSystemId) && _deepEquals(origin, other.origin);
+    return _deepEquals(actionId, other.actionId) && _deepEquals(origin, other.origin);
   }
 
   @override
@@ -742,7 +681,7 @@ class WireVoicemailRequest {
 
   @override
   String toString() {
-    return 'WireVoicemailRequest(voicemailId: $voicemailId, phoneSystemId: $phoneSystemId, origin: $origin)';
+    return 'WireCarActionRequest(actionId: $actionId, origin: $origin)';
   }
 }
 
@@ -766,17 +705,12 @@ class WireDrivingState {
   int maxListItems;
 
   List<Object?> _toList() {
-    return <Object?>[
-      connected,
-      platform,
-      driving,
-      phoneLocked,
-      maxListItems,
-    ];
+    return <Object?>[connected, platform, driving, phoneLocked, maxListItems];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WireDrivingState decode(Object result) {
     result as List<Object?>;
@@ -798,7 +732,11 @@ class WireDrivingState {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(connected, other.connected) && _deepEquals(platform, other.platform) && _deepEquals(driving, other.driving) && _deepEquals(phoneLocked, other.phoneLocked) && _deepEquals(maxListItems, other.maxListItems);
+    return _deepEquals(connected, other.connected) &&
+        _deepEquals(platform, other.platform) &&
+        _deepEquals(driving, other.driving) &&
+        _deepEquals(phoneLocked, other.phoneLocked) &&
+        _deepEquals(maxListItems, other.maxListItems);
   }
 
   @override
@@ -815,7 +753,6 @@ class WireCarCapabilities {
   WireCarCapabilities({
     required this.platform,
     required this.carUiEnabled,
-    required this.keypadAllowed,
     required this.voiceCallingSupported,
     required this.maxListItems,
     required this.maxTabs,
@@ -825,8 +762,6 @@ class WireCarCapabilities {
 
   bool carUiEnabled;
 
-  bool keypadAllowed;
-
   bool voiceCallingSupported;
 
   int maxListItems;
@@ -834,28 +769,21 @@ class WireCarCapabilities {
   int maxTabs;
 
   List<Object?> _toList() {
-    return <Object?>[
-      platform,
-      carUiEnabled,
-      keypadAllowed,
-      voiceCallingSupported,
-      maxListItems,
-      maxTabs,
-    ];
+    return <Object?>[platform, carUiEnabled, voiceCallingSupported, maxListItems, maxTabs];
   }
 
   Object encode() {
-    return _toList();  }
+    return _toList();
+  }
 
   static WireCarCapabilities decode(Object result) {
     result as List<Object?>;
     return WireCarCapabilities(
       platform: result[0]! as WireCarPlatform,
       carUiEnabled: result[1]! as bool,
-      keypadAllowed: result[2]! as bool,
-      voiceCallingSupported: result[3]! as bool,
-      maxListItems: result[4]! as int,
-      maxTabs: result[5]! as int,
+      voiceCallingSupported: result[2]! as bool,
+      maxListItems: result[3]! as int,
+      maxTabs: result[4]! as int,
     );
   }
 
@@ -868,7 +796,11 @@ class WireCarCapabilities {
     if (identical(this, other)) {
       return true;
     }
-    return _deepEquals(platform, other.platform) && _deepEquals(carUiEnabled, other.carUiEnabled) && _deepEquals(keypadAllowed, other.keypadAllowed) && _deepEquals(voiceCallingSupported, other.voiceCallingSupported) && _deepEquals(maxListItems, other.maxListItems) && _deepEquals(maxTabs, other.maxTabs);
+    return _deepEquals(platform, other.platform) &&
+        _deepEquals(carUiEnabled, other.carUiEnabled) &&
+        _deepEquals(voiceCallingSupported, other.voiceCallingSupported) &&
+        _deepEquals(maxListItems, other.maxListItems) &&
+        _deepEquals(maxTabs, other.maxTabs);
   }
 
   @override
@@ -877,10 +809,9 @@ class WireCarCapabilities {
 
   @override
   String toString() {
-    return 'WireCarCapabilities(platform: $platform, carUiEnabled: $carUiEnabled, keypadAllowed: $keypadAllowed, voiceCallingSupported: $voiceCallingSupported, maxListItems: $maxListItems, maxTabs: $maxTabs)';
+    return 'WireCarCapabilities(platform: $platform, carUiEnabled: $carUiEnabled, voiceCallingSupported: $voiceCallingSupported, maxListItems: $maxListItems, maxTabs: $maxTabs)';
   }
 }
-
 
 class _PigeonCodec extends StandardMessageCodec {
   const _PigeonCodec();
@@ -889,44 +820,50 @@ class _PigeonCodec extends StandardMessageCodec {
     if (value is int) {
       buffer.putUint8(4);
       buffer.putInt64(value);
-    }    else if (value is WireCallDirection) {
+    } else if (value is WireCarOrigin) {
       buffer.putUint8(129);
       writeValue(buffer, value.index);
-    }    else if (value is WireCarOrigin) {
+    } else if (value is WireCarPlatform) {
       buffer.putUint8(130);
       writeValue(buffer, value.index);
-    }    else if (value is WireCarPlatform) {
+    } else if (value is WireCarIcon) {
       buffer.putUint8(131);
       writeValue(buffer, value.index);
-    }    else if (value is WirePhoneNumber) {
+    } else if (value is WireCarScreenKind) {
       buffer.putUint8(132);
-      writeValue(buffer, value.encode());
-    }    else if (value is WireFavourite) {
+      writeValue(buffer, value.index);
+    } else if (value is WireCarItem) {
       buffer.putUint8(133);
       writeValue(buffer, value.encode());
-    }    else if (value is WireRecentCall) {
+    } else if (value is WireCarSection) {
       buffer.putUint8(134);
       writeValue(buffer, value.encode());
-    }    else if (value is WireVoicemail) {
+    } else if (value is WireCarButton) {
       buffer.putUint8(135);
       writeValue(buffer, value.encode());
-    }    else if (value is WireCarStrings) {
+    } else if (value is WireCarScreen) {
       buffer.putUint8(136);
       writeValue(buffer, value.encode());
-    }    else if (value is WireCarSnapshot) {
+    } else if (value is WireCarTab) {
       buffer.putUint8(137);
       writeValue(buffer, value.encode());
-    }    else if (value is WireCallRequest) {
+    } else if (value is WireCarModel) {
       buffer.putUint8(138);
       writeValue(buffer, value.encode());
-    }    else if (value is WireVoicemailRequest) {
+    } else if (value is WireVoiceContact) {
       buffer.putUint8(139);
       writeValue(buffer, value.encode());
-    }    else if (value is WireDrivingState) {
+    } else if (value is WireCallRequest) {
       buffer.putUint8(140);
       writeValue(buffer, value.encode());
-    }    else if (value is WireCarCapabilities) {
+    } else if (value is WireCarActionRequest) {
       buffer.putUint8(141);
+      writeValue(buffer, value.encode());
+    } else if (value is WireDrivingState) {
+      buffer.putUint8(142);
+      writeValue(buffer, value.encode());
+    } else if (value is WireCarCapabilities) {
+      buffer.putUint8(143);
       writeValue(buffer, value.encode());
     } else {
       super.writeValue(buffer, value);
@@ -938,32 +875,37 @@ class _PigeonCodec extends StandardMessageCodec {
     switch (type) {
       case 129:
         final value = readValue(buffer) as int?;
-        return value == null ? null : WireCallDirection.values[value];
+        return value == null ? null : WireCarOrigin.values[value];
       case 130:
         final value = readValue(buffer) as int?;
-        return value == null ? null : WireCarOrigin.values[value];
+        return value == null ? null : WireCarPlatform.values[value];
       case 131:
         final value = readValue(buffer) as int?;
-        return value == null ? null : WireCarPlatform.values[value];
+        return value == null ? null : WireCarIcon.values[value];
       case 132:
-        return WirePhoneNumber.decode(readValue(buffer)!);
+        final value = readValue(buffer) as int?;
+        return value == null ? null : WireCarScreenKind.values[value];
       case 133:
-        return WireFavourite.decode(readValue(buffer)!);
+        return WireCarItem.decode(readValue(buffer)!);
       case 134:
-        return WireRecentCall.decode(readValue(buffer)!);
+        return WireCarSection.decode(readValue(buffer)!);
       case 135:
-        return WireVoicemail.decode(readValue(buffer)!);
+        return WireCarButton.decode(readValue(buffer)!);
       case 136:
-        return WireCarStrings.decode(readValue(buffer)!);
+        return WireCarScreen.decode(readValue(buffer)!);
       case 137:
-        return WireCarSnapshot.decode(readValue(buffer)!);
+        return WireCarTab.decode(readValue(buffer)!);
       case 138:
-        return WireCallRequest.decode(readValue(buffer)!);
+        return WireCarModel.decode(readValue(buffer)!);
       case 139:
-        return WireVoicemailRequest.decode(readValue(buffer)!);
+        return WireVoiceContact.decode(readValue(buffer)!);
       case 140:
-        return WireDrivingState.decode(readValue(buffer)!);
+        return WireCallRequest.decode(readValue(buffer)!);
       case 141:
+        return WireCarActionRequest.decode(readValue(buffer)!);
+      case 142:
+        return WireDrivingState.decode(readValue(buffer)!);
+      case 143:
         return WireCarCapabilities.decode(readValue(buffer)!);
       default:
         return super.readValueOfType(type, buffer);
@@ -975,55 +917,30 @@ class CarHostApi {
   /// Constructor for [CarHostApi]. The [binaryMessenger] named argument is
   /// available for dependency injection. If it is left null, the default
   /// BinaryMessenger will be used which routes to the host platform.
-  CarHostApi({
-      BinaryMessenger? binaryMessenger, 
-      String messageChannelSuffix = '', 
-      })
-      : pigeonVar_binaryMessenger = binaryMessenger,
-        pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
+  CarHostApi({BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''})
+    : pigeonVar_binaryMessenger = binaryMessenger,
+      pigeonVar_messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
 
   final BinaryMessenger? pigeonVar_binaryMessenger;
   static const MessageCodec<Object?> pigeonChannelCodec = _PigeonCodec();
 
   final String pigeonVar_messageChannelSuffix;
 
-
-  Future<void> updateSnapshot(WireCarSnapshot snapshot) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.updateSnapshot$pigeonVar_messageChannelSuffix';
+  Future<void> updateModel(WireCarModel model) async {
+    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.updateModel$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
       binaryMessenger: pigeonVar_binaryMessenger,
     );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[snapshot]);
+    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[model]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
   }
 
-  Future<void> updateStrings(WireCarStrings strings) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.updateStrings$pigeonVar_messageChannelSuffix';
-    final pigeonVar_channel = BasicMessageChannel<Object?>(
-      pigeonVar_channelName,
-      pigeonChannelCodec,
-      binaryMessenger: pigeonVar_binaryMessenger,
-    );
-    final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[strings]);
-    final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
-  }
-
-  Future<void> donateContacts(List<WireFavourite> contacts) async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.donateContacts$pigeonVar_messageChannelSuffix';
+  Future<void> donateContacts(List<WireVoiceContact> contacts) async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.neopbx_car.CarHostApi.donateContacts$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1031,16 +948,12 @@ class CarHostApi {
     );
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(<Object?>[contacts]);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
-    _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: true,
-    )
-    ;
+    _extractReplyValueOrThrow(pigeonVar_replyList, pigeonVar_channelName, isNullValid: true);
   }
 
   Future<WireCarCapabilities> getCapabilities() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.getCapabilities$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.neopbx_car.CarHostApi.getCapabilities$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1049,16 +962,16 @@ class CarHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as WireCarCapabilities;
   }
 
   Future<WireDrivingState> getDrivingState() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.getDrivingState$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.neopbx_car.CarHostApi.getDrivingState$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1067,16 +980,16 @@ class CarHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return pigeonVar_replyValue! as WireDrivingState;
   }
 
   Future<List<WireCallRequest>> takePendingCallRequests() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.takePendingCallRequests$pigeonVar_messageChannelSuffix';
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.neopbx_car.CarHostApi.takePendingCallRequests$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1085,16 +998,16 @@ class CarHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
     return (pigeonVar_replyValue! as List<Object?>).cast<WireCallRequest>();
   }
 
-  Future<List<WireVoicemailRequest>> takePendingVoicemailRequests() async {
-    final pigeonVar_channelName = 'dev.flutter.pigeon.neopbx_car.CarHostApi.takePendingVoicemailRequests$pigeonVar_messageChannelSuffix';
+  Future<List<WireCarActionRequest>> takePendingActions() async {
+    final pigeonVar_channelName =
+        'dev.flutter.pigeon.neopbx_car.CarHostApi.takePendingActions$pigeonVar_messageChannelSuffix';
     final pigeonVar_channel = BasicMessageChannel<Object?>(
       pigeonVar_channelName,
       pigeonChannelCodec,
@@ -1103,12 +1016,11 @@ class CarHostApi {
     final Future<Object?> pigeonVar_sendFuture = pigeonVar_channel.send(null);
     final pigeonVar_replyList = await pigeonVar_sendFuture as List<Object?>?;
     final Object? pigeonVar_replyValue = _extractReplyValueOrThrow(
-        pigeonVar_replyList,
-        pigeonVar_channelName,
-        isNullValid: false,
-    )
-    ;
-    return (pigeonVar_replyValue! as List<Object?>).cast<WireVoicemailRequest>();
+      pigeonVar_replyList,
+      pigeonVar_channelName,
+      isNullValid: false,
+    );
+    return (pigeonVar_replyValue! as List<Object?>).cast<WireCarActionRequest>();
   }
 }
 
@@ -1117,20 +1029,18 @@ abstract class CarFlutterApi {
 
   void onCallRequested(WireCallRequest request);
 
-  void onVoicemailRequested(WireVoicemailRequest request);
+  void onAction(WireCarActionRequest request);
 
   void onDrivingStateChanged(WireDrivingState state);
 
-  static void setUp(CarFlutterApi? api, {
-    BinaryMessenger? binaryMessenger, 
-    String messageChannelSuffix = '',
-  }) 
-{
+  static void setUp(CarFlutterApi? api, {BinaryMessenger? binaryMessenger, String messageChannelSuffix = ''}) {
     messageChannelSuffix = messageChannelSuffix.isNotEmpty ? '.$messageChannelSuffix' : '';
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.neopbx_car.CarFlutterApi.onCallRequested$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
+        'dev.flutter.pigeon.neopbx_car.CarFlutterApi.onCallRequested$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1142,37 +1052,45 @@ abstract class CarFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.neopbx_car.CarFlutterApi.onVoicemailRequested$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
+        'dev.flutter.pigeon.neopbx_car.CarFlutterApi.onAction$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
         pigeonVar_channel.setMessageHandler((Object? message) async {
           final List<Object?> args = message! as List<Object?>;
-          final WireVoicemailRequest arg_request = args[0]! as WireVoicemailRequest;
+          final WireCarActionRequest arg_request = args[0]! as WireCarActionRequest;
           try {
-            api.onVoicemailRequested(arg_request);
+            api.onAction(arg_request);
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
           }
         });
       }
     }
     {
       final pigeonVar_channel = BasicMessageChannel<Object?>(
-          'dev.flutter.pigeon.neopbx_car.CarFlutterApi.onDrivingStateChanged$messageChannelSuffix', pigeonChannelCodec,
-          binaryMessenger: binaryMessenger);
+        'dev.flutter.pigeon.neopbx_car.CarFlutterApi.onDrivingStateChanged$messageChannelSuffix',
+        pigeonChannelCodec,
+        binaryMessenger: binaryMessenger,
+      );
       if (api == null) {
         pigeonVar_channel.setMessageHandler(null);
       } else {
@@ -1184,8 +1102,10 @@ abstract class CarFlutterApi {
             return wrapResponse(empty: true);
           } on PlatformException catch (e) {
             return wrapResponse(error: e);
-          }          catch (e) {
-            return wrapResponse(error: PlatformException(code: 'error', message: e.toString()));
+          } catch (e) {
+            return wrapResponse(
+              error: PlatformException(code: 'error', message: e.toString()),
+            );
           }
         });
       }

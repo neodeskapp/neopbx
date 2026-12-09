@@ -20,14 +20,14 @@ object CarContactShortcuts {
 
     fun buildShortcut(
         context: Context,
-        favourite: WireFavourite,
+        contact: WireVoiceContact,
     ): ShortcutInfoCompat {
         val uri = Uri.Builder()
             .scheme(CarVoiceIntentParser.SCHEME_NEOPBX)
             .authority(CarVoiceIntentParser.HOST_CALL)
-            .appendQueryParameter("contactId", favourite.id)
-            .appendQueryParameter("name", favourite.name)
-            .appendQueryParameter("phoneSystemId", favourite.phoneSystemId)
+            .appendQueryParameter("contactId", contact.id)
+            .appendQueryParameter("name", contact.name)
+            .appendQueryParameter("phoneSystemId", contact.phoneSystemId)
             .build()
 
         val intent = Intent(Intent.ACTION_VIEW, uri).apply {
@@ -35,13 +35,13 @@ object CarContactShortcuts {
         }
 
         val person = Person.Builder()
-            .setName(favourite.name)
-            .setKey(favourite.id)
+            .setName(contact.name)
+            .setKey(contact.id)
             .build()
 
-        return ShortcutInfoCompat.Builder(context, "$SHORTCUT_PREFIX${favourite.id}")
-            .setShortLabel(favourite.name)
-            .setLongLabel(favourite.name)
+        return ShortcutInfoCompat.Builder(context, "$SHORTCUT_PREFIX${contact.id}")
+            .setShortLabel(contact.name)
+            .setLongLabel(contact.name)
             .setIcon(IconCompat.createWithResource(context, R.drawable.ic_neopbx_car_call))
             .setPerson(person)
             .setLongLived(true)
@@ -49,14 +49,14 @@ object CarContactShortcuts {
             .addCapabilityBinding(
                 CAPABILITY_CREATE_CALL,
                 PARAM_PARTICIPANT_NAME,
-                listOf(favourite.name),
+                listOf(contact.name),
             )
             .build()
     }
 
     fun syncShortcuts(
         context: Context,
-        contacts: List<WireFavourite>,
+        contacts: List<WireVoiceContact>,
     ) {
         val maxShortcuts = runCatching {
             ShortcutManagerCompat.getMaxShortcutCountPerActivity(context)

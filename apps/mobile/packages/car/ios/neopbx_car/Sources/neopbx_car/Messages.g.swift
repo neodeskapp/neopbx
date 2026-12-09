@@ -188,12 +188,6 @@ private func nilOrValue<T>(_ value: Any?) -> T? {
 }
 
 
-enum WireCallDirection: Int, CaseIterable {
-  case incoming = 0
-  case outgoing = 1
-  case missed = 2
-}
-
 enum WireCarOrigin: Int, CaseIterable {
   case carPlay = 0
   case androidAuto = 1
@@ -207,443 +201,446 @@ enum WireCarPlatform: Int, CaseIterable {
   case androidAuto = 2
 }
 
-/// Generated class from Pigeon that represents data sent in messages.
-struct WirePhoneNumber: Hashable, CustomStringConvertible {
-  var label: String
-  var number: String
+/// The platform icon a row, tab or button shows. Each platform maps it to its
+/// own symbol (a vector drawable on Android, an SF Symbol on iOS).
+enum WireCarIcon: Int, CaseIterable {
+  case none = 0
+  case call = 1
+  case callMissed = 2
+  case callIncoming = 3
+  case callOutgoing = 4
+  case favourite = 5
+  case person = 6
+  case team = 7
+  case recent = 8
+  case voicemail = 9
+  case play = 10
+  case stop = 11
+  case conference = 12
+  case meeting = 13
+  case status = 14
+  case queue = 15
+  case phoneSystem = 16
+  case more = 17
+  case mute = 18
+  case unmute = 19
+  case hold = 20
+  case resume = 21
+  case swap = 22
+  case transfer = 23
+  case addPerson = 24
+  case hangUp = 25
+  case answer = 26
+  case decline = 27
+  case delete = 28
+  case heard = 29
+  case contacts = 30
+  case available = 31
+  case onCall = 32
+  case away = 33
+  case doNotDisturb = 34
+  case offline = 35
+  case selected = 36
+}
 
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WirePhoneNumber? {
-    let label = pigeonVar_list[0] as! String
-    let number = pigeonVar_list[1] as! String
-
-    return WirePhoneNumber(
-      label: label,
-      number: number
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      label,
-      number,
-    ]
-  }
-  static func == (lhs: WirePhoneNumber, rhs: WirePhoneNumber) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return MessagesPigeonInternal.deepEquals(lhs.label, rhs.label) && MessagesPigeonInternal.deepEquals(lhs.number, rhs.number)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("WirePhoneNumber")
-    MessagesPigeonInternal.deepHash(value: label, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: number, hasher: &hasher)
-  }
-
-  public var description: String {
-    return "WirePhoneNumber(label: \(String(describing: label)), number: \(String(describing: number)))"
-  }
+enum WireCarScreenKind: Int, CaseIterable {
+  /// Rows in sections (ListTemplate, CPListTemplate).
+  case list = 0
+  /// One sentence and at most two buttons (PaneTemplate or MessageTemplate,
+  /// CPListTemplate with button rows).
+  case pane = 1
+  /// One sentence and nothing to do (MessageTemplate, an empty
+  /// CPListTemplate).
+  case message = 2
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct WireFavourite: Hashable, CustomStringConvertible {
+struct WireCarItem: Hashable, CustomStringConvertible {
   var id: String
-  var name: String
-  var number: String
-  var additionalNumbers: [WirePhoneNumber]
-  var phoneSystemId: String
-  var phoneSystemName: String
-  var subtitle: String? = nil
+  var title: String
+  /// At most two short lines under the title.
+  var texts: [String]
+  var icon: WireCarIcon
+  /// Sent back to Dart when the row is tapped.
+  var actionId: String? = nil
+  /// The screen the row opens instead of an action.
+  var screenId: String? = nil
+  /// Shown as chosen (the current status, the phone system in use).
+  var selected: Bool
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WireFavourite? {
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarItem? {
     let id = pigeonVar_list[0] as! String
-    let name = pigeonVar_list[1] as! String
-    let number = pigeonVar_list[2] as! String
-    let additionalNumbers = pigeonVar_list[3] as! [WirePhoneNumber]
-    let phoneSystemId = pigeonVar_list[4] as! String
-    let phoneSystemName = pigeonVar_list[5] as! String
-    let subtitle: String? = nilOrValue(pigeonVar_list[6])
+    let title = pigeonVar_list[1] as! String
+    let texts = pigeonVar_list[2] as! [String]
+    let icon = pigeonVar_list[3] as! WireCarIcon
+    let actionId: String? = nilOrValue(pigeonVar_list[4])
+    let screenId: String? = nilOrValue(pigeonVar_list[5])
+    let selected = pigeonVar_list[6] as! Bool
 
-    return WireFavourite(
+    return WireCarItem(
       id: id,
-      name: name,
-      number: number,
-      additionalNumbers: additionalNumbers,
-      phoneSystemId: phoneSystemId,
-      phoneSystemName: phoneSystemName,
-      subtitle: subtitle
+      title: title,
+      texts: texts,
+      icon: icon,
+      actionId: actionId,
+      screenId: screenId,
+      selected: selected
     )
   }
   func toList() -> [Any?] {
     return [
       id,
-      name,
-      number,
-      additionalNumbers,
-      phoneSystemId,
-      phoneSystemName,
-      subtitle,
+      title,
+      texts,
+      icon,
+      actionId,
+      screenId,
+      selected,
     ]
   }
-  static func == (lhs: WireFavourite, rhs: WireFavourite) -> Bool {
+  static func == (lhs: WireCarItem, rhs: WireCarItem) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.name, rhs.name) && MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.additionalNumbers, rhs.additionalNumbers) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemName, rhs.phoneSystemName) && MessagesPigeonInternal.deepEquals(lhs.subtitle, rhs.subtitle)
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.title, rhs.title) && MessagesPigeonInternal.deepEquals(lhs.texts, rhs.texts) && MessagesPigeonInternal.deepEquals(lhs.icon, rhs.icon) && MessagesPigeonInternal.deepEquals(lhs.actionId, rhs.actionId) && MessagesPigeonInternal.deepEquals(lhs.screenId, rhs.screenId) && MessagesPigeonInternal.deepEquals(lhs.selected, rhs.selected)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("WireFavourite")
+    hasher.combine("WireCarItem")
     MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: number, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: additionalNumbers, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemId, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemName, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: subtitle, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: title, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: texts, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: icon, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: actionId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: screenId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: selected, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireFavourite(id: \(String(describing: id)), name: \(String(describing: name)), number: \(String(describing: number)), additionalNumbers: \(String(describing: additionalNumbers)), phoneSystemId: \(String(describing: phoneSystemId)), phoneSystemName: \(String(describing: phoneSystemName)), subtitle: \(String(describing: subtitle)))"
+    return "WireCarItem(id: \(String(describing: id)), title: \(String(describing: title)), texts: \(String(describing: texts)), icon: \(String(describing: icon)), actionId: \(String(describing: actionId)), screenId: \(String(describing: screenId)), selected: \(String(describing: selected)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct WireRecentCall: Hashable, CustomStringConvertible {
-  var id: String
-  var name: String
-  var number: String
-  var time: String
-  var duration: String? = nil
-  var direction: WireCallDirection
-  var phoneSystemId: String
-  var phoneSystemName: String
-  var contactId: String? = nil
-  var additionalNumbers: [WirePhoneNumber]
+struct WireCarSection: Hashable, CustomStringConvertible {
+  var title: String? = nil
+  var items: [WireCarItem]
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WireRecentCall? {
-    let id = pigeonVar_list[0] as! String
-    let name = pigeonVar_list[1] as! String
-    let number = pigeonVar_list[2] as! String
-    let time = pigeonVar_list[3] as! String
-    let duration: String? = nilOrValue(pigeonVar_list[4])
-    let direction = pigeonVar_list[5] as! WireCallDirection
-    let phoneSystemId = pigeonVar_list[6] as! String
-    let phoneSystemName = pigeonVar_list[7] as! String
-    let contactId: String? = nilOrValue(pigeonVar_list[8])
-    let additionalNumbers = pigeonVar_list[9] as! [WirePhoneNumber]
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarSection? {
+    let title: String? = nilOrValue(pigeonVar_list[0])
+    let items = pigeonVar_list[1] as! [WireCarItem]
 
-    return WireRecentCall(
+    return WireCarSection(
+      title: title,
+      items: items
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      title,
+      items,
+    ]
+  }
+  static func == (lhs: WireCarSection, rhs: WireCarSection) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.title, rhs.title) && MessagesPigeonInternal.deepEquals(lhs.items, rhs.items)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("WireCarSection")
+    MessagesPigeonInternal.deepHash(value: title, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: items, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "WireCarSection(title: \(String(describing: title)), items: \(String(describing: items)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct WireCarButton: Hashable, CustomStringConvertible {
+  var actionId: String
+  var title: String
+  var icon: WireCarIcon
+  var primary: Bool
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarButton? {
+    let actionId = pigeonVar_list[0] as! String
+    let title = pigeonVar_list[1] as! String
+    let icon = pigeonVar_list[2] as! WireCarIcon
+    let primary = pigeonVar_list[3] as! Bool
+
+    return WireCarButton(
+      actionId: actionId,
+      title: title,
+      icon: icon,
+      primary: primary
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      actionId,
+      title,
+      icon,
+      primary,
+    ]
+  }
+  static func == (lhs: WireCarButton, rhs: WireCarButton) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.actionId, rhs.actionId) && MessagesPigeonInternal.deepEquals(lhs.title, rhs.title) && MessagesPigeonInternal.deepEquals(lhs.icon, rhs.icon) && MessagesPigeonInternal.deepEquals(lhs.primary, rhs.primary)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("WireCarButton")
+    MessagesPigeonInternal.deepHash(value: actionId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: title, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: icon, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: primary, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "WireCarButton(actionId: \(String(describing: actionId)), title: \(String(describing: title)), icon: \(String(describing: icon)), primary: \(String(describing: primary)))"
+  }
+}
+
+/// Generated class from Pigeon that represents data sent in messages.
+struct WireCarScreen: Hashable, CustomStringConvertible {
+  var id: String
+  var kind: WireCarScreenKind
+  var title: String
+  var sections: [WireCarSection]
+  var buttons: [WireCarButton]
+  var message: String? = nil
+  var emptyText: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarScreen? {
+    let id = pigeonVar_list[0] as! String
+    let kind = pigeonVar_list[1] as! WireCarScreenKind
+    let title = pigeonVar_list[2] as! String
+    let sections = pigeonVar_list[3] as! [WireCarSection]
+    let buttons = pigeonVar_list[4] as! [WireCarButton]
+    let message: String? = nilOrValue(pigeonVar_list[5])
+    let emptyText = pigeonVar_list[6] as! String
+
+    return WireCarScreen(
       id: id,
-      name: name,
-      number: number,
-      time: time,
-      duration: duration,
-      direction: direction,
-      phoneSystemId: phoneSystemId,
-      phoneSystemName: phoneSystemName,
-      contactId: contactId,
-      additionalNumbers: additionalNumbers
+      kind: kind,
+      title: title,
+      sections: sections,
+      buttons: buttons,
+      message: message,
+      emptyText: emptyText
     )
   }
   func toList() -> [Any?] {
     return [
       id,
-      name,
-      number,
-      time,
-      duration,
-      direction,
-      phoneSystemId,
-      phoneSystemName,
-      contactId,
-      additionalNumbers,
+      kind,
+      title,
+      sections,
+      buttons,
+      message,
+      emptyText,
     ]
   }
-  static func == (lhs: WireRecentCall, rhs: WireRecentCall) -> Bool {
+  static func == (lhs: WireCarScreen, rhs: WireCarScreen) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.name, rhs.name) && MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.time, rhs.time) && MessagesPigeonInternal.deepEquals(lhs.duration, rhs.duration) && MessagesPigeonInternal.deepEquals(lhs.direction, rhs.direction) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemName, rhs.phoneSystemName) && MessagesPigeonInternal.deepEquals(lhs.contactId, rhs.contactId) && MessagesPigeonInternal.deepEquals(lhs.additionalNumbers, rhs.additionalNumbers)
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.kind, rhs.kind) && MessagesPigeonInternal.deepEquals(lhs.title, rhs.title) && MessagesPigeonInternal.deepEquals(lhs.sections, rhs.sections) && MessagesPigeonInternal.deepEquals(lhs.buttons, rhs.buttons) && MessagesPigeonInternal.deepEquals(lhs.message, rhs.message) && MessagesPigeonInternal.deepEquals(lhs.emptyText, rhs.emptyText)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("WireRecentCall")
+    hasher.combine("WireCarScreen")
     MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: number, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: time, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: duration, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: direction, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemId, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemName, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: contactId, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: additionalNumbers, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: kind, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: title, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: sections, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: buttons, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: message, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: emptyText, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireRecentCall(id: \(String(describing: id)), name: \(String(describing: name)), number: \(String(describing: number)), time: \(String(describing: time)), duration: \(String(describing: duration)), direction: \(String(describing: direction)), phoneSystemId: \(String(describing: phoneSystemId)), phoneSystemName: \(String(describing: phoneSystemName)), contactId: \(String(describing: contactId)), additionalNumbers: \(String(describing: additionalNumbers)))"
+    return "WireCarScreen(id: \(String(describing: id)), kind: \(String(describing: kind)), title: \(String(describing: title)), sections: \(String(describing: sections)), buttons: \(String(describing: buttons)), message: \(String(describing: message)), emptyText: \(String(describing: emptyText)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct WireVoicemail: Hashable, CustomStringConvertible {
-  var id: String
-  var name: String
-  var number: String
-  var time: String
-  var duration: String
-  var phoneSystemId: String
-  var phoneSystemName: String
-  var heard: Bool
+struct WireCarTab: Hashable, CustomStringConvertible {
+  var title: String
+  var icon: WireCarIcon
+  var screenId: String
+  /// Something new waits on this tab (missed calls, new voicemail).
+  var badge: Bool
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WireVoicemail? {
-    let id = pigeonVar_list[0] as! String
-    let name = pigeonVar_list[1] as! String
-    let number = pigeonVar_list[2] as! String
-    let time = pigeonVar_list[3] as! String
-    let duration = pigeonVar_list[4] as! String
-    let phoneSystemId = pigeonVar_list[5] as! String
-    let phoneSystemName = pigeonVar_list[6] as! String
-    let heard = pigeonVar_list[7] as! Bool
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarTab? {
+    let title = pigeonVar_list[0] as! String
+    let icon = pigeonVar_list[1] as! WireCarIcon
+    let screenId = pigeonVar_list[2] as! String
+    let badge = pigeonVar_list[3] as! Bool
 
-    return WireVoicemail(
-      id: id,
-      name: name,
-      number: number,
-      time: time,
-      duration: duration,
-      phoneSystemId: phoneSystemId,
-      phoneSystemName: phoneSystemName,
-      heard: heard
+    return WireCarTab(
+      title: title,
+      icon: icon,
+      screenId: screenId,
+      badge: badge
     )
   }
   func toList() -> [Any?] {
     return [
-      id,
-      name,
-      number,
-      time,
-      duration,
-      phoneSystemId,
-      phoneSystemName,
-      heard,
+      title,
+      icon,
+      screenId,
+      badge,
     ]
   }
-  static func == (lhs: WireVoicemail, rhs: WireVoicemail) -> Bool {
+  static func == (lhs: WireCarTab, rhs: WireCarTab) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.name, rhs.name) && MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.time, rhs.time) && MessagesPigeonInternal.deepEquals(lhs.duration, rhs.duration) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemName, rhs.phoneSystemName) && MessagesPigeonInternal.deepEquals(lhs.heard, rhs.heard)
+    return MessagesPigeonInternal.deepEquals(lhs.title, rhs.title) && MessagesPigeonInternal.deepEquals(lhs.icon, rhs.icon) && MessagesPigeonInternal.deepEquals(lhs.screenId, rhs.screenId) && MessagesPigeonInternal.deepEquals(lhs.badge, rhs.badge)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("WireVoicemail")
-    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: number, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: time, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: duration, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemId, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemName, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: heard, hasher: &hasher)
+    hasher.combine("WireCarTab")
+    MessagesPigeonInternal.deepHash(value: title, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: icon, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: screenId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: badge, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireVoicemail(id: \(String(describing: id)), name: \(String(describing: name)), number: \(String(describing: number)), time: \(String(describing: time)), duration: \(String(describing: duration)), phoneSystemId: \(String(describing: phoneSystemId)), phoneSystemName: \(String(describing: phoneSystemName)), heard: \(String(describing: heard)))"
+    return "WireCarTab(title: \(String(describing: title)), icon: \(String(describing: icon)), screenId: \(String(describing: screenId)), badge: \(String(describing: badge)))"
   }
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct WireCarStrings: Hashable, CustomStringConvertible {
-  var favouritesTab: String
-  var recentCallsTab: String
-  var voicemailTab: String
-  var emptyFavourites: String
-  var emptyRecentCalls: String
-  var emptyVoicemail: String
-  var signInRequiredTitle: String
-  var signInRequiredBody: String
-  var lockedTitle: String
-  var lockedBody: String
-  var missedLabel: String
-  var incomingLabel: String
-  var outgoingLabel: String
-  var callAction: String
-  var playVoicemailAction: String
-  var newVoicemailLabel: String
-  var numbersSection: String
-  var voiceCallPrompt: String
-
-
-  // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarStrings? {
-    let favouritesTab = pigeonVar_list[0] as! String
-    let recentCallsTab = pigeonVar_list[1] as! String
-    let voicemailTab = pigeonVar_list[2] as! String
-    let emptyFavourites = pigeonVar_list[3] as! String
-    let emptyRecentCalls = pigeonVar_list[4] as! String
-    let emptyVoicemail = pigeonVar_list[5] as! String
-    let signInRequiredTitle = pigeonVar_list[6] as! String
-    let signInRequiredBody = pigeonVar_list[7] as! String
-    let lockedTitle = pigeonVar_list[8] as! String
-    let lockedBody = pigeonVar_list[9] as! String
-    let missedLabel = pigeonVar_list[10] as! String
-    let incomingLabel = pigeonVar_list[11] as! String
-    let outgoingLabel = pigeonVar_list[12] as! String
-    let callAction = pigeonVar_list[13] as! String
-    let playVoicemailAction = pigeonVar_list[14] as! String
-    let newVoicemailLabel = pigeonVar_list[15] as! String
-    let numbersSection = pigeonVar_list[16] as! String
-    let voiceCallPrompt = pigeonVar_list[17] as! String
-
-    return WireCarStrings(
-      favouritesTab: favouritesTab,
-      recentCallsTab: recentCallsTab,
-      voicemailTab: voicemailTab,
-      emptyFavourites: emptyFavourites,
-      emptyRecentCalls: emptyRecentCalls,
-      emptyVoicemail: emptyVoicemail,
-      signInRequiredTitle: signInRequiredTitle,
-      signInRequiredBody: signInRequiredBody,
-      lockedTitle: lockedTitle,
-      lockedBody: lockedBody,
-      missedLabel: missedLabel,
-      incomingLabel: incomingLabel,
-      outgoingLabel: outgoingLabel,
-      callAction: callAction,
-      playVoicemailAction: playVoicemailAction,
-      newVoicemailLabel: newVoicemailLabel,
-      numbersSection: numbersSection,
-      voiceCallPrompt: voiceCallPrompt
-    )
-  }
-  func toList() -> [Any?] {
-    return [
-      favouritesTab,
-      recentCallsTab,
-      voicemailTab,
-      emptyFavourites,
-      emptyRecentCalls,
-      emptyVoicemail,
-      signInRequiredTitle,
-      signInRequiredBody,
-      lockedTitle,
-      lockedBody,
-      missedLabel,
-      incomingLabel,
-      outgoingLabel,
-      callAction,
-      playVoicemailAction,
-      newVoicemailLabel,
-      numbersSection,
-      voiceCallPrompt,
-    ]
-  }
-  static func == (lhs: WireCarStrings, rhs: WireCarStrings) -> Bool {
-    if Swift.type(of: lhs) != Swift.type(of: rhs) {
-      return false
-    }
-    return MessagesPigeonInternal.deepEquals(lhs.favouritesTab, rhs.favouritesTab) && MessagesPigeonInternal.deepEquals(lhs.recentCallsTab, rhs.recentCallsTab) && MessagesPigeonInternal.deepEquals(lhs.voicemailTab, rhs.voicemailTab) && MessagesPigeonInternal.deepEquals(lhs.emptyFavourites, rhs.emptyFavourites) && MessagesPigeonInternal.deepEquals(lhs.emptyRecentCalls, rhs.emptyRecentCalls) && MessagesPigeonInternal.deepEquals(lhs.emptyVoicemail, rhs.emptyVoicemail) && MessagesPigeonInternal.deepEquals(lhs.signInRequiredTitle, rhs.signInRequiredTitle) && MessagesPigeonInternal.deepEquals(lhs.signInRequiredBody, rhs.signInRequiredBody) && MessagesPigeonInternal.deepEquals(lhs.lockedTitle, rhs.lockedTitle) && MessagesPigeonInternal.deepEquals(lhs.lockedBody, rhs.lockedBody) && MessagesPigeonInternal.deepEquals(lhs.missedLabel, rhs.missedLabel) && MessagesPigeonInternal.deepEquals(lhs.incomingLabel, rhs.incomingLabel) && MessagesPigeonInternal.deepEquals(lhs.outgoingLabel, rhs.outgoingLabel) && MessagesPigeonInternal.deepEquals(lhs.callAction, rhs.callAction) && MessagesPigeonInternal.deepEquals(lhs.playVoicemailAction, rhs.playVoicemailAction) && MessagesPigeonInternal.deepEquals(lhs.newVoicemailLabel, rhs.newVoicemailLabel) && MessagesPigeonInternal.deepEquals(lhs.numbersSection, rhs.numbersSection) && MessagesPigeonInternal.deepEquals(lhs.voiceCallPrompt, rhs.voiceCallPrompt)
-  }
-
-  func hash(into hasher: inout Hasher) {
-    hasher.combine("WireCarStrings")
-    MessagesPigeonInternal.deepHash(value: favouritesTab, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: recentCallsTab, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: voicemailTab, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: emptyFavourites, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: emptyRecentCalls, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: emptyVoicemail, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: signInRequiredTitle, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: signInRequiredBody, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: lockedTitle, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: lockedBody, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: missedLabel, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: incomingLabel, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: outgoingLabel, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: callAction, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: playVoicemailAction, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: newVoicemailLabel, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: numbersSection, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: voiceCallPrompt, hasher: &hasher)
-  }
-
-  public var description: String {
-    return "WireCarStrings(favouritesTab: \(String(describing: favouritesTab)), recentCallsTab: \(String(describing: recentCallsTab)), voicemailTab: \(String(describing: voicemailTab)), emptyFavourites: \(String(describing: emptyFavourites)), emptyRecentCalls: \(String(describing: emptyRecentCalls)), emptyVoicemail: \(String(describing: emptyVoicemail)), signInRequiredTitle: \(String(describing: signInRequiredTitle)), signInRequiredBody: \(String(describing: signInRequiredBody)), lockedTitle: \(String(describing: lockedTitle)), lockedBody: \(String(describing: lockedBody)), missedLabel: \(String(describing: missedLabel)), incomingLabel: \(String(describing: incomingLabel)), outgoingLabel: \(String(describing: outgoingLabel)), callAction: \(String(describing: callAction)), playVoicemailAction: \(String(describing: playVoicemailAction)), newVoicemailLabel: \(String(describing: newVoicemailLabel)), numbersSection: \(String(describing: numbersSection)), voiceCallPrompt: \(String(describing: voiceCallPrompt)))"
-  }
-}
-
-/// Generated class from Pigeon that represents data sent in messages.
-struct WireCarSnapshot: Hashable, CustomStringConvertible {
-  var favourites: [WireFavourite]
-  var recentCalls: [WireRecentCall]
-  var voicemails: [WireVoicemail]
+struct WireCarModel: Hashable, CustomStringConvertible {
+  /// Two to four tabs, or none when the root is one screen (a notice).
+  var tabs: [WireCarTab]
+  var rootScreenId: String
+  var screens: [WireCarScreen]
+  /// Signed out or locked: voice requests are refused natively too.
+  var blocked: Bool
   var languageCode: String
-  var signedIn: Bool
-  var locked: Bool
-  var strings: WireCarStrings
+  var revision: Int64
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarSnapshot? {
-    let favourites = pigeonVar_list[0] as! [WireFavourite]
-    let recentCalls = pigeonVar_list[1] as! [WireRecentCall]
-    let voicemails = pigeonVar_list[2] as! [WireVoicemail]
-    let languageCode = pigeonVar_list[3] as! String
-    let signedIn = pigeonVar_list[4] as! Bool
-    let locked = pigeonVar_list[5] as! Bool
-    let strings = pigeonVar_list[6] as! WireCarStrings
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarModel? {
+    let tabs = pigeonVar_list[0] as! [WireCarTab]
+    let rootScreenId = pigeonVar_list[1] as! String
+    let screens = pigeonVar_list[2] as! [WireCarScreen]
+    let blocked = pigeonVar_list[3] as! Bool
+    let languageCode = pigeonVar_list[4] as! String
+    let revision = pigeonVar_list[5] as! Int64
 
-    return WireCarSnapshot(
-      favourites: favourites,
-      recentCalls: recentCalls,
-      voicemails: voicemails,
+    return WireCarModel(
+      tabs: tabs,
+      rootScreenId: rootScreenId,
+      screens: screens,
+      blocked: blocked,
       languageCode: languageCode,
-      signedIn: signedIn,
-      locked: locked,
-      strings: strings
+      revision: revision
     )
   }
   func toList() -> [Any?] {
     return [
-      favourites,
-      recentCalls,
-      voicemails,
+      tabs,
+      rootScreenId,
+      screens,
+      blocked,
       languageCode,
-      signedIn,
-      locked,
-      strings,
+      revision,
     ]
   }
-  static func == (lhs: WireCarSnapshot, rhs: WireCarSnapshot) -> Bool {
+  static func == (lhs: WireCarModel, rhs: WireCarModel) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.favourites, rhs.favourites) && MessagesPigeonInternal.deepEquals(lhs.recentCalls, rhs.recentCalls) && MessagesPigeonInternal.deepEquals(lhs.voicemails, rhs.voicemails) && MessagesPigeonInternal.deepEquals(lhs.languageCode, rhs.languageCode) && MessagesPigeonInternal.deepEquals(lhs.signedIn, rhs.signedIn) && MessagesPigeonInternal.deepEquals(lhs.locked, rhs.locked) && MessagesPigeonInternal.deepEquals(lhs.strings, rhs.strings)
+    return MessagesPigeonInternal.deepEquals(lhs.tabs, rhs.tabs) && MessagesPigeonInternal.deepEquals(lhs.rootScreenId, rhs.rootScreenId) && MessagesPigeonInternal.deepEquals(lhs.screens, rhs.screens) && MessagesPigeonInternal.deepEquals(lhs.blocked, rhs.blocked) && MessagesPigeonInternal.deepEquals(lhs.languageCode, rhs.languageCode) && MessagesPigeonInternal.deepEquals(lhs.revision, rhs.revision)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("WireCarSnapshot")
-    MessagesPigeonInternal.deepHash(value: favourites, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: recentCalls, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: voicemails, hasher: &hasher)
+    hasher.combine("WireCarModel")
+    MessagesPigeonInternal.deepHash(value: tabs, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: rootScreenId, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: screens, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: blocked, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: languageCode, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: signedIn, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: locked, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: strings, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: revision, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireCarSnapshot(favourites: \(String(describing: favourites)), recentCalls: \(String(describing: recentCalls)), voicemails: \(String(describing: voicemails)), languageCode: \(String(describing: languageCode)), signedIn: \(String(describing: signedIn)), locked: \(String(describing: locked)), strings: \(String(describing: strings)))"
+    return "WireCarModel(tabs: \(String(describing: tabs)), rootScreenId: \(String(describing: rootScreenId)), screens: \(String(describing: screens)), blocked: \(String(describing: blocked)), languageCode: \(String(describing: languageCode)), revision: \(String(describing: revision)))"
+  }
+}
+
+/// A person the platform's voice assistant may call ("Call Hannah Becker with
+/// NeoPBX"): donated to Siri and as Android shortcuts.
+///
+/// Generated class from Pigeon that represents data sent in messages.
+struct WireVoiceContact: Hashable, CustomStringConvertible {
+  var id: String
+  var name: String
+  var number: String
+  var phoneSystemId: String
+
+
+  // swift-format-ignore: AlwaysUseLowerCamelCase
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireVoiceContact? {
+    let id = pigeonVar_list[0] as! String
+    let name = pigeonVar_list[1] as! String
+    let number = pigeonVar_list[2] as! String
+    let phoneSystemId = pigeonVar_list[3] as! String
+
+    return WireVoiceContact(
+      id: id,
+      name: name,
+      number: number,
+      phoneSystemId: phoneSystemId
+    )
+  }
+  func toList() -> [Any?] {
+    return [
+      id,
+      name,
+      number,
+      phoneSystemId,
+    ]
+  }
+  static func == (lhs: WireVoiceContact, rhs: WireVoiceContact) -> Bool {
+    if Swift.type(of: lhs) != Swift.type(of: rhs) {
+      return false
+    }
+    return MessagesPigeonInternal.deepEquals(lhs.id, rhs.id) && MessagesPigeonInternal.deepEquals(lhs.name, rhs.name) && MessagesPigeonInternal.deepEquals(lhs.number, rhs.number) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId)
+  }
+
+  func hash(into hasher: inout Hasher) {
+    hasher.combine("WireVoiceContact")
+    MessagesPigeonInternal.deepHash(value: id, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: name, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: number, hasher: &hasher)
+    MessagesPigeonInternal.deepHash(value: phoneSystemId, hasher: &hasher)
+  }
+
+  public var description: String {
+    return "WireVoiceContact(id: \(String(describing: id)), name: \(String(describing: name)), number: \(String(describing: number)), phoneSystemId: \(String(describing: phoneSystemId)))"
   }
 }
 
@@ -703,47 +700,42 @@ struct WireCallRequest: Hashable, CustomStringConvertible {
 }
 
 /// Generated class from Pigeon that represents data sent in messages.
-struct WireVoicemailRequest: Hashable, CustomStringConvertible {
-  var voicemailId: String
-  var phoneSystemId: String
+struct WireCarActionRequest: Hashable, CustomStringConvertible {
+  var actionId: String
   var origin: WireCarOrigin
 
 
   // swift-format-ignore: AlwaysUseLowerCamelCase
-  static func fromList(_ pigeonVar_list: [Any?]) -> WireVoicemailRequest? {
-    let voicemailId = pigeonVar_list[0] as! String
-    let phoneSystemId = pigeonVar_list[1] as! String
-    let origin = pigeonVar_list[2] as! WireCarOrigin
+  static func fromList(_ pigeonVar_list: [Any?]) -> WireCarActionRequest? {
+    let actionId = pigeonVar_list[0] as! String
+    let origin = pigeonVar_list[1] as! WireCarOrigin
 
-    return WireVoicemailRequest(
-      voicemailId: voicemailId,
-      phoneSystemId: phoneSystemId,
+    return WireCarActionRequest(
+      actionId: actionId,
       origin: origin
     )
   }
   func toList() -> [Any?] {
     return [
-      voicemailId,
-      phoneSystemId,
+      actionId,
       origin,
     ]
   }
-  static func == (lhs: WireVoicemailRequest, rhs: WireVoicemailRequest) -> Bool {
+  static func == (lhs: WireCarActionRequest, rhs: WireCarActionRequest) -> Bool {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.voicemailId, rhs.voicemailId) && MessagesPigeonInternal.deepEquals(lhs.phoneSystemId, rhs.phoneSystemId) && MessagesPigeonInternal.deepEquals(lhs.origin, rhs.origin)
+    return MessagesPigeonInternal.deepEquals(lhs.actionId, rhs.actionId) && MessagesPigeonInternal.deepEquals(lhs.origin, rhs.origin)
   }
 
   func hash(into hasher: inout Hasher) {
-    hasher.combine("WireVoicemailRequest")
-    MessagesPigeonInternal.deepHash(value: voicemailId, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: phoneSystemId, hasher: &hasher)
+    hasher.combine("WireCarActionRequest")
+    MessagesPigeonInternal.deepHash(value: actionId, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: origin, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireVoicemailRequest(voicemailId: \(String(describing: voicemailId)), phoneSystemId: \(String(describing: phoneSystemId)), origin: \(String(describing: origin)))"
+    return "WireCarActionRequest(actionId: \(String(describing: actionId)), origin: \(String(describing: origin)))"
   }
 }
 
@@ -806,7 +798,6 @@ struct WireDrivingState: Hashable, CustomStringConvertible {
 struct WireCarCapabilities: Hashable, CustomStringConvertible {
   var platform: WireCarPlatform
   var carUiEnabled: Bool
-  var keypadAllowed: Bool
   var voiceCallingSupported: Bool
   var maxListItems: Int64
   var maxTabs: Int64
@@ -816,15 +807,13 @@ struct WireCarCapabilities: Hashable, CustomStringConvertible {
   static func fromList(_ pigeonVar_list: [Any?]) -> WireCarCapabilities? {
     let platform = pigeonVar_list[0] as! WireCarPlatform
     let carUiEnabled = pigeonVar_list[1] as! Bool
-    let keypadAllowed = pigeonVar_list[2] as! Bool
-    let voiceCallingSupported = pigeonVar_list[3] as! Bool
-    let maxListItems = pigeonVar_list[4] as! Int64
-    let maxTabs = pigeonVar_list[5] as! Int64
+    let voiceCallingSupported = pigeonVar_list[2] as! Bool
+    let maxListItems = pigeonVar_list[3] as! Int64
+    let maxTabs = pigeonVar_list[4] as! Int64
 
     return WireCarCapabilities(
       platform: platform,
       carUiEnabled: carUiEnabled,
-      keypadAllowed: keypadAllowed,
       voiceCallingSupported: voiceCallingSupported,
       maxListItems: maxListItems,
       maxTabs: maxTabs
@@ -834,7 +823,6 @@ struct WireCarCapabilities: Hashable, CustomStringConvertible {
     return [
       platform,
       carUiEnabled,
-      keypadAllowed,
       voiceCallingSupported,
       maxListItems,
       maxTabs,
@@ -844,21 +832,20 @@ struct WireCarCapabilities: Hashable, CustomStringConvertible {
     if Swift.type(of: lhs) != Swift.type(of: rhs) {
       return false
     }
-    return MessagesPigeonInternal.deepEquals(lhs.platform, rhs.platform) && MessagesPigeonInternal.deepEquals(lhs.carUiEnabled, rhs.carUiEnabled) && MessagesPigeonInternal.deepEquals(lhs.keypadAllowed, rhs.keypadAllowed) && MessagesPigeonInternal.deepEquals(lhs.voiceCallingSupported, rhs.voiceCallingSupported) && MessagesPigeonInternal.deepEquals(lhs.maxListItems, rhs.maxListItems) && MessagesPigeonInternal.deepEquals(lhs.maxTabs, rhs.maxTabs)
+    return MessagesPigeonInternal.deepEquals(lhs.platform, rhs.platform) && MessagesPigeonInternal.deepEquals(lhs.carUiEnabled, rhs.carUiEnabled) && MessagesPigeonInternal.deepEquals(lhs.voiceCallingSupported, rhs.voiceCallingSupported) && MessagesPigeonInternal.deepEquals(lhs.maxListItems, rhs.maxListItems) && MessagesPigeonInternal.deepEquals(lhs.maxTabs, rhs.maxTabs)
   }
 
   func hash(into hasher: inout Hasher) {
     hasher.combine("WireCarCapabilities")
     MessagesPigeonInternal.deepHash(value: platform, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: carUiEnabled, hasher: &hasher)
-    MessagesPigeonInternal.deepHash(value: keypadAllowed, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: voiceCallingSupported, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: maxListItems, hasher: &hasher)
     MessagesPigeonInternal.deepHash(value: maxTabs, hasher: &hasher)
   }
 
   public var description: String {
-    return "WireCarCapabilities(platform: \(String(describing: platform)), carUiEnabled: \(String(describing: carUiEnabled)), keypadAllowed: \(String(describing: keypadAllowed)), voiceCallingSupported: \(String(describing: voiceCallingSupported)), maxListItems: \(String(describing: maxListItems)), maxTabs: \(String(describing: maxTabs)))"
+    return "WireCarCapabilities(platform: \(String(describing: platform)), carUiEnabled: \(String(describing: carUiEnabled)), voiceCallingSupported: \(String(describing: voiceCallingSupported)), maxListItems: \(String(describing: maxListItems)), maxTabs: \(String(describing: maxTabs)))"
   }
 }
 
@@ -868,40 +855,48 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
     case 129:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return WireCallDirection(rawValue: enumResultAsInt)
+        return WireCarOrigin(rawValue: enumResultAsInt)
       }
       return nil
     case 130:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return WireCarOrigin(rawValue: enumResultAsInt)
+        return WireCarPlatform(rawValue: enumResultAsInt)
       }
       return nil
     case 131:
       let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
       if let enumResultAsInt = enumResultAsInt {
-        return WireCarPlatform(rawValue: enumResultAsInt)
+        return WireCarIcon(rawValue: enumResultAsInt)
       }
       return nil
     case 132:
-      return WirePhoneNumber.fromList(self.readValue() as! [Any?])
+      let enumResultAsInt: Int? = nilOrValue(self.readValue() as! Int?)
+      if let enumResultAsInt = enumResultAsInt {
+        return WireCarScreenKind(rawValue: enumResultAsInt)
+      }
+      return nil
     case 133:
-      return WireFavourite.fromList(self.readValue() as! [Any?])
+      return WireCarItem.fromList(self.readValue() as! [Any?])
     case 134:
-      return WireRecentCall.fromList(self.readValue() as! [Any?])
+      return WireCarSection.fromList(self.readValue() as! [Any?])
     case 135:
-      return WireVoicemail.fromList(self.readValue() as! [Any?])
+      return WireCarButton.fromList(self.readValue() as! [Any?])
     case 136:
-      return WireCarStrings.fromList(self.readValue() as! [Any?])
+      return WireCarScreen.fromList(self.readValue() as! [Any?])
     case 137:
-      return WireCarSnapshot.fromList(self.readValue() as! [Any?])
+      return WireCarTab.fromList(self.readValue() as! [Any?])
     case 138:
-      return WireCallRequest.fromList(self.readValue() as! [Any?])
+      return WireCarModel.fromList(self.readValue() as! [Any?])
     case 139:
-      return WireVoicemailRequest.fromList(self.readValue() as! [Any?])
+      return WireVoiceContact.fromList(self.readValue() as! [Any?])
     case 140:
-      return WireDrivingState.fromList(self.readValue() as! [Any?])
+      return WireCallRequest.fromList(self.readValue() as! [Any?])
     case 141:
+      return WireCarActionRequest.fromList(self.readValue() as! [Any?])
+    case 142:
+      return WireDrivingState.fromList(self.readValue() as! [Any?])
+    case 143:
       return WireCarCapabilities.fromList(self.readValue() as! [Any?])
     default:
       return super.readValue(ofType: type)
@@ -911,44 +906,50 @@ private class MessagesPigeonCodecReader: FlutterStandardReader {
 
 private class MessagesPigeonCodecWriter: FlutterStandardWriter {
   override func writeValue(_ value: Any) {
-    if let value = value as? WireCallDirection {
+    if let value = value as? WireCarOrigin {
       super.writeByte(129)
       super.writeValue(value.rawValue)
-    } else if let value = value as? WireCarOrigin {
+    } else if let value = value as? WireCarPlatform {
       super.writeByte(130)
       super.writeValue(value.rawValue)
-    } else if let value = value as? WireCarPlatform {
+    } else if let value = value as? WireCarIcon {
       super.writeByte(131)
       super.writeValue(value.rawValue)
-    } else if let value = value as? WirePhoneNumber {
+    } else if let value = value as? WireCarScreenKind {
       super.writeByte(132)
-      super.writeValue(value.toList())
-    } else if let value = value as? WireFavourite {
+      super.writeValue(value.rawValue)
+    } else if let value = value as? WireCarItem {
       super.writeByte(133)
       super.writeValue(value.toList())
-    } else if let value = value as? WireRecentCall {
+    } else if let value = value as? WireCarSection {
       super.writeByte(134)
       super.writeValue(value.toList())
-    } else if let value = value as? WireVoicemail {
+    } else if let value = value as? WireCarButton {
       super.writeByte(135)
       super.writeValue(value.toList())
-    } else if let value = value as? WireCarStrings {
+    } else if let value = value as? WireCarScreen {
       super.writeByte(136)
       super.writeValue(value.toList())
-    } else if let value = value as? WireCarSnapshot {
+    } else if let value = value as? WireCarTab {
       super.writeByte(137)
       super.writeValue(value.toList())
-    } else if let value = value as? WireCallRequest {
+    } else if let value = value as? WireCarModel {
       super.writeByte(138)
       super.writeValue(value.toList())
-    } else if let value = value as? WireVoicemailRequest {
+    } else if let value = value as? WireVoiceContact {
       super.writeByte(139)
       super.writeValue(value.toList())
-    } else if let value = value as? WireDrivingState {
+    } else if let value = value as? WireCallRequest {
       super.writeByte(140)
       super.writeValue(value.toList())
-    } else if let value = value as? WireCarCapabilities {
+    } else if let value = value as? WireCarActionRequest {
       super.writeByte(141)
+      super.writeValue(value.toList())
+    } else if let value = value as? WireDrivingState {
+      super.writeByte(142)
+      super.writeValue(value.toList())
+    } else if let value = value as? WireCarCapabilities {
+      super.writeByte(143)
       super.writeValue(value.toList())
     } else {
       super.writeValue(value)
@@ -972,13 +973,12 @@ class MessagesPigeonCodec: FlutterStandardMessageCodec, @unchecked Sendable {
 
 /// Generated protocol from Pigeon that represents a handler of messages from Flutter.
 protocol CarHostApi {
-  func updateSnapshot(snapshot: WireCarSnapshot) throws
-  func updateStrings(strings: WireCarStrings) throws
-  func donateContacts(contacts: [WireFavourite]) throws
+  func updateModel(model: WireCarModel) throws
+  func donateContacts(contacts: [WireVoiceContact]) throws
   func getCapabilities() throws -> WireCarCapabilities
   func getDrivingState() throws -> WireDrivingState
   func takePendingCallRequests() throws -> [WireCallRequest]
-  func takePendingVoicemailRequests() throws -> [WireVoicemailRequest]
+  func takePendingActions() throws -> [WireCarActionRequest]
 }
 
 /// Generated setup class from Pigeon to handle messages through the `binaryMessenger`.
@@ -987,41 +987,26 @@ class CarHostApiSetup {
   /// Sets up an instance of `CarHostApi` to handle messages through the `binaryMessenger`.
   static func setUp(binaryMessenger: FlutterBinaryMessenger, api: CarHostApi?, messageChannelSuffix: String = "") {
     let channelSuffix = messageChannelSuffix.count > 0 ? ".\(messageChannelSuffix)" : ""
-    let updateSnapshotChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.neopbx_car.CarHostApi.updateSnapshot\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let updateModelChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.neopbx_car.CarHostApi.updateModel\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      updateSnapshotChannel.setMessageHandler { message, reply in
+      updateModelChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let snapshotArg = args[0] as! WireCarSnapshot
+        let modelArg = args[0] as! WireCarModel
         do {
-          try api.updateSnapshot(snapshot: snapshotArg)
+          try api.updateModel(model: modelArg)
           reply(wrapResult(nil))
         } catch {
           reply(wrapError(error))
         }
       }
     } else {
-      updateSnapshotChannel.setMessageHandler(nil)
-    }
-    let updateStringsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.neopbx_car.CarHostApi.updateStrings\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
-    if let api = api {
-      updateStringsChannel.setMessageHandler { message, reply in
-        let args = message as! [Any?]
-        let stringsArg = args[0] as! WireCarStrings
-        do {
-          try api.updateStrings(strings: stringsArg)
-          reply(wrapResult(nil))
-        } catch {
-          reply(wrapError(error))
-        }
-      }
-    } else {
-      updateStringsChannel.setMessageHandler(nil)
+      updateModelChannel.setMessageHandler(nil)
     }
     let donateContactsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.neopbx_car.CarHostApi.donateContacts\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
       donateContactsChannel.setMessageHandler { message, reply in
         let args = message as! [Any?]
-        let contactsArg = args[0] as! [WireFavourite]
+        let contactsArg = args[0] as! [WireVoiceContact]
         do {
           try api.donateContacts(contacts: contactsArg)
           reply(wrapResult(nil))
@@ -1071,18 +1056,18 @@ class CarHostApiSetup {
     } else {
       takePendingCallRequestsChannel.setMessageHandler(nil)
     }
-    let takePendingVoicemailRequestsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.neopbx_car.CarHostApi.takePendingVoicemailRequests\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
+    let takePendingActionsChannel = FlutterBasicMessageChannel(name: "dev.flutter.pigeon.neopbx_car.CarHostApi.takePendingActions\(channelSuffix)", binaryMessenger: binaryMessenger, codec: codec)
     if let api = api {
-      takePendingVoicemailRequestsChannel.setMessageHandler { _, reply in
+      takePendingActionsChannel.setMessageHandler { _, reply in
         do {
-          let result = try api.takePendingVoicemailRequests()
+          let result = try api.takePendingActions()
           reply(wrapResult(result))
         } catch {
           reply(wrapError(error))
         }
       }
     } else {
-      takePendingVoicemailRequestsChannel.setMessageHandler(nil)
+      takePendingActionsChannel.setMessageHandler(nil)
     }
   }
 }
@@ -1090,7 +1075,7 @@ class CarHostApiSetup {
 /// Generated protocol from Pigeon that represents Flutter messages that can be called from Swift.
 protocol CarFlutterApiProtocol {
   @MainActor func onCallRequested(request requestArg: WireCallRequest) async throws
-  @MainActor func onVoicemailRequested(request requestArg: WireVoicemailRequest) async throws
+  @MainActor func onAction(request requestArg: WireCarActionRequest) async throws
   @MainActor func onDrivingStateChanged(state stateArg: WireDrivingState) async throws
 }
 class CarFlutterApi: CarFlutterApiProtocol {
@@ -1123,9 +1108,9 @@ class CarFlutterApi: CarFlutterApiProtocol {
       }
     }
   }
-  @MainActor func onVoicemailRequested(request requestArg: WireVoicemailRequest) async throws {
+  @MainActor func onAction(request requestArg: WireCarActionRequest) async throws {
     return try await withCheckedThrowingContinuation { continuation in
-      let channelName: String = "dev.flutter.pigeon.neopbx_car.CarFlutterApi.onVoicemailRequested\(messageChannelSuffix)"
+      let channelName: String = "dev.flutter.pigeon.neopbx_car.CarFlutterApi.onAction\(messageChannelSuffix)"
       let channel = FlutterBasicMessageChannel(name: channelName, binaryMessenger: binaryMessenger, codec: codec)
       channel.sendMessage([requestArg] as [Any?]) { response in
         guard let listResponse = response as? [Any?] else {

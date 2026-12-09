@@ -19,7 +19,7 @@ object CarVoiceIntentParser {
 
     fun parse(
         intent: Intent?,
-        knownContacts: List<WireFavourite> = emptyList(),
+        knownContacts: List<WireVoiceContact> = emptyList(),
         allowRawTelIntent: Boolean = true,
     ): WireCallRequest? {
         if (intent == null) {
@@ -102,7 +102,7 @@ object CarVoiceIntentParser {
 
     private fun resolveAgainstContacts(
         request: WireCallRequest,
-        contacts: List<WireFavourite>,
+        contacts: List<WireVoiceContact>,
     ): WireCallRequest {
         if (request.number != null || contacts.isEmpty()) {
             return request

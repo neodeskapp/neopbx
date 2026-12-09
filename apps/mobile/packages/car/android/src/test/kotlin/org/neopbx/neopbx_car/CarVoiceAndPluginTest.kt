@@ -20,32 +20,23 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class CarVoiceAndPluginTest {
     private val contacts = listOf(
-        WireFavourite(
+        WireVoiceContact(
             id = "fav-lea",
             name = "Lea Brandt",
             number = "+49 30 23125 202",
-            additionalNumbers = emptyList(),
             phoneSystemId = "fernhill",
-            phoneSystemName = "Fernhill IT",
-            subtitle = null,
         ),
-        WireFavourite(
+        WireVoiceContact(
             id = "fav-jonas-1",
             name = "Jonas Weber",
             number = "+49 30 23125 234",
-            additionalNumbers = emptyList(),
             phoneSystemId = "fernhill",
-            phoneSystemName = "Fernhill IT",
-            subtitle = null,
         ),
-        WireFavourite(
+        WireVoiceContact(
             id = "fav-jonas-2",
             name = "Jonas Klein",
             number = "+49 30 23125 235",
-            additionalNumbers = emptyList(),
             phoneSystemId = "fernhill",
-            phoneSystemName = "Fernhill IT",
-            subtitle = null,
         ),
     )
 
@@ -133,7 +124,7 @@ class CarVoiceAndPluginTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val keyguard = context.getSystemService(KeyguardManager::class.java)!!
         val store = CarDataStore()
-        store.updateDonatedContacts(contacts)
+        store.updateVoiceContacts(contacts)
         val plugin = NeopbxCarPlugin(store)
 
         // Locked phone blocks phone-side activity intents.
@@ -158,9 +149,7 @@ class CarVoiceAndPluginTest {
         assertTrue(store.takePendingCallRequests().isEmpty())
 
         // App-locked snapshot also blocks phone-side activity intents.
-        store.updateSnapshot(
-            CarDataStore.defaultSnapshot().copy(signedIn = true, locked = true),
-        )
+        store.updateModel(CarDataStore.startingModel().copy(blocked = true, revision = 1L))
         val appLockedIntent = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea"))
         assertFalse(plugin.handleActivityIntent(appLockedIntent, context))
         assertTrue(store.takePendingCallRequests().isEmpty())
@@ -174,9 +163,8 @@ class CarVoiceAndPluginTest {
         val caps = plugin.getCapabilities()
         assertEquals(WireCarPlatform.ANDROID_AUTO, caps.platform)
         assertTrue(caps.carUiEnabled)
-        assertFalse(caps.keypadAllowed)
         assertTrue(caps.voiceCallingSupported)
-        assertEquals(3L, caps.maxTabs)
+        assertEquals(4L, caps.maxTabs)
         assertEquals(12L, caps.maxListItems)
     }
 }
