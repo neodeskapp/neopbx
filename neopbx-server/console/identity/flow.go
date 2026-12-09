@@ -279,7 +279,9 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 func personOf(p Provider, id oidc.Identity) (Person, error) {
 	c := id.Claims
 	email := oidc.Text(c, p.ClaimEmail)
-	verified := oidc.EmailVerified(c)
+	// email_verified speaks of the email claim only: an address from
+	// another claim is verified when it is that one
+	verified := email != "" && oidc.EmailVerified(c) && strings.EqualFold(strings.TrimSpace(email), strings.TrimSpace(oidc.Text(c, "email")))
 	name := strings.ToLower(strings.TrimSpace(oidc.Text(c, p.ClaimUsername)))
 	if name == "" && verified {
 		if at := strings.Index(email, "@"); at > 0 {

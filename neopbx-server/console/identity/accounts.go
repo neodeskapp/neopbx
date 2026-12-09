@@ -332,7 +332,9 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 		if a.Status != access.StatusActive {
 			return a, out, authn.ErrDisabled
 		}
-		if email == "" {
+		// An address the provider did not verify never replaces the
+		// account's; the directory's count as verified
+		if email == "" || !p.EmailVerified {
 			email = a.Email
 		}
 		if first == "" && last == "" {

@@ -182,6 +182,12 @@ func TestProviderTokenSignedWithAnotherKeyIsRefused(t *testing.T) {
 	spoiled(t, fakeoidc.WrongKey)
 }
 func TestProviderTokenOfAnotherIssuerIsRefused(t *testing.T) { spoiled(t, fakeoidc.WrongIssuer) }
+func TestProviderTokenIssuedToAnotherClientIsRefused(t *testing.T) {
+	spoiled(t, fakeoidc.OtherAuthorizedParty)
+}
+func TestProviderTokenForSeveralAudiencesWithoutAzpIsRefused(t *testing.T) {
+	spoiled(t, fakeoidc.ExtraAudience)
+}
 func TestProviderUserinfoAboutAnotherPersonIsRefused(t *testing.T) {
 	spoiled(t, fakeoidc.OtherUserinfoSub)
 }
