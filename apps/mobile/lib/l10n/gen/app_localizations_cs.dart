@@ -441,6 +441,250 @@ class AppLocalizationsCs extends AppLocalizations {
   String get cancel => 'Zrušit';
 
   @override
+  String get carAddPerson => 'Přidat někoho';
+
+  @override
+  String get carAddTo => 'Přidat do hovoru';
+
+  @override
+  String get carAnswer => 'Přijmout';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Volný';
+
+  @override
+  String get carAway => 'Pryč';
+
+  @override
+  String get carCall => 'Zavolat';
+
+  @override
+  String get carCallBack => 'Zavolat zpět';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Volal(a) na $line';
+  }
+
+  @override
+  String get carCalling => 'Volá se';
+
+  @override
+  String get carContacts => 'Kontakty';
+
+  @override
+  String get carDecline => 'Odmítnout';
+
+  @override
+  String get carDelete => 'Smazat';
+
+  @override
+  String get carDiscordChannels => 'Kanály Discordu';
+
+  @override
+  String get carDoNotDisturb => 'Nerušit';
+
+  @override
+  String get carEmptyRoom => 'V místnosti nikdo není';
+
+  @override
+  String get carFavourites => 'Oblíbené';
+
+  @override
+  String get carHangUp => 'Zavěsit';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, přidrženo';
+  }
+
+  @override
+  String get carHold => 'Přidržet';
+
+  @override
+  String get carInUse => 'Používá se';
+
+  @override
+  String get carIncoming => 'Příchozí';
+
+  @override
+  String get carIncomingCall => 'Příchozí hovor';
+
+  @override
+  String get carLockedText => 'Odemkni NeoPBX, až zaparkuješ.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX je zamčený';
+
+  @override
+  String get carLoggedIn => 'Přihlášen';
+
+  @override
+  String get carLoggedOut => 'Odhlášen';
+
+  @override
+  String get carMarkHeard => 'Označit jako poslechnuté';
+
+  @override
+  String get carMarkNew => 'Označit jako nové';
+
+  @override
+  String get carMeetings => 'Schůzky a místnosti';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX nesmí používat mikrofon. Povol to v nastavení, až zaparkuješ.';
+
+  @override
+  String get carMissed => 'Zmeškané';
+
+  @override
+  String get carMore => 'Více';
+
+  @override
+  String get carMute => 'Ztlumit';
+
+  @override
+  String get carMuted => 'Ztlumeno';
+
+  @override
+  String get carNeedsPin => 'Vyžaduje PIN';
+
+  @override
+  String get carNewMessage => 'Nová';
+
+  @override
+  String get carNoCalls => 'Zatím žádné hovory';
+
+  @override
+  String get carNoColleagues => 'Žádní kolegové';
+
+  @override
+  String get carNoContacts => 'Žádné kontakty';
+
+  @override
+  String get carNoFavourites => 'Zatím žádné oblíbené';
+
+  @override
+  String get carNoMeetings => 'Dnes žádné schůzky';
+
+  @override
+  String get carNoNumber => 'Bez čísla';
+
+  @override
+  String get carNoQueues => 'Nejsi v žádné frontě';
+
+  @override
+  String get carNoVoicemail => 'Žádné hlasové zprávy';
+
+  @override
+  String get carNotByPhone => 'Ne po telefonu';
+
+  @override
+  String get carOffline => 'Offline';
+
+  @override
+  String get carOfflineText => 'Žádná síť. NeoPBX se znovu připojí sám.';
+
+  @override
+  String get carOnCall => 'Telefonuje';
+
+  @override
+  String get carOnHold => 'Přidrženo';
+
+  @override
+  String get carOtherCalls => 'Další hovory';
+
+  @override
+  String get carOutgoing => 'Odchozí';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count v místnosti';
+  }
+
+  @override
+  String get carPhoneSystem => 'Telefonní ústředna';
+
+  @override
+  String get carPlay => 'Přehrát';
+
+  @override
+  String get carQueues => 'Fronty';
+
+  @override
+  String get carRecent => 'Nedávné';
+
+  @override
+  String get carReconnecting => 'Znovu se připojuje';
+
+  @override
+  String get carResume => 'Pokračovat';
+
+  @override
+  String get carRinging => 'Vyzvání';
+
+  @override
+  String get carRooms => 'Konferenční místnosti';
+
+  @override
+  String get carRunningNow => 'Právě probíhá';
+
+  @override
+  String get carSignedOutText => 'Přihlas se do NeoPBX, až zaparkuješ.';
+
+  @override
+  String get carSignedOutTitle => 'Nepřihlášen';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Začíná v $time';
+  }
+
+  @override
+  String get carStatus => 'Stav';
+
+  @override
+  String get carStop => 'Zastavit';
+
+  @override
+  String get carSwap => 'Přepnout';
+
+  @override
+  String get carTalking => 'V hovoru';
+
+  @override
+  String get carTeam => 'Tým';
+
+  @override
+  String get carToday => 'Dnes';
+
+  @override
+  String get carTransfer => 'Přepojit';
+
+  @override
+  String get carTransferTo => 'Přepojit na';
+
+  @override
+  String get carUnmute => 'Zrušit ztlumení';
+
+  @override
+  String get carUnreachableText => 'Telefonní ústředna neodpovídá. NeoPBX to zkusí znovu sám.';
+
+  @override
+  String get carVoicemail => 'Hlasová schránka';
+
+  @override
+  String carWaiting(String count) {
+    return '$count čeká';
+  }
+
+  @override
+  String get carYourRoom => 'Tvoje místnost';
+
+  @override
   String get chatActionFailed => 'To se nezdařilo. Zkuste to znovu.';
 
   @override
@@ -750,6 +994,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => 'Zprávy chatu';
+
+  @override
+  String get chatNotificationMarkRead => 'Označit jako přečtené';
 
   @override
   String get chatNotificationReply => 'Odpovědět';

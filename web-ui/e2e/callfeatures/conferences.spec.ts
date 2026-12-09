@@ -73,7 +73,7 @@ async function cannedPeople(page: Page, id: string, answer = people(id)) {
 
 test('lists the seeded rooms, opens one with its settings, and axe finds nothing', async ({ page }) => {
 	await open(page, '/admin/devices/conferences', /^(Devices|Conference rooms)$/);
-	await expect(said(page, '3 rooms')).toBeVisible();
+	await expect(page.locator('main tbody tr:not(.spacer)')).toHaveCount(3);
 	const weekly = page.getByRole('row', { name: /Weekly team call/ });
 	await expect(weekly).toContainText('850');
 	await expect(weekly).toContainText('Asks for a PIN');

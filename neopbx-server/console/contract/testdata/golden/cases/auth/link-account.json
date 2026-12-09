@@ -49,6 +49,7 @@
        "disabled_at": null,
        "display_name": "Lina Berger",
        "email": "",
+       "email_confirmed": false,
        "first_name": "Lina",
        "formats": "",
        "has_password": false,

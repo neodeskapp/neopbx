@@ -2,9 +2,13 @@ package console
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeldap"
 )
@@ -162,8 +166,9 @@ func TestDirectoryVerifiesCertificatesAndItsTestSaysWhy(t *testing.T) {
 
 // A directory account belongs to the entry it was made for (its DN).
 // Another entry whose name attribute is the same name, here found by its
-// mail address, never signs into it; once the stored entry is forgotten
-// on purpose, the next sign-in of the name takes the account.
+// mail address, never signs into it, not even while the account has no
+// entry. An admin gives the account another entry on the server, naming
+// it when the directory has more than one of the name (#963).
 func TestDirectorySignInOfAnotherEntryWithTheSameNameIsRefused(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
@@ -176,6 +181,9 @@ func TestDirectorySignInOfAnotherEntryWithTheSameNameIsRefused(t *testing.T) {
 			}},
 			fakeldap.Entry{DN: "uid=lea,ou=contractors,dc=fernhill,dc=test", Password: "other-lea-pass", Attrs: map[string][]string{
 				"uid": {"Lea"}, "mail": {"lea.other@fernhill.test"}, "objectClass": {"person"},
+			}},
+			fakeldap.Entry{DN: "uid=tom,ou=people,dc=fernhill,dc=test", Password: "tom-directory-pass", Attrs: map[string][]string{
+				"uid": {"tom"}, "mail": {"tom.berg@fernhill.test"}, "objectClass": {"person"},
 			}},
 		)
 		if err != nil {
@@ -210,21 +218,55 @@ func TestDirectorySignInOfAnotherEntryWithTheSameNameIsRefused(t *testing.T) {
 		s.client("192.0.2.132").do("POST", "/api/auth/login", map[string]any{"username": "lea.brandt@fernhill.test", "password": "lea-directory-pass"}).
 			want(t, 200, "lea again")
 
-		// An admin forgets the stored entry on purpose, as after Lea's entry
-		// moved (neopbx-server forget-directory-entry); here the second entry
-		// stands for the moved one. The next sign-in of the name takes the
-		// account and the audit log says so
-		if _, err := db.Exec(context.Background(), `UPDATE accounts SET external_id = '' WHERE username = 'lea'`); err != nil {
+		// An account without an entry is never taken by a sign-in of its
+		// name: whichever entry came first would get it (#963)
+		ctx := context.Background()
+		if _, err := db.Exec(ctx, `UPDATE accounts SET external_id = '' WHERE username = 'lea'`); err != nil {
 			t.Fatal(err)
 		}
+		if a := s.client("192.0.2.135").do("POST", "/api/auth/login", map[string]any{"username": "lea.other@fernhill.test", "password": "other-lea-pass"}); a.status != 409 {
+			t.Fatalf("an account without an entry was taken by name: %d %s", a.status, a.raw)
+		}
+		if _, err := db.Exec(ctx, `UPDATE accounts SET external_id = 'uid=lea,ou=people,dc=fernhill,dc=test' WHERE username = 'lea'`); err != nil {
+			t.Fatal(err)
+		}
+
+		// The admin gives the account its person's entry on the server
+		// (neopbx-server forget-directory-entry). Without a DN the
+		// directory's two entries of the name are refused and listed
+		sealer, err := auth.NewSealer("a-test-secret-of-length")
+		if err != nil {
+			t.Fatal(err)
+		}
+		local := auditlog.Actor{Name: "root", Via: auditlog.ViaLocal}
+		_, err = identity.BindEntry(ctx, db, sealer, "lea", "", local, s.clock.Now())
+		var refusal *identity.EntryRefusal
+		if !errors.As(err, &refusal) || !errors.Is(err, identity.ErrSeveralEntries) || len(refusal.DNs) != 2 {
+			t.Fatalf("without a DN: %v", err)
+		}
+		for dn, want := range map[string]error{
+			"uid=nobody,ou=people,dc=fernhill,dc=test": identity.ErrNoEntry,
+			"uid=tom,ou=people,dc=fernhill,dc=test":    identity.ErrEntryOfAnotherName,
+		} {
+			if _, err := identity.BindEntry(ctx, db, sealer, "lea", dn, local, s.clock.Now()); !errors.Is(err, want) {
+				t.Errorf("%s: %v, want %v", dn, err, want)
+			}
+		}
+		r, err := identity.BindEntry(ctx, db, sealer, "LEA", "UID=Lea, OU=Contractors, DC=fernhill, DC=test", local, s.clock.Now())
+		if err != nil || r.Old != "uid=lea,ou=people,dc=fernhill,dc=test" {
+			t.Fatalf("with the DN: %+v %v", r, err)
+		}
+		if a := lea.do("GET", "/api/me", nil); a.status != 401 {
+			t.Errorf("a session of the old entry still answers: %d", a.status)
+		}
 		moved := s.client("192.0.2.133")
-		moved.do("POST", "/api/auth/login", map[string]any{"username": "lea.other@fernhill.test", "password": "other-lea-pass"}).want(t, 200, "after forgetting")
+		moved.do("POST", "/api/auth/login", map[string]any{"username": "lea.other@fernhill.test", "password": "other-lea-pass"}).want(t, 200, "the named entry")
 		if me := moved.do("GET", "/api/me", nil).want(t, 200, "me").data(); me["id"] != leaID {
 			t.Errorf("signed into %v, not the account %v", me["id"], leaID)
 		}
 		var changed int
-		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM audit_log WHERE action = 'account.directory_entry_changed' AND details LIKE ?`,
-			"%ou=contractors%").Scan(&changed)
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'account.directory_entry_changed' AND via = 'local' AND details LIKE ?`,
+			"%Contractors%").Scan(&changed)
 		if changed != 1 {
 			t.Errorf("audit entries of the change: %d", changed)
 		}

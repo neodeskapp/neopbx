@@ -44,6 +44,16 @@ type Service struct {
 	// taking is a test hook: it runs in take between reading a sign-in
 	// and removing it
 	taking func()
+
+	// linked tells an account that a provider's person took it over
+	// (Rules.Linked); set by the routes, which have the mail
+	linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error
+}
+
+// SetLinked sets what tells an account that a provider's person took it
+// over, in the transaction of the link.
+func (s *Service) SetLinked(fn func(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error) {
+	s.linked = fn
 }
 
 type cachedClient struct {

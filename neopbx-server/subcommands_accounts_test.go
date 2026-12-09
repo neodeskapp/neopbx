@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -12,7 +13,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/allowfrom"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeldap"
 )
 
 // account makes an account with a password, a session, a second factor
@@ -123,40 +126,145 @@ func TestConsoleAllowFromClear(t *testing.T) {
 	}
 }
 
-func TestForgetDirectoryEntryClearsTheDNOfADirectoryAccountOnly(t *testing.T) {
+// forget-directory-entry gives a directory account its person's entry:
+// the one --dn names, or the one the directory has for the name. With
+// two entries of the name it refuses and lists them, so no sign-in takes
+// the account by its name (#963).
+func TestForgetDirectoryEntryNamesTheEntry(t *testing.T) {
 	isolate(t)
 	db := account(t)
 	ctx := context.Background()
-	err := db.InTx(ctx, func(tx *store.Tx) error {
-		_, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: "lea", IdentitySource: authn.SourceLDAP,
-			ExternalID: "uid=lea,ou=people,dc=fernhill,dc=test"}, time.Now())
+	d, err := fakeldap.Start("127.0.0.1",
+		fakeldap.Entry{DN: "cn=svc,dc=fernhill,dc=test", Password: "service-bind-secret"},
+		fakeldap.Entry{DN: "uid=lea,ou=people,dc=fernhill,dc=test", Password: "a", Attrs: map[string][]string{
+			"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}}},
+		fakeldap.Entry{DN: "uid=lea,ou=contractors,dc=fernhill,dc=test", Password: "b", Attrs: map[string][]string{
+			"uid": {"Lea"}, "mail": {"lea.other@fernhill.test"}, "objectClass": {"person"}}},
+		fakeldap.Entry{DN: "uid=max,ou=people,dc=fernhill,dc=test", Password: "c", Attrs: map[string][]string{
+			"uid": {"max"}, "mail": {"max@fernhill.test"}, "objectClass": {"person"}}},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(d.Close)
+	var out, errOut bytes.Buffer
+	runIt := func(args ...string) int {
+		out.Reset()
+		errOut.Reset()
+		return run(append([]string{"forget-directory-entry"}, args...), &out, &errOut)
+	}
+	var leaID int64
+	err = db.InTx(ctx, func(tx *store.Tx) error {
+		if leaID, err = authn.CreateAccount(ctx, tx, authn.NewAccount{Username: "lea", IdentitySource: authn.SourceLDAP,
+			ExternalID: "uid=lea,ou=staff,dc=fernhill,dc=test"}, time.Now()); err != nil {
+			return err
+		}
+		_, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: "max", IdentitySource: authn.SourceLDAP,
+			ExternalID: "uid=max,ou=people,dc=fernhill,dc=test"}, time.Now())
 		return err
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	var out, errOut bytes.Buffer
-	if code := run([]string{"forget-directory-entry", "Lea"}, &out, &errOut); code != 0 {
-		t.Fatalf("%d %s", code, errOut.String())
+	if code := runIt("lea"); code != 1 || !strings.Contains(errOut.String(), "no directory") {
+		t.Fatalf("without a directory: %d %s", code, errOut.String())
 	}
-	a, _, _ := authn.FindAccount(ctx, db, "lea")
-	if a.ExternalID != "" || a.IdentitySource != authn.SourceLDAP {
-		t.Errorf("after forgetting: %q %q", a.IdentitySource, a.ExternalID)
+
+	cfg, err := config.Load(os.Getenv, nil)
+	if err != nil {
+		t.Fatal(err)
 	}
-	var audit int
-	_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'account.directory_entry_forgotten' AND via = 'local' AND details LIKE ?`,
-		"%ou=people%").Scan(&audit)
-	if audit != 1 {
-		t.Errorf("audit entries: %d", audit)
+	secret, err := cfg.LoadSecret()
+	if err != nil {
+		t.Fatal(err)
 	}
-	// A local account has no entry to forget
-	if code := run([]string{"forget-directory-entry", "olivia"}, &out, &errOut); code != 1 {
+	sealer, err := auth.NewSealer(secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed, err := sealer.Seal("service-bind-secret")
+	if err != nil {
+		t.Fatal(err)
+	}
+	set, err := json.Marshal(identity.Directory{Enabled: true, Host: "127.0.0.1", Port: d.Port, Security: "starttls",
+		CACertificate: d.CertificatePEM, BindDN: "cn=svc,dc=fernhill,dc=test", SealedBindPassword: sealed, BaseDN: "dc=fernhill,dc=test",
+		UserFilter: "(&(objectClass=person)(mail={username}))", AttrUsername: "uid", TimeoutSeconds: 10, AllowedNetworks: []string{"127.0.0.1"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO server_config (key, value, updated_at) VALUES (?, ?, ?)`, identity.DirectoryKey, string(set),
+		store.TimeValue(time.Now())); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at, expires_at) VALUES ('lea', ?, ?, ?, ?)`,
+		leaID, store.TimeValue(time.Now()), store.TimeValue(time.Now()), store.TimeValue(time.Now().Add(time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	dnOf := func() string {
+		a, _, _ := authn.FindAccount(ctx, db, "lea")
+		return a.ExternalID
+	}
+
+	// Two entries of the name: refused and listed, nothing changes
+	if code := runIt("lea"); code != 1 || !strings.Contains(errOut.String(), "ou=people") || !strings.Contains(errOut.String(), "ou=contractors") ||
+		!strings.Contains(errOut.String(), "--dn") {
+		t.Fatalf("two entries: %d %s", code, errOut.String())
+	}
+	if dnOf() != "uid=lea,ou=staff,dc=fernhill,dc=test" {
+		t.Fatalf("a refusal changed the entry: %s", dnOf())
+	}
+	for _, c := range []struct {
+		dn, says string
+	}{
+		{"uid=nobody,ou=people,dc=fernhill,dc=test", "no entry"},
+		{"uid=max,ou=people,dc=fernhill,dc=test", "signs in as max"},
+	} {
+		if code := runIt("lea", "--dn", c.dn); code != 1 || !strings.Contains(errOut.String(), c.says) {
+			t.Errorf("--dn %s: %d %s", c.dn, code, errOut.String())
+		}
+	}
+	if code := runIt("lea", "--dn", "uid=lea,ou=contractors,dc=fernhill,dc=test"); code != 0 {
+		t.Fatalf("--dn: %d %s", code, errOut.String())
+	}
+	if dnOf() != "uid=lea,ou=contractors,dc=fernhill,dc=test" {
+		t.Errorf("after --dn: %s", dnOf())
+	}
+	var sessions, audit int
+	_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM sessions WHERE account_id = ?`, leaID).Scan(&sessions)
+	_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'account.directory_entry_changed' AND via = 'local' AND details LIKE ?`,
+		"%ou=staff%").Scan(&audit)
+	if sessions != 0 || audit != 1 {
+		t.Errorf("sessions %d, audit entries %d", sessions, audit)
+	}
+	if code := runIt("lea", "--dn", "uid=lea,ou=contractors,dc=fernhill,dc=test"); code != 0 || !strings.Contains(out.String(), "already") {
+		t.Errorf("the same entry again: %d %s", code, out.String())
+	}
+
+	// With one entry of the name the plain form takes it
+	if _, err := db.Exec(ctx, `UPDATE accounts SET external_id = 'uid=max,ou=old,dc=fernhill,dc=test' WHERE username = 'max'`); err != nil {
+		t.Fatal(err)
+	}
+	if code := runIt("max"); code != 0 {
+		t.Fatalf("one entry: %d %s", code, errOut.String())
+	}
+	if a, _, _ := authn.FindAccount(ctx, db, "max"); a.ExternalID != "uid=max,ou=people,dc=fernhill,dc=test" {
+		t.Errorf("max: %s", a.ExternalID)
+	}
+	// Another account's entry is refused
+	if code := runIt("lea", "--dn", "uid=max,ou=people,dc=fernhill,dc=test"); code != 1 {
+		t.Errorf("another account's entry: %d %s", code, errOut.String())
+	}
+
+	if code := runIt("olivia"); code != 1 {
 		t.Errorf("a local account: %d", code)
 	}
-	if code := run([]string{"forget-directory-entry", "nobody"}, &out, &errOut); code != 1 {
+	if code := runIt("nobody"); code != 1 {
 		t.Errorf("an unknown account: %d", code)
 	}
-	if code := run([]string{"forget-directory-entry"}, &out, &errOut); code != 2 {
+	if code := runIt(); code != 2 {
 		t.Errorf("no username: %d", code)
+	}
+	if code := runIt("lea", "extra"); code != 2 {
+		t.Errorf("an extra argument: %d", code)
 	}
 }
