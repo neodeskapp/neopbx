@@ -1204,7 +1204,9 @@ jobs:
       # Unsigned: signing and notarising need the owner's keys (docs/apps.md)
       - name: Install rpmbuild for the Linux rpm target
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends rpm
+        uses: ./.github/actions/apt
+        with:
+          packages: rpm
 
       - name: Build the app's installers
         working-directory: apps/desktop
