@@ -1489,6 +1489,39 @@ void main() {
       await _pumpMicrotasks();
       expect(api.requests.any((r) => r.method == 'POST' && r.path.endsWith('/merge')), isTrue);
 
+      // The joined call is named by everyone in it, read from the engine's call of three.
+      Map<String, Object?> party(String ext, String name, String device) => <String, Object?>{
+        'extension_id': 'ext-$ext',
+        'extension': ext,
+        'name': name,
+        'device_id': device,
+        'number': ext,
+        'trunk_id': '',
+      };
+      Map<String, Object?> conference(List<Map<String, Object?>> parties) => <String, Object?>{
+        ...api.liveCalls.first,
+        'parties': parties,
+      };
+      api.liveCalls = [
+        conference([
+          party('200', 'Clara', 'dev-app-1'),
+          party('201', 'Jonas', 'dev-201'),
+          party('203', 'Lukas', 'dev-203'),
+        ]),
+      ];
+      service.handleLiveMessage('fernhill', LiveMessage('call.updated', now, const {'type': 'call.updated'}));
+      await _pumpMicrotasks();
+      expect(service.current?.others, ['Jonas', 'Lukas']);
+
+      // Lukas leaves: one name again.
+      api.liveCalls = [
+        conference([party('200', 'Clara', 'dev-app-1'), party('201', 'Jonas', 'dev-201')]),
+      ];
+      service.handleLiveMessage('fernhill', LiveMessage('call.updated', now, const {'type': 'call.updated'}));
+      await _pumpMicrotasks();
+      expect(service.current?.others, isEmpty);
+      expect(service.current?.party.name, 'Jonas');
+
       // End second call, then move active call to Desktop app.
       sB.simulateRemoteEnd();
       await _pumpMicrotasks();
