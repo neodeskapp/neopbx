@@ -20,7 +20,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
@@ -418,11 +417,7 @@ func (h *handlers) speak(w http.ResponseWriter, r *http.Request) {
 
 // ownExtension is the signed-in account's extension, 0 for none.
 func (h *handlers) ownExtension(r *http.Request) int64 {
-	p := authn.From(r)
-	if p == nil {
-		return 0
-	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil || !found {
 		return 0
 	}

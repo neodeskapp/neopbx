@@ -2813,6 +2813,39 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kód az alkalmazásodból';
+
+  @override
+  String get stepUpCodeHint => 'Vagy az egyik helyreállító kódod.';
+
+  @override
+  String get stepUpCodeRequired => 'Add meg a kódot.';
+
+  @override
+  String get stepUpConfirm => 'Megerősítés';
+
+  @override
+  String get stepUpFailed => 'A jelszó vagy a kód hibás.';
+
+  @override
+  String get stepUpMessage => 'Ehhez a módosításhoz újra kell a jelszavad.';
+
+  @override
+  String get stepUpPasskey => 'Jelkulcs használata';
+
+  @override
+  String get stepUpPasskeyFailed => 'Nem sikerült. A PIN nélküli biztonsági kulcshoz a jelszavad is kell.';
+
+  @override
+  String get stepUpPassword => 'A jelszavad';
+
+  @override
+  String get stepUpPasswordRequired => 'Add meg a jelszavad.';
+
+  @override
+  String get stepUpTitle => 'Erősítsd meg, hogy te vagy';
+
+  @override
   String get stop => 'Leállítás';
 
   @override
