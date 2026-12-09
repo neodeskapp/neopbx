@@ -49,11 +49,20 @@ const ABORTED_FONT = /downloadable font: download failed .*status=2152398850\b/;
  * Wraps console.error before any script runs so an Error argument prints its
  * message and stack (such as Svelte's client runtime errors in Firefox),
  * collects console errors and page errors, and records any web-caller device
- * id created during the test so cleanup leaves the shared account tidy.
+ * id created during the test so cleanup leaves the shared account tidy;
+ * devices the account had before the test stay.
  */
 async function trackBrowserState(page: Page) {
 	const errors: string[] = [];
 	const createdDeviceIds = new Set<string>();
+	// Devices the account had before: the first credentials request of a new
+	// client may take over the seeded web device, which holds the person's
+	// favourites, so cleanup must leave those alone
+	const before = await page.request
+		.get('/api/me/devices?limit=500')
+		.then(async (r) => ((await r.json()) as { data?: { items?: { id: string }[] } }).data?.items ?? [])
+		.then((items) => new Set(items.map((d) => d.id)))
+		.catch(() => new Set<string>());
 
 	await page.addInitScript(() => {
 		const orig = console.error.bind(console);
@@ -90,6 +99,7 @@ async function trackBrowserState(page: Page) {
 			if (createdDeviceIds.size === 0) return;
 			const csrf = await csrfOf(page.request);
 			for (const id of createdDeviceIds) {
+				if (before.has(id)) continue;
 				await page.request
 					.delete(`/api/me/devices/${id}`, {
 						headers: csrf ? { 'X-CSRF-Token': csrf } : undefined
@@ -124,9 +134,9 @@ async function runCallerShellFlow(
 	await page.goto(`${UI}/phone`);
 	await expectNoErrorScreen(page);
 
-	// First run: audio setup mounts speaker/microphone DeviceSelect lists, then Skip exits it
+	// First run: audio setup mounts speaker/microphone DeviceSelect lists, then Start exits it
 	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible(NAV_TIMEOUT);
-	await page.getByRole('button', { name: 'Skip' }).click();
+	await page.getByRole('button', { name: 'Start' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toHaveCount(0);
 	await expectNoErrorScreen(page);
 

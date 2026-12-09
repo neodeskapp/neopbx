@@ -1,57 +1,57 @@
 package org.neopbx.neopbx_car
 
+import android.content.Context
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * Callback interface registered by [NeopbxCarPlugin] while a Flutter engine
- * is attached so car and voice requests reach Dart immediately.
+ * Sends what the driver asks for to Dart while a Flutter engine is attached.
  */
 interface CarActionDispatcher {
     fun dispatchCallRequest(request: WireCallRequest)
-    fun dispatchVoicemailRequest(request: WireVoicemailRequest)
+    fun dispatchAction(request: WireCarActionRequest)
     fun dispatchDrivingState(state: WireDrivingState)
 }
 
 /**
- * Thread-safe in-process state shared between the Flutter plugin, the
- * Android Auto [NeoPbxCarAppService], and voice-intent receivers.
+ * How the car starts the app's Flutter engine when the car connects while the app is closed.
+ * The phone app sets it ([CarRuntime.backgroundEngineStarter]); the engine runs the calls and
+ * builds the car's model.
+ */
+object CarRuntime {
+    @Volatile
+    var backgroundEngineStarter: ((Context) -> Unit)? = null
+}
+
+/**
+ * The car's state in the app's process, shared by the Flutter plugin, the Android Auto session
+ * and the voice intents: the model Dart built, the people for the voice assistant, the car's
+ * state, and requests that came before Dart listened.
  */
 class CarDataStore {
     companion object {
         const val DEFAULT_MAX_LIST_ITEMS = 12
-        const val MAX_PENDING_QUEUE = 32
+        const val MAX_PENDING = 32
 
         val shared = CarDataStore()
 
-        fun defaultEnglishStrings(): WireCarStrings = WireCarStrings(
-            favouritesTab = "Favourites",
-            recentCallsTab = "Recent calls",
-            voicemailTab = "Voicemail",
-            emptyFavourites = "No favourites",
-            emptyRecentCalls = "No recent calls",
-            emptyVoicemail = "No voicemail",
-            signInRequiredTitle = "Sign in on your phone",
-            signInRequiredBody = "Open NeoPBX on your phone to sign in.",
-            lockedTitle = "NeoPBX is locked",
-            lockedBody = "Open NeoPBX on your phone when parked to unlock.",
-            missedLabel = "Missed",
-            incomingLabel = "Incoming",
-            outgoingLabel = "Outgoing",
-            callAction = "Call",
-            playVoicemailAction = "Play",
-            newVoicemailLabel = "New",
-            numbersSection = "Numbers",
-            voiceCallPrompt = "Call with NeoPBX",
-        )
-
-        fun defaultSnapshot(): WireCarSnapshot = WireCarSnapshot(
-            favourites = emptyList(),
-            recentCalls = emptyList(),
-            voicemails = emptyList(),
+        /** What the car shows before Dart sent anything: the app's name while it starts. */
+        fun startingModel(): WireCarModel = WireCarModel(
+            tabs = emptyList(),
+            rootScreenId = "notice",
+            screens = listOf(
+                WireCarScreen(
+                    id = "notice",
+                    kind = WireCarScreenKind.MESSAGE,
+                    title = "NeoPBX",
+                    sections = emptyList(),
+                    buttons = emptyList(),
+                    message = null,
+                    emptyText = "",
+                ),
+            ),
+            blocked = true,
             languageCode = "en",
-            signedIn = false,
-            locked = false,
-            strings = defaultEnglishStrings(),
+            revision = 0L,
         )
 
         fun defaultDrivingState(): WireDrivingState = WireDrivingState(
@@ -66,116 +66,95 @@ class CarDataStore {
     private val lock = Any()
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
 
-    private var snapshot: WireCarSnapshot = defaultSnapshot()
-    private var hasSnapshotFromDart: Boolean = false
-    private var donatedContacts: List<WireFavourite> = emptyList()
+    private var model: WireCarModel = startingModel()
+    private var fromDart = false
+    private var voiceContacts: List<WireVoiceContact> = emptyList()
     private var drivingState: WireDrivingState = defaultDrivingState()
-    private val pendingCallRequests = ArrayDeque<WireCallRequest>()
-    private val pendingVoicemailRequests = ArrayDeque<WireVoicemailRequest>()
+    private val pendingCalls = ArrayDeque<WireCallRequest>()
+    private val pendingActions = ArrayDeque<WireCarActionRequest>()
     private var dispatcher: CarActionDispatcher? = null
 
-    fun currentSnapshot(): WireCarSnapshot = synchronized(lock) { snapshot }
+    fun currentModel(): WireCarModel = synchronized(lock) { model }
 
-    fun hasReceivedSnapshot(): Boolean = synchronized(lock) { hasSnapshotFromDart }
+    fun hasModelFromDart(): Boolean = synchronized(lock) { fromDart }
 
-    fun isCallAllowedBySnapshot(): Boolean = synchronized(lock) {
-        if (!hasSnapshotFromDart) {
-            true
-        } else {
-            snapshot.signedIn && !snapshot.locked
-        }
-    }
+    /**
+     * Voice calls are refused while signed out or locked. Before Dart sent its first model they
+     * wait for it, and Dart checks again.
+     */
+    fun isCallAllowed(): Boolean = synchronized(lock) { !fromDart || !model.blocked }
 
-    fun currentStrings(): WireCarStrings = synchronized(lock) { snapshot.strings }
-
-    fun currentDonatedContacts(): List<WireFavourite> = synchronized(lock) { donatedContacts }
+    fun currentVoiceContacts(): List<WireVoiceContact> = synchronized(lock) { voiceContacts }
 
     fun currentDrivingState(): WireDrivingState = synchronized(lock) { drivingState }
 
-    fun updateSnapshot(next: WireCarSnapshot) {
+    fun screen(id: String): WireCarScreen? = synchronized(lock) { model.screens.firstOrNull { it.id == id } }
+
+    fun updateModel(next: WireCarModel) {
         synchronized(lock) {
-            snapshot = next
-            hasSnapshotFromDart = true
+            model = next
+            fromDart = true
         }
         notifyListeners()
     }
 
-    fun updateStrings(strings: WireCarStrings) {
-        synchronized(lock) {
-            snapshot = snapshot.copy(strings = strings)
-        }
-        notifyListeners()
-    }
-
-    fun updateDonatedContacts(contacts: List<WireFavourite>) {
-        synchronized(lock) {
-            donatedContacts = contacts.toList()
-        }
+    fun updateVoiceContacts(contacts: List<WireVoiceContact>) {
+        synchronized(lock) { voiceContacts = contacts.toList() }
     }
 
     fun updateDrivingState(next: WireDrivingState) {
-        val activeDispatcher: CarActionDispatcher?
+        val target: CarActionDispatcher?
         synchronized(lock) {
-            if (drivingState == next) {
-                return
-            }
+            if (drivingState == next) return
             drivingState = next
-            activeDispatcher = dispatcher
+            target = dispatcher
         }
-        activeDispatcher?.dispatchDrivingState(next)
+        target?.dispatchDrivingState(next)
     }
 
     fun setDispatcher(next: CarActionDispatcher?) {
-        synchronized(lock) {
-            dispatcher = next
-        }
+        synchronized(lock) { dispatcher = next }
     }
 
     fun clearDispatcher(expected: CarActionDispatcher) {
+        synchronized(lock) { if (dispatcher === expected) dispatcher = null }
+    }
+
+    /** A tap on the car's screen; held until Dart listens. */
+    fun dispatchAction(actionId: String, origin: WireCarOrigin = WireCarOrigin.ANDROID_AUTO) {
+        val request = WireCarActionRequest(actionId = actionId, origin = origin)
+        val target: CarActionDispatcher?
         synchronized(lock) {
-            if (dispatcher === expected) {
-                dispatcher = null
+            target = dispatcher
+            if (target == null) {
+                if (pendingActions.size >= MAX_PENDING) pendingActions.removeFirst()
+                pendingActions.addLast(request)
             }
         }
+        target?.dispatchAction(request)
     }
 
     fun enqueueOrDispatchCall(request: WireCallRequest) {
-        val activeDispatcher: CarActionDispatcher?
+        val target: CarActionDispatcher?
         synchronized(lock) {
-            activeDispatcher = dispatcher
-            if (activeDispatcher == null) {
-                if (pendingCallRequests.size >= MAX_PENDING_QUEUE) {
-                    pendingCallRequests.removeFirst()
-                }
-                pendingCallRequests.addLast(request)
+            target = dispatcher
+            if (target == null) {
+                if (pendingCalls.size >= MAX_PENDING) pendingCalls.removeFirst()
+                pendingCalls.addLast(request)
             }
         }
-        activeDispatcher?.dispatchCallRequest(request)
-    }
-
-    fun enqueueOrDispatchVoicemail(request: WireVoicemailRequest) {
-        val activeDispatcher: CarActionDispatcher?
-        synchronized(lock) {
-            activeDispatcher = dispatcher
-            if (activeDispatcher == null) {
-                if (pendingVoicemailRequests.size >= MAX_PENDING_QUEUE) {
-                    pendingVoicemailRequests.removeFirst()
-                }
-                pendingVoicemailRequests.addLast(request)
-            }
-        }
-        activeDispatcher?.dispatchVoicemailRequest(request)
+        target?.dispatchCallRequest(request)
     }
 
     fun takePendingCallRequests(): List<WireCallRequest> = synchronized(lock) {
-        val items = pendingCallRequests.toList()
-        pendingCallRequests.clear()
+        val items = pendingCalls.toList()
+        pendingCalls.clear()
         items
     }
 
-    fun takePendingVoicemailRequests(): List<WireVoicemailRequest> = synchronized(lock) {
-        val items = pendingVoicemailRequests.toList()
-        pendingVoicemailRequests.clear()
+    fun takePendingActions(): List<WireCarActionRequest> = synchronized(lock) {
+        val items = pendingActions.toList()
+        pendingActions.clear()
         items
     }
 
@@ -189,20 +168,18 @@ class CarDataStore {
 
     fun resetForTesting() {
         synchronized(lock) {
-            snapshot = defaultSnapshot()
-            hasSnapshotFromDart = false
-            donatedContacts = emptyList()
+            model = startingModel()
+            fromDart = false
+            voiceContacts = emptyList()
             drivingState = defaultDrivingState()
-            pendingCallRequests.clear()
-            pendingVoicemailRequests.clear()
+            pendingCalls.clear()
+            pendingActions.clear()
             dispatcher = null
         }
         listeners.clear()
     }
 
     private fun notifyListeners() {
-        for (listener in listeners) {
-            listener.invoke()
-        }
+        for (listener in listeners) listener.invoke()
     }
 }

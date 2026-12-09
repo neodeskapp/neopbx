@@ -42,3 +42,8 @@ Dockerfile* text eol=lf
 # Linguist overrides (GitHub language detection)
 docs/** linguist-documentation
 archive/** linguist-vendored
+
+# Merged by name, not by line, once .github/merge/setup.sh set up the driver
+neopbx-server/openapi/openapi.json merge=neopbx-json
+neopbx-server/pbxcli/commands.json merge=neopbx-json
+neopbx-server/console/static/files/lang/*.json merge=neopbx-json

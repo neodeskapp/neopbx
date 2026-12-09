@@ -1,260 +1,123 @@
-import 'car_strings.dart';
 import 'models.dart';
 
-/// Shared driver-distraction bounds applied before sending lists to CarPlay
-/// and Android Auto.
+/// The driver distraction bounds the car screens keep on both platforms.
 ///
-/// Each native host also enforces its own runtime maximum
-/// (`CPListTemplate.maximumItemCount` on CarPlay and
-/// `ConstraintManager.getContentLimit(CONTENT_LIMIT_TYPE_LIST)` on Android
-/// Auto).
-abstract final class CarDistractionLimits {
-  /// Maximum rows per tab in the default driving cap.
-  static const int defaultMaxListItems = 12;
-
-  /// Hard upper bound even if a host reports a larger value.
-  static const int hardMaxListItems = 12;
-
-  /// Minimum rows allowed even on very small head units.
+/// The car itself reports its list limit (CarPlay's
+/// `CPListTemplate.maximumItemCount`, Android Auto's `ConstraintManager`
+/// `CONTENT_LIMIT_TYPE_LIST`); the screens never show more than 12 rows, the
+/// number some cars cut every list to.
+abstract final class CarLimits {
+  static const int defaultListItems = 12;
+  static const int maxListItems = 12;
   static const int minListItems = 1;
 
-  /// Maximum additional numbers per contact (primary + 3 = 4 actions max,
-  /// matching CarPlay CPContactTemplate's 4-action limit).
-  static const int maxAdditionalNumbers = 3;
+  /// A person's numbers besides the first one.
+  static const int maxOtherNumbers = 3;
 
-  /// Number of top-level tabs: Favourites, Recent calls, Voicemail.
-  static const int tabCount = 3;
+  /// Android Auto's TabTemplate takes two to four tabs; CarPlay five.
+  static const int maxTabs = 4;
 
-  /// Maximum template stack depth / task steps allowed by CarPlay and
-  /// Android Auto.
-  static const int maxTemplateDepth = 5;
+  /// Lines under a row's title.
+  static const int maxTexts = 2;
 
-  /// Maximum single-line length for titles and subtitles shown while driving.
+  /// Buttons of a pane (PaneTemplate takes two).
+  static const int maxButtons = 2;
+
+  /// One line of text; longer ones end with an ellipsis.
   static const int maxTextLength = 80;
 
-  /// Maximum contacts donated to Siri / Android Shortcuts at once.
-  static const int maxDonatedContacts = 50;
+  /// People donated to the voice assistant.
+  static const int maxVoiceContacts = 50;
 
-  static int clampListLimit(int requested) {
-    if (requested < minListItems) {
-      return minListItems;
-    }
-    if (requested > hardMaxListItems) {
-      return hardMaxListItems;
-    }
-    return requested;
-  }
+  static int clampListItems(int requested) => requested < minListItems
+      ? minListItems
+      : requested > maxListItems
+      ? maxListItems
+      : requested;
 }
 
 final RegExp _controlChars = RegExp(r'[\r\n\t\x00-\x1F\x7F]+');
 final RegExp _dotSeparators = RegExp(r'\s*[·•]\s*');
 final RegExp _multiSpace = RegExp(r' {2,}');
 
-/// Normalizes a string for in-car display: single line, no control characters,
-/// no dot separators between attributes, and bounded length.
-String sanitizeCarText(
-  String input, {
-  int maxLength = CarDistractionLimits.maxTextLength,
-}) {
-  var value = input.replaceAll(_controlChars, ' ');
-  value = value.replaceAll(_dotSeparators, ', ');
+/// One line for the car: no control characters, commas instead of dot
+/// separators, at most [maxLength] characters.
+String sanitizeCarText(String input, {int maxLength = CarLimits.maxTextLength}) {
+  var value = input.replaceAll(_controlChars, ' ').replaceAll(_dotSeparators, ', ');
   value = value.replaceAll(_multiSpace, ' ').trim();
-  if (value.length <= maxLength) {
-    return value;
-  }
-  if (maxLength <= 1) {
-    return value.substring(0, maxLength);
-  }
+  if (value.length <= maxLength) return value;
   return '${value.substring(0, maxLength - 1).trimRight()}…';
 }
 
-/// Joins attribute parts with `, ` instead of middle dots.
-String formatAttributeLine(
-  Iterable<String?> parts, {
-  int maxLength = CarDistractionLimits.maxTextLength,
-}) {
-  final cleaned = <String>[];
-  for (final part in parts) {
-    if (part == null) {
-      continue;
-    }
-    final text = sanitizeCarText(part, maxLength: maxLength);
-    if (text.isNotEmpty) {
-      cleaned.add(text);
-    }
-  }
-  return sanitizeCarText(cleaned.join(', '), maxLength: maxLength);
-}
+/// Joins attributes with commas, leaving out empty ones.
+String formatAttributeLine(Iterable<String?> parts) =>
+    parts.whereType<String>().map((p) => p.trim()).where((p) => p.isNotEmpty).join(', ');
 
-List<CarPhoneNumber> sanitizeAdditionalNumbers(List<CarPhoneNumber> numbers) {
-  final result = <CarPhoneNumber>[];
-  for (final entry in numbers) {
-    if (result.length >= CarDistractionLimits.maxAdditionalNumbers) {
-      break;
-    }
-    final number = sanitizeCarText(entry.number, maxLength: 32);
-    if (number.isEmpty) {
-      continue;
-    }
-    final label = sanitizeCarText(entry.label, maxLength: 24);
-    result.add(CarPhoneNumber(label: label, number: number));
-  }
-  return List<CarPhoneNumber>.unmodifiable(result);
-}
-
-/// Sanitizes donated contacts for Siri and Android Shortcuts.
-List<CarFavourite> sanitizeDonatedContacts(List<CarFavourite> contacts) {
-  final sanitized = contacts
-      .take(CarDistractionLimits.maxDonatedContacts)
-      .map(
-        (item) => CarFavourite(
-          id: sanitizeCarText(item.id, maxLength: 64),
-          name: sanitizeCarText(item.name),
-          number: sanitizeCarText(item.number, maxLength: 32),
-          additionalNumbers: sanitizeAdditionalNumbers(item.additionalNumbers),
-          phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
-          phoneSystemName: sanitizeCarText(
-            item.phoneSystemName,
-            maxLength: 48,
-          ),
-          subtitle: item.subtitle == null
-              ? null
-              : sanitizeCarText(item.subtitle!),
-        ),
-      )
-      .where(
-        (item) =>
-            item.id.isNotEmpty &&
-            item.name.isNotEmpty &&
-            item.number.isNotEmpty,
-      )
-      .toList(growable: false);
-  return List<CarFavourite>.unmodifiable(sanitized);
-}
-
-/// Sanitizes localized [CarStrings] before sending them to the car host.
-CarStrings sanitizeCarStrings(CarStrings strings) {
-  return CarStrings(
-    favouritesTab: sanitizeCarText(strings.favouritesTab, maxLength: 32),
-    recentCallsTab: sanitizeCarText(strings.recentCallsTab, maxLength: 32),
-    voicemailTab: sanitizeCarText(strings.voicemailTab, maxLength: 32),
-    emptyFavourites: sanitizeCarText(strings.emptyFavourites),
-    emptyRecentCalls: sanitizeCarText(strings.emptyRecentCalls),
-    emptyVoicemail: sanitizeCarText(strings.emptyVoicemail),
-    signInRequiredTitle: sanitizeCarText(strings.signInRequiredTitle),
-    signInRequiredBody: sanitizeCarText(
-      strings.signInRequiredBody,
-      maxLength: 120,
-    ),
-    lockedTitle: sanitizeCarText(strings.lockedTitle),
-    lockedBody: sanitizeCarText(strings.lockedBody, maxLength: 120),
-    missedLabel: sanitizeCarText(strings.missedLabel, maxLength: 32),
-    incomingLabel: sanitizeCarText(strings.incomingLabel, maxLength: 32),
-    outgoingLabel: sanitizeCarText(strings.outgoingLabel, maxLength: 32),
-    callAction: sanitizeCarText(strings.callAction, maxLength: 32),
-    playVoicemailAction: sanitizeCarText(
-      strings.playVoicemailAction,
-      maxLength: 32,
-    ),
-    newVoicemailLabel: sanitizeCarText(
-      strings.newVoicemailLabel,
-      maxLength: 24,
-    ),
-    numbersSection: sanitizeCarText(strings.numbersSection, maxLength: 32),
-    voiceCallPrompt: sanitizeCarText(strings.voiceCallPrompt),
+/// Keeps [model] inside the limits whatever built it: rows per screen, lines
+/// per row, buttons, tabs, one-line texts. A locked or signed-out model
+/// keeps only its message.
+CarModel sanitizeCarModel(CarModel model, {int maxListItems = CarLimits.defaultListItems}) {
+  final limit = CarLimits.clampListItems(maxListItems);
+  CarItem item(CarItem i) => CarItem(
+    id: i.id,
+    title: sanitizeCarText(i.title),
+    texts: i.texts.map(sanitizeCarText).where((t) => t.isNotEmpty).take(CarLimits.maxTexts).toList(),
+    icon: i.icon,
+    actionId: i.actionId,
+    screenId: i.screenId,
+    selected: i.selected,
   );
-}
-
-/// Returns a bounded, sanitized copy of [snapshot] safe for CarPlay and
-/// Android Auto templates.
-///
-/// When [snapshot.signedIn] is false or [snapshot.locked] is true, all lists
-/// are stripped so private call history, favourites and voicemails never cross
-/// the platform channel into native memory.
-CarSnapshot sanitizeCarSnapshot(
-  CarSnapshot snapshot, {
-  int maxListItems = CarDistractionLimits.defaultMaxListItems,
-}) {
-  final normalizedLang = CarStringsTable.normalizeLanguageCode(
-    snapshot.languageCode,
-  );
-  if (!snapshot.signedIn || snapshot.locked) {
-    return CarSnapshot(
-      favourites: const <CarFavourite>[],
-      recentCalls: const <CarRecentCall>[],
-      voicemails: const <CarVoicemail>[],
-      languageCode: normalizedLang,
-      signedIn: snapshot.signedIn,
-      locked: snapshot.locked,
+  CarScreen screen(CarScreen s) {
+    var left = limit;
+    final sections = <CarSection>[];
+    for (final section in s.sections) {
+      if (left <= 0) break;
+      final items = section.items.take(left).map(item).toList();
+      left -= items.length;
+      if (items.isNotEmpty) {
+        final title = section.title == null ? null : sanitizeCarText(section.title!);
+        sections.add(CarSection(title: title, items: items));
+      }
+    }
+    return CarScreen(
+      id: s.id,
+      kind: s.kind,
+      title: sanitizeCarText(s.title),
+      sections: s.kind == CarScreenKind.list ? sections : const <CarSection>[],
+      buttons: s.kind == CarScreenKind.pane
+          ? s.buttons
+                .take(CarLimits.maxButtons)
+                .map(
+                  (b) => CarButton(
+                    actionId: b.actionId,
+                    title: sanitizeCarText(b.title),
+                    icon: b.icon,
+                    primary: b.primary,
+                  ),
+                )
+                .toList()
+          : const <CarButton>[],
+      message: s.message == null ? null : sanitizeCarText(s.message!, maxLength: 160),
+      emptyText: sanitizeCarText(s.emptyText),
     );
   }
 
-  final limit = CarDistractionLimits.clampListLimit(maxListItems);
-
-  final favourites = snapshot.favourites
-      .take(limit)
-      .map(
-        (item) => CarFavourite(
-          id: sanitizeCarText(item.id, maxLength: 64),
-          name: sanitizeCarText(item.name),
-          number: sanitizeCarText(item.number, maxLength: 32),
-          additionalNumbers: sanitizeAdditionalNumbers(item.additionalNumbers),
-          phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
-          phoneSystemName: sanitizeCarText(item.phoneSystemName, maxLength: 48),
-          subtitle: item.subtitle == null
-              ? null
-              : sanitizeCarText(item.subtitle!),
-        ),
-      )
-      .where((item) => item.id.isNotEmpty && item.number.isNotEmpty)
-      .toList(growable: false);
-
-  final recentCalls = snapshot.recentCalls
-      .take(limit)
-      .map(
-        (item) => CarRecentCall(
-          id: sanitizeCarText(item.id, maxLength: 64),
-          name: sanitizeCarText(item.name),
-          number: sanitizeCarText(item.number, maxLength: 32),
-          time: sanitizeCarText(item.time, maxLength: 24),
-          duration: item.duration == null
-              ? null
-              : sanitizeCarText(item.duration!, maxLength: 16),
-          direction: item.direction,
-          phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
-          phoneSystemName: sanitizeCarText(item.phoneSystemName, maxLength: 48),
-          contactId: item.contactId == null
-              ? null
-              : sanitizeCarText(item.contactId!, maxLength: 64),
-          additionalNumbers: sanitizeAdditionalNumbers(item.additionalNumbers),
-        ),
-      )
-      .where((item) => item.id.isNotEmpty && item.number.isNotEmpty)
-      .toList(growable: false);
-
-  final voicemails = snapshot.voicemails
-      .take(limit)
-      .map(
-        (item) => CarVoicemail(
-          id: sanitizeCarText(item.id, maxLength: 64),
-          name: sanitizeCarText(item.name),
-          number: sanitizeCarText(item.number, maxLength: 32),
-          time: sanitizeCarText(item.time, maxLength: 24),
-          duration: sanitizeCarText(item.duration, maxLength: 16),
-          phoneSystemId: sanitizeCarText(item.phoneSystemId, maxLength: 64),
-          phoneSystemName: sanitizeCarText(item.phoneSystemName, maxLength: 48),
-          heard: item.heard,
-        ),
-      )
-      .where((item) => item.id.isNotEmpty)
-      .toList(growable: false);
-
-  return CarSnapshot(
-    favourites: List<CarFavourite>.unmodifiable(favourites),
-    recentCalls: List<CarRecentCall>.unmodifiable(recentCalls),
-    voicemails: List<CarVoicemail>.unmodifiable(voicemails),
-    languageCode: normalizedLang,
-    signedIn: snapshot.signedIn,
-    locked: snapshot.locked,
+  if (model.blocked) {
+    final root = model.screen(model.rootScreenId);
+    return CarModel(
+      rootScreenId: model.rootScreenId,
+      screens: [if (root != null && root.kind == CarScreenKind.message) screen(root)],
+      blocked: true,
+      languageCode: model.languageCode,
+    );
+  }
+  return CarModel(
+    tabs: model.tabs
+        .take(CarLimits.maxTabs)
+        .map((t) => CarTab(title: sanitizeCarText(t.title), icon: t.icon, screenId: t.screenId, badge: t.badge))
+        .toList(),
+    rootScreenId: model.rootScreenId,
+    screens: model.screens.map(screen).toList(),
+    languageCode: model.languageCode,
   );
 }

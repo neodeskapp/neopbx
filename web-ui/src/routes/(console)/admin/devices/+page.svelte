@@ -235,7 +235,7 @@
 						>
 					{/if}
 				</Toolbar>
-				{#if !loading && !loadError}
+				{#if !loading && !loadError && (view.search || view.vendor || total > PAGE_SIZE)}
 					<div class="list-count" aria-live="polite">
 						<CountLine
 							text={t(pluralKey('phones.count_one', 'phones.count_other', total))}

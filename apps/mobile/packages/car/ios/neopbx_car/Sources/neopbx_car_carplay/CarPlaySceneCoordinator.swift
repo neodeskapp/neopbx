@@ -6,13 +6,13 @@ import Foundation
 import neopbx_car
 #endif
 
-/// Minimal abstraction over `CPInterfaceController` so scene attachment,
-/// template stack depth and disabled-setting behaviour can be unit-tested
-/// without a live CarPlay head unit.
+/// The parts of `CPInterfaceController` the coordinator uses, so the scene can be tested
+/// without a CarPlay screen.
 protocol CarPlayInterfaceControlling: AnyObject {
     var templateDepth: Int { get }
     func setRoot(_ template: CPTemplate, animated: Bool)
     func push(_ template: CPTemplate, animated: Bool)
+    func popToRoot(animated: Bool)
     func updateTabBar(_ tabBar: CPTabBarTemplate, templates: [CPTemplate])
 }
 
@@ -35,17 +35,18 @@ final class LiveCarPlayInterfaceController: CarPlayInterfaceControlling {
         controller.pushTemplate(template, animated: animated, completion: nil)
     }
 
+    func popToRoot(animated: Bool) {
+        controller.popToRootTemplate(animated: animated, completion: nil)
+    }
+
     func updateTabBar(_ tabBar: CPTabBarTemplate, templates: [CPTemplate]) {
         tabBar.updateTemplates(templates)
     }
 }
 
-/// Manages the CarPlay scene lifecycle and enforces `CarPlayConfiguration`.
-///
-/// Updates existing `CPTabBarTemplate` tabs in place via `updateTemplates` so
-/// pushed contact screens and the driver's selected tab survive snapshot
-/// refreshes, and forwards `CPSessionConfiguration` driving restrictions to
-/// Dart via `CarDataStore`.
+/// Shows the model on the CarPlay screen and keeps it current: the tabs are updated in place
+/// (the driver's tab and the screens they opened stay), an opened screen is updated or closed
+/// when its row went away, and a tap sends the row's action id to Dart.
 final class CarPlaySceneCoordinator {
     let configuration: CarPlayConfiguration
     private let store: CarDataStore
@@ -54,8 +55,11 @@ final class CarPlaySceneCoordinator {
 
     private var interfaceController: CarPlayInterfaceControlling?
     private var activeTabBar: CPTabBarTemplate?
+    private var tabCount = 0
     private var listenerToken: UUID?
 
+    /// The screens opened on top of the root, with their templates.
+    private(set) var openScreens: [(id: String, template: CPTemplate)] = []
     private(set) var isSceneActive: Bool = false
 
     init(
@@ -79,52 +83,24 @@ final class CarPlaySceneCoordinator {
             isSceneActive = false
             return nil
         }
-
         self.interfaceController = interfaceController
         isSceneActive = true
-
-        let listLimit = CarFormatting.clampListLimit(maxItemsProvider())
-        let phoneLocked = store.currentDrivingState().phoneLocked
-        store.updateDrivingState(
-            CarDrivingStateItem(
-                connected: true,
-                platform: .carPlay,
-                driving: initialDrivingRestricted,
-                phoneLocked: phoneLocked,
-                maxListItems: listLimit
-            )
-        )
+        reportState(connected: true, driving: initialDrivingRestricted)
 
         if let existing = listenerToken {
             store.removeListener(existing)
         }
         listenerToken = store.addListener { [weak self] in
             DispatchQueue.main.async {
-                self?.refreshRootTemplate()
+                self?.refresh()
             }
         }
-
-        let root = buildCurrentRootTemplate()
-        activeTabBar = root as? CPTabBarTemplate
-        interfaceController.setRoot(root, animated: false)
-        return root
+        return setRoot()
     }
 
     func updateDrivingRestriction(_ isRestricted: Bool) {
-        guard isSceneActive else {
-            return
-        }
-        let current = store.currentDrivingState()
-        let listLimit = CarFormatting.clampListLimit(maxItemsProvider())
-        store.updateDrivingState(
-            CarDrivingStateItem(
-                connected: true,
-                platform: .carPlay,
-                driving: isRestricted,
-                phoneLocked: current.phoneLocked,
-                maxListItems: listLimit
-            )
-        )
+        guard isSceneActive else { return }
+        reportState(connected: true, driving: isRestricted)
     }
 
     func disconnect() {
@@ -134,111 +110,115 @@ final class CarPlaySceneCoordinator {
         }
         interfaceController = nil
         activeTabBar = nil
+        openScreens = []
         if isSceneActive {
             isSceneActive = false
-            let phoneLocked = store.currentDrivingState().phoneLocked
-            store.updateDrivingState(
-                CarDrivingStateItem(
-                    connected: false,
-                    platform: .none,
-                    driving: false,
-                    phoneLocked: phoneLocked,
-                    maxListItems: CarDataStore.defaultMaxListItems
-                )
-            )
+            reportState(connected: false, driving: false)
         }
     }
 
-    func refreshRootTemplate() {
-        guard isSceneActive, let controller = interfaceController else {
+    /// Applies the store's model to what the car shows.
+    func refresh() {
+        guard isSceneActive, let controller = interfaceController else { return }
+        let model = store.currentModel()
+        if let tabBar = activeTabBar, !model.tabs.isEmpty, min(model.tabs.count, maxTabs) == tabCount, !model.blocked {
+            controller.updateTabBar(tabBar, templates: tabs(model))
+        } else {
+            setRoot()
             return
         }
-        let snapshot = store.currentSnapshot()
-        if snapshot.signedIn && !snapshot.locked, let tabBar = activeTabBar {
-            let tabs = buildCurrentTabTemplates(for: snapshot)
-            controller.updateTabBar(tabBar, templates: tabs)
-            return
+        for open in openScreens {
+            guard let screen = model.screen(open.id), !model.blocked else {
+                controller.popToRoot(animated: false)
+                openScreens = []
+                return
+            }
+            update(open.template, with: screen)
         }
+    }
 
-        let root = buildCurrentRootTemplate(for: snapshot)
+    /// Opens a screen of the model, within CarPlay's depth of five templates.
+    func open(_ screenId: String) {
+        guard
+            isSceneActive,
+            let controller = interfaceController,
+            controller.templateDepth < CarFormatting.maxTemplateDepth,
+            let screen = store.screen(screenId)
+        else {
+            return
+        }
+        let template = CarPlayTemplateBuilder.buildScreen(
+            screen,
+            maxItems: maxItemsProvider(),
+            onRow: { [weak self] row in self?.tap(row) },
+            onButton: { [weak self] button in self?.store.dispatchAction(button.actionId, origin: .carPlay) }
+        )
+        openScreens.append((screenId, template))
+        controller.push(template, animated: true)
+    }
+
+    /// A row tapped on the car: opens its screen or sends its action id.
+    func tap(_ row: CarRowItem) {
+        if let target = row.screenId {
+            open(target)
+        } else if let action = row.actionId {
+            store.dispatchAction(action, origin: .carPlay)
+        }
+    }
+
+    private var maxTabs: Int { CarFormatting.clampTabCount(maxTabsProvider()) }
+
+    @discardableResult
+    private func setRoot() -> CPTemplate {
+        let model = store.currentModel()
+        let root = CarPlayTemplateBuilder.buildRoot(
+            model: model,
+            maxItems: maxItemsProvider(),
+            maxTabs: maxTabsProvider(),
+            onRow: { [weak self] row in self?.tap(row) },
+            onButton: { [weak self] button in self?.store.dispatchAction(button.actionId, origin: .carPlay) }
+        )
         activeTabBar = root as? CPTabBarTemplate
-        controller.setRoot(root, animated: false)
+        tabCount = activeTabBar == nil ? 0 : min(model.tabs.count, maxTabs)
+        openScreens = []
+        interfaceController?.setRoot(root, animated: false)
+        return root
     }
 
-    func openContact(_ favourite: CarFavouriteItem) {
-        guard
-            isSceneActive,
-            let controller = interfaceController,
-            controller.templateDepth < CarFormatting.maxTemplateDepth
-        else {
-            return
-        }
-
-        let strings = store.currentStrings()
-        let contactTemplate = CarPlayTemplateBuilder.buildContactTemplate(
-            favourite: favourite,
-            strings: strings,
-            onSelectCall: { [weak self] request in
-                self?.store.enqueueOrDispatchCall(request)
-            },
-            onShowAllNumbers: { [weak self] person in
-                self?.openNumbersList(for: person)
-            }
-        )
-        controller.push(contactTemplate, animated: true)
-    }
-
-    func openNumbersList(for favourite: CarFavouriteItem) {
-        guard
-            isSceneActive,
-            let controller = interfaceController,
-            controller.templateDepth < CarFormatting.maxTemplateDepth
-        else {
-            return
-        }
-
-        let listTemplate = CarPlayTemplateBuilder.buildNumbersListTemplate(
-            favourite: favourite,
-            strings: store.currentStrings(),
-            onSelectCall: { [weak self] request in
-                self?.store.enqueueOrDispatchCall(request)
-            }
-        )
-        controller.push(listTemplate, animated: true)
-    }
-
-    private func buildCurrentRootTemplate(for snapshot: CarSnapshotItem? = nil) -> CPTemplate {
-        let activeSnapshot = snapshot ?? store.currentSnapshot()
-        return CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: activeSnapshot,
+    private func tabs(_ model: CarModelItem) -> [CPTemplate] {
+        return CarPlayTemplateBuilder.buildTabs(
+            model: model,
             maxItems: maxItemsProvider(),
             maxTabs: maxTabsProvider(),
-            onSelectCall: { [weak self] request in
-                self?.store.enqueueOrDispatchCall(request)
-            },
-            onOpenContact: { [weak self] favourite in
-                self?.openContact(favourite)
-            },
-            onSelectVoicemail: { [weak self] request in
-                self?.store.enqueueOrDispatchVoicemail(request)
-            }
+            onRow: { [weak self] row in self?.tap(row) },
+            onButton: { [weak self] button in self?.store.dispatchAction(button.actionId, origin: .carPlay) }
         )
     }
 
-    private func buildCurrentTabTemplates(for snapshot: CarSnapshotItem) -> [CPTemplate] {
-        return CarPlayTemplateBuilder.buildTabTemplates(
-            snapshot: snapshot,
-            maxItems: maxItemsProvider(),
-            maxTabs: maxTabsProvider(),
-            onSelectCall: { [weak self] request in
-                self?.store.enqueueOrDispatchCall(request)
-            },
-            onOpenContact: { [weak self] favourite in
-                self?.openContact(favourite)
-            },
-            onSelectVoicemail: { [weak self] request in
-                self?.store.enqueueOrDispatchVoicemail(request)
-            }
+    private func update(_ template: CPTemplate, with screen: CarScreenItem) {
+        if let list = template as? CPListTemplate, screen.kind == .list {
+            list.updateSections(
+                CarPlayTemplateBuilder.sections(screen, maxItems: maxItemsProvider(), onRow: { [weak self] row in
+                    self?.tap(row)
+                })
+            )
+        } else if let info = template as? CPInformationTemplate, screen.kind == .pane {
+            info.items = CarPlayTemplateBuilder.informationItems(screen)
+            info.actions = CarPlayTemplateBuilder.buttons(screen, onButton: { [weak self] button in
+                self?.store.dispatchAction(button.actionId, origin: .carPlay)
+            })
+        }
+    }
+
+    private func reportState(connected: Bool, driving: Bool) {
+        store.updateDrivingState(
+            CarDrivingStateItem(
+                connected: connected,
+                platform: connected ? .carPlay : .none,
+                driving: driving,
+                phoneLocked: store.currentDrivingState().phoneLocked,
+                maxListItems: connected ? CarFormatting.clampListLimit(maxItemsProvider()) : CarDataStore.defaultMaxListItems
+            )
         )
     }
 }

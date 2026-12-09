@@ -3,72 +3,59 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import 'car_data_source.dart';
-import 'car_strings.dart';
+import 'commands.dart';
 import 'distraction.dart';
 import 'messages.g.dart';
 import 'models.dart';
+import 'screens.dart';
+import 'state.dart';
+import 'strings.dart';
 import 'wire_codec.dart';
 
-/// Optional resolver provided by the main app to supply translated strings for
-/// all 26 product languages from its own language pipeline.
+/// The texts of a language, from the phone app's language files.
 typedef CarStringsResolver = CarStrings Function(String languageCode);
 
-/// Bridge between the phone app and the CarPlay / Android Auto / voice host.
+/// The phone app's side of the car: it hands over what the car shows
+/// ([update]) and hears what the driver asks for ([commands],
+/// [callRequests]).
 abstract interface class CarBridge {
-  /// Fires whenever the driver asks to place a call from the car screen, Siri
-  /// or Google Assistant.
+  /// Rows and buttons tapped on the car's screen, as commands. Only ids the
+  /// car was given in the model it shows come through.
+  Stream<CarCommand> get commands;
+
+  /// Calls asked for by voice (Siri, Google Assistant) or a call intent.
   Stream<CarCallRequest> get callRequests;
 
-  /// Fires whenever the driver opens a voicemail message in the car to play it.
-  Stream<CarVoicemailRequest> get voicemailRequests;
-
-  /// Fires whenever the car connection, driving restriction or host item cap
-  /// changes.
   Stream<CarDrivingState> get drivingState;
-
-  /// Most recent host driving state.
   CarDrivingState get currentDrivingState;
 
-  /// Attaches [source], pushes the initial snapshot and listens to changes.
-  ///
-  /// When [stringsResolver] is supplied, the bridge asks it for localized
-  /// strings whenever the snapshot's language changes; otherwise it uses
-  /// [CarStringsTable.resolve].
-  Future<void> bind(
-    CarDataSource source, {
-    CarStringsResolver? stringsResolver,
-  });
+  /// Connects to the platform and drains requests that came before.
+  Future<void> start({CarStringsResolver? strings});
 
-  /// Forces an immediate reload and push from the bound [CarDataSource].
-  ///
-  /// When the vehicle is actively moving and [allowWhileDriving] is false, the
-  /// update is deferred until the vehicle stops or disconnects so lists stay
-  /// static while driving.
-  Future<void> syncNow({bool allowWhileDriving = false});
+  /// What the car shows now. Bursts are pushed at most once a
+  /// [CarBridge.coalesceWindow]; locking, signing out and the call changing
+  /// are pushed at once.
+  void update(CarState state);
 
-  /// Pushes updated localized strings directly from the app's language
-  /// pipeline.
-  Future<void> updateStrings(CarStrings strings);
+  /// Pushes the last state now (tests and shutdown).
+  Future<void> flush();
 
-  /// Donates contacts to Siri (`INVocabulary`) and Android Shortcuts
-  /// (`actions.intent.CREATE_CALL`) for voice calling.
-  Future<void> donateContacts(List<CarFavourite> contacts);
+  /// People the voice assistant may call.
+  Future<void> donateContacts(List<CarVoiceContact> contacts);
 
-  /// Returns the active platform's capabilities and whether CarPlay / Android
-  /// Auto UI is enabled in this build.
   Future<CarCapabilities> getCapabilities();
 
-  /// Stops listening to the data source and platform callbacks.
   Future<void> dispose();
 }
 
-/// Platform-backed [CarBridge] communicating over Pigeon channels.
+/// [CarBridge] over the Pigeon channels to Android Auto and CarPlay.
 class PlatformCarBridge implements CarBridge {
   PlatformCarBridge({
     CarHostApi? hostApi,
     BinaryMessenger? binaryMessenger,
     this._registerFlutterApi = true,
+    this.coalesceWindow = const Duration(seconds: 1),
+    this.callWait = const Duration(seconds: 5),
   }) : _hostApi = hostApi ?? CarHostApi(binaryMessenger: binaryMessenger),
        _binaryMessenger = binaryMessenger;
 
@@ -76,268 +63,236 @@ class PlatformCarBridge implements CarBridge {
   final BinaryMessenger? _binaryMessenger;
   final bool _registerFlutterApi;
 
-  final StreamController<CarCallRequest> _callController =
-      StreamController<CarCallRequest>.broadcast();
-  final StreamController<CarVoicemailRequest> _voicemailController =
-      StreamController<CarVoicemailRequest>.broadcast();
-  final StreamController<CarDrivingState> _drivingController =
-      StreamController<CarDrivingState>.broadcast();
+  /// The least time between two pushes of a busy model (#740): Android Auto
+  /// throttles an app that refreshes its templates in quick succession.
+  final Duration coalesceWindow;
 
-  CarDataSource? _source;
-  CarStringsResolver? _stringsResolver;
-  CarStrings? _explicitStrings;
-  String? _explicitStringsLanguage;
-  String? _lastLanguageCode;
-  StreamSubscription<void>? _sourceSubscription;
-  CarDrivingState _currentDrivingState = CarDrivingState.disconnected;
-  bool _hasPushedInitialSnapshot = false;
-  bool _lastPushedSignedIn = true;
-  bool _lastPushedLocked = false;
-  bool _pendingDeferredSync = false;
-  int _syncGeneration = 0;
-  bool _flutterApiRegistered = false;
+  /// How long a voice call that arrived before the app knew its phone
+  /// systems waits for them.
+  final Duration callWait;
+
+  final _commands = StreamController<CarCommand>.broadcast();
+  final _calls = StreamController<CarCallRequest>.broadcast();
+  final _driving = StreamController<CarDrivingState>.broadcast();
+
+  CarStringsResolver _strings = CarStrings.builtIn;
+  CarDrivingState _drivingState = CarDrivingState.disconnected;
+  CarState? _state;
+  final List<CarCallRequest> _heldCalls = <CarCallRequest>[];
+  Timer? _heldTimer;
+  CarModel? _pushed;
+  Set<String> _allowedActions = const <String>{};
+  DateTime? _lastPushAt;
+  Timer? _timer;
+  int _revision = 0;
+  bool _started = false;
+  bool _flutterApiSet = false;
   bool _disposed = false;
+  Future<void> _pushing = Future<void>.value();
 
   @override
-  Stream<CarCallRequest> get callRequests => _callController.stream;
+  Stream<CarCommand> get commands => _commands.stream;
 
   @override
-  Stream<CarVoicemailRequest> get voicemailRequests =>
-      _voicemailController.stream;
+  Stream<CarCallRequest> get callRequests => _calls.stream;
 
   @override
-  Stream<CarDrivingState> get drivingState => _drivingController.stream;
+  Stream<CarDrivingState> get drivingState => _driving.stream;
 
   @override
-  CarDrivingState get currentDrivingState => _currentDrivingState;
+  CarDrivingState get currentDrivingState => _drivingState;
+
+  /// The model the car shows now.
+  @visibleForTesting
+  CarModel? get pushedModel => _pushed;
 
   @override
-  Future<void> bind(
-    CarDataSource source, {
-    CarStringsResolver? stringsResolver,
-  }) async {
-    _ensureNotDisposed();
-    await _sourceSubscription?.cancel();
-    _source = source;
-    _stringsResolver = stringsResolver;
-    _hasPushedInitialSnapshot = false;
-    _pendingDeferredSync = false;
-    _syncGeneration = 0;
-
-    if (_registerFlutterApi && !_flutterApiRegistered) {
-      CarFlutterApi.setUp(
-        _FlutterApiReceiver(this),
-        binaryMessenger: _binaryMessenger,
-      );
-      _flutterApiRegistered = true;
+  Future<void> start({CarStringsResolver? strings}) async {
+    _check();
+    if (strings != null) _strings = strings;
+    if (_started) return;
+    _started = true;
+    if (_registerFlutterApi && !_flutterApiSet) {
+      CarFlutterApi.setUp(_Receiver(this), binaryMessenger: _binaryMessenger);
+      _flutterApiSet = true;
     }
-
-    final initialDriving = await _hostApi.getDrivingState();
-    _currentDrivingState = fromWireDrivingState(initialDriving);
-
-    await syncNow(allowWhileDriving: true);
-
-    _sourceSubscription = source.onChanged.listen((_) {
-      unawaited(syncNow());
-    });
-
-    final pendingCalls = await _hostApi.takePendingCallRequests();
-    for (final wire in pendingCalls) {
-      _emitCallRequest(fromWireCallRequest(wire));
+    _drivingState = fromWireDrivingState(await _hostApi.getDrivingState());
+    if (_state != null) await flush();
+    for (final r in await _hostApi.takePendingCallRequests()) {
+      handleCallRequest(r);
     }
-
-    final pendingVoicemails = await _hostApi.takePendingVoicemailRequests();
-    for (final wire in pendingVoicemails) {
-      _emitVoicemailRequest(fromWireVoicemailRequest(wire));
+    for (final a in await _hostApi.takePendingActions()) {
+      handleAction(a);
     }
   }
 
   @override
-  Future<void> syncNow({bool allowWhileDriving = false}) async {
-    _ensureNotDisposed();
-    final source = _source;
-    if (source == null) {
+  void update(CarState state) {
+    if (_disposed) return;
+    final previous = _state;
+    _state = state;
+    _releaseHeldCalls(state);
+    if (!_started) return;
+    if (previous == null || _urgent(previous, state)) {
+      unawaited(flush());
       return;
     }
-
-    final generation = ++_syncGeneration;
-    final rawSnapshot = await source.loadSnapshot();
-    if (_disposed || generation != _syncGeneration) {
+    final last = _lastPushAt;
+    final now = DateTime.now();
+    if (last == null || now.difference(last) >= coalesceWindow) {
+      unawaited(flush());
       return;
     }
+    _timer ??= Timer(coalesceWindow - now.difference(last), () => unawaited(flush()));
+  }
 
-    final securityStateChanged =
-        rawSnapshot.signedIn != _lastPushedSignedIn ||
-        rawSnapshot.locked != _lastPushedLocked;
+  // Changes that must not wait: what the car may show at all, and the call.
+  static bool _urgent(CarState a, CarState b) =>
+      a.locked != b.locked ||
+      a.signedIn != b.signedIn ||
+      a.notice != b.notice ||
+      a.call?.phase != b.call?.phase ||
+      // Another call in the same phase: the car must name the call its
+      // Answer button answers.
+      a.call?.name != b.call?.name ||
+      a.call?.number != b.call?.number ||
+      a.call?.line != b.call?.line ||
+      a.call?.muted != b.call?.muted ||
+      a.call?.onHoldName != b.call?.onHoldName ||
+      a.playingVoicemailId != b.playingVoicemailId;
 
-    if (_hasPushedInitialSnapshot &&
-        _currentDrivingState.connected &&
-        _currentDrivingState.driving &&
-        !allowWhileDriving &&
-        !securityStateChanged &&
-        rawSnapshot.signedIn &&
-        !rawSnapshot.locked) {
-      _pendingDeferredSync = true;
-      return;
-    }
+  @override
+  Future<void> flush() {
+    _timer?.cancel();
+    _timer = null;
+    return _pushing = _pushing.then((_) => _push()).catchError((Object _) {});
+  }
 
-    final maxItems = CarDistractionLimits.clampListLimit(
-      _currentDrivingState.maxListItems,
+  Future<void> _push() async {
+    final state = _state;
+    if (state == null || _disposed) return;
+    final limit = _drivingState.maxListItems;
+    final model = sanitizeCarModel(
+      buildCarModel(state, _strings(state.languageCode), maxListItems: limit),
+      maxListItems: limit,
     );
-    final sanitized = sanitizeCarSnapshot(rawSnapshot, maxListItems: maxItems);
-    if (_lastLanguageCode != null &&
-        _lastLanguageCode != sanitized.languageCode &&
-        _explicitStringsLanguage != sanitized.languageCode) {
-      _explicitStrings = null;
-      _explicitStringsLanguage = null;
-    }
-    _lastLanguageCode = sanitized.languageCode;
-    final strings = sanitizeCarStrings(
-      _resolveStrings(sanitized.languageCode),
-    );
-
-    await _hostApi.updateSnapshot(toWireSnapshot(sanitized, strings));
-    if (_disposed || generation != _syncGeneration) {
-      return;
-    }
-    _hasPushedInitialSnapshot = true;
-    _lastPushedSignedIn = sanitized.signedIn;
-    _lastPushedLocked = sanitized.locked;
-    _pendingDeferredSync = false;
-
-    if (sanitized.signedIn && !sanitized.locked) {
-      final toDonate = sanitizeDonatedContacts(rawSnapshot.favourites);
-      await _hostApi.donateContacts(
-        toDonate.map(toWireFavourite).toList(growable: false),
-      );
-    } else {
-      await _hostApi.donateContacts(const <WireFavourite>[]);
-    }
+    _lastPushAt = DateTime.now();
+    if (model == _pushed) return;
+    await _hostApi.updateModel(toWireModel(model, revision: ++_revision));
+    _pushed = model;
+    _allowedActions = {
+      for (final s in model.screens) ...[
+        ...s.items.map((i) => i.actionId).whereType<String>(),
+        ...s.buttons.map((b) => b.actionId),
+      ],
+    };
   }
 
   @override
-  Future<void> updateStrings(CarStrings strings) async {
-    _ensureNotDisposed();
-    final sanitized = sanitizeCarStrings(strings);
-    _explicitStrings = sanitized;
-    _explicitStringsLanguage = _lastLanguageCode;
-    await _hostApi.updateStrings(toWireStrings(sanitized));
+  Future<void> donateContacts(List<CarVoiceContact> contacts) async {
+    _check();
+    final blocked = _pushed?.blocked ?? (_state?.locked ?? false) || !(_state?.signedIn ?? true);
+    final list = blocked ? const <CarVoiceContact>[] : contacts.take(CarLimits.maxVoiceContacts);
+    await _hostApi.donateContacts(list.map(toWireVoiceContact).toList());
   }
 
   @override
-  Future<void> donateContacts(List<CarFavourite> contacts) async {
-    _ensureNotDisposed();
-    final sanitized = sanitizeDonatedContacts(contacts)
-        .map(toWireFavourite)
-        .toList(growable: false);
-    await _hostApi.donateContacts(sanitized);
-  }
+  Future<CarCapabilities> getCapabilities() async => fromWireCapabilities(await _hostApi.getCapabilities());
 
-  @override
-  Future<CarCapabilities> getCapabilities() async {
-    _ensureNotDisposed();
-    final wire = await _hostApi.getCapabilities();
-    return fromWireCapabilities(wire);
+  /// A tap from the car: passed on only when the car was given that id and
+  /// the car is not locked or signed out. The state is checked as well as the
+  /// model shown: a tap that arrives while the locked model is still on its
+  /// way to the car is refused too.
+  @visibleForTesting
+  void handleAction(WireCarActionRequest request) {
+    if (_disposed) return;
+    final model = _pushed;
+    final state = _state;
+    if (model == null || model.blocked || state == null || state.locked || !state.signedIn) return;
+    if (!_allowedActions.contains(request.actionId)) return;
+    final command = CarCommand.parse(request.actionId);
+    if (command != null) _commands.add(command);
   }
 
   @visibleForTesting
-  void handleWireCallRequest(WireCallRequest request) {
-    _emitCallRequest(fromWireCallRequest(request));
+  void handleCallRequest(WireCallRequest request) {
+    if (_disposed) return;
+    final r = fromWireCallRequest(request);
+    if (!r.hasTarget) return;
+    final state = _state;
+    if (state == null || state.loading) {
+      // "Call Hannah with NeoPBX" said while the app was closed arrives
+      // before the app read its phone systems (#981): it waits for them.
+      if (_heldCalls.length >= 4) _heldCalls.removeAt(0);
+      _heldCalls.add(r);
+      _heldTimer ??= Timer(callWait, _dropHeldCalls);
+      return;
+    }
+    _passCall(r, state);
+  }
+
+  void _passCall(CarCallRequest r, CarState state) {
+    // Signed out or locked: the car shows why, and nothing is called.
+    if (state.locked || !state.signedIn) return;
+    _calls.add(r);
+  }
+
+  void _releaseHeldCalls(CarState state) {
+    if (_heldCalls.isEmpty || state.loading) return;
+    _heldTimer?.cancel();
+    _heldTimer = null;
+    final held = List.of(_heldCalls);
+    _heldCalls.clear();
+    for (final r in held) {
+      _passCall(r, state);
+    }
+  }
+
+  void _dropHeldCalls() {
+    _heldTimer = null;
+    _heldCalls.clear();
   }
 
   @visibleForTesting
-  void handleWireVoicemailRequest(WireVoicemailRequest request) {
-    _emitVoicemailRequest(fromWireVoicemailRequest(request));
-  }
-
-  @visibleForTesting
-  void handleWireDrivingState(WireDrivingState state) {
-    if (_disposed) {
-      return;
-    }
-    final next = fromWireDrivingState(state);
-    final previous = _currentDrivingState;
-    _currentDrivingState = next;
-    _drivingController.add(next);
-
-    final becameParkedOrDisconnected =
-        (!next.driving || !next.connected) &&
-        (previous.driving && previous.connected);
-    final limitChanged = next.maxListItems != previous.maxListItems;
-
-    if ((_pendingDeferredSync && becameParkedOrDisconnected) ||
-        (limitChanged && !next.driving)) {
-      unawaited(syncNow(allowWhileDriving: true));
+  void handleDrivingState(WireDrivingState wire) {
+    if (_disposed) return;
+    final next = fromWireDrivingState(wire);
+    final before = _drivingState;
+    _drivingState = next;
+    _driving.add(next);
+    if (next.maxListItems != before.maxListItems || (next.connected && !before.connected)) {
+      unawaited(flush());
     }
   }
 
-  CarStrings _resolveStrings(String languageCode) {
-    final resolver = _stringsResolver;
-    if (resolver != null) {
-      return resolver(languageCode);
-    }
-    final explicit = _explicitStrings;
-    if (explicit != null) {
-      return explicit;
-    }
-    return CarStringsTable.resolve(languageCode);
-  }
-
-  void _emitCallRequest(CarCallRequest request) {
-    if (_disposed || !request.hasTarget) {
-      return;
-    }
-    _callController.add(request);
-  }
-
-  void _emitVoicemailRequest(CarVoicemailRequest request) {
-    if (_disposed || request.voicemailId.trim().isEmpty) {
-      return;
-    }
-    _voicemailController.add(request);
-  }
-
-  void _ensureNotDisposed() {
-    if (_disposed) {
-      throw StateError('CarBridge has been disposed.');
-    }
+  void _check() {
+    if (_disposed) throw StateError('The car bridge is disposed.');
   }
 
   @override
   Future<void> dispose() async {
-    if (_disposed) {
-      return;
-    }
+    if (_disposed) return;
     _disposed = true;
-    await _sourceSubscription?.cancel();
-    _sourceSubscription = null;
-    if (_flutterApiRegistered) {
-      CarFlutterApi.setUp(null, binaryMessenger: _binaryMessenger);
-      _flutterApiRegistered = false;
-    }
-    await _callController.close();
-    await _voicemailController.close();
-    await _drivingController.close();
+    _timer?.cancel();
+    _heldTimer?.cancel();
+    if (_flutterApiSet) CarFlutterApi.setUp(null, binaryMessenger: _binaryMessenger);
+    await _commands.close();
+    await _calls.close();
+    await _driving.close();
   }
 }
 
-class _FlutterApiReceiver implements CarFlutterApi {
-  _FlutterApiReceiver(this._bridge);
+class _Receiver implements CarFlutterApi {
+  _Receiver(this._bridge);
 
   final PlatformCarBridge _bridge;
 
   @override
-  void onCallRequested(WireCallRequest request) {
-    _bridge.handleWireCallRequest(request);
-  }
+  void onAction(WireCarActionRequest request) => _bridge.handleAction(request);
 
   @override
-  void onVoicemailRequested(WireVoicemailRequest request) {
-    _bridge.handleWireVoicemailRequest(request);
-  }
+  void onCallRequested(WireCallRequest request) => _bridge.handleCallRequest(request);
 
   @override
-  void onDrivingStateChanged(WireDrivingState state) {
-    _bridge.handleWireDrivingState(state);
-  }
+  void onDrivingStateChanged(WireDrivingState state) => _bridge.handleDrivingState(state);
 }

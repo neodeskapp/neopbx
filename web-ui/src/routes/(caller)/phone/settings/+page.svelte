@@ -339,7 +339,6 @@
 						disabled={pushBusy}
 						onclick={() => void togglePush(!pushOn)}
 					/>
-					<p class="quiet">{t('webcaller.push.explain')}</p>
 					<div class="actions">
 						<Btn glyph="bell" disabled={!subs.length} onclick={() => void sendTest()}
 							>{t('webcaller.push.send_test')}</Btn

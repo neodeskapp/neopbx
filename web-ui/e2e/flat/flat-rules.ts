@@ -29,7 +29,35 @@ export type FlatViolation = {
 
 export type FlatAllow = { selector: string; kinds: FlatViolation['kind'][]; reason: string };
 
-export function findFlatViolations(allow: FlatAllow[]): FlatViolation[] {
+/**
+ * The allow list, or the allow list and a selector: then only what is inside
+ * the elements it matches is looked at (an open dialog, sheet or menu).
+ */
+export type FlatScope = FlatAllow[] | { allow: FlatAllow[]; within: string };
+
+/** The exceptions to the rules, each with its reason. Keep it short. */
+export const ALLOW: FlatAllow[] = [
+	{
+		selector: '.rail',
+		kinds: ['box'],
+		reason: 'the rail is the frame of the console, not content on a page; it keeps its own tone'
+	},
+	{
+		selector: '.code-block, pre, .value-field',
+		kinds: ['box'],
+		reason:
+			'a block of code or a value to copy reads as one piece, and is copied as one, only on its own surface'
+	},
+	{
+		selector: '.chart',
+		kinds: ['box'],
+		reason: "a chart's plot area is drawn, not a container"
+	}
+];
+
+export function findFlatViolations(scope: FlatScope): FlatViolation[] {
+	const allow = Array.isArray(scope) ? scope : scope.allow;
+	const roots = Array.isArray(scope) ? [document.body] : [...document.querySelectorAll(scope.within)];
 	const canvas = document.createElement('canvas');
 	canvas.width = canvas.height = 1;
 	const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
@@ -158,7 +186,9 @@ export function findFlatViolations(allow: FlatAllow[]): FlatViolation[] {
 	/** A thin strip along a side: wide 2 to 6 px, at least 12 px and three times as high */
 	const strip = (w: number, h: number) => w >= 1.5 && w <= 6 && h >= 12 && h >= 3 * w;
 
-	for (const el of document.body.querySelectorAll('*')) {
+	const elements = new Set<Element>();
+	for (const root of roots) for (const el of root.querySelectorAll('*')) elements.add(el);
+	for (const el of elements) {
 		if (hidden(el)) continue;
 		const r = el.getBoundingClientRect();
 		if (r.width === 0 || r.height === 0) continue;
@@ -227,6 +257,36 @@ export function findFlatViolations(allow: FlatAllow[]): FlatViolation[] {
 			const filled = visible(s.backgroundColor) && !same(s.backgroundColor, behind(el));
 			if ((sides === 4 || ring) && !filled && (el.textContent ?? '').trim()) {
 				report(el, 'outlined', `outlined ${sides === 4 ? s.borderTopColor : 'ring'}`);
+			} else if (
+				sides < 4 &&
+				!ring &&
+				!filled &&
+				(el.getAttribute('aria-label') || (el.textContent ?? '').trim())
+			) {
+				// A round key draws its shape on a face inside the button: a framed face without a fill,
+				// holding an icon and no words of its own, is an outline too. Avatars (initials) and
+				// switch tracks (a knob) are not faces.
+				const ICON = 'svg, .material-icons, .np-glyph';
+				for (const face of Array.from(el.children)) {
+					const fs = getComputedStyle(face);
+					const fr = face.getBoundingClientRect();
+					if (fr.width < 24 || fr.height < 24) continue;
+					if (!face.querySelector(ICON)) continue;
+					const clone = face.cloneNode(true) as Element;
+					for (const icon of Array.from(clone.querySelectorAll(ICON))) icon.remove();
+					if ((clone.textContent ?? '').trim()) continue;
+					const faceSides = ['top', 'right', 'bottom', 'left'].filter(
+						(side) =>
+							px(fs.getPropertyValue(`border-${side}-width`)) >= 0.5 &&
+							fs.getPropertyValue(`border-${side}-style`) !== 'none' &&
+							visible(fs.getPropertyValue(`border-${side}-color`))
+					).length;
+					const faceFilled = visible(fs.backgroundColor) && !same(fs.backgroundColor, behind(face));
+					if (faceSides === 4 && !faceFilled) {
+						report(el, 'outlined', `outlined face ${fs.borderTopColor}`);
+						break;
+					}
+				}
 			}
 		}
 

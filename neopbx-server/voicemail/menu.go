@@ -623,7 +623,7 @@ func (m *menu) temporaryOff(c *engine.Call) {
 	box := m.box
 	m.s.background(c, 5*time.Second, func(ctx context.Context) error {
 		return m.s.o.DB.InTx(ctx, func(tx *store.Tx) error {
-			if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 0, updated_at = ? WHERE id = ?`, store.TimeValue(m.s.Now()), box.ID); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 0 WHERE id = ?`, box.ID); err != nil {
 				return err
 			}
 			return m.s.writeAudit(ctx, tx, "voicemail.box_updated", box, map[string]any{"temporary_greeting": false, "by": "phone"})

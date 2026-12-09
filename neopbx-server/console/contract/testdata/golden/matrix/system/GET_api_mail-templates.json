@@ -124,6 +124,18 @@
        {
         "changed": 0,
         "keys": 2,
+        "name": "email_changed",
+        "subject": "Your email address changed"
+       },
+       {
+        "changed": 0,
+        "keys": 4,
+        "name": "email_confirm",
+        "subject": "Confirm your email address"
+       },
+       {
+        "changed": 0,
+        "keys": 2,
         "name": "fax_failed",
         "subject": "Your fax to {to} could not be sent"
        },
@@ -144,6 +156,12 @@
         "keys": 2,
         "name": "fax_sent",
         "subject": "Your fax to {to} was sent"
+       },
+       {
+        "changed": 0,
+        "keys": 4,
+        "name": "identity_linked",
+        "subject": "Your account now signs in through {provider}"
        },
        {
         "changed": 0,
@@ -238,7 +256,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 23
+      "total": 26
      },
      "success": true
     }
