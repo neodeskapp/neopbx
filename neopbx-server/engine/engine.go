@@ -135,6 +135,9 @@ type Config struct {
 	// Conferences sets up conference rooms (conference.go); nil turns
 	// them off.
 	Conferences *Conferences
+	// Discord sets up Discord voice channels (discord.go); nil turns them
+	// off.
+	Discord *Discord
 	// Companions picks what runs next to an answered call, such as call
 	// recording (Companion). Nil means nothing.
 	Companions Companions
@@ -193,6 +196,7 @@ type Engine struct {
 	// that belong to no call.
 	park *parkState
 	conf *confState
+	dc   *discordState
 	seq  int
 }
 
@@ -276,6 +280,7 @@ func New(cfg Config) (*Engine, error) {
 	}
 	e.registerParking()
 	e.registerConferences()
+	e.registerDiscord()
 	return e, nil
 }
 
@@ -489,7 +494,7 @@ func (e *Engine) handle(ev asterisk.Event) {
 		e.phoneTransfer(ev)
 		return
 	case asterisk.StasisStart:
-		if e.snoopEvent(ev.Channel.ID, ev) {
+		if e.snoopEvent(ev.Channel.ID, ev) || e.discordEvent(ev.Channel.ID, ev) {
 			return
 		}
 		if leg, ok := e.legs[ev.Channel.ID]; ok {
@@ -530,7 +535,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 			e.dispatch(leg, ev)
 			return
 		}
-		e.snoopEvent(ch.ID, ev)
+		if !e.snoopEvent(ch.ID, ev) {
+			e.discordEvent(ch.ID, ev)
+		}
 	}
 }
 
@@ -757,12 +764,12 @@ func (e *Engine) findOrphans() {
 	var bridges []asterisk.BridgeID
 	for _, id := range app.Channels {
 		_, snoop := e.snoops[id]
-		if _, ok := e.legs[id]; !ok && !snoop {
+		if _, ok := e.legs[id]; !ok && !snoop && !e.discordChan(id) {
 			chans = append(chans, id)
 		}
 	}
 	for _, id := range app.Bridges {
-		if _, ok := e.bridges[id]; !ok && !e.confBridge(id) {
+		if _, ok := e.bridges[id]; !ok && !e.confBridge(id) && !e.discordBridge(id) {
 			bridges = append(bridges, id)
 		}
 	}
@@ -774,7 +781,7 @@ func (e *Engine) findOrphans() {
 			if _, ok := e.legs[id]; ok {
 				continue
 			}
-			if _, ok := e.snoops[id]; ok {
+			if _, ok := e.snoops[id]; ok || e.discordChan(id) {
 				continue
 			}
 			ctx, cancel := e.command()
@@ -785,7 +792,7 @@ func (e *Engine) findOrphans() {
 			}
 		}
 		for _, id := range bridges {
-			if _, ok := e.bridges[id]; ok || e.confBridge(id) {
+			if _, ok := e.bridges[id]; ok || e.confBridge(id) || e.discordBridge(id) {
 				continue
 			}
 			ctx, cancel := e.command()

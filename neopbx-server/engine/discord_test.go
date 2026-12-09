@@ -1,0 +1,553 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+)
+
+// discordSource is a DiscordSource in memory: who may enter is a set of
+// extensions and outside numbers, the PIN is plain.
+type discordSource struct {
+	mu       sync.Mutex
+	channels map[string]DiscordChannel
+	allowExt map[string]bool
+	allowNum map[string]bool
+	pin      string
+	wrong    map[string]int
+	admits   int
+}
+
+func (s *discordSource) DiscordChannel(_ context.Context, id string) (DiscordChannel, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ch, ok := s.channels[id]
+	return ch, ok, nil
+}
+
+func (s *discordSource) Admit(_ context.Context, ch DiscordChannel, c DiscordCaller) (bool, string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.admits++
+	if c.Internal {
+		return s.allowExt[c.ExtensionID], "person " + c.ExtensionID, nil
+	}
+	return c.Number != "" && s.allowNum[c.Number], "", nil
+}
+
+func (s *discordSource) CheckPIN(_ context.Context, ch DiscordChannel, c DiscordCaller, pin string) (bool, bool, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if pin == s.pin {
+		return true, false, nil
+	}
+	s.wrong[c.Number]++
+	return false, s.wrong[c.Number] >= 5, nil
+}
+
+func (s *discordSource) PINLocked(ch DiscordChannel, c DiscordCaller) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.wrong[c.Number] >= 5
+}
+
+// discordLink is the bot in a channel, in memory.
+type discordLink struct {
+	done    chan struct{}
+	once    sync.Once
+	mu      sync.Mutex
+	callers [][]string
+	closed  bool
+	prompt  string
+	humans  int
+}
+
+func (l *discordLink) Address() string       { return "127.0.0.1:40000" }
+func (l *discordLink) Session() string       { return "0f6c3b5e-1d2a-4b7c-9e8f-102030405060" }
+func (l *discordLink) Done() <-chan struct{} { return l.done }
+func (l *discordLink) EndPrompt() string     { return l.prompt }
+func (l *discordLink) Humans() int           { return l.humans }
+func (l *discordLink) Callers(names []string) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.callers = append(l.callers, names)
+}
+func (l *discordLink) Close() {
+	l.mu.Lock()
+	l.closed = true
+	l.mu.Unlock()
+	l.once.Do(func() { close(l.done) })
+}
+
+// remove is the bot taken out of the channel on Discord's side.
+func (l *discordLink) remove(prompt string) {
+	l.prompt = prompt
+	l.once.Do(func() { close(l.done) })
+}
+
+func (l *discordLink) isClosed() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.closed
+}
+
+// discordPeer opens links when the test lets it.
+type discordPeer struct {
+	mu    sync.Mutex
+	opens int
+	links []*discordLink
+	fail  error
+	gate  chan struct{}
+}
+
+func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink, error) {
+	p.mu.Lock()
+	p.opens++
+	gate, fail := p.gate, p.fail
+	p.mu.Unlock()
+	if gate != nil {
+		select {
+		case <-gate:
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+	}
+	if fail != nil {
+		return nil, fail
+	}
+	l := &discordLink{done: make(chan struct{}), humans: 2}
+	p.mu.Lock()
+	p.links = append(p.links, l)
+	p.mu.Unlock()
+	return l, nil
+}
+
+var errBusyHere = errors.New("busy")
+
+func (p *discordPeer) RefusalPrompt(err error) string {
+	if errors.Is(err, errBusyHere) {
+		return "discord.busy"
+	}
+	return "discord.unavailable"
+}
+
+func (p *discordPeer) link(i int) *discordLink {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if i >= len(p.links) {
+		return nil
+	}
+	return p.links[i]
+}
+
+type discordWorld struct {
+	*routingHarness
+	src        *discordSource
+	peer       *discordPeer
+	mu         sync.Mutex
+	spoken     []string
+	joins      []string
+	companions int
+}
+
+// newDiscordWorld has a channel "Support" with the internal number 850,
+// reached from outside on +493023125002.
+func newDiscordWorld(t *testing.T, ch DiscordChannel) *discordWorld {
+	t.Helper()
+	w := &discordWorld{
+		src: &discordSource{channels: map[string]DiscordChannel{ch.ID: ch}, allowExt: map[string]bool{"alice": true, "bob": true},
+			allowNum: map[string]bool{"+494066969123": true}, pin: "582946", wrong: map[string]int{}},
+		peer: &discordPeer{},
+	}
+	d := &Discord{Source: w.src, Peer: w.peer,
+		Speak: func(c *Call, items ...Say) ([]string, error) {
+			var media []string
+			w.mu.Lock()
+			defer w.mu.Unlock()
+			for _, it := range items {
+				w.spoken = append(w.spoken, it.Key)
+				media = append(media, "sound:"+it.Key)
+			}
+			return media, nil
+		},
+		OnJoin: func(ch DiscordChannel, callID string, from Party) {
+			w.mu.Lock()
+			defer w.mu.Unlock()
+			w.joins = append(w.joins, callID)
+		},
+	}
+	w.routingHarness = newRoutingHarness(t, func(r *Routing) {
+		r.DIDs["+493023125002"] = DID{Number: "+493023125002", TrunkID: "1", DepartmentID: "d1", Destination: Ref{Kind: DestinationDiscordChannel, ID: ch.ID}}
+		// Numbers of carrier A without a DID go to the channel too.
+		t := r.Trunks["1"]
+		t.Default = Ref{Kind: DestinationDiscordChannel, ID: ch.ID}
+		r.Trunks["1"] = t
+	})
+	// The routing harness started its engine already: start it again
+	// with Discord channels, the number 850 and a recorder that would
+	// record every answered call.
+	w.stopEngine()
+	w.cfg.Discord = d
+	w.cfg.Features = StaticFeatures{F: DefaultFeatures()}
+	inner := w.cfg.Directory
+	w.cfg.Directory = extraNumbers{Directory: inner, resolve: func(n string) (Ref, bool) {
+		if n == ch.Number {
+			return Ref{Kind: DestinationDiscordChannel, ID: ch.ID}, true
+		}
+		return Ref{}, false
+	}}
+	w.cfg.Companions = func(c *Call) []Companion {
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		w.companions++
+		return nil
+	}
+	w.startEngine()
+	// Admission and the link's end run outside the engine's loop, so
+	// Asterisk events can come in right after a sync.
+	w.lenient = true
+	return w
+}
+
+func supportChannel() DiscordChannel {
+	return DiscordChannel{ID: "dc1", Number: "850", Name: "Support", DepartmentID: "d1"}
+}
+
+func (w *discordWorld) said() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return strings.Join(w.spoken, " ")
+}
+
+// connected waits until the bot is in the channel.
+func (w *discordWorld) connected() {
+	w.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		w.settle()
+		st, _ := w.eng.DiscordChannels(context.Background())
+		if len(st) == 1 && st[0].Connected {
+			return
+		}
+		if time.Now().After(deadline) {
+			w.t.Fatalf("the bot did not connect: %+v", st)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func (w *discordWorld) channels() []DiscordState {
+	w.t.Helper()
+	st, err := w.eng.DiscordChannels(context.Background())
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return st
+}
+
+func (w *discordWorld) media() asterisk.ChannelID {
+	for id := range w.ast.ExternalChannels() {
+		return id
+	}
+	return ""
+}
+
+// Two callers share the channel: the bot joins once, both hear the channel
+// and each other, the channel hears both until one mutes, the bot leaves
+// with the last caller, and nothing is recorded.
+func TestCallersShareADiscordChannelAndTheBotLeavesWithTheLast(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.peer.gate = make(chan struct{})
+	w.a1.Dial("850")
+	w.until("alice to hear music while the bot connects", func() bool { return w.a1.Hears() == "moh" })
+	if !strings.Contains(w.said(), "discord.connecting") {
+		t.Fatalf("alice was not told the bot connects: %s", w.said())
+	}
+	close(w.peer.gate)
+	w.connected()
+	if got := w.a1.Audible(); !slices.Equal(got, []string{"external:127.0.0.1:40000"}) {
+		t.Fatalf("alice hears %v, want the channel", got)
+	}
+	if got := w.ast.ExternalChannels()[w.media()]; got[1] != "slin16" {
+		t.Fatalf("the channel's media is %v", got)
+	}
+	w.b1.Dial("850")
+	w.until("bob to join", func() bool { st := w.channels(); return len(st) == 1 && len(st[0].Members) == 2 })
+	if w.peer.opens != 1 {
+		t.Fatalf("the bot joined %d times for two callers", w.peer.opens)
+	}
+	if !w.a1.TalksTo(w.b1) {
+		t.Fatal("the two callers do not hear each other")
+	}
+	if got := w.ast.ExternalHears(w.media()); !slices.Equal(got, []string{"PJSIP/dev-a1", "PJSIP/dev-b1"}) {
+		t.Fatalf("the channel hears %v", got)
+	}
+	st := w.channels()
+	if len(st) != 1 || len(st[0].Members) != 2 {
+		t.Fatalf("channels %+v", st)
+	}
+	w.a1.SendDTMF(DiscordMuteKey)
+	w.settle()
+	if got := w.ast.ExternalHears(w.media()); !slices.Equal(got, []string{"PJSIP/dev-b1"}) {
+		t.Fatalf("the channel hears %v after alice muted", got)
+	}
+	if !strings.Contains(w.said(), "tone.mute") {
+		t.Fatalf("no mute tone: %s", w.said())
+	}
+	w.a1.SendDTMF(DiscordMuteKey)
+	w.settle()
+	if got := w.ast.ExternalHears(w.media()); len(got) != 2 {
+		t.Fatalf("the channel hears %v after alice unmuted", got)
+	}
+	link := w.peer.link(0)
+	w.a1.HangUp()
+	w.settle()
+	if link.isClosed() {
+		t.Fatal("the bot left while bob was still there")
+	}
+	w.b1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", link.isClosed)
+	rec := w.call("c1")
+	if rec.Outcome != OutcomeAnswered || rec.To.Name != "Support" || rec.AnsweredBy == nil || rec.AnsweredBy.Number != "850" {
+		t.Fatalf("record %+v", rec)
+	}
+	wantSegments(t, rec, "discord_channel:alice:left")
+	w.mu.Lock()
+	comps, joins := w.companions, len(w.joins)
+	w.mu.Unlock()
+	if comps != 0 {
+		t.Fatalf("a call into a Discord channel got companions (it could be recorded) %d times", comps)
+	}
+	if joins != 2 {
+		t.Fatalf("%d joins reported", joins)
+	}
+	// The bot learns only the names the source gave, never a number.
+	link.mu.Lock()
+	callers := link.callers
+	link.mu.Unlock()
+	if !slices.ContainsFunc(callers, func(names []string) bool { return slices.Equal(names, []string{"person alice", "person bob"}) }) {
+		t.Fatalf("the bot was told %v", callers)
+	}
+	w.assertClean()
+}
+
+// until waits for ok, moving the clock half a second at a time: the
+// admission and the PIN check run outside the engine's loop, and each
+// prompt plays two seconds in the fake.
+func (w *discordWorld) until(what string, ok func() bool) {
+	w.t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		w.settle()
+		if ok() {
+			return
+		}
+		if time.Now().After(deadline) {
+			w.t.Fatalf("waited for %s; heard %s", what, w.said())
+		}
+		time.Sleep(2 * time.Millisecond)
+		w.advance(500 * time.Millisecond)
+	}
+}
+
+func (w *discordWorld) ended(id string) func() bool {
+	return func() bool {
+		r, ok := w.journal.Get(id)
+		return ok && !r.EndedAt.IsZero()
+	}
+}
+
+func (w *discordWorld) heard(key string) func() bool {
+	return func() bool { return strings.Contains(w.said(), key) }
+}
+
+func waitTrue(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for !ok() {
+		if time.Now().After(deadline) {
+			t.Fatalf("waited for %s", what)
+		}
+		time.Sleep(2 * time.Millisecond)
+	}
+}
+
+// A caller the source does not admit hears why, and the bot never joins.
+func TestACallerWhoMayNotEnterHearsWhy(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	carol := w.user("carol", "203", "Carol")
+	c1 := w.device(carol, "c1", fake.Behaviour{})
+	c1.Dial("850")
+	w.until("carol's call to end", w.ended("c1"))
+	if !strings.Contains(w.said(), "discord.not_allowed") {
+		t.Fatalf("carol heard %s", w.said())
+	}
+	rec := w.call("c1")
+	if rec.Outcome != OutcomeDiscordRefused {
+		t.Fatalf("outcome %s", rec.Outcome)
+	}
+	if w.peer.opens != 0 {
+		t.Fatal("the bot joined for a caller who may not enter")
+	}
+	w.assertClean()
+}
+
+// From outside: a caller on the list gets in with the PIN; a withheld
+// number never does; three wrong PINs end the call; an inside caller is
+// not asked.
+func TestOutsideCallersNeedTheListAndThePIN(t *testing.T) {
+	ch := supportChannel()
+	ch.AskPIN = true
+	w := newDiscordWorld(t, ch)
+
+	// Withheld: refused before any PIN.
+	w.carrierA.CallIn("03023125002", asterisk.Party{}, nil)
+	w.until("the withheld call to end", w.ended("c1"))
+	if got := w.call("c1").Outcome; got != OutcomeDiscordRefused {
+		t.Fatalf("a withheld number ended with %s", got)
+	}
+
+	// Not on the list.
+	w.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969555"}, nil)
+	w.until("the call not on the list to end", w.ended("c2"))
+	if got := w.call("c2").Outcome; got != OutcomeDiscordRefused || strings.Contains(w.said(), "discord.enter_pin") {
+		t.Fatalf("a number not on the list ended with %s and heard %s", got, w.said())
+	}
+
+	// On the list, three wrong PINs.
+	w.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	w.until("the PIN prompt", w.heard("discord.enter_pin"))
+	for i := 0; i < 3; i++ {
+		n := strings.Count(w.said(), "discord.enter_pin")
+		w.carrierA.SendDTMF("111111#")
+		if i < 2 {
+			w.until("the PIN prompt again", func() bool { return strings.Count(w.said(), "discord.enter_pin") > n })
+		}
+	}
+	w.until("three wrong PINs to end the call", w.ended("c3"))
+	if got := w.call("c3").Outcome; got != OutcomeDiscordRefused {
+		t.Fatalf("three wrong PINs ended with %s", got)
+	}
+	if w.peer.opens != 0 {
+		t.Fatal("the bot joined for a caller without the PIN")
+	}
+
+	// On the list with the PIN.
+	n := strings.Count(w.said(), "discord.enter_pin")
+	w.carrierA.CallIn("03023125002", asterisk.Party{Number: "04066969123"}, nil)
+	w.until("the PIN prompt", func() bool { return strings.Count(w.said(), "discord.enter_pin") > n })
+	w.carrierA.SendDTMF("582946#")
+	w.connected()
+	if got := w.carrierA.Audible(); !slices.Equal(got, []string{"external:127.0.0.1:40000"}) {
+		t.Fatalf("the caller hears %v", got)
+	}
+
+	// Inside: no PIN.
+	w.a1.Dial("850")
+	w.until("alice to join without a PIN", func() bool { st := w.channels(); return len(st) == 1 && len(st[0].Members) == 2 })
+	w.carrierA.HangUp()
+	w.a1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// A call that reaches the channel by the trunk's default, on a number
+// without a DID, belongs to the channel's department, so the people who
+// see it on the live board may also end it.
+func TestACallByTheTrunkDefaultTakesTheChannelsDepartment(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.carrierA.CallIn("03023125000", asterisk.Party{Number: "04066969123"}, nil)
+	w.connected()
+	calls, err := w.eng.Calls(context.Background())
+	if err != nil || len(calls) != 1 {
+		t.Fatalf("calls %v, %v", calls, err)
+	}
+	if calls[0].DepartmentID != "d1" {
+		t.Fatalf("the call is in department %q", calls[0].DepartmentID)
+	}
+	if err := w.eng.HangUp(context.Background(), calls[0].ID); err != nil {
+		t.Fatal(err)
+	}
+	w.until("the call to end", w.ended("c1"))
+	if got := w.call("c1").DepartmentID; got != "d1" {
+		t.Fatalf("the call log keeps department %q", got)
+	}
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// When the bot cannot join, the caller hears why instead of silence.
+func TestABotThatCannotJoinIsExplained(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.peer.fail = errBusyHere
+	w.a1.Dial("850")
+	w.until("the call to end", w.ended("c1"))
+	if !strings.Contains(w.said(), "discord.busy") {
+		t.Fatalf("alice heard %s", w.said())
+	}
+	if got := w.call("c1").Outcome; got != OutcomeDiscordRefused {
+		t.Fatalf("outcome %s", got)
+	}
+	w.assertClean()
+}
+
+// A bot removed from the channel ends the calls with a reason; the time
+// limit ends a call; an admin ends every call of a channel.
+func TestDiscordCallsEnd(t *testing.T) {
+	t.Run("removed", func(t *testing.T) {
+		w := newDiscordWorld(t, supportChannel())
+		w.a1.Dial("850")
+		w.connected()
+		w.peer.link(0).remove("discord.removed")
+		w.until("the call to end", w.ended("c1"))
+		if !strings.Contains(w.said(), "discord.removed") {
+			t.Fatalf("alice heard %s", w.said())
+		}
+		w.assertClean()
+	})
+	t.Run("time limit", func(t *testing.T) {
+		ch := supportChannel()
+		ch.MaxDuration = 2 * time.Hour
+		w := newDiscordWorld(t, ch)
+		w.a1.Dial("850")
+		w.connected()
+		w.advance(time.Hour)
+		if len(w.channels()) != 1 {
+			t.Fatal("the call ended before its limit")
+		}
+		w.advance(time.Hour + 2*time.Second)
+		if !strings.Contains(w.said(), "discord.time_up") {
+			t.Fatalf("alice heard %s", w.said())
+		}
+		waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+		w.assertClean()
+	})
+	t.Run("admin", func(t *testing.T) {
+		w := newDiscordWorld(t, supportChannel())
+		w.a1.Dial("850")
+		w.connected()
+		w.b1.Dial("850")
+		w.until("bob to join", func() bool { st := w.channels(); return len(st) == 1 && len(st[0].Members) == 2 })
+		if err := w.eng.DiscordEnd(context.Background(), "dc1"); err != nil {
+			t.Fatal(err)
+		}
+		w.until("both calls to end", func() bool { return w.ended("c1")() && w.ended("c2")() })
+		if !strings.Contains(w.said(), "discord.ended") || len(w.channels()) != 0 {
+			t.Fatalf("heard %s, channels %+v", w.said(), w.channels())
+		}
+		if err := w.eng.DiscordEnd(context.Background(), "dc1"); !errors.Is(err, ErrDiscordNotFound) {
+			t.Fatalf("ending an empty channel gives %v", err)
+		}
+		waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+		w.assertClean()
+	})
+}

@@ -198,7 +198,8 @@
       "x-displayName": "Live chat",
       "description": "The live chat widget on a company's website: widgets with their look, texts, office hours, destinations and allowed sites, the embed code, what agents see of a visitor, blocking a visitor's address, and the public routes the widget's script calls."
     },
-    {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."}
+    {"name": "system", "x-displayName": "System", "description": "The server's own administration: updates, storage and retention, system notifications, the texts of the mails, the advanced settings and the standby server."},
+    {"name": "discord", "x-displayName": "Discord", "description": "Discord voice channels callers can dial: the bots an admin connects (the token is write-only), the channels with their numbers and who may call in, a test of a channel, and the callers in a channel now (docs/discord.md)."}
   ],
   "paths": {
     "/api/users/{id}/app-invitations": {
@@ -60355,6 +60356,1211 @@
           }
         }
       }
+    },
+    "/api/discord/bots": {
+      "get": {
+        "operationId": "listDiscordBots",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the Discord bots with their connection",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordBotPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDiscordBot",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Connect a Discord bot",
+        "description": "A browser session needs a step-up; an API token with the permission does not. The server checks the token with Discord first: `discord_token_invalid`, `discord_user_token`, `discord_token_refused` or `discord_unreachable` when it cannot be used.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 80 characters; missing on create takes the bot's name on Discord."
+                  },
+                  "token": {
+                    "type": "string",
+                    "description": "The bot's token from Discord's developer portal. Discord is asked whether it accepts it; an account's own token is refused. Write-only."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordBot"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/discord/bots/{id}": {
+      "get": {
+        "operationId": "getDiscordBot",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Get a Discord bot",
+        "x-permission": "integration.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The bot's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordBot"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateDiscordBot",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Rename a Discord bot or replace its token",
+        "description": "A browser session needs a step-up; an API token with the permission does not.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The bot's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "1 to 80 characters; missing on create takes the bot's name on Discord."
+                  },
+                  "token": {
+                    "type": "string",
+                    "description": "The bot's token from Discord's developer portal. Discord is asked whether it accepts it; an account's own token is refused. Write-only."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordBot"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          },
+          "502": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDiscordBot",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Remove a Discord bot and the channels it serves",
+        "description": "A browser session needs a step-up; an API token with the permission does not. Calls in its channels end, and their numbers are free again.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The bot's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/bots/{id}/test": {
+      "post": {
+        "operationId": "testDiscordBot",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Test a voice channel with a bot",
+        "description": "The bot joins the channel for a few seconds without a caller and leaves; the answer says what failed.",
+        "x-permission": "integration.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The bot's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "guild_id",
+                  "channel_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "guild_id": {
+                    "type": "string"
+                  },
+                  "channel_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordTestResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/servers": {
+      "get": {
+        "operationId": "listDiscordServers",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the Discord servers the bots are in",
+        "x-permission": "discord.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordServerPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/servers/{bot_id}/{guild_id}/channels": {
+      "get": {
+        "operationId": "listDiscordVoiceChannels",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List a Discord server's voice channels",
+        "x-permission": "discord.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "bot_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The bot's id."
+          },
+          {
+            "name": "guild_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The Discord server's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordVoiceChannelPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/channels": {
+      "get": {
+        "operationId": "listDiscordChannels",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the Discord channels callers can dial",
+        "x-permission": "discord.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordChannelPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createDiscordChannel",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Set up a Discord channel callers can dial",
+        "description": "Needs discord.edit in the channel's department. The bot must see the voice channel.",
+        "x-permission": "discord.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "bot_id",
+                  "guild_id",
+                  "channel_id",
+                  "number",
+                  "name"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "bot_id": {
+                    "type": "string"
+                  },
+                  "guild_id": {
+                    "type": "string"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "description": "A voice channel the bot sees."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "inside_everyone": {
+                    "type": "boolean"
+                  },
+                  "inside_department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "outside_anyone": {
+                    "type": "boolean"
+                  },
+                  "outside_people": {
+                    "type": "boolean"
+                  },
+                  "callers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Numbers as people write them; they are saved in E.164."
+                  },
+                  "pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it, missing keeps it."
+                  },
+                  "show_caller_name": {
+                    "type": "boolean"
+                  },
+                  "max_minutes": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordChannel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/channels/{id}": {
+      "get": {
+        "operationId": "getDiscordChannel",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Get a Discord channel",
+        "x-permission": "discord.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The channel's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordChannel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateDiscordChannel",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Change a Discord channel and who may call into it",
+        "x-permission": "discord.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The channel's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [],
+                "additionalProperties": false,
+                "properties": {
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty or missing: the default department."
+                  },
+                  "bot_id": {
+                    "type": "string"
+                  },
+                  "guild_id": {
+                    "type": "string"
+                  },
+                  "channel_id": {
+                    "type": "string",
+                    "description": "A voice channel the bot sees."
+                  },
+                  "number": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "inside_everyone": {
+                    "type": "boolean"
+                  },
+                  "inside_department_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "outside_anyone": {
+                    "type": "boolean"
+                  },
+                  "outside_people": {
+                    "type": "boolean"
+                  },
+                  "callers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "Numbers as people write them; they are saved in E.164."
+                  },
+                  "pin": {
+                    "type": "string",
+                    "description": "4 to 12 digits; empty removes it, missing keeps it."
+                  },
+                  "show_caller_name": {
+                    "type": "boolean"
+                  },
+                  "max_minutes": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordChannel"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "413": {
+            "$ref": "#/components/responses/PayloadTooLarge"
+          },
+          "415": {
+            "$ref": "#/components/responses/UnsupportedMediaType"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteDiscordChannel",
+        "tags": [
+          "discord"
+        ],
+        "summary": "Remove a Discord channel",
+        "description": "Its number is free again; numbers from outside and rules that sent calls there lose that destination.",
+        "x-permission": "discord.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The channel's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/channels/{id}/calls": {
+      "get": {
+        "operationId": "listDiscordChannelCalls",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the callers in a Discord channel now",
+        "x-permission": "discord.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The channel's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/DiscordChannelCalls"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/discord/channels/{id}/end": {
+      "post": {
+        "operationId": "endDiscordChannelCalls",
+        "tags": [
+          "discord"
+        ],
+        "summary": "End every call in a Discord channel",
+        "description": "Each caller hears that an administrator ended the call; the bot leaves.",
+        "x-permission": "discord.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The channel's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -87866,6 +89072,443 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "DiscordServerRef": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "A Discord server the bot is in."
+      },
+      "DiscordBot": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "state",
+          "username",
+          "user_id",
+          "application_id",
+          "invite_url",
+          "servers",
+          "created_at",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the console calls the bot, 1 to 80 characters."
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "connecting",
+              "connected",
+              "refused",
+              "offline"
+            ],
+            "description": "The bot's connection to Discord's gateway: refused means Discord does not accept the token any more."
+          },
+          "username": {
+            "type": "string",
+            "description": "The bot's name on Discord, \"\" while it is not connected."
+          },
+          "user_id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "application_id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "invite_url": {
+            "type": "string",
+            "description": "The link that adds the bot to a Discord server with exactly the permissions it needs: see the channel, connect, speak, change its own nickname."
+          },
+          "servers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscordServerRef"
+            },
+            "description": "The Discord servers the bot is in now."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A Discord bot of the phone system. Its token is never answered."
+      },
+      "DiscordBotPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordBot"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DiscordServer": {
+        "type": "object",
+        "required": [
+          "bot_id",
+          "bot_name",
+          "id",
+          "name"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "bot_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "bot_name": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "description": "A Discord server one of the bots is in."
+      },
+      "DiscordServerPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordServer"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DiscordVoiceChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "configured_id",
+          "hidden"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "name": {
+            "type": "string"
+          },
+          "configured_id": {
+            "type": "string",
+            "description": "The phone system's channel that dials it, \"\" for none or one the caller may not see."
+          },
+          "hidden": {
+            "type": "boolean",
+            "description": "Discord hides the channel from the bot because the bot may not view it; name is then \"\"."
+          }
+        },
+        "description": "A voice channel of a Discord server as the bot sees it."
+      },
+      "DiscordVoiceChannelPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordVoiceChannel"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DiscordChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "department_id",
+          "bot_id",
+          "guild_id",
+          "guild_name",
+          "channel_id",
+          "channel_name",
+          "number",
+          "name",
+          "inside_everyone",
+          "inside_department_ids",
+          "outside_anyone",
+          "outside_people",
+          "callers",
+          "has_pin",
+          "show_caller_name",
+          "max_minutes",
+          "created_at",
+          "updated_at",
+          "calls",
+          "connected"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "bot_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "guild_id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "guild_name": {
+            "type": "string",
+            "description": "The Discord server's name when the channel was saved."
+          },
+          "channel_id": {
+            "type": "string",
+            "description": "A Discord id (a snowflake as text)."
+          },
+          "channel_name": {
+            "type": "string",
+            "description": "The voice channel's name when it was saved."
+          },
+          "number": {
+            "type": "string",
+            "description": "The channel's internal number."
+          },
+          "name": {
+            "type": "string",
+            "description": "What the phone system calls the channel: the call log and the live board show it."
+          },
+          "inside_everyone": {
+            "type": "boolean",
+            "description": "People of every department may dial it (with discord.use). Not in multi-company mode."
+          },
+          "inside_department_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The departments whose people may dial it (with discord.use); empty with inside_everyone off means the channel's own department."
+          },
+          "outside_anyone": {
+            "type": "boolean",
+            "description": "Every caller from outside whose number is shown gets in; a withheld number never. The PIN, if set, is still asked."
+          },
+          "outside_people": {
+            "type": "boolean",
+            "description": "From outside, a person's own mobile number gets in when that person could dial the channel from inside."
+          },
+          "callers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Other numbers that may call in from outside, in E.164."
+          },
+          "has_pin": {
+            "type": "boolean",
+            "description": "Callers from outside need the PIN. The PIN is never answered."
+          },
+          "show_caller_name": {
+            "type": "boolean",
+            "description": "The bot's nickname names a caller the phone system knows. A number never goes to Discord."
+          },
+          "max_minutes": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1440,
+            "description": "A call ends after this long; 0 for no limit."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          },
+          "calls": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many callers are in the channel now."
+          },
+          "connected": {
+            "type": "boolean",
+            "description": "The bot is in the channel now."
+          }
+        },
+        "description": "A Discord voice channel callers can dial."
+      },
+      "DiscordChannelPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DiscordChannel"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DiscordCall": {
+        "type": "object",
+        "required": [
+          "call_id",
+          "name",
+          "number",
+          "extension_id",
+          "muted",
+          "joined_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "call_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string",
+            "description": "The extension of a caller inside, else the caller's number."
+          },
+          "extension_id": {
+            "type": "string"
+          },
+          "muted": {
+            "type": "boolean"
+          },
+          "joined_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A caller in a channel now."
+      },
+      "DiscordChannelCalls": {
+        "type": "object",
+        "required": [
+          "connected",
+          "waiting",
+          "calls"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "connected": {
+            "type": "boolean"
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Callers who wait for the bot to join."
+          },
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscordCall"
+            }
+          }
+        }
+      },
+      "DiscordTestResult": {
+        "type": "object",
+        "required": [
+          "ok",
+          "reason",
+          "missing"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "The bot joined the channel, end-to-end encryption came up, and it left again."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "token_refused",
+              "bot_off",
+              "not_in_server",
+              "no_channel",
+              "missing_permissions",
+              "channel_busy",
+              "channel_full",
+              "join_timeout",
+              "voice_unreachable"
+            ],
+            "description": "Why the test failed, \"\" when it worked."
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "view_channel",
+                "connect",
+                "speak",
+                "change_nickname"
+              ]
+            },
+            "description": "The permissions the bot lacks in the channel."
           }
         }
       }
