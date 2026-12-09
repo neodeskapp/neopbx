@@ -15,10 +15,10 @@ import 'audio_test_panel.dart';
 import 'no_microphone_view.dart';
 import 'settings_providers.dart';
 
-/// Five-step first run after sign-in: confirm phone system, microphone
-/// permission, notification permission, audio test, and what on the phone
-/// keeps calls from ringing with a test call. Skippable on any step and
-/// reachable again from Settings.
+/// The first run after sign-in: the phone system to call from (only when
+/// there are several), microphone permission, notification permission,
+/// audio test, and what on the phone keeps calls from ringing with a test
+/// call. Skippable on any step and reachable again from Settings.
 class FirstRunScreen extends ConsumerStatefulWidget {
   const FirstRunScreen({super.key, this.initialStep = 0});
 
@@ -33,21 +33,30 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
   static const _totalSteps = 5;
   late int _step = widget.initialStep.clamp(0, _totalSteps - 1);
 
+  /// The steps this phone goes through: choosing a phone system only when
+  /// there are several to choose from.
+  List<int> _steps(PhoneSystems systems) => [if (systems.systems.length > 1) 0, 1, 2, 3, 4];
+
+  /// The step shown: [_step], or the first one when [_step] is left out.
+  int _current(List<int> steps) => steps.contains(_step) ? _step : steps.first;
+
   Future<void> _finish() async {
     await ref.read(firstRunProvider.notifier).finish();
     if (mounted) context.go(HomeTab.dial.path);
   }
 
-  void _next() {
-    if (_step < _totalSteps - 1) {
-      setState(() => _step++);
+  void _next(List<int> steps) {
+    final at = steps.indexOf(_current(steps));
+    if (at < steps.length - 1) {
+      setState(() => _step = steps[at + 1]);
     } else {
       unawaited(_finish());
     }
   }
 
-  void _back() {
-    if (_step > 0) setState(() => _step--);
+  void _back(List<int> steps) {
+    final at = steps.indexOf(_current(steps));
+    if (at > 0) setState(() => _step = steps[at - 1]);
   }
 
   @override
@@ -58,6 +67,8 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
     final permissions = ref.watch(permissionsProvider).value;
     final mic = permissions?.microphone ?? PermissionState.notDetermined;
     final notifications = permissions?.notifications ?? PermissionState.notDetermined;
+    final steps = _steps(systems);
+    final step = _current(steps);
 
     return Scaffold(
       backgroundColor: c.bg,
@@ -78,7 +89,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                l10n.setupStep('${_step + 1}', '$_totalSteps'),
+                                l10n.setupStep('${steps.indexOf(step) + 1}', '${steps.length}'),
                                 style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
                               ),
                             ),
@@ -86,7 +97,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
                           ],
                         ),
                         const SizedBox(height: NeoSpace.s2),
-                        switch (_step) {
+                        switch (step) {
                           0 => _buildSystemStep(context, l10n, systems),
                           1 => _buildMicrophoneStep(context, l10n, mic),
                           2 => _buildNotificationStep(context, l10n, notifications),
@@ -94,7 +105,7 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
                           _ => _buildCallsStep(context, l10n),
                         },
                         const SizedBox(height: NeoSpace.s6),
-                        _buildFooter(context, l10n, mic, notifications),
+                        _buildFooter(context, l10n, steps, mic, notifications),
                       ],
                     ),
                   ),
@@ -211,26 +222,31 @@ class _FirstRunScreenState extends ConsumerState<FirstRunScreen> {
     ],
   );
 
-  Widget _buildFooter(BuildContext context, AppLocalizations l10n, PermissionState mic, PermissionState notifications) {
-    final isLast = _step == _totalSteps - 1;
+  Widget _buildFooter(
+    BuildContext context,
+    AppLocalizations l10n,
+    List<int> steps,
+    PermissionState mic,
+    PermissionState notifications,
+  ) {
+    final step = _current(steps);
+    final isLast = step == steps.last;
+    // Continue is the filled action unless the step has its own (Allow).
     final nextIsPrimary =
-        _step == 0 ||
-        isLast ||
-        (_step == 1 && mic == PermissionState.granted) ||
-        (_step == 2 && notifications == PermissionState.granted);
+        !(step == 1 && mic != PermissionState.granted) && !(step == 2 && notifications != PermissionState.granted);
     return Row(
       children: [
-        if (_step > 0) ...[
+        if (step != steps.first) ...[
           Expanded(
-            child: NeoButton(label: l10n.commonBack, onPressed: _back),
+            child: NeoButton(label: l10n.commonBack, onPressed: () => _back(steps)),
           ),
           const SizedBox(width: NeoSpace.s3),
         ],
         Expanded(
           child: NeoButton(
             label: isLast ? l10n.setupStart : l10n.commonContinue,
-            kind: nextIsPrimary ? NeoButtonKind.primary : NeoButtonKind.outline,
-            onPressed: _next,
+            kind: nextIsPrimary ? NeoButtonKind.primary : NeoButtonKind.text,
+            onPressed: () => _next(steps),
           ),
         ),
       ],

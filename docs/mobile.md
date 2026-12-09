@@ -329,8 +329,9 @@ because keys and sessions cannot move to another phone.
   session removable including this phone's, and sign out of this phone), and About (app version,
   server version per phone system from `GET /api/health`, open-source licences and Save diagnostics).
 - **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
-  `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone
-  system, microphone permission with a plain reason, notification permission and the audio test.
+  `no_microphone_view.dart`): after the first sign-in, `/setup` walks through choosing the phone
+  system (only when there are several), microphone permission with a plain reason, notification
+  permission, the audio test and what keeps calls from ringing while the app is closed.
   Any step can be skipped and opened again from Settings. When microphone permission is denied,
   the dial pad, setup microphone and audio steps, and Settings audio test show the blocked state
   with one button to open the phone's settings.
@@ -470,7 +471,13 @@ the voicemail tab branch in `router.dart`.
   non-plain-text clips, unchanged timestamps and text over 160 characters). Clipboard contents and
   in-memory deduplication fingerprints never reach logs, preferences, diagnostics or the network.
   Emergency numbers pasted or chosen through smart paste go through the same native-dialer handoff
-  as typed ones.
+  as typed ones. Smart paste never offers four to eight digits that do not start with 0 or +, also
+  written in groups such as "482 913" (a sign-in code or TAN); Paste still takes them. On iOS the
+  offer shows before the app may read the text, so its Call checks the text by the same rule and
+  puts a code into the field instead of calling it. The web caller has the same rules
+  (`web-ui/src/lib/caller/smartpaste.ts`), and both test suites read the same cases from
+  `web-ui/tests/fixtures/smart-paste.json`: a change to the rules is a change to that file and
+  both implementations.
 - **Dial pad matches** (`lib/features/dialpad/real_dial_contacts.dart`, `matching.dart`):
   `RealDialContactsRepository` merges colleagues (`GET /api/presence`), personal and company
   phonebooks (`GET /api/phonebook`), the person's recent calls (`GET /api/calls`) and the phone's
@@ -693,6 +700,16 @@ web caller). `dart run tool/gen_tokens.dart` writes `lib/design/tokens.g.dart` f
   `NeoSheet` and `showNeoSheet` (bottom sheet on a phone, popover on a tablet), `NeoTopBar`,
   `NeoTabBar`, `NeoListTabs`, `StatusPicker`, `PhoneSystemPicker`, `QualityBars`, `Avatar`,
   `PresenceMark`, `EmptyState`, `NeoTextField`. Every tappable thing is a `NeoPressable`.
+- Flat, as the console and the web caller ("Flat" in design/console/README.md): a page is one
+  surface, lists are rows with hairlines, no card, no box and no bar at an edge. `NeoButton`'s
+  default is a word without a frame (`NeoButtonKind.text`); one filled action per page
+  (`primary`, or `lime` for the one that starts a call); `fill` is a filled shape without a frame
+  for an action of a call next to it (Chat beside Call back). `NeoIconButton(disc: true)` is the
+  call keys' filled disc. Filters (`FilterChips`) are words, the chosen one underlined, in one
+  line that scrolls sideways. `NoticeBox` is a plain row with its mark; `StateMark` is the icon
+  alone. A search field shows its label inside. `LineRow(opens: false)` drops the chevron of a
+  row that acts at once (Copy number). `test/app/pages_golden_test.dart` draws every tab and
+  Settings on 320 by 568, 430 by 932 and 1024 by 768, in light, dark and at 200 % text.
 - The gallery (Settings, Component gallery, debug builds) shows all of them and every call
   screen. The golden tests in `test/design/` draw the components in light, dark and at 200 %
   text; `test/calls/` draws every call screen on the smallest phone (320 by 568), a large phone

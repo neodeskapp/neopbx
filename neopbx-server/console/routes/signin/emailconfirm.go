@@ -48,7 +48,10 @@ func (h *handlers) peekConfirmation(w http.ResponseWriter, r *http.Request) {
 }
 
 // confirm makes the link's address the account's, as a confirmed one, and
-// tells the old address.
+// tells the old address. An address another local account has as a
+// confirmed one is refused (409 email_confirmed_elsewhere) and the link
+// ends: only whoever reads the mail learns it, never which account, and
+// the asker only sees the change not happen, as when the mail is ignored.
 func (h *handlers) confirm(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	now := h.a.Now()
@@ -61,6 +64,7 @@ func (h *handlers) confirm(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var info confirmationInfo
+	refused := false
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		c, err := emailconfirm.Take(ctx, tx, r.PathValue("token"), now)
 		if err != nil {
@@ -72,6 +76,16 @@ func (h *handlers) confirm(w http.ResponseWriter, r *http.Request) {
 		}
 		if !found || a.Status != access.StatusActive {
 			return emailconfirm.ErrInvalid
+		}
+		elsewhere, err := authn.ConfirmedElsewhere(ctx, tx, a.ID, c.Email)
+		if err != nil {
+			return err
+		}
+		if elsewhere {
+			refused = true
+			return auditlog.Write(ctx, tx, auditlog.Actor{ID: a.ID, Name: a.Username, Via: auditlog.ViaSession, IP: kit.ClientIP(r)},
+				auditlog.Entry{Action: "profile.email_confirmation_refused", TargetType: "account", TargetID: routeutil.IDText(a.ID),
+					Details: map[string]any{"email": c.Email, "reason": "email_confirmed_elsewhere"}})
 		}
 		if err := authn.SetEmail(ctx, tx, a.ID, c.Email, true, now); err != nil {
 			return err
@@ -93,6 +107,10 @@ func (h *handlers) confirm(w http.ResponseWriter, r *http.Request) {
 	}
 	if err != nil {
 		routeutil.Internal(w, r, "confirm", err)
+		return
+	}
+	if refused {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.email_confirmed_elsewhere_link", "email_confirmed_elsewhere")
 		return
 	}
 	sender.Wake()

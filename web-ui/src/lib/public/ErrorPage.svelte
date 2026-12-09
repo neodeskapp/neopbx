@@ -10,6 +10,7 @@
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import Shell from '#lib/shell/Shell.svelte';
+	import { defaultPage } from '#lib/shell/nav-model.ts';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { session, startSession } from '#lib/state/session.svelte.ts';
 	import { initTheme } from '#lib/state/theme.svelte.ts';
@@ -77,7 +78,18 @@
 </svelte:head>
 
 {#if phase === 'console'}
-	<Shell><ErrorView {status} {title} {message} {details} {user} home={link('/')} /></Shell>
+	{@const start = defaultPage(session.nav)}
+	<Shell
+		><ErrorView
+			{status}
+			{title}
+			{message}
+			{details}
+			{user}
+			home={link(start.href)}
+			homeText={start.text}
+		/></Shell
+	>
 {:else if phase === 'standalone'}
 	<ErrorView {status} {title} {message} {details} standalone {appName} />
 {/if}

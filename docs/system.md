@@ -59,6 +59,7 @@ The server mails its admins about events of the event log. Each topic is a set o
 | `attack` | `security.address_blocked` | no: the attack protection mails its own notice |
 | `updates` | `update.available`, `update.rolled_back`, `update.failed` | yes |
 | `failover` | `failover.sync_failed`, `failover.active_down`, `failover.took_over` | yes |
+| `accounts` | `accounts.directory_disabled`, `accounts.directory_check_held`, `accounts.linked_phones_kept` | yes |
 
 The settings (`GET` and `PUT /api/settings/alerts`, server_config `alerts.settings`): which
 topics are on, whether the active owners and system admins with a mail address get them, up to

@@ -343,6 +343,19 @@ An address is confirmed when:
 An address the person typed themselves stays unconfirmed until its link is opened, and an empty
 one is never confirmed. Only a confirmed address links a provider's person.
 
+**One account per address.** An address is confirmed on one local account only: one confirmed on
+two links neither (rule 2 finds two accounts). So nothing confirms an address that another local
+account has as a confirmed one (`authn.ConfirmedElsewhere`, in any letter case): an admin's
+`email_confirmed: true` is refused with 409 `email_confirmed_elsewhere`; an address an admin sets
+or gives a new account stays unconfirmed; the mailed link is refused on its button with 409
+`email_confirmed_elsewhere` and ends (`profile.email_confirmation_refused`). The refusal of the
+link names no account, and the person who asked for the change only sees it not happen, as when
+the mail is ignored, so asking for an address tells nobody whether another account has it. The
+mail and the page of the link say what confirming allows: where single sign-on links accounts by
+address, a sign-in with this address can then use the account. What a directory or a provider
+vouches for is not checked: such an account is found by its entry or `sub` first. Duplicates from
+before show on the Admin home and in People (below).
+
 **Changing one's own address** (`PATCH /api/me` with `email`) needs a step-up and does not change
 the address at once: the server mails the link `/confirm-email#<token>` to the new address
 (`email_confirm`, `console/emailconfirm`) and answers the waiting address in `email_pending`. Until
@@ -357,14 +370,36 @@ as a confirmed one, mails the old address (`email_changed`) and writes `profile.
 `POST /api/me/email-confirmation` mails the link again, or, with no change waiting, a link that
 confirms the unconfirmed address the account has. One account gets at most one such mail a minute
 (429 `email_confirmation_recent`), whichever route sent it and whether its change was cancelled
-since or not. Taking the own address away
+since or not. On top, one recipient address gets at most three such mails an hour from all
+accounts together (in any letter case), and one address of the askers sends at most ten an hour
+(the limiters `ConfirmMailTo` and `ConfirmMailFrom`, same answer), so several accounts cannot
+mail one outside address through the company's mail server once a minute each. Taking the own address away
 (an empty `email`) needs the step-up too.
 
 **Addresses from before.** Migration 0050 leaves every address that existed unconfirmed, except
-a directory account's. None of them links a provider's person until it is confirmed. An admin sees
-them as **Not confirmed** next to the address on the person's page (`email_confirmed: false` in
-`GET /api/users`), and either marks the address confirmed after checking it is the person's, or
-asks the person to open Your account, where the address has **Send a confirmation link**.
+a directory account's. None of them links a provider's person until it is confirmed
+([upgrade-notes.md](upgrade-notes.md)). An admin sees them as **Not confirmed** next to the address
+on the person's page (`email_confirmed: false` in `GET /api/users`), and either marks the address
+confirmed after checking it is the person's, or asks the person to open Your account, where the
+address has **Send a confirmation link**.
+
+Where they are: while a provider that is on has **Link accounts by e-mail address** on, the Admin
+home has the row **N addresses do not link to single sign-on** under Needs attention, for those
+who may change accounts (`account.edit`), counted in their departments or companies. It counts the
+local accounts without a system role (only those link) with an address nobody confirmed, leads to
+People with **Address not confirmed** (`GET /api/people?flag=email_unconfirmed`), and goes away
+when none is left or the setting is off. Likewise **N accounts share a confirmed address** leads
+to People with **Address on several accounts** (`flag=email_duplicate`).
+
+**Many at once**: with **Address not confirmed** set, People has **Mark addresses as confirmed**,
+for an admin who checked that the addresses on the page are their people's
+(`POST /api/users/email-confirmations` with `user_ids`, at most 200; `neopbx users confirm-emails
+--ids 14,15`). It needs a step-up in a browser. Each account is checked as the single mark checks
+it: one the admin may manage (never the own, never an owner), with an address no other local
+account has as a confirmed one. Each confirmation is audited on its own (`account.updated` with
+`many`); the answer lists the others in `skipped` with the reason (`account_not_found`,
+`cannot_manage_account`, `owner_account`, `email_missing`, `email_already_confirmed`,
+`email_confirmed_elsewhere`).
 
 **When a provider's person takes over an account**, every credential the account had ends in the
 same transaction (`lifecycle.EndCredentials`): console sessions with their step-ups, app sessions
@@ -376,6 +411,23 @@ pairings that were approved but have not fetched their token yet. The audit entr
 That address is the one the account had confirmed and the provider's verified one, so the person
 who signed in and the account's former holder both read it. What belongs to the account and is no
 credential stays: its extension and devices, forwarding, voicemail and memberships.
+
+The extension is the account's, but what signs in to it changes hands too:
+
+- The voicemail PIN and the PIN for shared phones are reset; the `identity_linked` mail tells the
+  person to set new ones. A box without a PIN opens only from the extension's own devices where
+  the box allows that, and a shared phone takes no login without a PIN.
+- The web caller's and the apps' SIP logins work only through the server's socket, which needs a
+  session of the account ([web-caller.md](web-caller.md)), so they end with the sessions.
+- Phones that sign in with a password of their own (desk phones, adapters, SIP clients, and shared
+  phones logged in as the extension) keep working: a phone on a desk is a thing, not the person's
+  credential, and a new password would take its line down. The audit entry names them
+  (`phones_kept`, with `voicemail_pin_reset` and `hotdesk_pin_reset`), and the event log tells the
+  admins (`accounts.linked_phones_kept`, mailed with the topic `accounts`), so an admin can set
+  them up again when they are not the new holder's.
+
+The same happens when an admin gives a directory account another entry
+([identity.md](identity.md)).
 
 **Network allow list**: with `console.allow_from` set, the console answers only those addresses
 (the health check and the metrics stay open). A list without the admin's own address is refused.
@@ -427,7 +479,7 @@ neopbx-server reset-password USERNAME --password-stdin        # reads it from st
 neopbx-server reset-password USERNAME --remove-second-factor  # also turns the second factor off
 neopbx-server console-allow-from show
 neopbx-server console-allow-from clear
-neopbx-server forget-directory-entry USERNAME [--dn DN]      # after the person's directory entry moved
+neopbx-server forget-directory-entry USERNAME [--dn DN]      # after the person's directory entry moved; ends every credential
 neopbx-server api-token create USERNAME --name NAME --permission P --expires-in 30d --out FILE
 neopbx-server api-token revoke ID
 ```

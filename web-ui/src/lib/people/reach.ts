@@ -6,17 +6,26 @@
  * extension that is on is registered.
  */
 
-import type { Engine, Person, PersonDevice, Reach, ReachCounts } from '#lib/api/people.ts';
+import {
+	FLAGS,
+	type Engine,
+	type PeopleFlag,
+	type Person,
+	type PersonDevice,
+	type Reach,
+	type ReachCounts
+} from '#lib/api/people.ts';
 import { STATUS_KEY } from '#lib/forwarding/forwarding.ts';
 import { kindKey } from '#lib/webcaller/owndevices.ts';
 
 export type ReachFilter = '' | 'unreachable' | 'no_device';
 
-/** The list's view in the address: ?q= ?department= ?reach= ?page= */
+/** The list's view in the address: ?q= ?department= ?reach= ?flag= ?page= */
 export interface PeopleView {
 	q: string;
 	department: string;
 	reach: ReachFilter;
+	flag: '' | PeopleFlag;
 	page: number;
 }
 
@@ -27,6 +36,7 @@ export function peopleViewFromParams(p: Pick<URLSearchParams, 'get'>): PeopleVie
 		q: (p.get('q') ?? '').trim(),
 		department: /^\d+$/.test(p.get('department') ?? '') ? (p.get('department') ?? '') : '',
 		reach: reach === 'unreachable' || reach === 'no_device' ? reach : '',
+		flag: (FLAGS as readonly string[]).includes(p.get('flag') ?? '') ? (p.get('flag') as PeopleFlag) : '',
 		page: Number.isInteger(page) && page > 1 ? page : 1
 	};
 }
@@ -36,6 +46,7 @@ export function peopleViewSearch(view: PeopleView): string {
 	if (view.q) p.set('q', view.q);
 	if (view.department) p.set('department', view.department);
 	if (view.reach) p.set('reach', view.reach);
+	if (view.flag) p.set('flag', view.flag);
 	if (view.page > 1) p.set('page', String(view.page));
 	const s = p.toString();
 	return s ? `?${s}` : '';

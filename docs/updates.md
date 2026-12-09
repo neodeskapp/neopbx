@@ -10,7 +10,8 @@ The code: `neopbx-server/updater` (manifest, signatures, download, swap, rollbac
 ## A release
 
 A release is a GitHub release of neodeskapp/neopbx with the tag `vX.Y.Z` (or `vX.Y.Z-rc.N`), made
-by the workflow Release. It holds:
+by the workflow Release. What an admin has to do after an update is in
+[upgrade-notes.md](upgrade-notes.md), and the release notes repeat it. It holds:
 
 | File | What it is |
 |---|---|

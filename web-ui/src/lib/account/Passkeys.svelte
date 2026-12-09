@@ -42,7 +42,7 @@
 	import States from '#lib/ui/States.svelte';
 	import { confirm, prompt } from '#lib/ui/dialogs.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
-	import { passkeyKind, removesLastFactor } from './passkeys.ts';
+	import { passkeyAddedLine, passkeyKind, removesLastFactor } from './passkeys.ts';
 
 	let { me, reload }: { me: Me; reload: () => Promise<void> } = $props();
 
@@ -89,7 +89,8 @@
 			const ceremony = await withStepUp(() => passkeyRegistrationOptions());
 			const added = await addPasskey(name.trim(), ceremony);
 			codes = added.recovery_codes;
-			line = { message: t('account.passkey_added', { name: added.passkey.name }), tone: 'ok' };
+			const said = passkeyAddedLine(added.passkey.name, t('account.passkey_default_name'));
+			line = { message: t(said.key, said.values), tone: 'ok' };
 			await Promise.all([load(), reload()]);
 		} catch (err) {
 			const message = text(err, t('account.passkey_add_failed'));

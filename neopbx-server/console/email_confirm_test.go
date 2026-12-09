@@ -416,8 +416,10 @@ func TestTwoAccountsWithOneConfirmedAddressLinkNeither(t *testing.T) {
 		dept := defaultDepartment(t, owner)
 		a1 := s.addUser(owner, "mira", dept, "user")
 		a2 := s.addUser(owner, "eve", dept, "user")
+		// Confirmed on both before an address could be refused as
+		// confirmed elsewhere (#996)
 		owner.do("PATCH", "/api/users/"+a1, map[string]any{"email": mira.Email}).want(t, 200, "a1")
-		owner.do("PATCH", "/api/users/"+a2, map[string]any{"email": strings.ToUpper(mira.Email)}).want(t, 200, "a2")
+		setEmail(t, db, "eve", strings.ToUpper(mira.Email))
 		mc := s.client("192.0.2.180")
 		providerSignIn(t, mc, p, id, mira)
 		for _, x := range []string{a1, a2} {

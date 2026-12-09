@@ -744,6 +744,12 @@
 		text-decoration: underline;
 		text-underline-offset: 2px;
 	}
+	/* On touch it is a 44 px target, with one line of text or two (#488) */
+	@media (pointer: coarse) {
+		.row-open {
+			min-height: var(--control-h);
+		}
+	}
 
 	/* Checkbox column. The space after the checkbox keeps it a 24px target
 	   (WCAG 2.2 target size): its circle must not reach the next column's

@@ -27,6 +27,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth/oidc"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
@@ -47,12 +49,12 @@ type Service struct {
 
 	// linked tells an account that a provider's person took it over
 	// (Rules.Linked); set by the routes, which have the mail
-	linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error
+	linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string, ended lifecycle.Ended) error
 }
 
 // SetLinked sets what tells an account that a provider's person took it
 // over, in the transaction of the link.
-func (s *Service) SetLinked(fn func(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error) {
+func (s *Service) SetLinked(fn func(ctx context.Context, tx *store.Tx, a authn.Account, provider string, ended lifecycle.Ended) error) {
 	s.linked = fn
 }
 
@@ -83,6 +85,34 @@ func (s *Service) Now() time.Time { return s.now() }
 func (s *Service) Housekeeping(h *housekeeping.Service) {
 	h.Add(housekeeping.Rule{Name: "provider sign-ins", Table: "oidc_sign_ins", Column: "expires_at",
 		Keep: func(context.Context) time.Duration { return time.Millisecond }})
+}
+
+// RunEntryChecks asks the directory for the entries of the directory
+// accounts every EntryInterval (CheckEntries).
+func (s *Service) RunEntryChecks(ctx context.Context) {
+	t := time.NewTicker(EntryInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			got, err := CheckEntries(ctx, s.db, s.sealer, s.now())
+			jobs.Ran(ctx, err)
+			switch {
+			case err != nil:
+				s.log("WARN: directory entries: %v", err)
+			case got.Held:
+				s.log("WARN: the directory says too many of the %d entries of the directory accounts are gone; nothing was disabled", got.Accounts)
+			}
+			if len(got.Disabled) > 0 {
+				s.log("Disabled %d directory accounts whose entry is gone: %v", len(got.Disabled), got.Disabled)
+			}
+			if len(got.Enabled) > 0 {
+				s.log("Enabled %d directory accounts whose entry is back: %v", len(got.Enabled), got.Enabled)
+			}
+		}
+	}
 }
 
 // Forget drops a provider's client, after its settings changed.

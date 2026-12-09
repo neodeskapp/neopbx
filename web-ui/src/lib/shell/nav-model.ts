@@ -95,6 +95,20 @@ export function defaultHref(nav: readonly NavArea[]): string {
 }
 
 /**
+ * The start page for this account and its name, for "Go to Home": the
+ * entry of its area that the area opens on, else the area itself
+ */
+export function defaultPage(nav: readonly NavArea[]): { href: string; text: string } {
+	const href = defaultHref(nav);
+	for (const a of nav) {
+		const e = a.entries.find((x) => x.href === href);
+		if (e) return { href, text: e.text };
+		if (a.href === href) return { href, text: a.text };
+	}
+	return { href, text: '' };
+}
+
+/**
  * The area whose flat entry list should show beside the rail: the matched area,
  * or the user's highest-priority area when viewing a neutral page like /account.
  */

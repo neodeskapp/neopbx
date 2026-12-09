@@ -109,7 +109,9 @@
 
 	const title = $derived(
 		step === 'second'
-			? t('auth.second_title')
+			? mode === 'passkey'
+				? t('auth.use_passkey')
+				: t('auth.second_title')
 			: step === 'enrol'
 				? t('auth.enrol_title')
 				: step === 'codes'
@@ -522,8 +524,8 @@
 					<div class="enrol-qr">
 						<QR text={enrolment.otpauth_uri} label={t('auth.qr_label')} size={184} />
 					</div>
-					<div class="enrol-key">
-						<span class="enrol-key-label">{t('auth.manual_key')}</span>
+					<div class="enrol-key" role="group" aria-labelledby="{uid}-manual-key">
+						<span class="enrol-key-label" id="{uid}-manual-key">{t('auth.manual_key')}</span>
 						<ValueCopy value={enrolment.secret} label={t('auth.manual_key')} />
 					</div>
 					<Field label={t('auth.code')} id="enrol-code">
