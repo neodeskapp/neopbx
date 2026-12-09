@@ -21,7 +21,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import { listPeople, type Engine, type Person, type ReachCounts } from '#lib/api/people.ts';
@@ -73,12 +73,18 @@
 		if (canCreate && takeIntent('add-person')) untrack(() => (adding = true));
 	});
 
-	// Typing stays instant; the list follows a moment later, on page 1
+	// Typing stays instant; the list follows a moment later, on page 1.
+	// Leaving the list (a row opened right after typing) drops the pending
+	// search, so it cannot take the person back to the list
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => {
 		const q = searchInput.trim();
 		if (q === untrack(() => view.q)) return;
-		const timer = setTimeout(() => show({ ...untrack(() => view), q, page: 1 }, false), 250);
-		return () => clearTimeout(timer);
+		searchTimer = setTimeout(() => show({ ...untrack(() => view), q, page: 1 }, false), 250);
+		return () => clearTimeout(searchTimer);
+	});
+	beforeNavigate((nav) => {
+		if (nav.to?.url.pathname !== page.url.pathname) clearTimeout(searchTimer);
 	});
 	$effect(() => {
 		const q = view.q;
