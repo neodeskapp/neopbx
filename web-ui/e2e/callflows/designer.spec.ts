@@ -299,7 +299,7 @@ test.describe('call flows as the owner', () => {
 		const nobody = page.getByRole('combobox', { name: 'If no agent is logged in' });
 		await expect(nobody).toHaveValue('welcome');
 		await nobody.selectOption({ label: 'Hang up' });
-		await expect(step(page, /^If no agent is logged in$/)).toBeVisible();
+		await expect(step(page, /^If no agent is logged in \(after: /)).toBeVisible();
 		await page.getByRole('button', { name: 'Try it' }).click();
 		const tryIt = dialog(page, 'Try it');
 		await tryIt.getByRole('combobox', { name: /^Queue / }).selectOption('nobody');
