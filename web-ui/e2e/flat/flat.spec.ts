@@ -70,6 +70,8 @@ async function pagesOf(page: Page, area: string): Promise<string[]> {
 		for (const t of e.tabs) hrefs.add(t.href.split('#')[0]!);
 	}
 	if (area === 'phone') hrefs.add('/account');
+	// A call with its recording's player and a transcript (the first call of the log has neither)
+	if (area === 'supervisor') hrefs.add('/supervisor/calls/seed0103');
 	return [...hrefs].filter((h) => !NOT_CONSOLE.test(h));
 }
 
