@@ -2027,6 +2027,11 @@ jobs:
     name: phone app (${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    env:
+      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
+      # between (Maven Central's 429s), also in the builds the test scripts
+      # start
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     strategy:
       fail-fast: false
       matrix:
@@ -2138,6 +2143,18 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central answers runners with 429 Too Many Requests at times: a minute
+      # between tries). The wrapper and local.properties come from Flutter's
+      # configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+
       - name: Android debug build
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
         working-directory: apps/mobile
@@ -2243,6 +2260,11 @@ jobs:
     name: mobile calling (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
+      # between (Maven Central's 429s), also in the builds the test scripts
+      # start
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2314,6 +2336,18 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central answers runners with 429 Too Many Requests at times: a minute
+      # between tries). The wrapper and local.properties come from Flutter's
+      # configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
@@ -2546,6 +2580,11 @@ jobs:
     name: mobile push (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    env:
+      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
+      # between (Maven Central's 429s), also in the builds the test scripts
+      # start
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2621,6 +2660,18 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central answers runners with 429 Too Many Requests at times: a minute
+      # between tries). The wrapper and local.properties come from Flutter's
+      # configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
