@@ -11,12 +11,11 @@
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import { listQueues, type QueueListItem } from '#lib/api/queues.ts';
 	import { deleteWallboard, listWallboards, type Wallboard } from '#lib/api/supervisor.ts';
-	import { formatList } from '#lib/i18n/format.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { formatWords } from '#lib/i18n/format.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuDivider from '#lib/ui/MenuDivider.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -112,7 +111,7 @@
 		class="board-link"
 		href={link(`/supervisor/wallboard/${encodeURIComponent(b.id)}`)}>{b.name}</a
 	>{/snippet}
-{#snippet queuesCell(b: Wallboard)}{formatList(b.queue_ids.map((id) => queueName.get(id) ?? id))}{/snippet}
+{#snippet queuesCell(b: Wallboard)}{formatWords(b.queue_ids.map((id) => queueName.get(id) ?? id))}{/snippet}
 {#snippet kioskCell(b: Wallboard)}<Status
 		tone={b.kiosk ? 'good' : 'neutral'}
 		label={b.kiosk ? t('wallboard.kiosk_on') : t('wallboard.kiosk_off')}
@@ -152,14 +151,6 @@
 
 	<section class="section" aria-labelledby="boards-title">
 		<h2 id="boards-title" class="sr-only">{t('server.nav.wallboard')}</h2>
-		{#if !loading && !loadError}
-			<div class="list-count" aria-live="polite">
-				<CountLine
-					text={t(pluralKey('wallboard.count_one', 'wallboard.count_other', rows.length))}
-					values={{ count: rows.length }}
-				/>
-			</div>
-		{/if}
 		<Table
 			{rows}
 			{columns}
@@ -187,9 +178,3 @@
 {#if kiosk}
 	<KioskDialog board={kiosk} onclose={() => (kiosk = null)} onchanged={() => void load()} />
 {/if}
-
-<style>
-	.list-count {
-		margin: 0;
-	}
-</style>

@@ -140,7 +140,9 @@ type liveBoardParkSlot struct {
 	Name         string `json:"name"`
 	DepartmentID string `json:"department_id"`
 	Capacity     int    `json:"capacity"`
-	MayRetrieve  bool   `json:"may_retrieve"`
+	// TimeoutSeconds is how long a call stays parked before it comes back.
+	TimeoutSeconds int  `json:"timeout_seconds"`
+	MayRetrieve    bool `json:"may_retrieve"`
 }
 
 // liveBoardParkedCall is one call currently parked on a visible slot.
@@ -527,12 +529,13 @@ func (h *handlers) liveBoard(w http.ResponseWriter, r *http.Request) {
 			hasAnyParkSlot = true
 			mayRetrieve := hasOwn && (!multi || dept == own.DepartmentID)
 			out.ParkSlots = append(out.ParkSlots, liveBoardParkSlot{
-				ID:           s.ID,
-				Number:       s.Number,
-				Name:         s.Name,
-				DepartmentID: s.DepartmentID,
-				Capacity:     s.Capacity,
-				MayRetrieve:  mayRetrieve,
+				ID:             s.ID,
+				Number:         s.Number,
+				Name:           s.Name,
+				DepartmentID:   s.DepartmentID,
+				Capacity:       s.Capacity,
+				TimeoutSeconds: s.TimeoutSeconds,
+				MayRetrieve:    mayRetrieve,
 			})
 			for _, pc := range parked[s.ID] {
 				party := func(p engine.Party) parking.Party {
