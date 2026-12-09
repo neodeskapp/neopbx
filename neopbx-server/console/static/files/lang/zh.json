@@ -50,6 +50,13 @@
     "clock_24": "24 小时制",
     "clock_auto": "按格式",
     "description": "你的姓名、语言、密码、第二因素和会话。",
+    "email_confirm_send": "发送确认链接",
+    "email_confirm_sent": "链接已发送到 {email}。打开它以确认该地址。",
+    "email_pending": "打开发送到 {email} 的链接后，它就会成为你的地址。",
+    "email_pending_cancel": "取消更改",
+    "email_pending_cancelled": "更改已取消。",
+    "email_pending_resend": "再次发送",
+    "email_unconfirmed": "此地址尚未确认。",
     "factor": "第二因素",
     "factor_app_off": "身份验证器应用已关闭",
     "factor_app_on": "身份验证器应用已开启",
@@ -404,7 +411,10 @@
     "discord_user_token": "这是 Discord 账号的令牌，不是机器人的。Discord 只允许程序使用机器人。",
     "discovery_failed": "无法读取提供商的 discovery 文档或密钥。请检查颁发者 URL。",
     "dtmf_invalid": "只允许 0 到 9、A 到 D、* 和 #，最多 40 个。",
+    "email_confirmation_recent": "确认邮件刚刚发出。请等一分钟再申请下一封。",
+    "email_confirmation_unavailable": "此服务器还无法发送确认新地址的邮件。请让管理员为你设置地址。",
     "email_invalid": "这不是电子邮件地址。",
+    "email_nothing_to_confirm": "没有需要确认的地址。",
     "endpoint_invalid": "有一个端点不是 https URL。",
     "export_format_invalid": "请选择 CSV 或 PDF。",
     "extension_not_found": "该分机不存在。",
@@ -492,6 +502,7 @@
     "last_owner": "服务器至少需要一个处于启用状态的所有者账户。",
     "limit_invalid": "限额为 0 到 10000 的数字，每个部门一次。",
     "link_invalid": "此链接未知、已使用或已过期。",
+    "link_needs_verified_addresses": "此提供方从不说明地址是否已验证，因此按邮箱地址关联账户不会关联任何人。请对此提供方保持关闭。",
     "login_rate_limited": "登录尝试次数过多。请稍后再试。",
     "login_required": "请输入你的用户名或电子邮件地址。",
     "logout_time_invalid": "注销时间是一天中的某个时刻，例如 18:00。",
@@ -3234,6 +3245,13 @@
     "wait_for_moderator": "参会者等待主持人",
     "wait_for_moderator_hint": "主持人加入前，他们会听到保持音乐。"
   },
+  "confirm_email": {
+    "action": "确认地址",
+    "done": "{email} 现在是 {username} 的地址。",
+    "invalid": "此链接未知、已使用或已过期。请在“你的账户”中再次更改地址以获取新链接。",
+    "question": "将 {email} 用作 {username} 的地址？",
+    "title": "确认你的邮箱地址"
+  },
   "departments": {
     "account": "账户",
     "action_failed": "未成功。",
@@ -4473,7 +4491,7 @@
     "ldap_test_not_found": "已连接，但未找到 {name}。",
     "ldap_test_ok": "已连接并以服务账户登录。",
     "link_by_email": "按邮箱地址关联账户",
-    "link_by_email_hint": "拥有已验证邮箱的人首次登录时，会接管使用相同地址的本地账户。该账户的密码随即失效。绝不适用于所有者和系统管理员。",
+    "link_by_email_hint": "拥有已验证邮箱的人首次登录时，会接管将该地址作为已确认地址的本地账户。此前登录该账户的一切都会结束。绝不适用于所有者和系统管理员。",
     "linked_one": "{count} 个账户通过目录登录。",
     "linked_other": "{count} 个账户通过目录登录。",
     "list_failed": "无法加载提供商。",
@@ -8284,6 +8302,16 @@
         "subject": "备份失败",
         "targets": "未收到副本的目标"
       },
+      "email_changed": {
+        "lead": "{username} 的邮箱地址现在是 {email}。有关该账户的邮件不再发送到此地址。",
+        "subject": "你的邮箱地址已更改"
+      },
+      "email_confirm": {
+        "action": "确认地址",
+        "ignore": "如果这不是你的账户，请忽略此邮件。该地址不会被使用。",
+        "lead": "有人请求将 {email} 用作账户 {username} 的邮箱地址。如果这是你的账户，请用此链接确认该地址。",
+        "subject": "确认你的邮箱地址"
+      },
       "fact_address": "地址",
       "fact_attempts": "尝试次数",
       "fact_browser": "浏览器",
@@ -8329,6 +8357,12 @@
       "footer_auto": "此邮件为自动发送，回复不会被阅读。",
       "footer_sent": "由位于 {url} 的 NeoPBX 发送。",
       "greeting": "{name}，你好：",
+      "identity_linked": {
+        "ended": "此前访问该账户的所有方式均已结束：会话、应用、API 令牌、通行密钥、密码和第二因素。",
+        "lead": "{username} 现在通过 {provider} 登录，使用的是收到此邮件的地址。",
+        "not_you": "如果你没有通过 {provider} 登录，请立即告知管理员。",
+        "subject": "你的账户现在通过 {provider} 登录"
+      },
       "link_expires": "此链接只能使用一次，有效期至 {time}。",
       "link_hint": "如果按钮无法使用，请打开此地址：",
       "live_chat": {
@@ -10401,6 +10435,11 @@
     "done": "完成",
     "email": "邮箱",
     "email_invalid": "输入邮箱地址，例如 name@example.com。",
+    "email_mark_confirmed": "标记为已确认",
+    "email_mark_confirmed_body": "只有在你确定该地址属于 {name} 时才这样做。已确认的地址可以将账户关联到登录提供方。",
+    "email_mark_confirmed_title": "将 {email} 标记为已确认？",
+    "email_marked_confirmed": "地址已标记为已确认。",
+    "email_unconfirmed": "未确认",
     "enable": "启用账户",
     "enable_consequence": "账户可以再次登录。",
     "enabled_done": "已启用 {name}。",

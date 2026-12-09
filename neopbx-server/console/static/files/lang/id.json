@@ -50,6 +50,13 @@
     "clock_24": "24 jam",
     "clock_auto": "Sesuai format",
     "description": "Nama, bahasa, kata sandi, faktor kedua, dan sesi kamu.",
+    "email_confirm_send": "Kirim tautan konfirmasi",
+    "email_confirm_sent": "Tautan dikirim ke {email}. Buka tautan itu untuk mengonfirmasi alamat.",
+    "email_pending": "{email} menjadi alamat Anda setelah Anda membuka tautan yang dikirim ke sana.",
+    "email_pending_cancel": "Batalkan perubahan",
+    "email_pending_cancelled": "Perubahan dibatalkan.",
+    "email_pending_resend": "Kirim lagi",
+    "email_unconfirmed": "Alamat ini belum dikonfirmasi.",
     "factor": "Faktor kedua",
     "factor_app_off": "Aplikasi autentikator mati",
     "factor_app_on": "Aplikasi autentikator aktif",
@@ -404,7 +411,10 @@
     "discord_user_token": "Ini token akun Discord, bukan token bot. Discord hanya mengizinkan program memakai bot.",
     "discovery_failed": "Dokumen discovery atau kunci penyedia tidak dapat dibaca. Periksa URL penerbit.",
     "dtmf_invalid": "Yang diizinkan 0 sampai 9, A sampai D, * dan #, paling banyak 40.",
+    "email_confirmation_recent": "Email konfirmasi baru saja terkirim. Tunggu satu menit sebelum meminta yang lain.",
+    "email_confirmation_unavailable": "Server ini belum bisa mengirim email yang mengonfirmasi alamat baru. Minta administrator untuk mengatur alamat Anda.",
     "email_invalid": "Ini bukan alamat email.",
+    "email_nothing_to_confirm": "Tidak ada alamat untuk dikonfirmasi.",
     "endpoint_invalid": "Sebuah endpoint bukan URL https.",
     "export_format_invalid": "Pilih CSV atau PDF.",
     "extension_not_found": "Ekstensi ini tidak ada.",
@@ -492,6 +502,7 @@
     "last_owner": "Server harus memiliki setidaknya satu pemilik aktif.",
     "limit_invalid": "Batas adalah angka dari 0 sampai 10000, sekali per departemen.",
     "link_invalid": "Tautan ini tidak dikenal, sudah dipakai, atau kedaluwarsa.",
+    "link_needs_verified_addresses": "Penyedia ini tidak pernah menyebutkan apakah sebuah alamat sudah diverifikasi, jadi menautkan akun lewat alamat email tidak akan menautkan siapa pun. Biarkan nonaktif untuk penyedia ini.",
     "login_rate_limited": "Terlalu banyak percobaan masuk. Coba lagi nanti.",
     "login_required": "Masukkan nama pengguna atau alamat email Anda.",
     "logout_time_invalid": "Waktu keluar adalah jam dalam sehari seperti 18:00.",
@@ -3234,6 +3245,13 @@
     "wait_for_moderator": "Peserta menunggu moderator",
     "wait_for_moderator_hint": "Mereka mendengar musik sampai moderator masuk."
   },
+  "confirm_email": {
+    "action": "Konfirmasi alamat",
+    "done": "{email} sekarang menjadi alamat {username}.",
+    "invalid": "Tautan ini tidak dikenal, sudah dipakai, atau kedaluwarsa. Ubah lagi alamatnya di Akun Anda untuk mendapat tautan baru.",
+    "question": "Pakai {email} sebagai alamat {username}?",
+    "title": "Konfirmasi alamat email Anda"
+  },
   "departments": {
     "account": "Akun",
     "action_failed": "Tidak berhasil.",
@@ -4473,7 +4491,7 @@
     "ldap_test_not_found": "Terhubung, tetapi {name} tidak ditemukan.",
     "ldap_test_ok": "Terhubung dan masuk sebagai akun layanan.",
     "link_by_email": "Tautkan akun lewat alamat email",
-    "link_by_email_hint": "Saat pertama kali masuk, orang dengan alamat email terverifikasi mengambil alih akun lokal dengan alamat itu. Kata sandi akun itu lalu tidak berlaku. Tidak pernah untuk pemilik dan admin sistem.",
+    "link_by_email_hint": "Masuk pertama dari seseorang dengan alamat email terverifikasi mengambil alih akun lokal yang memiliki alamat itu sebagai alamat yang dikonfirmasi. Semua yang sebelumnya masuk ke akun itu berakhir. Tidak pernah untuk pemilik dan administrator sistem.",
     "linked_one": "{count} akun masuk melalui direktori.",
     "linked_other": "{count} akun masuk melalui direktori.",
     "list_failed": "Penyedia tidak dapat dimuat.",
@@ -8284,6 +8302,16 @@
         "subject": "Pencadangan gagal",
         "targets": "Tujuan tanpa salinan"
       },
+      "email_changed": {
+        "lead": "Alamat email {username} sekarang {email}. Email tentang akun ini tidak lagi dikirim ke alamat ini.",
+        "subject": "Alamat email Anda berubah"
+      },
+      "email_confirm": {
+        "action": "Konfirmasi alamat",
+        "ignore": "Jika ini bukan akun Anda, abaikan email ini. Alamatnya tidak akan dipakai.",
+        "lead": "Seseorang meminta agar {email} dipakai sebagai alamat email akun {username}. Jika ini akun Anda, konfirmasi alamatnya dengan tautan ini.",
+        "subject": "Konfirmasi alamat email Anda"
+      },
       "fact_address": "Alamat",
       "fact_attempts": "Percobaan",
       "fact_browser": "Peramban",
@@ -8329,6 +8357,12 @@
       "footer_auto": "Email ini dikirim otomatis. Balasan tidak dibaca.",
       "footer_sent": "Dikirim oleh NeoPBX di {url}.",
       "greeting": "Halo {name},",
+      "identity_linked": {
+        "ended": "Semua akses sebelumnya ke akun telah berakhir: sesi, aplikasi, token API, passkey, kata sandi, dan faktor kedua.",
+        "lead": "{username} sekarang masuk melalui {provider}, dengan alamat yang menerima email ini.",
+        "not_you": "Jika Anda tidak masuk melalui {provider}, segera beri tahu administrator Anda.",
+        "subject": "Akun Anda sekarang masuk melalui {provider}"
+      },
       "link_expires": "Tautan ini berlaku sekali, sampai {time}.",
       "link_hint": "Jika tombol tidak berfungsi, buka alamat ini:",
       "live_chat": {
@@ -10401,6 +10435,11 @@
     "done": "Selesai",
     "email": "Email",
     "email_invalid": "Masukkan alamat email seperti name@example.com.",
+    "email_mark_confirmed": "Tandai sudah dikonfirmasi",
+    "email_mark_confirmed_body": "Lakukan ini hanya jika Anda tahu alamat itu milik {name}. Alamat yang dikonfirmasi dapat menautkan akun ke penyedia masuk.",
+    "email_mark_confirmed_title": "Tandai {email} sudah dikonfirmasi?",
+    "email_marked_confirmed": "Alamat ditandai sudah dikonfirmasi.",
+    "email_unconfirmed": "Belum dikonfirmasi",
     "enable": "Aktifkan akun",
     "enable_consequence": "Akun dapat masuk lagi.",
     "enabled_done": "{name} diaktifkan.",

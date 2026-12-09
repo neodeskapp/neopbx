@@ -50,6 +50,13 @@
     "clock_24": "24-godzinny",
     "clock_auto": "Zgodnie z formatami",
     "description": "Twoje imię i nazwisko, język, hasło, drugi składnik i sesje.",
+    "email_confirm_send": "Wyślij link potwierdzający",
+    "email_confirm_sent": "Link został wysłany na {email}. Otwórz go, aby potwierdzić adres.",
+    "email_pending": "{email} stanie się Twoim adresem, gdy otworzysz wysłany na niego link.",
+    "email_pending_cancel": "Anuluj zmianę",
+    "email_pending_cancelled": "Zmiana została anulowana.",
+    "email_pending_resend": "Wyślij ponownie",
+    "email_unconfirmed": "Ten adres nie jest jeszcze potwierdzony.",
     "factor": "Drugi składnik",
     "factor_app_off": "Aplikacja uwierzytelniająca wyłączona",
     "factor_app_on": "Aplikacja uwierzytelniająca włączona",
@@ -404,7 +411,10 @@
     "discord_user_token": "To token konta Discord, a nie bota. Discord pozwala programom używać tylko botów.",
     "discovery_failed": "Nie udało się odczytać dokumentu discovery ani kluczy dostawcy. Sprawdź adres URL wystawcy.",
     "dtmf_invalid": "Dozwolone są 0–9, A–D, * i #, najwyżej 40.",
+    "email_confirmation_recent": "Wiadomość z potwierdzeniem właśnie wyszła. Poczekaj minutę, zanim poprosisz o kolejną.",
+    "email_confirmation_unavailable": "Ten serwer nie może jeszcze wysłać wiadomości potwierdzającej nowy adres. Poproś administratora o ustawienie Twojego adresu.",
     "email_invalid": "To nie jest adres e-mail.",
+    "email_nothing_to_confirm": "Nie ma adresu do potwierdzenia.",
     "endpoint_invalid": "Któryś endpoint nie jest adresem https.",
     "export_format_invalid": "Wybierz CSV lub PDF.",
     "extension_not_found": "Ten numer wewnętrzny nie istnieje.",
@@ -492,6 +502,7 @@
     "last_owner": "Serwer musi mieć co najmniej jednego aktywnego właściciela.",
     "limit_invalid": "Limit to liczba od 0 do 10000, raz na dział.",
     "link_invalid": "Ten link jest nieznany, użyty lub wygasł.",
+    "link_needs_verified_addresses": "Ten dostawca nigdy nie mówi, czy adres jest zweryfikowany, więc łączenie kont przez adres e-mail nie połączyłoby nikogo. Zostaw to wyłączone dla tego dostawcy.",
     "login_rate_limited": "Za dużo prób logowania. Spróbuj ponownie później.",
     "login_required": "Wpisz nazwę użytkownika lub adres e-mail.",
     "logout_time_invalid": "Godzina wylogowania to pora dnia, np. 18:00.",
@@ -3234,6 +3245,13 @@
     "wait_for_moderator": "Uczestnicy czekają na prowadzącego",
     "wait_for_moderator_hint": "Słyszą muzykę, dopóki nie wejdzie prowadzący."
   },
+  "confirm_email": {
+    "action": "Potwierdź adres",
+    "done": "{email} jest teraz adresem {username}.",
+    "invalid": "Ten link jest nieznany, użyty lub wygasł. Zmień adres ponownie w sekcji Twoje konto, aby dostać nowy.",
+    "question": "Użyć {email} jako adresu {username}?",
+    "title": "Potwierdź swój adres e-mail"
+  },
   "departments": {
     "account": "Konto",
     "action_failed": "Nie udało się.",
@@ -4473,7 +4491,7 @@
     "ldap_test_not_found": "Połączono, ale nie znaleziono: {name}.",
     "ldap_test_ok": "Połączono i zalogowano jako konto usługowe.",
     "link_by_email": "Łącz konta po adresie e-mail",
-    "link_by_email_hint": "Pierwsze logowanie osoby z potwierdzonym adresem e-mail przejmuje konto lokalne z tym adresem. Jego hasło przestaje wtedy działać. Nigdy dla właścicieli i administratorów systemu.",
+    "link_by_email_hint": "Pierwsze logowanie osoby ze zweryfikowanym adresem e-mail przejmuje konto lokalne, które ma ten adres jako potwierdzony. Wszystko, co wcześniej było zalogowane do tego konta, zostaje zakończone. Nigdy dla właścicieli i administratorów systemu.",
     "linked_one": "{count} konto loguje się przez katalog.",
     "linked_other": "Konta logujące się przez katalog: {count}.",
     "list_failed": "Nie udało się wczytać dostawców.",
@@ -8286,6 +8304,16 @@
         "subject": "Kopia zapasowa nie powiodła się",
         "targets": "Cele bez kopii"
       },
+      "email_changed": {
+        "lead": "Adres e-mail konta {username} to teraz {email}. Wiadomości o koncie nie trafiają już na ten adres.",
+        "subject": "Twój adres e-mail się zmienił"
+      },
+      "email_confirm": {
+        "action": "Potwierdź adres",
+        "ignore": "Jeśli to nie Twoje konto, zignoruj tę wiadomość. Adres nie zostanie wtedy użyty.",
+        "lead": "Ktoś poprosił o użycie {email} jako adresu e-mail konta {username}. Jeśli to Twoje konto, potwierdź adres tym linkiem.",
+        "subject": "Potwierdź swój adres e-mail"
+      },
       "fact_address": "Adres",
       "fact_attempts": "Próby",
       "fact_browser": "Przeglądarka",
@@ -8331,6 +8359,12 @@
       "footer_auto": "Ta wiadomość została wysłana automatycznie. Odpowiedzi nie są czytane.",
       "footer_sent": "Wysłane przez NeoPBX pod adresem {url}.",
       "greeting": "Witaj {name},",
+      "identity_linked": {
+        "ended": "Każdy wcześniejszy dostęp do konta został zakończony: sesje, aplikacje, tokeny API, klucze dostępu, hasło i drugi składnik.",
+        "lead": "{username} loguje się teraz przez {provider}, z adresem, na który wysłano tę wiadomość.",
+        "not_you": "Jeśli to nie Ty logowałeś się przez {provider}, powiadom teraz administratora.",
+        "subject": "Twoje konto loguje się teraz przez {provider}"
+      },
       "link_expires": "Link działa jeden raz, do {time}.",
       "link_hint": "Jeśli przycisk nie działa, otwórz ten adres:",
       "live_chat": {
@@ -10407,6 +10441,11 @@
     "done": "Gotowe",
     "email": "E-mail",
     "email_invalid": "Wpisz adres e-mail, np. name@example.com.",
+    "email_mark_confirmed": "Oznacz jako potwierdzony",
+    "email_mark_confirmed_body": "Zrób to tylko wtedy, gdy wiesz, że adres należy do {name}. Potwierdzony adres może połączyć konto z dostawcą logowania.",
+    "email_mark_confirmed_title": "Oznaczyć {email} jako potwierdzony?",
+    "email_marked_confirmed": "Adres oznaczono jako potwierdzony.",
+    "email_unconfirmed": "Niepotwierdzony",
     "enable": "Włącz konto",
     "enable_consequence": "Konto może znów się logować.",
     "enabled_done": "Włączono: {name}.",

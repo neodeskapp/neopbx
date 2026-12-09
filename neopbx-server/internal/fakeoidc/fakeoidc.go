@@ -89,15 +89,18 @@ type Provider struct {
 	kid    string
 	now    func() time.Time
 
-	mu        sync.Mutex
-	browser   string
-	next      *Person
-	spoil     Spoil
-	codes     map[string]grant
-	access    map[string]Person
-	infoSpoil map[string]Spoil
-	requests  []Request
-	signOuts  int
+	mu      sync.Mutex
+	browser string
+	// noVerified leaves email_verified out of the claims the discovery
+	// document lists, as a provider that never verifies addresses does
+	noVerified bool
+	next       *Person
+	spoil      Spoil
+	codes      map[string]grant
+	access     map[string]Person
+	infoSpoil  map[string]Spoil
+	requests   []Request
+	signOuts   int
 }
 
 type grant struct {
@@ -188,9 +191,21 @@ func (p *Provider) SetBrowserURL(u string) {
 	p.mu.Unlock()
 }
 
+// NeverVerifiesAddresses makes the discovery document list the claims the
+// provider sends without email_verified, as Microsoft Entra ID's does.
+func (p *Provider) NeverVerifiesAddresses() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.noVerified = true
+}
+
 func (p *Provider) discovery(w http.ResponseWriter, _ *http.Request) {
 	p.mu.Lock()
 	browser := p.browser
+	claims := []string{"sub", "iss", "aud", "exp", "iat", "nonce", "name", "preferred_username", "email", "email_verified", "groups"}
+	if p.noVerified {
+		claims = []string{"sub", "iss", "aud", "exp", "iat", "nonce", "name", "preferred_username", "email", "groups"}
+	}
 	p.mu.Unlock()
 	if browser == "" {
 		browser = p.URL
@@ -207,6 +222,7 @@ func (p *Provider) discovery(w http.ResponseWriter, _ *http.Request) {
 		"id_token_signing_alg_values_supported": []string{"RS256"},
 		"token_endpoint_auth_methods_supported": []string{"client_secret_basic", "client_secret_post"},
 		"code_challenge_methods_supported":      []string{"S256"},
+		"claims_supported":                      claims,
 	})
 }
 

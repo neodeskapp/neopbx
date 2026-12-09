@@ -12,9 +12,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/auth/ldap"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
-	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -41,10 +41,16 @@ type Person struct {
 type Rules struct {
 	// Create makes an account for a person without one.
 	Create bool
-	// LinkByEmail links a local account whose e-mail address is the
-	// person's verified address (providers only).
+	// LinkByEmail links a local account whose confirmed e-mail address
+	// is the person's verified address (providers only).
 	LinkByEmail bool
 	Mapping     Mapping
+	// Linked runs in the transaction of a link, after the account's
+	// earlier credentials ended: the notice to the account's address.
+	// provider is the provider's name.
+	Linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error
+	// ProviderName is the provider's name, for Linked.
+	ProviderName string
 }
 
 // Desired is the roles a person's groups give: department roles by
@@ -268,8 +274,11 @@ type Outcome struct {
 //     verified) and name follow the source; with a group map its roles
 //     follow the groups.
 //  2. Else with LinkByEmail and a verified address: the one local account
-//     with that address becomes the provider's account (its password
-//     ends). An account with a system role is never linked this way.
+//     with that address as a confirmed one (an admin set it, or the
+//     person confirmed it by mail: authn.Account.EmailConfirmed) becomes
+//     the provider's account. Every credential it had ends
+//     (lifecycle.EndCredentials) and rules.Linked tells it. An account
+//     with a system role is never linked this way.
 //  3. Else with Create: a new account, unless the name is taken
 //     (authn.ErrCollision).
 //  4. Else authn.ErrNoAccount.
@@ -293,7 +302,10 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 	}
 	if !found && p.Source == authn.SourceOIDC && rules.LinkByEmail && p.EmailVerified && email != "" {
 		var ids []int64
-		rows, err := tx.Query(ctx, `SELECT id FROM accounts WHERE identity_source = 'local' AND system_role = '' AND lower(email) = lower(?)`, email)
+		// An address the account's holder typed and never confirmed links
+		// nothing: anyone could have typed a colleague's
+		rows, err := tx.Query(ctx, `SELECT id FROM accounts WHERE identity_source = 'local' AND system_role = '' AND email_confirmed = 1
+			AND lower(email) = lower(?)`, email)
 		if err != nil {
 			return authn.Account{}, out, err
 		}
@@ -308,13 +320,11 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 		rows.Close()
 		if len(ids) == 1 {
 			if _, err := tx.Exec(ctx, `UPDATE accounts SET identity_source = 'oidc', identity_provider_id = ?, external_id = ?,
-				password_hash = '', updated_at = ? WHERE id = ?`, p.ProviderID, p.ExternalID, store.TimeValue(now), ids[0]); err != nil {
+				updated_at = ? WHERE id = ?`, p.ProviderID, p.ExternalID, store.TimeValue(now), ids[0]); err != nil {
 				return authn.Account{}, out, err
 			}
-			if _, err := appsession.EndAccount(ctx, tx, ids[0]); err != nil {
-				return authn.Account{}, out, err
-			}
-			if _, err := tx.Exec(ctx, `DELETE FROM password_links WHERE account_id = ?`, ids[0]); err != nil {
+			ended, err := lifecycle.EndCredentials(ctx, tx, ids[0], now)
+			if err != nil {
 				return authn.Account{}, out, err
 			}
 			if a, found, err = authn.GetAccount(ctx, tx, ids[0]); err != nil {
@@ -323,8 +333,15 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 			out.Linked = true
 			actor.ID, actor.Name = a.ID, a.Username
 			if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.identity_linked", TargetType: "account",
-				TargetID: itoa(a.ID), Details: map[string]any{"identity_source": p.Source, "provider_id": itoa(p.ProviderID)}}); err != nil {
+				TargetID: itoa(a.ID), Details: map[string]any{"identity_source": p.Source, "provider_id": itoa(p.ProviderID),
+					"sessions_ended": ended.Sessions, "app_sessions_ended": ended.AppSessions, "api_access_revoked": ended.Tokens,
+					"webauthn_credentials_removed": ended.Passkeys, "second_factor_removed": ended.SecondFactor}}); err != nil {
 				return authn.Account{}, out, err
+			}
+			if rules.Linked != nil {
+				if err := rules.Linked(ctx, tx, a, rules.ProviderName); err != nil {
+					return authn.Account{}, out, err
+				}
 			}
 		}
 	}
@@ -333,21 +350,31 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 			return a, out, authn.ErrDisabled
 		}
 		// An address the provider did not verify never replaces the
-		// account's; the directory's count as verified
+		// account's; the directory's count as verified. One that follows
+		// the source is confirmed.
+		confirmed := a.EmailConfirmed
 		if email == "" || !p.EmailVerified {
 			email = a.Email
+		} else {
+			confirmed = true
 		}
 		if first == "" && last == "" {
 			first, last = a.FirstName, a.LastName
 		}
-		if email != a.Email || first != a.FirstName || last != a.LastName || (p.Source == authn.SourceLDAP && a.ExternalID != p.ExternalID) {
+		if email != a.Email || confirmed != a.EmailConfirmed || first != a.FirstName || last != a.LastName ||
+			(p.Source == authn.SourceLDAP && a.ExternalID != p.ExternalID) {
 			ext := a.ExternalID
 			if p.Source == authn.SourceLDAP {
 				ext = p.ExternalID
 			}
-			if _, err := tx.Exec(ctx, `UPDATE accounts SET email = ?, first_name = ?, last_name = ?, external_id = ?, updated_at = ? WHERE id = ?`,
-				email, first, last, ext, store.TimeValue(now), a.ID); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET first_name = ?, last_name = ?, external_id = ?, updated_at = ? WHERE id = ?`,
+				first, last, ext, store.TimeValue(now), a.ID); err != nil {
 				return authn.Account{}, out, err
+			}
+			if email != a.Email || confirmed != a.EmailConfirmed {
+				if err := authn.SetEmail(ctx, tx, a.ID, email, confirmed, now); err != nil {
+					return authn.Account{}, out, err
+				}
 			}
 		}
 		if p.Source == authn.SourceLDAP && a.ExternalID == "" {
@@ -386,7 +413,7 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 	}
 	n := authn.NewAccount{
 		Username: p.Username, Profile: authn.Profile{Email: email, FirstName: first, LastName: last},
-		IdentitySource: p.Source, IdentityProviderID: p.ProviderID, ExternalID: p.ExternalID,
+		IdentitySource: p.Source, IdentityProviderID: p.ProviderID, ExternalID: p.ExternalID, EmailConfirmed: p.EmailVerified,
 	}
 	id, err := authn.CreateAccount(ctx, tx, n, now)
 	if errors.Is(err, authn.ErrUsername) {

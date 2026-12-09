@@ -118,3 +118,74 @@ func endAccess(ctx context.Context, tx *store.Tx, id int64) error {
 // EndAccess ends every session and challenge of the account, for a
 // password change by someone else and for "sign out everywhere".
 func EndAccess(ctx context.Context, tx *store.Tx, id int64) error { return endAccess(ctx, tx, id) }
+
+// Ended counts what EndCredentials ended.
+type Ended struct {
+	Sessions     int64
+	AppSessions  int64
+	Tokens       int64
+	Passkeys     int64
+	SecondFactor bool
+}
+
+// EndCredentials ends every way to sign in to the account or act as it
+// that existed before: console and app sessions with their step-ups,
+// sign-in challenges, impersonations that speak for it, API tokens,
+// passkeys, the second factor and recovery codes, the password and the
+// links that set one, app invitations, an address change that waits,
+// web push subscriptions and the secret of faxes sent by mail. An
+// identity provider's person who takes over a local account
+// (console/identity) gets it with nothing of its former holder's left.
+func EndCredentials(ctx context.Context, tx *store.Tx, id int64, now time.Time) (Ended, error) {
+	var e Ended
+	count := func(query string) (int64, error) {
+		res, err := tx.Exec(ctx, query, id)
+		if err != nil {
+			return 0, err
+		}
+		n, _ := res.RowsAffected()
+		return n, nil
+	}
+	var err error
+	if e.AppSessions, err = appsession.EndAccount(ctx, tx, id); err != nil {
+		return e, err
+	}
+	if e.Sessions, err = count(`DELETE FROM sessions WHERE account_id = ?`); err != nil {
+		return e, err
+	}
+	if err := endAccess(ctx, tx, id); err != nil {
+		return e, err
+	}
+	res, err := tx.Exec(ctx, `UPDATE api_tokens SET revoked_at = ? WHERE account_id = ? AND revoked_at IS NULL`, store.TimeValue(now), id)
+	if err != nil {
+		return e, err
+	}
+	e.Tokens, _ = res.RowsAffected()
+	if e.Passkeys, err = count(`DELETE FROM passkeys WHERE account_id = ?`); err != nil {
+		return e, err
+	}
+	var factor string
+	if err := tx.QueryRow(ctx, `SELECT second_factor FROM accounts WHERE id = ?`, id).Scan(&factor); err != nil {
+		return e, err
+	}
+	e.SecondFactor = factor != ""
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = '', second_factor = '', totp_secret = '', totp_pending_secret = '',
+		recovery_codes = '', updated_at = ? WHERE id = ?`, store.TimeValue(now), id); err != nil {
+		return e, err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE app_invitations SET state = 'withdrawn', ended_at = ? WHERE account_id = ? AND state = 'open'`,
+		store.TimeValue(now), id); err != nil {
+		return e, err
+	}
+	for _, query := range []string{
+		`DELETE FROM password_links WHERE account_id = ?`,
+		`DELETE FROM email_confirmations WHERE account_id = ?`,
+		`DELETE FROM push_subscriptions WHERE account_id = ?`,
+		`DELETE FROM fax_mail_secrets WHERE account_id = ?`,
+	} {
+		if _, err := tx.Exec(ctx, query, id); err != nil {
+			return e, err
+		}
+	}
+	return e, nil
+}

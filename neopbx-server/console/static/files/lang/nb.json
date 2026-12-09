@@ -50,6 +50,13 @@
     "clock_24": "24 timer",
     "clock_auto": "Som formatene sier",
     "description": "Navnet ditt, språk, passord, annen faktor og økter.",
+    "email_confirm_send": "Send en bekreftelseslenke",
+    "email_confirm_sent": "En lenke gikk til {email}. Åpne den for å bekrefte adressen.",
+    "email_pending": "{email} blir adressen din når du åpner lenken som ble sendt til den.",
+    "email_pending_cancel": "Avbryt endringen",
+    "email_pending_cancelled": "Endringen ble avbrutt.",
+    "email_pending_resend": "Send igjen",
+    "email_unconfirmed": "Denne adressen er ikke bekreftet ennå.",
     "factor": "Annen faktor",
     "factor_app_off": "Autentiseringsapp av",
     "factor_app_on": "Autentiseringsapp på",
@@ -404,7 +411,10 @@
     "discord_user_token": "Dette er tokenet til en Discord-konto, ikke til en bot. Discord lar bare programmer bruke boter.",
     "discovery_failed": "Kunne ikke lese leverandørens konfigurasjonsdokument eller nøkler. Sjekk utsteder-URL-en.",
     "dtmf_invalid": "Tillatt er 0 til 9, A til D, * og #, høyst 40.",
+    "email_confirmation_recent": "En bekreftelses-e-post gikk nettopp ut. Vent ett minutt før du ber om en ny.",
+    "email_confirmation_unavailable": "Denne serveren kan ikke sende e-posten som bekrefter en ny adresse ennå. Be en administrator om å legge inn adressen din.",
     "email_invalid": "Dette er ikke en e-postadresse.",
+    "email_nothing_to_confirm": "Det finnes ingen adresse å bekrefte.",
     "endpoint_invalid": "Et endepunkt er ikke en https-URL.",
     "export_format_invalid": "Velg CSV eller PDF.",
     "extension_not_found": "Dette internnummeret finnes ikke.",
@@ -492,6 +502,7 @@
     "last_owner": "Serveren må ha minst én aktiv eier.",
     "limit_invalid": "En grense er et tall fra 0 til 10000, én gang per avdeling.",
     "link_invalid": "Denne lenken er ukjent, brukt eller utløpt.",
+    "link_needs_verified_addresses": "Denne leverandøren sier aldri om en adresse er bekreftet, så å koble kontoer via e-postadresse ville ikke koble noen. La det være av for denne leverandøren.",
     "login_rate_limited": "For mange innloggingsforsøk. Prøv igjen senere.",
     "login_required": "Skriv inn brukernavnet eller e-postadressen din.",
     "logout_time_invalid": "Utloggingstiden er et klokkeslett som 18:00.",
@@ -3234,6 +3245,13 @@
     "wait_for_moderator": "Deltakere venter på en moderator",
     "wait_for_moderator_hint": "De hører musikk til en moderator kommer."
   },
+  "confirm_email": {
+    "action": "Bekreft adresse",
+    "done": "{email} er nå adressen til {username}.",
+    "invalid": "Denne lenken er ukjent, brukt eller utløpt. Endre adressen igjen under Kontoen din for å få en ny.",
+    "question": "Bruke {email} som adresse for {username}?",
+    "title": "Bekreft e-postadressen din"
+  },
   "departments": {
     "account": "Konto",
     "action_failed": "Det fungerte ikke.",
@@ -4473,7 +4491,7 @@
     "ldap_test_not_found": "Tilkoblet, men {name} ble ikke funnet.",
     "ldap_test_ok": "Tilkoblet og logget inn som tjenestekontoen.",
     "link_by_email": "Koble kontoer via e-postadresse",
-    "link_by_email_hint": "Den første påloggingen fra en person med bekreftet e-postadresse overtar den lokale kontoen med den adressen. Passordet til den opphører da. Aldri for eiere og systemadministratorer.",
+    "link_by_email_hint": "Den første påloggingen fra en person med bekreftet e-postadresse tar over den lokale kontoen som har denne adressen som bekreftet. Alt som var logget på kontoen før, avsluttes. Aldri for eiere og systemadministratorer.",
     "linked_one": "{count} konto logger inn via katalogen.",
     "linked_other": "{count} kontoer logger inn via katalogen.",
     "list_failed": "Kunne ikke laste inn leverandørene.",
@@ -8284,6 +8302,16 @@
         "subject": "En sikkerhetskopi feilet",
         "targets": "Mål uten kopi"
       },
+      "email_changed": {
+        "lead": "E-postadressen til {username} er nå {email}. E-post om kontoen kommer ikke lenger til denne adressen.",
+        "subject": "E-postadressen din er endret"
+      },
+      "email_confirm": {
+        "action": "Bekreft adressen",
+        "ignore": "Hvis det ikke er kontoen din, ignorer denne e-posten. Adressen blir da ikke brukt.",
+        "lead": "Noen har bedt om å bruke {email} som e-postadresse for kontoen {username}. Hvis det er kontoen din, bekreft adressen med denne lenken.",
+        "subject": "Bekreft e-postadressen din"
+      },
       "fact_address": "Adresse",
       "fact_attempts": "Forsøk",
       "fact_browser": "Nettleser",
@@ -8329,6 +8357,12 @@
       "footer_auto": "Denne e-posten ble sendt automatisk. Svar blir ikke lest.",
       "footer_sent": "Sendt av NeoPBX på {url}.",
       "greeting": "Hei {name},",
+      "identity_linked": {
+        "ended": "All tidligere tilgang til kontoen er avsluttet: økter, apper, API-tokener, passnøkler, passordet og den andre faktoren.",
+        "lead": "{username} logger nå på via {provider}, med adressen denne e-posten gikk til.",
+        "not_you": "Hvis du ikke logget på via {provider}, si fra til administratoren din nå.",
+        "subject": "Kontoen din logger nå på via {provider}"
+      },
       "link_expires": "Lenken virker én gang, til {time}.",
       "link_hint": "Hvis knappen ikke virker, åpne denne adressen:",
       "live_chat": {
@@ -10401,6 +10435,11 @@
     "done": "Ferdig",
     "email": "E-post",
     "email_invalid": "Skriv inn en e-postadresse som name@example.com.",
+    "email_mark_confirmed": "Merk som bekreftet",
+    "email_mark_confirmed_body": "Gjør dette bare når du vet at adressen tilhører {name}. En bekreftet adresse kan koble kontoen til en påloggingsleverandør.",
+    "email_mark_confirmed_title": "Merke {email} som bekreftet?",
+    "email_marked_confirmed": "Adressen er merket som bekreftet.",
+    "email_unconfirmed": "Ikke bekreftet",
     "enable": "Aktiver konto",
     "enable_consequence": "Kontoen kan logge inn igjen.",
     "enabled_done": "{name} er aktivert.",
