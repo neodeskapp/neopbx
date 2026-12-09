@@ -714,6 +714,8 @@ func TestRequestsUseARIsPathsAndParameters(t *testing.T) {
 	c.Record(ctx, asterisk.RecordRequest{Name: "rec/c1", Channel: "c1", Format: "wav", MaxDuration: 90 * time.Second, IfExists: "overwrite", Beep: true})
 	c.StopRecording(ctx, "rec/c1")
 	c.Snoop(ctx, asterisk.SnoopRequest{ID: "s1", Channel: "c1", Spy: asterisk.DirectionBoth, AppArgs: []string{"listen", "c1"}})
+	c.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: "m1", Host: "127.0.0.1:40000", Format: "slin16", Encapsulation: "audiosocket",
+		Transport: "tcp", Data: "0f6c3b5e-1d2a-4b7c-9e8f-102030405060"})
 	c.SetDeviceState(ctx, "user-bob", asterisk.DeviceInUse)
 	c.SetMailbox(ctx, "bob", asterisk.MailboxState{New: 2, Old: 5})
 	ep, _ := c.Endpoint(ctx, "PJSIP", "dev-b1")
@@ -744,6 +746,7 @@ func TestRequestsUseARIsPathsAndParameters(t *testing.T) {
 		"POST /channels/c1/record?beep=true&format=wav&ifExists=overwrite&maxDurationSeconds=90&name=rec%2Fc1",
 		"POST /recordings/live/rec%2Fc1/stop",
 		"POST /channels/c1/snoop/s1?app=neopbx&appArgs=listen%2Cc1&spy=both&whisper=none",
+		"POST /channels/externalMedia?app=neopbx&channelId=m1&data=0f6c3b5e-1d2a-4b7c-9e8f-102030405060&encapsulation=audiosocket&external_host=127.0.0.1%3A40000&format=slin16&transport=tcp",
 		"PUT /deviceStates/Stasis:user-bob?deviceState=INUSE",
 		"PUT /mailboxes/bob?newMessages=2&oldMessages=5",
 		"GET /endpoints/PJSIP/dev-b1",

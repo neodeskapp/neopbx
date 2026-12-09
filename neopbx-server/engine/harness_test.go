@@ -30,6 +30,9 @@ type harness struct {
 	runErr  chan error
 	ids     int
 	base    int
+	// lenient lets settle sync again while events still come in from
+	// work that runs outside the engine's loop, for a few seconds.
+	lenient bool
 }
 
 // newHarness starts an engine. change may adjust the config first.
@@ -122,6 +125,12 @@ func (h *harness) settle() {
 	defer cancel()
 	if err := h.eng.Sync(ctx); err != nil {
 		h.t.Fatalf("sync: %v", err)
+	}
+	for h.lenient && h.ast.Pending() != 0 && ctx.Err() == nil {
+		time.Sleep(5 * time.Millisecond)
+		if err := h.eng.Sync(ctx); err != nil {
+			h.t.Fatalf("sync: %v", err)
+		}
 	}
 	if n := h.ast.Pending(); n != 0 {
 		h.t.Fatalf("%d events still wait after sync", n)

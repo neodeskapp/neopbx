@@ -361,8 +361,39 @@ func TestNotModelledOperationsSaySo(t *testing.T) {
 	if err := f.Redirect(ctx, "x", "PJSIP/dev-a"); !errors.Is(err, asterisk.ErrNotImplemented) {
 		t.Errorf("redirect gives %v", err)
 	}
-	if _, err := f.ExternalMedia(ctx, asterisk.ExternalMediaRequest{}); !errors.Is(err, asterisk.ErrNotImplemented) {
-		t.Errorf("external media gives %v", err)
+}
+
+// An external media channel enters the application, hears the phones in
+// its bridge and is heard by them; a muted phone is not heard.
+func TestExternalMediaTalksThroughABridge(t *testing.T) {
+	f, _ := newFake()
+	if _, err := f.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: "x"}); !errors.Is(err, asterisk.ErrInvalid) {
+		t.Errorf("external media without a host gives %v", err)
+	}
+	a := f.AddPhone("dev-a", asterisk.Party{}, Behaviour{})
+	ca := a.Dial("800")
+	f.Answer(ctx, ca)
+	f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "br", Type: asterisk.BridgeMixing})
+	drain(f)
+	if _, err := f.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: "ext", Host: "127.0.0.1:4000", Format: "slin16"}); err != nil {
+		t.Fatal(err)
+	}
+	expect(t, drain(f), "StasisStart")
+	f.AddToBridge(ctx, "br", ca, asterisk.BridgeOptions{})
+	f.AddToBridge(ctx, "br", "ext", asterisk.BridgeOptions{})
+	if got := a.Audible(); len(got) != 1 || got[0] != "external:127.0.0.1:4000" {
+		t.Fatalf("the phone hears %v", got)
+	}
+	if got := f.ExternalHears("ext"); len(got) != 1 || got[0] != "PJSIP/dev-a" {
+		t.Fatalf("the external channel hears %v", got)
+	}
+	f.Mute(ctx, ca, asterisk.DirectionIn)
+	if got := f.ExternalHears("ext"); len(got) != 0 {
+		t.Fatalf("the external channel hears a muted phone: %v", got)
+	}
+	f.Hangup(ctx, "ext", asterisk.CauseNormal)
+	if _, ok := f.ExternalChannels()["ext"]; ok {
+		t.Fatal("the external channel is still there after the hangup")
 	}
 }
 

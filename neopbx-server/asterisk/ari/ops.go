@@ -478,6 +478,9 @@ func (c *Client) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRe
 	if req.Transport != "" {
 		q.Set("transport", req.Transport)
 	}
+	if req.Data != "" {
+		q.Set("data", req.Data)
+	}
 	var w wireChannel
 	if err := c.do(ctx, "external media", http.MethodPost, "channels/externalMedia", q, nil, &w, nil); err != nil {
 		return asterisk.Channel{}, err
