@@ -37,7 +37,7 @@ beforeEach(() => setStrings('en', 'ltr', en as unknown as Strings));
 const base: CallView = {
 	id: 'c1',
 	name: 'Nordlicht Bäckerei',
-	meta: 'Called you from +49 30 23125 417',
+	meta: '+49 30 23125 417',
 	seconds: 97,
 	stateWord: '',
 	held: false,
@@ -56,7 +56,8 @@ const features: CallFeatures = {
 	noise: null,
 	move: false,
 	mini: false,
-	tips: false
+	tips: false,
+	keypad: true
 };
 
 function handlers() {
@@ -229,11 +230,11 @@ describe('the sheet', () => {
 });
 
 describe('the call screen', () => {
-	test('in a call: who, how the call came, the timer, the controls and Hang up', async () => {
+	test('in a call: who, the number, the timer, the controls and Hang up', async () => {
 		const on = handlers();
 		render(CallPanel, { call: base, features, on });
 		expect(screen.getByRole('heading', { name: 'Nordlicht Bäckerei' })).toBeVisible();
-		expect(screen.getByText('Called you from +49 30 23125 417')).toBeVisible();
+		expect(screen.getByText('+49 30 23125 417')).toBeVisible();
 		expect(screen.getByRole('timer', { name: 'Call duration' })).toHaveTextContent('01:37');
 		const controls = screen.getByRole('group', { name: 'Call controls' });
 		for (const name of ['Mute', 'Hold', 'Keypad', 'Audio', 'Transfer', 'Add person', 'Record'])
@@ -247,11 +248,99 @@ describe('the call screen', () => {
 		expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
 	});
 
+	test('every action is a round key with its word under it; no avatar repeats the name', () => {
+		const { container } = render(CallPanel, { call: base, features, on: handlers() });
+		for (const name of ['Mute', 'Hold', 'Keypad', 'Transfer', 'Add person', 'Record', 'Audio']) {
+			const b = screen.getByRole('button', { name });
+			expect(b).toHaveClass('np-control');
+			expect(b.querySelector('.face .np-glyph, .face svg')).not.toBeNull();
+			expect(b.querySelector('.label')).toHaveTextContent(name);
+		}
+		expect(container.querySelectorAll('.controls .np-control')).toHaveLength(7);
+		expect(container.querySelector('.np-avatar')).toBeNull();
+	});
+
+	test('the quality shows only when the call goes bad', async () => {
+		const { container, rerender } = render(CallPanel, { call: base, features, on: handlers() });
+		expect(container.querySelector('.np-bars')).toBeNull();
+		await rerender({
+			call: { ...base, quality: 'weak', weakText: 'Weak connection: your network is losing audio' },
+			features,
+			on: handlers()
+		});
+		expect(screen.getByRole('img', { name: 'Weak connection' })).toBeVisible();
+		expect(screen.getByText('Weak connection: your network is losing audio')).toHaveClass('weak');
+	});
+
+	test('ringing out: the keys stay in their places, dimmed until the answer, Audio works', () => {
+		const { container } = render(CallPanel, {
+			call: { ...base, seconds: null, stateWord: 'Ringing', talking: false },
+			features,
+			on: handlers()
+		});
+		expect(screen.getByText('Ringing')).toBeVisible();
+		const controls = screen.getByRole('group', { name: 'Call controls' });
+		const keys = within(controls).getAllByRole('button');
+		// The same seven keys as in the call, so nothing moves when it is answered
+		expect(keys.map((b) => b.getAttribute('aria-label'))).toEqual([
+			'Mute',
+			'Hold',
+			'Keypad',
+			'Transfer',
+			'Add person',
+			'Record',
+			'Audio'
+		]);
+		expect(
+			keys.filter((b) => !(b as HTMLButtonElement).disabled).map((b) => b.getAttribute('aria-label'))
+		).toEqual(['Audio']);
+		expect(container.querySelectorAll('.controls .np-control')).toHaveLength(7);
+		expect(screen.getByRole('button', { name: 'Hang up' })).toBeVisible();
+	});
+
+	test('by keyboard the call goes from the keys to the words to Hang up, in one order', () => {
+		const { container } = render(CallPanel, {
+			call: { ...base, recordingSeconds: null },
+			features: { ...features, record: true, move: true, mini: true },
+			on: handlers()
+		});
+		const order = [...container.querySelectorAll<HTMLButtonElement>('.np-call button')].map(
+			(b) => b.getAttribute('aria-label') ?? b.textContent?.trim()
+		);
+		expect(order).toEqual([
+			'Mute',
+			'Hold',
+			'Keypad',
+			'Transfer',
+			'Add person',
+			'Record',
+			'Audio',
+			'Move this call',
+			'Mini window',
+			'Hang up'
+		]);
+	});
+
+	test('the desktop has no Keypad control, because its dial pad is on the screen', () => {
+		render(CallPanel, { call: base, features: { ...features, keypad: false }, on: handlers() });
+		expect(screen.queryByRole('button', { name: 'Keypad' })).toBeNull();
+	});
+
 	test('a control the server cannot carry out is not there', () => {
 		render(CallPanel, { call: base, features: { ...features, record: false }, on: handlers() });
 		expect(screen.queryByRole('button', { name: 'Record' })).toBeNull();
-		expect(screen.queryByRole('switch', { name: 'Noise suppression' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Noise suppression' })).toBeNull();
 		expect(screen.queryByRole('button', { name: 'Move this call' })).toBeNull();
+	});
+
+	test('recording: Record is pressed and shows its own time', async () => {
+		const on = handlers();
+		render(CallPanel, { call: { ...base, recordingSeconds: 12 }, features, on });
+		const rec = screen.getByRole('button', { name: /^Record/ });
+		expect(rec).toHaveAttribute('aria-pressed', 'true');
+		expect(within(rec).getByRole('timer')).toHaveTextContent('00:12');
+		await fireEvent.click(rec);
+		expect(on.record).toHaveBeenCalledOnce();
 	});
 
 	test('on hold: "On hold 00:42", Hold pressed, Resume is the action', async () => {
@@ -273,17 +362,7 @@ describe('the call screen', () => {
 		expect(on.hangup).toHaveBeenCalledOnce();
 	});
 
-	test('a weak call shows the reason in words under amber bars', () => {
-		render(CallPanel, {
-			call: { ...base, quality: 'weak', weakText: 'Weak connection: your network is losing audio' },
-			features,
-			on: handlers()
-		});
-		expect(screen.getByRole('img', { name: 'Weak connection' })).toBeVisible();
-		expect(screen.getByText('Weak connection: your network is losing audio')).toHaveClass('weak');
-	});
-
-	test('two calls: the one on hold at the top with Swap and Join; a transfer that asks first adds Transfer', async () => {
+	test('two calls: the one on hold is a row at the top with Swap and Join; a transfer that asks first adds Transfer', async () => {
 		const on = handlers();
 		render(CallPanel, {
 			call: base,
@@ -292,32 +371,38 @@ describe('the call screen', () => {
 			transferring: true,
 			on
 		});
-		expect(screen.getByText('On hold 00:42')).toBeVisible();
-		await fireEvent.click(screen.getByRole('button', { name: 'Swap' }));
+		const row = screen.getByRole('group', { name: 'Call with Praxis Dr. Albrecht' });
+		expect(row).toHaveTextContent('On hold 00:42');
+		await fireEvent.click(within(row).getByRole('button', { name: 'Swap' }));
 		expect(on.swap).toHaveBeenCalledOnce();
-		await fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+		await fireEvent.click(within(row).getByRole('button', { name: 'Join' }));
 		expect(on.join).toHaveBeenCalledOnce();
-		const transfers = screen.getAllByRole('button', { name: 'Transfer' });
-		await fireEvent.click(transfers.find((b) => b.classList.contains('pair'))!);
+		await fireEvent.click(within(row).getByRole('button', { name: 'Transfer' }));
 		expect(on.completeTransfer).toHaveBeenCalledOnce();
-		// No second transfer while two calls are up
-		expect(
-			within(screen.getByRole('group', { name: 'Call controls' })).getByRole('button', { name: 'Transfer' })
-		).toBeDisabled();
+		// No second transfer or added person while two calls are up: dimmed in their places
+		const controls = screen.getByRole('group', { name: 'Call controls' });
+		expect(within(controls).getByRole('button', { name: 'Transfer' })).toBeDisabled();
+		expect(within(controls).getByRole('button', { name: 'Add person' })).toBeDisabled();
+		// The other call's actions are pills a thumb can hit, not small words
+		for (const name of ['Swap', 'Join', 'Transfer'])
+			expect(within(row).getByRole('button', { name })).toHaveClass('np-pill');
 	});
 
-	test('a second call that rings: its card with Decline and Hold and answer', async () => {
+	test('a second call that rings: a row with Decline and Hold and answer', async () => {
 		const on = handlers();
 		render(CallPanel, {
 			call: base,
 			features,
-			waiting: { id: 'w', name: 'Praxis Dr. Albrecht', detail: '030 23125 234', line: 'Incoming call' },
+			waiting: { id: 'w', name: 'Praxis Dr. Albrecht', detail: '030 23125 234', line: '' },
 			on
 		});
-		const card = screen.getByRole('group', { name: 'Second call' });
-		expect(card).toHaveTextContent('Incoming call, 030 23125 234');
-		await fireEvent.click(within(card).getByRole('button', { name: 'Hold and answer' }));
+		const row = screen.getByRole('group', { name: 'Second call' });
+		expect(row).toHaveTextContent('Praxis Dr. Albrecht030 23125 234');
+		await fireEvent.click(within(row).getByRole('button', { name: 'Hold and answer' }));
 		expect(on.answerWaiting).toHaveBeenCalledOnce();
+		await fireEvent.click(within(row).getByRole('button', { name: 'Decline' }));
+		expect(on.declineWaiting).toHaveBeenCalledOnce();
+		expect(within(row).getByRole('button', { name: 'Decline' })).toHaveClass('np-pill', 'red');
 	});
 
 	test('a call that moved to another device says where, with Move back instead of the controls', async () => {

@@ -96,12 +96,14 @@ class ChatNotificationStrings {
     this.replyHint = 'Write a reply',
     this.channelName = 'Chat messages',
     this.newMessageFallback = 'New message',
+    this.readLabel = 'Mark as read',
   });
 
   final String replyLabel;
   final String replyHint;
   final String channelName;
   final String newMessageFallback;
+  final String readLabel;
 }
 
 final chatNotificationStringsProvider = NotifierProvider<ChatNotificationStringsNotifier, ChatNotificationStrings>(
@@ -130,6 +132,7 @@ ChatNotificationStrings _resolveNotificationStringsForLocale(Locale? chosen) {
     replyHint: l10n.chatNotificationReplyHint,
     channelName: l10n.chatNotificationChannel,
     newMessageFallback: l10n.chatNewMessage,
+    readLabel: l10n.chatNotificationMarkRead,
   );
 }
 
@@ -144,7 +147,8 @@ class ChatNotificationStringsNotifier extends Notifier<ChatNotificationStrings> 
     if (state.replyLabel == next.replyLabel &&
         state.replyHint == next.replyHint &&
         state.channelName == next.channelName &&
-        state.newMessageFallback == next.newMessageFallback) {
+        state.newMessageFallback == next.newMessageFallback &&
+        state.readLabel == next.readLabel) {
       return;
     }
     state = next;
@@ -163,6 +167,13 @@ final chatNotificationHandlerProvider = Provider<ChatNotificationHandler>((ref) 
     replyHint: strings.replyHint,
     channelName: strings.channelName,
     newMessageFallback: strings.newMessageFallback,
+    readLabel: strings.readLabel,
+    resolveReadLabel: () async {
+      final chosen = ref.read(localeProvider).value;
+      return chosen != null
+          ? _resolveNotificationStringsForLocale(chosen).readLabel
+          : ref.read(chatNotificationStringsProvider).readLabel;
+    },
     resolveRepository: (systemId) async {
       var systems = ref.read(phoneSystemsProvider).value;
       if (systems == null) {
@@ -1200,6 +1211,13 @@ class ChatController extends Notifier<ChatListState> {
             state = state.copyWith(outbox: List.unmodifiable(mergedOutbox));
           }
           await _reloadOneConversation(_epoch, action.systemId, action.conversationId);
+        }
+      case ChatNotificationActionKind.read:
+        try {
+          final repo = await ref.read(chatSystemRepositoryProvider(action.systemId).future);
+          await repo?.markRead(action.conversationId);
+        } on Object {
+          // The next open of the conversation marks it read anyway.
         }
     }
   }

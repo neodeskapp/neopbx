@@ -21,7 +21,6 @@
 	import { reloadOnPush } from '#lib/callfeatures/live.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
 	import Status from '#lib/ui/Status.svelte';
@@ -34,7 +33,6 @@
 	const canEdit = canWrite('conference.edit');
 
 	let rows = $state.raw<ConferenceRoom[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let generation = 0;
@@ -45,7 +43,6 @@
 			const page = await listRooms({ limit: 500 });
 			if (gen !== generation) return;
 			rows = page.items;
-			total = page.total;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -133,14 +130,6 @@
 		<ReadOnlyHint writes={['conference.edit']} />
 		<section class="section" aria-labelledby="rooms-title">
 			<h2 id="rooms-title" class="sr-only">{t('server.nav.conference_rooms')}</h2>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('conferences.count_one', 'conferences.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
-			{/if}
 			<Table
 				{rows}
 				{columns}
@@ -168,9 +157,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.rooms-page :global(td.col-nowrap) {
 		white-space: nowrap;
 	}

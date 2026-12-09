@@ -20,13 +20,17 @@ import { tabOf } from '../../../src/lib/caller/tabs.ts';
 import { layoutFor } from '../../../src/lib/caller/viewport.svelte.ts';
 import {
 	callView,
+	conferenceName,
 	inSentence,
 	MOVE_MOBILE_ID,
+	moveAway,
 	moveDevices,
 	moveStatus,
 	ringingView,
+	withFarParty,
 	type ViewContext
 } from '../../../src/lib/caller/views.ts';
+import type { OwnCall } from '../../../src/lib/api/owndevices.ts';
 import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
 import { t } from '../../../src/lib/i18n/i18n.svelte.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
@@ -355,13 +359,13 @@ describe('call views', () => {
 		...over
 	});
 
-	test('names the caller and says how the call came, with the number written one way', () => {
+	test('names the caller with the number under the name, written one way, whichever way the call came', () => {
 		const v = callView(call({}), ctx());
 		expect(v.name).toBe('Nordlicht Bäckerei');
-		expect(v.meta).toBe('Called you from +49 30 23125 417');
+		expect(v.meta).toBe('+49 30 23125 417');
 		expect(v.seconds).toBe(97);
 		expect(v.talking).toBe(true);
-		expect(callView(call({ direction: 'outgoing' }), ctx()).meta).toBe('You called +49 30 23125 417');
+		expect(callView(call({ direction: 'outgoing' }), ctx()).meta).toBe('+49 30 23125 417');
 	});
 
 	test('without a name the number is the name; before the answer a word says where the call is', () => {
@@ -370,7 +374,8 @@ describe('call views', () => {
 			ctx({ nameOf: () => '' })
 		);
 		expect(v.name).toBe('+49 30 23125 417');
-		expect(v.meta).toBe('Outgoing call');
+		// The number is the name: no line under it repeats it or says "Outgoing call"
+		expect(v.meta).toBe('');
 		expect(v.stateWord).toBe('Ringing');
 		expect(v.seconds).toBeNull();
 	});
@@ -477,12 +482,33 @@ describe('call views', () => {
 		expect(moveStatus({ ...baseMove, take: true }, () => 'Desk phone')).toBeNull();
 	});
 
+	test('a call moved here from another browser of the person is not shown as moved away', () => {
+		// Firefox (26) moved the call to Chrome (23): Chrome took it and has the controls
+		const move: CallMove = {
+			call_id: 'c1',
+			extension_id: '1',
+			from_device_id: '26',
+			to_device_id: '23',
+			to_mobile: false,
+			take: false,
+			state: 'moved',
+			reason: '',
+			started_at: '2026-12-07T09:00:00.000Z',
+			ended_at: null
+		};
+		expect(moveAway(move, '23')).toBeNull();
+		expect(moveAway(move, '26')).toBe(move);
+		expect(moveAway(move, null)).toBeNull();
+		expect(moveAway(null, '26')).toBeNull();
+	});
+
 	test('a ringing call shows the name and the number apart', () => {
 		const r = ringingView(call({ state: 'ringing_in', answered_at: null }), () => 'Praxis Dr. Albrecht');
 		expect(r).toMatchObject({
 			name: 'Praxis Dr. Albrecht',
 			detail: '+49 30 23125 417',
-			line: 'Incoming call'
+			// The generic "Incoming call" said nothing; the called line is not known yet
+			line: ''
 		});
 		expect(ringingView(call({ remote: { number: '', name: '' } }), () => '').name).toBe('Hidden number');
 	});
@@ -574,5 +600,87 @@ describe('recent call contact helpers', () => {
 			}
 		} as unknown as ChatConversation;
 		expect(callerChatPreview(agentReply, t)).toBe('Ben Schulz: Ready for pickup today.');
+	});
+});
+
+describe('who a call is with', () => {
+	const sip = (number: string, name = ''): CallSnapshot =>
+		({
+			id: 's1',
+			direction: 'incoming',
+			state: 'active',
+			remote: { number, name }
+		}) as unknown as CallSnapshot;
+	const own = (over: Partial<OwnCall>): OwnCall =>
+		({
+			id: 'e1',
+			state: 'talking',
+			direction: 'outgoing',
+			device_id: 'web2',
+			device_name: 'Chrome',
+			ringing_device_ids: [],
+			remote: {
+				extension_id: '2',
+				extension: '201',
+				name: 'Jonas Weber',
+				device_id: '',
+				number: '201',
+				trunk_id: ''
+			},
+			on_hold: false,
+			emergency: false,
+			movable: true,
+			move: null,
+			started_at: '2026-12-09T09:00:00.000Z',
+			answered_at: '2026-12-09T09:00:02.000Z',
+			...over
+		}) as OwnCall;
+
+	test('a call moved here from another browser is named by its far party, not by the person (#970)', () => {
+		// The move rings this browser from the person's own extension, 200
+		const c = withFarParty(sip('200', 'Clara Fernhill'), [own({})], 'web2', '200');
+		expect(c.remote).toMatchObject({ number: '201', name: 'Jonas Weber' });
+	});
+
+	test('a move that rings here is named by the far party too, before it is answered', () => {
+		const ringing = own({
+			device_id: 'web1',
+			move: {
+				call_id: 'e1',
+				extension_id: '1',
+				from_device_id: 'web1',
+				to_device_id: 'web2',
+				to_mobile: false,
+				take: false,
+				state: 'ringing',
+				reason: '',
+				started_at: '2026-12-09T09:01:00.000Z',
+				ended_at: null
+			} as unknown as OwnCall['move']
+		});
+		expect(withFarParty(sip('200', 'Clara Fernhill'), [ringing], 'web2', '200').remote.name).toBe(
+			'Jonas Weber'
+		);
+	});
+
+	test('a call from someone else, or one this device cannot tell apart, keeps its name', () => {
+		expect(withFarParty(sip('202', 'Lea Brandt'), [own({})], 'web2', '200').remote.number).toBe('202');
+		const two = [
+			own({ id: 'e1' }),
+			own({ id: 'e2', remote: { ...own({}).remote, extension: '203', number: '203' } })
+		];
+		expect(withFarParty(sip('200'), two, 'web2', '200').remote.number).toBe('200');
+		expect(withFarParty(sip('200'), [own({ device_id: 'desk1' })], 'web2', '200').remote.number).toBe('200');
+	});
+
+	test('a call of three is named by the others in it', () => {
+		const name = conferenceName(
+			[
+				{ number: '201', name: 'Jonas Weber' },
+				{ number: '+493023125417', name: '' }
+			],
+			(_n, f) => f
+		);
+		expect(name).toBe('Jonas Weber and +49 30 23125 417');
 	});
 });

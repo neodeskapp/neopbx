@@ -94,7 +94,15 @@ describe('the call screen with a contact', () => {
 		talking: true,
 		movedTo: null
 	};
-	const features = { record: false, join: false, noise: null, move: false, mini: false, tips: false };
+	const features = {
+		record: false,
+		join: false,
+		noise: null,
+		move: false,
+		mini: false,
+		tips: false,
+		keypad: true
+	};
 	const noop = () => {};
 	const on = {
 		mute: noop,

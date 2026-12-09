@@ -5,6 +5,7 @@ import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/licences.dart';
 import 'core/storage/stores.dart';
+import 'features/car/car_wiring.dart';
 import 'features/push/push_providers.dart';
 
 void main() {
@@ -28,5 +29,8 @@ ProviderContainer createAppContainer() {
     ],
   );
   container.read(pushServiceProvider);
+  // Listened, not read: a provider nobody listens to is paused, and the car
+  // must follow the app all the time.
+  container.listen(carServiceProvider, (_, _) {});
   return container;
 }

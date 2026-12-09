@@ -9,6 +9,11 @@
 //   - second_factor_added and second_factor_removed: the authenticator app
 //     or a passkey was turned on or off, or an admin removed them;
 //   - token_created: an API token was made for the account;
+//   - email_confirm: the link that makes a new address the account's,
+//     sent to that address (console/emailconfirm);
+//   - email_changed: the account's address changed, sent to the old one;
+//   - identity_linked: the account now signs in through an identity
+//     provider, and every earlier way to sign in to it ended;
 //   - app_invitation: an admin sends an invitation to set up the phone app
 //     and choose a password;
 //   - app_invitation_used: the account was set up with an invitation, in
@@ -16,7 +21,7 @@
 //   - test: the test mail of the mail settings.
 //
 // A mail goes out only when the server can send mail and the account has
-// an address. The notices (new_sign_in to token_created) can each be
+// an address (or the notice names its own, To). The notices (new_sign_in to token_created) can each be
 // switched off in the mail settings. Every mail is written in the
 // account's language, else the server's default language, through the
 // language files (keys mail.*), and laid out by brandmail. Each notice
@@ -48,6 +53,9 @@ const (
 	KindFactorRemoved   = "second_factor_removed"
 	KindTokenCreated    = "token_created"
 	KindTest            = "test"
+	KindEmailConfirm    = "email_confirm"
+	KindEmailChanged    = "email_changed"
+	KindIdentityLinked  = "identity_linked"
 	// KindAppInvitation carries the invitation's link; KindAppInvitationUsed
 	// tells the person their account was set up with one.
 	KindAppInvitation     = "app_invitation"
@@ -88,6 +96,12 @@ const (
 type Notice struct {
 	Kind    string
 	Account authn.Account
+	// To is the address the mail goes to when it is not the account's:
+	// the new address of email_confirm, the old one of email_changed.
+	To string
+	// Address is the address a mail speaks of: the new one of
+	// email_confirm and email_changed.
+	Address string
 	// BaseURL is the console's address (https://pbx.example.com).
 	BaseURL string
 	// Link and LinkExpires are the password link of the link kinds.
@@ -97,7 +111,7 @@ type Notice struct {
 	// MethodAdmin), or the way a password changed (PasswordBySelf,
 	// PasswordByLink).
 	Method string
-	// Name is the passkey's or the token's name.
+	// Name is the passkey's or the token's name, or the provider's of identity_linked.
 	Name string
 	// IP and Browser describe a sign-in; At is when it happened.
 	IP, Browser string
@@ -124,7 +138,7 @@ func (s *Sender) Queue(ctx context.Context, q store.Querier, n Notice) (bool, er
 	if s == nil || s.Mail == nil {
 		return false, nil
 	}
-	to := strings.TrimSpace(n.Account.Email)
+	to := n.recipient()
 	if a, err := mail.ParseAddress(to); err != nil || a.Address != to {
 		return false, nil
 	}
@@ -143,6 +157,14 @@ func (s *Sender) Queue(ctx context.Context, q store.Querier, n Notice) (bool, er
 		return false, err
 	}
 	return true, nil
+}
+
+// recipient is the address the notice goes to.
+func (n Notice) recipient() string {
+	if n.To != "" {
+		return strings.TrimSpace(n.To)
+	}
+	return strings.TrimSpace(n.Account.Email)
 }
 
 // Language is the language a mail to the account is written in.
@@ -243,6 +265,23 @@ func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
 		c.Paragraphs = []string{t("server.mail.token_created.lead", user)}
 		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
 		c.Note = []string{t("server.mail.token_created.not_you", nil)}
+	case KindEmailConfirm:
+		subject = t("server.mail.email_confirm.subject", nil)
+		c.Paragraphs = []string{t("server.mail.email_confirm.lead", i18n.Vars{"username": n.Account.Username, "email": n.Address})}
+		c.Button, c.URL = t("server.mail.email_confirm.action", nil), n.Link
+		c.Note = []string{t("server.mail.link_expires", i18n.Vars{"time": s.when(n.Account, n.LinkExpires)}),
+			t("server.mail.email_confirm.ignore", nil)}
+	case KindEmailChanged:
+		subject = t("server.mail.email_changed.subject", nil)
+		c.Paragraphs = []string{t("server.mail.email_changed.lead", i18n.Vars{"username": n.Account.Username, "email": n.Address})}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		c.Note = []string{notYou}
+	case KindIdentityLinked:
+		provider := i18n.Vars{"username": n.Account.Username, "provider": n.Name}
+		subject = t("server.mail.identity_linked.subject", provider)
+		c.Paragraphs = []string{t("server.mail.identity_linked.lead", provider), t("server.mail.identity_linked.ended", nil)}
+		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
+		c.Note = []string{t("server.mail.identity_linked.not_you", provider)}
 	case KindTest:
 		subject = t("server.mail.test.subject", nil)
 		c.Paragraphs = []string{t("server.mail.test.lead", i18n.Vars{"username": n.By})}
@@ -255,7 +294,7 @@ func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
 	if err != nil {
 		return pbxmail.Mail{}, err
 	}
-	return pbxmail.Mail{Kind: n.Kind, AccountID: n.Account.ID, To: strings.TrimSpace(n.Account.Email), Lang: lang,
+	return pbxmail.Mail{Kind: n.Kind, AccountID: n.Account.ID, To: n.recipient(), Lang: lang,
 		Subject: subject, Text: text, HTML: html}, nil
 }
 
