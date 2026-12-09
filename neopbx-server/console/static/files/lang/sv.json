@@ -7692,7 +7692,7 @@
     "schedule_saved": "{name} sparades.",
     "schedule_this": "Schemalägg",
     "schedule_when": "När den skickas",
-    "schedules_description": "Rapporter som skickas med e-post enligt ett schema. Var och en körs med det som personen som senast sparade den får se.",
+    "schedules_description": "Var och en körs med det som personen som senast sparade den får se.",
     "schedules_empty": "Inga rapporter är schemalagda än.",
     "schedules_failed": "De schemalagda rapporterna kunde inte läsas in.",
     "schedules_loading": "Läser in schemalagda rapporter…",
