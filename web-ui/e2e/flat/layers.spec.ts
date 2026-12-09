@@ -61,7 +61,34 @@ const LAYERS: Record<string, Layer> = {
 		page: '/admin/people/departments',
 		open: viaRow(/^Support/, button('Add member'))
 	},
-	'Roles: new role': { page: '/admin/people/roles', open: button('New role') }
+	'Roles: new role': { page: '/admin/people/roles', open: button('New role') },
+	'Numbers: add numbers': { page: '/admin/incoming-calls', open: button('Add numbers') },
+	"A number's settings": {
+		page: '/admin/incoming-calls',
+		open: viaRow(/^\+49 30 23125 000/, button('Number settings'))
+	},
+	'Office hours: add office hours': {
+		page: '/admin/incoming-calls/office-hours',
+		open: button('Add office hours')
+	},
+	'Office hours: add a holiday': {
+		page: '/admin/incoming-calls/office-hours',
+		open: viaRow(/^Fernhill IT office hours/, button('Add holiday'))
+	},
+	'Menus: add a menu': { page: '/admin/incoming-calls/menus', open: button('Add menu') },
+	'Ring groups: add a ring group': {
+		page: '/admin/incoming-calls/ring-groups',
+		open: button('Add ring group')
+	},
+	'Queues: add a queue': { page: '/admin/incoming-calls/queues', open: button('Add queue') },
+	'Announcements: add a class': { page: '/admin/incoming-calls/announcements', open: button('Add class') },
+	'Shared voicemail: add a mailbox': {
+		page: '/admin/incoming-calls/voicemail',
+		open: button('Add shared mailbox')
+	},
+	'Fax numbers: add a box': { page: '/admin/incoming-calls/fax', open: button('Add a box') },
+	'Fax numbers: fax detection': { page: '/admin/incoming-calls/fax', open: button('Add a number') },
+	'Fax numbers: send a fax': { page: '/admin/incoming-calls/fax', open: button('Send a fax') }
 };
 
 async function settle(page: Page): Promise<void> {
