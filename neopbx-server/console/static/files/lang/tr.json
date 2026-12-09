@@ -1807,9 +1807,7 @@
       "title": "Ayarlar"
     },
     "setup": {
-      "skip": "Atla",
       "start": "Başla",
-      "step": "Adım {n} / {total}",
       "test_sound": "Test sesi çal",
       "text": "Bir şey söyle. Mikrofon seni duyduğunda çubuk hareket eder.",
       "title": "Sesini test et"
@@ -11037,7 +11035,6 @@
       "chat_title": "Yeni sohbet mesajı",
       "denied": "Tarayıcı bu site için bildirimleri engelliyor. Site ayarlarından izin ver.",
       "dismissed": "Bildirimlere izin verilmedi.",
-      "explain": "Telefonun hiçbir sekmesi açık değilken gelen aramalar için bildirim al. Bir tıklama telefonu açar ve arama hâlâ çalıyorsa yanıtlar.",
       "failed": "Anlık bildirim değiştirilemedi. Yeniden dene.",
       "install_first": "iPhone ve iPad'de önce telefonu ana ekrana ekle (Paylaş, sonra Ana Ekrana Ekle) ve oradan aç.",
       "missed": "Cevapsız arama",

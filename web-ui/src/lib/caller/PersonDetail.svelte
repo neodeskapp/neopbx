@@ -87,19 +87,21 @@
 	</DetailHead>
 	<div class="actions">
 		{#if pickup}
-			<Btn variant={side ? 'default' : 'lime'} glyph="call" disabled={busy} onclick={() => void pick()}
+			<Btn variant={side ? 'plain' : 'lime'} glyph="call" disabled={busy} onclick={() => void pick()}
 				>{t('webcaller.favourites.pickup')}</Btn
 			>
 		{:else}
 			<Btn
-				variant={side ? 'default' : 'lime'}
+				variant={side ? 'plain' : 'lime'}
 				glyph="call"
 				disabled={busy}
 				onclick={() => void ui.dial(person.number)}>{t('caller.dial.call')}</Btn
 			>
 		{/if}
 		{#if chatPeer}
-			<Btn glyph="chat" disabled={openingChat} onclick={() => void startChat()}>{t('caller.tabs.chat')}</Btn>
+			<Btn variant="plain" glyph="chat" disabled={openingChat} onclick={() => void startChat()}
+				>{t('caller.tabs.chat')}</Btn
+			>
 		{/if}
 	</div>
 	<Facts items={[{ label: t('caller.team.extension'), value: person.number }]} />

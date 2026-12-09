@@ -1807,9 +1807,7 @@
       "title": "Configurações"
     },
     "setup": {
-      "skip": "Pular",
       "start": "Começar",
-      "step": "Passo {n} de {total}",
       "test_sound": "Tocar um som de teste",
       "text": "Diga algo. A barra se move quando o microfone ouve você.",
       "title": "Teste seu áudio"
@@ -11037,7 +11035,6 @@
       "chat_title": "Nova mensagem de chat",
       "denied": "O navegador bloqueia as notificações deste site. Permita-as nas definições do site.",
       "dismissed": "As notificações não foram permitidas.",
-      "explain": "Receba uma notificação das chamadas recebidas quando nenhum separador do telefone está aberto. Um clique abre o telefone e atende se ainda estiver a tocar.",
       "failed": "Não foi possível alterar o push. Tente de novo.",
       "install_first": "No iPhone e iPad, adicione primeiro o telefone ao ecrã principal (Partilhar, depois Adicionar ao ecrã principal) e abra-o a partir daí.",
       "missed": "Chamada perdida",

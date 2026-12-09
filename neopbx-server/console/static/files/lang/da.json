@@ -1807,9 +1807,7 @@
       "title": "Indstillinger"
     },
     "setup": {
-      "skip": "Spring over",
       "start": "Start",
-      "step": "Trin {n} af {total}",
       "test_sound": "Afspil en testlyd",
       "text": "Sig noget. Bjælken bevæger sig, når mikrofonen hører dig.",
       "title": "Test din lyd"
@@ -11037,7 +11035,6 @@
       "chat_title": "Ny chatbesked",
       "denied": "Browseren blokerer notifikationer for dette websted. Tillad dem i webstedets indstillinger.",
       "dismissed": "Notifikationer blev ikke tilladt.",
-      "explain": "Få en notifikation om indgående opkald, når ingen fane med telefonen er åben. Et klik åbner telefonen og besvarer opkaldet, hvis det stadig ringer.",
       "failed": "Push kunne ikke skiftes. Prøv igen.",
       "install_first": "På iPhone og iPad skal du først føje telefonen til hjemmeskærmen (Del, derefter Føj til hjemmeskærm) og åbne den derfra.",
       "missed": "Ubesvaret opkald",

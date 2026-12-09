@@ -274,6 +274,7 @@
 {#snippet targetFoot()}
 	{#if kind === 'transfer'}
 		<Btn
+			variant="plain"
 			disabled={!target}
 			onclick={() => {
 				if (call && target) ui.sendNow(call, target.number, target.name);

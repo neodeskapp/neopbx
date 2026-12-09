@@ -1807,9 +1807,7 @@
       "title": "Settings"
     },
     "setup": {
-      "skip": "Skip",
       "start": "Start",
-      "step": "Step {n} of {total}",
       "test_sound": "Play a test sound",
       "text": "Say something. The bar moves when the microphone hears you.",
       "title": "Test your audio"
@@ -11037,7 +11035,6 @@
       "chat_title": "New chat message",
       "denied": "The browser blocks notifications for this site. Allow them in the site settings.",
       "dismissed": "Notifications were not allowed.",
-      "explain": "Get a notification for incoming calls when no tab of the phone is open. A click opens the phone and takes the call if it still rings.",
       "failed": "Push could not be switched. Try again.",
       "install_first": "On iPhone and iPad, add the phone to your home screen first (Share, then Add to Home Screen), then open it from there.",
       "missed": "Missed call",

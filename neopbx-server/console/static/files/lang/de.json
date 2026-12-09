@@ -1807,9 +1807,7 @@
       "title": "Einstellungen"
     },
     "setup": {
-      "skip": "Überspringen",
       "start": "Starten",
-      "step": "Schritt {n} von {total}",
       "test_sound": "Testton abspielen",
       "text": "Sag etwas. Der Balken bewegt sich, wenn das Mikrofon dich hört.",
       "title": "Audio testen"
@@ -11037,7 +11035,6 @@
       "chat_title": "Neue Chatnachricht",
       "denied": "Der Browser blockiert Benachrichtigungen für diese Seite. Erlaube sie in den Website-Einstellungen.",
       "dismissed": "Benachrichtigungen wurden nicht erlaubt.",
-      "explain": "Bekomm eine Benachrichtigung für eingehende Anrufe, wenn kein Tab des Telefons offen ist. Ein Klick öffnet das Telefon und nimmt den Anruf an, wenn er noch klingelt.",
       "failed": "Push konnte nicht umgeschaltet werden. Versuch es noch einmal.",
       "install_first": "Auf iPhone und iPad füge das Telefon zuerst zum Home-Bildschirm hinzu (Teilen, dann Zum Home-Bildschirm) und öffne es von dort.",
       "missed": "Verpasster Anruf",

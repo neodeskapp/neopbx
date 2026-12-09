@@ -84,7 +84,7 @@
 	<div class="actions">
 		{#if message.caller_number}
 			<Btn
-				variant={side ? 'default' : 'lime'}
+				variant={side ? 'plain' : 'lime'}
 				glyph="call"
 				disabled={busy}
 				onclick={() => void ui.dial(message.caller_number)}>{t('webcaller.history.call_back')}</Btn

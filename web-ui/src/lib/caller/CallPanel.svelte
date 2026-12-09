@@ -163,7 +163,7 @@
 			<p class="moved-line">
 				<Glyph name="move" /><span>{t('caller.move.now_on', { device: call.movedTo })}</span>
 			</p>
-			<Btn onclick={on.moveBack}
+			<Btn variant="plain" onclick={on.moveBack}
 				>{here === 'phone' ? t('caller.move.back_phone') : t('caller.move.back_computer')}</Btn
 			>
 		</div>

@@ -117,7 +117,7 @@ async function signInAndRegister(page: Page, username: string, password: string,
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await page.waitForURL(/\/phone/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible();
-	await page.getByRole('button', { name: 'Skip' }).click();
+	await page.getByRole('button', { name: 'Start' }).click();
 	await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
 	await expect
 		.poll(

@@ -18,8 +18,11 @@ Colour:
 - Ink on the background for everything by default. Secondary text is ink 2, hairlines are line,
   key and control rings are line strong.
 - Lime fill only on the button that starts or picks up a call: the dial pad's Call button, Answer,
-  Hold and answer, Resume. One lime fill per view. Call buttons in the desktop's side column are
-  outlined, because the dial pad's Call button is already lime. Small lime dots mean Available and
+  Hold and answer, Resume. One lime fill per view. Call buttons in lists and the desktop's side
+  column are plain icons, because the dial pad's Call button is already lime.
+- Buttons are words without a frame (`Btn`); only the one primary action of a sheet or page is
+  filled with ink. List filters are words, the chosen one in ink and underlined. Icon buttons
+  (favourite, new conversation, call) have no ring; fields keep their outline. Small lime dots mean Available and
   nothing else.
 - Red fill only on what ends a call: Hang up, Decline. The record dot is the one other red.
 - Amber only for a call in trouble: the quality bars and the sentence that says why.
