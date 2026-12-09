@@ -7820,7 +7820,6 @@
     "loading": "Chargement des rôles…",
     "loading_one": "Chargement du rôle…",
     "name": "Nom",
-    "name_letters": "Utilisez des lettres ou des chiffres dans le nom.",
     "name_required": "Saisissez un nom.",
     "name_taken": "Un rôle portant ce nom existe déjà.",
     "not_found": "Ce rôle n'existe pas.",

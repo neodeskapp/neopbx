@@ -7820,7 +7820,6 @@
     "loading": "Rollen worden geladen…",
     "loading_one": "Rol wordt geladen…",
     "name": "Naam",
-    "name_letters": "Gebruik letters of cijfers in de naam.",
     "name_required": "Voer een naam in.",
     "name_taken": "Er bestaat al een rol met deze naam.",
     "not_found": "Deze rol bestaat niet.",

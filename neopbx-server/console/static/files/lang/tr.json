@@ -7820,7 +7820,6 @@
     "loading": "Roller yükleniyor…",
     "loading_one": "Rol yükleniyor…",
     "name": "Ad",
-    "name_letters": "Adda harf veya rakam kullan.",
     "name_required": "Bir ad gir.",
     "name_taken": "Bu adla bir rol zaten var.",
     "not_found": "Bu rol yok.",

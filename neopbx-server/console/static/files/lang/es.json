@@ -7820,7 +7820,6 @@
     "loading": "Cargando roles…",
     "loading_one": "Cargando el rol…",
     "name": "Nombre",
-    "name_letters": "Usa letras o dígitos en el nombre.",
     "name_required": "Introduce un nombre.",
     "name_taken": "Ya existe un rol con este nombre.",
     "not_found": "Este rol no existe.",

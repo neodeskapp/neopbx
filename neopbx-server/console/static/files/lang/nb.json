@@ -7820,7 +7820,6 @@
     "loading": "Laster roller…",
     "loading_one": "Laster rollen…",
     "name": "Navn",
-    "name_letters": "Bruk bokstaver eller sifre i navnet.",
     "name_required": "Skriv inn et navn.",
     "name_taken": "Det finnes allerede en rolle med dette navnet.",
     "not_found": "Rollen finnes ikke.",
