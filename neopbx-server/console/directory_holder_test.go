@@ -412,9 +412,14 @@ func TestTheDirectoryCheckActsOnlyOnAClearAnswerForTheEntry(t *testing.T) {
 		}
 		settings("dc=fernhill,dc=test")
 
-		// Lea's entry is gone; the first run hears it
-		if got, err := run(); err != nil || len(got.Waiting) != 1 {
+		// Lea's entry is gone; the first run hears it, and a run soon
+		// after it does not count as the second
+		if got, err := identity.CheckEntries(ctx, db, sealer, s.clock.Now()); err != nil || len(got.Waiting) != 1 {
 			t.Fatalf("the first answer: %+v %v", got, err)
+		}
+		s.clock.Add(identity.EntryInterval/2 - time.Second)
+		if got, err := run(); err != nil || len(got.Disabled) != 0 {
+			t.Fatalf("a second answer too soon: %+v %v", got, err)
 		}
 		// Then every kind of unclear answer for her entry; one that fails
 		// the search (all but the referral) for Tom's entry stops the run
