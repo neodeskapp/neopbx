@@ -5695,14 +5695,12 @@
       "add_now": "Aramaya ekle",
       "add_person": "Kişi ekle",
       "add_title": "Aramaya bir kişi ekle",
-      "called_you": "Seni {number} numarasından aradı",
+      "and": "{first} ve {second}",
       "emergency_open": "Telefon uygulamasını aç",
       "emergency_text": "Acil numaralar her zaman telefonun kendi arama uygulamasından aranır, asla NeoPBX üzerinden aranmaz.",
       "emergency_title": "Acil arama",
       "find_colleague": "İş arkadaşı bul",
-      "good": "İyi bağlantı",
       "hang_up": "Kapat",
-      "held_row": "{name}, beklemede. Bu aramaya geç",
       "here_now": "Bu arama artık burada",
       "hold_answer": "Beklet ve yanıtla",
       "incoming_from": "{name} gelen arama",
@@ -5717,7 +5715,6 @@
       "noise": "Gürültü bastırma",
       "now_on": "Şimdi {device} üzerinde",
       "on_hold": "Beklemede {time}",
-      "on_line_from": "{line} üzerinden, {number} numarasından",
       "perm_allow": "İzin ver",
       "perm_bluetooth_reason": "NeoPBX, aramaları kulaklığına yönlendirmek için Bluetooth erişimine ihtiyaç duyar.",
       "perm_mic_reason": "NeoPBX, karşı tarafın seni duyabilmesi için mikrofona ihtiyaç duyar.",
@@ -5749,8 +5746,7 @@
       "video": "Video",
       "weak": "Zayıf bağlantı",
       "weak_note": "Zayıf bağlantı: ağın ses kaybediyor",
-      "with": "{name} ile arama",
-      "you_called": "{number} numarasını aradın"
+      "with": "{name} ile arama"
     },
     "car": {
       "add_person": "Birini ekle",
