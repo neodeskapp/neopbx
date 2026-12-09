@@ -333,7 +333,7 @@ func (h *handlers) confirmTOTP(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE accounts SET second_factor = ?, totp_secret = ?, totp_pending_secret = '', totp_last_step = ?,
-			recovery_codes = ?, updated_at = ? WHERE id = ?`, auth.MethodTOTP, a.TOTPPending, step, hashed, store.TimeValue(h.a.Now()), a.ID); err != nil {
+			recovery_codes = ? WHERE id = ?`, auth.MethodTOTP, a.TOTPPending, step, hashed, a.ID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE sessions SET must_enrol = 0 WHERE account_id = ?`, a.ID); err != nil {
@@ -368,8 +368,8 @@ func (h *handlers) removeFactor(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET totp_secret = '', totp_pending_secret = '', updated_at = ? WHERE id = ?`,
-			store.TimeValue(now), a.ID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET totp_secret = '', totp_pending_secret = '' WHERE id = ?`,
+			a.ID); err != nil {
 			return err
 		}
 		still, err := authn.SyncSecondFactor(ctx, tx, a.ID, now)
@@ -418,7 +418,7 @@ func (h *handlers) newCodes(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET recovery_codes = ?, updated_at = ? WHERE id = ?`, hashed, store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET recovery_codes = ? WHERE id = ?`, hashed, p.Account.ID); err != nil {
 			return err
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.recovery_codes_renewed", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})

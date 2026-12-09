@@ -57,3 +57,34 @@ func TestAChangeOnAnOldCopyIsRefused(t *testing.T) {
 		}
 	})
 }
+
+// What the person changes for themselves (their language and accessibility
+// settings, their voicemail PIN) is no change to what the person page
+// edits, so an admin's save on the copy loaded before still goes through
+// and is not refused as changed meanwhile (#891).
+func TestThePersonsOwnSettingsDoNotRefuseAnAdminsSave(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		sales := s.department(owner, "Sales")
+		made := owner.do("POST", "/api/people", map[string]any{"username": "lena", "first_name": "Lena", "department_id": sales,
+			"password": "lena-password", "extension": map[string]any{"number": "301"}}).want(t, 201, "lena").data()
+		uid := made["user"].(map[string]any)["id"].(string)
+		box := made["voicemail_box_id"].(string)
+		account := owner.do("GET", "/api/users/"+uid, nil).want(t, 200, "lena").data()["updated_at"].(string)
+		boxLoaded := owner.do("GET", "/api/voicemail/boxes/"+box, nil).want(t, 200, "box").data()["updated_at"].(string)
+
+		s.clock.Add(1500e6)
+		lena := s.login("lena", "lena-password", "192.0.2.182")
+		lena.do("PUT", "/api/console/language", map[string]any{"code": "de"}).want(t, 200, "her language")
+		lena.do("PUT", "/api/accessibility", map[string]any{"reduce_motion": "on", "more_contrast": "system",
+			"underline_links": true, "readable_font": false, "no_single_key_shortcuts": false, "pause_live_updates": false}).want(t, 200, "her accessibility")
+		lena.do("PUT", "/api/voicemail/boxes/"+box+"/pin", map[string]any{"pin": "482916"}).want(t, 200, "her PIN")
+
+		owner.headers = map[string]string{"If-Match": `"` + account + `"`}
+		owner.do("PATCH", "/api/users/"+uid, map[string]any{"last_name": "Hoffmann"}).want(t, 200, "the account on the copy before")
+		owner.headers = map[string]string{"If-Match": `"` + boxLoaded + `"`}
+		owner.do("PATCH", "/api/voicemail/boxes/"+box, map[string]any{"enabled": false}).want(t, 200, "the box on the copy before")
+		owner.headers = nil
+	})
+}
