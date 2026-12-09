@@ -145,8 +145,41 @@ func tryCases() []tryCase {
 			},
 			Edges: []callflows.Edge{{From: "start", Port: "next", To: "nowhere"}}}
 	}
+	// An input of 4 to 6 digits ended by # or three seconds without a key,
+	// asked three times
+	digits := func(t *testing.T) callflows.Document {
+		return callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+			Variables: []callflows.Variable{{Name: "pin", Type: "string"}},
+			Nodes: []callflows.Node{
+				{ID: "start", Type: callflows.TypeStart, Config: tryCfg(callflows.StartConfig{})},
+				{ID: "ask", Type: callflows.TypeInput, Config: tryCfg(callflows.InputConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}},
+					Variable: "pin", MinDigits: 4, MaxDigits: 6, StopKey: "#", TimeoutSeconds: 5, DigitTimeoutSeconds: 3, Repeats: 2})},
+				{ID: "ok", Type: callflows.TypeTransfer, Config: tryCfg(callflows.TransferConfig{Target: "number", Number: "202"})},
+				{ID: "bad", Type: callflows.TypeDisconnect, Config: tryCfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+				{ID: "none", Type: callflows.TypeDisconnect, Config: tryCfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "hours.closed"}}})},
+			},
+			Edges: []callflows.Edge{{From: "start", Port: "next", To: "ask"}, {From: "ask", Port: "valid", To: "ok"},
+				{From: "ask", Port: "invalid", To: "bad"}, {From: "ask", Port: "timeout", To: "none"}}}
+	}
 	menuTone := phonefarm.Tones[6]
 	return []tryCase{
+		// The re-check's cases of input (#941)
+		{name: "menu no key, then 1", doc: menu, inputs: []string{"", "1"},
+			real: []tryPress{{hear: menuTone, press: ""}, {hear: menuTone, press: "1"}}},
+		{name: "menu no key at all", doc: menu},
+		{name: "menu a wrong key, then 2", doc: split, inputs: []string{"9", "2"},
+			real: []tryPress{{hear: menuTone, press: "9"}, {hear: menuTone, press: "2"}}},
+		{name: "digits ended by # during the prompt", doc: digits, inputs: []string{"1234#"},
+			real: []tryPress{{hear: menuTone, press: "1234#"}}},
+		{name: "digits ended by # after the prompt", doc: digits, inputs: []string{"1234#"},
+			real: []tryPress{{hear: menuTone, after: 5, press: "1234#"}}},
+		{name: "digits ended by the time-out", doc: digits, inputs: []string{"1234"},
+			real: []tryPress{{hear: menuTone, after: 5, press: "1234"}}},
+		{name: "too few digits", doc: digits, inputs: []string{"12#"},
+			real: []tryPress{{hear: menuTone, after: 5, press: "12#"}}, waitEnd: true},
+		{name: "no digits", doc: digits, waitEnd: true},
+		{name: "no digits, then digits", doc: digits, inputs: []string{"", "1234#"},
+			real: []tryPress{{hear: menuTone, press: ""}, {hear: menuTone, after: 5, press: "1234#"}}},
 		{name: "menu key 1", doc: menu, inputs: []string{"1"}, real: []tryPress{{hear: menuTone, press: "1"}}},
 		{name: "menu key 2", doc: menu, inputs: []string{"2"}, real: []tryPress{{hear: menuTone, press: "2"}}},
 		{name: "menu no input", doc: menu, inputs: []string{""}, real: []tryPress{{hear: menuTone, press: ""}}},
