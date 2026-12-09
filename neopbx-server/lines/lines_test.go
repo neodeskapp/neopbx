@@ -1,6 +1,7 @@
 package lines
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -130,5 +131,70 @@ func TestPlanLeavesOutWhatThePersonMayNotSee(t *testing.T) {
 	}
 	if len(got.Callers) != 1 || got.Callers[0].ExtensionID != "31" {
 		t.Errorf("callers %+v", got.Callers)
+	}
+}
+
+// In multi-company mode the plan marks the lines of other companies as a
+// last resort, also where the person may not see them, and gives a
+// company with lines of its own a route of its own, but only to someone
+// who sees that company (decision P71, #884).
+func TestPlanMarksOtherCompaniesLinesAsALastResort(t *testing.T) {
+	r := &engine.Routing{
+		MultiCompany: true,
+		Trunks: map[string]engine.Trunk{
+			"1": {ID: "1", Enabled: true, MainNumber: "+493023125100", Departments: map[string]int{"20": 0}},
+			"2": {ID: "2", Enabled: true, MainNumber: "+493023125200", Departments: map[string]int{"10": 0}},
+			"3": {ID: "3", Enabled: true, MainNumber: "+493023125300"},
+		},
+		DepartmentEmergency: map[string]engine.EmergencyRoute{},
+	}
+	plan := func(seesLine func(string) bool, seesDept func(string) bool) EmergencyPlanAnswer {
+		return Plan(PlanInput{Routing: r, SeesLine: seesLine, SeesDepartment: seesDept})
+	}
+	all := func(string) bool { return true }
+	got := plan(all, all)
+	if len(got.Routes) != 3 || got.Routes[1].DepartmentID != "10" || got.Routes[2].DepartmentID != "20" {
+		t.Fatalf("routes %+v", got.Routes)
+	}
+	lines := func(er EmergencyRoute) string {
+		var out []string
+		for _, h := range er.Lines {
+			s := h.TrunkID
+			if s == "" {
+				s = "?"
+			}
+			if h.LastResort {
+				s += "!"
+			}
+			out = append(out, s)
+		}
+		return strings.Join(out, ",")
+	}
+	for i, want := range []string{"3,1!,2!", "2,3,1!", "1,3,2!"} {
+		if l := lines(got.Routes[i]); l != want {
+			t.Errorf("route %q: %s, want %s", got.Routes[i].DepartmentID, l, want)
+		}
+	}
+	// A person of company 10 sees its own line only: the other company's
+	// line keeps its place and its mark, without its id or number, and
+	// company 20's route is not there.
+	got = plan(func(id string) bool { return id == "2" }, func(d string) bool { return d == "10" })
+	if len(got.Routes) != 2 || got.Routes[1].DepartmentID != "10" {
+		t.Fatalf("routes for company 10 %+v", got.Routes)
+	}
+	if l := lines(got.Routes[1]); l != "2,?,?!" || got.Routes[1].HiddenLines != 2 {
+		t.Errorf("company 10's route %s, %d hidden", l, got.Routes[1].HiddenLines)
+	}
+	for _, h := range got.Routes[1].Lines[1:] {
+		if h.TrunkID != "" || h.CallerID != "" {
+			t.Errorf("a hidden line shows %+v", h)
+		}
+	}
+	// In single-company mode nothing is a last resort and no company gets
+	// a route for its lines.
+	r.MultiCompany = false
+	got = plan(all, all)
+	if len(got.Routes) != 1 || lines(got.Routes[0]) != "1,2,3" {
+		t.Errorf("single-company routes %+v", got.Routes)
 	}
 }

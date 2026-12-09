@@ -55,9 +55,13 @@ type State struct {
 	TrunkID string `json:"trunk_id"`
 	State   string `json:"state"`
 	Reason  string `json:"reason"`
-	// Since is when the server first saw the line in this state since it
-	// started; nil for off, waiting, testing and no engine.
-	Since *httpx.Time `json:"since"`
+	// Since is when the line's state began, nil for off, waiting, testing
+	// and no engine: when the server saw it change, or, for the state it
+	// found at its start, when the event log says it began. SinceAtLeast
+	// is true when nothing tells that time: Since is then when the server
+	// first saw the state, which began then or earlier.
+	Since        *httpx.Time `json:"since"`
+	SinceAtLeast bool        `json:"since_at_least"`
 	// CallsUp counts the live calls on the line.
 	CallsUp int `json:"calls_up"`
 }
@@ -98,7 +102,7 @@ func Decide(trunkID string, enabled bool, eng Engine, lt live.Trunk, known bool)
 		s.State = StateWaiting
 		return s
 	}
-	s.Since = lt.Since
+	s.Since, s.SinceAtLeast = lt.Since, lt.SinceAtLeast
 	switch lt.State {
 	case live.TrunkUp:
 		s.State, s.Reason = StateUp, ReasonReached
@@ -106,22 +110,27 @@ func Decide(trunkID string, enabled bool, eng Engine, lt live.Trunk, known bool)
 			s.Reason = ReasonRegistered
 		}
 	default:
-		s.State = StateDown
-		// Asterisk says Rejected also when it gave up on a provider that
-		// never answered or whose name does not resolve, so a provider
-		// that does not answer the line's checks is unreachable first.
-		switch {
-		case lt.Reachable != nil && !*lt.Reachable:
-			s.Reason = ReasonUnreachable
-		case lt.Registration == "Rejected":
-			s.Reason = ReasonRejected
-		case lt.Registration == "Unregistered":
-			s.Reason = ReasonNotRegistered
-		default:
-			s.Reason = ReasonUnreachable
-		}
+		s.State, s.Reason = StateDown, DownReason(lt.Registration, lt.Reachable)
 	}
 	return s
+}
+
+// DownReason says why a line is down from Asterisk's word for its sign-in
+// and whether the provider answers Asterisk's checks (nil when not known).
+// Asterisk says Rejected also when it gave up on a provider that never
+// answered or whose name does not resolve, so a provider that does not
+// answer the line's checks is unreachable first. The line's state and its
+// history use it.
+func DownReason(registration string, reachable *bool) string {
+	switch {
+	case reachable != nil && !*reachable:
+		return ReasonUnreachable
+	case registration == "Rejected":
+		return ReasonRejected
+	case registration == "Unregistered":
+		return ReasonNotRegistered
+	}
+	return ReasonUnreachable
 }
 
 // Reader reads the states of lines from the running server.

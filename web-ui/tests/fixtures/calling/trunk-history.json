@@ -5,12 +5,14 @@
 			{
 				"at": "2026-12-08T06:02:11.000Z",
 				"state": "up",
-				"registration": "Registered"
+				"registration": "Registered",
+				"reason": ""
 			},
 			{
 				"at": "2026-12-08T05:41:30.000Z",
 				"state": "down",
-				"registration": "Rejected"
+				"registration": "Rejected",
+				"reason": "rejected"
 			}
 		],
 		"total": 2,

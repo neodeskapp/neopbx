@@ -236,9 +236,9 @@
 		gap: 6px;
 		min-height: 32px;
 		padding: 0 11px;
-		border: 1px solid var(--np-line-strong);
+		border: 1px solid transparent;
 		border-radius: 8px;
-		background: var(--np-bg);
+		background: transparent;
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 13px;

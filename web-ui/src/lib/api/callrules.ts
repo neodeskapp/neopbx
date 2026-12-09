@@ -124,7 +124,9 @@ export const DryRunTrunk = v.object({
 	/** Why the trunk is not tried: disabled, outbound_off, not_assigned, unknown_trunk; '' when it is */
 	skipped: v.string(),
 	/** False when the trunk sends its own number whatever caller ID the call asks for */
-	carries_caller_id: v.boolean()
+	carries_caller_id: v.boolean(),
+	/** An emergency call's line that only other companies may use, tried last */
+	last_resort: v.boolean()
 });
 export type DryRunTrunk = v.InferOutput<typeof DryRunTrunk>;
 
@@ -232,8 +234,16 @@ export const DepartmentEmergency = v.object({
 });
 export type DepartmentEmergency = v.InferOutput<typeof DepartmentEmergency>;
 
-/** One line an emergency call tries; trunk_id is '' for a line the person may not see */
-export const EmergencyHop = v.object({ trunk_id: v.string(), caller_id: v.string() });
+/**
+ * One line an emergency call tries; trunk_id is '' for a line the person
+ * may not see. last_resort marks, in multi-company mode, a line only other
+ * companies may use: it comes after every line of the caller's company.
+ */
+export const EmergencyHop = v.object({
+	trunk_id: v.string(),
+	caller_id: v.string(),
+	last_resort: v.boolean()
+});
 export type EmergencyHop = v.InferOutput<typeof EmergencyHop>;
 
 /** What an emergency call of one kind of caller does, from the engine's own decision */

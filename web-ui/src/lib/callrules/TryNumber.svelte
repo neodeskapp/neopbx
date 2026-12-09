@@ -132,6 +132,7 @@
 										number: tr.caller_id || t('callrules.try_no_caller_id')
 									})}</span
 								>
+								{#if tr.last_resort}<span class="muted">{t('callrules.try_last_resort')}</span>{/if}
 							{/if}
 						</li>
 					{/each}

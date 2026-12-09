@@ -574,31 +574,15 @@
 		color: var(--np-ink);
 	}
 	.hours-status-bar {
-		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 10px 16px;
-		padding: 13px 18px 13px 20px;
-		overflow: hidden;
-		border: 1px solid var(--np-line);
-		border-radius: var(--np-radius-m);
-		background: var(--np-tint);
+		padding-block: 13px 13px;
 	}
-	.hours-status-bar::before {
-		content: '';
-		position: absolute;
-		inset-block: 0;
-		inset-inline-start: 0;
-		width: 3px;
-		background: var(--np-line-strong);
-	}
-	.hours-status-bar.is-good::before,
 	.is-good .status-dot {
 		background: var(--np-lime);
 	}
-	.hours-status-bar.is-warning::before,
-	.hours-status-bar.is-waiting::before,
 	.is-warning .status-dot,
 	.is-waiting .status-dot {
 		background: var(--np-amber);

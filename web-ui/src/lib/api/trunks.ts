@@ -151,6 +151,8 @@ export const TrunkStatus = v.object({
 	state: v.string(),
 	reason: v.string(),
 	since: v.nullable(v.string()),
+	/** True when nothing tells when the state began: since is when the server first saw it */
+	since_at_least: v.boolean(),
 	/** The provider's address the line uses */
 	host: v.string(),
 	port: v.number(),
@@ -169,6 +171,8 @@ export const LineState = v.object({
 	state: v.string(),
 	reason: v.string(),
 	since: v.nullable(v.string()),
+	/** True when nothing tells when the state began: since is when the server first saw it */
+	since_at_least: v.boolean(),
 	calls_up: v.number()
 });
 export type LineState = v.InferOutput<typeof LineState>;
@@ -200,7 +204,13 @@ export function testTrunk(id: string): Promise<TrunkTest> {
 }
 
 /** A change of a line's state from the event log */
-export const TrunkEvent = v.object({ at: v.string(), state: v.string(), registration: v.string() });
+/** A change of a line's state; reason is why it went down, by the rule of its state ('' for up) */
+export const TrunkEvent = v.object({
+	at: v.string(),
+	state: v.string(),
+	registration: v.string(),
+	reason: v.string()
+});
 export type TrunkEvent = v.InferOutput<typeof TrunkEvent>;
 export const TrunkEventPage = pageOf(TrunkEvent);
 

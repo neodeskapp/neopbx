@@ -136,29 +136,12 @@
 		color: var(--text-muted);
 		font-size: var(--text-sm);
 	}
-	/* Selected: a translucent tint and an accent rule on the start side; the
-	   text keeps its colours (muted stays above 4.5:1 on the tint) */
-	.choice:has(input:checked) {
-		background: var(--accent-tint);
-		box-shadow: inset 3px 0 0 var(--accent);
-		color: var(--text);
-	}
-	.choice:has(input:checked):dir(rtl) {
-		box-shadow: inset -3px 0 0 var(--accent);
-	}
+	/* Selected: the filled radio or box says it; the row stays on the page */
 	.choice:has(input:disabled) {
 		cursor: not-allowed;
 		color: var(--text-muted);
 	}
 	.choice > input:disabled {
 		cursor: not-allowed;
-	}
-	/* Windows contrast themes drop the tint and the inset rule: the chosen
-	   option gets a frame in the system's selection colour */
-	@media (forced-colors: active) {
-		.choice:has(input:checked) {
-			outline: 2px solid Highlight;
-			outline-offset: -2px;
-		}
 	}
 </style>

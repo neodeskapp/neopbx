@@ -142,7 +142,6 @@
 		margin-top: var(--space-5);
 		padding: var(--space-3) var(--space-4);
 		border: 1px solid var(--border);
-		border-inline-start: 3px solid var(--accent);
 		border-radius: var(--radius);
 		background: var(--bg-float);
 		box-shadow: var(--shadow-float);
