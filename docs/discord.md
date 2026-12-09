@@ -55,8 +55,10 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   for it and attach to it. The room opens in two steps, the bot joining the voice channel and
   Asterisk connecting the room's audio to it (the media channel enters the application after the
   bot took its connection); callers hear music until both are done. When the last caller of a
-  room hangs up while the bot is still leaving, the next caller's join waits for that leave, so
-  the old leave cannot take the bot out of the new call or reset its nickname.
+  room hangs up while the bot is still joining or leaving, the next caller's join waits until
+  that join or leave has ended, so the channel is not busy for the next caller and the old leave
+  cannot take the bot out of the new call or reset its nickname. When every caller hangs up
+  before the bot starts to join, it does not join.
 - When the room cannot open (the bot is refused, the channel is busy or full, the audio does not
   connect within 10 seconds, the bot is removed while callers wait), each waiting caller hears
   why and the call ends; nothing retries, the caller can call again. When the bot leaves while
