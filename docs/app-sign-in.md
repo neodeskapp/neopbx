@@ -102,7 +102,10 @@ least recently used install. A new sign-in using an existing install key replace
 that install's tokens. Disable, account removal, password change and signing out
 everywhere end the app sessions. Changing a password in the browser still keeps the
 browser that made the change. Remove the app's own session with
-`DELETE /api/me/app-sessions/{session_id}` when signing out. Wipe the token pair,
+`DELETE /api/me/app-sessions/{session_id}` when signing out. The app also lists and ends the
+person's browser sessions with `GET /api/me/sessions` and `DELETE /api/me/sessions/{id}`, and
+`POST /api/auth/logout-everywhere` ends every browser and app session of the account,
+this install's too. Wipe the token pair,
 install key, any pending handoffs, the SIP credential and cached account data.
 Also wipe them if the server refuses renewal.
 
