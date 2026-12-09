@@ -81,6 +81,10 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service, c *chat.Service)
 			if _, err := PurgeVisitors(ctx, d.Store, c, s.Now()); err != nil && ctx.Err() == nil {
 				logging.Logf("live-chat", "ERROR: delete old visitors: %v", err)
 			}
+			// Sessions kept before #1032 lose the full browser string.
+			if _, err := widget.ShortenBrowsers(ctx, d.Store); err != nil && ctx.Err() == nil {
+				logging.Logf("live-chat", "ERROR: shorten what visitors' sessions keep of the browser: %v", err)
+			}
 		})
 	}
 	registerPublic(d, s)

@@ -140,6 +140,10 @@ func TestOnlyTheBrowsersShortFormIsKept(t *testing.T) {
 		"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/604.1": "Safari, iOS",
 		"curl/8.5.0":       "",
 		"Firefox, Windows": "Firefox, Windows",
+		"Linux":            "Linux",
+		// Words of the visitor's own, without a slash, are not kept.
+		"Call 0800 for a refund": "",
+		"Firefox, call me":       "",
 	} {
 		if got := BrowserName(ua); got != want {
 			t.Errorf("%q: %q, want %q", ua, got, want)

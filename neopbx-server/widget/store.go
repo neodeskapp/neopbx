@@ -336,3 +336,41 @@ func PurgeSessions(ctx context.Context, q store.Querier, ids []int64) (int, erro
 	}
 	return n, nil
 }
+
+// ShortenBrowsers replaces what sessions kept of the browser before only
+// its short form was kept (the full User-Agent, or other text) with the
+// short form (BrowserName). It answers how many it changed.
+func ShortenBrowsers(ctx context.Context, db *store.DB) (int, error) {
+	n := 0
+	for {
+		// A short form is at most 16 characters and has no slash.
+		rows, err := db.Query(ctx, `SELECT id, user_agent FROM chat_widget_sessions
+			WHERE user_agent LIKE '%/%' OR LENGTH(user_agent) > 16 ORDER BY id LIMIT 200`)
+		if err != nil {
+			return n, err
+		}
+		type row struct {
+			id int64
+			ua string
+		}
+		var list []row
+		for rows.Next() {
+			var r row
+			if err := rows.Scan(&r.id, &r.ua); err != nil {
+				rows.Close()
+				return n, err
+			}
+			list = append(list, r)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil || len(list) == 0 {
+			return n, err
+		}
+		for _, r := range list {
+			if _, err := db.Exec(ctx, `UPDATE chat_widget_sessions SET user_agent = ? WHERE id = ?`, BrowserName(r.ua), r.id); err != nil {
+				return n, err
+			}
+			n++
+		}
+	}
+}

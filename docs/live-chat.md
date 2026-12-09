@@ -256,8 +256,9 @@ them.
 ## What is kept, and for how long
 
 A visitor's session keeps what the widget learnt: the name, mail address and phone number they
-typed, their address, the short name of their browser and system, language, page, page title and referrer, their messages as the
-widget shows them, and the rating. The chat keeps the conversation with them (a contact of the
+typed, their address, the short name of their browser and system, language, page, page title and
+referrer, their messages as the widget shows them, and the rating. Sessions kept before only the
+short name was kept lose the full browser string to the hourly clean-up. The chat keeps the conversation with them (a contact of the
 channel "web" for the session, and its messages). Agents see nothing else of a visitor.
 
 `chat.visitor_retention_days` (30 by default, 1 to 3650, under Messaging in the console) says how

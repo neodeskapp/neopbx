@@ -155,5 +155,16 @@ func TestLiveChatAgentsSeeNoAddressAndNoFullBrowserString(t *testing.T) {
 		if err := db.QueryRow(context.Background(), `SELECT user_agent FROM chat_widget_sessions`).Scan(&stored); err != nil || stored != "Firefox, Windows" {
 			t.Errorf("stored %q: %v", stored, err)
 		}
+		// A session kept before only the short form was kept loses the full
+		// string to the hourly clean-up.
+		if _, err := db.Exec(context.Background(), `UPDATE chat_widget_sessions SET user_agent = ?`, ua); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := widget.ShortenBrowsers(context.Background(), db); err != nil || n != 1 {
+			t.Errorf("shortened %d: %v", n, err)
+		}
+		if err := db.QueryRow(context.Background(), `SELECT user_agent FROM chat_widget_sessions`).Scan(&stored); err != nil || stored != "Firefox, Windows" {
+			t.Errorf("stored after the clean-up %q: %v", stored, err)
+		}
 	})
 }
