@@ -783,6 +783,22 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 	],
 	[
 		'system',
+		'update-channel',
+		'system.updates.channel',
+		'system.tab_updates',
+		['system.updates.channel_hint'],
+		'server.config'
+	],
+	[
+		'system',
+		'update-daily',
+		'system.updates.daily',
+		'system.tab_updates',
+		['system.updates.daily_hint'],
+		'server.config'
+	],
+	[
+		'system',
 		'system-updates',
 		'system.tab_updates',
 		'server.nav.settings_backup',

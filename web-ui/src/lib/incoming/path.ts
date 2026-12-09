@@ -56,6 +56,7 @@ export const KIND_WORD: Readonly<Record<string, string>> = {
 	call_flow: 'incoming.kind_call_flow',
 	fax: 'incoming.kind_fax',
 	conference_room: 'incoming.kind_conference_room',
+	discord_channel: 'incoming.kind_discord_channel',
 	route_point: 'incoming.kind_route_point',
 	paging_group: 'incoming.kind_paging_group'
 };

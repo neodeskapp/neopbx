@@ -1,12 +1,20 @@
 /**
  * Unified draft model for Settings > Backup and updates.
- * Combines backup schedule (backup.run), storage thresholds (server.config),
- * system alert notifications (server.config) and standby server settings
+ * Combines backup schedule (backup.run), the update channel and daily look
+ * (server.config), storage thresholds (server.config), system alert
+ * notifications (server.config) and standby server settings
  * (backup.restore) into one SettingsDraft with one Save bar.
  */
 
 import type { BackupSchedule } from '#lib/api/backups.ts';
-import type { AlertSettings, ROLES, Standby, StorageReport } from '#lib/api/system.ts';
+import type {
+	AlertSettings,
+	CHANNELS,
+	ROLES,
+	Standby,
+	StorageReport,
+	UpdateStatus
+} from '#lib/api/system.ts';
 import { scheduleValues, type ScheduleValues } from '#lib/backups/backups.ts';
 
 export type StandbyRole = (typeof ROLES)[number];
@@ -23,6 +31,8 @@ export interface BackupDraftValues {
 	sched_target_ids: string[];
 	sched_passphrase: string;
 	sched_remove_passphrase: boolean;
+	upd_channel: (typeof CHANNELS)[number];
+	upd_check_enabled: boolean;
 	stor_low_free_percent: number;
 	stor_full_free_percent: number;
 	alert_topics: Record<string, boolean>;
@@ -42,6 +52,7 @@ export interface BackupDraftValues {
 
 export function buildBackupDraftValues(parts: {
 	schedule: BackupSchedule | null;
+	updates?: UpdateStatus | null;
 	storage: StorageReport | null;
 	alerts: AlertSettings | null;
 	standby: Standby | null;
@@ -59,6 +70,8 @@ export function buildBackupDraftValues(parts: {
 		sched_target_ids: sc.target_ids,
 		sched_passphrase: '',
 		sched_remove_passphrase: false,
+		upd_channel: parts.updates?.channel ?? 'stable',
+		upd_check_enabled: parts.updates?.check_enabled ?? true,
 		stor_low_free_percent: parts.storage?.thresholds.low_free_percent ?? 15,
 		stor_full_free_percent: parts.storage?.thresholds.full_free_percent ?? 5,
 		alert_topics: topics,

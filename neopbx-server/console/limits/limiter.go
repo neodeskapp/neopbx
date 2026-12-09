@@ -32,6 +32,10 @@ type Config struct {
 	Skip func(r *http.Request) bool
 	// Now is the clock. nil means time.Now.
 	Now func() time.Time
+	// KeyKind names what a key is in the log ("person", "address").
+	KeyKind string
+	// OnRefused is told of every refused request (the metric).
+	OnRefused func(limit string)
 }
 
 type client struct {
@@ -65,6 +69,10 @@ type Limiter struct {
 
 	// counted is a test hook: it sees every counted request
 	counted func(r *http.Request, name string, hits, limit int64, refused bool)
+
+	// refusals is what each refused key asked since its last log line
+	// (refusals.go), under mu
+	refusals map[string]*refusalLog
 }
 
 // New returns a limiter.
@@ -244,6 +252,7 @@ func (l *Limiter) Refused(w http.ResponseWriter, r *http.Request) bool {
 	if l.counted != nil {
 		l.counted(r, l.cfg.Name, hits, l.cfg.Max, true)
 	}
+	l.noteRefusal(r, l.cfg.Key(r), now)
 	l.writeRefusal(w, r, resetSeconds)
 	return true
 }
@@ -262,7 +271,8 @@ func (l *Limiter) allow(w http.ResponseWriter, r *http.Request) bool {
 		by.limiters = append(by.limiters, l)
 	}
 	now := l.nowMs()
-	hits, reset := l.hit(l.cfg.Key(r), now)
+	key := l.cfg.Key(r)
+	hits, reset := l.hit(key, now)
 
 	limit := l.cfg.Max
 	resetSeconds := l.writeHeaders(w, now, hits, reset)
@@ -273,6 +283,7 @@ func (l *Limiter) allow(w http.ResponseWriter, r *http.Request) bool {
 	if !refused {
 		return true
 	}
+	l.noteRefusal(r, key, now)
 	l.writeRefusal(w, r, resetSeconds)
 	return false
 }

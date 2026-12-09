@@ -290,6 +290,9 @@ func (h *handlers) updateExtension(w http.ResponseWriter, r *http.Request) {
 	if !kit.Bind(w, r, &in) {
 		return
 	}
+	if !routeutil.Unchanged(w, r, x.UpdatedAt) {
+		return
+	}
 	from := x.DepartmentID
 	if err := in.apply(&x); err != nil {
 		problem(w, r, err)

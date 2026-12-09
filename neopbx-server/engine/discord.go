@@ -1,0 +1,790 @@
+package engine
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+)
+
+// Discord voice channels: a caller dials a channel's number and talks
+// with the people in a Discord voice channel (docs/discord.md).
+//
+// Each channel with callers is a room: a mixing bridge with the callers'
+// channels and one external media channel that carries the room's audio
+// to the Discord bot and back (16 kHz linear audio over AudioSocket on
+// the loopback). Asterisk mixes: each caller hears the channel and the other
+// callers, the bot gets the callers' mix without what it sent itself.
+// The bot joins with the first caller and leaves with the last; while it
+// connects the caller hears a short notice and music on hold.
+//
+// Who may enter is the Source's to say (the caller's number, the
+// channel's list, the permissions of a person inside); the engine asks
+// callers from outside for the channel's PIN when it has one. In the room
+// a caller mutes and unmutes itself with 1, the call ends after the
+// channel's longest time, and no call into a channel is recorded: such a
+// call gets no companions.
+
+// DestinationDiscordChannel is a Discord voice channel. Ref.ID is the
+// channel's id in the phone system.
+const DestinationDiscordChannel DestinationKind = "discord_channel"
+
+// OutcomeDiscordRefused: the channel did not let the caller in (not
+// allowed, wrong PIN, or the bot could not join).
+const OutcomeDiscordRefused Outcome = "discord_refused"
+
+// The PIN: three tries per call, then the call ends; the Source counts
+// wrong PINs per caller and per channel across calls.
+const (
+	discordPINTries = 3
+	discordPINWait  = 15 * time.Second
+	// discordOpenTimeout limits how long the bot may take to join.
+	discordOpenTimeout = 30 * time.Second
+	// DiscordMuteKey mutes and unmutes the caller.
+	DiscordMuteKey = "1"
+)
+
+// The errors of the Discord requests.
+var (
+	ErrDiscordNotFound = errors.New("engine: nobody is in this Discord channel")
+	ErrDiscordOff      = errors.New("engine: Discord channels are not set up")
+)
+
+// DiscordChannel is a channel as the engine sees it.
+type DiscordChannel struct {
+	ID           string
+	Number       string
+	Name         string
+	DepartmentID string
+	// AskPIN asks callers from outside for the channel's PIN.
+	AskPIN bool
+	// MaxDuration ends a call after this long; zero means no limit.
+	MaxDuration time.Duration
+}
+
+// DiscordCaller is who calls a channel.
+type DiscordCaller struct {
+	// Internal is set for a call from an extension of the phone system.
+	Internal    bool
+	ExtensionID string
+	// Number is the caller's number; "" when it is withheld.
+	Number    string
+	Anonymous bool
+	Name      string
+}
+
+// DiscordSource gives the channels and decides who gets in. The engine
+// calls Admit and CheckPIN outside its loop; DiscordChannel and PINLocked
+// must answer quickly.
+type DiscordSource interface {
+	DiscordChannel(ctx context.Context, id string) (DiscordChannel, bool, error)
+	// Admit says whether the caller may enter the channel, and the name
+	// of the person of the phone system the caller is ("" when unknown),
+	// which the bot may show.
+	Admit(ctx context.Context, ch DiscordChannel, caller DiscordCaller) (bool, string, error)
+	// CheckPIN checks a PIN and counts a wrong one; locked reports that
+	// the caller or the channel has had too many wrong PINs lately.
+	CheckPIN(ctx context.Context, ch DiscordChannel, caller DiscordCaller, pin string) (ok, locked bool, err error)
+	// PINLocked reports whether the caller may not try a PIN now.
+	PINLocked(ch DiscordChannel, caller DiscordCaller) bool
+}
+
+// DiscordPeer connects the bot to a channel.
+type DiscordPeer interface {
+	// Open joins the channel; it blocks until the bot is in it or failed.
+	Open(ctx context.Context, ch DiscordChannel) (DiscordLink, error)
+	// RefusalPrompt is the prompt that tells a caller why Open failed.
+	RefusalPrompt(err error) string
+}
+
+// DiscordLink is the bot in a channel.
+type DiscordLink interface {
+	// Address is where Asterisk connects for the room's audio
+	// (host:port), Session the UUID it names there (AudioSocket).
+	Address() string
+	Session() string
+	// Done is closed when the bot left the channel on Discord's side.
+	Done() <-chan struct{}
+	// EndPrompt is the prompt that tells callers why it ended.
+	EndPrompt() string
+	// Callers tells the bot who is connected, for its nickname: the names
+	// Admit gave, "" for a caller it did not know. It must not block.
+	Callers(names []string)
+	// Humans counts the people in the Discord channel.
+	Humans() int
+	// Close leaves the channel; it may block for a moment.
+	Close()
+}
+
+// Discord sets up Discord voice channels. A nil *Discord in Config turns
+// them off.
+type Discord struct {
+	Source DiscordSource
+	Peer   DiscordPeer
+	// Speak plays the prompts (discord.*, tone.mute, tone.unmute).
+	Speak Speaker
+	// Format is the external media format; "" is slin16. The media
+	// channel speaks AudioSocket over TCP.
+	Format string
+	// MusicClass is the music while the bot connects; "" is the call
+	// handling settings' class.
+	MusicClass string
+	// OnChange runs in the engine's loop after a caller joined or left, a
+	// caller muted, or a channel's bot connected. It must not block.
+	OnChange func(DiscordState)
+	// OnJoin runs in the engine's loop when a caller entered a channel
+	// (for the audit log). It must not block.
+	OnJoin func(ch DiscordChannel, callID string, from Party)
+}
+
+// DiscordMember is a caller in a channel.
+type DiscordMember struct {
+	CallID   string
+	Party    Party
+	Muted    bool
+	JoinedAt time.Time
+}
+
+// DiscordState is a channel with callers.
+type DiscordState struct {
+	ChannelID    string
+	DepartmentID string
+	// Connected is set once the bot is in the channel.
+	Connected bool
+	StartedAt time.Time
+	Members   []DiscordMember
+	// Waiting counts callers who wait for the bot.
+	Waiting int
+}
+
+type discordState struct {
+	rooms   map[string]*discordRoom
+	bridges map[asterisk.BridgeID]*discordRoom
+	chans   map[asterisk.ChannelID]*discordRoom
+	seq     int
+}
+
+// discordRoom is a channel with callers.
+type discordRoom struct {
+	ch        DiscordChannel
+	bridge    asterisk.BridgeID
+	media     asterisk.ChannelID
+	link      DiscordLink
+	open      bool
+	closed    bool
+	members   []*discordApp
+	waiting   []*discordApp
+	startedAt time.Time
+}
+
+func (e *Engine) discords() *discordState {
+	if e.dc == nil {
+		e.dc = &discordState{rooms: map[string]*discordRoom{}, bridges: map[asterisk.BridgeID]*discordRoom{}, chans: map[asterisk.ChannelID]*discordRoom{}}
+	}
+	return e.dc
+}
+
+// discordBridge reports whether a bridge is a Discord room's.
+func (e *Engine) discordBridge(id asterisk.BridgeID) bool {
+	if e.dc == nil {
+		return false
+	}
+	_, ok := e.dc.bridges[id]
+	return ok
+}
+
+// discordChan reports whether a channel is a Discord room's media channel.
+func (e *Engine) discordChan(id asterisk.ChannelID) bool {
+	if e.dc == nil {
+		return false
+	}
+	_, ok := e.dc.chans[id]
+	return ok
+}
+
+func (e *Engine) registerDiscord() {
+	if e.cfg.Discord == nil {
+		return
+	}
+	e.dests.Register(DestinationDiscordChannel, ResolverFunc(func(c *Call, ref Ref) (Application, error) {
+		ctx, cancel := e.command()
+		defer cancel()
+		ch, ok, err := e.cfg.Discord.Source.DiscordChannel(ctx, ref.ID)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			return nil, ErrUnknown
+		}
+		return &discordApp{ch: ch}, nil
+	}))
+}
+
+// discordApp is one caller's call into a channel.
+type discordApp struct {
+	ch     DiscordChannel
+	caller DiscordCaller
+	call   *Call
+
+	step     string // "admit", "pin", "checking", "waiting", "joined", "closing"
+	digits   string
+	tries    int
+	playback asterisk.PlaybackID
+	then     func()
+	music    bool
+	muted    bool
+	// person is who the caller is in the phone system, from Admit.
+	person   string
+	joinedAt time.Time
+	left     bool
+}
+
+func (a *discordApp) Name() string { return "discord" }
+
+func (a *discordApp) cfg(c *Call) *Discord { return c.e.cfg.Discord }
+
+// say plays prompts to the caller and runs then when they end.
+func (a *discordApp) say(c *Call, then func(), items ...Say) {
+	a.then = then
+	a.playback = c.speak(a.cfg(c).Speak, c.caller, items...)
+	if a.playback == "" {
+		a.then = nil
+		then()
+	}
+}
+
+// refuse tells the caller why and ends the call.
+func (a *discordApp) refuse(c *Call, key string) {
+	a.step = "closing"
+	c.Cancel("pin")
+	a.stopMusic(c)
+	a.say(c, func() { c.End(OutcomeDiscordRefused, EndedBySystem, asterisk.CauseNormal) }, Say{Key: key})
+}
+
+func (a *discordApp) Enter(c *Call) {
+	a.call = c
+	if err := c.Answer(); err != nil {
+		c.End(OutcomeFailed, EndedBySystem, asterisk.CauseFailure)
+		return
+	}
+	// A call into a Discord channel is never recorded: it gets no
+	// companions, whatever the recording rules say.
+	c.companionsAsked = true
+	c.rec.To.Name = a.ch.Name
+	// A trunk's default brings calls without a DID and so without a
+	// department; such a call belongs to the channel's, as one to an
+	// extension belongs to the extension's.
+	if c.rec.DepartmentID == "" {
+		c.rec.DepartmentID = a.ch.DepartmentID
+	}
+	from := c.rec.From
+	a.caller = DiscordCaller{Internal: c.caller.Device.ExtensionID != "", ExtensionID: c.caller.Device.ExtensionID,
+		Number: from.Number, Anonymous: c.rec.Anonymous, Name: from.Name}
+	if a.caller.Anonymous {
+		a.caller.Number = ""
+	}
+	a.step = "admit"
+	src := a.cfg(c).Source
+	var ok bool
+	var person string
+	c.Background(10*time.Second, func(ctx context.Context) error {
+		var err error
+		ok, person, err = src.Admit(ctx, a.ch, a.caller)
+		return err
+	}, func(c *Call, err error) {
+		a.person = person
+		if err != nil || !ok {
+			if err != nil {
+				c.Logger().Warn("could not decide who may enter a Discord channel", "channel", a.ch.Number, "err", err)
+			}
+			a.refuse(c, "discord.not_allowed")
+			return
+		}
+		if a.ch.AskPIN && !a.caller.Internal {
+			if src.PINLocked(a.ch, a.caller) {
+				a.refuse(c, "discord.wrong_pin")
+				return
+			}
+			a.askPIN(c)
+			return
+		}
+		a.connect(c)
+	})
+}
+
+func (a *discordApp) askPIN(c *Call) {
+	a.step = "pin"
+	a.digits = ""
+	a.say(c, func() {}, Say{Key: "discord.enter_pin"})
+	c.After("pin", discordPINWait)
+}
+
+func (a *discordApp) checkPIN(c *Call) {
+	c.Cancel("pin")
+	pin := a.digits
+	a.digits = ""
+	a.step = "checking"
+	var ok, locked bool
+	src := a.cfg(c).Source
+	c.Background(10*time.Second, func(ctx context.Context) error {
+		var err error
+		ok, locked, err = src.CheckPIN(ctx, a.ch, a.caller, pin)
+		return err
+	}, func(c *Call, err error) {
+		if err == nil && ok {
+			a.connect(c)
+			return
+		}
+		a.tries++
+		if locked || a.tries >= discordPINTries {
+			a.refuse(c, "discord.wrong_pin")
+			return
+		}
+		a.say(c, func() { a.askPIN(c) }, Say{Key: "discord.wrong_pin"})
+	})
+}
+
+// connect puts the caller into the room, or makes the caller wait while
+// the bot joins.
+func (a *discordApp) connect(c *Call) {
+	e := c.e
+	r := e.discordRoom(a.ch)
+	if r.open {
+		a.join(c, r)
+		return
+	}
+	a.step = "waiting"
+	r.waiting = append(r.waiting, a)
+	a.say(c, func() { a.startMusic(c) }, Say{Key: "discord.connecting"})
+	e.discordChanged(r)
+}
+
+func (a *discordApp) startMusic(c *Call) {
+	if a.step != "waiting" || a.music {
+		return
+	}
+	class := a.cfg(c).MusicClass
+	if class == "" {
+		class = c.e.features().MusicClass
+	}
+	leg := c.caller
+	if err := c.Do("music", func(ctx context.Context, p asterisk.Port) error { return p.StartMOH(ctx, leg.Channel, class) }); err == nil {
+		a.music = true
+	}
+}
+
+func (a *discordApp) stopMusic(c *Call) {
+	if !a.music {
+		return
+	}
+	a.music = false
+	leg := c.caller
+	_ = c.Do("stop music", func(ctx context.Context, p asterisk.Port) error { return p.StopMOH(ctx, leg.Channel) })
+}
+
+// join moves the caller into the room's bridge.
+func (a *discordApp) join(c *Call, r *discordRoom) {
+	e := c.e
+	if a.playback != "" {
+		id := a.playback
+		a.playback, a.then = "", nil
+		_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+	}
+	a.stopMusic(c)
+	leg := c.caller
+	if err := c.Do("join Discord channel", func(ctx context.Context, p asterisk.Port) error {
+		return p.AddToBridge(ctx, r.bridge, leg.Channel, asterisk.BridgeOptions{AbsorbDTMF: true})
+	}); err != nil {
+		a.refuse(c, "discord.unavailable")
+		return
+	}
+	leg.bridge = r.bridge
+	a.step = "joined"
+	now := e.now()
+	a.joinedAt = now
+	r.members = append(r.members, a)
+	if c.rec.AnsweredAt.IsZero() {
+		c.rec.AnsweredAt = now
+	}
+	c.rec.AnsweredBy = &Party{Number: a.ch.Number, Name: a.ch.Name}
+	c.state = CallTalking
+	c.openSegment(string(DestinationDiscordChannel), c.caller.Device.ExtensionID, c.caller.Device.ID)
+	c.dirty = true
+	// Like any answered call the engine would offer it to the companions
+	// now; companionsAsked (set in Enter) is what keeps the recorder away.
+	c.partiesChanged()
+	c.publish(LiveCallAnswered)
+	c.Logger().Info("joined a Discord channel", "channel", a.ch.Number)
+	if a.ch.MaxDuration > 0 {
+		c.After("limit", a.ch.MaxDuration)
+	}
+	items := []Say{{Key: "discord.joined", Digits: map[string]string{"key": DiscordMuteKey}}}
+	if r.link != nil && r.link.Humans() == 0 {
+		items = append(items, Say{Key: "discord.alone"})
+	}
+	a.say(c, func() {}, items...)
+	if d := a.cfg(c); d.OnJoin != nil {
+		d.OnJoin(a.ch, c.ID, c.rec.From)
+	}
+	e.discordChanged(r)
+}
+
+func (a *discordApp) Event(c *Call, leg *Leg, ev asterisk.Event) {
+	switch ev := ev.(type) {
+	case asterisk.PlaybackFinished:
+		if ev.Playback.ID == a.playback && a.playback != "" {
+			a.playback = ""
+			if then := a.then; then != nil {
+				a.then = nil
+				then()
+			}
+		}
+	case asterisk.ChannelDTMF:
+		if leg != c.caller {
+			return
+		}
+		a.key(c, ev.Digit)
+	}
+}
+
+// key handles a key the caller pressed.
+func (a *discordApp) key(c *Call, digit string) {
+	switch a.step {
+	case "pin":
+		if digit == "#" {
+			a.checkPIN(c)
+			return
+		}
+		if len(a.digits) < 16 {
+			a.digits += digit
+		}
+		c.After("pin", discordPINWait)
+	case "joined":
+		if digit != DiscordMuteKey {
+			return
+		}
+		e := c.e
+		r := e.discords().rooms[a.ch.ID]
+		if r == nil {
+			return
+		}
+		if !e.discordMute(a, !a.muted) {
+			return
+		}
+		key := "tone.unmute"
+		if a.muted {
+			key = "tone.mute"
+		}
+		a.say(c, func() {}, Say{Key: key})
+		e.discordChanged(r)
+	}
+}
+
+func (a *discordApp) Timer(c *Call, name string) {
+	switch name {
+	case "pin":
+		if a.step != "pin" {
+			return
+		}
+		if a.digits != "" {
+			a.checkPIN(c)
+			return
+		}
+		a.tries++
+		if a.tries >= discordPINTries {
+			a.refuse(c, "discord.wrong_pin")
+			return
+		}
+		a.askPIN(c)
+	case "limit":
+		if a.step == "joined" {
+			a.closing(c, "discord.time_up")
+		}
+	}
+}
+
+// closing tells a caller in the room why the call ends, then ends it.
+func (a *discordApp) closing(c *Call, key string) {
+	a.step = "closing"
+	a.stopMusic(c)
+	a.say(c, func() { c.End(OutcomeAnswered, EndedBySystem, asterisk.CauseNormal) }, Say{Key: key})
+	if !c.ended && c.dirty {
+		c.save()
+	}
+}
+
+// Leave takes the caller out of the room.
+func (a *discordApp) Leave(c *Call) {
+	if a.left {
+		return
+	}
+	a.left = true
+	e := c.e
+	r := e.discords().rooms[a.ch.ID]
+	if r == nil {
+		return
+	}
+	if i := slices.Index(r.members, a); i >= 0 {
+		r.members = slices.Delete(r.members, i, i+1)
+		if c.segment >= 0 {
+			c.closeSegment("left")
+		}
+	}
+	if i := slices.Index(r.waiting, a); i >= 0 {
+		r.waiting = slices.Delete(r.waiting, i, i+1)
+	}
+	if len(r.members) == 0 && len(r.waiting) == 0 {
+		e.closeDiscordRoom(r)
+	}
+	e.discordChanged(r)
+}
+
+// discordRoom returns the channel's room, making it and starting the bot
+// on the first caller.
+func (e *Engine) discordRoom(ch DiscordChannel) *discordRoom {
+	st := e.discords()
+	if r := st.rooms[ch.ID]; r != nil {
+		r.ch = ch
+		return r
+	}
+	st.seq++
+	r := &discordRoom{ch: ch, bridge: asterisk.BridgeID(fmt.Sprintf("discord-%s-%d", ch.ID, st.seq)), startedAt: e.now()}
+	st.rooms[ch.ID] = r
+	ctx, cancel := e.command()
+	_, err := e.port.CreateBridge(ctx, asterisk.BridgeRequest{ID: r.bridge, Type: asterisk.BridgeMixing, Name: "discord " + ch.Number})
+	cancel()
+	if err != nil {
+		e.log.Warn("could not make a bridge for a Discord channel", "channel", ch.Number, "err", err)
+		r.closed = true
+		delete(st.rooms, ch.ID)
+		// The callers hear that the channel is not reachable.
+		e.after(0, func() { e.discordFailed(r, "discord.unavailable") })
+		return r
+	}
+	st.bridges[r.bridge] = r
+	peer := e.cfg.Discord.Peer
+	go func() {
+		ctx, cancel := context.WithTimeout(e.runCtx, discordOpenTimeout)
+		link, err := peer.Open(ctx, ch)
+		cancel()
+		if !e.post(func() { e.discordOpened(r, link, err) }) && link != nil {
+			link.Close()
+		}
+	}()
+	return r
+}
+
+// discordOpened runs when the bot joined or failed.
+func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
+	if r.closed {
+		if link != nil {
+			go link.Close()
+		}
+		return
+	}
+	if err != nil {
+		e.log.Info("the Discord bot could not join a channel", "channel", r.ch.Number, "err", err)
+		e.discordFailed(r, e.cfg.Discord.Peer.RefusalPrompt(err))
+		return
+	}
+	r.link = link
+	format := e.cfg.Discord.Format
+	if format == "" {
+		format = "slin16"
+	}
+	st := e.discords()
+	st.seq++
+	r.media = asterisk.ChannelID(fmt.Sprintf("discord-media-%s-%d", r.ch.ID, st.seq))
+	st.chans[r.media] = r
+	ctx, cancel := e.command()
+	_, err = e.port.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: r.media, Host: link.Address(), Format: format,
+		Encapsulation: "audiosocket", Transport: "tcp", Data: link.Session()})
+	if err == nil {
+		err = e.port.AddToBridge(ctx, r.bridge, r.media, asterisk.BridgeOptions{})
+	}
+	cancel()
+	if err != nil {
+		e.log.Warn("could not connect a Discord channel's audio to Asterisk", "channel", r.ch.Number, "err", err)
+		e.discordFailed(r, "discord.unavailable")
+		return
+	}
+	r.open = true
+	go func() {
+		<-link.Done()
+		e.post(func() {
+			if !r.closed && r.link == link {
+				e.discordLost(r, link.EndPrompt())
+			}
+		})
+	}()
+	waiting := r.waiting
+	r.waiting = nil
+	for _, a := range waiting {
+		if !a.call.ended {
+			a.join(a.call, r)
+			if !a.call.ended && a.call.dirty {
+				a.call.save()
+			}
+		}
+	}
+	if len(r.members) == 0 {
+		e.closeDiscordRoom(r)
+	}
+	e.discordChanged(r)
+}
+
+// discordFailed tells the waiting callers that the bot could not join and
+// closes the room.
+func (e *Engine) discordFailed(r *discordRoom, prompt string) {
+	waiting := r.waiting
+	r.waiting = nil
+	for _, a := range waiting {
+		if !a.call.ended {
+			a.refuse(a.call, prompt)
+			if !a.call.ended && a.call.dirty {
+				a.call.save()
+			}
+		}
+	}
+	e.closeDiscordRoom(r)
+	e.discordChanged(r)
+}
+
+// discordLost ends the calls of a room whose bot left on Discord's side.
+func (e *Engine) discordLost(r *discordRoom, prompt string) {
+	if prompt == "" {
+		prompt = "discord.removed"
+	}
+	for _, a := range append(append([]*discordApp(nil), r.members...), r.waiting...) {
+		if !a.call.ended {
+			a.closing(a.call, prompt)
+		}
+	}
+	r.members, r.waiting = nil, nil
+	e.closeDiscordRoom(r)
+	e.discordChanged(r)
+}
+
+// closeDiscordRoom lets the bot leave and removes the room's media.
+func (e *Engine) closeDiscordRoom(r *discordRoom) {
+	if r.closed {
+		return
+	}
+	r.closed = true
+	st := e.discords()
+	if st.rooms[r.ch.ID] == r {
+		delete(st.rooms, r.ch.ID)
+	}
+	if link := r.link; link != nil {
+		go link.Close()
+	}
+	ctx, cancel := e.command()
+	defer cancel()
+	if r.media != "" {
+		if err := e.port.Hangup(ctx, r.media, asterisk.CauseNormal); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+			e.log.Warn("could not hang up a Discord channel's media", "channel", r.media, "err", err)
+		}
+	}
+	if err := e.port.DestroyBridge(ctx, r.bridge); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		e.log.Warn("could not destroy a Discord channel's bridge; the orphan check removes it", "bridge", r.bridge, "err", err)
+	}
+	delete(st.bridges, r.bridge)
+}
+
+// discordEvent handles an event of a room's media channel. It reports
+// false for other channels.
+func (e *Engine) discordEvent(id asterisk.ChannelID, ev asterisk.Event) bool {
+	if e.dc == nil {
+		return false
+	}
+	r, ok := e.dc.chans[id]
+	if !ok {
+		return false
+	}
+	switch ev.(type) {
+	case asterisk.ChannelDestroyed:
+		delete(e.dc.chans, id)
+		if !r.closed {
+			// Asterisk dropped the room's audio: the callers cannot
+			// talk to the channel any more.
+			e.discordLost(r, "discord.lost")
+		}
+	}
+	return true
+}
+
+func (e *Engine) discordMute(a *discordApp, mute bool) bool {
+	c := a.call
+	id := c.caller.Channel
+	err := c.Do("mute", func(ctx context.Context, p asterisk.Port) error {
+		if mute {
+			return p.Mute(ctx, id, asterisk.DirectionIn)
+		}
+		return p.Unmute(ctx, id, asterisk.DirectionIn)
+	})
+	if err != nil {
+		return false
+	}
+	a.muted = mute
+	return true
+}
+
+func (e *Engine) discordChanged(r *discordRoom) {
+	if r.link != nil && !r.closed {
+		names := make([]string, 0, len(r.members))
+		for _, m := range r.members {
+			names = append(names, m.person)
+		}
+		r.link.Callers(names)
+	}
+	if d := e.cfg.Discord; d != nil && d.OnChange != nil {
+		d.OnChange(r.state())
+	}
+}
+
+func (r *discordRoom) state() DiscordState {
+	s := DiscordState{ChannelID: r.ch.ID, DepartmentID: r.ch.DepartmentID, Connected: r.open && !r.closed, StartedAt: r.startedAt, Waiting: len(r.waiting)}
+	for _, m := range r.members {
+		s.Members = append(s.Members, DiscordMember{CallID: m.call.ID, Party: m.call.partyOf(m.call.caller), Muted: m.muted, JoinedAt: m.joinedAt})
+	}
+	return s
+}
+
+// DiscordChannels returns every channel with callers.
+func (e *Engine) DiscordChannels(ctx context.Context) ([]DiscordState, error) {
+	var out []DiscordState
+	err := e.inLoop(ctx, func() error {
+		if e.dc == nil {
+			return nil
+		}
+		for _, r := range e.dc.rooms {
+			out = append(out, r.state())
+		}
+		slices.SortFunc(out, func(a, b DiscordState) int { return a.StartedAt.Compare(b.StartedAt) })
+		return nil
+	})
+	return out, err
+}
+
+// DiscordEnd ends every call in a channel: each caller hears that an
+// admin ended it.
+func (e *Engine) DiscordEnd(ctx context.Context, channelID string) error {
+	return e.inLoop(ctx, func() error {
+		if e.cfg.Discord == nil {
+			return ErrDiscordOff
+		}
+		r := e.discords().rooms[channelID]
+		if r == nil {
+			return ErrDiscordNotFound
+		}
+		for _, a := range append(append([]*discordApp(nil), r.members...), r.waiting...) {
+			if !a.call.ended {
+				a.closing(a.call, "discord.ended")
+			}
+		}
+		return nil
+	})
+}

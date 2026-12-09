@@ -6,6 +6,7 @@ import {
 	clearSession,
 	sectionDenied,
 	session,
+	startRefusedFor,
 	startSession
 } from '#lib/state/session.svelte.ts';
 
@@ -91,6 +92,32 @@ describe('startSession', () => {
 		expect(session.isOwner).toBe(true);
 		expect(session.user?.role_label).toBe('Owner');
 		expect(session.serverTimeZone).toBe('Europe/Berlin');
+		vi.unstubAllGlobals();
+	});
+
+	test('a start the rate limit refuses carries the wait from Retry-After, also when only the strings are refused (#802)', async () => {
+		const refused = () =>
+			new Response(JSON.stringify({ success: false, error: 'Too many requests.', code: 'rate_limited' }), {
+				status: 429,
+				headers: { 'Retry-After': '17' }
+			});
+		vi.stubGlobal(
+			'fetch',
+			vi.fn((url: string) => Promise.resolve(url.includes('strings') ? ok({}) : refused()))
+		);
+		const err = await startSession().catch((e: unknown) => e);
+		expect(err).toMatchObject({ status: 429, code: 'rate_limited' });
+		expect(startRefusedFor(err)).toBe(17);
+		expect(session.ready).toBe(false);
+
+		// The strings refused and the session answered: not a start with an error body as its strings
+		vi.stubGlobal(
+			'fetch',
+			vi.fn((url: string) => Promise.resolve(url.includes('strings') ? refused() : ok(boot)))
+		);
+		expect(startRefusedFor(await startSession().catch((e: unknown) => e))).toBe(17);
+		expect(session.ready).toBe(false);
+		expect(startRefusedFor(new Error('x'))).toBeNull();
 		vi.unstubAllGlobals();
 	});
 

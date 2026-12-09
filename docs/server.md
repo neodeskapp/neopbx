@@ -90,6 +90,7 @@ migration, a setting or an environment variable.
 | `failover` | The standby server: it keeps itself current from the active server's backups, watches it and takes over ([failover.md](failover.md)) |
 | `chat`, `chat/channel`, `chat/sms`, `console/routes/chat` | Team chat, conversations with people outside through the message channel interface, SMS through seven.io or the test provider ([chat.md](chat.md)) |
 | `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
+| `discord`, `discord/discordfake`, `discordcalls`, `console/routes/discord` | Discord voice channels: the bot's gateway and voice client with DAVE, the audio bridge to Asterisk over AudioSocket, a fake Discord for tests, the channels with their access rules, the routes ([discord.md](discord.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
@@ -158,6 +159,12 @@ lifts the deadline once the body is read, so a route may run longer. A route tha
 uploads sets a later deadline with `http.NewResponseController(w).SetReadDeadline`. A JSON body is
 read only after the rate limits, the CSRF gate and the JSON rule, and only when a route takes the
 request.
+
+A rate limit that refuses a person or an address answers 429 with `Retry-After`, counts the refusal
+in `neopbx_rate_limit_refusals_total{limit}` and writes a line to the server's log at most once a
+minute per person or address: the limit, how many it refused since the last line and the route asked
+most (`console/limits/refusals.go`). A console or caller whose start is refused says so with the
+wait and starts again by itself after it.
 
 The seams in `console.Seams` are where the sign-in part plugs in: `Identify` sets `kit.Who`,
 `Access` checks the account, `CookieAuth` tells the CSRF gate a session cookie came,

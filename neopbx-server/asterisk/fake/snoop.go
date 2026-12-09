@@ -92,6 +92,9 @@ func (f *Fake) saidLocked(x *channel, depth int) map[string]bool {
 	if x.phone != nil && !x.phoneHeld && !x.held && !hasDir(x.muted, asterisk.DirectionIn) {
 		set[x.phone.endpoint()] = true
 	}
+	if x.external != "" && !hasDir(x.muted, asterisk.DirectionIn) {
+		set["external:"+x.external] = true
+	}
 	for _, s := range f.channels {
 		if s.snoopOf == x.ID && hasDir(s.whisper, asterisk.DirectionIn) {
 			merge(set, f.intoSnoopLocked(s, depth+1))

@@ -55,6 +55,9 @@ type Options struct {
 	API, Read, Write, Login, SecondFactor int64
 	// Now is the clock. nil means time.Now.
 	Now func() time.Time
+	// OnRefused is told of every request a limiter refused, with the
+	// limiter's name (the metric neopbx_rate_limit_refusals_total).
+	OnRefused func(limit string)
 }
 
 // Set is the server's limiters.
@@ -83,14 +86,14 @@ func NewSet(o Options) *Set {
 	}
 	return &Set{
 		userKey: userKey,
-		API:     New(Config{Name: "api", WindowMs: minute, Max: o.API, Key: ip, Now: o.Now}),
-		Read:    New(Config{Name: "read", WindowMs: minute, Max: o.Read, Key: userKey, Now: o.Now}),
-		Write:   New(Config{Name: "write", WindowMs: minute, Max: o.Write, Key: userKey, Now: o.Now}),
-		Login: New(Config{Name: "login", WindowMs: (15 * time.Minute).Milliseconds(), Max: o.Login, Key: ip, Now: o.Now,
+		API:     New(Config{Name: "api", WindowMs: minute, Max: o.API, Key: ip, Now: o.Now, KeyKind: "address", OnRefused: o.OnRefused}),
+		Read:    New(Config{Name: "read", WindowMs: minute, Max: o.Read, Key: userKey, Now: o.Now, KeyKind: "person", OnRefused: o.OnRefused}),
+		Write:   New(Config{Name: "write", WindowMs: minute, Max: o.Write, Key: userKey, Now: o.Now, KeyKind: "person", OnRefused: o.OnRefused}),
+		Login: New(Config{Name: "login", WindowMs: (15 * time.Minute).Milliseconds(), Max: o.Login, Key: ip, Now: o.Now, KeyKind: "address", OnRefused: o.OnRefused,
 			Message: refusal{Error: "Too many sign-in attempts. Wait 15 minutes and try again.", Code: "login_rate_limited"}}),
-		SecondFactor: New(Config{Name: "second_factor", WindowMs: (5 * time.Minute).Milliseconds(), Max: o.SecondFactor, Key: ip, Now: o.Now,
+		SecondFactor: New(Config{Name: "second_factor", WindowMs: (5 * time.Minute).Milliseconds(), Max: o.SecondFactor, Key: ip, Now: o.Now, KeyKind: "address", OnRefused: o.OnRefused,
 			Message: refusal{Error: "Too many codes. Wait 5 minutes and try again.", Code: "second_factor_rate_limited"}}),
-		PasswordChange: New(Config{Name: "password_change", WindowMs: (5 * time.Minute).Milliseconds(), Max: 3, Now: o.Now,
+		PasswordChange: New(Config{Name: "password_change", WindowMs: (5 * time.Minute).Milliseconds(), Max: 3, Now: o.Now, OnRefused: o.OnRefused,
 			Key: func(r *http.Request) string {
 				if u := userKey(r); u != "" {
 					return "user:" + u
@@ -98,7 +101,7 @@ func NewSet(o Options) *Set {
 				return ip(r)
 			},
 			Message: refusal{Error: "Too many password changes. Wait 5 minutes and try again.", Code: "password_change_rate_limited"}}),
-		Invitation: New(Config{Name: "invitation", WindowMs: (15 * time.Minute).Milliseconds(), Max: 10, Now: o.Now,
+		Invitation: New(Config{Name: "invitation", WindowMs: (15 * time.Minute).Milliseconds(), Max: 10, Now: o.Now, OnRefused: o.OnRefused,
 			Key: func(r *http.Request) string {
 				if a, ok := r.Context().Value(accountKey{}).(string); ok {
 					return "account:" + a

@@ -29,7 +29,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [server](server.md) | The server itself: whether it runs, its version, its API description, its languages and its metrics. | 7 |
 | [sessions](sessions.md) | Console sign-ins: the browsers an account is signed in on. | 4 |
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 17 |
-| [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 18 |
+| [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 19 |
 | [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
 | [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 22 |
 | [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |
@@ -88,6 +88,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [alerts](alerts.md) | System notifications: which events of the event log are mailed to the admins. | 3 |
 | [mail-templates](mail-templates.md) | The texts of the mails the server sends, per mail and language. | 5 |
 | [standby](standby.md) | The standby server: the role, the settings, a sync and a takeover. | 4 |
+| [discord](discord.md) | Discord voice channels callers can dial: the bots, the channels and who may call in. | 15 |
 
 ## Commands of the command line itself
 

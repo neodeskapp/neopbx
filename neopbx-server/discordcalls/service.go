@@ -1,0 +1,636 @@
+package discordcalls
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/discord"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/pinhash"
+)
+
+// UsePermission is what a person of the phone system needs to dial a
+// channel, in the department of their extension.
+const UsePermission = "discord.use"
+
+// The PIN lockout: this many wrong PINs from one number within the window
+// end that number's calls at once until the window has passed; this many
+// from all numbers together hold the channel's PIN prompt for everyone.
+const (
+	pinFailures        = 5
+	channelPINFailures = 20
+	pinWindow          = 15 * time.Minute
+)
+
+// Options configure the service.
+type Options struct {
+	DB     *store.DB
+	Secret string
+	// Manager runs the bots; nil turns the service into a store only.
+	Manager *discord.Manager
+	// API is Discord's REST address for checking tokens; "" is Discord.
+	API string
+	// Version is NeoPBX's version for the User-Agent.
+	Version string
+	// I18n and Language give the texts of the bot's nickname in the
+	// server's language.
+	I18n     *i18n.Bundle
+	Language func() string
+	// MediaHost is the address the bridge listens on for Asterisk's
+	// audio; "" is 127.0.0.1.
+	MediaHost string
+	Log       *slog.Logger
+	Now       func() time.Time
+	HTTP      *http.Client
+}
+
+// Service keeps the channels for the engine, decides who gets in, and
+// connects the bots.
+type Service struct {
+	o      Options
+	sealer *auth.Sealer
+	pins   *pinhash.Hasher
+
+	mu       sync.Mutex
+	dirty    bool
+	channels map[string]Channel
+	failures map[string][]time.Time
+}
+
+// New makes the service. It runs no bot until Start.
+func New(o Options) (*Service, error) {
+	if o.Secret == "" {
+		return nil, ErrSecretMissing
+	}
+	sealer, err := auth.NewSealerFor(o.Secret, "discord bot token")
+	if err != nil {
+		return nil, err
+	}
+	pins, err := pinhash.New(o.Secret)
+	if err != nil {
+		return nil, err
+	}
+	if o.Log == nil {
+		o.Log = slog.Default()
+	}
+	if o.Now == nil {
+		o.Now = time.Now
+	}
+	if o.Language == nil {
+		o.Language = func() string { return "en" }
+	}
+	return &Service{o: o, sealer: sealer, pins: pins, dirty: true, failures: map[string][]time.Time{}}, nil
+}
+
+// DB is the store the service reads.
+func (s *Service) DB() *store.DB { return s.o.DB }
+
+// Manager is the bots' manager, nil when the service runs none.
+func (s *Service) Manager() *discord.Manager { return s.o.Manager }
+
+// Start runs the saved bots. Without a saved token nothing runs, no port
+// opens and nothing is sent to Discord.
+func (s *Service) Start(ctx context.Context) error { return s.Reload(ctx) }
+
+// Reload runs exactly the saved bots, with their current tokens.
+func (s *Service) Reload(ctx context.Context) error {
+	if s.o.Manager == nil {
+		return nil
+	}
+	bots, err := ListBots(ctx, s.o.DB)
+	if err != nil {
+		return err
+	}
+	cfgs := make([]discord.BotConfig, 0, len(bots))
+	for _, b := range bots {
+		tok, err := s.sealer.Open(b.token)
+		if err != nil {
+			s.o.Log.Warn("a Discord bot's token cannot be read; connect the bot again", "bot", b.ID)
+			continue
+		}
+		id, _ := parseID(b.ID)
+		cfgs = append(cfgs, discord.BotConfig{ID: id, Token: tok})
+	}
+	s.o.Manager.SetBots(cfgs)
+	return nil
+}
+
+// Invalidate makes the engine's next question read the channels again.
+func (s *Service) Invalidate() {
+	s.mu.Lock()
+	s.dirty = true
+	s.mu.Unlock()
+}
+
+// CheckedToken is a token Discord accepted, with what it said about the
+// bot.
+type CheckedToken struct {
+	Sealed        string
+	UserID        string
+	Username      string
+	ApplicationID string
+}
+
+// CheckToken refuses what is not a bot token, asks Discord whether it
+// accepts it and seals it. A person's account token is refused: Discord's
+// terms allow automation only with bot tokens.
+func (s *Service) CheckToken(ctx context.Context, raw string) (CheckedToken, error) {
+	tok, err := discord.CheckToken(raw)
+	switch {
+	case errors.Is(err, discord.ErrUserToken):
+		return CheckedToken{}, ErrUserToken
+	case err != nil:
+		return CheckedToken{}, ErrTokenInvalid
+	}
+	rest := discord.NewREST(s.o.API, tok, s.o.Version, s.o.HTTP)
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	me, err := rest.Me(ctx)
+	switch {
+	case errors.Is(err, discord.ErrTokenRefused):
+		return CheckedToken{}, ErrTokenRefused
+	case err != nil:
+		return CheckedToken{}, ErrUnreachable
+	case !me.Bot:
+		return CheckedToken{}, ErrUserToken
+	}
+	app, err := rest.Application(ctx)
+	if err != nil {
+		return CheckedToken{}, ErrUnreachable
+	}
+	sealed, err := s.sealer.Seal(tok)
+	if err != nil {
+		return CheckedToken{}, err
+	}
+	return CheckedToken{Sealed: sealed, UserID: me.ID, Username: me.Username, ApplicationID: app.ID}, nil
+}
+
+// HashPIN hashes a channel's PIN; "" stays "".
+func (s *Service) HashPIN(channelID int64, pin *string) *string {
+	if pin == nil || *pin == "" {
+		return pin
+	}
+	h := s.pins.Hash(pinScope(channelID), *pin)
+	return &h
+}
+
+func pinScope(channelID int64) string { return "discord-channel:" + idText(channelID) }
+
+// loadChannels reads the channels for the engine, once per write.
+func (s *Service) loadChannels(ctx context.Context) (map[string]Channel, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.dirty && s.channels != nil {
+		return s.channels, nil
+	}
+	list, _, err := List(ctx, s.o.DB, access.Scope{All: true}, 1_000_000, 0)
+	if err != nil {
+		return s.channels, err
+	}
+	m := make(map[string]Channel, len(list))
+	for _, c := range list {
+		m[c.ID] = c
+	}
+	s.channels, s.dirty = m, false
+	return m, nil
+}
+
+func (s *Service) channel(ctx context.Context, id string) (Channel, error) {
+	m, err := s.loadChannels(ctx)
+	if err != nil {
+		return Channel{}, err
+	}
+	ch, ok := m[id]
+	if !ok {
+		return Channel{}, errChannelNotLoaded
+	}
+	return ch, nil
+}
+
+func engineChannel(c Channel) engine.DiscordChannel {
+	return engine.DiscordChannel{ID: c.ID, Number: c.Number, Name: c.Name, DepartmentID: c.DepartmentID, AskPIN: c.HasPIN,
+		MaxDuration: time.Duration(c.MaxMinutes) * time.Minute}
+}
+
+// DiscordChannel implements engine.DiscordSource.
+func (s *Service) DiscordChannel(ctx context.Context, id string) (engine.DiscordChannel, bool, error) {
+	ch, err := s.channel(ctx, id)
+	if errors.Is(err, errChannelNotLoaded) {
+		return engine.DiscordChannel{}, false, nil
+	}
+	if err != nil {
+		return engine.DiscordChannel{}, false, err
+	}
+	return engineChannel(ch), true, nil
+}
+
+// Admit implements engine.DiscordSource. Inside, a person gets in with
+// the permission discord.use in the department of their extension when
+// the channel lets that department in; an extension of nobody never does.
+// From outside, a withheld number never gets in; a number on the
+// channel's list does, and so does the mobile number of a person who
+// could get in from inside, when the channel lets people's own numbers
+// in. A caller's number can be forged: the PIN is what holds.
+func (s *Service) Admit(ctx context.Context, ech engine.DiscordChannel, c engine.DiscordCaller) (bool, string, error) {
+	ch, err := s.channel(ctx, ech.ID)
+	if err != nil {
+		return false, "", err
+	}
+	db := s.o.DB
+	multi, err := access.MultiCompany(ctx, db)
+	if err != nil {
+		return false, "", err
+	}
+	if c.Internal {
+		id, ok := parseID(c.ExtensionID)
+		if !ok {
+			return false, "", nil
+		}
+		ext, err := calling.GetExtension(ctx, db, id)
+		if errors.Is(err, calling.ErrExtensionNotFound) {
+			return false, "", nil
+		}
+		if err != nil {
+			return false, "", err
+		}
+		ok, err = s.personMay(ctx, ch, ext.AccountID, ext.DepartmentID, multi)
+		if err != nil || !ok {
+			return false, "", err
+		}
+		return true, ext.Name, nil
+	}
+	if c.Anonymous || c.Number == "" {
+		return false, "", nil
+	}
+	if ch.OutsideAnyone || slices.Contains(ch.Callers, c.Number) {
+		return true, "", nil
+	}
+	if !ch.OutsidePeople {
+		return false, "", nil
+	}
+	return s.mobileOf(ctx, ch, c.Number, multi)
+}
+
+// personMay reports whether the account of an extension in dept may use
+// the channel.
+func (s *Service) personMay(ctx context.Context, ch Channel, account *int64, dept int64, multi bool) (bool, error) {
+	if account == nil || !ch.insideAllowed(dept, multi) {
+		return false, nil
+	}
+	g, err := access.Load(ctx, s.o.DB, *account)
+	if err != nil {
+		return false, err
+	}
+	return g.HasIn(UsePermission, dept), nil
+}
+
+// mobileOf finds a person whose own mobile number (the one their
+// forwarding uses) is number and who may use the channel.
+func (s *Service) mobileOf(ctx context.Context, ch Channel, number string, multi bool) (bool, string, error) {
+	db := s.o.DB
+	plan, err := calling.Plan(ctx, db)
+	if err != nil {
+		return false, "", err
+	}
+	type person struct {
+		account *int64
+		dept    int64
+		name    string
+	}
+	var found []person
+	rows, err := db.Query(ctx, `SELECT s.mobile_number, e.department_id, e.account_id, e.name FROM extension_status s
+		JOIN extensions e ON e.id = s.extension_id WHERE s.mobile_number <> ''`)
+	if err != nil {
+		return false, "", err
+	}
+	for rows.Next() {
+		var mobile, name string
+		var dept int64
+		var account *int64
+		if err := rows.Scan(&mobile, &dept, &account, &name); err != nil {
+			rows.Close()
+			return false, "", err
+		}
+		if e, err := plan.Dialled(mobile, ""); err == nil && e == number {
+			found = append(found, person{account, dept, name})
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return false, "", err
+	}
+	for _, p := range found {
+		ok, err := s.personMay(ctx, ch, p.account, p.dept, multi)
+		if err != nil {
+			return false, "", err
+		}
+		if ok {
+			return true, p.name, nil
+		}
+	}
+	return false, "", nil
+}
+
+func (s *Service) recent(key string, now time.Time) int {
+	var keep []time.Time
+	for _, t := range s.failures[key] {
+		if now.Sub(t) < pinWindow {
+			keep = append(keep, t)
+		}
+	}
+	if len(keep) == 0 {
+		delete(s.failures, key)
+	} else {
+		s.failures[key] = keep
+	}
+	return len(keep)
+}
+
+func callerKey(ch engine.DiscordChannel, c engine.DiscordCaller) string {
+	who := c.Number
+	if c.Internal {
+		who = "ext:" + c.ExtensionID
+	}
+	return ch.ID + "|" + who
+}
+
+// PINLocked implements engine.DiscordSource.
+func (s *Service) PINLocked(ch engine.DiscordChannel, c engine.DiscordCaller) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := s.o.Now()
+	return s.recent(ch.ID, now) >= channelPINFailures || s.recent(callerKey(ch, c), now) >= pinFailures
+}
+
+// CheckPIN implements engine.DiscordSource.
+func (s *Service) CheckPIN(ctx context.Context, ech engine.DiscordChannel, c engine.DiscordCaller, pin string) (bool, bool, error) {
+	if s.PINLocked(ech, c) {
+		return false, true, nil
+	}
+	ch, err := s.channel(ctx, ech.ID)
+	if err != nil {
+		return false, false, err
+	}
+	id, _ := parseID(ch.ID)
+	if ch.pin != "" && s.pins.Match(pinScope(id), pin, ch.pin) {
+		return true, false, nil
+	}
+	s.mu.Lock()
+	now := s.o.Now()
+	s.failures[callerKey(ech, c)] = append(s.failures[callerKey(ech, c)], now)
+	s.failures[ech.ID] = append(s.failures[ech.ID], now)
+	locked := s.recent(ech.ID, now) >= channelPINFailures || s.recent(callerKey(ech, c), now) >= pinFailures
+	s.mu.Unlock()
+	if locked {
+		s.o.Log.Warn("too many wrong PINs for a Discord channel", "channel", ch.Number)
+	}
+	return false, locked, nil
+}
+
+// Open implements engine.DiscordPeer.
+func (s *Service) Open(ctx context.Context, ech engine.DiscordChannel) (engine.DiscordLink, error) {
+	if s.o.Manager == nil {
+		return nil, discord.ErrBotOff
+	}
+	ch, err := s.channel(ctx, ech.ID)
+	if err != nil {
+		return nil, err
+	}
+	bot, _ := parseID(ch.BotID)
+	l, err := s.o.Manager.Open(ctx, discord.LinkRequest{BotID: bot, GuildID: ch.GuildID, ChannelID: ch.ChannelID,
+		Nick: s.Nick(ch, nil), AsteriskHost: s.o.MediaHost})
+	if err != nil {
+		return nil, err
+	}
+	return &link{l: l, s: s, ch: ch}, nil
+}
+
+// RefusalPrompt implements engine.DiscordPeer.
+func (s *Service) RefusalPrompt(err error) string {
+	switch {
+	case errors.Is(err, discord.ErrChannelBusy):
+		return "discord.busy"
+	case errors.Is(err, discord.ErrChannelFull):
+		return "discord.full"
+	}
+	return "discord.unavailable"
+}
+
+// Nick is the bot's nickname while callers are in a channel: it always
+// says that a phone is connected, and with the channel's setting the
+// name of a caller the phone system knows. A number never goes to
+// Discord.
+func (s *Service) Nick(ch Channel, names []string) string {
+	lang := s.o.Language()
+	text := func(key string, vars i18n.Vars) string {
+		if s.o.I18n == nil {
+			return ""
+		}
+		return s.o.I18n.T(lang, key, vars)
+	}
+	var nick string
+	switch {
+	case len(names) > 1:
+		if s.o.I18n != nil {
+			nick = s.o.I18n.Plural(lang, "discord.nick_phones", int64(len(names)), nil)
+		}
+	case len(names) == 1 && ch.ShowCallerName && strings.TrimSpace(names[0]) != "":
+		nick = text("discord.nick_person", i18n.Vars{"name": strings.TrimSpace(names[0])})
+	default:
+		nick = text("discord.nick_phone", nil)
+	}
+	if nick == "" {
+		nick = "Phone connected"
+	}
+	if r := []rune(nick); len(r) > 32 {
+		nick = string(r[:31]) + "…"
+	}
+	return nick
+}
+
+// link is the bot in a channel as the engine sees it.
+type link struct {
+	l  *discord.Link
+	s  *Service
+	ch Channel
+}
+
+func (l *link) Address() string       { return l.l.Address() }
+func (l *link) Session() string       { return l.l.Session() }
+func (l *link) Done() <-chan struct{} { return l.l.Done() }
+func (l *link) Humans() int           { return l.l.Humans() }
+func (l *link) Close()                { l.l.Close() }
+func (l *link) Callers(names []string) {
+	l.l.SetNick(l.s.Nick(l.ch, names))
+}
+
+func (l *link) EndPrompt() string {
+	if l.l.Reason() == discord.ReasonLost {
+		return "discord.lost"
+	}
+	return "discord.removed"
+}
+
+// Directory wraps the engine's directory: a channel's number resolves to
+// the channel.
+func (s *Service) Directory(inner engine.Directory) engine.Directory {
+	return directory{Directory: inner, s: s}
+}
+
+type directory struct {
+	engine.Directory
+	s *Service
+}
+
+func (d directory) ResolveNumber(ctx context.Context, number string) (engine.Destination, error) {
+	if m, err := d.s.loadChannels(ctx); err == nil {
+		for _, c := range m {
+			if c.Number == number {
+				return engine.Destination{Kind: engine.DestinationDiscordChannel, ID: c.ID, Number: number}, nil
+			}
+		}
+	}
+	return d.Directory.ResolveNumber(ctx, number)
+}
+
+// Engine is the engine's Discord channels: the service as source and
+// peer, the prompts, and an audit entry for each call into a channel.
+func (s *Service) Engine(speak engine.Speaker) *engine.Discord {
+	return &engine.Discord{Source: s, Peer: s, Speak: speak, OnJoin: func(ch engine.DiscordChannel, callID string, from engine.Party) {
+		dept, _ := parseID(ch.DepartmentID)
+		who := from.Extension
+		if who == "" {
+			who = from.Number
+		}
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			err := s.o.DB.InTx(ctx, func(tx *store.Tx) error {
+				return auditlog.Write(ctx, tx, auditlog.Actor{Name: who, Via: auditlog.ViaSystem}, auditlog.Entry{Action: "discord_channel.called",
+					TargetType: "discord_channel", TargetID: ch.ID, DepartmentID: dept,
+					Details: map[string]any{"call_id": callID, "name": ch.Name, "number": ch.Number, "from": who}})
+			})
+			if err != nil {
+				s.o.Log.Warn("the audit entry of a call into a Discord channel was not saved", "err", err)
+			}
+		}()
+	}}
+}
+
+// TestResult says how a test of a channel went.
+type TestResult struct {
+	OK bool `json:"ok"`
+	// Reason is why it failed: token_refused, bot_off, not_in_server,
+	// no_channel, missing_permissions, channel_busy, channel_full,
+	// join_timeout or voice_unreachable.
+	Reason  string   `json:"reason"`
+	Missing []string `json:"missing"`
+}
+
+// Test joins a channel for a few seconds and says what failed.
+func (s *Service) Test(ctx context.Context, botID int64, guild, channel string) TestResult {
+	if s.o.Manager == nil {
+		return TestResult{Reason: "bot_off", Missing: []string{}}
+	}
+	err := s.o.Manager.Test(ctx, botID, guild, channel, 3*time.Second)
+	if err != nil {
+		s.o.Log.Info("a test of a Discord channel failed", "bot", botID, "err", err)
+	}
+	return testResult(err)
+}
+
+func testResult(err error) TestResult {
+	r := TestResult{OK: err == nil, Missing: []string{}}
+	var pe *discord.PermissionError
+	switch {
+	case err == nil:
+	case errors.Is(err, discord.ErrTokenRefused):
+		r.Reason = "token_refused"
+	case errors.Is(err, discord.ErrBotOff):
+		r.Reason = "bot_off"
+	case errors.Is(err, discord.ErrNotInServer):
+		r.Reason = "not_in_server"
+	case errors.Is(err, discord.ErrNoChannel):
+		r.Reason = "no_channel"
+	case errors.As(err, &pe):
+		r.Reason, r.Missing = "missing_permissions", pe.Missing
+	case errors.Is(err, discord.ErrChannelBusy):
+		r.Reason = "channel_busy"
+	case errors.Is(err, discord.ErrChannelFull):
+		r.Reason = "channel_full"
+	case errors.Is(err, discord.ErrJoinTimeout):
+		r.Reason = "join_timeout"
+	default:
+		r.Reason = "voice_unreachable"
+	}
+	return r
+}
+
+// Status is a bot's connection and servers.
+func (s *Service) Status(id string) discord.BotStatus {
+	if s.o.Manager == nil {
+		return discord.BotStatus{State: discord.StateOffline, Guilds: []discord.GuildInfo{}}
+	}
+	n, _ := strconv.ParseInt(id, 10, 64)
+	return s.o.Manager.Status(n)
+}
+
+// VoiceChannels lists a server's voice channels as the bot sees them.
+func (s *Service) VoiceChannels(botID string, guild string) ([]discord.Channel, error) {
+	if s.o.Manager == nil {
+		return nil, ErrBotOff
+	}
+	n, _ := strconv.ParseInt(botID, 10, 64)
+	b := s.o.Manager.Bot(n)
+	if b == nil {
+		return nil, ErrBotOff
+	}
+	list, err := b.VoiceChannels(guild)
+	if errors.Is(err, discord.ErrNotInServer) {
+		return nil, ErrChannelInvalid
+	}
+	return list, err
+}
+
+// Describe names a channel's server and channel as the bot sees them now,
+// for a channel being saved; it refuses a channel the bot does not see.
+func (s *Service) Describe(x *Channel) error {
+	list, err := s.VoiceChannels(x.BotID, x.GuildID)
+	if err != nil {
+		return err
+	}
+	for _, c := range list {
+		if c.ID == x.ChannelID {
+			if c.Hidden() {
+				return ErrChannelInvalid
+			}
+			x.ChannelName = c.Name
+			if st := s.Status(x.BotID); st.State != "" {
+				for _, g := range st.Guilds {
+					if g.ID == x.GuildID {
+						x.GuildName = g.Name
+					}
+				}
+			}
+			return nil
+		}
+	}
+	return ErrChannelInvalid
+}
+
+// String is for logs.
+func (c Channel) String() string { return fmt.Sprintf("discord channel %s (%s)", c.ID, c.Number) }
