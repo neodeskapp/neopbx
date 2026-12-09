@@ -336,7 +336,7 @@
 	async function removeDetectionRow(d: FaxDetection) {
 		const ok = await confirm({
 			title: t('fax.detection_remove_title'),
-			message: t('fax.detection_remove_confirm', { number: d.did_number }),
+			message: t('fax.detection_remove_confirm', { number: formatPhone(d.did_number) }),
 			confirmLabel: t('fax.detection_remove_button'),
 			confirmIcon: ICONS.delete,
 			danger: true
@@ -344,7 +344,7 @@
 		if (!ok) return;
 		try {
 			await removeDetection(d.did_id);
-			toast.success(t('fax.detection_removed', { number: d.did_number }));
+			toast.success(t('fax.detection_removed', { number: formatPhone(d.did_number) }));
 			void loadDetection();
 		} catch (err) {
 			failed(err);
@@ -506,7 +506,7 @@
 {#snippet numberCell(b: FaxBox)}{#if b.number}{b.number}{:else}<Empty
 			word={t('common.none')}
 		/>{/if}{/snippet}
-{#snippet faxNumberCell(b: FaxBox)}{#if b.fax_number}{b.fax_number}{:else}<Empty
+{#snippet faxNumberCell(b: FaxBox)}{#if b.fax_number}{formatPhone(b.fax_number)}{:else}<Empty
 			word={t('common.none')}
 		/>{/if}{/snippet}
 {#snippet unreadCell(b: FaxBox)}{#if b.unread}<a
@@ -521,10 +521,10 @@
 		>
 	</MenuButton>
 {/snippet}
-{#snippet didCell(d: FaxDetection)}{d.did_number}{/snippet}
+{#snippet didCell(d: FaxDetection)}{formatPhone(d.did_number)}{/snippet}
 {#snippet detectionBoxCell(d: FaxDetection)}{boxName.get(d.box_id) ?? d.box_name}{/snippet}
 {#snippet detectionActionsCell(d: FaxDetection)}
-	<MenuButton kebab label={t('fax.detection_actions_for', { number: d.did_number })}>
+	<MenuButton kebab label={t('fax.detection_actions_for', { number: formatPhone(d.did_number) })}>
 		<MenuItem class="act-delete" icon={ICONS.delete} danger onselect={() => void removeDetectionRow(d)}
 			>{t('fax.detection_remove_menu')}</MenuItem
 		>

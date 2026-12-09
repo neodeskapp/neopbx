@@ -13,6 +13,7 @@ import {
 	accountStatus,
 	assignableRoles,
 	changedOnly,
+	keepEdits,
 	auditArea,
 	auditViewFromParams,
 	auditViewSearch,
@@ -268,5 +269,23 @@ describe('changedOnly', () => {
 			published: false,
 			number_range_end: '298'
 		});
+	});
+});
+
+describe('keepEdits', () => {
+	test('takes the fresh values and keeps only the fields the person edited', () => {
+		const was = { first_name: 'Ben', email: 'ben@fernhill.example', profile: { ring: 20 } };
+		const mine = { first_name: 'Benjamin', email: 'ben@fernhill.example', profile: { ring: 30 } };
+		const fresh = { first_name: 'Ben', email: 'b.schulz@fernhill.example', profile: { ring: 20 } };
+		expect(keepEdits(fresh, mine, was)).toEqual({
+			first_name: 'Benjamin',
+			email: 'b.schulz@fernhill.example',
+			profile: { ring: 30 }
+		});
+	});
+
+	test('without edits it is the fresh copy', () => {
+		const was = { number: '301' };
+		expect(keepEdits({ number: '305' }, { ...was }, was)).toEqual({ number: '305' });
 	});
 });

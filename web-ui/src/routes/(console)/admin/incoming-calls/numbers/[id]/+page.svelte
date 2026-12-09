@@ -990,18 +990,13 @@
 		align-items: center;
 		gap: 12px;
 	}
+	/* The key a caller presses: a bold digit, not a key cap in a box */
 	.key-cap {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 26px;
-		padding: 0 8px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: var(--np-radius-s);
-		background: var(--np-fill);
 		color: var(--np-ink);
-		font-size: 12px;
+		font-size: 15px;
 		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		text-align: center;
 	}
 	.save-note {
 		margin-inline-end: auto;

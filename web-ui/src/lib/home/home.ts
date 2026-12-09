@@ -370,27 +370,41 @@ const RAN_VERBS = new Set([
 
 /** Human-readable one-line sentence for a recent audit log entry */
 export function activityHeadline(item: HomeActivityItem): string {
+	return activityLine(item).title;
+}
+
+/**
+ * The sentence of an entry, with the thing's name in it when the entry has
+ * one ("Mira Novak added Praxis Dr. Albrecht to Phonebook"), and the line
+ * under it: the summary, only when the sentence does not hold it already.
+ */
+export function activityLine(item: HomeActivityItem): { title: string; sub: string } {
 	const areaCode = auditArea(item.action);
 	const areaKey = AUDIT_AREA_KEY[areaCode];
 	const area = areaKey ? t(areaKey) : areaCode.replaceAll('_', ' ');
 	const dot = item.action.indexOf('.');
 	const verb = dot >= 0 ? item.action.slice(dot + 1) : '';
 	const actor = item.actor_name.trim() || t('home.activity_system');
+	const name = item.summary.trim();
+	const said = (key: string, plainKey: string) =>
+		name
+			? { title: t(key, { actor, area, name }), sub: '' }
+			: { title: t(plainKey, { actor, area }), sub: '' };
 
 	if (verb === 'failed' || verb.endsWith('_failed')) {
-		return t('home.activity_failed', { area });
+		return { title: t('home.activity_failed', { area }), sub: name };
 	}
 	if (ADDED_VERBS.has(verb) || verb.endsWith('_created') || verb.endsWith('_added')) {
-		return t('home.activity_added', { actor, area });
+		return said('home.activity_added_named', 'home.activity_added');
 	}
 	if (REMOVED_VERBS.has(verb) || verb.endsWith('_deleted') || verb.endsWith('_removed')) {
-		return t('home.activity_removed', { actor, area });
+		return said('home.activity_removed_named', 'home.activity_removed');
 	}
 	if (UPDATED_VERBS.has(verb) || verb.endsWith('_updated') || verb.endsWith('_changed')) {
-		return t('home.activity_updated', { actor, area });
+		return said('home.activity_updated_named', 'home.activity_updated');
 	}
 	if (RAN_VERBS.has(verb)) {
-		return t('home.activity_ran', { actor, area });
+		return { title: t('home.activity_ran', { actor, area }), sub: name };
 	}
-	return t('home.activity_changed', { actor, area });
+	return said('home.activity_changed_named', 'home.activity_changed');
 }
