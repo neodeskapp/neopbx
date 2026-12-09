@@ -159,6 +159,8 @@ test.describe('Chat', () => {
 				.then((b) => b.data as { webhook_path: string });
 			// A number of the reserved Berlin range that no seeded contact has
 			const from = '+493023125' + String(850 + (Date.now() % 100));
+			// The list, the thread and the composer write it as a number
+			const shown = from.replace(/^\+49(30)(23125)(\d{3})$/, '+49 $1 $2 $3');
 			const hook = await request.newContext({ baseURL, storageState: { cookies: [], origins: [] } });
 			const res = await hook.post(webhook_path, {
 				data: { event: 'inbound', from, to: '+493023125005', text: 'Is the screen of my phone fixed?' }
@@ -167,12 +169,17 @@ test.describe('Chat', () => {
 			await hook.dispose();
 			await owner.ctx.dispose();
 			// It shows in Ben's waiting list without a reload
-			await openConversation(page, from);
+			await openConversation(page, shown);
 			await expect(thread(page).getByText('Is the screen of my phone fixed?')).toBeVisible();
+			// One primary at a time (#556): Send, with Take and New conversation as text buttons
+			const primaries = page.locator('#main-content .btn-primary');
+			await expect(primaries).toHaveCount(1);
+			await expect(primaries).toContainText('Send');
 			await page.getByRole('button', { name: 'Take' }).click();
 			await expect(page.getByText('You took the conversation.').first()).toBeVisible();
+			await expect(primaries).toHaveCount(1);
 			await expect(thread(page).getByText('Ben Schulz took the conversation.')).toBeVisible();
-			await send(page, from, 'Yes, you can pick it up today.');
+			await send(page, shown, 'Yes, you can pick it up today.');
 			await expect(thread(page).getByText('Yes, you can pick it up today.')).toBeVisible();
 			await expect(thread(page).getByText('Sent').last()).toBeVisible({ timeout: 20_000 });
 			await expectNoAxeViolations(page);

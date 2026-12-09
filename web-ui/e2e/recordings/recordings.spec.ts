@@ -117,8 +117,10 @@ test.describe('as a user', () => {
 
 	test('sees only the recordings of calls of their own extension, and cannot delete', async ({ page }) => {
 		await open(page, '/phone/recordings', 'Recordings');
-		await expect(page.getByText('1 recording')).toBeVisible();
 		await expect(page.getByRole('row', { name: /Ben Schulz \(301\)/ })).toBeVisible();
+		// One row and no filter: no count over it
+		await expect(page.getByRole('table').locator('tbody tr')).toHaveCount(1);
+		await expect(page.getByText('1 recording')).toHaveCount(0);
 		await page.getByRole('button', { name: /Actions for the recording Ben Schulz/ }).click();
 		await expect(page.getByRole('menuitem', { name: 'Delete…' })).toHaveCount(0);
 		await expect(page.getByRole('menuitem', { name: 'Open and play' })).toBeVisible();
