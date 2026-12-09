@@ -8,7 +8,7 @@
 -->
 <script lang="ts">
 	import type { WallboardBoard } from '#lib/api/supervisor.ts';
-	import { formatDateTime, formatDuration, formatList, formatNumber, formatTime } from '#lib/i18n/format.ts';
+	import { formatDateTime, formatDuration, formatNumber, formatTime, formatWords } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import {
 		agentGroups,
@@ -115,7 +115,7 @@
 					{#each groups as g (g.state)}
 						<li class="agent-group">
 							<span class="agent-state"><Status tone={g.tone} label={t(g.key)} /></span>
-							<span class="agent-names">{formatList(g.names)}</span>
+							<span class="agent-names">{formatWords(g.names)}</span>
 						</li>
 					{/each}
 				</ul>
@@ -199,6 +199,19 @@
 		display: flex;
 		flex-direction: column;
 		gap: var(--space-3);
+	}
+	/* The state's mark grows with the board's text, on its middle (#568) */
+	.agent-state :global(.status) {
+		align-items: center;
+	}
+	.agent-state :global(.status::before) {
+		width: 0.5em;
+		height: 0.5em;
+	}
+	.agent-state :global(.status.is-waiting::before),
+	.agent-state :global(.status.is-warning::before) {
+		width: 0.55em;
+		height: 0.6em;
 	}
 	.agent-group {
 		display: grid;

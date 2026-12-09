@@ -1,0 +1,255 @@
+{
+	"calls": [
+		{
+			"id": "272d17116ce092f3",
+			"state": "talking",
+			"direction": "internal",
+			"department_id": "1",
+			"trunk_id": "",
+			"trunk_name": "",
+			"emergency": false,
+			"on_hold": false,
+			"from": {
+				"extension_id": "2",
+				"extension": "201",
+				"name": "Jonas Weber",
+				"device_id": "3",
+				"number": "",
+				"trunk_id": ""
+			},
+			"to": {
+				"extension_id": "4",
+				"extension": "203",
+				"name": "Lukas Meyer",
+				"device_id": "",
+				"number": "203",
+				"trunk_id": ""
+			},
+			"answered_by": {
+				"extension_id": "4",
+				"extension": "203",
+				"name": "Lukas Meyer",
+				"device_id": "7",
+				"number": "",
+				"trunk_id": ""
+			},
+			"ringing_device_ids": [],
+			"started_at": "2026-12-09T10:51:03.333Z",
+			"answered_at": "2026-12-09T10:51:09.737Z",
+			"ended_at": null,
+			"outcome": "",
+			"ended_by": "",
+			"parties": [
+				{
+					"extension_id": "2",
+					"extension": "201",
+					"name": "Jonas Weber",
+					"device_id": "3",
+					"number": "201",
+					"trunk_id": ""
+				},
+				{
+					"extension_id": "4",
+					"extension": "203",
+					"name": "Lukas Meyer",
+					"device_id": "7",
+					"number": "203",
+					"trunk_id": ""
+				}
+			],
+			"held_by": null,
+			"queue": null,
+			"recording": false,
+			"may_control": true,
+			"may_listen": true,
+			"may_park": true
+		},
+		{
+			"id": "776ebb8f0a5a0d7f",
+			"state": "routing",
+			"direction": "internal",
+			"department_id": "2",
+			"trunk_id": "",
+			"trunk_name": "",
+			"emergency": false,
+			"on_hold": false,
+			"from": {
+				"extension_id": "5",
+				"extension": "300",
+				"name": "Mira Novak",
+				"device_id": "19",
+				"number": "",
+				"trunk_id": ""
+			},
+			"to": {
+				"extension_id": "8",
+				"extension": "400",
+				"name": "Tobias Lang",
+				"device_id": "",
+				"number": "400",
+				"trunk_id": ""
+			},
+			"answered_by": {
+				"extension_id": "8",
+				"extension": "400",
+				"name": "Tobias Lang",
+				"device_id": "12",
+				"number": "",
+				"trunk_id": ""
+			},
+			"ringing_device_ids": [],
+			"started_at": "2026-12-09T10:51:04.341Z",
+			"answered_at": "2026-12-09T10:51:10.745Z",
+			"ended_at": null,
+			"outcome": "",
+			"ended_by": "",
+			"parties": [],
+			"held_by": null,
+			"queue": null,
+			"recording": false,
+			"may_control": true,
+			"may_listen": false,
+			"may_park": false
+		},
+		{
+			"id": "569c8618d2a4eab9",
+			"state": "talking",
+			"direction": "internal",
+			"department_id": "2",
+			"trunk_id": "",
+			"trunk_name": "",
+			"emergency": false,
+			"on_hold": false,
+			"from": {
+				"extension_id": "6",
+				"extension": "301",
+				"name": "Ben Schulz",
+				"device_id": "10",
+				"number": "",
+				"trunk_id": ""
+			},
+			"to": {
+				"extension_id": "",
+				"extension": "",
+				"name": "",
+				"device_id": "",
+				"number": "720",
+				"trunk_id": ""
+			},
+			"answered_by": {
+				"extension_id": "9",
+				"extension": "500",
+				"name": "Nora Wagner",
+				"device_id": "13",
+				"number": "",
+				"trunk_id": ""
+			},
+			"ringing_device_ids": [],
+			"started_at": "2026-12-09T10:51:05.272Z",
+			"answered_at": "2026-12-09T10:51:11.676Z",
+			"ended_at": null,
+			"outcome": "",
+			"ended_by": "",
+			"parties": [
+				{
+					"extension_id": "6",
+					"extension": "301",
+					"name": "Ben Schulz",
+					"device_id": "10",
+					"number": "301",
+					"trunk_id": ""
+				},
+				{
+					"extension_id": "9",
+					"extension": "500",
+					"name": "Nora Wagner",
+					"device_id": "13",
+					"number": "500",
+					"trunk_id": ""
+				}
+			],
+			"held_by": null,
+			"queue": {
+				"id": "3",
+				"number": "720",
+				"name": "Billing questions"
+			},
+			"recording": false,
+			"may_control": true,
+			"may_listen": true,
+			"may_park": true
+		}
+	],
+	"waiting": [
+		{
+			"call_id": "266a9bebea43908c",
+			"kind": "queue",
+			"from": {
+				"extension_id": "14",
+				"number": "290",
+				"name": "Hot desk"
+			},
+			"to": {
+				"extension_id": "",
+				"number": "710",
+				"name": "Sales"
+			},
+			"queue": {
+				"id": "2",
+				"number": "710",
+				"name": "Sales"
+			},
+			"department_id": "1",
+			"since": "2026-12-09T10:52:19.795Z",
+			"may_divert": true,
+			"position": 1,
+			"priority": true,
+			"sla_breached": true,
+			"callback": false
+		}
+	],
+	"parked": [
+		{
+			"call_id": "776ebb8f0a5a0d7f",
+			"slot_id": "1",
+			"slot_number": "770",
+			"slot_name": "Front desk",
+			"department_id": "1",
+			"party": {
+				"extension_id": "5",
+				"extension": "300",
+				"name": "Mira Novak",
+				"number": "300"
+			},
+			"parker": {
+				"extension_id": "8",
+				"extension": "400",
+				"name": "Tobias Lang",
+				"number": ""
+			},
+			"parked_at": "2026-12-09T10:52:06.765Z",
+			"returns_at": "2026-12-09T10:54:06.765Z",
+			"may_retrieve": true
+		}
+	],
+	"sessions": [
+		{
+			"call_id": "8e447e24709974d4",
+			"mode": "listen",
+			"supervisor": {
+				"extension_id": "1",
+				"number": "200",
+				"name": "Clara Fernhill"
+			},
+			"target_call_id": "272d17116ce092f3",
+			"party": {
+				"extension_id": "4",
+				"number": "203",
+				"name": "Lukas Meyer"
+			},
+			"department_id": "1",
+			"started_at": "2026-12-09T10:51:35.953Z",
+			"own": true
+		}
+	]
+}

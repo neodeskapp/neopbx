@@ -88579,6 +88579,7 @@
           "name",
           "department_id",
           "capacity",
+          "timeout_seconds",
           "may_retrieve"
         ],
         "additionalProperties": false,
@@ -88599,6 +88600,10 @@
           },
           "capacity": {
             "type": "integer"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "description": "How long a call stays parked before it comes back."
           },
           "may_retrieve": {
             "type": "boolean"

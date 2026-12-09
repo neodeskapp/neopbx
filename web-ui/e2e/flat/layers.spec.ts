@@ -191,3 +191,47 @@ test.describe('layers over the Admin pages', () => {
 		});
 	}
 });
+
+/**
+ * The layers of the Supervisor and Phone pages (part 3 of the flat console),
+ * checked the same way as the Admin ones above
+ */
+const MORE_LAYERS: Record<string, Layer> = {
+	'Live: the people': { page: '/supervisor/live', open: button('People') },
+	"Live: a queue's supervisors": { page: '/supervisor/live', open: button('Supervisors') },
+	"Live: an agent's menu": { page: '/supervisor/live', open: button(/^Actions for /) },
+	'Wallboard: add a wallboard': { page: '/supervisor/wallboard', open: button('Add wallboard') },
+	"Wallboard: a board's menu": { page: '/supervisor/wallboard', open: button(/^Actions for /) }
+};
+
+test.describe('layers over the Supervisor and Phone pages', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ allowProblems: /./, actionTimeout: 15_000 });
+	test.describe.configure({ mode: 'parallel' });
+
+	for (const run of [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	]) {
+		test(`dialogs, sheets and menus at ${run.width} px in ${run.scheme} are flat inside`, async ({
+			page
+		}) => {
+			test.setTimeout(10 * 60_000);
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			const found: string[] = [];
+			for (const [name, layer] of Object.entries(MORE_LAYERS)) {
+				await page.goto(`${UI}${layer.page}`);
+				await settle(page);
+				await layer.open(page);
+				await expect(page.locator(LAYER).first(), `${name} opens`).toBeVisible();
+				await page.mouse.move(1, run.height - 1);
+				await page.waitForTimeout(250);
+				for (const v of await page.evaluate(findFlatViolations, { allow: ALLOW, within: LAYER })) {
+					found.push(`${name} ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+				}
+			}
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
+	}
+});

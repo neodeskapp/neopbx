@@ -1,13 +1,16 @@
 <!--
   Slide-over drawer for blind-transferring an active call or diverting a
   waiting call on Supervisor > Live: free people first, search, or any
-  typed number.
+  typed number. A whole row sends the call. `listedOf` says how many people
+  there are when not all of them loaded (#889).
 -->
 <script lang="ts">
 	import type { SupervisorLivePerson } from '#lib/api/supervisor.ts';
-	import { formatPhone } from '#lib/i18n/format.ts';
+	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { i18n, t } from '#lib/i18n/i18n.svelte.ts';
 	import { personPresenceKind, transferTargets } from '#lib/supervisor/live-board.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { initials } from '#lib/util/display.ts';
 
@@ -18,6 +21,8 @@
 		people: readonly SupervisorLivePerson[];
 		excludeExtensionIds?: readonly string[];
 		busy?: boolean;
+		/** How many people there are, when the list was cut before all of them loaded */
+		listedOf?: number;
 		onselect: (number: string, label: string) => void | Promise<void>;
 		onclose: () => void;
 	}
@@ -29,6 +34,7 @@
 		people,
 		excludeExtensionIds = [],
 		busy = false,
+		listedOf = 0,
 		onselect,
 		onclose
 	}: Props = $props();
@@ -74,37 +80,47 @@
 				/>
 			</div>
 			{#if dialable && !exactMatch}
-				<button type="submit" class="rail-btn sm primary" disabled={busy}>
+				<Button type="submit" variant="primary" disabled={busy}>
 					{t('supervisor.transfer_send_number', { number: formatPhone(trimmed) })}
-				</button>
+				</Button>
 			{/if}
 		</form>
+		{#if listedOf > people.length}
+			<p class="transfer-cut">
+				{t('supervisor.people_cut', { shown: formatNumber(people.length), total: formatNumber(listedOf) })}
+				{t('supervisor.transfer_others')}
+			</p>
+		{/if}
 
 		{#if targets.length > 0}
+			<!-- A whole row sends the call: a large target on a call that is up -->
 			<ul class="transfer-list" aria-label={t('supervisor.transfer_people')}>
 				{#each targets as a (a.extension_id)}
 					{@const kind = personPresenceKind(a)}
-					<li class="transfer-row">
-						<span class="rail-avatar" aria-hidden="true">
-							{initials(a.name, i18n.lang)}
-							<span class={`pm pm-${kind}`}></span>
-						</span>
-						<div class="transfer-info">
-							<span class="transfer-name">
-								<span>{a.name}</span>
-								<span class="transfer-ext">{a.number}</span>
-							</span>
-							<span class={['transfer-state', kind === 'available' && 'is-free']}>
-								{presenceWord(a)}
-							</span>
-						</div>
+					<li>
 						<button
 							type="button"
-							class="rail-btn sm"
+							class="transfer-row"
 							disabled={busy}
 							onclick={() => void onselect(a.number, a.name)}
 						>
-							{t('supervisor.transfer_send')}
+							<span class="rail-avatar" aria-hidden="true">
+								{initials(a.name, i18n.lang)}
+								<span class={`pm pm-${kind}`}></span>
+							</span>
+							<span class="transfer-info">
+								<span class="transfer-name">
+									<span>{a.name}</span>
+									<span class="transfer-ext">{a.number}</span>
+								</span>
+								<span class={['transfer-state', kind === 'available' && 'is-free']}>
+									{presenceWord(a)}
+								</span>
+							</span>
+							<span class="transfer-send">
+								<Icon name="phone_forwarded" />
+								{t('supervisor.transfer_send')}
+							</span>
 						</button>
 					</li>
 				{/each}
@@ -160,9 +176,40 @@
 		grid-template-columns: 32px minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 12px;
-		min-height: 56px;
-		padding: 10px 0;
+		width: 100%;
+		min-height: 60px;
+		padding: 10px 8px;
+		border: 0;
 		border-bottom: 1px solid var(--np-line);
+		background: none;
+		color: inherit;
+		font: inherit;
+		text-align: start;
+		cursor: pointer;
+	}
+	.transfer-row:hover:not(:disabled) {
+		background: var(--np-hover);
+	}
+	.transfer-row:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
+	}
+	.transfer-row:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+	.transfer-send {
+		display: inline-flex;
+		align-items: center;
+		gap: 6px;
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--np-ink);
+	}
+	.transfer-cut {
+		margin: 0;
+		font-size: 13px;
+		color: var(--np-ink-2);
 	}
 	.transfer-info {
 		display: grid;
@@ -228,37 +275,5 @@
 	}
 	.pm-offline {
 		background: var(--np-amber);
-	}
-	.rail-btn {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: 6px;
-		min-height: 32px;
-		padding: 0 11px;
-		border: 1px solid transparent;
-		border-radius: 8px;
-		background: transparent;
-		color: var(--np-ink);
-		font: inherit;
-		font-size: 13px;
-		font-weight: 500;
-		cursor: pointer;
-		white-space: nowrap;
-	}
-	.rail-btn.primary {
-		background: var(--np-blue);
-		border-color: var(--np-blue);
-		color: var(--np-on-blue);
-	}
-	.rail-btn:hover:not(:disabled) {
-		background: var(--np-hover);
-	}
-	.rail-btn.primary:hover:not(:disabled) {
-		background: var(--np-blue-hover);
-	}
-	.rail-btn:disabled {
-		opacity: 0.45;
-		cursor: not-allowed;
 	}
 </style>

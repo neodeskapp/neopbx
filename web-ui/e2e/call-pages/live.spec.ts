@@ -76,7 +76,7 @@ test('a call shows up, rings, is answered and ends without a reload', async ({ p
 	await expect(card).toHaveCount(1, { timeout: 15_000 });
 	await expect(card).toContainText('Clara Fernhill');
 	await expect(card).toContainText('Talking', { timeout: 20_000 });
-	await expect(main(page).getByText('1 call up now')).toBeVisible();
+	await expect(main(page).locator('.figure', { hasText: 'Active calls' })).toContainText('1');
 	await expectNoAxeViolations(page);
 
 	await owner.ctx.post(`/api/calls/${id}/hangup`, { headers: { 'X-CSRF-Token': owner.csrf } });
@@ -201,7 +201,9 @@ test('200 calls at once keep the stream bounded and the page responsive', async 
 			Array.from({ length: 20 }, (_, k) => makeCall(owner, numbers[(i + k) % numbers.length] ?? '201'))
 		);
 	}
-	await expect(main(page).getByText('200 calls up now')).toBeVisible({ timeout: 90_000 });
+	await expect(main(page).locator('.figure', { hasText: 'Active calls' })).toContainText('200', {
+		timeout: 90_000
+	});
 	await expect
 		.poll(async () => (await liveCalls(owner)).filter((c) => c.state === 'talking').length, {
 			timeout: 60_000
