@@ -79,8 +79,9 @@ it runs (`pbx.Service.HoldTrunk`): the engine keeps using it, its state reads `t
 event `trunk.testing` says when a test starts and ends), and what Asterisk says meanwhile reaches neither the
 line's state, its since, its history nor Admin home's lines down. When the test ends, what Asterisk
 says then counts as usual. For those seconds the provider may refuse calls on the line as it does
-for a line that is not signed in: an outside call refused on a held line (anything but busy or no
-answer) tries the outgoing rule's next line, as it would for a line that is down
+for a line that is not signed in: an outside call the provider rejects on a held line (401, 403
+or 407; busy, no answer and a number the provider does not know end the call as usual) tries the
+outgoing rule's next line, as it would for a line that is down
 (`engine.Config.TrunkHeld`, #899). The page says before the click that new incoming calls may not
 reach the line for a few seconds and new outgoing calls may go out over the next line; calls that
 are up stay up.

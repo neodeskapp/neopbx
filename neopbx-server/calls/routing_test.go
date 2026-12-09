@@ -346,7 +346,7 @@ func TestEmergencyCallsTryTheCompanysOwnLinesFirst(t *testing.T) {
 // it for a few seconds (the test sends its sign-in again). An outside
 // call refused there with 403 tries the rule's next line, as it would for
 // a line that is down; without the hold a 403 ends the call, and a busy
-// number ends it under the hold too (#899).
+// number or one that does not exist ends it under the hold too (#899).
 func TestARefusalOnALineUnderTestTakesTheNextLine(t *testing.T) {
 	t.Parallel()
 	holds := pbx.NewControlOnly(nil, nil)
@@ -388,9 +388,15 @@ func TestARefusalOnALineUnderTestTakesTheNextLine(t *testing.T) {
 	if got := tried(carriersim.National(busy)); !slices.Equal(got, []carriersim.Trunk{carriersim.Registration}) || rec.Outcome != engine.OutcomeBusy {
 		t.Errorf("a busy number on the held line tried %v (outcome %s)", got, rec.Outcome)
 	}
+	// A number that does not exist is no refusal of the line.
+	unknown := carriersim.FailingNumber(404)
+	rec = call("c3", unknown)
+	if got := tried(carriersim.National(unknown)); !slices.Equal(got, []carriersim.Trunk{carriersim.Registration}) {
+		t.Errorf("a 404 on the held line tried %v (outcome %s)", got, rec.Outcome)
+	}
 	release()
 	before := len(tried(carriersim.National(refused)))
-	call("c3", refused)
+	call("c4", refused)
 	if got := tried(carriersim.National(refused)); len(got) != before+1 || got[len(got)-1] != carriersim.Registration {
 		t.Errorf("a 403 without a hold tried %v", got[before:])
 	}
