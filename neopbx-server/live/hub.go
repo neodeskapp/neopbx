@@ -51,6 +51,9 @@ type Hub struct {
 	trunks    map[string]Trunk
 	presence  map[string]Presence
 	connected *bool
+	// seeds are the trunks that existed when the server started, with
+	// their last change in the event log (SeedTrunks); each is used once.
+	seeds map[string]TrunkMark
 
 	dropped atomic.Int64
 }
@@ -166,6 +169,29 @@ func (h *Hub) DevicesRegistered(online map[string]bool) {
 			h.device(r, on)
 		}
 	})
+}
+
+// TrunkMark is the last change of a trunk's state the event log holds:
+// the state it went into (TrunkUp, TrunkDown) and when; zero when it holds
+// none.
+type TrunkMark struct {
+	State string
+	At    time.Time
+}
+
+// SeedTrunks names the trunks that exist when the server starts, by id,
+// each with its last change in the event log. The first state the hub sees
+// of such a trunk began at that change when it is the same state; else the
+// hub cannot tell when it began, and its since is when the hub first saw
+// it, marked as at least (Trunk.SinceAtLeast). A trunk made later starts
+// when the hub first sees it. Call it before Run.
+func (h *Hub) SeedTrunks(marks map[string]TrunkMark) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.seeds = make(map[string]TrunkMark, len(marks))
+	for id, m := range marks {
+		h.seeds[id] = m
+	}
 }
 
 // TrunksRegistered takes the registrations of trunks by endpoint name
@@ -393,10 +419,20 @@ func (h *Hub) publishTrunk(ctx context.Context, typ string, t Trunk) {
 	}
 	switch {
 	case had && before.State == t.State:
-		t.Since = before.Since
+		t.Since, t.SinceAtLeast = before.Since, before.SinceAtLeast
 	case t.State != TrunkUnknown:
 		since := httpx.TimeOf(h.now())
-		t.Since = &since
+		t.Since, t.SinceAtLeast = &since, false
+		// The first state seen of a trunk that was there at the start.
+		if seed, ok := h.seeds[t.ID]; ok && (!had || before.State == TrunkUnknown) {
+			delete(h.seeds, t.ID)
+			if seed.State == t.State && !seed.At.IsZero() && !seed.At.After(since.Time) {
+				at := httpx.TimeOf(seed.At)
+				t.Since = &at
+			} else {
+				t.SinceAtLeast = true
+			}
+		}
 	}
 	h.trunks[t.ID] = t
 	h.mu.Unlock()
@@ -423,7 +459,7 @@ func trunkState(reg Registration) string {
 }
 
 func sameTrunk(a, b Trunk) bool {
-	if a.Name != b.Name || a.State != b.State || a.Registration != b.Registration || a.CallsUp != b.CallsUp || a.Testing != b.Testing {
+	if a.Name != b.Name || a.State != b.State || a.SinceAtLeast != b.SinceAtLeast || a.Registration != b.Registration || a.CallsUp != b.CallsUp || a.Testing != b.Testing {
 		return false
 	}
 	if (a.Reachable == nil) != (b.Reachable == nil) {

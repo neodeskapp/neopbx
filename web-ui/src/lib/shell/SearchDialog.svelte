@@ -423,10 +423,6 @@
 		min-width: 24px;
 		height: 22px;
 		padding: 0 6px;
-		border: 1px solid var(--np-line-strong);
-		border-bottom-width: 2px;
-		border-radius: 5px;
-		background: var(--np-bg);
 		color: var(--np-ink-2);
 		font-family: var(--np-font-text);
 		font-size: 11px;

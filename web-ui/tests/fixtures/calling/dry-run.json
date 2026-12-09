@@ -16,7 +16,8 @@
 				"caller_id": "",
 				"caller_id_e164": "",
 				"skipped": "disabled",
-				"carries_caller_id": true
+				"carries_caller_id": true,
+				"last_resort": false
 			}
 		],
 		"caller_id_warning": false

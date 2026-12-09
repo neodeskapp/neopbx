@@ -443,7 +443,7 @@ class _FakeApiCaller implements ApiCaller {
           <String, Object?>{
             'department_id': '',
             'lines': <Object?>[
-              <String, Object?>{'trunk_id': 'tr-1', 'caller_id': '+493023125000'},
+              <String, Object?>{'trunk_id': 'tr-1', 'caller_id': '+493023125000', 'last_resort': false},
             ],
             'hidden_lines': 0,
             'caller_id': '+493023125000',

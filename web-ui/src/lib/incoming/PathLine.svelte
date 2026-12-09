@@ -58,31 +58,23 @@
 		font-size: 12px;
 		font-weight: 500;
 	}
+	/* Each step is a word between arrows: no frame, no fill */
 	.path-node {
 		display: inline-flex;
 		align-items: center;
 		max-width: 100%;
-		padding: 3px 10px;
-		border: 1px solid var(--np-line);
-		border-radius: var(--np-radius-s);
-		background: var(--np-fill);
 		color: var(--np-ink);
 		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 	.path-node.subtle {
-		background: transparent;
 		color: var(--np-ink-2);
 		font-weight: 400;
 	}
 	.path-node.warn {
-		border-color: color-mix(in srgb, var(--np-amber) 45%, var(--np-line));
-		background: var(--np-amber-tint);
 		color: var(--np-amber);
 	}
 	.path-node.danger {
-		border-color: color-mix(in srgb, var(--np-red) 45%, var(--np-line));
-		background: var(--np-red-tint);
 		color: var(--np-red-ink);
 	}
 	.path-arrow {

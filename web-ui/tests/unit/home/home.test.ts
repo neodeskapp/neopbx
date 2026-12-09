@@ -17,7 +17,6 @@ import {
 	nextSetupStepKey,
 	changesHomeAttention,
 	reloadsHome,
-	setupPercent,
 	setupStepCopy,
 	visibleFigureCount
 } from '../../../src/lib/home/home.ts';
@@ -117,6 +116,43 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 			},
 			title: 'Main line is down',
 			detail: 'The provider refused the sign-in.',
+			action: 'Open lines'
+		},
+		{
+			// Since when the log says the state began
+			item: {
+				kind: 'lines_down',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/lines/providers/1',
+				details: {
+					name: 'Main line',
+					names: 'Main line',
+					reason: 'rejected',
+					since: '2026-12-08T06:02:00.000Z'
+				}
+			},
+			title: 'Main line is down',
+			detail: 'The provider refused the sign-in. Down since ',
+			action: 'Open lines'
+		},
+		{
+			// A state the server found at its start, which the log does not date
+			item: {
+				kind: 'lines_down',
+				severity: 'critical',
+				count: 1,
+				href: '/admin/lines/providers/1',
+				details: {
+					name: 'Main line',
+					names: 'Main line',
+					reason: 'rejected',
+					since: '2026-12-08T06:02:00.000Z',
+					since_at_least: 'true'
+				}
+			},
+			title: 'Main line is down',
+			detail: 'The provider refused the sign-in. Down since at least ',
 			action: 'Open lines'
 		},
 		{
@@ -334,13 +370,11 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 });
 
 describe('setup guide and activity helpers', () => {
-	test('nextSetupStepKey finds the first undone step and setupPercent computes ratio', () => {
+	test('nextSetupStepKey finds the first undone step', () => {
 		const setup = v.parse(wrapped(ConsoleHome), setupFixture).setup;
 		expect(nextSetupStepKey(setup)).toBe('add_numbers');
-		expect(setupPercent(setup)).toBe(25);
 		const doneSetup = v.parse(wrapped(ConsoleHome), runningFixture).setup;
 		expect(nextSetupStepKey(doneSetup)).toBeNull();
-		expect(setupPercent(doneSetup)).toBe(100);
 	});
 
 	test('setupStepCopy reflects done and undone states', () => {

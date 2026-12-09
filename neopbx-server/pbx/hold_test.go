@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/live"
 )
@@ -80,5 +81,98 @@ func TestRegistrationAndContactLinesAreRead(t *testing.T) {
 	}
 	if c := contacts["trk-1"]; c.Status != "NonQual" {
 		t.Errorf("trk-1 %+v", c)
+	}
+}
+
+// scriptControl answers "pjsip show registrations" from a script, one
+// answer per look (the last one stays), and counts the sign-ins sent.
+type scriptControl struct {
+	commandControl
+	looks []string
+	sent  int
+}
+
+func (c *scriptControl) Command(ctx context.Context, command string) (string, error) {
+	c.mu.Lock()
+	switch command {
+	case "pjsip show registrations":
+		answer := c.looks[0]
+		if len(c.looks) > 1 {
+			c.looks = c.looks[1:]
+		}
+		c.mu.Unlock()
+		return answer, nil
+	case "pjsip send register trk-1":
+		c.sent++
+	}
+	c.mu.Unlock()
+	return c.commandControl.Command(ctx, command)
+}
+
+func registration(status, exp string) string {
+	return " trk-1/sip:sip.example.net   trk-1   " + status + "   (exp. " + exp + ")\n"
+}
+
+// After a sign-in that got no answer, the watch sends it again while
+// Asterisk shows it overdue (it dropped it, #898), not while it is still
+// due, and stops once Asterisk has the provider's answer, also a refusal
+// with its own retry, or after a few sends.
+func TestWatchRegistrationSendsADroppedSignInAgain(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		looks []string
+		sends int
+		steps int
+	}{
+		{"dropped, then answered", []string{registration("Unregistered", "30s ago"), registration("Unregistered", "4s"),
+			registration("Unregistered", "2s ago"), registration("Registered", "118s")}, 1, 3},
+		{"due in a few seconds", []string{registration("Registered", "9s"), registration("Unregistered", "3s"),
+			registration("Registered", "119s")}, 0, 2},
+		{"refused, Asterisk retries", []string{registration("Rejected", "300s")}, 0, 0},
+		{"dropped every time", []string{registration("Unregistered", "40s ago")}, 5, 0},
+	} {
+		ctrl := &scriptControl{looks: c.looks}
+		s := NewControlOnly(ctrl, nil)
+		steps := 0
+		s.watchRegistration(context.Background(), "trk-1", func(time.Duration) bool { steps++; return true })
+		if ctrl.sent != c.sends {
+			t.Errorf("%s: %d sign-ins sent, want %d", c.name, ctrl.sent, c.sends)
+		}
+		if c.steps > 0 && steps != c.steps {
+			t.Errorf("%s: %d steps, want %d", c.name, steps, c.steps)
+		}
+		if steps > int(registrationWatchFor/registrationWatchEvery) {
+			t.Errorf("%s: the watch went on for %d steps", c.name, steps)
+		}
+	}
+}
+
+// One watch runs per trunk, and the service's end ends it.
+func TestWatchRegistrationRunsOncePerTrunk(t *testing.T) {
+	ctrl := &scriptControl{looks: []string{registration("Unregistered", "1s")}}
+	s := NewControlOnly(ctrl, nil)
+	ctx, cancel := context.WithCancel(context.Background())
+	s.life = ctx
+	s.WatchRegistration("trk-1")
+	s.WatchRegistration("trk-1")
+	s.testMu.Lock()
+	n := len(s.watching)
+	s.testMu.Unlock()
+	if n != 1 {
+		t.Errorf("%d watches", n)
+	}
+	cancel()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		s.testMu.Lock()
+		n = len(s.watching)
+		s.testMu.Unlock()
+		if n == 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the watch did not end with the service")
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }

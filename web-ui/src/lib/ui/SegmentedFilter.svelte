@@ -1,9 +1,8 @@
 <!--
   The one component for view filters:
   status filters above a list, list/grid switches, date presets. A group
-  with an aria-label; each option is a button with aria-pressed, and the
-  neighbours share one border. The selected one is tinted, outlined in the
-  accent and has the full text colour. Counts belong in the label text
+  with an aria-label; each option is a text button with aria-pressed. The
+  selected one is filled and has the full text colour; none has a frame. Counts belong in the label text
   ("Online (3)"), passed by the caller. Page tabs are Tabs, not this.
   Keyboard: Tab reaches each button, Space or Enter picks it.
 -->
@@ -43,11 +42,12 @@
 </div>
 
 <style>
-	/* One line; where it doesn't fit, it scrolls sideways (a wrapped second
-	   line would lose the shared borders and the rounded ends). The padding
-	   keeps the focus ring inside the scrolling box, the margin takes it back. */
+	/* One line of text buttons; the chosen one is filled. Where it doesn't
+	   fit, it scrolls sideways. The padding keeps the focus ring inside the
+	   scrolling box, the margin takes it back. */
 	.segmented {
 		display: inline-flex;
+		gap: var(--space-1);
 		max-width: calc(100% + 2 * var(--seg-ring));
 		margin: calc(-1 * var(--seg-ring));
 		padding: var(--seg-ring);
@@ -64,9 +64,9 @@
 		gap: var(--space-1);
 		min-height: var(--control-h);
 		padding: 0 var(--control-pad-x);
-		border: 1px solid var(--border);
-		border-radius: 0;
-		background: var(--bg);
+		border: 0;
+		border-radius: var(--control-radius);
+		background: transparent;
 		color: var(--text-muted);
 		font: inherit;
 		font-weight: var(--control-weight);
@@ -75,32 +75,16 @@
 		cursor: pointer;
 		transition:
 			background-color var(--motion),
-			border-color var(--motion);
-	}
-	/* Neighbours share one border line */
-	.filter-btn + .filter-btn {
-		margin-inline-start: -1px;
-	}
-	.filter-btn:first-child {
-		border-start-start-radius: var(--control-radius);
-		border-end-start-radius: var(--control-radius);
-	}
-	.filter-btn:last-child {
-		border-start-end-radius: var(--control-radius);
-		border-end-end-radius: var(--control-radius);
+			color var(--motion);
 	}
 	.filter-btn:hover {
 		background: var(--hover);
 		color: var(--text);
 	}
 	.filter-btn[aria-pressed='true'] {
-		z-index: 1;
-		border-color: var(--accent);
-		background: var(--accent-tint);
+		background: var(--hover);
 		color: var(--text);
-	}
-	.filter-btn:focus-visible {
-		z-index: 2;
+		font-weight: 600;
 	}
 	.filter-btn:disabled {
 		opacity: 0.5;
@@ -112,9 +96,12 @@
 			min-width: var(--control-h);
 		}
 	}
-	/* Windows contrast themes drop the tint: the chosen filter takes the
+	/* Windows contrast themes drop the fill: the chosen filter takes the
 	   system's selection colours instead */
 	@media (forced-colors: active) {
+		.filter-btn {
+			border: 1px solid ButtonText;
+		}
 		.filter-btn[aria-pressed='true'] {
 			border-color: Highlight;
 			background: Highlight;

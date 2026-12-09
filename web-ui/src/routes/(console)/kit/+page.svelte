@@ -40,6 +40,7 @@
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import Meter from '#lib/ui/Meter.svelte';
 	import Notice from '#lib/ui/Notice.svelte';
+	import AttentionRow from '#lib/ui/AttentionRow.svelte';
 	import Pagination from '#lib/ui/Pagination.svelte';
 	import Presence from '#lib/ui/Presence.svelte';
 	import QR from '#lib/ui/QR.svelte';
@@ -395,6 +396,12 @@
 		nOk: 'Backups run every night at 02:00.',
 		nTitle: 'Two-factor sign-in is off',
 		nTitleMsg: 'Anyone with a password can sign in.',
+		aMail: 'Mail delivery is failing',
+		aMailDetail: '1 message failed to send.',
+		aMailAction: 'Open mail',
+		aEmergency: 'No line is chosen for emergency calls',
+		aEmergencyDetail: 'Emergency calls take whichever line is on. Choose the line and the number they show.',
+		aEmergencyAction: 'Open emergency calls',
 		loadingRequests: 'Loading voicemail…',
 		noRequests: 'No voicemail. Messages appear here when someone leaves one.',
 		couldNotLoad: 'Could not load voicemail.',
@@ -1278,6 +1285,27 @@
 			<Notice tone="ok" message={S.nOk} />
 			<Notice tone="warning" title={S.nTitle} message={S.nTitleMsg} />
 		</div>
+		<ul class="attention-list">
+			<li>
+				<AttentionRow
+					tone="critical"
+					title={S.aMail}
+					detail={S.aMailDetail}
+					action={S.aMailAction}
+					href="#x-feedback"
+				/>
+			</li>
+			<li>
+				<AttentionRow
+					tone="warning"
+					title={S.aEmergency}
+					detail={S.aEmergencyDetail}
+					action={S.aEmergencyAction}
+					onclick={() => {}}
+				/>
+			</li>
+			<li><AttentionRow tone="warning" title={S.aEmergency} /></li>
+		</ul>
 		<div class="kit-stack">
 			<States kind="loading" message={S.loadingRequests} />
 			<States kind="empty" message={S.noRequests} />

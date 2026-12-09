@@ -571,7 +571,6 @@
 	.in-use,
 	.source-actions {
 		padding: var(--space-2) var(--row-pad-x);
-		border-inline-start: 3px solid transparent;
 	}
 	.in-use {
 		display: grid;

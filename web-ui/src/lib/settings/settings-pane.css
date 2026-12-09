@@ -58,15 +58,8 @@
 .settings-unified .setting-row {
 	padding: 10px 0;
 	border-bottom-color: var(--np-line);
-	border-inline-start-width: 2px;
 	gap: 10px 24px;
 	align-items: center;
-}
-
-.settings-unified .setting-row.is-changed {
-	padding-inline: 10px;
-	margin-inline: -10px;
-	border-radius: 4px;
 }
 
 .settings-unified .setting-name {
@@ -133,57 +126,6 @@
 	flex-direction: column;
 	gap: 20px;
 	padding-bottom: 16px;
-}
-
-/* Attention banner (matches Rail .attention-item.critical) */
-.settings-unified .attention-banner {
-	position: relative;
-	overflow: hidden;
-	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 16px;
-	max-width: var(--np-reading-w, 720px);
-	padding: 14px 18px 14px 20px;
-	border: 1px solid var(--np-line);
-	border-radius: 10px;
-	background: var(--np-amber-tint);
-}
-
-.settings-unified .attention-banner::before {
-	content: '';
-	position: absolute;
-	inset-inline-start: 0;
-	top: 0;
-	bottom: 0;
-	width: 3px;
-	background: var(--np-amber);
-}
-
-.settings-unified .attention-banner.is-critical {
-	background: var(--np-red-tint);
-}
-
-.settings-unified .attention-banner.is-critical::before {
-	background: var(--np-red);
-}
-
-.settings-unified .attention-copy {
-	display: grid;
-	gap: 3px;
-	min-width: 0;
-}
-
-.settings-unified .attention-copy strong {
-	font-size: 15px;
-	font-weight: 600;
-	color: var(--np-ink);
-}
-
-.settings-unified .attention-copy span {
-	font-size: 13px;
-	color: var(--np-ink-2);
-	overflow-wrap: anywhere;
 }
 
 /* Row lists (RowList and ListRow) inside a section: the rows stay inside
@@ -259,10 +201,6 @@
 }
 
 @media (max-width: 599px) {
-	.settings-unified .attention-banner {
-		grid-template-columns: minmax(0, 1fr);
-		align-items: start;
-	}
 	.settings-unified .calm-row {
 		grid-template-columns: minmax(0, 1fr);
 		gap: 8px;
