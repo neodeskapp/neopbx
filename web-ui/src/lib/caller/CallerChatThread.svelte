@@ -318,14 +318,14 @@
 			</div>
 		</header>
 
-		<!-- A region with a tab stop, so the messages scroll by keyboard too -->
+		<!-- The thread scrolls when it is long: a keyboard must reach it (#810) -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div
 			class="scroll"
 			bind:this={scroller}
+			tabindex="0"
 			role="region"
 			aria-label={t('chat.messages_label', { title })}
-			tabindex="0"
 		>
 			{#if chat.threadLoading && chat.messages.length === 0}
 				<ListState state="loading" />
@@ -691,16 +691,16 @@
 		outline: 2px solid var(--np-focus);
 		outline-offset: 2px;
 	}
-	.scroll:focus-visible {
-		outline: 2px solid var(--np-focus);
-		outline-offset: -2px;
-	}
 	.scroll {
 		flex: 1 1 0;
 		min-height: 0;
 		padding: var(--np-space-4);
 		overflow-y: auto;
 		scrollbar-width: thin;
+	}
+	.scroll:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
 	}
 	.older {
 		display: flex;
