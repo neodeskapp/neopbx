@@ -21,8 +21,9 @@ test('the call log filters by chips, advanced filters and search, and opens a ca
 	page
 }) => {
 	await open(page, '/supervisor/calls', 'Calls');
-	await expect(main(page).getByText(/^\d+ calls$/)).toBeVisible();
 	await expect(callRows(page).first()).toBeVisible();
+	// The count shows only while a filter narrows the list; the pages say how many there are
+	await expect(main(page).getByText(/^\d+ calls$/)).toHaveCount(0);
 	// Only Call log and Faxes tabs remain under Supervisor > Calls
 	const tabs = page.getByRole('navigation', { name: /Section|Calls/ }).or(page.locator('.entry-tabs'));
 	await expect(tabs.getByRole('link', { name: 'Call log' })).toBeVisible();
@@ -35,6 +36,7 @@ test('the call log filters by chips, advanced filters and search, and opens a ca
 	await page.getByRole('button', { name: 'Missed', exact: true }).click();
 	await expect(page).toHaveURL(/missed=1/);
 	await expect(callRows(page).first()).toBeVisible();
+	await expect(main(page).getByText(/^\d+ calls?$/)).toBeVisible();
 	await expect(callRows(page).first().locator('.dir-ic.is-missed')).toBeVisible();
 
 	await page.getByRole('button', { name: 'All', exact: true }).click();

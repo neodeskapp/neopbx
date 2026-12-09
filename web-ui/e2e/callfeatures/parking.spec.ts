@@ -181,8 +181,11 @@ test.describe('as the receptionist', () => {
 	test('sees the slots of their department on Live but cannot manage them', async ({ page }) => {
 		await open(page, '/supervisor/live/parking', 'Live');
 		await expect(page).toHaveURL(/\/supervisor\/live$/);
-		await expect(page.getByText('2 slots')).toBeVisible();
-		await expect(page.getByText(/Front desk/)).toBeVisible();
+		const slots = page.locator('.slots-list li');
+		await expect(slots).toHaveCount(2);
+		// How many calls a slot takes and when they come back, without parking.edit (#849)
+		await expect(slots.filter({ hasText: /^770 Front desk: 1 call at a time, back after 2/ })).toHaveCount(1);
+		await expect(slots.filter({ hasText: /^771 Workshop: 2 calls at a time, back after 3/ })).toHaveCount(1);
 		await expect(page.getByText(/Support hand-over/)).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Manage slots' })).toHaveCount(0);
 	});

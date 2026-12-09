@@ -11,7 +11,7 @@
 	import { untrack } from 'svelte';
 	import { STATUSES, listStatuses, type ExtensionStatus, type StatusValue } from '#lib/api/forwarding.ts';
 	import { STATUS_KEY, mayOpenOthers, statusLabel, statusMark } from '#lib/forwarding/forwarding.ts';
-	import { formatDateTime } from '#lib/i18n/format.ts';
+	import { formatDateTime, formatNumber } from '#lib/i18n/format.ts';
 	import { i18n, pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { everyPage } from '#lib/supervisor/live-board.ts';
@@ -138,9 +138,17 @@
 				<Button onclick={() => void load(filter)}>{t('errors.try_again')}</Button>
 			</div>
 		{:else}
-			<p class="people-note num" aria-live="polite">
-				{t(pluralKey('forwarding.count_one', 'forwarding.count_other', total), { count: total })}
-			</p>
+			{#if rows.length < total}
+				<p class="people-note num">
+					{t('supervisor.people_cut', { shown: formatNumber(rows.length), total: formatNumber(total) })}
+				</p>
+			{:else if filter || query.trim()}
+				<p class="people-note num" aria-live="polite">
+					{t(pluralKey('forwarding.count_one', 'forwarding.count_other', shown.length), {
+						count: formatNumber(shown.length)
+					})}
+				</p>
+			{/if}
 			{#if shown.length > 0}
 				<ul class="people-list" aria-label={t('supervisor.live_people')}>
 					{#each shown as r (r.extension_id)}
