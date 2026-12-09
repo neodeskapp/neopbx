@@ -69,7 +69,8 @@ var Roles = []Role{
 		"parking.view", "parking.edit", "conference.view", "conference.edit", "conference.moderate",
 		"call.view", "call.control", "call.listen", "recording.view", "recording.delete", "recording.edit",
 		"voicemail.view", "voicemail.edit", "fax.view", "fax.send", "fax.edit", "report.view", "report.schedule",
-		"chat.view", "chat.edit", "meeting.view", "meeting.edit", "token.create", "audit.view",
+		"chat.view", "chat.edit", "meeting.view", "meeting.edit", "discord.view", "discord.edit", "discord.use",
+		"token.create", "audit.view",
 	}},
 	{Key: RoleGroupAdmin, Rank: 30, Ceiling: departmentPermissions(), Defaults: []string{
 		"account.view", "account.create", "account.edit", "account.delete", "account.sessions",
@@ -81,16 +82,16 @@ var Roles = []Role{
 		"phonebook.view", "phonebook.edit", "lookup.search", "trunk.view", "number.view", "number.edit",
 		"route.view", "route.edit", "parking.view", "parking.edit", "conference.view", "conference.edit",
 		"conference.moderate", "call.view", "fax.view", "fax.send", "fax.edit", "chat.view", "chat.edit",
-		"meeting.view", "token.create", "audit.view",
+		"meeting.view", "discord.view", "discord.edit", "discord.use", "token.create", "audit.view",
 	}},
 	{Key: RoleReceptionist, Rank: 20, Ceiling: without(departmentPermissions(), adminOnly...), Defaults: []string{
 		"account.view", "department.view", "presence.view", "status.edit",
 		"officehours.view", "officehours.override", "phonebook.view", "phonebook.edit", "lookup.search",
 		"queue.view", "parking.view", "conference.view", "conference.moderate",
-		"call.view", "call.control", "fax.view", "fax.send", "chat.view", "meeting.view",
+		"call.view", "call.control", "fax.view", "fax.send", "chat.view", "meeting.view", "discord.use",
 	}},
 	{Key: RoleUser, Rank: 10, Ceiling: without(departmentPermissions(), adminOnly...), Defaults: []string{
-		"presence.view", "phonebook.view", "chat.view", "meeting.view",
+		"presence.view", "phonebook.view", "chat.view", "meeting.view", "discord.use",
 	}},
 }
 

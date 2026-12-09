@@ -148,6 +148,10 @@
         "prompts": 10
        },
        {
+        "name": "discord",
+        "prompts": 13
+       },
+       {
         "name": "recording",
         "prompts": 7
        },
@@ -157,7 +161,7 @@
        },
        {
         "name": "tone",
-        "prompts": 6
+        "prompts": 8
        },
        {
         "name": "say",
@@ -166,7 +170,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 17
+      "total": 18
      },
      "success": true
     }

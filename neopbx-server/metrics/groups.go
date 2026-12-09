@@ -87,10 +87,12 @@ func (c dbPoolCollector) Collect(ch chan<- prometheus.Metric) {
 	}
 }
 
-// AuthMetrics are sign-ins and second-factor failures.
+// AuthMetrics are sign-ins, second-factor failures and requests the rate
+// limits refused.
 type AuthMetrics struct {
 	logins       *prometheus.CounterVec
 	twoFAFailure prometheus.Counter
+	rateLimited  *prometheus.CounterVec
 }
 
 // Sign-in results (label "result").
@@ -110,11 +112,15 @@ func newAuthMetrics(reg prometheus.Registerer) *AuthMetrics {
 			Name: "neopbx_auth_2fa_failures_total",
 			Help: "Second-factor codes that were refused",
 		}),
+		rateLimited: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Name: "neopbx_rate_limit_refusals_total",
+			Help: "Requests a rate limit refused with 429, by limit: api, read, write, login, second_factor, password_change, invitation",
+		}, []string{"limit"}),
 	}
 	for _, r := range []string{LoginSuccess, LoginFailure, LoginLocked} {
 		m.logins.WithLabelValues(r)
 	}
-	reg.MustRegister(m.logins, m.twoFAFailure)
+	reg.MustRegister(m.logins, m.twoFAFailure, m.rateLimited)
 	return m
 }
 
@@ -123,6 +129,13 @@ func newAuthMetrics(reg prometheus.Registerer) *AuthMetrics {
 func (m *AuthMetrics) Login(result string) {
 	if m != nil {
 		m.logins.WithLabelValues(result).Inc()
+	}
+}
+
+// RateLimited counts a request the rate limit of this name refused.
+func (m *AuthMetrics) RateLimited(limit string) {
+	if m != nil {
+		m.rateLimited.WithLabelValues(limit).Inc()
 	}
 }
 

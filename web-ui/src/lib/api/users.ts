@@ -172,8 +172,17 @@ export interface UserChange {
 	clock?: string;
 }
 
-export function updateUser(id: string, body: UserChange): Promise<User> {
-	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}`, { method: 'PATCH', body });
+/**
+ * Changes the fields sent. With `version`, the updated_at of the copy the
+ * change was made on, the server refuses it with 412 changed_meanwhile when
+ * the account changed since.
+ */
+export function updateUser(id: string, body: UserChange, version?: string): Promise<User> {
+	return api(wrapped(User), `/api/users/${encodeURIComponent(id)}`, {
+		method: 'PATCH',
+		body,
+		...(version ? { headers: { 'If-Match': `"${version}"` } } : {})
+	});
 }
 
 export function deleteUser(id: string): Promise<unknown> {

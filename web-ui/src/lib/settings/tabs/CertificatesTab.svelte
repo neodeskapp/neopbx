@@ -409,7 +409,6 @@
 				<SettingRow
 					id="cert-acme-challenge"
 					label={t('certs.acme_challenge')}
-					help={t('certs.acme_challenge_help')}
 					keyName="NEOPBX_ACME_CHALLENGE"
 					changed={draft.isChanged('acme_challenge')}
 				>

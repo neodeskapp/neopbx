@@ -399,6 +399,24 @@
 				"about": "Change meeting settings."
 			},
 			{
+				"about": "See Discord channels and who is in them.",
+				"name": "discord.view",
+				"section": "discord",
+				"system": false
+			},
+			{
+				"about": "Add and change Discord channels and who may call into them; end calls into them.",
+				"name": "discord.edit",
+				"section": "discord",
+				"system": false
+			},
+			{
+				"about": "Call into Discord channels that let one's department in.",
+				"name": "discord.use",
+				"section": "",
+				"system": false
+			},
+			{
 				"name": "integration.view",
 				"section": "integrations",
 				"system": true,
@@ -585,6 +603,11 @@
 				"key": "meetings",
 				"read": "meeting.view",
 				"write": "meeting.edit"
+			},
+			{
+				"key": "discord",
+				"read": "discord.view",
+				"write": "discord.edit"
 			},
 			{
 				"key": "integrations",

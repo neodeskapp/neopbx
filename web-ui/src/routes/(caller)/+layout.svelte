@@ -55,7 +55,8 @@
 	} from '#lib/desktop/bridge.ts';
 	import { desktopSystems } from '#lib/desktop/systems.svelte.ts';
 	import { formatClock } from '#lib/i18n/format.ts';
-	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
+	import { savedLanguage, t, tf } from '#lib/i18n/i18n.svelte.ts';
+	import { rateLimitedText } from '#lib/i18n/loading.ts';
 	import { link } from '#lib/nav.ts';
 	import BrandLogo from '#lib/shell/BrandLogo.svelte';
 	import HelpPanel from '#lib/shell/HelpPanel.svelte';
@@ -72,7 +73,7 @@
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
 	import { poll } from '#lib/state/live.ts';
-	import { session, startSession } from '#lib/state/session.svelte.ts';
+	import { session, startRefusedFor, startSession } from '#lib/state/session.svelte.ts';
 	import { initTheme } from '#lib/state/theme.svelte.ts';
 	import { announce } from '#lib/ui/announce.svelte.ts';
 	import DialogHost from '#lib/ui/DialogHost.svelte';
@@ -107,7 +108,12 @@
 	let seenRecentAt = $state(Date.now());
 	let desktopExtrasNotify: (() => void) | null = null;
 
+	/** Starts the caller with everything after a start; set once mounted (onMount) */
+	let launch: () => void = () => void start();
+	let again: ReturnType<typeof setTimeout> | undefined;
+
 	async function start() {
+		clearTimeout(again);
 		starting = true;
 		session.error = null;
 		try {
@@ -117,6 +123,18 @@
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 401) {
 				goLogin(err.code);
+				return;
+			}
+			// Refused for the server's rate limit: say so, wait as long as it
+			// asks and try again by itself (#802)
+			const wait = startRefusedFor(err);
+			if (wait !== null) {
+				session.error = tf(
+					'shell.rate_limited',
+					rateLimitedText(savedLanguage(), globalThis.navigator?.languages ?? [], wait),
+					{ seconds: wait }
+				);
+				again = setTimeout(() => launch(), wait * 1000);
 				return;
 			}
 			session.error = tf('shell.start_failed', 'The console could not start.');
@@ -239,47 +257,51 @@
 		let offFollow: () => void = () => undefined;
 		const offViewport = viewport.watch();
 		const offImpersonation = onImpersonationChange(() => location.reload());
-		void start().then(async () => {
-			if (!session.ready) return;
-			startGuard(session.raw?.session_policy);
-			// A push notification opens /phone?answer=<call id>; a link may
-			// bring a number to dial with /phone?dial=<number>
-			caller.answerCall = page.url.searchParams.get('answer');
-			caller.prefill = cleanNumber(page.url.searchParams.get('dial') ?? '');
-			// Builds with the component kit play a stand-in far end with ?demo=<scenario> (lib/caller/demo.ts)
-			const demoName = __NEOPBX_KIT__ ? page.url.searchParams.get('demo') : null;
-			if (demoName !== null) {
-				const { demoLine } = await import('#lib/caller/demo.ts');
-				const demo = demoLine('', session.raw?.user.display_name ?? '');
-				caller.start(demo.deps, {
-					onIncoming,
-					skipLookup: true,
-					onDemoVoicemail: (call) => demo.voicemail(call),
-					onDemoReply: (call, body) => demo.reply(call, body)
+		launch = () => void boot();
+		const boot = () =>
+			start().then(async () => {
+				if (!session.ready) return;
+				startGuard(session.raw?.session_policy);
+				// A push notification opens /phone?answer=<call id>; a link may
+				// bring a number to dial with /phone?dial=<number>
+				caller.answerCall = page.url.searchParams.get('answer');
+				caller.prefill = cleanNumber(page.url.searchParams.get('dial') ?? '');
+				// Builds with the component kit play a stand-in far end with ?demo=<scenario> (lib/caller/demo.ts)
+				const demoName = __NEOPBX_KIT__ ? page.url.searchParams.get('demo') : null;
+				if (demoName !== null) {
+					const { demoLine } = await import('#lib/caller/demo.ts');
+					const demo = demoLine('', session.raw?.user.display_name ?? '');
+					caller.start(demo.deps, {
+						onIncoming,
+						skipLookup: true,
+						onDemoVoicemail: (call) => demo.voicemail(call),
+						onDemoReply: (call, body) => demo.reply(call, body)
+					});
+					(window as unknown as { neopbxDemo?: unknown }).neopbxDemo = demo;
+					if (caller.phone) void demo.play(demoName, caller.phone.phone);
+				} else {
+					caller.start(undefined, { onIncoming });
+					ui.startFirstRun();
+				}
+				if (caller.phone) offFollow = caller.phone.phone.subscribe((s) => ui.follow(s));
+				offDesktop = startDesktop();
+				mini.detect();
+				// The browser call tests (e2e/calls) read the softphone of the app as
+				// they read the test page's; only builds with the component kit have it
+				if (__NEOPBX_KIT__)
+					(window as unknown as { neopbxWebCaller?: unknown }).neopbxWebCaller = caller.phone;
+				startInstall();
+				sendTexts({
+					incoming: t('webcaller.incoming.title'),
+					open_to_answer: t('webcaller.push.open_to_answer'),
+					missed: t('webcaller.push.missed'),
+					test: t('webcaller.push.test_title'),
+					test_body: t('webcaller.push.test_body'),
+					chat: t('webcaller.push.chat_title'),
+					chat_body: t('webcaller.push.chat_body')
 				});
-				(window as unknown as { neopbxDemo?: unknown }).neopbxDemo = demo;
-				if (caller.phone) void demo.play(demoName, caller.phone.phone);
-			} else {
-				caller.start(undefined, { onIncoming });
-				ui.startFirstRun();
-			}
-			if (caller.phone) offFollow = caller.phone.phone.subscribe((s) => ui.follow(s));
-			offDesktop = startDesktop();
-			mini.detect();
-			// The browser call tests (e2e/calls) read the softphone of the app as
-			// they read the test page's; only builds with the component kit have it
-			if (__NEOPBX_KIT__) (window as unknown as { neopbxWebCaller?: unknown }).neopbxWebCaller = caller.phone;
-			startInstall();
-			sendTexts({
-				incoming: t('webcaller.incoming.title'),
-				open_to_answer: t('webcaller.push.open_to_answer'),
-				missed: t('webcaller.push.missed'),
-				test: t('webcaller.push.test_title'),
-				test_body: t('webcaller.push.test_body'),
-				chat: t('webcaller.push.chat_title'),
-				chat_body: t('webcaller.push.chat_body')
 			});
-		});
+		launch();
 		// A click on a push notification while this tab is open: take that call
 		const offAnswer = onAnswerRequest((id) => {
 			caller.answerCall = id;
@@ -292,6 +314,7 @@
 			offFollow();
 			offDesktop();
 			offAnswer();
+			clearTimeout(again);
 			stopGuard();
 			mini.hide();
 			caller.stop();
@@ -485,7 +508,8 @@
 	);
 	/** The call covers the screen on the phone and in the split layout's main column */
 	const callCovers = $derived(viewport.layout !== 'wide' && live && !(ui.browsing && up.length > 0));
-	const baseTitle = $derived(`${t('webcaller.title')} - ${session.appName}`);
+	// Before the strings load (a refused start) the title says Phone, never its key
+	const baseTitle = $derived(`${tf('webcaller.title', 'Phone')} - ${session.appName}`);
 	const docTitle = $derived(
 		session.impersonation
 			? viewingTitle(t('impersonation.tab_title', { username: viewedName(session.user) }), baseTitle)
@@ -741,7 +765,7 @@
 {:else if session.error}
 	<div class="start-error" role="alert">
 		<p>{session.error}</p>
-		<button type="button" onclick={() => void start()} disabled={starting}
+		<button type="button" onclick={() => launch()} disabled={starting}
 			>{tf('errors.try_again', 'Try again')}</button
 		>
 	</div>

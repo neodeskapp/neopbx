@@ -30,7 +30,11 @@ the voicemail box.
   (extension.edit, `PATCH /api/extensions/{id}`); where calls go when nobody answers, the line is
   busy or no device is online, for the status Available (status.edit or extension.edit,
   `PATCH /api/extensions/{id}/forwarding`); the voicemail box on or off and its mail
-  (voicemail.edit, `PATCH /api/voicemail/boxes/{id}`). Only the parts that changed are sent.
+  (voicemail.edit, `PATCH /api/voicemail/boxes/{id}`). Only the fields that changed are sent,
+  and only the forwarding profile the page edits. Each part goes with the `updated_at` of the copy the page loaded in `If-Match` (account, extension,
+  voicemail box): when another admin saved that part meanwhile, the server refuses with 412
+  `changed_meanwhile`, the page loads the person again, names the fields the other admin changed
+  and keeps this admin's edits of the other fields for a second Save.
   When the server refuses one, the page names it, the parts that saved stay saved, and the next
   Save sends only what is still unsaved.
 - Devices: their state, Add device, Show password, New password, switch off, delete (device.edit).
@@ -55,15 +59,18 @@ empty), department, extension (the next free number of the department, `GET /api
 role, how they take calls (the apps, a desk phone or both), voicemail on or off and how they sign
 in. The server checks the extension's number first (`POST /api/extensions/bulk/check`): a number
 that is taken, outside the department's range or not allowed keeps the sheet open and makes
-nothing. Then it makes the account, the extension, a desk phone device when one is wanted (after a
-step-up) and switches the voicemail box off when asked. It ends with what the person needs: for a
-person who gets the apps, Invite to the app, one code that sets up the phone app and lets them
-choose their own password ([app-sign-in.md](app-sign-in.md), Invitation), with the password link
-for a browser below it; for a person without the apps, the one-time password link as a QR code and
-as text with the time it stops working; and the desk phone's steps. The link is
-shown only there. A part the server refuses after the account was made (another admin took the
-number a moment earlier, the step-up was cancelled) is named there; what was made stays made, and
-the person's page has Add extension.
+nothing. Then one request (`POST /api/people`) makes the account, the extension, a desk phone
+device when one is wanted and switches the voicemail box off when asked, in one transaction: a part
+the server refuses (another admin took the number a moment earlier) or a step-up that is cancelled
+makes nothing, so no account stays without its extension or desk phone. Each part needs the
+permission of its own route in the department (account.create, extension.edit, device.edit with a
+step-up first for a browser session, voicemail.edit to switch the box off), checked before anything
+is written; a part the admin may not make is left out and named at the end. It ends with what the
+person needs: for a person who gets the apps, Invite to the app, one code that sets up the phone app
+and lets them choose their own password ([app-sign-in.md](app-sign-in.md), Invitation), with the
+password link for a browser below it; for a person without the apps, the one-time password link as
+a QR code and as text with the time it stops working; and the desk phone's steps. The link is shown
+only there.
 
 ## What is not a person
 
@@ -83,6 +90,7 @@ The old addresses `/users`, `/extensions`, `/admin/people/extensions` and their 
 |---|---|---|
 | `GET /api/people?q=&department_id=&status=&reach=&limit=&offset=` | account.view | The accounts of the departments account.view reaches, each with its extension, devices, direct numbers, status, voicemail box and reach; `counts` per reach before the reach filter; `engine` says whether registrations are known |
 | `GET /api/people/{id}` | account.view | One person as the list shows them, with `engine` as on the list; 404 for an account the caller may not see |
+| `POST /api/people` | account.create, and per part extension.edit, device.edit (step-up), voicemail.edit in the department | Add a person: the account with its extension, a desk phone and the voicemail box, all or nothing; answers the user, the password link, the extension, the desk phone's id and the box's id |
 
 The answer joins what the separate routes answer, and each part follows the permission of the
 route it comes from, so the People page shows nobody more than the old pages did:

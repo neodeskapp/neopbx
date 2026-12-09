@@ -14,8 +14,9 @@
 	import { failureText } from '#lib/people/step-up.svelte.ts';
 	import Field from '#lib/ui/Field.svelte';
 	import Select from '#lib/ui/Select.svelte';
-	import Table from '#lib/ui/Table.svelte';
-	import type { Column } from '#lib/ui/table.ts';
+	import ListRow from '#lib/ui/ListRow.svelte';
+	import RowList from '#lib/ui/RowList.svelte';
+	import States from '#lib/ui/States.svelte';
 	import MailTemplateSheet from './MailTemplateSheet.svelte';
 
 	let languages = $state.raw<{ value: string; label: string }[]>([]);
@@ -59,17 +60,7 @@
 	let open = $state<MailTemplateItem | null>(null);
 	const name = (m: MailTemplateItem) =>
 		m.name === 'common' ? t('system.mail.template_common') : m.subject || m.name;
-
-	const columns = $derived<Column<MailTemplateItem>[]>([
-		{ id: 'name', label: t('system.mail.col_mail'), cell: nameCell, primary: true },
-		{ id: 'changed', label: t('system.mail.col_changed'), cell: changedCell }
-	]);
 </script>
-
-{#snippet nameCell(m: MailTemplateItem)}<span dir="auto">{name(m)}</span>{/snippet}
-{#snippet changedCell(m: MailTemplateItem)}{m.changed === 0
-		? t('system.mail.unchanged')
-		: t('system.mail.changed_count', { changed: m.changed, total: m.keys })}{/snippet}
 
 <section class="section" aria-labelledby="mail-texts-title">
 	<h2 id="mail-texts-title">{t('system.mail.title')}</h2>
@@ -84,18 +75,23 @@
 				onchange={(e) => changeLang(e.currentTarget.value)}
 			/>{/snippet}
 	</Field>
-	<Table
-		rows={items}
-		{columns}
-		key={(m) => m.name}
-		label={t('system.mail.title')}
-		loading={loading && !items.length}
-		loadingText={t('common.loading')}
-		{error}
-		onretry={() => void load()}
-		emptyText={t('system.mail.empty')}
-		onrowclick={(m) => (open = m)}
-	/>
+	{#if error}
+		<States kind="error" message={error} onretry={() => void load()} />
+	{:else if loading && !items.length}
+		<States kind="loading" />
+	{:else}
+		<RowList label={t('system.mail.title')}>
+			{#each items as m (m.name)}
+				<ListRow title={name(m)} onclick={() => (open = m)}>
+					{#snippet end()}{m.changed === 0
+							? t('system.mail.unchanged')
+							: t('system.mail.changed_count', { changed: m.changed, total: m.keys })}{/snippet}
+				</ListRow>
+			{:else}
+				<ListRow empty title={t('system.mail.empty')} />
+			{/each}
+		</RowList>
+	{/if}
 </section>
 
 {#if open}

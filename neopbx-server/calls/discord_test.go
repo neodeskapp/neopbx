@@ -1,0 +1,333 @@
+//go:build calls
+
+package calls_test
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"log/slog"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/calls"
+	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/discord"
+	"github.com/neodeskapp/neopbx/neopbx-server/discord/discordfake"
+	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+)
+
+// Calls into a Discord voice channel through the real Asterisk, the
+// phone farm, the carrier simulator and the fake Discord (docs/discord.md):
+// the audio is checked by frequency both ways, and the access rules are
+// those of the real service on a store.
+
+// The fake speakers' tones: whole periods in 20 ms, apart from the phones'.
+const (
+	aliceSpeakerTone = 700
+	bobSpeakerTone   = 1100
+	discordDID       = 3
+)
+
+type discordWorld struct {
+	pbx     *calls.PBX
+	fake    *discordfake.Fake
+	svc     *discordcalls.Service
+	devOf   map[string]string
+	channel string
+	outside *phonefarm.Phone
+	other   *phonefarm.Phone
+}
+
+// newDiscordWorld has alice (201) and bob (202), people who may use the
+// channel, carol (203), an extension of nobody, the channel "Support" on
+// 850 and on a number from outside with a PIN, and the outside phone on
+// its list.
+func newDiscordWorld(t *testing.T) *discordWorld {
+	t.Helper()
+	ctx := context.Background()
+	f, err := discordfake.New(discordfake.Options{})
+	must(t, err)
+	t.Cleanup(f.Close)
+	db := storetest.SQLite(t)
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	const secret = "test-only-server-secret-of-some-length"
+	cs, err := calling.New(db, secret)
+	must(t, err)
+	main, err := access.DefaultDepartment(ctx, db)
+	must(t, err)
+	var out io.Writer = io.Discard
+	if testing.Verbose() {
+		out = testWriter{t}
+	}
+	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: slog.New(slog.NewTextHandler(out, nil))})
+	t.Cleanup(m.Close)
+	w := &discordWorld{fake: f, devOf: map[string]string{}}
+	var exts []calls.Extension
+	must(t, db.InTx(ctx, func(tx *store.Tx) error {
+		for _, x := range []struct{ user, number, name, dev string }{{"alice", "201", "Alice Example", "a"}, {"bob", "202", "Bob Example", "b"}, {"", "203", "Carol Door", "c"}} {
+			ext := calling.Extension{Number: x.number, DepartmentID: main, Name: x.name, Enabled: true}
+			if x.user != "" {
+				acc, err := authn.CreateAccount(ctx, tx, authn.NewAccount{Username: x.user}, time.Now())
+				if err != nil {
+					return err
+				}
+				if err := access.SetMembership(ctx, tx, acc, main, "user"); err != nil {
+					return err
+				}
+				ext.AccountID = &acc
+			}
+			id, err := cs.CreateExtension(ctx, tx, ext)
+			if err != nil {
+				return err
+			}
+			dev, password, err := cs.CreateDevice(ctx, tx, calling.Device{ExtensionID: id, Name: "Desk", Kind: calling.DeviceDeskPhone, Enabled: true})
+			if err != nil {
+				return err
+			}
+			w.devOf[x.dev] = strconv.FormatInt(dev, 10)
+			exts = append(exts, calls.Extension{ID: strconv.FormatInt(id, 10), Number: x.number, Name: x.name, DepartmentID: "d1",
+				Devices: []calls.Device{{ID: w.devOf[x.dev], Password: password}}})
+		}
+		return nil
+	}))
+	cs.Changed()
+	// The channel is set up before the phone system starts; the service
+	// that runs the bot starts with the engine, which names the address
+	// Asterisk reaches the bridge on.
+	prep, err := discordcalls.New(discordcalls.Options{DB: db, Secret: secret, API: f.API()})
+	must(t, err)
+	w.channel = setUpChannel(t, db, prep, main, carriersim.PhoneNumber(1))
+	f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", aliceSpeakerTone)
+
+	setup := calls.Setup{
+		PhoneTimeout: 30 * time.Second,
+		Extensions:   exts,
+		Carrier:      &carriersim.Options{Phones: []carriersim.Phone{{User: "outside"}, {User: "stranger"}}},
+		Resolve: func(n string) (engine.Destination, bool) {
+			return engine.Destination{Kind: engine.DestinationDiscordChannel, ID: w.channel, Number: n}, n == "850"
+		},
+		Routing: func(p *calls.PBX) *engine.Routing {
+			r := calls.SimRouting(p, nil)
+			did := carriersim.RegistrationDID(discordDID)
+			r.DIDs[did] = engine.DID{Number: did, TrunkID: calls.TrunkRegistration, DepartmentID: "d1",
+				Destination: engine.Ref{Kind: engine.DestinationDiscordChannel, ID: w.channel}}
+			return r
+		},
+		Engine: func(p *calls.PBX, c *engine.Config) {
+			if w.svc == nil {
+				svc, err := discordcalls.New(discordcalls.Options{DB: db, Secret: secret, Manager: m, API: f.API(), MediaHost: p.Sandbox.IP})
+				must(t, err)
+				w.svc = svc
+				must(t, svc.Start(context.Background()))
+			}
+			c.Discord = w.svc.Engine(nil)
+		},
+	}
+	w.pbx = calls.Start(t, setup)
+	rctx := w.pbx.WaitRegistered()
+	w.outside, err = w.pbx.Carrier.RegisterPhone(rctx, w.pbx.Farm, "outside")
+	must(t, err)
+	w.other, err = w.pbx.Carrier.RegisterPhone(rctx, w.pbx.Farm, "stranger")
+	must(t, err)
+	return w
+}
+
+// setUpChannel connects the fake's bot and sets up "Support" with the PIN
+// 582946 for callers from outside, who must be on the list.
+func setUpChannel(t *testing.T, db *store.DB, svc *discordcalls.Service, dept int64, listed string) string {
+	t.Helper()
+	ctx := context.Background()
+	checked, err := svc.CheckToken(ctx, discordfake.Token)
+	must(t, err)
+	var id int64
+	must(t, db.InTx(ctx, func(tx *store.Tx) error {
+		bot, err := discordcalls.CreateBot(ctx, tx, discordcalls.Bot{Name: "Fernhill bot", UserID: checked.UserID, ApplicationID: checked.ApplicationID}, checked.Sealed, time.Now())
+		if err != nil {
+			return err
+		}
+		x := discordcalls.NewChannel()
+		pin := "582946"
+		if _, err := discordcalls.Apply(ctx, tx, &x, discordcalls.ChannelInput{}); err != nil {
+			return err
+		}
+		x.DepartmentID, x.BotID, x.GuildID, x.ChannelID = strconv.FormatInt(dept, 10), strconv.FormatInt(bot, 10), discordfake.GuildID, discordfake.ChannelSupport
+		x.Number, x.Name, x.OutsidePeople, x.Callers = "850", "Support", false, []string{listed}
+		if id, err = discordcalls.CreateChannel(ctx, tx, x, nil, time.Now()); err != nil {
+			return err
+		}
+		x.ID = strconv.FormatInt(id, 10)
+		return discordcalls.UpdateChannel(ctx, tx, x, svc.HashPIN(id, &pin), time.Now())
+	}))
+	svc.Invalidate()
+	return strconv.FormatInt(id, 10)
+}
+
+// speakerHears waits until a fake speaker hears hz from the bot.
+func speakerHears(ctx context.Context, s *discordfake.Speaker, hz float64) error {
+	for {
+		if discordfake.Level(s.Heard(400*time.Millisecond), discordfake.SampleRate, hz) > 0.15 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("speaker %s does not hear %v Hz (level %.3f, %d frames)", s.UserID, hz,
+				discordfake.Level(s.Heard(400*time.Millisecond), discordfake.SampleRate, hz), s.Frames())
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+// speakerStopsHearing waits until a fake speaker no longer hears hz.
+func speakerStopsHearing(ctx context.Context, s *discordfake.Speaker, hz float64) error {
+	for {
+		if discordfake.Level(s.Heard(400*time.Millisecond), discordfake.SampleRate, hz) < 0.02 {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("speaker %s still hears %v Hz", s.UserID, hz)
+		case <-time.After(50 * time.Millisecond):
+		}
+	}
+}
+
+// Two phones inside and one from outside talk with two people in a
+// Discord channel: each phone hears both people, each person hears the
+// phones, the bot joins once and leaves after the last caller, and a
+// muted caller is no longer heard in the channel. An extension of nobody,
+// a number not on the list and a wrong PIN do not get in.
+func TestCallersTalkWithADiscordChannel(t *testing.T) {
+	t.Parallel()
+	w := newDiscordWorld(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	alice, bob, carol := w.pbx.Phone(w.devOf["a"]), w.pbx.Phone(w.devOf["b"]), w.pbx.Phone(w.devOf["c"])
+	speakers := w.fakeSpeakers()
+
+	// Inside: alice hears the person in the channel and is heard there.
+	inA, err := alice.Dial(ctx, "850")
+	must(t, err)
+	must(t, inA.WaitAnswered(ctx))
+	must(t, inA.Hears(ctx, aliceSpeakerTone))
+	must(t, speakerHears(ctx, speakers[0], alice.Tone()))
+	if got := w.fake.BotNick(discordfake.GuildID); got == "" {
+		t.Error("the bot shows no nickname while a phone is connected")
+	}
+
+	// A second person joins the channel: both reach the phone.
+	second := w.fake.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000002", bobSpeakerTone)
+	defer second.Leave()
+	must(t, inA.Hears(ctx, bobSpeakerTone))
+	must(t, inA.Hears(ctx, aliceSpeakerTone))
+	must(t, speakerHears(ctx, second, alice.Tone()))
+
+	// Bob shares the channel with alice through the same bot.
+	inB, err := bob.Dial(ctx, "850")
+	must(t, err)
+	must(t, inB.WaitAnswered(ctx))
+	must(t, inB.Hears(ctx, aliceSpeakerTone))
+	must(t, inB.Hears(ctx, bobSpeakerTone))
+	must(t, inB.Hears(ctx, alice.Tone()))
+	must(t, speakerHears(ctx, speakers[0], bob.Tone()))
+
+	// Alice mutes herself: the channel stops hearing her, not bob.
+	must(t, inA.SendDTMF(ctx, engine.DiscordMuteKey))
+	must(t, speakerStopsHearing(ctx, speakers[0], alice.Tone()))
+	must(t, speakerHears(ctx, speakers[0], bob.Tone()))
+	must(t, inA.SendDTMF(ctx, engine.DiscordMuteKey))
+	must(t, speakerHears(ctx, speakers[0], alice.Tone()))
+
+	// Carol's extension belongs to nobody: refused before the channel.
+	inC, err := carol.Dial(ctx, "850")
+	must(t, err)
+	must(t, inC.WaitEnded(ctx))
+
+	// From outside: a number not on the list does not get in with the
+	// right PIN; a listed number does not with a wrong one, and does with
+	// the right one.
+	did := carriersim.RegistrationDID(discordDID)
+	stranger, err := w.other.Dial(ctx, did)
+	must(t, err)
+	must(t, stranger.WaitEnded(ctx))
+	wrong, err := w.outside.Dial(ctx, did)
+	must(t, err)
+	must(t, wrong.WaitAnswered(ctx))
+	for i := 0; i < 3; i++ {
+		must(t, wrong.SendDTMF(ctx, "111111#"))
+		time.Sleep(500 * time.Millisecond)
+	}
+	must(t, wrong.WaitEnded(ctx))
+	out, err := w.outside.Dial(ctx, did)
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	time.Sleep(time.Second)
+	must(t, out.SendDTMF(ctx, "582946#"))
+	// Alice and bob mute, so the channel's two people are most of what
+	// the outside caller hears.
+	must(t, inA.SendDTMF(ctx, engine.DiscordMuteKey))
+	must(t, inB.SendDTMF(ctx, engine.DiscordMuteKey))
+	must(t, out.Hears(ctx, aliceSpeakerTone))
+	must(t, out.Hears(ctx, bobSpeakerTone))
+	must(t, speakerHears(ctx, second, w.outside.Tone()))
+
+	st, err := w.pbx.Engine().DiscordChannels(ctx)
+	must(t, err)
+	if len(st) != 1 || len(st[0].Members) != 3 {
+		t.Fatalf("the channel's callers: %+v", st)
+	}
+	if got := w.fake.BotChannel(discordfake.GuildID); got != discordfake.ChannelSupport {
+		t.Fatalf("the bot is in %q", got)
+	}
+	if n := w.fake.BotJoins(); n != 1 {
+		t.Fatalf("the bot joined %d times for three callers", n)
+	}
+
+	for _, c := range []*phonefarm.Call{inA, inB, out} {
+		must(t, c.Hangup(ctx))
+	}
+	deadline := time.Now().Add(15 * time.Second)
+	for w.fake.BotChannel(discordfake.GuildID) != "" || w.fake.BotNick(discordfake.GuildID) != "" {
+		if time.Now().After(deadline) {
+			t.Fatalf("the bot stays in %q as %q after the last caller", w.fake.BotChannel(discordfake.GuildID), w.fake.BotNick(discordfake.GuildID))
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	for _, id := range []string{"c1", "c2"} {
+		rec, err := w.pbx.WaitEnded(ctx, id)
+		must(t, err)
+		if rec.Outcome != engine.OutcomeAnswered || rec.To.Name != "Support" {
+			t.Errorf("call %s: %s to %q", id, rec.Outcome, rec.To.Name)
+		}
+	}
+	for _, id := range []string{"c3", "c4", "c5"} {
+		rec, err := w.pbx.WaitEnded(ctx, id)
+		must(t, err)
+		if rec.Outcome != engine.OutcomeDiscordRefused {
+			t.Errorf("call %s (refused) ended %s", id, rec.Outcome)
+		}
+	}
+	w.pbx.AssertIdle(ctx)
+}
+
+type testWriter struct{ t *testing.T }
+
+func (w testWriter) Write(p []byte) (int, error) {
+	w.t.Log(string(p))
+	return len(p), nil
+}
+
+// fakeSpeakers are the people the world put into the channel.
+func (w *discordWorld) fakeSpeakers() []*discordfake.Speaker {
+	return w.fake.Speakers(discordfake.GuildID)
+}

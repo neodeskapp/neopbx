@@ -30,7 +30,9 @@ type Route = [method: string, pattern: RegExp, answer: string | null, status?: n
 const ROUTES: Route[] = [
 	['GET', /^\/api\/people$/, 'people'],
 	['GET', /^\/api\/people\/\d+$/, 'person'],
+	['POST', /^\/api\/people$/, 'person-created', 201],
 	// What a person's page loads beside the person (the forwarding and statuses here, voicemail and calling)
+	['GET', /^\/api\/extensions\/\d+$/, 'extension'],
 	['GET', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
 	['PATCH', /^\/api\/extensions\/\d+\/forwarding$/, 'forwarding'],
 	['GET', /^\/api\/statuses$/, 'statuses'],
@@ -204,7 +206,13 @@ export async function accountsAnswer(
 		return true;
 	}
 	const emptyPage = { success: true, data: { items: [], total: 0, limit: 50, offset: 0 } };
-	if (method === 'GET' && (p === '/api/webhooks' || p === '/api/route-points' || p === '/api/event-types')) {
+	if (
+		method === 'GET' &&
+		(p === '/api/webhooks' ||
+			p === '/api/route-points' ||
+			p === '/api/event-types' ||
+			p === '/api/discord/bots')
+	) {
 		send(res, 200, emptyPage);
 		return true;
 	}
