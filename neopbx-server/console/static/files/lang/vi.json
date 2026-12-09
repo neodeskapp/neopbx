@@ -2206,6 +2206,7 @@
       "add_after": "Thêm bước phía sau",
       "add_after_step": "Thêm bước sau {step}",
       "add_here": "Thêm bước tại đây",
+      "branch_of": "(sau: {step})",
       "change": {
         "added": "Đã thêm: {step}",
         "changed": "Đã đổi: {step}",
@@ -2258,7 +2259,7 @@
       "minute": "1 phút",
       "minutes": "{count} phút",
       "more_settings": "Cài đặt khác",
-      "office_hours": "Kiểm tra giờ làm việc {name}",
+      "office_hours": "Kiểm tra giờ làm việc: {name}",
       "office_hours_none": "Kiểm tra giờ làm việc (chưa chọn)",
       "on_path": "Cuộc gọi thử đã đi qua đây.",
       "open": "Chưa có gì được đặt ở đây",
@@ -2277,6 +2278,7 @@
       "remove_message_other": "{count} bước chỉ nối tiếp từ bước này cũng bị xóa.",
       "remove_open_ways": "Sau khi xóa, các đường này sẽ không dẫn tới đâu: {ways}.",
       "remove_title": "Xóa {step}?",
+      "required_field": "{field} vẫn còn trống.",
       "says": "Nói {what}",
       "search": "Tìm trong luồng này",
       "search_count": "{n} trên {count}",
@@ -2304,6 +2306,14 @@
       "try_when_hint": "Để trống là bây giờ.",
       "unpublished": "Thay đổi chưa xuất bản ({count})",
       "unreached": "Những bước không cuộc gọi nào tới",
+      "value": {
+        "call_did": "số đã quay",
+        "call_id": "mã cuộc gọi",
+        "call_language": "ngôn ngữ cuộc gọi",
+        "call_seconds": "số giây cuộc gọi",
+        "caller_name": "tên người gọi",
+        "caller_number": "số người gọi"
+      },
       "view_map": "Bản đồ",
       "view_story": "Trình tự",
       "way": {

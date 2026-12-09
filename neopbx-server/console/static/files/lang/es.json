@@ -2206,6 +2206,7 @@
       "add_after": "Añadir paso después",
       "add_after_step": "Añadir paso después de {step}",
       "add_here": "Añadir paso aquí",
+      "branch_of": "(después de: {step})",
       "change": {
         "added": "Añadido: {step}",
         "changed": "Cambiado: {step}",
@@ -2258,7 +2259,7 @@
       "minute": "1 minuto",
       "minutes": "{count} minutos",
       "more_settings": "Más ajustes",
-      "office_hours": "Comprobar el horario {name}",
+      "office_hours": "Comprobar el horario: {name}",
       "office_hours_none": "Comprobar el horario (ninguno elegido)",
       "on_path": "La llamada de prueba pasó por aquí.",
       "open": "Aquí no hay nada todavía",
@@ -2277,6 +2278,7 @@
       "remove_message_other": "{count} pasos solo siguen de este y se van también.",
       "remove_open_ways": "Estos caminos no llevarían a ninguna parte: {ways}.",
       "remove_title": "¿Quitar {step}?",
+      "required_field": "{field} aún está vacío.",
       "says": "Dice {what}",
       "search": "Buscar en este flujo",
       "search_count": "{n} de {count}",
@@ -2304,6 +2306,14 @@
       "try_when_hint": "Vacío es ahora.",
       "unpublished": "Cambios sin publicar ({count})",
       "unreached": "Pasos a los que no llega ninguna llamada",
+      "value": {
+        "call_did": "el número marcado",
+        "call_id": "el id de la llamada",
+        "call_language": "el idioma de la llamada",
+        "call_seconds": "los segundos de la llamada",
+        "caller_name": "el nombre de quien llama",
+        "caller_number": "el número de quien llama"
+      },
       "view_map": "Mapa",
       "view_story": "Recorrido",
       "way": {

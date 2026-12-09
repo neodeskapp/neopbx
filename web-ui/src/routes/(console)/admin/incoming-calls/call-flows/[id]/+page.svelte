@@ -256,11 +256,13 @@
 	async function save(): Promise<boolean> {
 		if (!flow) return false;
 		saving = true;
+		// A change made while the save is under way stays unsaved
+		const sent = editor.doc;
 		try {
-			const detail = await saveDraft(flow.id, editor.doc);
+			const detail = await saveDraft(flow.id, sent);
 			flow = detail;
 			findings = detail.findings;
-			editor.markSaved(editor.doc);
+			editor.markSaved(sent);
 			say(
 				detail.findings.some((f) => f.severity === 'error')
 					? tn(

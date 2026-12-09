@@ -2206,6 +2206,7 @@
       "add_after": "다음에 단계 추가",
       "add_after_step": "{step} 다음에 단계 추가",
       "add_here": "여기에 단계 추가",
+      "branch_of": "(다음 단계 뒤: {step})",
       "change": {
         "added": "추가됨: {step}",
         "changed": "변경됨: {step}",
@@ -2258,7 +2259,7 @@
       "minute": "1분",
       "minutes": "{count}분",
       "more_settings": "추가 설정",
-      "office_hours": "업무 시간 {name} 확인",
+      "office_hours": "업무 시간 확인: {name}",
       "office_hours_none": "업무 시간 확인 (아직 고르지 않음)",
       "on_path": "시험 통화가 여기를 지나갔습니다.",
       "open": "아직 정해진 것이 없습니다",
@@ -2277,6 +2278,7 @@
       "remove_message_other": "이 단계에서만 이어지는 단계 {count}개도 함께 삭제됩니다.",
       "remove_open_ways": "삭제하면 다음 경로는 갈 곳이 없어집니다: {ways}.",
       "remove_title": "{step}을(를) 삭제할까요?",
+      "required_field": "{field}이(가) 아직 비어 있습니다.",
       "says": "안내: {what}",
       "search": "이 흐름에서 검색",
       "search_count": "{count}개 중 {n}",
@@ -2304,6 +2306,14 @@
       "try_when_hint": "비워 두면 지금입니다.",
       "unpublished": "게시하지 않은 변경 ({count})",
       "unreached": "어떤 통화도 닿지 않는 단계",
+      "value": {
+        "call_did": "건 번호",
+        "call_id": "통화 ID",
+        "call_language": "통화 언어",
+        "call_seconds": "통화 초",
+        "caller_name": "발신자 이름",
+        "caller_number": "발신자 번호"
+      },
       "view_map": "지도",
       "view_story": "흐름 순서",
       "way": {

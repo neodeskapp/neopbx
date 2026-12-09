@@ -2206,6 +2206,7 @@
       "add_after": "Dodaj krok po",
       "add_after_step": "Dodaj krok po {step}",
       "add_here": "Dodaj krok tutaj",
+      "branch_of": "(po: {step})",
       "change": {
         "added": "Dodano: {step}",
         "changed": "Zmieniono: {step}",
@@ -2258,7 +2259,7 @@
       "minute": "1 minuta",
       "minutes": "Minuty: {count}",
       "more_settings": "Więcej ustawień",
-      "office_hours": "Sprawdzić godziny pracy {name}",
+      "office_hours": "Sprawdzić godziny pracy: {name}",
       "office_hours_none": "Sprawdzić godziny pracy (nie wybrano)",
       "on_path": "Połączenie próbne przeszło tędy.",
       "open": "Nic tu jeszcze nie ustawiono",
@@ -2277,6 +2278,7 @@
       "remove_message_other": "Kroki wynikające tylko z tego też znikną: {count}.",
       "remove_open_ways": "Te drogi prowadziłyby potem donikąd: {ways}.",
       "remove_title": "Usunąć {step}?",
+      "required_field": "{field} jest jeszcze puste.",
       "says": "Mówi {what}",
       "search": "Szukaj w tym przepływie",
       "search_count": "{n} z {count}",
@@ -2304,6 +2306,14 @@
       "try_when_hint": "Puste oznacza teraz.",
       "unpublished": "Nieopublikowane zmiany ({count})",
       "unreached": "Kroki, do których nie dociera żadne połączenie",
+      "value": {
+        "call_did": "wybrany numer",
+        "call_id": "id połączenia",
+        "call_language": "język połączenia",
+        "call_seconds": "sekundy połączenia",
+        "caller_name": "nazwa dzwoniącego",
+        "caller_number": "numer dzwoniącego"
+      },
       "view_map": "Mapa",
       "view_story": "Przebieg",
       "way": {

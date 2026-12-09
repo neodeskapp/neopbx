@@ -2206,6 +2206,7 @@
       "add_after": "Stap erna toevoegen",
       "add_after_step": "Stap na {step} toevoegen",
       "add_here": "Stap hier toevoegen",
+      "branch_of": "(na: {step})",
       "change": {
         "added": "Toegevoegd: {step}",
         "changed": "Gewijzigd: {step}",
@@ -2258,7 +2259,7 @@
       "minute": "1 minuut",
       "minutes": "{count} minuten",
       "more_settings": "Meer instellingen",
-      "office_hours": "Openingstijden {name} controleren",
+      "office_hours": "Openingstijden controleren: {name}",
       "office_hours_none": "Openingstijden controleren (nog geen gekozen)",
       "on_path": "Het testgesprek kwam hier langs.",
       "open": "Hier is nog niets ingesteld",
@@ -2277,6 +2278,7 @@
       "remove_message_other": "{count} stappen volgen alleen hieruit en gaan mee.",
       "remove_open_ways": "Deze wegen zouden daarna nergens heen leiden: {ways}.",
       "remove_title": "{step} verwijderen?",
+      "required_field": "{field} is nog leeg.",
       "says": "Zegt {what}",
       "search": "Zoeken in deze flow",
       "search_count": "{n} van {count}",
@@ -2304,6 +2306,14 @@
       "try_when_hint": "Leeg is nu.",
       "unpublished": "Niet gepubliceerde wijzigingen ({count})",
       "unreached": "Stappen die geen gesprek bereikt",
+      "value": {
+        "call_did": "het gekozen nummer",
+        "call_id": "de id van het gesprek",
+        "call_language": "de taal van het gesprek",
+        "call_seconds": "de seconden van het gesprek",
+        "caller_name": "de naam van de beller",
+        "caller_number": "het nummer van de beller"
+      },
       "view_map": "Kaart",
       "view_story": "Verloop",
       "way": {
