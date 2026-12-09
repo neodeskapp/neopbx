@@ -324,6 +324,35 @@ void main() {
     expect(actions.asked, isEmpty);
   });
 
+  testWidgets('the open Audio sheet follows the call as the call screen gets a new state', (tester) async {
+    CallViewState withRoute(CallAudioRouteKind active) => CallViewState(
+      party: const CallParty(name: 'Lea Brandt'),
+      phase: CallPhase.active,
+      audioRouteItems: [
+        for (final (id, kind) in const [
+          ('earpiece', CallAudioRouteKind.earpiece),
+          ('speaker', CallAudioRouteKind.speaker),
+          ('bt', CallAudioRouteKind.bluetooth),
+        ])
+          CallAudioRouteItem(id: id, name: id == 'bt' ? 'AirPods Pro' : '', kind: kind, active: kind == active),
+      ],
+    );
+    await _pump(tester, withRoute(CallAudioRouteKind.bluetooth));
+    await tester.tap(find.bySemanticsLabel('AirPods Pro'));
+    await tester.pumpAndSettle();
+    bool picked(String title) => tester.widget<OptionRow>(find.widgetWithText(OptionRow, title)).selected;
+    expect(picked('AirPods Pro'), isTrue);
+
+    // The headset is put down: the service sends the call again, the screen
+    // rebuilds under the open sheet, and the sheet shows the speaker.
+    await _pump(tester, withRoute(CallAudioRouteKind.speaker));
+    expect(tester.takeException(), isNull);
+    await tester.pump();
+    expect(find.byType(AudioSheet), findsOneWidget);
+    expect(picked('Speaker'), isTrue);
+    expect(picked('AirPods Pro'), isFalse);
+  });
+
   testWidgets('Hang up stays at the same rect during reconnecting on small, large and landscape screens', (
     tester,
   ) async {

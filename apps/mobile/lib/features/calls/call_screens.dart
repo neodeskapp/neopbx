@@ -454,7 +454,17 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
   @override
   void didUpdateWidget(ActiveCallScreen old) {
     super.didUpdateWidget(old);
-    _live.value = widget.state;
+    // After this frame: the sheet is in another route, and marking it dirty
+    // while this screen builds fails in a debug build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _live.value = widget.state;
+    });
+  }
+
+  @override
+  void dispose() {
+    _live.dispose();
+    super.dispose();
   }
 
   List<_Key> _keys(BuildContext context) {
