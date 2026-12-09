@@ -29187,6 +29187,28 @@
           ]
         },
         {
+          "name": "discord mine",
+          "action": "mine",
+          "summary": "List the Discord channels you may call from your extension.",
+          "usage": "neopbx discord mine [flags]",
+          "method": "GET",
+          "path": "/api/me/discord-channels",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx discord mine"
+          ]
+        },
+        {
           "name": "discord servers",
           "action": "servers",
           "summary": "List the Discord servers the bots are in.",
@@ -29841,7 +29863,7 @@
     }
   ],
   "counts": {
-    "commands": 697,
+    "commands": 698,
     "excluded": 138,
     "groups": 75
   }
