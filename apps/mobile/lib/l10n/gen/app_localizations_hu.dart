@@ -486,6 +486,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get carDelete => 'Törlés';
 
   @override
+  String get carDiscordChannels => 'Discord-csatornák';
+
+  @override
   String get carDoNotDisturb => 'Ne zavarjanak';
 
   @override

@@ -479,6 +479,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get carDelete => '删除';
 
   @override
+  String get carDiscordChannels => 'Discord 频道';
+
+  @override
   String get carDoNotDisturb => '勿扰';
 
   @override
@@ -3799,6 +3802,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get carDelete => '刪除';
+
+  @override
+  String get carDiscordChannels => 'Discord 頻道';
 
   @override
   String get carDoNotDisturb => '勿擾';

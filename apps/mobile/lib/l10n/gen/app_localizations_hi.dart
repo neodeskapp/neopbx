@@ -483,6 +483,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get carDelete => 'हटाएं';
 
   @override
+  String get carDiscordChannels => 'Discord चैनल';
+
+  @override
   String get carDoNotDisturb => 'परेशान न करें';
 
   @override

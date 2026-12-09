@@ -482,6 +482,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get carDelete => 'Delete';
 
   @override
+  String get carDiscordChannels => 'Discord channels';
+
+  @override
   String get carDoNotDisturb => 'Do not disturb';
 
   @override

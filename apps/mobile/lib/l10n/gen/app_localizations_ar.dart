@@ -482,6 +482,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get carDelete => 'حذف';
 
   @override
+  String get carDiscordChannels => 'قنوات Discord';
+
+  @override
   String get carDoNotDisturb => 'عدم الإزعاج';
 
   @override

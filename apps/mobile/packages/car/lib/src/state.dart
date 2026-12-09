@@ -18,6 +18,7 @@ class CarState {
     this.voicemails = const <CarVoicemail>[],
     this.playingVoicemailId,
     this.rooms = const <CarRoom>[],
+    this.channels = const <CarRoom>[],
     this.meetings = const <CarMeeting>[],
     this.status,
     this.queues = const <CarQueue>[],
@@ -48,6 +49,9 @@ class CarState {
   final List<CarVoicemail> voicemails;
   final String? playingVoicemailId;
   final List<CarRoom> rooms;
+
+  /// Discord voice channels the phone system connects callers to.
+  final List<CarRoom> channels;
 
   /// Today's meetings, soonest first.
   final List<CarMeeting> meetings;

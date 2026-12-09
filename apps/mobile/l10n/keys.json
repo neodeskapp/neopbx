@@ -138,6 +138,7 @@
   "carContacts": "mobile.car.contacts",
   "carDecline": "mobile.car.decline",
   "carDelete": "mobile.car.delete",
+  "carDiscordChannels": "mobile.car.discord_channels",
   "carDoNotDisturb": "mobile.car.do_not_disturb",
   "carEmptyRoom": "mobile.car.empty_room",
   "carFavourites": "mobile.car.favourites",

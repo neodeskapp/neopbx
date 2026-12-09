@@ -33,7 +33,7 @@ Read from Google's and Apple's documentation in December 2026: Android for Cars 
 | Hold, swap, transfer, add someone | The app's call screen (when the driver opens the app during a call) | The app's call screen; hold and swap also in CallKit |
 | Favourites, team with presence, recent calls, contacts | Lists, missed calls on top | Lists in tabs |
 | Voice | Assistant shortcuts for favourites, the team and the phonebook | Siri `INStartCallIntent` and donated contacts |
-| Conference rooms and meetings | Lists, joined with one tap | Same |
+| Conference rooms, meetings, Discord channels | Lists, joined with one tap | Same |
 | Voicemail | Play over the car, call back, mark heard, delete | Same |
 | Messages | Read aloud and answered by voice through the chat notifications | Not yet: needs the SiriKit messaging intents in an Intents extension, which needs the Apple account (#741) |
 | Status, queues, phone systems | Lists | Same |
@@ -47,7 +47,7 @@ Read from Google's and Apple's documentation in December 2026: Android for Cars 
 - **Lists are cut to the car's limit**, at most 12 rows; a person with several numbers opens their numbers.
 - **Refreshes are coalesced** (#740): the bridge pushes a busy model at most once a second; locking, signing out, a notice and the call changing go at once, and an unchanged model is not sent again.
 - **Lists load only while a car is connected.** Without a car the app hands over only whether the car may show anything.
-- **Conference rooms**: a room is joined by calling its number. The server never tells anyone a room's PIN, so the car offers a room only when no PIN is asked or the person is one of its moderators (who join without one); other rooms say "Needs a PIN". **Meetings** are joined by the server calling the person's own extension into the meeting (`POST /api/meetings/{id}/dial-out`), which the server allows the organiser only; other meetings say "Not by phone" (#939). Rooms come from the room list, which needs `conference.view`; rooms a plain user moderates are #940.
+- **Conference rooms**: a room is joined by calling its number. The server never tells anyone a room's PIN, so the car offers a room only when no PIN is asked or the person is one of its moderators (who join without one); other rooms say "Needs a PIN". **Meetings** are joined by the server calling the person's own extension into the meeting (`POST /api/meetings/{id}/dial-out`), which the server allows the organiser only; other meetings say "Not by phone" (#939). Rooms come from the room list, which needs `conference.view`; rooms a plain user moderates are #940. **Discord channels** the phone system connects are listed under Meetings and rooms and called by their number; a channel with a PIN is left out, and the list needs `discord.view` (#945).
 - **Voicemail plays over the car**: the car's Bluetooth route when there is one, else the speaker, never the earpiece.
 - **Notices**: locked, signed out, no network, the phone system not answering, no microphone: one sentence each, worded to act "when you are parked" and never "on your phone" (Apple's rule 2).
 - **Privacy**: the car gets names, numbers, times and lengths; never message text, transcripts or recordings. A locked phone (before the first unlock, or the app lock) gets one sentence and nothing else; the chat notifications in the car follow the app's "hide previews" setting, which leaves nothing to read aloud.

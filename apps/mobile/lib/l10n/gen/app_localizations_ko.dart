@@ -479,6 +479,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get carDelete => '삭제';
 
   @override
+  String get carDiscordChannels => 'Discord 채널';
+
+  @override
   String get carDoNotDisturb => '방해 금지';
 
   @override

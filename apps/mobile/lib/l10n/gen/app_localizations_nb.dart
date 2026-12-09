@@ -482,6 +482,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get carDelete => 'Slett';
 
   @override
+  String get carDiscordChannels => 'Discord-kanaler';
+
+  @override
   String get carDoNotDisturb => 'Ikke forstyrr';
 
   @override

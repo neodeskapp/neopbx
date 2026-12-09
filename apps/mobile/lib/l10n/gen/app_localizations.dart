@@ -973,6 +973,12 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get carDelete;
 
+  /// Product key mobile.car.discord_channels
+  ///
+  /// In en, this message translates to:
+  /// **'Discord channels'**
+  String get carDiscordChannels;
+
   /// Product key mobile.car.do_not_disturb
   ///
   /// In en, this message translates to:

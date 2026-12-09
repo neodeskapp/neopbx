@@ -482,6 +482,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get carDelete => 'Xóa';
 
   @override
+  String get carDiscordChannels => 'Kênh Discord';
+
+  @override
   String get carDoNotDisturb => 'Không làm phiền';
 
   @override

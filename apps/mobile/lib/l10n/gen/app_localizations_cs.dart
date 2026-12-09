@@ -482,6 +482,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get carDelete => 'Smazat';
 
   @override
+  String get carDiscordChannels => 'Kanály Discordu';
+
+  @override
   String get carDoNotDisturb => 'Nerušit';
 
   @override

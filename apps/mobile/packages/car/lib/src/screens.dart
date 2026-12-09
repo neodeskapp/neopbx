@@ -458,6 +458,7 @@ class _Builder {
   void _meetingsScreen() {
     final meetings = s.meetings.take(limit).toList();
     final rooms = s.rooms.take(limit - meetings.length).toList();
+    final channels = s.channels.take(limit - meetings.length - rooms.length).toList();
     _add(
       CarScreen(
         id: CarScreenIds.meetings,
@@ -500,6 +501,25 @@ class _Builder {
                     ],
                     icon: CarIcon.conference,
                     actionId: r.canJoin ? JoinRoom(r.id).id : null,
+                  ),
+              ],
+            ),
+          if (channels.isNotEmpty)
+            CarSection(
+              title: t[CarText.discordChannels],
+              items: [
+                for (final c in channels)
+                  CarItem(
+                    id: 'discord:${c.id}',
+                    title: c.name,
+                    texts: [
+                      formatAttributeLine([
+                        c.number,
+                        if (c.people > 0) t.format(CarText.peopleInRoom, {'count': c.people}) else t[CarText.emptyRoom],
+                      ]),
+                    ],
+                    icon: CarIcon.conference,
+                    actionId: c.canJoin ? CallNumber(c.number, name: c.name).id : null,
                   ),
               ],
             ),

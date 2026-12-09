@@ -481,6 +481,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get carDelete => 'ลบ';
 
   @override
+  String get carDiscordChannels => 'ช่อง Discord';
+
+  @override
   String get carDoNotDisturb => 'ห้ามรบกวน';
 
   @override

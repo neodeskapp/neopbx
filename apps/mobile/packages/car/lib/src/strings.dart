@@ -22,6 +22,7 @@ enum CarText {
   otherCalls('other_calls', 'Other calls', 'Andere Anrufe'),
   today('today', 'Today', 'Heute'),
   rooms('rooms', 'Conference rooms', 'Konferenzräume'),
+  discordChannels('discord_channels', 'Discord channels', 'Discord-Kanäle'),
   noFavourites('no_favourites', 'No favourites yet', 'Noch keine Favoriten'),
   noCalls('no_calls', 'No calls yet', 'Noch keine Anrufe'),
   noVoicemail('no_voicemail', 'No voicemail', 'Keine Nachrichten'),

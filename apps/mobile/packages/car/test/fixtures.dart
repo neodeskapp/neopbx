@@ -53,6 +53,7 @@ const sampleState = CarState(
     CarRoom(id: 'r1', name: 'Weekly team call', number: '850', people: 2),
     CarRoom(id: 'r2', name: 'Customer workshop', number: '852', people: 0, canJoin: false),
   ],
+  channels: [CarRoom(id: 'd1', name: 'Telefonkonferenz', number: '850', people: 1)],
   meetings: [
     CarMeeting(id: 'm1', title: 'Weekly team call', time: '10:00', startsSoon: true),
     CarMeeting(id: 'm2', title: 'Board review', time: '15:00', canJoin: false),
@@ -98,6 +99,7 @@ CarState withState(
   voicemails: s.voicemails,
   playingVoicemailId: playing ?? s.playingVoicemailId,
   rooms: s.rooms,
+  channels: s.channels,
   meetings: meetings ?? s.meetings,
   status: s.status,
   queues: s.queues,

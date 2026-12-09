@@ -485,6 +485,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get carDelete => 'Hapus';
 
   @override
+  String get carDiscordChannels => 'Saluran Discord';
+
+  @override
   String get carDoNotDisturb => 'Jangan ganggu';
 
   @override

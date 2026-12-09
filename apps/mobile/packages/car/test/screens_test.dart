@@ -155,7 +155,7 @@ void main() {
     test('meetings and rooms: what cannot be joined by phone has no action', () {
       final m = build(sampleState);
       final s = m.screen(CarScreenIds.meetings)!;
-      expect(s.sections.map((x) => x.title), ['Today', 'Conference rooms']);
+      expect(s.sections.map((x) => x.title), ['Today', 'Conference rooms', 'Discord channels']);
       expect(actionOf(m, s.id, 'm:m1'), const JoinMeeting('m1'));
       expect(s.item('m:m2')!.actionId, isNull);
       expect(s.item('m:m2')!.texts, ['Starts at 15:00, Not by phone']);
@@ -163,6 +163,14 @@ void main() {
       expect(s.item('room:r1')!.texts, ['850, 2 in the room']);
       expect(s.item('room:r2')!.actionId, isNull);
       expect(s.item('room:r2')!.texts, ['852, Needs a PIN']);
+    });
+
+    test('Discord channels are called by their number', () {
+      final m = build(sampleState);
+      final s = m.screen(CarScreenIds.meetings)!;
+      expect(s.sections.last.title, 'Discord channels');
+      expect(s.item('discord:d1')!.texts, ['850, 1 in the room']);
+      expect(actionOf(m, s.id, 'discord:d1'), const CallNumber('850', name: 'Telefonkonferenz'));
     });
 
     test('status: the current one is chosen, the others set it', () {

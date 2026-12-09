@@ -119,10 +119,12 @@ final _meetingsProvider = FutureProvider<_Meetings>((ref) async {
   }
 
   final rooms = await soft(connection.api.listConferenceRooms(limit: 50));
+  final channels = await soft(connection.api.listDiscordChannels(limit: 50));
   final meetings = await soft(connection.api.listMeetings(upcoming: 'true', limit: 20));
   final me = await soft(connection.api.getBootstrap());
   return _Meetings(
     rooms: rooms?.items ?? const [],
+    channels: channels?.items ?? const [],
     meetings: meetings?.items ?? const [],
     accountId: me?.user.id ?? '',
     extensionId: status.extensionId,
@@ -138,6 +140,7 @@ final _contactsProvider = FutureProvider<List<ContactRecord>>((ref) async {
 class _Meetings {
   const _Meetings({
     this.rooms = const [],
+    this.channels = const [],
     this.meetings = const [],
     this.accountId = '',
     this.extensionId = '',
@@ -145,6 +148,7 @@ class _Meetings {
   });
 
   final List<api.ConferenceRoom> rooms;
+  final List<api.DiscordChannel> channels;
   final List<api.Meeting> meetings;
   final String accountId;
   final String extensionId;
@@ -248,6 +252,11 @@ final carStateProvider = Provider<CarState>((ref) {
           people: r.participants,
           canJoin: !r.locked && (!r.hasParticipantPin || r.moderatorExtensionIds.contains(meetings.extensionId)),
         ),
+    ],
+    // Channels with a PIN are left out: the server never tells the PIN.
+    channels: [
+      for (final c in meetings.channels)
+        if (c.connected) CarRoom(id: c.id, name: c.name, number: c.number, people: c.calls, canJoin: !c.hasPin),
     ],
     meetings: [
       for (final m in meetings.meetings)
@@ -569,6 +578,7 @@ String _text(AppLocalizations l, CarText t) => switch (t) {
   CarText.otherCalls => l.carOtherCalls,
   CarText.today => l.carToday,
   CarText.rooms => l.carRooms,
+  CarText.discordChannels => l.carDiscordChannels,
   CarText.noFavourites => l.carNoFavourites,
   CarText.noCalls => l.carNoCalls,
   CarText.noVoicemail => l.carNoVoicemail,

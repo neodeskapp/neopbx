@@ -487,6 +487,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get carDelete => 'Usuń';
 
   @override
+  String get carDiscordChannels => 'Kanały Discord';
+
+  @override
   String get carDoNotDisturb => 'Nie przeszkadzać';
 
   @override

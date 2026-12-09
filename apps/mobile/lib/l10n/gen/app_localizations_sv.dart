@@ -483,6 +483,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get carDelete => 'Radera';
 
   @override
+  String get carDiscordChannels => 'Discord-kanaler';
+
+  @override
   String get carDoNotDisturb => 'Stör ej';
 
   @override

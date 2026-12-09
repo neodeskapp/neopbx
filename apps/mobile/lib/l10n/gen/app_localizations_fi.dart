@@ -484,6 +484,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get carDelete => 'Poista';
 
   @override
+  String get carDiscordChannels => 'Discord-kanavat';
+
+  @override
   String get carDoNotDisturb => 'Älä häiritse';
 
   @override

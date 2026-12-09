@@ -698,6 +698,10 @@
   "@carDelete": {
     "description": "Product key mobile.car.delete"
   },
+  "carDiscordChannels": "Discord channels",
+  "@carDiscordChannels": {
+    "description": "Product key mobile.car.discord_channels"
+  },
   "carDoNotDisturb": "Do not disturb",
   "@carDoNotDisturb": {
     "description": "Product key mobile.car.do_not_disturb"

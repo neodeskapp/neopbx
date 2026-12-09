@@ -486,6 +486,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get carDelete => 'Șterge';
 
   @override
+  String get carDiscordChannels => 'Canale Discord';
+
+  @override
   String get carDoNotDisturb => 'Nu deranja';
 
   @override
