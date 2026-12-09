@@ -487,6 +487,7 @@ func (e *Engine) handle(ev asterisk.Event) {
 	case asterisk.ConnectionRestored:
 		e.sink.Publish(LiveEvent{Type: LiveAsteriskRestored, At: e.now()})
 		e.reconcile(!e.replaced)
+		e.discordReconcile()
 		e.replaced = false
 		e.syncParkLamps()
 		return

@@ -849,3 +849,82 @@ func TestACallerWhoHangsUpAsTheRoomOpensIsNotRefused(t *testing.T) {
 	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
 	w.assertClean()
 }
+
+// An audio request that fails on NeoPBX's side although Asterisk made the
+// channel (its answer did not come in time): the caller hears that the
+// channel is not reachable, and the channel Asterisk made is hung up
+// instead of becoming a call of its own (#1048).
+func TestAFailedAudioRequestLeavesNoChannelBehind(t *testing.T) {
+	for _, delay := range []time.Duration{0, 2 * time.Second} {
+		t.Run(delay.String(), func(t *testing.T) {
+			w := newDiscordWorld(t, supportChannel())
+			w.stopEngine()
+			w.cfg.CommandTimeout = 200 * time.Millisecond
+			w.startEngine()
+			w.ast.SetExternalEnterDelay(delay)
+			w.ast.LoseAnswers("external media", 1)
+			w.a1.Dial("850")
+			w.until("the call to end", w.ended("c1"))
+			if !strings.Contains(w.said(), "discord.unavailable") {
+				t.Fatalf("alice heard %s", w.said())
+			}
+			w.advance(3 * time.Second)
+			w.settle()
+			if _, ok := w.journal.Get("c2"); ok {
+				t.Fatalf("the room's audio channel became a call: %+v", w.call("c2"))
+			}
+			waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+			w.assertClean()
+		})
+	}
+}
+
+// The room's audio channel enters the application while the connection
+// to Asterisk is down, so its StasisStart is lost: after the reconnect
+// the room opens at once instead of refusing the caller when the time for
+// the audio is up (#1048).
+func TestAudioThatConnectsDuringAnAsteriskReconnectOpensTheRoom(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(2 * time.Second)
+	w.a1.Dial("850")
+	w.until("the audio channel", func() bool { return w.media() != "" })
+	w.ast.Disconnect()
+	w.advance(3 * time.Second)
+	w.ast.Reconnect()
+	w.settle()
+	st := w.channels()
+	if len(st) != 1 || !st[0].Connected || len(st[0].Members) != 1 {
+		t.Fatalf("after the reconnect the room is %+v; alice heard %s", st, w.said())
+	}
+	w.advance(15 * time.Second)
+	w.settle()
+	if strings.Contains(w.said(), "discord.unavailable") {
+		t.Fatalf("alice was refused: %s", w.said())
+	}
+	if got := w.a1.Audible(); !slices.Equal(got, []string{"external:127.0.0.1:40000"}) {
+		t.Fatalf("alice hears %v, want the channel", got)
+	}
+	w.a1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// The room's audio channel ends while the connection to Asterisk is down:
+// after the reconnect the waiting caller hears why at once.
+func TestAudioThatEndsDuringAnAsteriskReconnectIsExplained(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(time.Hour)
+	w.a1.Dial("850")
+	w.until("the audio channel", func() bool { return w.media() != "" })
+	w.ast.Disconnect()
+	w.ast.RequestHangup(w.media(), asterisk.CauseNormal)
+	w.ast.Reconnect()
+	w.settle()
+	w.until("the call to end", w.ended("c1"))
+	if !strings.Contains(w.said(), "discord.unavailable") {
+		t.Fatalf("alice heard %s", w.said())
+	}
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}

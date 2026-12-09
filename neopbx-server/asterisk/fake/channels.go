@@ -452,6 +452,9 @@ func (f *Fake) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRequ
 		c.inApp = true
 		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel})
 	})
+	if err := f.loseAnswerLocked(ctx, op); err != nil {
+		return asterisk.Channel{}, err
+	}
 	return c.Channel, nil
 }
 
