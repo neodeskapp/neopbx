@@ -2811,6 +2811,39 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'आपके ऐप का कोड';
+
+  @override
+  String get stepUpCodeHint => 'या आपके रिकवरी कोड में से एक।';
+
+  @override
+  String get stepUpCodeRequired => 'कोड डालें।';
+
+  @override
+  String get stepUpConfirm => 'पुष्टि करें';
+
+  @override
+  String get stepUpFailed => 'पासवर्ड या कोड गलत है।';
+
+  @override
+  String get stepUpMessage => 'इस बदलाव के लिए आपका पासवर्ड फिर से चाहिए।';
+
+  @override
+  String get stepUpPasskey => 'पासकी इस्तेमाल करें';
+
+  @override
+  String get stepUpPasskeyFailed => 'यह काम नहीं किया। बिना PIN वाली सुरक्षा कुंजी को आपका पासवर्ड भी चाहिए।';
+
+  @override
+  String get stepUpPassword => 'आपका पासवर्ड';
+
+  @override
+  String get stepUpPasswordRequired => 'अपना पासवर्ड डालें।';
+
+  @override
+  String get stepUpTitle => 'पुष्टि करें कि यह आप हैं';
+
+  @override
   String get stop => 'रोकें';
 
   @override

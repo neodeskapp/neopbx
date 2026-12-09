@@ -1,9 +1,11 @@
 package console
 
 import (
+	"context"
 	"reflect"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -138,5 +140,101 @@ func TestOwnTokensStayManageableWithoutTokenCreate(t *testing.T) {
 		if n := len(owner.do("GET", "/api/tokens?all=true", nil).want(t, 200, "all=true").items()); n != 2 {
 			t.Errorf("all=true listed %d tokens, want 2", n)
 		}
+	})
+}
+
+// A token without token.create lists only itself, as it revokes only
+// itself, and "sign in as" reaches the viewed account's tokens only when
+// that account holds token.create (#118). Accounts of two departments, and
+// of two companies in multi-company mode, never see each other's tokens.
+func TestATokenListsOnlyItselfWithoutTokenCreate(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		sales := s.department(owner, "Sales")
+		support := s.department(owner, "Support")
+		miaID := s.addUser(owner, "mia", sales, "manager")
+		s.addUser(owner, "noah", support, "manager")
+		mia := s.login("mia", "mia-password", "192.0.2.150")
+		noah := s.login("noah", "noah-password", "192.0.2.151")
+		newToken := func(by *client, body map[string]any) (*client, string) {
+			d := by.do("POST", "/api/tokens", body).want(t, 201, "token").data()
+			c := s.client("192.0.2.152")
+			c.bearer = d["token"].(string)
+			return c, d["item"].(map[string]any)["id"].(string)
+		}
+		scoped, scopedID := newToken(mia, map[string]any{"name": "journal", "permissions": []string{"call.view"}})
+		ro, roID := newToken(mia, map[string]any{"name": "reader", "permissions": []string{"account.view"}, "read_only": true})
+		full, _ := newToken(mia, map[string]any{"name": "full", "full": true})
+		newToken(noah, map[string]any{"name": "noah's", "full": true})
+		ids := func(c *client, stage string) []string {
+			t.Helper()
+			var out []string
+			for _, it := range c.do("GET", "/api/tokens", nil).want(t, 200, stage).items() {
+				out = append(out, it.(map[string]any)["id"].(string))
+			}
+			return out
+		}
+
+		check := func(stage string) {
+			t.Helper()
+			if got := ids(scoped, stage+": scoped"); !reflect.DeepEqual(got, []string{scopedID}) {
+				t.Errorf("%s: the scoped token lists %v, want only itself", stage, got)
+			}
+			if got := ids(ro, stage+": read-only"); !reflect.DeepEqual(got, []string{roID}) {
+				t.Errorf("%s: the read-only token lists %v, want only itself", stage, got)
+			}
+			if a := scoped.do("GET", "/api/tokens?offset=1", nil).want(t, 200, stage+": second page"); len(a.items()) != 0 || a.data()["total"] != float64(1) {
+				t.Errorf("%s: the second page of the scoped token: %s", stage, a.raw)
+			}
+			if a := scoped.do("GET", "/api/tokens?all=1", nil); a.status != 403 {
+				t.Errorf("%s: everyone's tokens through a scoped token: %d %s", stage, a.status, a.raw)
+			}
+			// token.create lists the account's tokens, never Noah's.
+			if got := ids(full, stage+": full"); len(got) != 3 {
+				t.Errorf("%s: the full token lists %v, want Mia's three", stage, got)
+			}
+			if got := ids(mia, stage+": mia's session"); len(got) != 3 {
+				t.Errorf("%s: Mia's session lists %v, want her three", stage, got)
+			}
+		}
+		check("one company")
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		check("two companies")
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "0"); err != nil {
+			t.Fatal(err)
+		}
+
+		// The owner signs in as Mia, a manager with token.create: her tokens.
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": miaID, "reason": "Ticket 42"}).want(t, 200, "sign in as mia")
+		owner.headers["X-NeoPBX-Viewing-As"] = "1"
+		if got := ids(owner, "as mia"); len(got) != 3 {
+			t.Errorf("signed in as Mia the owner lists %v, want her three", got)
+		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
+		delete(owner.headers, "X-NeoPBX-Viewing-As")
+
+		// Mia becomes a user, without token.create: signed in as her, the
+		// owner neither lists nor revokes her tokens, while she still does.
+		owner.do("PUT", "/api/departments/"+sales+"/members/"+miaID, map[string]any{"role": "user"}).want(t, 200, "demote")
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": miaID, "reason": "Ticket 43"}).want(t, 200, "sign in as mia again")
+		owner.headers["X-NeoPBX-Viewing-As"] = "1"
+		if a := owner.do("GET", "/api/tokens", nil); a.status != 403 {
+			t.Errorf("signed in as Mia without token.create the owner lists: %d %s", a.status, a.raw)
+		}
+		if a := owner.do("DELETE", "/api/tokens/"+scopedID, nil); a.status != 404 {
+			t.Errorf("signed in as Mia without token.create the owner revokes: %d %s", a.status, a.raw)
+		}
+		owner.do("POST", "/api/impersonation/stop", nil).want(t, 200, "stop")
+		delete(owner.headers, "X-NeoPBX-Viewing-As")
+		if got := ids(mia, "mia without token.create"); len(got) != 3 {
+			t.Errorf("Mia without token.create lists %v, want her three (#89)", got)
+		}
+		mia.do("DELETE", "/api/tokens/"+scopedID, nil).want(t, 200, "mia revokes her own")
 	})
 }

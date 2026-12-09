@@ -2835,6 +2835,40 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Code de votre application';
+
+  @override
+  String get stepUpCodeHint => 'Ou l\'un de vos codes de récupération.';
+
+  @override
+  String get stepUpCodeRequired => 'Saisissez le code.';
+
+  @override
+  String get stepUpConfirm => 'Confirmer';
+
+  @override
+  String get stepUpFailed => 'Le mot de passe ou le code est erroné.';
+
+  @override
+  String get stepUpMessage => 'Ce changement demande à nouveau votre mot de passe.';
+
+  @override
+  String get stepUpPasskey => 'Utiliser une clé d\'accès';
+
+  @override
+  String get stepUpPasskeyFailed =>
+      'Cela n\'a pas fonctionné. Une clé de sécurité sans code PIN demande aussi votre mot de passe.';
+
+  @override
+  String get stepUpPassword => 'Votre mot de passe';
+
+  @override
+  String get stepUpPasswordRequired => 'Saisissez votre mot de passe.';
+
+  @override
+  String get stepUpTitle => 'Confirmez que c\'est vous';
+
+  @override
   String get stop => 'Arrêter';
 
   @override

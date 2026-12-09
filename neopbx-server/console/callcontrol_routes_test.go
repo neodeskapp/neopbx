@@ -80,7 +80,8 @@ func TestRoutePointRoutes(t *testing.T) {
 }
 
 // The API's events socket takes API tokens only and sends each token what
-// its permissions reach; a revoked token's socket closes.
+// its permissions reach, the own extension's events only to a full token;
+// a revoked token's socket closes.
 func TestAPIEventsSocketFollowsTheToken(t *testing.T) {
 	old := apiEventsCheckEvery
 	apiEventsCheckEvery = 50 * time.Millisecond
@@ -145,6 +146,36 @@ func TestAPIEventsSocketFollowsTheToken(t *testing.T) {
 		}
 		if f, _, _ := next(t, b, 300*time.Millisecond); f != "" {
 			t.Fatalf("a token without call.view got %q", f)
+		}
+
+		// An event of the owner's own extension reaches a full token's
+		// socket, never a scoped token's (#354).
+		me := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"]
+		ownExt := owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Olivia", "account_id": me}).want(t, 201, "own extension").data()["id"].(string)
+		full := owner.do("POST", "/api/tokens", map[string]any{"name": "full", "full": true}).want(t, 201, "full token").data()
+		f, _ := dial(http.Header{"Authorization": {"Bearer " + full["token"].(string)}})
+		b2, _ := dial(http.Header{"Authorization": {"Bearer " + blind["token"].(string)}})
+		own := &live.Call{ID: "c10", State: "ringing", DepartmentID: dept, Ringing: []string{ownExt}, Parties: []live.Party{}}
+		got = ""
+		deadline = time.Now().Add(15 * time.Second)
+		for got == "" && time.Now().Before(deadline) {
+			ls.srv.Deps().Bus.Publish(events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeCallRinging, At: httpx.TimeOf(time.Now()),
+				Call: own, Audience: live.Audience{Permission: "call.view", Department: own.Department(), Extensions: []string{ownExt}}}})
+			got, _, _ = next(t, f, 500*time.Millisecond)
+		}
+		if !strings.Contains(got, `"data":{"id":"c10"`) {
+			t.Fatalf("the full token got %q for its own extension", got)
+		}
+		for _, s := range []*sock{b, b2} {
+			for {
+				f, _, _ := next(t, s, 300*time.Millisecond)
+				if f == "" {
+					break
+				}
+				if strings.Contains(f, `"c10"`) {
+					t.Fatalf("a scoped token got the own extension's call: %q", f)
+				}
+			}
 		}
 		owner.do("DELETE", "/api/tokens/"+watcher["item"].(map[string]any)["id"].(string), nil).want(t, 200, "revoke")
 		if reason := waitClosed(t, w, "revoked token"); reason != "token refused" {

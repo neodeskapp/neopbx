@@ -5221,6 +5221,72 @@ abstract class AppLocalizations {
   /// **'until {time}'**
   String statusUntilShort(String time);
 
+  /// Product key stepup.code
+  ///
+  /// In en, this message translates to:
+  /// **'Code from your app'**
+  String get stepUpCode;
+
+  /// Product key stepup.code_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Or one of your recovery codes.'**
+  String get stepUpCodeHint;
+
+  /// Product key stepup.code_required
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code.'**
+  String get stepUpCodeRequired;
+
+  /// Product key stepup.confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get stepUpConfirm;
+
+  /// Product key stepup.failed
+  ///
+  /// In en, this message translates to:
+  /// **'The password or code is wrong.'**
+  String get stepUpFailed;
+
+  /// Product key stepup.message
+  ///
+  /// In en, this message translates to:
+  /// **'This change needs your password again.'**
+  String get stepUpMessage;
+
+  /// Product key stepup.passkey
+  ///
+  /// In en, this message translates to:
+  /// **'Use a passkey'**
+  String get stepUpPasskey;
+
+  /// Product key stepup.passkey_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. A security key without a PIN also needs your password.'**
+  String get stepUpPasskeyFailed;
+
+  /// Product key stepup.password
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get stepUpPassword;
+
+  /// Product key stepup.password_required
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get stepUpPasswordRequired;
+
+  /// Product key stepup.title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it is you'**
+  String get stepUpTitle;
+
   /// Product key webcaller.settings.stop_test
   ///
   /// In en, this message translates to:

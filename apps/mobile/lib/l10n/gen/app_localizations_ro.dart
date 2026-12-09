@@ -2826,6 +2826,39 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Codul din aplicația ta';
+
+  @override
+  String get stepUpCodeHint => 'Sau unul dintre codurile tale de recuperare.';
+
+  @override
+  String get stepUpCodeRequired => 'Introdu codul.';
+
+  @override
+  String get stepUpConfirm => 'Confirmă';
+
+  @override
+  String get stepUpFailed => 'Parola sau codul este greșit.';
+
+  @override
+  String get stepUpMessage => 'Această schimbare are nevoie din nou de parola ta.';
+
+  @override
+  String get stepUpPasskey => 'Folosește o cheie de acces';
+
+  @override
+  String get stepUpPasskeyFailed => 'Nu a funcționat. O cheie de securitate fără PIN are nevoie și de parolă.';
+
+  @override
+  String get stepUpPassword => 'Parola ta';
+
+  @override
+  String get stepUpPasswordRequired => 'Introdu parola.';
+
+  @override
+  String get stepUpTitle => 'Confirmă că ești tu';
+
+  @override
   String get stop => 'Oprește';
 
   @override

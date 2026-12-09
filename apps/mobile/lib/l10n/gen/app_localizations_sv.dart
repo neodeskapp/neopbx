@@ -2820,6 +2820,39 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kod från din app';
+
+  @override
+  String get stepUpCodeHint => 'Eller en av dina återställningskoder.';
+
+  @override
+  String get stepUpCodeRequired => 'Ange koden.';
+
+  @override
+  String get stepUpConfirm => 'Bekräfta';
+
+  @override
+  String get stepUpFailed => 'Lösenordet eller koden är fel.';
+
+  @override
+  String get stepUpMessage => 'Den här ändringen kräver ditt lösenord igen.';
+
+  @override
+  String get stepUpPasskey => 'Använd en nyckel';
+
+  @override
+  String get stepUpPasskeyFailed => 'Det fungerade inte. En säkerhetsnyckel utan PIN behöver också ditt lösenord.';
+
+  @override
+  String get stepUpPassword => 'Ditt lösenord';
+
+  @override
+  String get stepUpPasswordRequired => 'Ange ditt lösenord.';
+
+  @override
+  String get stepUpTitle => 'Bekräfta att det är du';
+
+  @override
   String get stop => 'Stoppa';
 
   @override

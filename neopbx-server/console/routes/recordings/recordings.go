@@ -150,11 +150,7 @@ func deptOf(id string) int64 {
 
 // ownExtension is the extension of the signed-in account, if it has one.
 func (h *handlers) ownExtension(r *http.Request) (calling.Extension, bool) {
-	p := authn.From(r)
-	if p == nil {
-		return calling.Extension{}, false
-	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	return x, found && err == nil
 }
 

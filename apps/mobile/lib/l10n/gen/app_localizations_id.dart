@@ -2823,6 +2823,39 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kode dari aplikasi kamu';
+
+  @override
+  String get stepUpCodeHint => 'Atau salah satu kode pemulihan kamu.';
+
+  @override
+  String get stepUpCodeRequired => 'Masukkan kode.';
+
+  @override
+  String get stepUpConfirm => 'Konfirmasi';
+
+  @override
+  String get stepUpFailed => 'Kata sandi atau kode salah.';
+
+  @override
+  String get stepUpMessage => 'Perubahan ini memerlukan kata sandi kamu lagi.';
+
+  @override
+  String get stepUpPasskey => 'Pakai kunci sandi';
+
+  @override
+  String get stepUpPasskeyFailed => 'Tidak berhasil. Kunci keamanan tanpa PIN juga memerlukan kata sandi Anda.';
+
+  @override
+  String get stepUpPassword => 'Kata sandi kamu';
+
+  @override
+  String get stepUpPasswordRequired => 'Masukkan kata sandi kamu.';
+
+  @override
+  String get stepUpTitle => 'Pastikan ini kamu';
+
+  @override
   String get stop => 'Berhenti';
 
   @override

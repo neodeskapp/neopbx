@@ -2817,6 +2817,39 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Uygulamandaki kod';
+
+  @override
+  String get stepUpCodeHint => 'Ya da kurtarma kodlarından biri.';
+
+  @override
+  String get stepUpCodeRequired => 'Kodu gir.';
+
+  @override
+  String get stepUpConfirm => 'Onayla';
+
+  @override
+  String get stepUpFailed => 'Parola veya kod yanlış.';
+
+  @override
+  String get stepUpMessage => 'Bu değişiklik için parolan yeniden gerekiyor.';
+
+  @override
+  String get stepUpPasskey => 'Geçiş anahtarı kullan';
+
+  @override
+  String get stepUpPasskeyFailed => 'Olmadı. PIN\'siz bir güvenlik anahtarı parolanızı da ister.';
+
+  @override
+  String get stepUpPassword => 'Parolan';
+
+  @override
+  String get stepUpPasswordRequired => 'Parolanı gir.';
+
+  @override
+  String get stepUpTitle => 'Sen olduğunu onayla';
+
+  @override
   String get stop => 'Durdur';
 
   @override

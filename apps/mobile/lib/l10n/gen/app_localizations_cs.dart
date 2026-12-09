@@ -2810,6 +2810,39 @@ class AppLocalizationsCs extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kód z tvé aplikace';
+
+  @override
+  String get stepUpCodeHint => 'Nebo jeden z tvých obnovovacích kódů.';
+
+  @override
+  String get stepUpCodeRequired => 'Zadej kód.';
+
+  @override
+  String get stepUpConfirm => 'Potvrdit';
+
+  @override
+  String get stepUpFailed => 'Heslo nebo kód je špatně.';
+
+  @override
+  String get stepUpMessage => 'Tato změna znovu potřebuje tvoje heslo.';
+
+  @override
+  String get stepUpPasskey => 'Použít přístupový klíč';
+
+  @override
+  String get stepUpPasskeyFailed => 'Nepovedlo se. Bezpečnostní klíč bez PINu potřebuje i vaše heslo.';
+
+  @override
+  String get stepUpPassword => 'Tvoje heslo';
+
+  @override
+  String get stepUpPasswordRequired => 'Zadej heslo.';
+
+  @override
+  String get stepUpTitle => 'Potvrď, že jsi to ty';
+
+  @override
   String get stop => 'Zastavit';
 
   @override

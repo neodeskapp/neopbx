@@ -2825,6 +2825,40 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Code uit je app';
+
+  @override
+  String get stepUpCodeHint => 'Of een van je herstelcodes.';
+
+  @override
+  String get stepUpCodeRequired => 'Voer de code in.';
+
+  @override
+  String get stepUpConfirm => 'Bevestigen';
+
+  @override
+  String get stepUpFailed => 'Het wachtwoord of de code is onjuist.';
+
+  @override
+  String get stepUpMessage => 'Deze wijziging vraagt opnieuw om je wachtwoord.';
+
+  @override
+  String get stepUpPasskey => 'Passkey gebruiken';
+
+  @override
+  String get stepUpPasskeyFailed =>
+      'Dat is niet gelukt. Een beveiligingssleutel zonder pincode heeft ook je wachtwoord nodig.';
+
+  @override
+  String get stepUpPassword => 'Je wachtwoord';
+
+  @override
+  String get stepUpPasswordRequired => 'Voer je wachtwoord in.';
+
+  @override
+  String get stepUpTitle => 'Bevestig dat jij het bent';
+
+  @override
   String get stop => 'Stoppen';
 
   @override
