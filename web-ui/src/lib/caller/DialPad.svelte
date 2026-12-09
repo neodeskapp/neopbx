@@ -180,7 +180,9 @@
 					</button>
 				{/if}
 				{#if pasteWord && !offer}
-					<button type="button" class="paste" onclick={() => void pasteNow()}>{t('mobile.dial.paste')}</button
+					<!-- A row as wide as the others: it is how a phone without a keyboard puts a number on the pad -->
+					<button type="button" class="match paste" onclick={() => void pasteNow()}
+						><span class="mark"></span><span class="m-name">{t('mobile.dial.paste')}</span></button
 					>
 				{/if}
 			{/if}
@@ -298,24 +300,9 @@
 		unicode-bidi: plaintext;
 	}
 	.redial .m-name,
-	.clip .m-name {
+	.clip .m-name,
+	.paste .m-name {
 		font-weight: 400;
-	}
-	.paste {
-		align-self: center;
-		min-height: var(--np-touch);
-		padding: 0 var(--np-space-3);
-		border: 0;
-		border-radius: var(--np-radius-m);
-		background: none;
-		color: var(--np-ink-2);
-		font: inherit;
-		font-weight: 500;
-		cursor: pointer;
-	}
-	.paste:focus-visible {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 2px;
 	}
 	.m-number {
 		color: var(--np-ink-2);
@@ -340,10 +327,8 @@
 		outline-offset: 2px;
 	}
 	@media (hover: hover) {
-		.match:not(.best):hover,
-		.paste:hover {
+		.match:not(.best):hover {
 			background: var(--np-hover);
-			color: var(--np-ink);
 		}
 	}
 	@media (max-width: 359px) {

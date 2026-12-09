@@ -2,7 +2,8 @@
   The caller's plain button: a word in ink by default, without a frame
   ("Flat"), `primary` filled with ink (the one primary action of a sheet or
   a page), `lime` for a call action where it is the only lime of the view,
-  `text` a quieter word in ink 2. `wide`
+  `text` a quieter word in ink 2, `plain` a filled shape without a frame for
+  the actions of a call that are not the one lime action. `wide`
   takes the full width. With `href` it is a link that looks the same.
 -->
 <script lang="ts">
@@ -10,7 +11,7 @@
 	import Glyph, { type GlyphName } from './Glyph.svelte';
 
 	interface Props {
-		variant?: 'default' | 'primary' | 'lime' | 'text';
+		variant?: 'default' | 'primary' | 'lime' | 'text' | 'plain';
 		glyph?: GlyphName;
 		wide?: boolean;
 		disabled?: boolean;
@@ -93,6 +94,12 @@
 		color: var(--np-on-lime);
 		font-weight: 600;
 	}
+	/* An action of a call (call back, send now, move back): a filled shape a finger hits, no frame */
+	.plain {
+		border-radius: var(--np-radius-round);
+		background: color-mix(in srgb, var(--np-ink) 8%, var(--np-bg));
+		color: var(--np-ink);
+	}
 	.text {
 		padding: 0 var(--np-space-3);
 		border-color: transparent;
@@ -115,6 +122,9 @@
 		.default:not(:disabled):hover,
 		.text:not(:disabled):hover {
 			background: var(--np-hover);
+		}
+		.plain:not(:disabled):hover {
+			background: color-mix(in srgb, var(--np-ink) 14%, var(--np-bg));
 		}
 		.lime:not(:disabled):hover {
 			background: var(--np-lime-hover);
