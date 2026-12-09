@@ -116,7 +116,7 @@
        {
         "active": false,
         "address": "<client-ip>",
-        "conversation_id": "",
+        "conversation_id": "<id>",
         "created_at": "<time>",
         "email": "jonas@example.com",
         "ended_at": "<time>",
