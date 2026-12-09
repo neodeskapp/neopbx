@@ -642,6 +642,25 @@ describe('who a call is with', () => {
 		expect(c.remote).toMatchObject({ number: '201', name: 'Jonas Weber' });
 	});
 
+	test('a move that rings here is named by the far party too, before it is answered', () => {
+		const ringing = own({
+			device_id: 'web1',
+			move: {
+				call_id: 'e1',
+				extension_id: '1',
+				from_device_id: 'web1',
+				to_device_id: 'web2',
+				to_mobile: false,
+				take: false,
+				state: 'ringing',
+				reason: '',
+				started_at: '2026-12-09T09:01:00.000Z',
+				ended_at: null
+			} as unknown as OwnCall['move']
+		});
+		expect(withFarParty(sip('200', 'Clara Fernhill'), [ringing], 'web2', '200').remote.name).toBe('Jonas Weber');
+	});
+
 	test('a call from someone else, or one this device cannot tell apart, keeps its name', () => {
 		expect(withFarParty(sip('202', 'Lea Brandt'), [own({})], 'web2', '200').remote.number).toBe('202');
 		const two = [

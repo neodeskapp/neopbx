@@ -175,8 +175,9 @@ export function moveDevices(
 /**
  * A call that came to this device by a move from another of the person's
  * devices rings from the person's own extension, so its remote party is the
- * person. The far party is the one of the person's engine call that is on
- * this device: the call that moved here, or the one talking call here.
+ * person. The far party is the one of the person's engine call that moves
+ * or moved to this device (ringing here or answered), or else the one
+ * talking call here.
  * Returns the call as it should be named, unchanged when nothing is known.
  */
 export function withFarParty(
@@ -188,7 +189,7 @@ export function withFarParty(
 	if (!deviceId || !ownNumber || !sameNumber(call.remote.number, ownNumber)) return call;
 	const here = own.filter((o) => o.device_id === deviceId && o.state === 'talking');
 	const far = (o: OwnCall) => o.remote.extension || o.remote.number;
-	const moved = here.filter((o) => o.move?.take && o.move.to_device_id === deviceId);
+	const moved = own.filter((o) => o.move && o.move.to_device_id === deviceId && o.move.state !== 'failed');
 	const pick = (moved.length === 1 ? moved : here.length === 1 ? here : [])[0];
 	if (!pick || !far(pick) || sameNumber(far(pick), ownNumber)) return call;
 	return { ...call, remote: { ...call.remote, number: far(pick), name: pick.remote.name } };
