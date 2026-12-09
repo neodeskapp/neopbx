@@ -30,8 +30,9 @@ no `reset-password`.
 When a person comes back from the directory or a provider, `identity.Account` decides:
 
 1. The account of that source is the person's: for a provider the account with that provider and
-   `sub`, for the directory the directory account of that name. Its e-mail address and names
-   follow the source. A disabled account is refused.
+   `sub`, for the directory the directory account of that entry (its DN). Its names follow the
+   source, and its e-mail address too: a directory's always, a provider's only when the provider
+   says it is verified. A disabled account is refused.
 2. Otherwise, for a provider with **Link accounts by e-mail address** on and a verified address,
    the one local account with that address becomes the provider's account. Its password ends.
    An account with a system role is never linked this way. The audit log says
@@ -40,6 +41,23 @@ When a person comes back from the directory or a provider, `identity.Account` de
    A name another account has is refused (`account_signs_in_otherwise`); NeoPBX never takes over
    an account by its name.
 4. Otherwise the sign-in is refused with `no_account`.
+
+**Directory entries.** A directory account keeps the DN of the entry it was made for (letter case
+and spaces between parts aside). Another entry that the user filter finds for a name and whose
+name attribute gives the same account name never signs into it: the sign-in is refused with
+`account_signs_in_otherwise` and the audit log says `auth.directory_entry_refused` with both DNs.
+This matters where the name attribute is not unique, such as `uid` in several containers, or a
+user filter that searches the mail address. When a person's entry moved to another DN, run
+`neopbx-server forget-directory-entry USERNAME` on the server (`account.directory_entry_forgotten`);
+the next directory sign-in of that name takes the account and the audit log says
+`account.directory_entry_changed` with the new DN. Let the person sign in right after.
+
+**E-mail addresses from a provider.** `email_verified` speaks of the `email` claim. An address read
+from another claim (**E-mail claim**) counts as verified only when it is the `email` claim's
+address, and a userinfo answer that names another address than the ID token without its own
+`email_verified` makes it unverified. An unverified address never replaces the address of an
+existing account and never links one (rule 2); a new account starts with it, as the person could
+type it under Your account.
 
 ## Roles from groups
 
@@ -90,6 +108,10 @@ second factor here; the provider asks for one.
 its provider with `prompt=login` and `max_age=0`; the callback sets the session's step-up when the
 same person (`sub`) signed in again within five minutes, and comes back with `?step_up=done` or
 `?step_up=failed`.
+
+A directory account steps up with its directory password. The password must prove the session's
+own account: when the directory's entry for the account's name belongs to another account now, the
+step-up fails. Either kind of account adds its first passkey after such a step-up.
 
 ## Sign-in button icons
 
