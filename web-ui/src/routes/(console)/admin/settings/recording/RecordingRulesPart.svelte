@@ -19,7 +19,7 @@
 		type RecordingRule,
 		type TrunkChoice
 	} from '#lib/api/recordings.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import {
 		ANNOUNCE_KEY,
 		APPLIES_KEY,
@@ -30,7 +30,6 @@
 	} from '#lib/recordings/recordings.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuDivider from '#lib/ui/MenuDivider.svelte';
@@ -50,7 +49,6 @@
 	const systemWide = $derived(session.isOwner || session.user?.role === 'system_admin');
 
 	let rows = $state.raw<RecordingRule[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let generation = 0;
@@ -62,7 +60,6 @@
 			const result = await listRules({ limit: 1000, offset: 0 });
 			if (gen !== generation) return;
 			rows = result.items;
-			total = result.total;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -214,14 +211,6 @@
 
 		<section class="section" aria-labelledby="rules-title">
 			<h4 id="rules-title" class="sr-only">{t('server.nav.recording_rules')}</h4>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('recording_rules.count_one', 'recording_rules.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
-			{/if}
 			<Table
 				{rows}
 				{columns}
@@ -256,9 +245,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.order-note {
 		margin: var(--space-3) 0 0;
 		max-width: var(--measure);

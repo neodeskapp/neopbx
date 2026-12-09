@@ -111,6 +111,23 @@ const LAYERS: Record<string, Layer> = {
 	'Live chat: add a widget': { page: '/admin/messaging/live-chat', open: button('Add widget') },
 	'SMS: add a number': { page: '/admin/messaging/sms', open: button('Add a number') },
 	'Discord: add a channel': { page: '/admin/messaging/discord', open: button('Add a channel') },
+	'Backup: add a target': { page: '/admin/settings/backup', open: button('Add target') },
+	'Backup: upload a backup': { page: '/admin/settings/backup', open: button('Upload backup…') },
+	'Recording: add a rule': { page: '/admin/settings/recording', open: button('Add rule') },
+	'Integrations: add a lookup provider': {
+		page: '/admin/settings/integrations',
+		open: button('Add provider')
+	},
+	'Integrations: new token': { page: '/admin/settings/integrations', open: button('New token') },
+	'Integrations: add a webhook': { page: '/admin/settings/integrations', open: button('Add webhook') },
+	'Integrations: connect a Discord bot': {
+		page: '/admin/settings/integrations',
+		open: button('Connect a bot')
+	},
+	'Integrations: add a route point': {
+		page: '/admin/settings/integrations',
+		open: button('Add route point')
+	},
 	'Call flows: add a call flow': { page: '/admin/incoming-calls/call-flows', open: button('Add call flow') },
 	'A call flow: add a step': {
 		page: '/admin/incoming-calls/call-flows',
