@@ -2277,6 +2277,7 @@
       "remove": "삭제",
       "remove_message_one": "이 단계에서만 이어지는 단계 {count}개도 함께 삭제됩니다.",
       "remove_message_other": "이 단계에서만 이어지는 단계 {count}개도 함께 삭제됩니다.",
+      "remove_open_ways": "삭제하면 다음 경로는 갈 곳이 없어집니다: {ways}.",
       "remove_title": "{step}을(를) 삭제할까요?",
       "says": "안내: {what}",
       "search": "이 흐름에서 검색",

@@ -2277,6 +2277,7 @@
       "remove": "Eltávolítás",
       "remove_message_one": "{count} lépés csak ebből következik, és vele megy.",
       "remove_message_other": "{count} lépés csak ebből következik, és vele megy.",
+      "remove_open_ways": "Ezek az utak utána sehová sem vezetnének: {ways}.",
       "remove_title": "Eltávolítod ezt: {step}?",
       "says": "Elmondja: {what}",
       "search": "Keresés ebben a folyamatban",

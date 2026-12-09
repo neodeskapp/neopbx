@@ -2277,6 +2277,7 @@
       "remove": "削除",
       "remove_message_one": "これからしか続かない {count} 個のステップも削除されます。",
       "remove_message_other": "これからしか続かない {count} 個のステップも削除されます。",
+      "remove_open_ways": "削除すると、次の経路の行き先がなくなります: {ways}。",
       "remove_title": "{step} を削除しますか?",
       "says": "話す内容: {what}",
       "search": "このフローを検索",

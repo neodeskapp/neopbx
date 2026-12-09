@@ -107,7 +107,12 @@ func (f *Fake) Record(ctx context.Context, req asterisk.RecordRequest) error {
 		}
 		target = "bridge:" + string(req.Bridge)
 	}
-	f.recordLocked("record %s %s %s", req.Name, target, req.Format)
+	beep := ""
+	if req.Beep {
+		// Asterisk's own beep, which NeoPBX's image lacks (#1021)
+		beep = " beep"
+	}
+	f.recordLocked("record %s %s %s%s", req.Name, target, req.Format, beep)
 	r := &recording{
 		Recording: asterisk.Recording{Name: req.Name, Format: req.Format, Target: target, State: asterisk.RecordingStateRecording},
 		channel:   req.Channel,

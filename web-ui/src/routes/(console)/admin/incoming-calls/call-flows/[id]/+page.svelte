@@ -602,6 +602,7 @@
 				{schedules}
 				{promptOptions}
 				departmentId={flow.department_id}
+				flowId={flow.id}
 				readonly={!canEdit}
 				path={lastRun?.path ?? []}
 				current={stepAt}

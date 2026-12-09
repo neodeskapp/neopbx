@@ -2277,6 +2277,7 @@
       "remove": "Entfernen",
       "remove_message_one": "{count} Schritt folgt nur aus ihm und wird mit entfernt.",
       "remove_message_other": "{count} Schritte folgen nur aus ihm und werden mit entfernt.",
+      "remove_open_ways": "Diese Wege führen danach nirgendwohin: {ways}.",
       "remove_title": "{step} entfernen?",
       "says": "Sagt {what}",
       "search": "In diesem Ablauf suchen",

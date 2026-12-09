@@ -2277,6 +2277,7 @@
       "remove": "Odebrat",
       "remove_message_one": "Kroky, které vyplývají jen z něj, zmizí také: {count}.",
       "remove_message_other": "Kroky, které vyplývají jen z něj, zmizí také: {count}.",
+      "remove_open_ways": "Tyto cesty by pak nikam nevedly: {ways}.",
       "remove_title": "Odebrat {step}?",
       "says": "Říká {what}",
       "search": "Hledat v tomto toku",

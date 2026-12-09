@@ -2277,6 +2277,7 @@
       "remove": "Quitar",
       "remove_message_one": "{count} paso solo sigue de este y se va también.",
       "remove_message_other": "{count} pasos solo siguen de este y se van también.",
+      "remove_open_ways": "Estos caminos no llevarían a ninguna parte: {ways}.",
       "remove_title": "¿Quitar {step}?",
       "says": "Dice {what}",
       "search": "Buscar en este flujo",

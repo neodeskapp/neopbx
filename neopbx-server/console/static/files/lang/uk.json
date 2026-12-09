@@ -2277,6 +2277,7 @@
       "remove": "Вилучити",
       "remove_message_one": "Кроки, що йдуть лише з нього, теж зникнуть: {count}.",
       "remove_message_other": "Кроки, що йдуть лише з нього, теж зникнуть: {count}.",
+      "remove_open_ways": "Ці шляхи після цього нікуди не вели б: {ways}.",
       "remove_title": "Вилучити {step}?",
       "says": "Каже {what}",
       "search": "Шукати в цьому сценарії",

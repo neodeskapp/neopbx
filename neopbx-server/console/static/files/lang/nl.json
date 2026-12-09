@@ -2277,6 +2277,7 @@
       "remove": "Verwijderen",
       "remove_message_one": "{count} stap volgt alleen hieruit en gaat mee.",
       "remove_message_other": "{count} stappen volgen alleen hieruit en gaan mee.",
+      "remove_open_ways": "Deze wegen zouden daarna nergens heen leiden: {ways}.",
       "remove_title": "{step} verwijderen?",
       "says": "Zegt {what}",
       "search": "Zoeken in deze flow",

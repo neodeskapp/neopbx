@@ -2277,6 +2277,7 @@
       "remove": "Kaldır",
       "remove_message_one": "Yalnızca bundan çıkan {count} adım da gider.",
       "remove_message_other": "Yalnızca bundan çıkan {count} adım da gider.",
+      "remove_open_ways": "Bu yollar sonra hiçbir yere çıkmaz: {ways}.",
       "remove_title": "{step} kaldırılsın mı?",
       "says": "Söyler: {what}",
       "search": "Bu akışta ara",

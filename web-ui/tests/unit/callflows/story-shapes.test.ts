@@ -11,7 +11,15 @@ import { expect, test } from 'vitest';
 import catalogueJSON from '../../fixtures/callflows/components.json';
 import { Catalogue, type Edge, type FlowDocument, type FlowNode } from '../../../src/lib/api/callflows.ts';
 import { portsOf, targetOf } from '../../../src/lib/callflows/model.ts';
-import { storyRows, wayGroups } from '../../../src/lib/callflows/story.ts';
+import {
+	copySteps,
+	pasteSteps,
+	removeStep,
+	storyRows,
+	wayGroups,
+	wayInto,
+	waysLeftOpen
+} from '../../../src/lib/callflows/story.ts';
 
 const cat = v.parse(Catalogue, catalogueJSON);
 
@@ -100,3 +108,61 @@ test('every step is written once and every way leads where the document says, in
 		}
 	}
 });
+
+/** A document with its nodes, edges and variables in one order, to compare two */
+function normal(doc: FlowDocument) {
+	const by =
+		<T>(f: (x: T) => string) =>
+		(a: T, b: T) =>
+			f(a) < f(b) ? -1 : f(a) > f(b) ? 1 : 0;
+	return {
+		...doc,
+		nodes: [...doc.nodes].sort(by((n) => n.id)),
+		edges: [...doc.edges].sort(by((e) => `${e.from}|${e.port}|${e.to}`)),
+		variables: [...doc.variables].sort(by((v) => v.name))
+	};
+}
+
+test('a cut pasted where it came from gives the flow back, in 2000 random flows', () => {
+	for (let seed = 1; seed <= 2000; seed++) {
+		const doc = flow(seed);
+		const rows = storyRows(doc, cat);
+		for (const n of doc.nodes) {
+			if (n.type === 'start') continue;
+			const via = wayInto(rows, n.id);
+			if (!via) continue;
+			const frag = copySteps(doc, cat, n.id, via, 'f1');
+			expect(frag, `flow ${seed}: ${n.id}`).not.toBeNull();
+			const cut = removeStep(doc, cat, n.id, true);
+			const back = pasteSteps(cut, cat, via, frag!, 'f1').doc;
+			expect(normal(back), `flow ${seed}: cut and paste ${n.id}`).toEqual(normal(doc));
+		}
+	}
+}, 60_000);
+
+test('a removed step leaves open exactly the ways it names, and changes no other way, in 2000 random flows', () => {
+	for (let seed = 1; seed <= 2000; seed++) {
+		const doc = flow(seed);
+		const rows = storyRows(doc, cat);
+		for (const n of doc.nodes) {
+			if (n.type === 'start') continue;
+			for (const rest of [false, true]) {
+				const via = wayInto(rows, n.id);
+				const open = waysLeftOpen(doc, cat, n.id, rest, via);
+				const after = removeStep(doc, cat, n.id, rest);
+				const kept = new Set(after.nodes.map((x) => x.id));
+				for (const e of doc.edges) {
+					if (!kept.has(e.from)) continue;
+					const now = targetOf(after, e.from, e.port);
+					if (kept.has(e.to) || !doc.nodes.some((x) => x.id === e.to)) {
+						expect(now, `flow ${seed}: ${e.from}.${e.port} changed`).toBe(e.to);
+					} else if (now === '') {
+						const named = open.some((w) => w.from === e.from && w.port === e.port);
+						const isVia = via && via.from === e.from && via.port === e.port;
+						expect(named || isVia, `flow ${seed}: ${e.from}.${e.port} left open without saying`).toBe(true);
+					}
+				}
+			}
+		}
+	}
+}, 60_000);

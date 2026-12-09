@@ -60,7 +60,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `play` | call | `next` | Says prompts, text or a recording; a key can stop it and goes on to the next menu or input |
 | `menu` | call | its keys, `timeout`, `invalid` | Says the choices, waits for a key, repeats, counts wrong keys |
 | `input` | call | `valid`, `invalid`, `timeout` | Takes digits with fewest and most digits, a stop key, timeouts and a check expression |
-| `record` | call | `recorded`, `empty` | Records the caller after an optional beep, stops on silence, a key or the maximum length |
+| `record` | call | `recorded`, `empty` | Records the caller after an optional beep (the catalogue's `tone.beep`), stops on silence, a key, the maximum length or the caller hanging up. A message of a second or more that the caller ends by hanging up is kept: the flow takes `recorded` and runs on through the steps that need no caller (mail, HTTP, lookups, set, conditions, log) and stops at the first that would talk to the caller or send them on |
 | `transfer` | call | | Sends the call to a destination or a number; the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
 | `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues and flows the call goes on to |

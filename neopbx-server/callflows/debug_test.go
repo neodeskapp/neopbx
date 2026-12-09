@@ -2,6 +2,7 @@ package callflows
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -76,15 +77,56 @@ func TestATestRunWithoutAScriptedAnswerTakesTheErrorPort(t *testing.T) {
 	}
 }
 
-func TestATestRunEndsWhenTheCallerHasNothingMoreToPress(t *testing.T) {
+func TestATestRunPressesNothingWhenTheScriptHasNoMoreKeys(t *testing.T) {
+	// No key left at the PIN: the input times out, as on a real call
 	run := testRun(t, orderFlow(), Script{Inputs: []string{"2"}})
-	if run.Result != "left" || run.Path[len(run.Path)-1] != "pin" {
+	if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "pin", "bye"}) {
 		t.Fatalf("result %s, path %v", run.Result, run.Path)
 	}
-	// An empty input lets the timeout happen.
-	run = testRun(t, orderFlow(), Script{Inputs: []string{""}})
-	if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "bye"}) {
-		t.Fatalf("result %s, path %v", run.Result, run.Path)
+	// An empty line, and an empty script, let the timeout happen.
+	for _, in := range [][]string{{""}, nil} {
+		run = testRun(t, orderFlow(), Script{Inputs: in})
+		if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "bye"}) || portsOf(run) != "start.next menu.timeout" {
+			t.Fatalf("%q: result %s, path %v, ports %s", in, run.Result, run.Path, portsOf(run))
+		}
+	}
+}
+
+func portsOf(run Run) string {
+	var out []string
+	for _, ev := range run.Events {
+		if ev.Event == "port" {
+			out = append(out, ev.NodeID+"."+ev.Port)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// A menu that asks again takes the next line each time (#1022): wrong
+// keys line by line or on one line reach "if a wrong key comes", and
+// "no key, then 1" reaches key 1.
+func TestATestRunServesALineEachTimeAMenuAsks(t *testing.T) {
+	d := orderFlow()
+	for i := range d.Nodes {
+		if d.Nodes[i].ID == "menu" {
+			raw, _ := json.Marshal(MenuConfig{Prompts: prompt("ivr.option_sales"), Options: []string{"1", "2"}, TimeoutSeconds: 5,
+				Repeats: 1, MaxInvalid: 3})
+			d.Nodes[i].Config = raw
+		}
+	}
+	for _, tc := range []struct {
+		in    []string
+		ports string
+	}{
+		{[]string{"9", "9", "9"}, "start.next menu.invalid"},
+		{[]string{"999"}, "start.next menu.invalid"},
+		{[]string{"", "1"}, "start.next menu.1"},
+		{[]string{"9", "1"}, "start.next menu.1"},
+	} {
+		run := testRun(t, d, Script{Inputs: tc.in})
+		if got := portsOf(run); got != tc.ports {
+			t.Errorf("%q: ports %s, want %s", tc.in, got, tc.ports)
+		}
 	}
 }
 

@@ -2277,6 +2277,7 @@
       "remove": "हटाएँ",
       "remove_message_one": "{count} चरण सिर्फ़ इसी से आगे आता है और वह भी हटेगा।",
       "remove_message_other": "{count} चरण सिर्फ़ इसी से आगे आते हैं और वे भी हटेंगे।",
+      "remove_open_ways": "इसे हटाने के बाद ये रास्ते कहीं नहीं जाएँगे: {ways}।",
       "remove_title": "{step} हटाएँ?",
       "says": "कहता है {what}",
       "search": "इस फ़्लो में खोजें",

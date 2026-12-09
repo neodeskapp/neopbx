@@ -2277,6 +2277,7 @@
       "remove": "Remove",
       "remove_message_one": "{count} step follows only from it and goes too.",
       "remove_message_other": "{count} steps follow only from it and go too.",
+      "remove_open_ways": "These ways would lead nowhere once it is removed: {ways}.",
       "remove_title": "Remove {step}?",
       "says": "Says {what}",
       "search": "Search in this flow",

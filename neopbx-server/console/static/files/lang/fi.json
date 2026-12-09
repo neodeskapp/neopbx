@@ -2277,6 +2277,7 @@
       "remove": "Poista",
       "remove_message_one": "{count} vaihe seuraa vain tästä ja poistuu myös.",
       "remove_message_other": "{count} vaihetta seuraa vain tästä ja poistuu myös.",
+      "remove_open_ways": "Nämä tiet eivät johtaisi sen jälkeen mihinkään: {ways}.",
       "remove_title": "Poistetaanko {step}?",
       "says": "Sanoo {what}",
       "search": "Hae tästä kulusta",

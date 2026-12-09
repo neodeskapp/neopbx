@@ -2277,6 +2277,7 @@
       "remove": "Fjern",
       "remove_message_one": "{count} trinn følger bare av dette og forsvinner også.",
       "remove_message_other": "{count} trinn følger bare av dette og forsvinner også.",
+      "remove_open_ways": "Disse veiene ville da ikke føre noe sted: {ways}.",
       "remove_title": "Fjerne {step}?",
       "says": "Sier {what}",
       "search": "Søk i denne flyten",
