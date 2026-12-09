@@ -573,7 +573,9 @@ func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 			signInError(w, r, err)
 			return
 		}
-		if err != nil {
+		// The password must prove the session's own account: a directory
+		// finds the entry by name, and that entry can be another account's
+		if err != nil || a.ID != p.Account.ID {
 			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
 			return
 		}
