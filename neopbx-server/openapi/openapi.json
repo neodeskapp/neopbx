@@ -19355,7 +19355,7 @@
         "operationId": "listProviders",
         "tags": ["trunks"],
         "summary": "List provider templates",
-        "description": "Each with its variants and the fields an admin types.",
+        "description": "Each with its variants and the fields an admin types; the server's country first, then the others.",
         "x-permission": "trunk.view",
         "security": [
           { "session": [] },
@@ -69157,24 +69157,41 @@
       },
       "ProviderField": {
         "type": "object",
-        "required": ["id", "label_key", "required"],
+        "required": ["id", "label_key", "required", "per_number"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "label_key": { "type": "string" },
-          "required": { "type": "boolean" }
+          "required": { "type": "boolean" },
+          "per_number": {
+            "type": "boolean",
+            "description": "The provider hands this value out for each number (each number's own password); only in a variant with login_per_number."
+          }
         }
       },
       "ProviderVariant": {
         "type": "object",
-        "required": ["id", "mode", "transports", "recommended_transport", "fields"],
+        "required": ["id", "label_key", "mode", "login_per_number", "transports", "srtp_transports", "recommended_transport", "fields"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
+          "label_key": {
+            "type": "string",
+            "description": "Language key (providers.variants.*) that names the variant in plain words; empty when its mode says enough."
+          },
           "mode": { "type": "string", "enum": ["register", "address"] },
+          "login_per_number": {
+            "type": "boolean",
+            "description": "Every number of the account signs in by itself: a line carries one number, and the console adds one line per number."
+          },
           "transports": {
             "type": "array",
             "items": { "type": "string" }
+          },
+          "srtp_transports": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The transports on which the provider encrypts the calls' audio too (SRTP)."
           },
           "recommended_transport": { "type": "string" },
           "fields": {
@@ -69186,13 +69203,18 @@
       },
       "Provider": {
         "type": "object",
-        "required": ["id", "country", "provider", "product", "sources", "variants"],
+        "required": ["id", "country", "provider", "product", "aliases", "sources", "variants"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "country": { "type": "string" },
           "provider": { "type": "string" },
           "product": { "type": "string" },
+          "aliases": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Other names people know the provider or the product by, for the search."
+          },
           "sources": {
             "type": "array",
             "items": { "type": "string" }
@@ -69207,9 +69229,14 @@
       "ProviderPage": {
         "allOf": [{ "$ref": "#/components/schemas/Page" }],
         "type": "object",
+        "required": ["country"],
         "properties": {
           "items": {
             "items": { "$ref": "#/components/schemas/Provider" }
+          },
+          "country": {
+            "type": "string",
+            "description": "The server's country (ISO 3166-1 alpha-2); its templates come first."
           }
         },
         "unevaluatedProperties": false

@@ -74,7 +74,10 @@ func init() {
 			Name: "device-new-password", Method: "POST", Path: "/api/devices/{device}/password",
 			Volatile: []string{"data.sip_password"},
 		},
-		contract.Case{Name: "providers", Path: "/api/providers", Query: url.Values{"country": {"DE"}, "limit": {"2"}}},
+		// The catalogue grows with every template: the page's items and
+		// total are held against openapi.json only
+		contract.Case{Name: "providers", Path: "/api/providers", Query: url.Values{"country": {"DE"}, "limit": {"2"}},
+			Volatile: []string{"data.items", "data.total"}},
 		contract.Case{Name: "provider", Path: "/api/providers/plusnet-ipfonie-extended"},
 		contract.Case{Name: "provider-missing", Path: "/api/providers/no-such-template", Roles: contract.Roles("owner")},
 		contract.Case{Name: "trunks", Path: "/api/trunks"},
