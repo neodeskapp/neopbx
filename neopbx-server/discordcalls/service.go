@@ -298,6 +298,35 @@ func (s *Service) personMay(ctx context.Context, ch Channel, account *int64, dep
 	return g.HasIn(UsePermission, dept), nil
 }
 
+// Callable lists the channels a person whose extension is in dept may
+// dial, by the inside rules Admit applies to such a call (the channel's
+// department, its list of departments or everyone, and in multi-company
+// mode its own company only), sorted by number. Whether the person has
+// UsePermission in dept is the caller's to check.
+func (s *Service) Callable(ctx context.Context, dept int64) ([]Channel, error) {
+	multi, err := access.MultiCompany(ctx, s.o.DB)
+	if err != nil {
+		return nil, err
+	}
+	m, err := s.loadChannels(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := []Channel{}
+	for _, ch := range m {
+		if ch.insideAllowed(dept, multi) {
+			out = append(out, ch)
+		}
+	}
+	slices.SortFunc(out, func(a, b Channel) int {
+		if d := len(a.Number) - len(b.Number); d != 0 {
+			return d
+		}
+		return strings.Compare(a.Number, b.Number)
+	})
+	return out, nil
+}
+
 // mobileOf finds a person whose own mobile number (the one their
 // forwarding uses) is number and who may use the channel.
 func (s *Service) mobileOf(ctx context.Context, ch Channel, number string, multi bool) (bool, string, error) {

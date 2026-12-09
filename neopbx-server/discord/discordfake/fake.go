@@ -13,8 +13,10 @@
 package discordfake
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -73,6 +75,9 @@ type Fake struct {
 	identifies atomic.Int64
 	resumes    atomic.Int64
 	joins      atomic.Int64
+	// nickHold, when set, holds the bot's requests to clear its nickname.
+	nickHold chan struct{}
+	nickHeld int
 }
 
 // Guild is a server of the fake.
@@ -376,7 +381,65 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 	_ = json.NewEncoder(w).Encode(v)
 }
 
+// HoldNickResets holds the bot's requests to clear its nickname, which it
+// sends last when it leaves a channel, until release is called: a bot that
+// takes a moment to leave.
+func (f *Fake) HoldNickResets() (release func()) {
+	hold := make(chan struct{})
+	f.mu.Lock()
+	f.nickHold = hold
+	f.mu.Unlock()
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			f.mu.Lock()
+			if f.nickHold == hold {
+				f.nickHold = nil
+			}
+			f.mu.Unlock()
+			close(hold)
+		})
+	}
+}
+
+// HeldNickResets counts the requests to clear the nickname that waited
+// for HoldNickResets' release.
+func (f *Fake) HeldNickResets() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.nickHeld
+}
+
+// holdNickReset makes a request to clear the nickname wait while
+// HoldNickResets holds them.
+func (f *Fake) holdNickReset(r *http.Request) {
+	if r.Method != http.MethodPatch || !strings.HasSuffix(r.URL.Path, "/members/@me") {
+		return
+	}
+	body, _ := io.ReadAll(r.Body)
+	r.Body = io.NopCloser(bytes.NewReader(body))
+	var b struct {
+		Nick *string `json:"nick"`
+	}
+	if json.Unmarshal(body, &b) != nil || b.Nick != nil && *b.Nick != "" {
+		return
+	}
+	f.mu.Lock()
+	hold := f.nickHold
+	if hold != nil {
+		f.nickHeld++
+	}
+	f.mu.Unlock()
+	if hold != nil {
+		select {
+		case <-hold:
+		case <-r.Context().Done():
+		}
+	}
+}
+
 func (f *Fake) serveREST(w http.ResponseWriter, r *http.Request) {
+	f.holdNickReset(r)
 	f.mu.Lock()
 	refused := f.refused
 	f.mu.Unlock()
