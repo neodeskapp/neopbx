@@ -190,7 +190,7 @@ type Inbox interface {
 - **Online.** The widget takes chats while it has a destination, its office hours are open and the
   destination has at least one agent who would be offered the chat and is there (`Staffed`): with a
   console, web caller or phone app open on the events socket, or a session used in the last five
-  minutes (an app in the background). The answer is kept for five seconds per widget and
+  minutes (a browser's, or the phone app's own sign-in while the app is in the background). The answer is kept for five seconds per widget and
   destination, so a busy website does not ask the chat on every page view. Otherwise it shows
   its offline form, and a new chat with a message is refused with `widget_offline` before a session
   is kept. An offline message goes into the chat as a waiting conversation with the line "left a

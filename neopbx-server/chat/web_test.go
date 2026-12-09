@@ -271,7 +271,34 @@ func TestAWidgetIsStaffedOnlyWhenAnAgentWouldBeOffered(t *testing.T) {
 			t.Error("the front desk with carl's tab open is not staffed")
 		}
 		w.note.online[w.carl] = false
-		// ben's app used its session a minute ago.
+		// Sessions used six minutes ago, a browser's and the phone app's
+		// own sign-in, are too old.
+		w.tx(func(tx *store.Tx) error {
+			old, later := store.TimeValue(w.clock.now().Add(-6*time.Minute)), store.TimeValue(w.clock.now().Add(time.Hour))
+			if _, err := tx.Exec(w.ctx, `INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at, expires_at) VALUES ('h0', ?, ?, ?, ?)`,
+				w.carl, old, old, later); err != nil {
+				return err
+			}
+			_, err := tx.Exec(w.ctx, `INSERT INTO app_sessions (id, account_id, name, kind, thumbprint, access_hash, created_at, last_used_at,
+				access_expires_at, expires_at) VALUES ('a0', ?, 'Phone', 'mobile', 't0', 'x0', ?, ?, ?, ?)`, w.carl, old, old, later, later)
+			return err
+		})
+		if w.s.WebStaffed(w.ctx, w.main, *w.rg(w.ringGroup)) {
+			t.Error("the front desk is staffed by sessions used six minutes ago")
+		}
+		// carl's phone app (its own sign-in) used its session a minute ago.
+		w.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(w.ctx, `UPDATE app_sessions SET last_used_at = ? WHERE id = 'a0'`, store.TimeValue(w.clock.now().Add(-time.Minute)))
+			return err
+		})
+		if !w.s.WebStaffed(w.ctx, w.main, *w.rg(w.ringGroup)) {
+			t.Error("the front desk with carl's app in the background is not staffed")
+		}
+		w.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(w.ctx, `DELETE FROM app_sessions`)
+			return err
+		})
+		// ben's browser used its session a minute ago.
 		w.tx(func(tx *store.Tx) error {
 			_, err := tx.Exec(w.ctx, `INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at, expires_at) VALUES ('h1', ?, ?, ?, ?)`,
 				w.ben, store.TimeValue(w.clock.now().Add(-time.Hour)), store.TimeValue(w.clock.now().Add(-time.Minute)),
