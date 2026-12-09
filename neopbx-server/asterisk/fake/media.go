@@ -172,6 +172,9 @@ func (f *Fake) finishRecordingLocked(name string, state asterisk.RecordingState)
 		if !r.mutedAt.IsZero() {
 			r.muted = append(r.muted, [2]time.Time{r.mutedAt, now})
 		}
+		if f.silentRecordings {
+			r.muted = [][2]time.Time{{r.started, now}}
+		}
 		f.stored[name] = recordingFile(r.started, now, r.muted)
 	}
 	f.emitLocked(asterisk.RecordingFinished{At: f.at(), Recording: r.Recording})

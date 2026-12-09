@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -125,7 +126,28 @@ type Runtime struct {
 	RecordingPrefix string
 
 	mu      sync.Mutex
+	// recordings reads and deletes finished recordings (SetRecordings).
+	recordings asterisk.Recordings
 	pending sync.WaitGroup
+}
+
+// SetRecordings sets where finished recordings are read and deleted (the
+// ARI connection); without it the call's port is asked, as on the fake.
+func (r *Runtime) SetRecordings(rec asterisk.Recordings) {
+	r.mu.Lock()
+	r.recordings = rec
+	r.mu.Unlock()
+}
+
+func (r *Runtime) storedRecordings(p asterisk.Port) (asterisk.Recordings, bool) {
+	r.mu.Lock()
+	rec := r.recordings
+	r.mu.Unlock()
+	if rec != nil {
+		return rec, true
+	}
+	rec, ok := p.(asterisk.Recordings)
+	return rec, ok
 }
 
 // SetMailer sets the mailer once the mail service exists.
@@ -170,6 +192,23 @@ func (r *Runtime) mailer() Mailer {
 // Wait returns when every request, lookup and mail a flow started has
 // come back into the engine's loop.
 func (r *Runtime) Wait() { r.pending.Wait() }
+
+// WaitAtMost is Wait for at most d, at the server's stop: a flow's mail,
+// request or lookup still out goes on into the mail queue or its next step
+// before the engine stops (#1059). It reports whether all came back.
+func (r *Runtime) WaitAtMost(d time.Duration) bool {
+	done := make(chan struct{})
+	go func() {
+		r.pending.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+		return true
+	case <-time.After(d):
+		return false
+	}
+}
 
 // TraceEvent is one step of a call in a flow.
 type TraceEvent struct {
