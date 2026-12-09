@@ -3,10 +3,15 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'pressable.dart';
 
-/// How a [NeoButton] looks.
+/// How a [NeoButton] looks ("Flat": one filled action per page, the rest
+/// words without a frame).
 enum NeoButtonKind {
-  /// A hairline outline: most buttons.
-  outline,
+  /// A word in ink without a frame: most buttons.
+  text,
+
+  /// A filled shape without a frame, for an action of a call that is not the
+  /// one lime action: Chat beside Call back, Send now beside Ask first.
+  fill,
 
   /// Filled with ink: the one primary action of a sheet or page.
   primary,
@@ -23,7 +28,7 @@ class NeoButton extends StatelessWidget {
     super.key,
     this.icon,
     this.onPressed,
-    this.kind = NeoButtonKind.outline,
+    this.kind = NeoButtonKind.text,
     this.expand = false,
     this.height = NeoSize.touch,
   });
@@ -46,8 +51,9 @@ class NeoButton extends StatelessWidget {
       builder: (context, state) {
         final enabled = state.enabled;
         final (Color fill, Color text, Color border) = switch (kind) {
-          _ when !enabled => (Colors.transparent, c.ink3, c.line),
-          NeoButtonKind.outline => (state.pressed ? c.pressed : Colors.transparent, c.ink, c.lineStrong),
+          _ when !enabled => (kind == NeoButtonKind.primary ? c.fill : Colors.transparent, c.ink3, Colors.transparent),
+          NeoButtonKind.text => (state.pressed ? c.pressed : Colors.transparent, c.ink, Colors.transparent),
+          NeoButtonKind.fill => (state.pressed ? c.pressed : c.fill, c.ink, Colors.transparent),
           NeoButtonKind.primary => (c.ink, c.inverse, c.ink),
           NeoButtonKind.lime => (state.pressed ? c.limePressed : c.lime, c.onLime, c.lime),
         };
@@ -57,11 +63,12 @@ class NeoButton extends StatelessWidget {
         return AnimatedContainer(
           duration: context.reduceMotion ? Duration.zero : NeoMotion.press,
           constraints: BoxConstraints(minHeight: height, minWidth: expand ? double.infinity : 0),
-          padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s4),
+          // A word keeps a little room for its pressed shape; filled ones more.
+          padding: EdgeInsetsDirectional.symmetric(horizontal: kind == NeoButtonKind.text ? NeoSpace.s3 : NeoSpace.s4),
           decoration: BoxDecoration(
             color: fill,
             borderRadius: BorderRadius.circular(NeoRadius.m),
-            border: Border.all(color: border),
+            border: border == Colors.transparent ? null : Border.all(color: border),
           ),
           foregroundDecoration: state.focused
               ? BoxDecoration(
@@ -131,7 +138,7 @@ class NeoIconButton extends StatelessWidget {
     required this.label,
     super.key,
     this.onPressed,
-    this.outline = false,
+    this.disc = false,
     this.on,
     this.color,
   });
@@ -142,8 +149,9 @@ class NeoIconButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
 
-  /// A hairline ring around it (Call in a row, Send).
-  final bool outline;
+  /// A filled disc without a frame, the face of the call keys: Call in a
+  /// row, Send, Play.
+  final bool disc;
 
   /// Toggle state: filled with ink when on (Favourites only).
   final bool? on;
@@ -158,7 +166,7 @@ class NeoIconButton extends StatelessWidget {
       toggled: on,
       builder: (context, state) {
         final filled = on ?? false;
-        final fg = !state.enabled ? c.ink3 : (filled && outline ? c.inverse : color ?? c.ink);
+        final fg = !state.enabled ? c.ink3 : (filled && disc ? c.inverse : color ?? c.ink);
         return Tooltip(
           message: label,
           excludeFromSemantics: true,
@@ -168,19 +176,20 @@ class NeoIconButton extends StatelessWidget {
             height: NeoSize.touch,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              shape: outline ? BoxShape.circle : BoxShape.rectangle,
-              borderRadius: outline ? null : BorderRadius.circular(NeoRadius.m),
+              shape: disc ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius: disc ? null : BorderRadius.circular(NeoRadius.m),
               color: filled
-                  ? (outline ? c.ink : c.fill)
+                  ? (disc ? c.ink : c.fill)
+                  : disc
+                  ? Color.alphaBlend(c.ink.withValues(alpha: state.pressed ? 0.16 : 0.08), c.bg)
                   : state.pressed
                   ? c.pressed
                   : null,
-              border: outline ? Border.all(color: filled ? c.ink : c.lineStrong) : null,
             ),
             foregroundDecoration: state.focused
                 ? BoxDecoration(
-                    shape: outline ? BoxShape.circle : BoxShape.rectangle,
-                    borderRadius: outline ? null : BorderRadius.circular(NeoRadius.m),
+                    shape: disc ? BoxShape.circle : BoxShape.rectangle,
+                    borderRadius: disc ? null : BorderRadius.circular(NeoRadius.m),
                     border: Border.all(color: c.focus, width: 2),
                   )
                 : null,
