@@ -1807,9 +1807,7 @@
       "title": "Paramètres"
     },
     "setup": {
-      "skip": "Passer",
       "start": "Commencer",
-      "step": "Étape {n} sur {total}",
       "test_sound": "Jouer un son de test",
       "text": "Dites quelque chose. La barre bouge quand le microphone vous entend.",
       "title": "Tester votre audio"
@@ -7897,7 +7895,6 @@
     "loading": "Chargement des rôles…",
     "loading_one": "Chargement du rôle…",
     "name": "Nom",
-    "name_letters": "Utilisez des lettres ou des chiffres dans le nom.",
     "name_required": "Saisissez un nom.",
     "name_taken": "Un rôle portant ce nom existe déjà.",
     "not_found": "Ce rôle n'existe pas.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Nouveau message de chat",
       "denied": "Le navigateur bloque les notifications pour ce site. Autorisez-les dans les paramètres du site.",
       "dismissed": "Les notifications n'ont pas été autorisées.",
-      "explain": "Recevez une notification pour les appels entrants quand aucun onglet du téléphone n'est ouvert. Un clic ouvre le téléphone et prend l'appel s'il sonne encore.",
       "failed": "Le push n'a pas pu être modifié. Réessayez.",
       "install_first": "Sur iPhone et iPad, ajoutez d'abord le téléphone à l'écran d'accueil (Partager, puis Sur l'écran d'accueil), puis ouvrez-le depuis là.",
       "missed": "Appel manqué",

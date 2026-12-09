@@ -1807,9 +1807,7 @@
       "title": "Instellingen"
     },
     "setup": {
-      "skip": "Overslaan",
       "start": "Beginnen",
-      "step": "Stap {n} van {total}",
       "test_sound": "Testgeluid afspelen",
       "text": "Zeg iets. De balk beweegt als de microfoon je hoort.",
       "title": "Test je geluid"
@@ -7897,7 +7895,6 @@
     "loading": "Rollen worden geladen…",
     "loading_one": "Rol wordt geladen…",
     "name": "Naam",
-    "name_letters": "Gebruik letters of cijfers in de naam.",
     "name_required": "Voer een naam in.",
     "name_taken": "Er bestaat al een rol met deze naam.",
     "not_found": "Deze rol bestaat niet.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Nieuw chatbericht",
       "denied": "De browser blokkeert meldingen voor deze site. Sta ze toe in de site-instellingen.",
       "dismissed": "Meldingen zijn niet toegestaan.",
-      "explain": "Krijg een melding voor inkomende gesprekken als er geen tabblad van de telefoon open is. Een klik opent de telefoon en neemt het gesprek aan als het nog overgaat.",
       "failed": "Push kon niet worden omgezet. Probeer het opnieuw.",
       "install_first": "Voeg op iPhone en iPad de telefoon eerst toe aan het beginscherm (Deel, dan Zet op beginscherm) en open hem daarvandaan.",
       "missed": "Gemist gesprek",

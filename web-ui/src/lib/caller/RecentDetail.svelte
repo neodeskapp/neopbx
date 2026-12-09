@@ -149,14 +149,15 @@
 		<div class="actions">
 			{#if row.callback}
 				<Btn
-					variant={side ? 'default' : 'lime'}
+					variant={side ? 'plain' : 'lime'}
 					glyph="call"
 					disabled={busy}
 					onclick={() => void ui.dial(row.callback)}>{t('webcaller.history.call_back')}</Btn
 				>
 			{/if}
 			{#if chatPeer}
-				<Btn glyph="chat" disabled={openingChat} onclick={() => void startChat()}>{t('caller.tabs.chat')}</Btn
+				<Btn variant="plain" glyph="chat" disabled={openingChat} onclick={() => void startChat()}
+					>{t('caller.tabs.chat')}</Btn
 				>
 			{/if}
 		</div>

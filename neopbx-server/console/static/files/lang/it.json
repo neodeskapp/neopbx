@@ -1807,9 +1807,7 @@
       "title": "Impostazioni"
     },
     "setup": {
-      "skip": "Salta",
       "start": "Inizia",
-      "step": "Passo {n} di {total}",
       "test_sound": "Riproduci un suono di prova",
       "text": "Di’ qualcosa. La barra si muove quando il microfono ti sente.",
       "title": "Prova il tuo audio"
@@ -7897,7 +7895,6 @@
     "loading": "Caricamento dei ruoli…",
     "loading_one": "Caricamento del ruolo…",
     "name": "Nome",
-    "name_letters": "Usa lettere o cifre nel nome.",
     "name_required": "Inserisci un nome.",
     "name_taken": "Esiste già un ruolo con questo nome.",
     "not_found": "Questo ruolo non esiste.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Nuovo messaggio in chat",
       "denied": "Il browser blocca le notifiche per questo sito. Consentile nelle impostazioni del sito.",
       "dismissed": "Le notifiche non sono state consentite.",
-      "explain": "Ricevi una notifica per le chiamate in arrivo quando nessuna scheda del telefono è aperta. Un clic apre il telefono e risponde se squilla ancora.",
       "failed": "Non è stato possibile cambiare il push. Riprova.",
       "install_first": "Su iPhone e iPad aggiungi prima il telefono alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.",
       "missed": "Chiamata persa",

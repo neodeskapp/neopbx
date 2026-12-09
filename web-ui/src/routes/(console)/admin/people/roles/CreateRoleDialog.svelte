@@ -2,7 +2,7 @@
   New custom role (role.edit): a name, a base role and a description. The
   role takes the base role's rank, kind and ceiling, and starts with the
   base role's permissions; its page then changes them. The key is made
-  from the name (lowercase letters, digits and _). Bases above the
+  from the name (people.ts roleKeyOf), for any name. Bases above the
   person's own rank are not offered; the server checks it.
 -->
 <script lang="ts">
@@ -36,11 +36,9 @@
 		validate: (v) => ({
 			name: !v.name.trim()
 				? t('roles.name_required')
-				: !keyOf(v.name)
-					? t('roles.name_letters')
-					: roles.some((r) => r.key === keyOf(v.name))
-						? t('roles.name_taken')
-						: undefined
+				: roles.some((r) => r.key === keyOf(v.name))
+					? t('roles.name_taken')
+					: undefined
 		}),
 		submit: async (v) => {
 			const base = roles.find((r) => r.key === v.base);

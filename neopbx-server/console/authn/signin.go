@@ -524,10 +524,10 @@ func SyncSecondFactor(ctx context.Context, q store.Querier, accountID int64, now
 		method = auth.MethodPasskey
 	}
 	if method == "" {
-		_, err = q.Exec(ctx, `UPDATE accounts SET second_factor = '', recovery_codes = '', updated_at = ? WHERE id = ?`, store.TimeValue(now), accountID)
+		_, err = q.Exec(ctx, `UPDATE accounts SET second_factor = '', recovery_codes = '' WHERE id = ?`, accountID)
 		return false, err
 	}
-	if _, err := q.Exec(ctx, `UPDATE accounts SET second_factor = ?, updated_at = ? WHERE id = ?`, method, store.TimeValue(now), accountID); err != nil {
+	if _, err := q.Exec(ctx, `UPDATE accounts SET second_factor = ? WHERE id = ?`, method, accountID); err != nil {
 		return false, err
 	}
 	_, err = q.Exec(ctx, `UPDATE sessions SET must_enrol = 0 WHERE account_id = ?`, accountID)

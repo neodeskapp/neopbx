@@ -1807,9 +1807,7 @@
       "title": "Pengaturan"
     },
     "setup": {
-      "skip": "Lewati",
       "start": "Mulai",
-      "step": "Langkah {n} dari {total}",
       "test_sound": "Putar suara uji",
       "text": "Ucapkan sesuatu. Bilah bergerak saat mikrofon mendengar Anda.",
       "title": "Uji audio Anda"
@@ -7897,7 +7895,6 @@
     "loading": "Memuat peran…",
     "loading_one": "Memuat peran…",
     "name": "Nama",
-    "name_letters": "Gunakan huruf atau angka dalam nama.",
     "name_required": "Masukkan nama.",
     "name_taken": "Peran dengan nama ini sudah ada.",
     "not_found": "Peran ini tidak ada.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Pesan obrolan baru",
       "denied": "Peramban memblokir notifikasi untuk situs ini. Izinkan di pengaturan situs.",
       "dismissed": "Notifikasi tidak diizinkan.",
-      "explain": "Dapatkan notifikasi untuk panggilan masuk saat tidak ada tab telepon yang terbuka. Satu klik membuka telepon dan menjawab jika masih berdering.",
       "failed": "Push tidak dapat diubah. Coba lagi.",
       "install_first": "Di iPhone dan iPad, tambahkan dulu telepon ke layar utama (Bagikan, lalu Tambah ke Layar Utama), lalu buka dari sana.",
       "missed": "Panggilan tak terjawab",

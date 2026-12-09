@@ -1807,9 +1807,7 @@
       "title": "Ustawienia"
     },
     "setup": {
-      "skip": "Pomiń",
       "start": "Zacznij",
-      "step": "Krok {n} z {total}",
       "test_sound": "Odtwórz dźwięk testowy",
       "text": "Powiedz coś. Pasek się porusza, gdy mikrofon cię słyszy.",
       "title": "Sprawdź dźwięk"
@@ -7897,7 +7895,6 @@
     "loading": "Wczytywanie ról…",
     "loading_one": "Wczytywanie roli…",
     "name": "Nazwa",
-    "name_letters": "Użyj w nazwie liter lub cyfr.",
     "name_required": "Wpisz nazwę.",
     "name_taken": "Rola o tej nazwie już istnieje.",
     "not_found": "Ta rola nie istnieje.",
@@ -11044,7 +11041,6 @@
       "chat_title": "Nowa wiadomość na czacie",
       "denied": "Przeglądarka blokuje powiadomienia z tej witryny. Zezwól na nie w ustawieniach witryny.",
       "dismissed": "Nie zezwolono na powiadomienia.",
-      "explain": "Otrzymuj powiadomienie o połączeniach przychodzących, gdy żadna karta telefonu nie jest otwarta. Kliknięcie otwiera telefon i odbiera połączenie, jeśli nadal dzwoni.",
       "failed": "Nie udało się przełączyć push. Spróbuj ponownie.",
       "install_first": "Na iPhonie i iPadzie najpierw dodaj telefon do ekranu początkowego (Udostępnij, potem Do ekranu początk.) i otwórz go stamtąd.",
       "missed": "Nieodebrane połączenie",

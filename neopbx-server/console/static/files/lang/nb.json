@@ -1807,9 +1807,7 @@
       "title": "Innstillinger"
     },
     "setup": {
-      "skip": "Hopp over",
       "start": "Start",
-      "step": "Trinn {n} av {total}",
       "test_sound": "Spill av en testlyd",
       "text": "Si noe. Stolpen beveger seg når mikrofonen hører deg.",
       "title": "Test lyden din"
@@ -7897,7 +7895,6 @@
     "loading": "Laster roller…",
     "loading_one": "Laster rollen…",
     "name": "Navn",
-    "name_letters": "Bruk bokstaver eller sifre i navnet.",
     "name_required": "Skriv inn et navn.",
     "name_taken": "Det finnes allerede en rolle med dette navnet.",
     "not_found": "Rollen finnes ikke.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Ny chatmelding",
       "denied": "Nettleseren blokkerer varsler for dette nettstedet. Tillat dem i nettstedets innstillinger.",
       "dismissed": "Varsler ble ikke tillatt.",
-      "explain": "Få et varsel om innkommende samtaler når ingen fane med telefonen er åpen. Et klikk åpner telefonen og svarer hvis det fortsatt ringer.",
       "failed": "Push kunne ikke endres. Prøv igjen.",
       "install_first": "På iPhone og iPad legger du først telefonen til på Hjem-skjermen (Del, deretter Legg til på Hjem-skjerm) og åpner den derfra.",
       "missed": "Tapt samtale",

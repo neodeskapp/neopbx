@@ -1807,9 +1807,7 @@
       "title": "Cài đặt"
     },
     "setup": {
-      "skip": "Bỏ qua",
       "start": "Bắt đầu",
-      "step": "Bước {n} / {total}",
       "test_sound": "Phát âm thử",
       "text": "Hãy nói gì đó. Thanh sẽ chuyển động khi micrô nghe thấy bạn.",
       "title": "Kiểm tra âm thanh"
@@ -7897,7 +7895,6 @@
     "loading": "Đang tải vai trò…",
     "loading_one": "Đang tải vai trò…",
     "name": "Tên",
-    "name_letters": "Dùng chữ cái hoặc chữ số trong tên.",
     "name_required": "Nhập tên.",
     "name_taken": "Đã có vai trò với tên này.",
     "not_found": "Vai trò này không tồn tại.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Tin nhắn trò chuyện mới",
       "denied": "Trình duyệt chặn thông báo của trang này. Hãy cho phép trong cài đặt trang.",
       "dismissed": "Thông báo chưa được cho phép.",
-      "explain": "Nhận thông báo cuộc gọi đến khi không có tab điện thoại nào đang mở. Một cú nhấp sẽ mở điện thoại và nghe máy nếu cuộc gọi vẫn đổ chuông.",
       "failed": "Không thể chuyển đổi thông báo đẩy. Hãy thử lại.",
       "install_first": "Trên iPhone và iPad, trước tiên hãy thêm điện thoại vào màn hình chính (Chia sẻ, rồi Thêm vào Màn hình chính) và mở từ đó.",
       "missed": "Cuộc gọi nhỡ",

@@ -2,16 +2,20 @@
   The dial pad, the caller's home: on the phone the status at the top; the typed number, large; under it up to three
   matches from the colleagues, the phonebooks and the recent calls, the
   best one shaded (Enter calls it), or with nothing typed the last number
-  dialled as a quiet redial row; the keys; the lime Call button. In the
+  dialled as a quiet redial row, a number on the clipboard as a row when
+  the browser lets the page read it, else the word Paste; the keys; the lime
+  Call button. In the
   desktop's left column during a call the keys send tones to the call.
 -->
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { listPhonebook, type PhonebookEntry } from '#lib/api/phonebook.ts';
 	import { formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import { matchDigits } from '#lib/webcaller/dial.ts';
 	import CallButton from './CallButton.svelte';
+	import { canPaste, offeredNumber, readNumber } from './clipboard.ts';
 	import Glyph from './Glyph.svelte';
 	import Keypad from './Keypad.svelte';
 	import { dialMatches, type DialMatch } from './matches.ts';
@@ -55,6 +59,32 @@
 		}, 250);
 		return () => clearTimeout(timer);
 	});
+
+	// Smart paste: a number on the clipboard, looked at when the dial pad
+	// shows and whenever the window comes back to the front
+	let clip = $state('');
+	let pasteWord = $state(false);
+	onMount(() => {
+		pasteWord = canPaste(globalThis.navigator);
+		const look = () => {
+			if (document.visibilityState !== 'visible') return;
+			void offeredNumber(globalThis.navigator).then((n) => (clip = n));
+		};
+		look();
+		window.addEventListener('focus', look);
+		document.addEventListener('visibilitychange', look);
+		return () => {
+			window.removeEventListener('focus', look);
+			document.removeEventListener('visibilitychange', look);
+		};
+	});
+	const offer = $derived(clip && clip !== redial?.callback ? clip : '');
+
+	async function pasteNow() {
+		const n = await readNumber(globalThis.navigator);
+		if (n) ui.paste(n);
+		else ui.say(t('mobile.dial.paste_not_a_number'));
+	}
 
 	const matches = $derived(
 		tones ? [] : dialMatches(ui.number, { colleagues: caller.others, entries, recents })
@@ -132,14 +162,29 @@
 						{#if column && i === 0}<kbd aria-hidden="true">{t('caller.key.enter')}</kbd>{/if}
 					</button>
 				{/each}
-			{:else if redial}
-				<button type="button" class="match redial" onclick={() => void ui.dial(redial.callback)}>
-					<span class="sr-only">{t('caller.dial.call')}</span><span class="mark"
-						><Glyph name="redial" size={18} /></span
+			{:else}
+				{#if offer}
+					<button type="button" class="match clip" onclick={() => void ui.dial(offer)}>
+						<span class="sr-only">{t('caller.dial.call')}</span><span class="mark"></span>
+						<span class="m-name">{formatPhone(offer)}</span>
+						<span class="m-number">{t('mobile.dial.smart_paste_label')}</span>
+					</button>
+				{/if}
+				{#if redial}
+					<button type="button" class="match redial" onclick={() => void ui.dial(redial.callback)}>
+						<span class="sr-only">{t('caller.dial.call')}</span><span class="mark"
+							><Glyph name="redial" size={18} /></span
+						>
+						<span class="m-name">{redial.name || formatPhone(redial.callback)}</span>
+						<span class="m-number">{redial.name ? formatPhone(redial.callback) : ''}</span>
+					</button>
+				{/if}
+				{#if pasteWord && !offer}
+					<!-- A row as wide as the others: it is how a phone without a keyboard puts a number on the pad -->
+					<button type="button" class="match paste" onclick={() => void pasteNow()}
+						><span class="mark"></span><span class="m-name">{t('mobile.dial.paste')}</span></button
 					>
-					<span class="m-name">{redial.name || formatPhone(redial.callback)}</span>
-					<span class="m-number">{redial.name ? formatPhone(redial.callback) : ''}</span>
-				</button>
+				{/if}
 			{/if}
 		</div>
 		<Keypad
@@ -254,7 +299,9 @@
 		white-space: nowrap;
 		unicode-bidi: plaintext;
 	}
-	.redial .m-name {
+	.redial .m-name,
+	.clip .m-name,
+	.paste .m-name {
 		font-weight: 400;
 	}
 	.m-number {

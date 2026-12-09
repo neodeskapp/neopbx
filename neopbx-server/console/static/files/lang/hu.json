@@ -1807,9 +1807,7 @@
       "title": "Beállítások"
     },
     "setup": {
-      "skip": "Kihagyás",
       "start": "Kezdés",
-      "step": "{n}. lépés / {total}",
       "test_sound": "Teszthang lejátszása",
       "text": "Mondj valamit. A sáv megmozdul, ha a mikrofon hall téged.",
       "title": "Hang tesztelése"
@@ -7897,7 +7895,6 @@
     "loading": "Szerepkörök betöltése…",
     "loading_one": "A szerepkör betöltése…",
     "name": "Név",
-    "name_letters": "Használj betűket vagy számjegyeket a névben.",
     "name_required": "Adj meg egy nevet.",
     "name_taken": "Ilyen nevű szerepkör már létezik.",
     "not_found": "Ez a szerepkör nem létezik.",
@@ -11038,7 +11035,6 @@
       "chat_title": "Új csevegőüzenet",
       "denied": "A böngésző letiltja az értesítéseket ennél a webhelynél. Engedélyezd őket a webhely beállításaiban.",
       "dismissed": "Az értesítések nincsenek engedélyezve.",
-      "explain": "Kapj értesítést a bejövő hívásokról, ha a telefon egyik lapja sincs nyitva. Egy kattintás megnyitja a telefont, és felveszi a hívást, ha még csörög.",
       "failed": "A push-t nem sikerült átállítani. Próbáld újra.",
       "install_first": "iPhone-on és iPaden előbb add hozzá a telefont a főképernyőhöz (Megosztás, majd Főképernyőhöz adás), és onnan nyisd meg.",
       "missed": "Nem fogadott hívás",
