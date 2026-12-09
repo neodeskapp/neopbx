@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"os"
 	"strconv"
 	"testing"
 	"time"
@@ -343,4 +344,84 @@ func (w testWriter) Write(p []byte) (int, error) {
 // fakeSpeakers are the people the world put into the channel.
 func (w *discordWorld) fakeSpeakers() []*discordfake.Speaker {
 	return w.fake.Speakers(discordfake.GuildID)
+}
+
+// windowHears reports whether the blocks a phone received from start to
+// end carry hz as a clear part of the audio.
+func windowHears(c *phonefarm.Call, start, end time.Time, hz float64) (bool, int) {
+	blocks, rate := c.Received()
+	var pcm []int16
+	for _, b := range blocks {
+		if !b.At.Before(start) && b.At.Before(end) {
+			pcm = append(pcm, b.Samples...)
+		}
+	}
+	if rate == 0 || len(pcm) < int(end.Sub(start).Seconds()*float64(rate))/2 {
+		return false, len(pcm)
+	}
+	return discordfake.Level(pcm, rate, hz) > 0.1, len(pcm)
+}
+
+// roomCarriesAudio watches a caller's room for its life: in every window
+// the phone hears the person in the channel and the person hears the
+// phone, measured on what arrived in that window only.
+func roomCarriesAudio(c *phonefarm.Call, phoneHz float64, s *discordfake.Speaker, life time.Duration) error {
+	const window = 300 * time.Millisecond
+	end := time.Now().Add(life)
+	for time.Now().Before(end) {
+		s.Clear()
+		start := time.Now()
+		time.Sleep(window)
+		phone, samples := windowHears(c, start, time.Now(), aliceSpeakerTone)
+		channel := discordfake.Level(s.Heard(window), discordfake.SampleRate, phoneHz) > 0.15 && len(s.Heard(window)) >= int(window.Seconds()*discordfake.SampleRate)/2
+		if !phone || !channel {
+			return fmt.Errorf("at %v of %v: the phone hears the channel %v (%d samples), the channel hears the phone %v",
+				life-time.Until(end).Round(10*time.Millisecond), life, phone, samples, channel)
+		}
+	}
+	return nil
+}
+
+// The next caller dials the moment the last one hung up, so the bot leaves
+// and joins again within moments, room after room: every room carries
+// audio both ways for its whole life (#1047). NEOPBX_DISCORD_REJOIN_MINUTES
+// runs the loop for that many minutes instead of three rooms.
+func TestQuickRedialsKeepTheAudio(t *testing.T) {
+	t.Parallel()
+	w := newDiscordWorld(t)
+	rooms, until := 3, time.Time{}
+	if v := os.Getenv("NEOPBX_DISCORD_REJOIN_MINUTES"); v != "" {
+		m, err := strconv.Atoi(v)
+		must(t, err)
+		rooms, until = 1<<30, time.Now().Add(time.Duration(m)*time.Minute)
+	}
+	phones := []*phonefarm.Phone{w.pbx.Phone(w.devOf["a"]), w.pbx.Phone(w.devOf["b"])}
+	speaker := w.fakeSpeakers()[0]
+	n := 0
+	for ; n < rooms && (until.IsZero() || time.Now().Before(until)); n++ {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		ph := phones[n%2]
+		c, err := ph.Dial(ctx, "850")
+		must(t, err)
+		must(t, c.WaitAnswered(ctx))
+		if err := c.Hears(ctx, aliceSpeakerTone); err != nil {
+			cancel()
+			t.Fatalf("room %d: %v", n, err)
+		}
+		must(t, speakerHears(ctx, speaker, ph.Tone()))
+		life := time.Duration(2000+n%4*700) * time.Millisecond
+		if err := roomCarriesAudio(c, ph.Tone(), speaker, life); err != nil {
+			cancel()
+			t.Fatalf("room %d: %v; %s", n, err, w.fake.Debug())
+		}
+		must(t, c.Hangup(ctx))
+		cancel()
+	}
+	t.Logf("%d rooms carried audio both ways for their whole life", n)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	for w.fake.BotChannel(discordfake.GuildID) != "" && ctx.Err() == nil {
+		time.Sleep(50 * time.Millisecond)
+	}
+	w.pbx.AssertIdle(ctx)
 }
