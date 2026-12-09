@@ -2138,6 +2138,17 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central at times answers with an error). The wrapper and
+      # local.properties come from Flutter's configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+
       - name: Android debug build
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
         working-directory: apps/mobile
@@ -2314,6 +2325,17 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central at times answers with an error). The wrapper and
+      # local.properties come from Flutter's configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
@@ -2621,6 +2643,17 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central at times answers with an error). The wrapper and
+      # local.properties come from Flutter's configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
