@@ -6,6 +6,7 @@
 			"username": "jonas",
 			"display_name": "Jonas Becker",
 			"email": "jonas@fernhill-it.example",
+			"email_confirmed": true,
 			"first_name": "Jonas",
 			"last_name": "Becker",
 			"language": "",

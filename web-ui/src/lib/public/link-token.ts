@@ -1,5 +1,5 @@
 /**
- * The token of a one-time password link (/set-password#<token>). The
+ * The token of a one-time link (/set-password#<token>, /confirm-email#<token>). The
  * browser never sends the part after # to the server; the page reads it,
  * keeps it for this tab so a reload keeps it, and takes it out of the
  * address bar so it does not stay in the history or on the screen.
@@ -22,33 +22,36 @@ export function tokenFromHash(hash: string): string {
 	return SHAPE.test(value) ? value : '';
 }
 
-function stored(): string {
+function stored(key: string): string {
 	try {
-		return sessionStorage.getItem(LINK_TOKEN_KEY) ?? '';
+		return sessionStorage.getItem(key) ?? '';
 	} catch {
 		return '';
 	}
 }
 
+/** The tab's storage key of a link that confirms an email address */
+export const CONFIRM_TOKEN_KEY = 'neopbx.email-confirmation';
+
 /** The token of the address (kept for the tab and taken out of the address bar), else the tab's kept one */
-export function takeLinkToken(): string {
+export function takeLinkToken(key: string = LINK_TOKEN_KEY): string {
 	const fromLink = tokenFromHash(location.hash);
 	if (location.hash) history.replaceState(history.state, '', location.pathname + location.search);
 	if (fromLink) {
 		try {
-			sessionStorage.setItem(LINK_TOKEN_KEY, fromLink);
+			sessionStorage.setItem(key, fromLink);
 		} catch {
 			/* without storage the token lives only in this page */
 		}
 		return fromLink;
 	}
-	return stored();
+	return stored(key);
 }
 
 /** Forget the kept token: it was spent or cannot be used */
-export function forgetLinkToken(): void {
+export function forgetLinkToken(key: string = LINK_TOKEN_KEY): void {
 	try {
-		sessionStorage.removeItem(LINK_TOKEN_KEY);
+		sessionStorage.removeItem(key);
 	} catch {
 		/* nothing kept */
 	}

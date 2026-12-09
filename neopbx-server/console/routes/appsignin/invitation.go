@@ -262,8 +262,8 @@ func (h *handlers) setupPassword(w http.ResponseWriter, r *http.Request) {
 		if err := stillNew(r, tx, p.Account.ID); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
-			hash, store.TimeValue(now), store.TimeValue(now), p.Account.ID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ? WHERE id = ?`,
+			hash, store.TimeValue(now), p.Account.ID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM password_links WHERE account_id = ? AND used_at IS NULL`, p.Account.ID); err != nil {

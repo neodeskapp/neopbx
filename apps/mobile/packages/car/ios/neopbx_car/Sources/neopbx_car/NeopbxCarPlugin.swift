@@ -78,19 +78,14 @@ public final class NeopbxCarPlugin: NSObject, FlutterPlugin, CarHostApi {
 
     // MARK: - CarHostApi
 
-    func updateSnapshot(snapshot: WireCarSnapshot) throws {
-        store.updateSnapshot(CarWireMapper.fromWire(snapshot))
+    func updateModel(model: WireCarModel) throws {
+        store.updateModel(CarWireMapper.fromWire(model))
     }
 
-    func updateStrings(strings: WireCarStrings) throws {
-        store.updateStrings(CarWireMapper.fromWire(strings))
-    }
-
-    func donateContacts(contacts: [WireFavourite]) throws {
+    func donateContacts(contacts: [WireVoiceContact]) throws {
         let mapped = contacts.map(CarWireMapper.fromWire)
-        store.updateDonatedContacts(mapped)
-        let config = configurationProvider()
-        if config.isSiriEnabled {
+        store.updateVoiceContacts(mapped)
+        if configurationProvider().isSiriEnabled {
             store.currentHostIntegration()?.donateContacts(mapped)
         }
     }
@@ -101,7 +96,6 @@ public final class NeopbxCarPlugin: NSObject, FlutterPlugin, CarHostApi {
         return WireCarCapabilities(
             platform: .carPlay,
             carUiEnabled: config.isCarPlayEnabled,
-            keypadAllowed: false,
             voiceCallingSupported: config.isSiriEnabled,
             maxListItems: Int64(maxItems),
             maxTabs: Int64(CarFormatting.defaultTabCount)
@@ -116,8 +110,8 @@ public final class NeopbxCarPlugin: NSObject, FlutterPlugin, CarHostApi {
         return store.takePendingCallRequests().map(CarWireMapper.toWire)
     }
 
-    func takePendingVoicemailRequests() throws -> [WireVoicemailRequest] {
-        return store.takePendingVoicemailRequests().map(CarWireMapper.toWire)
+    func takePendingActions() throws -> [WireCarActionRequest] {
+        return store.takePendingActions().map(CarWireMapper.toWire)
     }
 }
 
@@ -130,11 +124,11 @@ extension NeopbxCarPlugin: CarActionDispatcher {
         }
     }
 
-    public func dispatchVoicemailRequest(_ request: CarVoicemailRequestItem) {
+    public func dispatchAction(_ request: CarActionRequestItem) {
         guard let api = flutterApi else { return }
         let wire = CarWireMapper.toWire(request)
         Task { @MainActor in
-            try? await api.onVoicemailRequested(request: wire)
+            try? await api.onAction(request: wire)
         }
     }
 

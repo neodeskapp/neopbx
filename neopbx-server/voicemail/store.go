@@ -649,8 +649,8 @@ func orphanBoxes(ctx context.Context, q store.Querier) ([]int64, error) {
 
 // setPIN stores a PIN hash and clears the lockout.
 func setPIN(ctx context.Context, q store.Querier, boxID int64, hash string, now time.Time) error {
-	_, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_hash = ?, pin_failures = 0, locked_until = NULL, updated_at = ? WHERE id = ?`,
-		hash, store.TimeValue(now), boxID)
+	_, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_hash = ?, pin_failures = 0, locked_until = NULL WHERE id = ?`,
+		hash, boxID)
 	return err
 }
 
@@ -695,7 +695,7 @@ func pinPassed(ctx context.Context, q store.Querier, boxID int64) error {
 
 // Unlock ends a box's lockout.
 func Unlock(ctx context.Context, q store.Querier, boxID int64, now time.Time) error {
-	_, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_failures = 0, locked_until = NULL, updated_at = ? WHERE id = ?`, store.TimeValue(now), boxID)
+	_, err := q.Exec(ctx, `UPDATE voicemail_boxes SET pin_failures = 0, locked_until = NULL WHERE id = ?`, boxID)
 	return err
 }
 

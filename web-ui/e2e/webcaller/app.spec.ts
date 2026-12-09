@@ -92,6 +92,18 @@ test('an idle caller does not ask the server again and again', async ({ page }) 
 	const counts = [...asked.values()];
 	expect(counts.length).toBeGreaterThan(0);
 	for (const n of counts) expect(n).toBeLessThanOrEqual(3);
+
+	// Once loaded, the page only polls slowly (presence every 15 s) and retries
+	// a line it cannot register with a growing pause: no request of any kind
+	// goes out more than three times in six seconds (a loop of one a second would)
+	await page.waitForTimeout(2000);
+	const idle = new Map<string, number>();
+	page.on('request', (r) => {
+		const path = new URL(r.url()).pathname;
+		if (path.includes('/api/')) idle.set(path, (idle.get(path) ?? 0) + 1);
+	});
+	await page.waitForTimeout(6000);
+	expect([...idle].filter(([, n]) => n > 3)).toEqual([]);
 });
 
 test.describe('a person without an extension', () => {
@@ -186,16 +198,62 @@ test.describe('on a phone', () => {
 		await expectNoAxeViolations(page);
 	});
 
-	test('a pasted number loses its formatting', async ({ page }) => {
+	test('the Call button is on the screen without scrolling, above both tab bars', async ({ page }) => {
+		await openCaller(page, '/phone');
+		const keys = page.getByRole('group', { name: 'Keys' });
+		await expect(keys).toBeVisible();
+		for (const k of ['2', '0', '2']) await keys.getByRole('button', { name: k, exact: true }).click();
+		const call = await page.locator('.np-call-button').boundingBox();
+		const tabs = await page.getByRole('navigation', { name: 'Sections' }).boundingBox();
+		expect(call && tabs).toBeTruthy();
+		expect(call!.y + call!.height).toBeLessThanOrEqual(tabs!.y);
+		expect(await page.locator('.screen').evaluate((el) => el.scrollTop)).toBe(0);
+	});
+
+	test('a number on the clipboard is offered on the dial pad once the browser lets the page read it', async ({
+		page,
+		context,
+		browserName
+	}) => {
+		test.skip(browserName !== 'chromium', 'only Chromium has the clipboard-read permission');
+		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		await openCaller(page, '/phone');
+		await page.evaluate(() => navigator.clipboard.writeText('+49 (0)30 231 25-417'));
+		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+		const offer = page.locator('.match.clip');
+		await expect(offer).toContainText('+49 30 23125 417');
+		await expect(offer).toContainText('Number from clipboard');
+		// Typing hides it; the matches take its place
+		await page.getByRole('group', { name: 'Keys' }).getByRole('button', { name: '2', exact: true }).click();
+		await expect(offer).toHaveCount(0);
+	});
+
+	test('a pasted number loses its formatting', async ({ page, browserName }) => {
 		await openCaller(page, '/phone');
 		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
-		await page.evaluate(() => {
-			const dt = new DataTransfer();
-			dt.setData('text/plain', '+49 (0)30 231 25-000');
-			document.body.dispatchEvent(
-				new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
-			);
-		});
+		if (browserName === 'firefox') {
+			// Firefox drops the data of a paste event a page makes up: copy and
+			// paste through the clipboard as a person does
+			await page.evaluate(() => {
+				const src = document.createElement('textarea');
+				src.id = 'e2e-copy';
+				src.value = '+49 (0)30 231 25-000';
+				document.body.appendChild(src);
+				src.select();
+			});
+			await page.keyboard.press('Control+C');
+			await page.evaluate(() => document.getElementById('e2e-copy')?.remove());
+			await page.locator('.np-dial').click({ position: { x: 5, y: 5 } });
+			await page.keyboard.press('Control+V');
+		} else {
+			await page.evaluate(() => {
+				const dt = new DataTransfer();
+				dt.setData('text/plain', '+49 (0)30 231 25-000');
+				document.body.dispatchEvent(
+					new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+				);
+			});
+		}
 		await expect(page.getByRole('status', { name: '+49 30 23125 000' })).toBeVisible();
 	});
 
@@ -289,6 +347,11 @@ test.describe('on a phone', () => {
 			second.getByText('The phone is open in another tab of this browser. Calls ring there.')
 		).toBeVisible();
 		await expect(second.getByRole('button', { name: 'Use the phone here' })).toBeVisible();
+		// With the strip above it the Call button still ends above both tab bars (#972)
+		const call = await second.locator('.np-call-button').boundingBox();
+		const tabs = await second.getByRole('navigation', { name: 'Sections' }).boundingBox();
+		expect(call && tabs).toBeTruthy();
+		expect(call!.y + call!.height).toBeLessThanOrEqual(tabs!.y);
 		await second.close();
 	});
 
@@ -299,7 +362,7 @@ test.describe('on a phone', () => {
 		await page.keyboard.press('Enter');
 		const controls = page.getByRole('group', { name: 'Call controls' });
 		await expect(controls).toBeVisible();
-		await expect(page.getByText('Called you from +49 30 23125 417')).toBeVisible();
+		await expect(page.locator('.np-call .meta')).toHaveText('+49 30 23125 417');
 		await expect(page.getByRole('navigation', { name: 'Sections' }).locator('[aria-current]')).toHaveCount(0);
 		const mute = controls.getByRole('button', { name: 'Mute' });
 		await mute.click();
@@ -337,9 +400,14 @@ test.describe('on a phone', () => {
 		await openDemo(page, 'waiting');
 		const card = page.getByRole('group', { name: 'Second call' });
 		await expect(card).toContainText('Praxis Dr. Albrecht');
+		// With the waiting call on top, Hang up still sits above both tab bars
+		const end = await page.getByRole('button', { name: 'Hang up' }).boundingBox();
+		const tabs = await page.getByRole('navigation', { name: 'Sections' }).boundingBox();
+		expect(end && tabs).toBeTruthy();
+		expect(end!.y + end!.height).toBeLessThanOrEqual(tabs!.y);
 		await card.getByRole('button', { name: 'Hold and answer' }).click();
-		const parked = page.getByRole('button', { name: /^Nordlicht Bäckerei On hold 00:\d\d Swap$/ });
-		await expect(parked).toBeVisible();
+		const parked = page.getByRole('group', { name: 'Call with Nordlicht Bäckerei' });
+		await expect(parked).toContainText(/On hold 00:\d\d/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Praxis Dr. Albrecht' })).toBeVisible();
 		await page.getByRole('button', { name: 'Swap', exact: true }).click();
 		await expect(page.getByRole('heading', { level: 2, name: 'Nordlicht Bäckerei' })).toBeVisible();
@@ -374,21 +442,21 @@ test.describe('on a phone', () => {
 		await sheet.getByRole('searchbox', { name: 'Find a colleague or type a number' }).fill('203');
 		await sheet.getByRole('radio', { name: /Lukas Meyer/ }).click();
 		await sheet.getByRole('button', { name: 'Ask first' }).click();
-		await expect(
-			page.getByRole('button', { name: /^Nordlicht Bäckerei On hold 00:\d\d Swap$/ })
-		).toBeVisible();
+		const waiting = page.getByRole('group', { name: 'Call with Nordlicht Bäckerei' });
+		await expect(waiting).toContainText(/On hold 00:\d\d/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Lukas Meyer' })).toBeVisible();
-		await page.locator('.pair', { hasText: 'Transfer' }).click();
+		await waiting.getByRole('button', { name: 'Transfer' }).click();
 		// Without the call engine the softphone refers the waiting call to the target
 		await expect.poll(async () => (await demoSessions(page))?.[0]?.referred).toBe('203');
 	});
 
 	test('Escape hangs up only when pressed twice', async ({ page }) => {
 		await openDemo(page, 'active');
+		await expect(page.getByRole('button', { name: 'Hang up' })).toBeVisible();
 		await page.locator('body').click({ position: { x: 5, y: 300 } });
 		await page.keyboard.press('Escape');
+		// The second press counts within two seconds: nothing else waits in between
 		await expect(page.getByText('Press Escape again to hang up')).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Hang up' })).toBeVisible();
 		await page.keyboard.press('Escape');
 		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
 	});
@@ -536,7 +604,7 @@ test.describe('on a desktop', () => {
 		expect((await demoSessions(page))?.[0]?.did).toContain('hangup');
 	});
 
-	test('a call in the side column: tinted, the dial pad sends tones, key caps in the tooltips', async ({
+	test('a call in the side column: flat, the dial pad sends tones, key caps in the tooltips', async ({
 		page
 	}) => {
 		await openDemo(page, 'incoming');
@@ -544,6 +612,11 @@ test.describe('on a desktop', () => {
 		await page.getByRole('button', { name: 'Answer' }).click();
 		const column = page.locator('.np-live-col');
 		await expect(column).toHaveClass(/live/);
+		// No tinted column with a lime bar on its edge: the call is on the page itself
+		await expect(column).toHaveCSS('box-shadow', 'none');
+		await expect(column).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+		// The dial pad is on the screen, so there is no Keypad control
+		await expect(column.getByRole('button', { name: 'Keypad' })).toHaveCount(0);
 		await expect(page.getByText('Keys send tones to Nordlicht Bäckerei')).toBeVisible();
 		await page.locator('.np-dial-col').click({ position: { x: 20, y: 300 } });
 		await page.keyboard.type('42');
@@ -595,7 +668,8 @@ test.describe('on a desktop', () => {
 		expect(clearance).not.toBeNull();
 		expect(clearance!.overflowX).toBe(false);
 		// 2 px focus outline + 2 px outline-offset need at least 4 px clearance (plus column padding)
-		expect(clearance!.rightGap).toBeGreaterThanOrEqual(24);
+		// (rounded: Firefox lays the column out to a fraction of a pixel)
+		expect(Math.round(clearance!.rightGap)).toBeGreaterThanOrEqual(24);
 	});
 
 	test('recent call detail opens Chat for a colleague and Add to contacts prefilled for an unknown number', async ({

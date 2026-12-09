@@ -20,7 +20,7 @@ test("lists Fernhill's desk phones with their extension, last fetch and state, a
 	page
 }) => {
 	await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
-	await expect(page.getByText('4 phones')).toBeVisible();
+	await expect(page.locator('main tbody tr:not(.spacer)')).toHaveCount(4);
 	const yealink = page.getByRole('row', { name: /80:5e:c0:a1:b2:01/ });
 	await expect(yealink).toContainText('T54W');
 	await expect(yealink).toContainText('202 Lea Brandt');
