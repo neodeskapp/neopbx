@@ -102,6 +102,9 @@ func TestAScopedTokenDoesNotActForItsOwnExtension(t *testing.T) {
 			if a := phonebook.do("PUT", "/api/devices/"+miaDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "line"}}}); a.status != 404 {
 				t.Errorf("%s: the phonebook token sets Mia's keys: %d %s", stage, a.status, a.raw)
 			}
+			if a := phonebook.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}); a.status != 403 {
+				t.Errorf("%s: the phonebook token sets Mia's favourites, the keys of her web caller: %d %s", stage, a.status, a.raw)
+			}
 			if a := phonebook.do("GET", "/api/me/status", nil); a.status == 200 {
 				t.Errorf("%s: the phonebook token reads Mia's status: %d %s", stage, a.status, a.raw)
 			}
@@ -127,6 +130,7 @@ func TestAScopedTokenDoesNotActForItsOwnExtension(t *testing.T) {
 		full.do("GET", "/api/devices/"+miaDev+"/keys", nil).want(t, 200, "full token reads the own keys")
 		full.do("PUT", "/api/devices/"+miaDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "line"}}}).want(t, 200, "full token sets the own keys")
 		full.do("GET", "/api/me/status", nil).want(t, 200, "full token reads the own status")
+		full.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}).want(t, 200, "full token sets the favourites")
 		full.do("PUT", "/api/extensions/"+x301+"/status", map[string]any{"status": "away"}).want(t, 200, "full token sets the own status")
 		if got := liveIDs(full); len(got) != 1 {
 			t.Errorf("the full token sees %v, want Mia's call", got)
