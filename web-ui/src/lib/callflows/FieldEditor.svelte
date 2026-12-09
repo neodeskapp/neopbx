@@ -110,7 +110,8 @@
 	const multiline = $derived(['body', 'message', 'numbers', 'text'].includes(field.name));
 	// The body's hint is about the request's secrets; a mail's body has none
 	const hint = $derived(
-		(field.name === 'number' && field.kind === 'expression') || (field.name === 'body' && node.type !== 'http_request')
+		(field.name === 'number' && field.kind === 'expression') ||
+			(field.name === 'body' && node.type !== 'http_request')
 			? undefined
 			: fieldHint(field.name)
 	);

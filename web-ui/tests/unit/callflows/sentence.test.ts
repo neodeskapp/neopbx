@@ -104,9 +104,9 @@ describe('sentence', () => {
 	});
 
 	test('the message steps say what goes where', () => {
-		expect(sentence(node('send_sms', { to: '{{caller.number}}', text: 'Your order\nhas shipped' }), names, t)).toBe(
-			'SMS to the caller: Your order has shipped'
-		);
+		expect(
+			sentence(node('send_sms', { to: '{{caller.number}}', text: 'Your order\nhas shipped' }), names, t)
+		).toBe('SMS to the caller: Your order has shipped');
 		expect(sentence(node('send_sms', { to: '+493023125017', text: 'Call us back' }), names, t)).toBe(
 			'SMS to +493023125017: Call us back'
 		);
