@@ -1420,6 +1420,10 @@
   "@chatNotificationChannel": {
     "description": "Product key mobile.chat.notification_channel"
   },
+  "chatNotificationMarkRead": "Mark as read",
+  "@chatNotificationMarkRead": {
+    "description": "Product key fax.mark_read"
+  },
   "chatNotificationReply": "Reply",
   "@chatNotificationReply": {
     "description": "Product key mobile.chat.notification_reply"

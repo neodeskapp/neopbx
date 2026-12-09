@@ -297,6 +297,7 @@
   "chatNoPermission": "Ehhez nincs jogosultsága. Forduljon egy rendszergazdához.",
   "chatNoSmsNumbers": "Egyetlen számod sem fogad még SMS-t.",
   "chatNotificationChannel": "Csevegési üzenetek",
+  "chatNotificationMarkRead": "Megjelölés olvasottként",
   "chatNotificationReply": "Válasz",
   "chatNotificationReplyHint": "Válasz írása",
   "chatNumbersFailed": "Az SMS-számokat nem sikerült betölteni.",

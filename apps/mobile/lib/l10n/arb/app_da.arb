@@ -297,6 +297,7 @@
   "chatNoPermission": "Du har ikke tilladelse til dette. Spørg en administrator.",
   "chatNoSmsNumbers": "Ingen af dine numre modtager SMS endnu.",
   "chatNotificationChannel": "Chatbeskeder",
+  "chatNotificationMarkRead": "Markér som læst",
   "chatNotificationReply": "Svar",
   "chatNotificationReplyHint": "Skriv et svar",
   "chatNumbersFailed": "SMS-numrene kunne ikke indlæses.",

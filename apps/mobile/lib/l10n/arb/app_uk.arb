@@ -297,6 +297,7 @@
   "chatNoPermission": "У вас немає дозволу на цю дію. Зверніться до адміністратора.",
   "chatNoSmsNumbers": "Жоден із твоїх номерів ще не приймає SMS.",
   "chatNotificationChannel": "Повідомлення чату",
+  "chatNotificationMarkRead": "Позначити як прочитаний",
   "chatNotificationReply": "Відповісти",
   "chatNotificationReplyHint": "Написати відповідь",
   "chatNumbersFailed": "Не вдалося завантажити номери SMS.",

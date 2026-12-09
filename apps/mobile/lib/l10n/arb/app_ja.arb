@@ -297,6 +297,7 @@
   "chatNoPermission": "この操作を行う権限がありません。管理者に依頼してください。",
   "chatNoSmsNumbers": "SMS を受信できる番号がまだありません。",
   "chatNotificationChannel": "チャットメッセージ",
+  "chatNotificationMarkRead": "既読にする",
   "chatNotificationReply": "返信",
   "chatNotificationReplyHint": "返信を入力",
   "chatNumbersFailed": "SMS 番号を読み込めませんでした。",

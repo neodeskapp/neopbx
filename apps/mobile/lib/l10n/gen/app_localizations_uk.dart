@@ -995,6 +995,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chatNotificationChannel => 'Повідомлення чату';
 
   @override
+  String get chatNotificationMarkRead => 'Позначити як прочитаний';
+
+  @override
   String get chatNotificationReply => 'Відповісти';
 
   @override

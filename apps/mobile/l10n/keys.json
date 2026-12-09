@@ -296,6 +296,7 @@
   "chatNoPermission": "errors.no_permission",
   "chatNoSmsNumbers": "chat.no_sms_numbers",
   "chatNotificationChannel": "mobile.chat.notification_channel",
+  "chatNotificationMarkRead": "fax.mark_read",
   "chatNotificationReply": "mobile.chat.notification_reply",
   "chatNotificationReplyHint": "mobile.chat.notification_reply_hint",
   "chatNumbersFailed": "chat.numbers_failed",

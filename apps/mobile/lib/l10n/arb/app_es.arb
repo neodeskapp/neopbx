@@ -297,6 +297,7 @@
   "chatNoPermission": "No tiene permiso para hacer esto. Pídalo a un administrador.",
   "chatNoSmsNumbers": "Ninguno de tus números recibe SMS todavía.",
   "chatNotificationChannel": "Mensajes de chat",
+  "chatNotificationMarkRead": "Marcar como leído",
   "chatNotificationReply": "Responder",
   "chatNotificationReplyHint": "Escribir una respuesta",
   "chatNumbersFailed": "No se pudieron cargar los números de SMS.",

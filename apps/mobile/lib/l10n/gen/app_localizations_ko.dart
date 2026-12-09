@@ -989,6 +989,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatNotificationChannel => '채팅 메시지';
 
   @override
+  String get chatNotificationMarkRead => '읽음으로 표시';
+
+  @override
   String get chatNotificationReply => '답장';
 
   @override

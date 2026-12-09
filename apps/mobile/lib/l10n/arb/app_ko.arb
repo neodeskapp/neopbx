@@ -297,6 +297,7 @@
   "chatNoPermission": "이 작업을 할 권한이 없습니다. 관리자에게 문의하세요.",
   "chatNoSmsNumbers": "아직 SMS를 받는 번호가 없습니다.",
   "chatNotificationChannel": "채팅 메시지",
+  "chatNotificationMarkRead": "읽음으로 표시",
   "chatNotificationReply": "답장",
   "chatNotificationReplyHint": "답장 입력",
   "chatNumbersFailed": "SMS 번호를 불러오지 못했습니다.",

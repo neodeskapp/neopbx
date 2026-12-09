@@ -998,6 +998,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chatNotificationChannel => 'Csevegési üzenetek';
 
   @override
+  String get chatNotificationMarkRead => 'Megjelölés olvasottként';
+
+  @override
   String get chatNotificationReply => 'Válasz';
 
   @override

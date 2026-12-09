@@ -297,6 +297,7 @@
   "chatNoPermission": "Nu aveți permisiunea să faceți acest lucru. Cereți-o unui administrator.",
   "chatNoSmsNumbers": "Niciunul dintre numerele tale nu primește încă SMS.",
   "chatNotificationChannel": "Mesaje de chat",
+  "chatNotificationMarkRead": "Marchează ca citit",
   "chatNotificationReply": "Răspunde",
   "chatNotificationReplyHint": "Scrie un răspuns",
   "chatNumbersFailed": "Numerele SMS nu au putut fi încărcate.",

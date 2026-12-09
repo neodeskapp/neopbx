@@ -989,6 +989,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatNotificationChannel => '聊天消息';
 
   @override
+  String get chatNotificationMarkRead => '标为已读';
+
+  @override
   String get chatNotificationReply => '回复';
 
   @override
@@ -4306,6 +4309,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatNotificationChannel => '聊天訊息';
+
+  @override
+  String get chatNotificationMarkRead => '標示為已讀';
 
   @override
   String get chatNotificationReply => '回覆';

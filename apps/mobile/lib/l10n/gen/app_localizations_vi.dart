@@ -994,6 +994,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatNotificationChannel => 'Tin nhắn trò chuyện';
 
   @override
+  String get chatNotificationMarkRead => 'Đánh dấu đã đọc';
+
+  @override
   String get chatNotificationReply => 'Trả lời';
 
   @override

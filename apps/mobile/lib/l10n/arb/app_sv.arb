@@ -297,6 +297,7 @@
   "chatNoPermission": "Du har inte behörighet att göra detta. Fråga en administratör.",
   "chatNoSmsNumbers": "Inget av dina nummer tar emot SMS ännu.",
   "chatNotificationChannel": "Chattmeddelanden",
+  "chatNotificationMarkRead": "Markera som läst",
   "chatNotificationReply": "Svara",
   "chatNotificationReplyHint": "Skriv ett svar",
   "chatNumbersFailed": "SMS-numren kunde inte läsas in.",

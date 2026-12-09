@@ -995,6 +995,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get chatNotificationChannel => 'Chat-viestit';
 
   @override
+  String get chatNotificationMarkRead => 'Merkitse luetuksi';
+
+  @override
   String get chatNotificationReply => 'Vastaa';
 
   @override

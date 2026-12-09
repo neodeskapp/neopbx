@@ -297,6 +297,7 @@
   "chatNoPermission": "Anda tidak punya izin untuk melakukan ini. Minta bantuan administrator.",
   "chatNoSmsNumbers": "Belum ada nomor Anda yang menerima SMS.",
   "chatNotificationChannel": "Pesan obrolan",
+  "chatNotificationMarkRead": "Tandai sudah dibaca",
   "chatNotificationReply": "Balas",
   "chatNotificationReplyHint": "Tulis balasan",
   "chatNumbersFailed": "Nomor SMS tidak dapat dimuat.",

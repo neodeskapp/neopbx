@@ -993,6 +993,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get chatNotificationChannel => 'Zprávy chatu';
 
   @override
+  String get chatNotificationMarkRead => 'Označit jako přečtené';
+
+  @override
   String get chatNotificationReply => 'Odpovědět';
 
   @override

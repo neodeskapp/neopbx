@@ -297,6 +297,7 @@
   "chatNoPermission": "U hebt geen toestemming om dit te doen. Vraag het een beheerder.",
   "chatNoSmsNumbers": "Geen van je nummers ontvangt nog sms.",
   "chatNotificationChannel": "Chatberichten",
+  "chatNotificationMarkRead": "Markeren als gelezen",
   "chatNotificationReply": "Beantwoorden",
   "chatNotificationReplyHint": "Schrijf een antwoord",
   "chatNumbersFailed": "De sms-nummers konden niet worden geladen.",

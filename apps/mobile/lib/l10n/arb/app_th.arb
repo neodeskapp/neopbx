@@ -297,6 +297,7 @@
   "chatNoPermission": "คุณไม่มีสิทธิ์ทำสิ่งนี้ โปรดติดต่อผู้ดูแลระบบ",
   "chatNoSmsNumbers": "ยังไม่มีหมายเลขของคุณที่รับ SMS",
   "chatNotificationChannel": "ข้อความแชท",
+  "chatNotificationMarkRead": "ทำเครื่องหมายว่าอ่านแล้ว",
   "chatNotificationReply": "ตอบกลับ",
   "chatNotificationReplyHint": "เขียนคำตอบ",
   "chatNumbersFailed": "โหลดหมายเลข SMS ไม่ได้",

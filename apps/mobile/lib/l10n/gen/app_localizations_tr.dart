@@ -995,6 +995,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chatNotificationChannel => 'Sohbet mesajları';
 
   @override
+  String get chatNotificationMarkRead => 'Okundu olarak işaretle';
+
+  @override
   String get chatNotificationReply => 'Yanıtla';
 
   @override

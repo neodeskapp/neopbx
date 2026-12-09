@@ -297,6 +297,7 @@
   "chatNoPermission": "Bunu yapma izniniz yok. Bir yöneticiye başvurun.",
   "chatNoSmsNumbers": "Numaralarından hiçbiri henüz SMS almıyor.",
   "chatNotificationChannel": "Sohbet mesajları",
+  "chatNotificationMarkRead": "Okundu olarak işaretle",
   "chatNotificationReply": "Yanıtla",
   "chatNotificationReplyHint": "Yanıt yaz",
   "chatNumbersFailed": "SMS numaraları yüklenemedi.",

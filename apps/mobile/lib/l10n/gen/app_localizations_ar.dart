@@ -992,6 +992,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatNotificationChannel => 'رسائل الدردشة';
 
   @override
+  String get chatNotificationMarkRead => 'وضع علامة مقروء';
+
+  @override
   String get chatNotificationReply => 'رد';
 
   @override

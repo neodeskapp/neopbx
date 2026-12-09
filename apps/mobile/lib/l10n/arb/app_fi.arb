@@ -297,6 +297,7 @@
   "chatNoPermission": "Sinulla ei ole oikeutta tähän. Pyydä ylläpitäjää.",
   "chatNoSmsNumbers": "Mikään numeroistasi ei vielä vastaanota tekstiviestejä.",
   "chatNotificationChannel": "Chat-viestit",
+  "chatNotificationMarkRead": "Merkitse luetuksi",
   "chatNotificationReply": "Vastaa",
   "chatNotificationReplyHint": "Kirjoita vastaus",
   "chatNumbersFailed": "SMS-numeroita ei voitu ladata.",

@@ -992,6 +992,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get chatNotificationChannel => 'Chatmeldinger';
 
   @override
+  String get chatNotificationMarkRead => 'Merk som lest';
+
+  @override
   String get chatNotificationReply => 'Svar';
 
   @override

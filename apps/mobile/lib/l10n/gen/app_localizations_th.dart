@@ -991,6 +991,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get chatNotificationChannel => 'ข้อความแชท';
 
   @override
+  String get chatNotificationMarkRead => 'ทำเครื่องหมายว่าอ่านแล้ว';
+
+  @override
   String get chatNotificationReply => 'ตอบกลับ';
 
   @override

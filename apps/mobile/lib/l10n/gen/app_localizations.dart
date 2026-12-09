@@ -1921,6 +1921,12 @@ abstract class AppLocalizations {
   /// **'Chat messages'**
   String get chatNotificationChannel;
 
+  /// Product key fax.mark_read
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as read'**
+  String get chatNotificationMarkRead;
+
   /// Product key mobile.chat.notification_reply
   ///
   /// In en, this message translates to:

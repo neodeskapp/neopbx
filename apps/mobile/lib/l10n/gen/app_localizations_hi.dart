@@ -994,6 +994,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get chatNotificationChannel => 'चैट संदेश';
 
   @override
+  String get chatNotificationMarkRead => 'पढ़ा हुआ चिह्नित करें';
+
+  @override
   String get chatNotificationReply => 'जवाब दें';
 
   @override

@@ -297,6 +297,7 @@
   "chatNoPermission": "您沒有執行此操作的權限。請聯絡管理員。",
   "chatNoSmsNumbers": "你的號碼尚未啟用簡訊功能。",
   "chatNotificationChannel": "聊天訊息",
+  "chatNotificationMarkRead": "標示為已讀",
   "chatNotificationReply": "回覆",
   "chatNotificationReplyHint": "輸入回覆",
   "chatNumbersFailed": "無法載入簡訊號碼。",

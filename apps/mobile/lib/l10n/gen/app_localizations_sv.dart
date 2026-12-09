@@ -996,6 +996,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get chatNotificationChannel => 'Chattmeddelanden';
 
   @override
+  String get chatNotificationMarkRead => 'Markera som läst';
+
+  @override
   String get chatNotificationReply => 'Svara';
 
   @override

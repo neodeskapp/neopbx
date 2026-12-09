@@ -297,6 +297,7 @@
   "chatNoPermission": "K této akci nemáte oprávnění. Obraťte se na správce.",
   "chatNoSmsNumbers": "Žádné z vašich čísel zatím nepřijímá SMS.",
   "chatNotificationChannel": "Zprávy chatu",
+  "chatNotificationMarkRead": "Označit jako přečtené",
   "chatNotificationReply": "Odpovědět",
   "chatNotificationReplyHint": "Napsat odpověď",
   "chatNumbersFailed": "Čísla SMS se nepodařilo načíst.",

@@ -993,6 +993,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatNotificationChannel => 'Chat messages';
 
   @override
+  String get chatNotificationMarkRead => 'Mark as read';
+
+  @override
   String get chatNotificationReply => 'Reply';
 
   @override

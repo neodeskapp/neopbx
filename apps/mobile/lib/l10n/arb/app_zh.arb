@@ -297,6 +297,7 @@
   "chatNoPermission": "您没有执行此操作的权限。请联系管理员。",
   "chatNoSmsNumbers": "你的号码尚未开通短信功能。",
   "chatNotificationChannel": "聊天消息",
+  "chatNotificationMarkRead": "标为已读",
   "chatNotificationReply": "回复",
   "chatNotificationReplyHint": "输入回复",
   "chatNumbersFailed": "无法加载短信号码。",

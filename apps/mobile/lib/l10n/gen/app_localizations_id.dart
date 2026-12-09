@@ -996,6 +996,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get chatNotificationChannel => 'Pesan obrolan';
 
   @override
+  String get chatNotificationMarkRead => 'Tandai sudah dibaca';
+
+  @override
   String get chatNotificationReply => 'Balas';
 
   @override

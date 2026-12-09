@@ -297,6 +297,7 @@
   "chatNoPermission": "ليست لديك صلاحية للقيام بذلك. اطلب ذلك من مسؤول.",
   "chatNoSmsNumbers": "لا يستقبل أي رقم من أرقامك رسائل SMS بعد.",
   "chatNotificationChannel": "رسائل الدردشة",
+  "chatNotificationMarkRead": "وضع علامة مقروء",
   "chatNotificationReply": "رد",
   "chatNotificationReplyHint": "اكتب ردًا",
   "chatNumbersFailed": "تعذّر تحميل أرقام SMS.",
