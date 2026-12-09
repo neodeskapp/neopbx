@@ -147,11 +147,7 @@ func (h *handlers) device(w http.ResponseWriter, r *http.Request, permission str
 // owns reports whether the device is on the signed-in account's own
 // extension.
 func (h *handlers) owns(r *http.Request, dev calling.Device) bool {
-	p := authn.From(r)
-	if p == nil {
-		return false
-	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	return err == nil && found && x.ID == dev.ExtensionID
 }
 

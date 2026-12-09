@@ -223,8 +223,10 @@ with `session_idle`, `session_expired` or `session_signed_out`.
 
 `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}` and `POST /api/auth/logout-everywhere`
 take a browser session or the person's own phone app ([app-sign-in.md](app-sign-in.md)), never an
-API token and not while signed in as someone else. Signing out everywhere ends every browser and
-app session of the account, the one that asked too.
+API token and not while signed in as someone else. From the phone app, ending a session and
+signing out everywhere need the app's step-up (`POST /api/app/step-up`, five minutes) and
+otherwise answer 403 `step_up_required`; the list does not. Signing out everywhere ends every
+browser and app session of the account, the one that asked too.
 
 The CSRF token (cookie `neopbx_csrf`, header `X-CSRF-Token`) is bound to the session: its MAC
 covers a value only the session has, so a token from another session or from before sign-in fails.
@@ -442,6 +444,16 @@ permissions chosen at creation that the creator still holds; a read-only token o
 of a disabled account, a revoked and an expired one answer 401 `token_invalid`. Tokens cannot make
 tokens or change the account's own sign-in data.
 
+A person acts on their own extension without a permission: their calls (placing, the live list,
+hanging up, holding, transferring, parking), their phones and their keys, their status and
+forwarding, their favourites, voicemail, recordings and queue log-ins, Your devices with their
+live calls (`/api/me/devices`, `/api/me/calls`) and the click-to-call routes. A browser session,
+the phone app and a full token do that, and the click-to-call token on its own routes. A scoped
+token does not: it reaches the account's extension only through the
+permissions it carries, as it would anyone's (call.control in the extension's department places
+and ends its calls, device.edit sets its keys). Code asks `routeutil.OwnExtension`, which finds no
+extension for a scoped token (`access.Grants.ActsForSelf`).
+
 A token can also be made for one purpose. The browser extension's token (purpose `click_to_call`,
 made by its pairing, [apps.md](apps.md)) holds no permission and reaches only the routes that place
 calls from the account's own extension; any other route answers 403 `token_purpose`.
@@ -449,8 +461,8 @@ calls from the account's own extension; any other route answers 403 `token_purpo
 | Route | Who |
 |---|---|
 | `POST /api/tokens` | token.create, browser sessions only |
-| `GET /api/tokens` | any account, for its own tokens; `all=1` (or `true`) needs token.manage from a system role |
-| `DELETE /api/tokens/{id}` | any account, for its own tokens; token.manage for anyone's |
+| `GET /api/tokens` | any account, for its own tokens; a token without token.create lists only itself; `all=1` (or `true`) needs token.manage from a system role |
+| `DELETE /api/tokens/{id}` | any account, for its own tokens (a token without token.create only itself); token.manage for anyone's |
 | `GET /api/tokens/current` | API tokens only: the token, its account and the permissions the request may use now |
 
 A token for automation on the server machine (a nightly job, a setup job that reaches the server
@@ -458,9 +470,11 @@ over ssh) is made there with a local command instead, because no browser session
 it (see [Local commands](#local-commands)).
 
 Listing and revoking one's own tokens needs no permission, so an account that lost token.create
-can still end the tokens it made. A token may always revoke itself, a read-only one too; it
-revokes the other tokens of its account only when it carries token.create, so a token given to
-one script cannot cut off the others. The command line's `login`, `whoami` and `logout --revoke`
+can still end the tokens it made. A token may always list and revoke itself, a read-only one too;
+it lists and revokes the other tokens of its account only when it carries token.create, so a
+token given to one script cannot see or cut off the others. While signed in as someone, the
+admin lists and revokes that account's tokens only when the account holds token.create, and
+answers 403 and 404 otherwise. The command line's `login`, `whoami` and `logout --revoke`
 use the last two routes ([cli.md](cli.md)).
 
 ## Audit log

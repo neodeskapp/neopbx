@@ -563,7 +563,7 @@ func New(o Options) (*Server, error) {
 			if chatGroup != nil {
 				chatSvc = chatGroup.Service
 			}
-			owndevices.Register(d, s.webCaller, chatSvc)
+			owndevices.Register(d, auth, s.webCaller, chatSvc)
 		}
 		if o.Widgets != nil {
 			sipws.RegisterGuests(s.webCaller, guestGrants{o.Widgets}, "")

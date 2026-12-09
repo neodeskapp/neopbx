@@ -21,6 +21,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	ctc "github.com/neodeskapp/neopbx/neopbx-server/clicktocall"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/admintoken"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
@@ -268,7 +269,7 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	ans := meAnswer{Account: pairedAccount{Username: p.Account.Username, Name: displayName(p.Account)},
 		Devices: []deviceView{}, Calling: h.d.PBX != nil}
-	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, p.Account.ID)
+	x, found, err := ownExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "extension", err)
 		return
@@ -323,7 +324,7 @@ func (h *handlers) calls(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, authn.From(r).Account.ID)
+	x, found, err := ownExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "extension", err)
 		return
@@ -401,7 +402,7 @@ func (h *handlers) call(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, authn.From(r).Account.ID)
+	x, found, err := ownExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "extension", err)
 		return
@@ -450,4 +451,15 @@ func (h *handlers) call(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.Created(w, r, callStarted{ID: id})
+}
+
+// ownExtension is the account's extension for the routes of the paired
+// browser: the click-to-call token calls from it, and so do a browser
+// session, the phone app and a full token. A scoped token has no own
+// extension here, as everywhere else (#354).
+func ownExtension(r *http.Request, q store.Querier) (calling.Extension, bool, error) {
+	if p := authn.From(r); p != nil && p.Token != nil && p.Token.Purpose == admintoken.PurposeClickToCall {
+		return calling.ExtensionOfAccount(r.Context(), q, p.Account.ID)
+	}
+	return routeutil.OwnExtension(r, q)
 }

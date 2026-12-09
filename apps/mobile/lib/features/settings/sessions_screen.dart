@@ -7,11 +7,13 @@ import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
 import '../../core/display_time.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
+import '../sign_in/app_step_up.dart';
 import 'account_security_repository.dart';
 
 /// Shows the person's active app sessions, browser sessions, and registered
 /// devices as the server lists them, marking this phone and allowing each
-/// session (including this phone's) to be ended.
+/// session (including this phone's) to be ended. Ending another sign-in asks
+/// for the app's step-up when the server wants it (#1026).
 class SessionsScreen extends ConsumerStatefulWidget {
   const SessionsScreen({super.key});
 
@@ -49,7 +51,11 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       _actionError = null;
     });
     try {
-      final signedOutThisPhone = await ref.read(sessionsAndDevicesProvider.notifier).endAppSession(session.id);
+      final signedOutThisPhone = await withAppStepUp(
+        context,
+        ref,
+        () => ref.read(sessionsAndDevicesProvider.notifier).endAppSession(session.id),
+      );
       if (!mounted) return;
       setState(() => _busy = false);
       if (signedOutThisPhone && context.mounted) {
@@ -96,7 +102,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       _actionError = null;
     });
     try {
-      await ref.read(sessionsAndDevicesProvider.notifier).endSession(session.id);
+      await withAppStepUp(context, ref, () => ref.read(sessionsAndDevicesProvider.notifier).endSession(session.id));
       if (mounted) setState(() => _busy = false);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -138,7 +144,7 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
       _actionError = null;
     });
     try {
-      await ref.read(sessionsAndDevicesProvider.notifier).signOutEverywhere();
+      await withAppStepUp(context, ref, () => ref.read(sessionsAndDevicesProvider.notifier).signOutEverywhere());
       if (!mounted) return;
       setState(() => _busy = false);
       if (context.mounted) context.pop();
