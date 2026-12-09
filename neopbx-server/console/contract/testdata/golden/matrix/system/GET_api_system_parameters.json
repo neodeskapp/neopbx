@@ -29,7 +29,8 @@
    "volatile": [
     "data.items[*].set",
     "data.items[*].source",
-    "data.items[*].value"
+    "data.items[*].value",
+    "data.total"
    ],
    "body": {
     "kind": "json",
@@ -67,7 +68,8 @@
    "volatile": [
     "data.items[*].set",
     "data.items[*].source",
-    "data.items[*].value"
+    "data.items[*].value",
+    "data.total"
    ],
    "body": {
     "kind": "json",
@@ -105,7 +107,8 @@
    "volatile": [
     "data.items[*].set",
     "data.items[*].source",
-    "data.items[*].value"
+    "data.items[*].value",
+    "data.total"
    ],
    "body": {
     "kind": "json",
@@ -1136,6 +1139,17 @@
         "value": "<volatile>"
        },
        {
+        "about": "Off makes no backup at the times the backup schedule names, for test servers that must answer the same at every hour.",
+        "default": "on",
+        "name": "NEOPBX_BACKUP_SCHEDULE",
+        "restart": true,
+        "saved_key": "",
+        "secret": false,
+        "set": false,
+        "source": "<volatile>",
+        "value": "<volatile>"
+       },
+       {
         "about": "How this server is installed and updated: auto, binary, native, docker or appliance.",
         "default": "auto",
         "name": "NEOPBX_INSTALL_KIND",
@@ -1303,7 +1317,7 @@
       ],
       "limit": 200,
       "offset": 0,
-      "total": 108
+      "total": 0
      },
      "success": true
     }

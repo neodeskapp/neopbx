@@ -102,6 +102,10 @@ here and on each target: all but the newest `keep_count` (0: any number), and th
 are never removed by the schedule. A run that falls into a time the server was down is skipped, not
 made up.
 
+`NEOPBX_BACKUP_SCHEDULE=off` makes no backup at the schedule's times; the schedule and its next run
+still show, and backups by hand still work. The test stack sets it, so a run gives the same answers
+at every hour.
+
 A failed backup, a skipped run (another backup or restore ran) and a copy that did not reach a
 target write `backup.failed` or `backup.upload_failed` into the audit log, an ERROR line into the
 server's log, the event `backup_failed` on the event bus, and a mail to every active owner and

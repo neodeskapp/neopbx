@@ -4,7 +4,7 @@ A call flow is a voice application built from components: prompts, menus, digit 
 recordings, conditions, requests to other systems, mails and transfers. It has a number of the
 number space, so extensions dial it and DIDs, inbound rules, IVR options and other flows send calls
 to it as the destination kind `call_flow`. People build flows on the designer page, through the API
-or with `neopbx call-flows`.
+or with `neopbx call-flows`. The plan for the designer is [flow-designer.md](flow-designer.md).
 
 The code:
 

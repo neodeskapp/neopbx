@@ -313,7 +313,7 @@ is on hold or reconnecting.
 | Page | What it does |
 |---|---|
 | Dial pad (`/phone`) | The typed number, large, written as people read it. Up to three matches from the colleagues (with their presence), both phonebooks (searched on the server) and the recent calls, the best first: digits match numbers, extensions and names spelled on the keys, letters typed on a desktop keyboard match names; Enter calls the best match. With nothing typed the last number dialled waits as a redial row. The status and one's extension at the top on a phone. A pasted "+49 (0)30 231 25-000" becomes `+493023125000`. On a desktop `/phone` shows the recent calls next to the dial pad. |
-| The call | Who, how the call came ("Called you from 030 23125 417"), the time since the answer with the quality bars; Mute, Hold, Keypad, Audio, Transfer, Add person, Record and Mini window as round controls; Move this call; Hang up at the bottom. On hold the time says "On hold 00:42" and Resume is the action. A second call: the one on hold at the top with Swap, and Join where the engine can join; a call that rings during another shows a card with Decline and Hold and answer. While the socket recovers the controls are dimmed and Hang up still works. |
+| The call | The name, the number under it when a name is known, the time since the answer; the quality bars and their sentence only when the call goes bad. Mute, Hold, Keypad (on a phone; the desktop's dial pad is on the screen and sends the keys), Transfer, Add person, Record, Audio, Move this call and Mini window as round keys with their words, four to a row; a key that works again in a moment (ringing out, reconnecting, Transfer and Add person during a second call) stays dimmed in its place, one the server or the browser cannot do is not drawn; Hang up at the bottom. On hold the time says "On hold 00:42" and Resume is the action. A second call: the one on hold is a row at the top with Swap, Join where the engine can join, and Transfer after Ask first as pills; a call that rings during another is a row with Decline and Hold and answer. After Join the call is named by everyone in it ("Jonas Weber and Lukas Meyer"), read again from the engine on each call event while it lasts; a call moved here from another browser is named by its far party. A call that never came about or was cut short says why on the dial pad ("This number does not exist.", "The line was busy.", "The connection was lost.") until the next key, call or click. |
 | Recent (`/phone/recent`) | The journal of one's own extension (`GET /api/calls?extension_id=`) by day, filtered All, Missed, Incoming or Outgoing; a call's detail with Call back, what kind of call, when, how long, and its recording when there is one (`GET /api/recordings?call_id=`). `/phone/history` leads here. |
 | Team (`/phone/team`) | Colleagues with their presence, favourites first, search and favourites only; a person with Call (Pick up while a call rings there), Chat and the favourite switch. The phonebook (`/phone/contacts`) sits under the search as a Quiet screen for colleagues, personal and company contacts (add, edit, delete, CSV/vCard import and export). |
 | Chat (`/phone/chat`) | Built in the Quiet design over the shared `ChatState` (`lib/caller/chat.svelte.ts`): conversation list in the middle column (search, filter chips for agents, New conversation sheet) and the open thread in the right column on desktop (or full column on phones / during a call) with day-grouped bubbles, live presence, Call button, attachments and conversation actions. |
@@ -442,9 +442,10 @@ sandbox network (internal: no route out)
 
 `e2e/calls/app.spec.ts` runs the app (`/phone`, at 1280 px) the same way, through its buttons: a
 call from the dial pad with Mute, Hold and Hang up; an incoming call answered with Enter on the
-focused Answer button and keys from the left column; Decline; a second call during the first,
-taken with Hold and answer and swapped; Send now; Ask first and Transfer (fixme until #403 in this
-harness, which runs without the engine's link). Builds with the component kit expose the app's
+focused Answer button and keys from the left column; a call to a number nobody has, which ends at
+once and says why; Decline; a second call during the first, taken with Hold and answer and
+swapped; Send now; Ask first and Transfer (fixme until #403 in this harness, which runs without
+the engine's link). Builds with the component kit expose the app's
 softphone as `window.neopbxWebCaller`, so the specs use the same audio checks.
 
 Run them (Linux, Docker, the Asterisk image, about 3.6 GB for the Playwright image):
@@ -457,7 +458,7 @@ docker pull coturn/coturn:4.7.0                            # the TURN relay of t
 cd neopbx-server
 go test -tags browsercalls -v ./calls/browsercalls/
 go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'holds' -calls.repeat 5
-go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'how good' -calls.shots /tmp/shots   # screenshots of the call screen
+go test -tags browsercalls -v ./calls/browsercalls/ -calls.grep 'goes bad' -calls.shots /tmp/shots   # screenshots of the call screen
 ```
 
 CI runs them in the job "browser calls through Asterisk". Before the first part was handed back the

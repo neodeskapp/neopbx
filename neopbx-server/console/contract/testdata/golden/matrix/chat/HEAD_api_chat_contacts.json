@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/webhooks",
+ "id": "HEAD /api/chat/contacts",
  "request": {
   "method": "HEAD",
-  "path": "/api/webhooks"
+  "path": "/api/chat/contacts"
  },
  "answers": [
   {
@@ -33,9 +33,7 @@
   {
    "roles": [
     "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +58,8 @@
   },
   {
    "roles": [
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],
