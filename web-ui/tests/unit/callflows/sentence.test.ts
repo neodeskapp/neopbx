@@ -14,7 +14,11 @@ type Strings = Parameters<typeof setStrings>[2];
 beforeEach(() => setStrings('en', 'ltr', en as unknown as Strings));
 
 const names: Names = {
-	prompt: (key) => ({ 'hours.closed': 'Our office is closed at the moment.' })[key],
+	prompt: (key) =>
+		({
+			'hours.closed': 'Our office is closed at the moment.',
+			'ivr.option_sales': 'For sales, press {key}.'
+		})[key],
 	destination: (kind, id) => (kind === 'ring_group' && id === '1' ? 'Support line (600)' : undefined),
 	schedule: (id) => (id === '1' ? 'Head office' : undefined),
 	extension: (id) => (id === '1' ? '200 Clara Fernhill' : undefined),
@@ -64,6 +68,15 @@ describe('sentence', () => {
 		expect(sentence(node('record', { max_seconds: 120, variable: 'message' }), names, t)).toBe(
 			'Record a message of up to 2 minutes and keep it in message'
 		);
+	});
+
+	test('a prompt says its placeholders with their values', () => {
+		expect(
+			sentence(node('play', { prompts: [{ prompt: 'ivr.option_sales', vars: { key: "'1'" } }] }), names, t)
+		).toBe('Say “For sales, press 1.”');
+		expect(
+			sentence(node('play', { prompts: [{ prompt: 'ivr.option_sales', vars: { key: 'k' } }] }), names, t)
+		).toBe('Say “For sales, press k.”');
 	});
 
 	test('the language step names the language', () => {
