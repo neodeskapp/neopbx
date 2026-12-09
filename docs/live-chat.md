@@ -224,17 +224,20 @@ Nothing about a visitor is known before they write, so the widget limits what re
 not who may write:
 
 - **At most `waiting_chats` waiting.** A widget holds at most `waiting_chats` (20 by default) chats
-  nobody answered yet: open conversations of its visitors, offline messages included, in which no
-  agent wrote and which no agent took (a chat to one person's extension is theirs at once and
-  still counts until they write). Over it a new chat or offline message is refused with 429 `widget_busy`,
-  the public config answers `busy: true`, and the widget shows "Many people are writing to us right
-  now. Please try again in a few minutes." in place of its forms. The agents who see the widget's
+  nobody answered yet: open conversations of its visitors in which no agent wrote and which no agent
+  took (a chat to one person's extension is theirs at once and still counts until they write). Over
+  it a new chat is refused with 429 `widget_busy`, the public config answers `busy: true`, and the
+  widget shows "Many people are writing to us right now. Please try again in a few minutes." with
+  its offline form in place of the chat. Offline messages have as much room of their own, counted
+  the same way: they cannot make the live chat busy, and over their own limit the offline form is
+  refused with `widget_busy`. The agents who see the widget's
   chats (`chat.view` in its department or its destination's) see one line above their chat list,
   "Website: 20 visitors are waiting. New visitors are asked to try later." (`GET
   /api/live-chat/busy`), and no notification for it. The room comes back when an agent takes or
   closes a chat, or one ends.
 - **Slowly after a burst.** Each widget takes `waiting_chats` new chats at once, then that many
-  every ten minutes (two a minute by default), whatever the addresses.
+  every ten minutes (two a minute by default), whatever the addresses; offline messages the same,
+  from a bucket of their own.
 - **Harder work.** The proof of work grows with the chats waiting (above).
 - **Few pushes.** New chats push each agent once in two minutes, whatever the widget, unless the
   agent opened the chat list since. Further messages of a chat nobody answered push nobody; the list
@@ -247,19 +250,22 @@ not who may write:
 What a script with a whole IPv6 `/48` (65,536 `/64`s) can still do against one widget with the
 defaults: put 20 chats into the agents' list at once, then about 20 more each half hour as the
 earlier ones end, so never more than 20 at a time; make each agent's phone ring for them at most
-once every two minutes; and keep the widget answering busy to honest visitors for as long as it
-keeps 20 chats waiting. The challenge costs it about four million hashes per chat while the widget
-is full, a fraction of a second for native code, so the limit does the work, not the challenge.
-Offline messages do not end by themselves: 20 of them keep the widget busy until an agent handles
-them.
+once every two minutes, however many widgets the company has; and keep the widget's chat answering
+busy to honest visitors for as long as it keeps 20 chats waiting. Those visitors can still leave a
+message with the offline form. The challenge costs it about four million hashes per chat while the
+widget is full, a fraction of a second for native code, so the limit does the work, not the
+challenge. Offline messages do not end by themselves: 20 of them keep the offline form refusing
+until an agent handles them, and the live chat goes on. Each widget has its own limits, so a
+company with several widgets for the same team holds `waiting_chats` for each of them.
 
 ## What is kept, and for how long
 
 A visitor's session keeps what the widget learnt: the name, mail address and phone number they
 typed, their address, the short name of their browser and system, language, page, page title and
 referrer, their messages as the widget shows them, and the rating. Sessions kept before only the
-short name was kept lose the full browser string to the hourly clean-up. The chat keeps the conversation with them (a contact of the
-channel "web" for the session, and its messages). Agents see nothing else of a visitor.
+short name was kept lose the full browser string to the hourly clean-up. The chat keeps the
+conversation with them (a contact of the channel "web" for the session, and its messages). Agents
+see nothing else of a visitor.
 
 `chat.visitor_retention_days` (30 by default, 1 to 3650, under Messaging in the console) says how
 long after a visitor was last seen both are deleted: a job runs every hour, deletes the chat's

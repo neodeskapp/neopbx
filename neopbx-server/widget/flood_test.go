@@ -18,28 +18,32 @@ func TestAWidgetsNewChatsComeInABurstThenSlowly(t *testing.T) {
 	w := New()
 	w.ID, w.Limits.WaitingChats = "1", 4
 	for i := 0; i < 4; i++ {
-		if !s.takeBucket(w) {
+		if !s.takeBucket(w, false) {
 			t.Fatalf("new chat %d of the burst was refused", i+1)
 		}
 	}
-	if s.takeBucket(w) {
+	if s.takeBucket(w, false) {
 		t.Error("a fifth new chat at once was let in")
+	}
+	// Offline messages have a bucket of their own.
+	if !s.takeBucket(w, true) {
+		t.Error("an offline message was refused after a burst of chats")
 	}
 	// Another widget has a bucket of its own.
 	other := w
 	other.ID = "2"
-	if !s.takeBucket(other) {
+	if !s.takeBucket(other, false) {
 		t.Error("another widget's chat was refused")
 	}
 	now = now.Add(BucketRefill/4 - time.Second)
-	if s.takeBucket(w) {
+	if s.takeBucket(w, false) {
 		t.Error("a token came back before its time")
 	}
 	now = now.Add(2 * time.Second)
-	if !s.takeBucket(w) {
+	if !s.takeBucket(w, false) {
 		t.Error("a token did not come back after BucketRefill / WaitingChats")
 	}
-	if s.takeBucket(w) {
+	if s.takeBucket(w, false) {
 		t.Error("two tokens came back")
 	}
 }

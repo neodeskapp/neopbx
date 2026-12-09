@@ -864,6 +864,11 @@ func (h *handlers) busy(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "list widgets", err)
 		return
 	}
+	waiting, err := h.s.WaitingByWidget(r.Context())
+	if err != nil {
+		routeutil.Internal(w, r, "count waiting chats", err)
+		return
+	}
 	items := []Busy{}
 	for _, x := range all {
 		dept, _ := widget.ParseID(x.DepartmentID)
@@ -877,12 +882,7 @@ func (h *handlers) busy(w http.ResponseWriter, r *http.Request) {
 			continue
 		}
 		id, _ := widget.ParseID(x.ID)
-		n, err := h.s.Waiting(r.Context(), id)
-		if err != nil {
-			routeutil.Internal(w, r, "count waiting chats", err)
-			return
-		}
-		if n >= x.Limits.WaitingChats {
+		if n := waiting[id]; n >= x.Limits.WaitingChats {
 			items = append(items, Busy{WidgetID: x.ID, WidgetName: x.Name, Waiting: n, WaitingChats: x.Limits.WaitingChats})
 		}
 	}

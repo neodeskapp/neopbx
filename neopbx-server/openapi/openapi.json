@@ -86800,7 +86800,7 @@
           },
           "busy": {
             "type": "boolean",
-            "description": "The widget holds as many chats nobody answered as it may: it takes no new chat and no offline message now, and shows a sentence that asks the visitor to try later."
+            "description": "The widget holds as many chats nobody answered as it may: it takes no new chat now, and shows a sentence that asks the visitor to try later. Its offline form still takes messages while they have room of their own."
           },
           "call_online": {
             "type": "boolean",

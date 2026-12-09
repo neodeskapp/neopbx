@@ -302,8 +302,10 @@
 			return;
 		}
 		if (cfg.busy) {
-			// As many visitors wait as the widget holds: no form to fill in.
+			// As many visitors wait as the widget holds: no new chat, but a
+			// message of the offline form, which has room of its own.
 			this.body.appendChild(el('p', '', this.t('busy')));
+			if (cfg.offline_form) this.offlineForm();
 			return;
 		}
 		if (!cfg.online) {

@@ -217,9 +217,21 @@ describe('the widget', () => {
 		});
 	});
 
-	test('a full widget asks the visitor to try later and shows no form', async () => {
+	test('a full widget asks the visitor to try later and offers only the offline form', async () => {
 		server({
 			'/config': () => ({ body: config({ busy: true }) }),
+			'/lang/en.json': () => ({ body: en })
+		});
+		const { w, root } = await mounted();
+		w.launcher.click();
+		expect(root().textContent).toContain(en.busy);
+		expect(root().querySelectorAll('form')).toHaveLength(1);
+		expect(root().querySelector('button.pr')?.textContent).toBe(en.offline_send);
+	});
+
+	test('a full widget without an offline form shows no form', async () => {
+		server({
+			'/config': () => ({ body: config({ busy: true, offline_form: false }) }),
 			'/lang/en.json': () => ({ body: en })
 		});
 		const { w, root } = await mounted();

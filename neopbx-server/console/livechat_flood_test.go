@@ -17,10 +17,11 @@ func (lc *liveChat) offline(t *testing.T, v *client, key, name string) answer {
 		"text": "Please call me", "answer": widget.SolveProofOfWork(ch["token"].(string), int(ch["bits"].(float64)))})
 }
 
-// A widget holds at most its waiting chats, offline messages included:
-// over it a new chat is refused as busy, the config says so before the
-// visitor writes, and the staff who see the chats see one row for it;
-// an agent who takes a chat makes room again.
+// A widget holds at most its waiting chats: over it a new chat is refused
+// as busy, the config says so before the visitor writes, and the staff
+// who see the chats see one row for it; an agent who takes a chat makes
+// room again. Offline messages have as much room of their own, so they
+// cannot make the live chat busy, and a full widget still takes them.
 func TestLiveChatAWidgetHoldsAtMostItsWaitingChats(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		lc := newLiveChatWithChat(t, db)
@@ -37,11 +38,17 @@ func TestLiveChatAWidgetHoldsAtMostItsWaitingChats(t *testing.T) {
 		limits := map[string]any{"sessions_per_hour": 10, "messages_per_minute": 20, "calls_per_hour": 3, "calls_at_once": 5,
 			"max_call_seconds": 1800, "waiting_chats": 3, "answer_minutes": 30}
 		wid, key := lc.widget(t, map[string]any{"destination": map[string]any{"kind": "ring_group", "id": rg}, "limits": limits})
+		for i, ip := range []string{"198.51.100.65", "198.51.100.66"} {
+			lc.offline(t, lc.visitor(ip), key, "O"+string(rune('A'+i))).want(t, 201, "an offline message")
+		}
 		for i, ip := range []string{"198.51.100.61", "198.51.100.62"} {
 			lc.session(t, lc.visitor(ip), key, map[string]any{"name": "V" + string(rune('A'+i)), "text": "Hello"})
 		}
-		lc.offline(t, lc.visitor("198.51.100.63"), key, "Ida").want(t, 201, "an offline message counts too")
 		v := lc.visitor("198.51.100.64")
+		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["busy"] != false {
+			t.Errorf("offline messages made the live chat busy: %v", cfg)
+		}
+		lc.session(t, lc.visitor("198.51.100.63"), key, map[string]any{"name": "VC", "text": "Hello"})
 		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["busy"] != true {
 			t.Errorf("the config of a full widget: %v", cfg)
 		}
@@ -50,10 +57,11 @@ func TestLiveChatAWidgetHoldsAtMostItsWaitingChats(t *testing.T) {
 			"answer": widget.SolveProofOfWork(ch["token"].(string), int(ch["bits"].(float64)))}); a.status != 429 || a.code() != "widget_busy" {
 			t.Errorf("a fourth chat: %d %s", a.status, a.raw)
 		}
-		if a := lc.offline(t, v, key, "Late"); a.code() != "widget_busy" {
-			t.Errorf("an offline message over the limit: %d %s", a.status, a.raw)
+		lc.offline(t, v, key, "Late").want(t, 201, "an offline message while the live chat is full")
+		if a := lc.offline(t, lc.visitor("198.51.100.67"), key, "Later"); a.status != 429 || a.code() != "widget_busy" {
+			t.Errorf("an offline message over its own limit: %d %s", a.status, a.raw)
 		}
-		if n := len(ben.do("GET", "/api/chat/conversations?show=waiting", nil).want(t, 200, "ben's waiting").items()); n != 3 {
+		if n := len(ben.do("GET", "/api/chat/conversations?show=waiting", nil).want(t, 200, "ben's waiting").items()); n != 6 {
 			t.Errorf("ben has %d waiting chats", n)
 		}
 		busy := ben.do("GET", "/api/live-chat/busy", nil).want(t, 200, "busy").items()
@@ -64,8 +72,13 @@ func TestLiveChatAWidgetHoldsAtMostItsWaitingChats(t *testing.T) {
 		if items := ulf.do("GET", "/api/live-chat/busy", nil).want(t, 200, "ulf's busy").items(); len(items) != 0 {
 			t.Errorf("Sales sees the head office's widget: %v", items)
 		}
-		// Ben takes one: room for one more.
-		first := ben.do("GET", "/api/chat/conversations?show=waiting", nil).items()[0].(map[string]any)["id"].(string)
+		// Ben takes a chat: room for one more.
+		first := ""
+		for _, it := range ben.do("GET", "/api/chat/conversations?show=waiting", nil).items() {
+			if c := it.(map[string]any); c["title"] == "VA" {
+				first = c["id"].(string)
+			}
+		}
 		ben.do("POST", "/api/chat/conversations/"+first+"/take", nil).want(t, 200, "take")
 		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["busy"] != false {
 			t.Errorf("the config after a take: %v", cfg)
