@@ -27,6 +27,7 @@
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuDivider from '#lib/ui/MenuDivider.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
 	import Pagination from '#lib/ui/Pagination.svelte';
 	import SearchField from '#lib/ui/SearchField.svelte';
 	import Table from '#lib/ui/Table.svelte';
@@ -138,11 +139,19 @@
 		});
 	}
 
+	/** No queue has live numbers: the link to the phone engine is off, said once above the list */
+	const liveOff = $derived(rows.length > 0 && rows.every((r) => r.live === null));
+
 	const columns = $derived<Column<QueueListItem>[]>([
 		{ id: 'name', label: t('queues.name'), cell: nameCell, primary: true, minWidth: '12rem' },
 		{ id: 'strategy', label: t('queues.strategy'), cell: strategyCell },
-		{ id: 'now', label: t('queues.now'), cell: nowCell, minWidth: '14rem' },
-		{ id: 'counters', label: t('queues.since_reset'), cell: countersCell },
+		// Without live numbers (no link to the phone engine) the two columns would be empty
+		...(liveOff
+			? []
+			: [
+					{ id: 'now', label: t('queues.now'), cell: nowCell, minWidth: '14rem' },
+					{ id: 'counters', label: t('queues.since_reset'), cell: countersCell }
+				]),
 		{
 			id: 'actions',
 			label: t('queues.actions'),
@@ -216,7 +225,7 @@
 					}}
 				/>
 			</Toolbar>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && (q || total > PAGE_SIZE)}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('queues.count_one', 'queues.count_other', total))}
@@ -224,6 +233,7 @@
 					/>
 				</div>
 			{/if}
+			{#if liveOff}<Notice message={t('queues.live_off')} />{/if}
 			<div class="queues-table">
 				<Table
 					{rows}

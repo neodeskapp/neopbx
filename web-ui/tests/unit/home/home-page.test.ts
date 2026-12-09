@@ -86,7 +86,11 @@ describe('Admin Home page', () => {
 		expect(within(summary).getByText('1.4.2')).toBeInTheDocument();
 		expect(within(summary).getByText('Update 1.4.3 ready')).toBeInTheDocument();
 
-		expect(screen.getByText('Clara Fernhill updated Office hours')).toBeInTheDocument();
+		// The entry names what changed in its sentence, and only there
+		expect(
+			screen.getByText('Clara Fernhill updated Berlin office hours in Office hours')
+		).toBeInTheDocument();
+		expect(screen.queryByText('Berlin office hours')).toBeNull();
 		expect(screen.getByRole('link', { name: 'All logs' })).toHaveAttribute(
 			'href',
 			'/app/admin/settings/logs'

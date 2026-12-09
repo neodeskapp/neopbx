@@ -13,6 +13,7 @@ import {
 } from '../../../src/lib/api/home.ts';
 import {
 	activityHeadline,
+	activityLine,
 	attentionCopy,
 	nextSetupStepKey,
 	changesHomeAttention,
@@ -412,6 +413,35 @@ describe('setup guide and activity helpers', () => {
 		expect(activityHeadline({ ...base, actor_name: '', action: 'backup.failed' })).toBe('Backups failed');
 		expect(activityHeadline({ ...base, action: 'phonebook.created' })).toBe('Clara Fernhill added Phonebook');
 		expect(activityHeadline({ ...base, action: 'trunk.deleted' })).toBe('Clara Fernhill removed Trunks');
+	});
+
+	test('activityLine names the thing in the sentence and does not repeat it under it', () => {
+		const base: HomeActivityItem = {
+			id: '1',
+			at: '2026-12-08T09:12:00.000Z',
+			actor_name: 'Mira Novak',
+			action: 'phonebook.created',
+			target_type: 'phonebook',
+			target_id: '7',
+			summary: 'Praxis Dr. Albrecht'
+		};
+		expect(activityLine(base)).toEqual({
+			title: 'Mira Novak added Praxis Dr. Albrecht to Phonebook',
+			sub: ''
+		});
+		expect(activityLine({ ...base, action: 'schedule.updated', summary: 'Berlin' }).title).toBe(
+			'Mira Novak updated Berlin in Office hours'
+		);
+		expect(activityLine({ ...base, action: 'trunk.deleted', summary: 'Plusnet main line' }).title).toBe(
+			'Mira Novak removed Plusnet main line from Trunks'
+		);
+		// A failure keeps its reason on the second line
+		expect(activityLine({ ...base, actor_name: '', action: 'backup.failed', summary: 'disk full' })).toEqual({
+			title: 'Backups failed',
+			sub: 'disk full'
+		});
+		// Without a name the sentence names the area only
+		expect(activityLine({ ...base, summary: '' })).toEqual({ title: 'Mira Novak added Phonebook', sub: '' });
 	});
 
 	test('visibleFigureCount counts only non-null figures and reloadsHome filters events', () => {

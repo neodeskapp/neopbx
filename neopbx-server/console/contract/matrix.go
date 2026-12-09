@@ -2,6 +2,7 @@ package contract
 
 import (
 	"fmt"
+	"hash/fnv"
 	"net/http"
 	"path/filepath"
 	"sort"
@@ -38,16 +39,24 @@ type MatrixPlan struct {
 	Skipped []Exclusion
 }
 
-// headEvery picks the GET routes that are also sent as HEAD: every n-th
-// one, in the order of the route list.
-const headEvery = 12
+// headEvery picks the GET routes that are also sent as HEAD: about one in
+// n, by a hash of the route's ID. The pick of a route depends on its ID
+// alone, so adding or removing a route changes no other route's HEAD
+// golden (#830).
+const headEvery = 11
+
+// sentAsHead reports whether the GET route id is in the HEAD sample.
+func sentAsHead(id string) bool {
+	h := fnv.New32a()
+	_, _ = h.Write([]byte(id))
+	return h.Sum32()%headEvery == 0
+}
 
 // PlanMatrix builds the matrix for a route list. The order is the order of
 // the list, so the same list always gives the same requests.
 func PlanMatrix(routes []Route) MatrixPlan {
 	var plan MatrixPlan
 	skips := exclusionIndex(matrixSkips)
-	gets := 0
 	for _, route := range routes {
 		if skip, ok := skips[route.ID]; ok {
 			plan.Skipped = append(plan.Skipped, skip)
@@ -60,13 +69,12 @@ func PlanMatrix(routes []Route) MatrixPlan {
 			if matrixHeadInCases[route.ID] {
 				continue
 			}
-			if gets%headEvery == 0 {
+			if sentAsHead(route.ID) {
 				head := entry
 				head.Method = http.MethodHead
 				head.ID = http.MethodHead + strings.TrimPrefix(route.ID, http.MethodGet)
 				plan.Reads = append(plan.Reads, head)
 			}
-			gets++
 		default:
 			entry.Body = []byte("{}")
 			plan.Writes = append(plan.Writes, entry)
