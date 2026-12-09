@@ -130,6 +130,9 @@ describe('the step-up dialog with a passkey', () => {
 			name: 'Use a passkey'
 		});
 		expect(within(dialog).queryByLabelText(/Code from your app/)).toBeNull();
+		// It asks for the passkey, not for the password again (#198)
+		expect(within(dialog).getByText('Confirm this change with your passkey.')).toBeTruthy();
+		expect(within(dialog).queryByText('This change needs your password again.')).toBeNull();
 		await fireEvent.click(button);
 		await done;
 		const body = JSON.parse(
