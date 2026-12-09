@@ -161,28 +161,51 @@ Friendly Captcha or a self-hosted service, adds a `Challenger` with that service
 
 ## Chats in the agents' chat
 
-The widget hands each visitor message to an `Inbox`, the chat's message channel "web":
+A visitor's chat is an external conversation of the team chat on the channel "web"
+([chat.md](chat.md)). The server connects the two when it starts (`livechat.Register`): the widget
+hands each visitor message to its `Inbox`, which the chat provides, and the chat hands an agent's
+answer and close back through its channel "web".
 
 ```go
 type Inbox interface {
 	Deliver(ctx context.Context, d Delivery) (conversationID int64, err error)
-	Ended(ctx context.Context, conversationID, sessionID int64) error
+	Ended(ctx context.Context, conversationID, sessionID int64, byAgent bool) error
+	Staffed(ctx context.Context, departmentID int64, d calling.Destination) bool
 }
 ```
 
-The first message of a session opens an external conversation in the widget's department that
-waits for the widget's destination by the rules of [chat.md](chat.md): an extension's account gets
-it at once, the members of a ring group or the logged-in agents of a queue are offered it, and the
-first who answers takes it. `Service.Reply` carries an agent's answer back to the visitor, and
-`Service.AgentEnded` ends the visitor's side when the agent closes the conversation. On a server
-without an inbox the widget counts as offline: it shows its offline form, a new chat with a message
-is refused with `widget_offline` before a session is kept, and offline messages and calls still
-work.
+- **Who gets it.** The first message of a session opens a conversation that waits for the widget's
+  destination by the rules of chat.md: an extension's account gets it at once, the members of a ring
+  group or the logged-in agents of a queue who are not on a break are offered it, and the first who
+  answers or presses Take has it. Only agents with `chat.view` in the conversation's department are
+  offered it. The conversation belongs to the department of the destination, the team that answers
+  it, like an SMS number's; supervisors (`chat.edit`) there read every one. Its title is the name
+  the visitor typed, else the widget's name. Visitors are not listed under Contacts.
+- **Online.** The widget takes chats while it has a destination, its office hours are open and the
+  destination has at least one agent who would be offered the chat (`Staffed`). Otherwise it shows
+  its offline form, and a new chat with a message is refused with `widget_offline` before a session
+  is kept. An offline message goes into the chat as a waiting conversation with the line "left a
+  message while nobody was available": with a destination its agents see it, without one only the
+  supervisors.
+- **Answers.** An agent's message goes out through the chat's outbox to `Service.Reply`, which keeps
+  it for the visitor and wakes the visitor's poll at once; the widget shows the agent's name or the
+  widget's one name (`look.agent_display`). The chat refuses an answer at once
+  (`chat_contact_not_reachable`) when the visitor's session ended or was idle for a day. The channel
+  carries text only.
+- **The end.** The visitor's End chat closes the conversation with the line "The visitor left the
+  chat." End chat on the Live chat page closes it with "An agent ended the visitor's chat." An
+  agent who marks the conversation dealt with, the idle rule (`chat.close_after_days`) and a
+  supervisor's delete end the visitor's session, and the widget says "The agent ended the chat." A
+  closed conversation stays readable for its assignee and the supervisors; the visitor's next chat
+  is a new conversation.
 
 `GET /api/live-chat/conversations/{id}/visitor` gives the agent's chat what it shows next to a
 visitor's conversation: the name, mail address and phone the visitor gave, the page they are on
-and where they came from, their browser and address, and the rating. The Live chat page shows the
-same in a visitor's sheet.
+and where they came from, their browser and address, and the rating. Whoever reads the
+conversation in the chat gets it, and so does `chat.view` in the widget's department, which lists
+the widget's visitors; everyone else gets 404. The console's chat shows it under About the visitor
+in the conversation's menu, the web caller in the conversation's actions, and the Live chat page in
+a visitor's sheet.
 
 ## What is kept, and for how long
 
@@ -236,11 +259,16 @@ command line on purpose.
 
 ```sh
 cd neopbx-server
-go test ./widget/ ./engine/ ./console/sipws/ ./asterisk/astconf/
+go test ./widget/ ./chat/ ./engine/ ./console/sipws/ ./asterisk/astconf/
 go test ./console/ -run 'TestLiveChat|TestEveryLiveChatRefusalHasAText'
 cd ../web-ui && npx vitest run tests/unit/livechat tests/unit/widget
 ```
 
+- `chat/web_test.go`: who a visitor's conversation is offered to and who reads it, by department;
+  answers back through the channel, closes and deletes, a visitor's end, and `Staffed`.
+- `console/livechat_inbox_test.go`: the whole path through the server with the real chat, the
+  visitor's facts by department, nobody to answer, the retention, office hours in use and a call
+  destination that goes.
 - `console/livechat_routes_test.go`: origins faked without a browser, floods of sessions and
   messages, oversized and wrong-typed bodies, HTML and script in messages, guessed tokens, the
   offline form and office hours, per-department visitor blocks (with step-up, listing, lifting,
@@ -255,3 +283,6 @@ cd ../web-ui && npx vitest run tests/unit/livechat tests/unit/widget
 - `web-ui/tests/unit/widget`: the script in a page: shadow root, languages, right to left, the
   offline form, the proof of work and the SIP parser of the call script.
 - `web-ui/tests/unit/livechat`: the console page's logic and parts.
+- `web-ui/e2e/livechat/caller-chat.spec.ts`: a visitor on a page of its own and Ben in the web
+  caller chat both ways in Chromium and Firefox; Ben sees the visitor, closes the chat, and the
+  visitor's End chat closes Ben's conversation.
