@@ -400,6 +400,9 @@ Renaming the device via `PATCH /api/me/devices/{id}` or `PATCH /api/devices/{id}
 `app_sessions.name` in the same transaction. Removing the app session cascades to its
 device, and removing the device via `DELETE /api/me/devices/{id}` or
 `DELETE /api/devices/{id}` ends the linked app session and writes `app_session.removed`.
+Every way the session or device goes closes the install's open `/ws/sip` socket at once and
+takes the endpoint out of Asterisk's configuration. That includes housekeeping, which removes
+an expired app session with its device.
 An administrator deleting another person's app-linked device via `DELETE /api/devices/{id}`
 needs the same `account.sessions` permission and rank check as ending that person's
 sessions.
