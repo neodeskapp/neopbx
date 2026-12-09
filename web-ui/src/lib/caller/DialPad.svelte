@@ -118,6 +118,9 @@
 			emptyLabel={t('caller.dial.nothing_typed')}
 		/>
 		<div class="assist">
+			{#if ui.failure && !ui.number}
+				<p class="failed" role="status">{ui.failure}</p>
+			{/if}
 			{#if ui.number}
 				{#each matches as m, i (m.key)}
 					<button type="button" class={['match', i === 0 && 'best']} onclick={() => callMatch(m)}>
@@ -209,6 +212,16 @@
 	.column .assist {
 		height: 132px;
 	}
+	/* Why the last call failed: in place, until the next key, call or click */
+	.failed {
+		display: flex;
+		align-items: center;
+		min-height: var(--np-touch);
+		margin: 0;
+		padding: 0 var(--np-space-3);
+		color: var(--np-ink);
+		font-weight: 500;
+	}
 	.match {
 		display: grid;
 		grid-template-columns: 16px minmax(0, 1fr) auto auto;
@@ -288,6 +301,10 @@
 		.assist {
 			height: 92px;
 			overflow: hidden;
+		}
+		/* A strip above the screen takes one more row's room: one match then */
+		:global(.np-app.has-strip) .assist {
+			height: 48px;
 		}
 	}
 </style>

@@ -42,20 +42,26 @@ describe('a call that ends', () => {
 	beforeEach(() => {
 		setStrings('en', 'ltr', en as unknown as Strings);
 		ui.notice = '';
+		ui.failure = '';
 		n++;
 	});
 
 	test('a number nobody has: the reason in plain words', () => {
 		play(call('dialing', 'outgoing', null), call('ended', 'outgoing', 'not_found'));
-		expect(ui.notice).toBe(en.softphone.end.not_found);
+		expect(ui.failure).toBe(en.softphone.end.not_found);
+		// Not a notice that goes by itself: it stays until the next key
+		expect(ui.notice).toBe('');
+		ui.type('2');
+		expect(ui.failure).toBe('');
+		ui.number = '';
 	});
 
 	test('a busy line and a lost connection say so too', () => {
 		play(call('ringing_out', 'outgoing', null), call('ended', 'outgoing', 'busy'));
-		expect(ui.notice).toBe(en.softphone.end.busy);
+		expect(ui.failure).toBe(en.softphone.end.busy);
 		n++;
 		play(call('active', 'incoming', null), call('ended', 'incoming', 'network'));
-		expect(ui.notice).toBe(en.softphone.end.network);
+		expect(ui.failure).toBe(en.softphone.end.network);
 	});
 
 	test('ends the person caused or expects say nothing', () => {
@@ -67,7 +73,7 @@ describe('a call that ends', () => {
 		] as const) {
 			n++;
 			play(call('active', dir, null), call('ended', dir, end));
-			expect(ui.notice).toBe('');
+			expect(ui.failure).toBe('');
 			expect(failedText({ direction: dir, end })).toBe('');
 		}
 	});
