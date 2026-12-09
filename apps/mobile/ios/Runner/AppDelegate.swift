@@ -12,6 +12,10 @@ import UniformTypeIdentifiers
 import UserNotifications
 import telecom
 
+#if NEOPBX_CARPLAY_ENABLED
+import Intents
+#endif
+
 /// Shared flag read by SceneDelegate to cover app content in the app switcher
 /// whenever a phone system is signed in, a sign-in step is open, or app lock is
 /// enabled.
@@ -30,8 +34,29 @@ final class AppSecurityState {
     TelecomRuntime.shared.configureBackgroundEngine { registry in
       Self.registerPlugins(with: registry)
     }
+    #if NEOPBX_CARPLAY_ENABLED
+    // The CarPlay scene and Siri's "Call ... with NeoPBX" (packages/car).
+    NeoPbxCarPlayIntegration.install()
+    #endif
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
+
+  #if NEOPBX_CARPLAY_ENABLED
+  override func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
+    return NeoPbxCarPlayIntegration.handler(for: intent) ?? super.application(application, handlerFor: intent)
+  }
+
+  override func application(
+    _ application: UIApplication,
+    continue userActivity: NSUserActivity,
+    restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void
+  ) -> Bool {
+    if NeoPbxCarPlayIntegration.handleUserActivity(userActivity) {
+      return true
+    }
+    return super.application(application, continue: userActivity, restorationHandler: restorationHandler)
+  }
+  #endif
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     Self.registerPlugins(with: engineBridge.pluginRegistry)

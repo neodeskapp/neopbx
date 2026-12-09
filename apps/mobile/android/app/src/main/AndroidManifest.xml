@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -50,6 +51,16 @@
                 <data android:scheme="org.neopbx.app" android:path="/sign-in"/>
                 <data android:scheme="org.neopbx.app" android:path="/oauth/callback"/>
             </intent-filter>
+            <!-- "Call Lea with NeoPBX": the assistant's call shortcuts (packages/car). Not
+                 BROWSABLE, so no web page can start a call. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="neopbx" android:host="call"/>
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/neopbx_car_shortcuts" />
             <!-- One-time phone setup and invitation deep links (Enrolment.kt). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW"/>
@@ -75,6 +86,12 @@
         <receiver
             android:name=".ChatNotificationReplyReceiver"
             android:exported="false" />
+        <!-- Android Auto: the car screens (packages/car) and the call and message
+             notifications; the car package's description names both. -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/neopbx_automotive_app_desc"
+            tools:replace="android:resource" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
