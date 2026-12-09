@@ -26,7 +26,13 @@ const CALLER_PAGES = [
 	'/phone/voicemail',
 	'/phone/contacts',
 	'/phone/settings',
-	'/phone/history'
+	'/phone/history',
+	// The call states through the demo line (builds with the component kit, as CI's): the round keys
+	// are filled discs without a frame, the other call's actions and a strip's action are pills
+	'/phone?demo=incoming',
+	'/phone?demo=active',
+	'/phone?demo=waiting',
+	'/phone?demo=two'
 ];
 
 /** What the web caller may keep besides ALLOW */
@@ -87,6 +93,9 @@ test.describe('the checker', () => {
 				<div id="framed" style="border:1px solid #ccc;padding:8px"><p>Framed</p><a href="#">Go</a></div>
 				<fieldset id="fs"><legend>Group</legend><label>Name <input></label></fieldset>
 				<button id="outlined" style="border:1px solid #888;background:transparent">Open mail</button>
+				<button id="faced" aria-label="Mute" style="border:0;background:none"><span style="display:block;width:40px;height:40px;border:1px solid #888;border-radius:50%"><svg width="20" height="20"></svg></span>Mute</button>
+				<button id="person" style="border:0;background:none"><span style="display:block;width:40px;height:40px;border:1px solid #888;border-radius:50%">MN</span>Mira Novak</button>
+				<button id="disc" aria-label="Hold" style="border:0;background:none"><span style="display:block;width:40px;height:40px;border:0;border-radius:50%;background:#e8e9e8"><svg width="20" height="20"></svg></span>Hold</button>
 				<ul id="rows" style="list-style:none;padding:0"><li style="border-bottom:1px solid #ddd"><p>Row</p></li></ul>
 				<div id="field" style="border:1px solid #888;display:flex;height:36px"><input style="border:0"><button style="border:0;background:none">x</button></div>
 				<button id="primary" style="border:1px solid #1f6feb;background:#1f6feb;color:#fff">Save</button>
@@ -100,7 +109,8 @@ test.describe('the checker', () => {
 		const by = (kind: FlatViolation['kind']) => found.filter((v) => v.kind === kind).map((v) => v.text);
 		expect(by('bar')).toEqual(['Bar by border', 'Bar by pseudo element']);
 		expect(by('box')).toEqual(['Card On a tint', 'Framed Go', 'Group Name', 'Boxed in a dialog']);
-		expect(by('outlined')).toEqual(['Open mail']);
+		// A round key's framed face is an outline; a filled disc without a frame, or initials in a circle, are not
+		expect(by('outlined')).toEqual(['Open mail', 'Mute']);
 		// An allowed selector takes the element out, for the kinds it names only
 		const allowed = await page.evaluate(findFlatViolations, [
 			{ selector: '#card', kinds: ['box'], reason: 'test' }
@@ -187,6 +197,15 @@ test.describe('web caller pages', () => {
 				await page
 					.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), undefined, { timeout: 5_000 })
 					.catch(() => undefined);
+				// A demo call comes up a moment after the page; two calls need the second answered
+				if (href.includes('demo=')) {
+					await expect(page.locator('.np-incoming, .np-call').first()).toBeVisible({ timeout: 10_000 });
+					if (href.endsWith('=two')) {
+						const take = page.getByRole('button', { name: 'Hold and answer' });
+						if (await take.isVisible()) await take.click();
+						await expect(page.locator('.np-call .other')).toBeVisible();
+					}
+				}
 				await page.mouse.move(1, run.height - 1);
 				await page.waitForTimeout(250);
 				for (const v of await page.evaluate(findFlatViolations, CALLER_ALLOW)) {
