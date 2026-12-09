@@ -1,7 +1,7 @@
 <!--
   Settings > Integrations and API (/admin/settings/integrations): mobile
-  push and click to call (server.config), caller lookup and webhooks
-  (integration.view), API tokens (token.create) and the API reference, on
+  push and click to call (server.config), caller lookup, webhooks and the
+  Discord bots (integration.view), API tokens (token.create) and the API reference, on
   one page. Each part shows only to whom its old page showed. The lists keep their own place in the address
   (?tokens=all&tokens_page=&webhooks_page=).
 -->
@@ -13,6 +13,7 @@
 	import { can } from '#lib/state/session.svelte.ts';
 	import ClickToCallPage from '../../../phone/click-to-call/ClickToCallPage.svelte';
 	import ApiPart from './ApiPart.svelte';
+	import DiscordPart from './DiscordPart.svelte';
 	import LookupPart from './LookupPart.svelte';
 	import TokensPart from './TokensPart.svelte';
 	import WebhooksPart from './WebhooksPart.svelte';
@@ -31,6 +32,7 @@
 		{#if integrations}<LookupPart />{/if}
 		{#if tokens}<TokensPart />{/if}
 		{#if integrations}<WebhooksPart />{/if}
+		{#if integrations}<DiscordPart />{/if}
 		<ApiPart />
 	</SettingsSection>
 {:else}

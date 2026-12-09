@@ -631,7 +631,7 @@ func TestNavRoleAndPanelSectionParity(t *testing.T) {
 		if got := tabIDs(gg, "admin", "incoming-calls"); slices.Contains(got, "shared-voicemail") || len(got) != 8 {
 			t.Errorf("group_admin incoming-calls tabs: %v", got)
 		}
-		if got := tabIDs(gg, "admin", "messaging"); !slices.Equal(got, []string{"team-chat", "live-chat", "sms"}) {
+		if got := tabIDs(gg, "admin", "messaging"); !slices.Equal(got, []string{"team-chat", "live-chat", "sms", "discord"}) {
 			t.Errorf("group_admin messaging tabs: %v", got)
 		}
 		if got := tabIDs(gg, "admin", "settings"); !slices.Equal(got, []string{"settings-integrations", "settings-logs"}) {
@@ -649,7 +649,7 @@ func TestNavRoleAndPanelSectionParity(t *testing.T) {
 		if got := tabIDs(mg, "admin", "incoming-calls"); len(got) != 9 {
 			t.Errorf("manager incoming-calls tabs: %v", got)
 		}
-		if got := tabIDs(mg, "admin", "messaging"); !slices.Equal(got, []string{"team-chat", "live-chat", "sms", "meetings-admin"}) {
+		if got := tabIDs(mg, "admin", "messaging"); !slices.Equal(got, []string{"team-chat", "live-chat", "sms", "meetings-admin", "discord"}) {
 			t.Errorf("manager messaging tabs: %v", got)
 		}
 		if got := tabIDs(mg, "admin", "settings"); !slices.Equal(got, []string{"settings-recording", "settings-integrations", "settings-logs"}) {
@@ -730,6 +730,7 @@ func TestNavRoleAndPanelSectionParity(t *testing.T) {
 			{"reports", "report.view", "report.schedule"},
 			{"chat", "chat.view", "chat.edit"},
 			{"meetings", "meeting.view", "meeting.edit"},
+			{"discord", "discord.view", "discord.edit"},
 			{"integrations", "integration.view", "integration.edit"},
 			{"tokens", "token.create", "token.create"},
 			{"audit", "audit.view", ""},

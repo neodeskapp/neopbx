@@ -120,6 +120,7 @@ describe('permissions', () => {
 		expect(groups.at(-1)?.permissions.map((p) => p.name)).toEqual([
 			'presence.view',
 			'status.edit',
+			'discord.use',
 			'metrics.view'
 		]);
 		expect(groups.flatMap((g) => g.permissions).length).toBe(catalog.permissions.length);

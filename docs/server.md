@@ -90,6 +90,7 @@ migration, a setting or an environment variable.
 | `failover` | The standby server: it keeps itself current from the active server's backups, watches it and takes over ([failover.md](failover.md)) |
 | `chat`, `chat/channel`, `chat/sms`, `console/routes/chat` | Team chat, conversations with people outside through the message channel interface, SMS through seven.io or the test provider ([chat.md](chat.md)) |
 | `meetings`, `console/routes/meetings` | Video meetings: the store, lobby and roles, the SFU's tokens, configuration and events, recordings, invitations, dial-in and dial-out in the engine ([meetings.md](meetings.md)) |
+| `discord`, `discord/discordfake`, `discordcalls`, `console/routes/discord` | Discord voice channels: the bot's gateway and voice client with DAVE, the audio bridge to Asterisk over AudioSocket, a fake Discord for tests, the channels with their access rules, the routes ([discord.md](discord.md)) |
 
 Folders copied from NeoDesk have an `UPSTREAM.md` that names the NeoDesk commit and what changed.
 
