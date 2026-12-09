@@ -353,5 +353,9 @@ void main() {
       systemLineText(const ChatSystemLine(code: 'visitor_offline_message', vars: {}), l10n),
       'The visitor left a message while nobody was available.',
     );
+    expect(
+      systemLineText(const ChatSystemLine(code: 'visitor_missed', vars: {}), l10n),
+      'Nobody answered in time. The visitor was asked to leave a message.',
+    );
   });
 }
