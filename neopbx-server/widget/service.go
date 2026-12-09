@@ -11,6 +11,7 @@ import (
 	"errors"
 	"net"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -95,7 +96,9 @@ type Options struct {
 	// GrantTTL is how long a call grant waits for its socket; 0 is a
 	// minute.
 	GrantTTL time.Duration
-	Now      func() time.Time
+	// EndPage is how many chats EndUnanswered reads at once; 0 is 500.
+	EndPage int
+	Now     func() time.Time
 }
 
 // Service runs the widgets' public side and keeps what the agents see of
@@ -148,6 +151,9 @@ func NewService(o Options) *Service {
 	}
 	if o.PollWait <= 0 {
 		o.PollWait = 25 * time.Second
+	}
+	if o.EndPage <= 0 {
+		o.EndPage = 500
 	}
 	if o.GrantTTL <= 0 {
 		o.GrantTTL = time.Minute
@@ -1203,35 +1209,45 @@ func ListSessions(ctx context.Context, q store.Querier, scope access.Scope, f Vi
 // conversation leaves the waiting list as missed. It answers how many.
 func (s *Service) EndUnanswered(ctx context.Context) (int, error) {
 	now := s.now()
-	rows, err := s.o.DB.Query(ctx, `SELECT s.id, s.conversation_id, s.created_at, w.limits FROM chat_widget_sessions s
-		JOIN chat_widgets w ON w.id = s.widget_id JOIN chat_conversations c ON c.id = s.conversation_id
-		WHERE s.ended_at IS NULL AND s.offline = 0 AND `+unansweredSQL+` AND s.created_at < ?
-		ORDER BY s.id LIMIT 500`, store.TimeValue(now.Add(-time.Minute)))
-	if err != nil {
-		return 0, err
-	}
 	type due struct{ sid, conv int64 }
 	var list []due
-	for rows.Next() {
-		var sid, conv int64
-		var created httpx.Time
-		var raw string
-		if err := rows.Scan(&sid, &conv, &created, &raw); err != nil {
-			rows.Close()
+	// Page through every candidate: a widget's long answer time must not
+	// keep its chats in front of other widgets' that are due.
+	page := s.o.EndPage
+	for after := int64(0); ; {
+		rows, err := s.o.DB.Query(ctx, `SELECT s.id, s.conversation_id, s.created_at, w.limits FROM chat_widget_sessions s
+			JOIN chat_widgets w ON w.id = s.widget_id JOIN chat_conversations c ON c.id = s.conversation_id
+			WHERE s.ended_at IS NULL AND s.offline = 0 AND `+unansweredSQL+` AND s.created_at < ? AND s.id > ?
+			ORDER BY s.id LIMIT `+strconv.Itoa(page), store.TimeValue(now.Add(-time.Minute)), after)
+		if err != nil {
 			return 0, err
 		}
-		l := DefaultLimits()
-		_ = json.Unmarshal([]byte(raw), &l)
-		if l.AnswerMinutes <= 0 {
-			l.AnswerMinutes = DefaultAnswerMinutes
+		n := 0
+		for rows.Next() {
+			var sid, conv int64
+			var created httpx.Time
+			var raw string
+			if err := rows.Scan(&sid, &conv, &created, &raw); err != nil {
+				rows.Close()
+				return 0, err
+			}
+			n, after = n+1, sid
+			l := DefaultLimits()
+			_ = json.Unmarshal([]byte(raw), &l)
+			if l.AnswerMinutes <= 0 {
+				l.AnswerMinutes = DefaultAnswerMinutes
+			}
+			if now.Sub(created.Time) >= time.Duration(l.AnswerMinutes)*time.Minute {
+				list = append(list, due{sid, conv})
+			}
 		}
-		if now.Sub(created.Time) >= time.Duration(l.AnswerMinutes)*time.Minute {
-			list = append(list, due{sid, conv})
+		rows.Close()
+		if err := rows.Err(); err != nil {
+			return 0, err
 		}
-	}
-	rows.Close()
-	if err := rows.Err(); err != nil {
-		return 0, err
+		if n < page {
+			break
+		}
 	}
 	n := 0
 	for _, d := range list {

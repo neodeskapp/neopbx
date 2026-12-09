@@ -245,3 +245,42 @@ func TestAFloodToOnePersonsExtensionIsHeldBackToo(t *testing.T) {
 		}
 	})
 }
+
+// A widget whose chats wait long (a long answer time and room for many)
+// does not keep the chats of other widgets from ending: the job looks at
+// every candidate, not only the first page of them.
+func TestUnansweredChatsEndBehindAWidgetThatWaitsLong(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFlood(t, db)
+		// The job reads five chats at a time.
+		f.widgets = widget.NewService(widget.Options{DB: db, Now: func() time.Time { return f.now }, PollWait: time.Millisecond, EndPage: 5})
+		connect(f.chat, f.widgets)
+		slow := f.w
+		slow.ID, slow.Name, slow.PublicKey = "", "Shop", ""
+		slow.Limits.AnswerMinutes = widget.MaxAnswerMinutes
+		err := db.InTx(f.ctx, func(tx *store.Tx) error {
+			id, err := widget.Create(f.ctx, tx, f.now, &slow)
+			if err != nil {
+				return err
+			}
+			slow, err = widget.Get(f.ctx, tx, id)
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 5; i++ {
+			if _, _, err := f.widgets.StartSession(f.ctx, slow, widget.Visitor{Address: fmt.Sprintf("2001:db8:5:%x::1", i)},
+				widget.StartInput{Name: "Shopper", Text: "Hello", PageURL: "https://www.fernhill.example/"}); err != nil {
+				t.Fatalf("chat %d of the shop: %v", i, err)
+			}
+		}
+		if err := f.start("2001:db8:6::1"); err != nil {
+			t.Fatal(err)
+		}
+		f.now = f.now.Add(time.Duration(f.w.Limits.AnswerMinutes)*time.Minute + time.Minute)
+		if n, err := f.widgets.EndUnanswered(f.ctx); err != nil || n != 1 {
+			t.Errorf("ended %d unanswered chats, want the website's one: %v", n, err)
+		}
+	})
+}
