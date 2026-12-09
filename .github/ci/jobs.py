@@ -3,8 +3,8 @@
 
 A job runs when a changed file matches one of its patterns, or when a
 changed file is shared (SHARED) or known to no rule at all: then every job
-runs. Runs that are not for a pull request (the nightly run, a run by hand)
-run every job. "CI passed" fails when a job this script names did not
+runs. A push to main (a merge) runs ON_MAIN; the nightly run and a run by
+hand run every job. "CI passed" fails when a job this script names did not
 succeed (.github/ci/passed.py), so a skipped job can only be one no rule
 asked for.
 
@@ -34,6 +34,11 @@ SHARED = [
     ".gitattributes",
     ".gitignore",
 ]
+
+# A merge to main runs these: what breaks when two pull requests that passed
+# alone meet (a route or a setting next to another one, a name both use, a
+# generated file), in a few runners. The nightly run runs the rest.
+ON_MAIN = ["checks", "go", "web", "contract"]
 
 # The paths of files no test reads: they run the repo checks alone.
 DOCS_ONLY = [
@@ -123,6 +128,8 @@ def matches(path, pattern):
 
 def jobs_for(files, event="pull_request"):
     files = [f.strip() for f in files if f.strip()]
+    if event == "push":
+        return list(ON_MAIN)
     if event != "pull_request" or not files:
         return list(JOBS)
     for f in files:
@@ -166,6 +173,8 @@ def table():
     out += _rows("", width, _names(SHARED))
     out.append("#   These run the repo checks alone:")
     out += _rows("", width, DOCS_ONLY)
+    out.append("#   A merge to main runs:")
+    out += _rows("", width, ON_MAIN)
     return out
 
 
