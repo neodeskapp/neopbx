@@ -234,7 +234,7 @@ test.describe('Chat', () => {
 			.getByRole('link', { name: 'SMS' })
 			.click();
 		await expect(page.getByText(/\/api\/chat\/sms\/webhook\//)).toBeVisible();
-		await expect(page.getByRole('row', { name: /\+493023125005/ })).toBeVisible();
+		await expect(page.getByRole('row', { name: /\+49 30 23125 005/ })).toBeVisible();
 		await expectNoAxeViolations(page);
 	});
 });

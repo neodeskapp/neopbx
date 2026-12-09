@@ -21,6 +21,9 @@ class AppLockGuard extends ChangeNotifier {
   String _localizedReason = 'Unlock NeoPBX';
 
   bool get isLocked => _locked;
+
+  /// The person unlocked the app since it started.
+  bool get unlockedOnce => _unlockedOnce;
   bool get isCovered => _covered;
   bool get isPrompting => _inFlightPrompt != null;
   DateTime? get backgroundedWall => _backgroundedWall;

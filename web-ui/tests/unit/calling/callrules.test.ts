@@ -14,6 +14,7 @@ import {
 	destinationParts,
 	extensionsOk,
 	moved,
+	movesOnlyOwn,
 	patternOk,
 	prefixOk,
 	ruleChanges,
@@ -120,5 +121,29 @@ describe('what people type', () => {
 		expect(asDialled(' 030 23125-999 ')).toBe('03023125999');
 		expect(asDialled('+49 (30) 23125.999/0')).toBe('+4930231259990');
 		expect(asDialled('*31#030231259')).toBe('*31#030231259');
+	});
+});
+
+describe('movesOnlyOwn', () => {
+	// A group admin's view: S is a server rule, D rules are the department's
+	const rules = ['D1', 'S', 'D2', 'D3'];
+	const own = (r: string) => r.startsWith('D');
+
+	test('allows a move that shifts only the own rules', () => {
+		expect(movesOnlyOwn(rules, 2, 3, own)).toBe(true);
+		expect(movesOnlyOwn(rules, 3, 2, own)).toBe(true);
+	});
+
+	test('refuses a move that would shift a rule the person may not change (#379)', () => {
+		expect(movesOnlyOwn(rules, 0, 1, own)).toBe(false);
+		expect(movesOnlyOwn(rules, 2, 1, own)).toBe(false);
+		// A drag over the server rule shifts it too
+		expect(movesOnlyOwn(rules, 0, 2, own)).toBe(false);
+	});
+
+	test('refuses no move and a place outside the list', () => {
+		expect(movesOnlyOwn(rules, 1, 1, () => true)).toBe(false);
+		expect(movesOnlyOwn(rules, 3, 4, () => true)).toBe(false);
+		expect(movesOnlyOwn(rules, 0, 3, () => true)).toBe(true);
 	});
 });
