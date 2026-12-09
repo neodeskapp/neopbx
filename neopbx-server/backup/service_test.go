@@ -280,3 +280,32 @@ func TestAnSFTPPasswordStaysOnlyWithItsServer(t *testing.T) {
 		t.Errorf("a refused change was stored: %+v", got.Settings)
 	}
 }
+
+// With NEOPBX_BACKUP_SCHEDULE=off the schedule keeps its next run, for the
+// page, but its times pass without a backup.
+func TestAScheduleThatIsOffMakesNoBackup(t *testing.T) {
+	defer serverzone.Swap(time.UTC)()
+	ctx := context.Background()
+	in := newInstall(t, "sqlite")
+	in.cfg().BackupScheduleOff = true
+	mc := clock.NewManual(time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC))
+	s := newService(t, in, mc, &notes{})
+	if _, err := s.SetSchedule(ctx, Schedule{Enabled: true, Frequency: Daily, Time: "02:30", KeepCount: 2}, nil); err != nil {
+		t.Fatal(err)
+	}
+	s.Start(ctx)
+	if _, _, next := s.Status(); !next.Equal(time.Date(2026, 12, 6, 2, 30, 0, 0, time.UTC)) {
+		t.Fatalf("next run %s", next)
+	}
+	mc.Advance(3 * 24 * time.Hour)
+	list, err := List(in.cfg().BackupDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 0 {
+		t.Fatalf("%d backups made by a schedule that is off", len(list))
+	}
+	if _, _, next := s.Status(); !next.Equal(time.Date(2026, 12, 9, 2, 30, 0, 0, time.UTC)) {
+		t.Fatalf("next run after three days %s", next)
+	}
+}

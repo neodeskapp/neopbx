@@ -100,12 +100,36 @@ func Each(t *testing.T, fn func(t *testing.T, db *store.DB)) {
 }
 
 // Migrated is SQLite with every migration applied, for tests of parts
-// that read and write the server's tables.
+// that read and write the server's tables: a copy of a migrated template
+// (template.go).
 func Migrated(t testing.TB) *store.DB {
 	t.Helper()
-	db := SQLite(t)
+	return sqliteMigrated(t)
+}
+
+// PostgresMigrated is Postgres with every migration applied: a database
+// of its own, copied from a migrated template and dropped when the test
+// ends. It skips the test when NEOPBX_TEST_POSTGRES_DSN is not set. When
+// the account may not make databases, it migrates a fresh schema instead.
+func PostgresMigrated(t testing.TB) *store.DB {
+	t.Helper()
+	dsn := os.Getenv(PostgresEnv)
+	if dsn == "" {
+		t.Skipf("%s is not set", PostgresEnv)
+	}
+	if db := postgresMigrated(t, dsn); db != nil {
+		return db
+	}
+	db := Postgres(t)
 	if _, err := db.Migrate(context.Background()); err != nil {
 		t.Fatalf("migrate: %v", err)
 	}
 	return db
+}
+
+// EachMigrated is Each with every migration applied to both databases.
+func EachMigrated(t *testing.T, fn func(t *testing.T, db *store.DB)) {
+	t.Helper()
+	t.Run("sqlite", func(t *testing.T) { fn(t, Migrated(t)) })
+	t.Run("postgres", func(t *testing.T) { fn(t, PostgresMigrated(t)) })
 }

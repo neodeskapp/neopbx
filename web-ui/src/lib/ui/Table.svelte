@@ -650,7 +650,7 @@
 		background: var(--bg-subtle);
 	}
 	.data-table tr.selected > :is(td, th) {
-		background: var(--accent-tint);
+		background: var(--hover);
 	}
 	.data-table tbody tr.is-clickable {
 		cursor: pointer;

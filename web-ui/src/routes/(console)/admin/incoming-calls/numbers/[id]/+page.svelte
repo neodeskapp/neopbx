@@ -871,10 +871,7 @@
 	.path-preview {
 		display: grid;
 		gap: 8px;
-		padding: 12px 16px;
-		border: 1px solid var(--np-line);
-		border-radius: var(--np-radius-m);
-		background: var(--np-fill);
+		padding-block: 12px;
 	}
 	.path-preview-label {
 		margin: 0;
@@ -985,10 +982,7 @@
 		display: grid;
 		gap: 6px;
 		max-width: 420px;
-		padding: 10px 12px;
-		border: 1px solid var(--np-line);
-		border-radius: var(--np-radius-m);
-		background: var(--np-bg);
+		padding-block: 10px;
 	}
 	.menu-key-row {
 		display: grid;

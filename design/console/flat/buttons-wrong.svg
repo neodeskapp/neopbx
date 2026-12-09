@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="58" viewBox="0 0 520 58" role="img" aria-label="Wrong: every action an outlined box, none stands out" font-family="IBM Plex Sans, system-ui, sans-serif">
+<rect width="520" height="58" fill="#ffffff"/>
+<rect x="12" y="14" width="110" height="30" rx="6" fill="#fff" stroke="#cdd3cb"/><text x="67.0" y="33" font-size="12" fill="#1b1e1f" font-weight="500" text-anchor="middle">Add a person</text><rect x="130" y="14" width="68" height="30" rx="6" fill="#fff" stroke="#cdd3cb"/><text x="164.0" y="33" font-size="12" fill="#1b1e1f" font-weight="500" text-anchor="middle">Import</text><rect x="206" y="14" width="68" height="30" rx="6" fill="#fff" stroke="#cdd3cb"/><text x="240.0" y="33" font-size="12" fill="#1b1e1f" font-weight="500" text-anchor="middle">Export</text>
+</svg>

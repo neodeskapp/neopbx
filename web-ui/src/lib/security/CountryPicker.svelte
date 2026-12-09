@@ -83,10 +83,11 @@
 		flex-direction: column;
 		gap: var(--space-2);
 	}
+	/* The chosen countries: rows with a hairline between them, Remove at the end */
 	.chosen {
 		display: flex;
 		flex-direction: column;
-		gap: var(--space-1);
+		max-width: var(--measure);
 		margin: 0;
 		padding: 0;
 		list-style: none;
@@ -96,10 +97,10 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: var(--space-2);
-		max-width: var(--measure);
-		padding-inline-start: var(--space-2);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
+		min-height: var(--control-h);
+	}
+	.chosen li + li {
+		border-top: 1px solid var(--rule);
 	}
 	.none {
 		margin: 0;

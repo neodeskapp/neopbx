@@ -13,6 +13,7 @@
 			"state": "off",
 			"reason": "",
 			"since": null,
+			"since_at_least": false,
 			"calls_up": 0
 		}
 	}

@@ -258,7 +258,11 @@ and apply within seconds.
 The lockout: `login.max_failures` failures of one account from one address lock that account for
 that address for `login.lockout_seconds`; `login.address_max_failures` failures from one address
 in that window block it for every account. An IPv6 address counts as its /64. The `Login` rate
-limiter counts attempts per address on top.
+limiter counts attempts per address on top. The `SecondFactor` limiter counts the second step and
+step-ups per address, whatever the method: the code (`POST /api/auth/login/second-factor`) and the
+passkey (`POST /api/auth/passkey` with a `challenge`) of the second step, and the step-up
+(`POST /api/auth/step-up`) with its passkey options (`POST /api/auth/step-up/passkey`). A passkey
+sign-in without a username counts on `Login`.
 
 TOTP secrets are sealed with AES-GCM under a key made from the server secret
 (`NEOPBX_SECRET` or `DATA_DIR/secret`); recovery codes are stored as salted PBKDF2. A server whose
@@ -267,6 +271,8 @@ get the factor removed (`neopbx-server reset-password USERNAME --remove-second-f
 
 **Passkeys** (`console/passkeys`, go-webauthn): an account adds passkeys and security keys under
 Your account (`/api/me/passkeys`, a step-up first, because a passkey signs in without a password).
+An account without a password here steps up at its source first: a directory account with its
+directory password, a provider account at its provider ([identity.md](identity.md)).
 The first one of an account without a second factor turns it on and answers recovery codes. A
 passkey then works three ways:
 
@@ -363,6 +369,7 @@ neopbx-server reset-password USERNAME --password-stdin        # reads it from st
 neopbx-server reset-password USERNAME --remove-second-factor  # also turns the second factor off
 neopbx-server console-allow-from show
 neopbx-server console-allow-from clear
+neopbx-server forget-directory-entry USERNAME                # after the person's directory entry moved
 neopbx-server api-token create USERNAME --name NAME --permission P --expires-in 30d --out FILE
 neopbx-server api-token revoke ID
 ```

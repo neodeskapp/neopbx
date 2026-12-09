@@ -144,7 +144,6 @@
 		max-width: calc(100vw - 2 * var(--space-4));
 		padding: var(--space-3) var(--space-4);
 		border: 1px solid var(--rule);
-		border-inline-start: 3px solid var(--warning);
 		border-radius: var(--radius);
 		background: var(--bg-float);
 		box-shadow: var(--shadow-float);

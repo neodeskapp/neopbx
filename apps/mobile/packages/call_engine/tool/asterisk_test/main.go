@@ -465,7 +465,8 @@ func (c *controlServer) checkTwoWay(ctx context.Context) error {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		if err := callB.HearsOnly(ctx, engineToneHz); err != nil {
+		if err := throughEmulator(ctx, engineToneHz, func(ctx context.Context) error { return callB.HearsOnly(ctx, engineToneHz) },
+			func() ([]keptBlock, int) { return callBlocks(callB) }); err != nil {
 			st := callB.Stats()
 			errCh <- fmt.Errorf("phone B hearing engine %.0f Hz: %w (RTP: %d packets, %d lost, %d senders from %v)",
 				engineToneHz, err, st.PacketsReceived, st.PacketsLost, st.SSRCs, st.Sources)
@@ -473,7 +474,8 @@ func (c *controlServer) checkTwoWay(ctx context.Context) error {
 	}()
 	go func() {
 		defer wg.Done()
-		if err := c.speaker.HearsOnly(ctx, phoneBToneHz); err != nil {
+		if err := throughEmulator(ctx, phoneBToneHz, func(ctx context.Context) error { return c.speaker.HearsOnly(ctx, phoneBToneHz) },
+			func() ([]keptBlock, int) { return speakerBlocks(c.speaker) }); err != nil {
 			errCh <- fmt.Errorf("engine speaker hearing phone B %.0f Hz: %w", phoneBToneHz, err)
 		}
 	}()
@@ -534,7 +536,8 @@ func (c *controlServer) verifyDTMF(w http.ResponseWriter, r *http.Request) {
 	// WaitDTMF returns on the first RFC 4733 packet of the final digit; wait
 	// for normal engine audio to resume so the DTMF end packet has cleared
 	// Asterisk's RTP bridge before a subsequent transfer or hangup runs.
-	if err := callB.HearsOnly(ctx, engineToneHz); err != nil {
+	if err := throughEmulator(ctx, engineToneHz, func(ctx context.Context) error { return callB.HearsOnly(ctx, engineToneHz) },
+		func() ([]keptBlock, int) { return callBlocks(callB) }); err != nil {
 		writeJSON(w, http.StatusConflict, map[string]string{"error": fmt.Sprintf("phone B audio after DTMF %q: %v", in.Keys, err)})
 		return
 	}

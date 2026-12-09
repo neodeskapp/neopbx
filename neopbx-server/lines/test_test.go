@@ -231,6 +231,38 @@ func TestConnectionTestWaitsNoLongerThanItsLimit(t *testing.T) {
 	}
 }
 
+// A test that ends without the provider's answer leaves the line's
+// sign-in to the watch, which sends it again when Asterisk dropped it
+// (#898); a test that got the answer leaves nothing behind.
+func TestConnectionTestWithoutAnAnswerWatchesTheSignIn(t *testing.T) {
+	for _, c := range []struct {
+		name  string
+		after func(time.Duration) pbx.RegistrationLine
+		want  string
+		watch int
+	}{
+		{"still trying", func(time.Duration) pbx.RegistrationLine {
+			return pbx.RegistrationLine{Known: true, Status: "Unregistered", Next: -20}
+		}, TestStillTrying, 1},
+		{"signed in", reRegisters(3000, time.Second, 2*time.Second), TestSignedIn, 0},
+	} {
+		f := newFake()
+		f.after = c.after
+		p := f.probe(true)
+		watches := 0
+		p.Watch = func() {
+			watches++
+			if f.releases != 1 {
+				t.Errorf("%s: the watch started while the test still held the line", c.name)
+			}
+		}
+		got, err := Test(context.Background(), p)
+		if err != nil || got.Result != c.want || watches != c.watch {
+			t.Errorf("%s: %+v %v, %d watches", c.name, got, err, watches)
+		}
+	}
+}
+
 func TestConnectionTestSendsTheSignInOnlyForALineThatSignsIn(t *testing.T) {
 	f := newFake()
 	f.after = reRegisters(3000, time.Second, 2*time.Second)

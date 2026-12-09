@@ -353,6 +353,14 @@ func (c *Client) Exchange(ctx context.Context, x ExchangeRequest) (Identity, err
 		if sub, _ := info["sub"].(string); sub != id.Subject {
 			return Identity{}, fmt.Errorf("%w: the userinfo answer is about another person", ErrToken)
 		}
+		// email_verified speaks of the email claim: an answer that names
+		// another address without its own email_verified does not keep
+		// the ID token's
+		if e, ok := info["email"].(string); ok {
+			if _, says := info["email_verified"]; !says && !strings.EqualFold(strings.TrimSpace(e), strings.TrimSpace(Text(id.Claims, "email"))) {
+				delete(id.Claims, "email_verified")
+			}
+		}
 		for k, v := range info {
 			switch k {
 			case "iss", "aud", "exp", "iat", "nonce", "azp", "auth_time":

@@ -10,7 +10,7 @@
  * - server-driven setup guide: an unconfigured department shows the setup
  *   guide and advances only when server state changes (not when clicked),
  *   moving the primary blue action to the next undone step;
- * - loading skeleton, error state with working Retry, and healthy band;
+ * - loading skeleton, error state with working Retry, and the all-normal line;
  * - desktop (1440x900) and phone (390x844), light and dark themes, keyboard
  *   navigation, and zero axe WCAG 2.2 AA violations.
  */
@@ -195,7 +195,7 @@ test.describe('Admin Home states (loading, error with retry, all-normal band)', 
 		});
 		await page.reload();
 		await expect(page.getByText('Everything is running normally')).toBeVisible();
-		await expect(page.getByText('0 items')).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Needs attention' })).toHaveCount(0);
 		await expectNoAxeViolations(page);
 	});
 });
@@ -272,9 +272,8 @@ test.describe('Setup guide advances from real server state', () => {
 			// Setup guide is shown with 1 of 4 done (shared trunk exists), Add numbers is the primary action
 			const main = page.getByRole('main');
 			await expect(main.getByText('1 of 4 steps done')).toBeVisible();
-			await expect(main.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
-			await expect(main.locator('.home-btn-primary')).toHaveCount(1);
-			await expect(main.locator('.home-btn-primary')).toHaveText('Add numbers');
+			await expect(main.locator('.btn-primary')).toHaveCount(1);
+			await expect(main.locator('.btn-primary')).toHaveText('Add numbers');
 			await expectNoAxeViolations(page);
 
 			// Clicking Add numbers navigates to Incoming calls, and going back without adding a number leaves step 2 undone
@@ -297,10 +296,9 @@ test.describe('Setup guide advances from real server state', () => {
 
 			await page.reload();
 			await expect(main.getByText('2 of 4 steps done')).toBeVisible();
-			await expect(main.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
 			await expect(main.getByText('1 number added.')).toBeVisible();
-			await expect(main.locator('.home-btn-primary')).toHaveCount(1);
-			await expect(main.locator('.home-btn-primary')).toHaveText('Add a person');
+			await expect(main.locator('.btn-primary')).toHaveCount(1);
+			await expect(main.locator('.btn-primary')).toHaveText('Add a person');
 		} finally {
 			if (didId) await write(owner, 'DELETE', `/api/dids/${didId}`).catch(() => {});
 			if (userId) await write(owner, 'DELETE', `/api/users/${userId}`).catch(() => {});

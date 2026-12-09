@@ -1,8 +1,10 @@
 <!--
-  Button. One primary per view.
-  variant: secondary (default, outlined), primary, ghost, danger (a dialog's
-  answer), danger-quiet (a destructive action on the page), link (an action
-  inside running text). size: default or sm. With href it renders a link
+  Button. One primary per view, filled; everything else is a text button
+  without a frame (design/console/README.md, "Flat").
+  variant: secondary (default, a text button in ink), primary (filled),
+  ghost (a text button with a muted icon, for toolbars and row ends),
+  danger (filled, a dialog's answer), danger-quiet (a destructive action on
+  the page, a text button in red), link (an action inside running text). size: default or sm. With href it renders a link
   that looks like a button; `download` marks a link to a file (true, or the
   file name), which the app router then leaves to the browser. A disabled
   link loses its href, so it can't be followed. icon: a
@@ -101,9 +103,9 @@
 		gap: var(--space-2);
 		min-height: var(--control-h);
 		padding: 0 var(--control-pad-x);
-		border: 1px solid var(--border);
+		border: 1px solid transparent;
 		border-radius: var(--control-radius);
-		background: var(--bg);
+		background: transparent;
 		color: var(--text);
 		font: inherit;
 		font-weight: var(--control-weight);
@@ -155,11 +157,6 @@
 	.btn-danger-quiet:hover {
 		color: var(--danger);
 	}
-	.btn-ghost,
-	.btn-link {
-		border-color: transparent;
-		background: transparent;
-	}
 	/* A link in running text: it sits on the text's baseline and wraps with
 	   it, without the box of a button */
 	.btn-link {
@@ -195,5 +192,12 @@
 	}
 	.btn-block {
 		width: 100%;
+	}
+	/* Windows contrast themes: buttons get the system's frame back, so a text
+	   button still reads as a button */
+	@media (forced-colors: active) {
+		.btn:not(.btn-link) {
+			border-color: ButtonText;
+		}
 	}
 </style>

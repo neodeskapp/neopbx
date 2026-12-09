@@ -165,22 +165,30 @@ jobs:
       fail-fast: false
       matrix:
         part: [store, console-1, console-2, console-3]
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: neopbx
-          POSTGRES_PASSWORD: neopbx
-          POSTGRES_DB: neopbx_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U neopbx -d neopbx_test"
-          --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 1
+
+      # A test server: its data in memory and no fsync, which a service
+      # container cannot be told. Each test copies a migrated template
+      # database (storetest), so the account may make databases.
+      - name: Start PostgreSQL
+        run: |
+          for i in 1 2 3; do
+            timeout 300 docker pull --quiet postgres:17-alpine && break
+            [ "$i" = 3 ] && exit 1
+            sleep $((10 * i))
+          done
+          docker run -d --name neopbx-test-pg -p 5432:5432 --tmpfs /var/lib/postgresql/data \
+            -e POSTGRES_USER=neopbx -e POSTGRES_PASSWORD=neopbx -e POSTGRES_DB=neopbx_test \
+            postgres:17-alpine -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for _ in $(seq 1 60); do
+            docker exec neopbx-test-pg pg_isready -U neopbx -d neopbx_test -h 127.0.0.1 >/dev/null 2>&1 && exit 0
+            sleep 1
+          done
+          docker logs neopbx-test-pg
+          exit 1
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
@@ -513,11 +521,11 @@ jobs:
           NEOPBX_KIT=1 npm run build
 
       - name: Pull the Playwright image of the pinned version
-        run: docker pull --quiet "mcr.microsoft.com/playwright:v$(node -p "require('./web-ui/node_modules/@playwright/test/package.json').version")-noble"
+        run: .github/retry.sh 3 600 docker pull --quiet "mcr.microsoft.com/playwright:v$(node -p "require('./web-ui/node_modules/@playwright/test/package.json').version")-noble"
 
       # The TURN relay of the relay run (coturnImage in calls/browsercalls/relay_test.go)
       - name: Pull the TURN relay's image
-        run: docker pull --quiet coturn/coturn:4.7.0
+        run: .github/retry.sh 3 300 docker pull --quiet coturn/coturn:4.7.0
 
       - name: go vet with the browsercalls tag
         working-directory: neopbx-server
@@ -552,12 +560,15 @@ jobs:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
-      - name: Install dependencies, Chromium and Firefox
+      - name: Install dependencies
         working-directory: web-ui
-        run: |
-          npx -y npm@11.6.2 ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
-          npx playwright install --with-deps firefox
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: Chromium and Firefox
+        uses: ./.github/actions/playwright
+        with:
+          directory: web-ui
+          browsers: chromium firefox
 
       # One build for both runs: the kit (/kit) is in it for the fixture server
       - name: Build the web app, the server and devseed
@@ -984,11 +995,15 @@ jobs:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
 
-      - name: Install dependencies and Chromium
+      - name: Install dependencies
         working-directory: web-ui
-        run: |
-          npx -y npm@11.6.2 ci --no-audit --no-fund
-          npx playwright install --with-deps chromium
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: Chromium
+        uses: ./.github/actions/playwright
+        with:
+          directory: web-ui
+          browsers: chromium
 
       - name: Build the web app, the server and devseed
         run: |
@@ -1003,6 +1018,7 @@ jobs:
       - name: Start the server and the SFU
         run: |
           s=.github/test-stack/up.sh
+          .github/retry.sh 3 300 docker pull --quiet livekit/livekit-server:v1.13.11
           STACK_SESSION_LIMIT=off $s start meet "$RUNNER_TEMP/bin" NEOPBX_MEETINGS=on
           data="$(dirname "$($s secrets meet)")/data"
           docker run -d --name neopbx-livekit --network host --user "$(id -u):$(id -g)" \
@@ -1122,11 +1138,17 @@ jobs:
             echo "E2E_LIVE_SECRETS_DIR=$($s secrets live)"
           } >> "$GITHUB_ENV"
 
+      - name: Chromium for the extension's tests
+        if: runner.os == 'Linux'
+        uses: ./.github/actions/playwright
+        with:
+          directory: apps/browser-extension
+          browsers: chromium
+
       - name: The extension in Chromium against the seeded server
         if: runner.os == 'Linux'
         working-directory: apps/browser-extension
         run: |
-          npx playwright install --with-deps chromium
           node build.ts --test
           npx playwright test
 
@@ -1384,11 +1406,11 @@ jobs:
 
       - name: Install Linux desktop and PulseAudio tools
         if: steps.changed.outputs.run == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            clang cmake ninja-build pkg-config \
-            libgtk-3-dev libpulse-dev libblkid-dev liblzma-dev \
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            clang cmake ninja-build pkg-config
+            libgtk-3-dev libpulse-dev libblkid-dev liblzma-dev
             pulseaudio pulseaudio-utils xvfb
 
       - name: Build the example app for Linux
@@ -1737,12 +1759,20 @@ jobs:
             && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/neopbx-server" . \
             && CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed)
 
-      - name: Install the desktop app's packages and system libraries
+      - name: Install the desktop app's packages
         working-directory: apps/desktop
-        run: |
-          npx -y npm@11.6.2 ci --no-audit --no-fund
-          npx playwright install-deps chromium
-          node build.ts
+        run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      - name: The system libraries of Chromium, which Electron needs too
+        uses: ./.github/actions/playwright
+        with:
+          directory: apps/desktop
+          browsers: chromium
+          packages-only: 'true'
+
+      - name: Build the desktop app
+        working-directory: apps/desktop
+        run: node build.ts
 
       - name: Start the seeded server with a real Asterisk
         run: |
@@ -1896,6 +1926,10 @@ jobs:
             ~/.android/avd/*
             ~/.android/adb*
           key: mobile-telecom-avd-api34-default-x86_64-v1
+
+      - name: The emulator and its system image, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        run: .github/emulator/sdk.sh 34 default x86_64
 
       - name: Android instrumented tests on an emulator
         if: steps.changed.outputs.run == 'true'
@@ -2092,9 +2126,11 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
       - name: Gradle's caches
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -2106,6 +2142,15 @@ jobs:
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
         working-directory: apps/mobile
         run: flutter build apk --debug
+
+      - name: Keep Gradle's caches for the next runs
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
 
       - name: Keep the debug APK
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
@@ -2147,6 +2192,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+
+      - name: The emulator and its system image, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        run: .github/emulator/sdk.sh 34 google_apis x86_64
 
       - name: Sign-in on an Android emulator against the seeded server
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
@@ -2254,9 +2303,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
       - name: Gradle's caches
         if: steps.changed.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -2266,13 +2317,13 @@ jobs:
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pulseaudio pulseaudio-utils libpulse0 \
-            xvfb libxcb-cursor0 libxkbcommon-x11-0 \
-            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            pulseaudio pulseaudio-utils libpulse0
+            xvfb libxcb-cursor0 libxkbcommon-x11-0
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0
             libxcb-xinerama0 libxcb-xkb1
 
       - if: steps.changed.outputs.run == 'true'
@@ -2440,6 +2491,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: The emulator and its system image, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        run: .github/emulator/sdk.sh 34 google_apis x86_64
+
       - name: Calling integration test on an Android emulator
         if: steps.changed.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -2454,6 +2509,15 @@ jobs:
           # limit, and a driver that does not return after passed tests is
           # stopped (#787)
           script: .github/emulator/bounded.sh 1920 bash apps/mobile/tool/ci_android_calling.sh
+
+      - name: Keep Gradle's caches for the next runs
+        if: always() && steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
 
       - name: Keep calling screenshots
         if: always() && steps.changed.outputs.run == 'true'
@@ -2546,9 +2610,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
       - name: Gradle's caches
         if: steps.changed.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -2558,13 +2624,13 @@ jobs:
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pulseaudio pulseaudio-utils libpulse0 \
-            xvfb libxcb-cursor0 libxkbcommon-x11-0 \
-            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            pulseaudio pulseaudio-utils libpulse0
+            xvfb libxcb-cursor0 libxkbcommon-x11-0
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0
             libxcb-xinerama0 libxcb-xkb1
 
       - if: steps.changed.outputs.run == 'true'
@@ -2749,6 +2815,10 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      - name: The emulator and its system image, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        run: .github/emulator/sdk.sh 34 google_apis x86_64
+
       - name: Push integration test on an Android emulator with the app closed
         if: steps.changed.outputs.run == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -2764,6 +2834,15 @@ jobs:
           # grace after "All tests passed!" is the whole limit: a shorter one
           # stopped the last steps and passed the job.
           script: BOUNDED_GRACE=2400 .github/emulator/bounded.sh 2400 bash apps/mobile/tool/ci_android_push.sh
+
+      - name: Keep Gradle's caches for the next runs
+        if: always() && steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
 
       - name: Logs and cleanup
         if: always() && steps.changed.outputs.run == 'true'

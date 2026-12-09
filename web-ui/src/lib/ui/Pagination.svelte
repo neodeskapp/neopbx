@@ -203,8 +203,8 @@
 		background: var(--hover);
 	}
 	.pagination-btn[aria-current='page'] {
-		border-color: var(--accent);
-		background: var(--accent-tint);
+		background: var(--hover);
+		font-weight: 600;
 	}
 	.pagination-btn[aria-disabled='true'] {
 		color: var(--text-muted);

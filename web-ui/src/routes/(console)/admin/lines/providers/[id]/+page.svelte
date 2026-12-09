@@ -36,7 +36,7 @@
 	import DestinationPicker from '#lib/callrules/DestinationPicker.svelte';
 	import { formatNumber, formatPhone } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
-	import { changesState, lineWords, sinceKind, testWords } from '#lib/lines/lines.ts';
+	import { changesState, historyKey, lineWords, sinceKey, sinceKind, testWords } from '#lib/lines/lines.ts';
 	import { link } from '#lib/nav.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
@@ -380,13 +380,13 @@
 		{t('lines.state_loading')}
 	{:else if status.state === 'up'}
 		{#if status.since}<span
-				>{t('lines.up_since')}
+				>{t(sinceKey('lines.up_since', status.since_at_least))}
 				<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.</span
 			>{/if}
 		<span>{tn('lines.calls_now_one', 'lines.calls_now_other', status.calls_up)}.</span>
 	{:else if status.state === 'down'}
 		{#if words.reasonKey}{t(words.reasonKey)}.{/if}
-		{#if status.since}{t('lines.down_since')}
+		{#if status.since}{t(sinceKey('lines.down_since', status.since_at_least))}
 			<Time value={status.since} relative={false} kind={sinceKind(status.since)} />.{/if}
 		{#if status.reason === 'rejected'}{t('lines.down_rejected_hint')}{:else}{t('lines.down_hint')}{/if}
 	{:else if status.state === 'off'}
@@ -704,13 +704,7 @@
 					{/if}
 					{#each history as h (h.at + h.state)}
 						<li>
-							<span
-								>{h.state === 'up'
-									? t('lines.history_up')
-									: h.registration === 'Rejected'
-										? t('lines.history_down_rejected')
-										: t('lines.history_down')}</span
-							>
+							<span>{t(historyKey(h))}</span>
 							<span class="muted"><Time value={h.at} /></span>
 						</li>
 					{/each}
@@ -802,41 +796,11 @@
 		font-family: var(--mono);
 	}
 	.band {
-		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 16px;
-		padding: 14px 18px 14px 20px;
-		overflow: hidden;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-tint);
-	}
-	.band::before {
-		position: absolute;
-		inset: 0 auto 0 0;
-		width: 3px;
-		background: var(--np-lime);
-		content: '';
-	}
-	.band.is-warn {
-		background: var(--np-amber-tint);
-	}
-	.band.is-warn::before {
-		background: var(--np-amber);
-	}
-	.band.is-danger {
-		background: var(--np-red-tint, var(--np-amber-tint));
-	}
-	.band.is-danger::before {
-		background: var(--np-red, var(--danger));
-	}
-	.band.is-neutral {
-		background: transparent;
-	}
-	.band.is-neutral::before {
-		background: var(--np-line-strong);
+		padding-block: 14px 14px;
 	}
 	.band-copy {
 		display: grid;
