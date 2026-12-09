@@ -103,7 +103,14 @@ const LAYERS: Record<string, Layer> = {
 	"Emergency calls: a department's route": { page: '/admin/lines/emergency', open: button(/^Edit/) },
 	'Sites: add a site': { page: '/admin/lines/sites', open: button('Add site') },
 	'Links: pair with a code': { page: '/admin/lines/sites', open: button('Pair with a code…') },
-	'Links: add a bridge': { page: '/admin/lines/sites', open: button('Add bridge') }
+	'Links: add a bridge': { page: '/admin/lines/sites', open: button('Add bridge') },
+	'Desk phones: add a phone': { page: '/admin/devices', open: button('Add phone') },
+	'Rooms and doors: add an extension': { page: '/admin/devices/rooms', open: button('Add extension') },
+	'Rooms and doors: more': { page: '/admin/devices/rooms', open: button('More') },
+	'Conference rooms: add a room': { page: '/admin/devices/conferences', open: button('Add room') },
+	'Live chat: add a widget': { page: '/admin/messaging/live-chat', open: button('Add widget') },
+	'SMS: add a number': { page: '/admin/messaging/sms', open: button('Add a number') },
+	'Discord: add a channel': { page: '/admin/messaging/discord', open: button('Add a channel') }
 };
 
 async function settle(page: Page): Promise<void> {

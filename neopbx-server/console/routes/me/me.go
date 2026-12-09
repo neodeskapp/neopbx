@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
@@ -16,6 +17,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/emailconfirm"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
@@ -37,6 +40,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	own := []kit.Middleware{d.RequireAuth, a.SessionOnly}
 	d.Router.Get("/api/me", h.get, d.RequireAuth)
 	d.Router.Patch("/api/me", h.update, own...)
+	d.Router.Post("/api/me/email-confirmation", h.sendConfirmation, own...)
+	d.Router.Delete("/api/me/email-confirmation", h.cancelConfirmation, own...)
 	d.Router.Put("/api/me/password", h.password, d.RequireAuth, a.SessionOnly, d.Limits.PasswordChange.Middleware)
 	d.Router.Get("/api/me/sessions", h.sessions, own...)
 	d.Router.Delete("/api/me/sessions/{id}", h.endSession, own...)
@@ -63,6 +68,11 @@ type meView struct {
 	// for, "" when they do not work.
 	PasskeysAvailable bool   `json:"passkeys_available"`
 	PasskeyRPID       string `json:"passkey_rp_id"`
+	// EmailPending is the address that becomes the account's once the
+	// link mailed to it is opened, "" when no change waits;
+	// EmailPendingUntil is when that link ends.
+	EmailPending      string      `json:"email_pending"`
+	EmailPendingUntil *httpx.Time `json:"email_pending_until"`
 }
 
 func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
@@ -89,6 +99,14 @@ func (h *handlers) view(w http.ResponseWriter, r *http.Request) {
 	if rp, err := h.passkeyRP(r); err == nil {
 		out.PasskeysAvailable, out.PasskeyRPID = true, rp.ID
 	}
+	pending, ok, err := emailconfirm.Of(ctx, h.d.Store, a.ID, h.a.Now())
+	if err != nil {
+		routeutil.Internal(w, r, "pending address", err)
+		return
+	}
+	if ok {
+		out.EmailPending, out.EmailPendingUntil = pending.Email, routeutil.Pointer(httpx.TimeOf(pending.ExpiresAt))
+	}
 	kit.OK(w, r, out)
 }
 
@@ -113,7 +131,14 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p := authn.From(r)
-	prof := authn.ProfileOf(p.Account)
+	ctx := r.Context()
+	// The account as it is now: the address is compared with the stored one
+	a, _, err := authn.GetAccount(ctx, h.d.Store, p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	prof := authn.ProfileOf(a)
 	for _, f := range []struct {
 		dst *string
 		v   *string
@@ -123,23 +148,185 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 			*f.dst = strings.TrimSpace(*f.v)
 		}
 	}
-	ctx := r.Context()
-	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-		if err := authn.UpdateProfile(ctx, tx, p.Account.ID, prof, h.a.Now()); err != nil {
+	// A new address of one's own needs a step-up and is the account's only
+	// once the link mailed to it is opened; until then the old one stays.
+	// Taking the address away needs the step-up too.
+	change := prof.Email != a.Email
+	if change {
+		if err := prof.Check(); err != nil {
+			signin.AccountError(w, r, err)
+			return
+		}
+		if !h.a.SessionSteppedUp(r) {
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+			return
+		}
+	}
+	now := h.a.Now()
+	var base string
+	if change && prof.Email != "" {
+		// One confirmation mail a minute, so a step-up cannot mail any
+		// address again and again
+		if !h.cooledDown(w, r, a.ID, now) {
+			return
+		}
+		var ok bool
+		if base, ok = h.confirmationBase(w, r); !ok {
+			return
+		}
+	}
+	sender := securitymail.New(h.d)
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := authn.UpdateProfile(ctx, tx, a.ID, prof, now); err != nil {
 			return err
 		}
 		if in.Theme != nil {
-			if _, err := tx.Exec(ctx, `UPDATE accounts SET theme = ? WHERE id = ?`, *in.Theme, p.Account.ID); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET theme = ? WHERE id = ?`, *in.Theme, a.ID); err != nil {
 				return err
 			}
 		}
-		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.updated", TargetType: "account", TargetID: routeutil.IDText(p.Account.ID)})
+		if change && prof.Email == "" {
+			if err := authn.SetEmail(ctx, tx, a.ID, "", false, now); err != nil {
+				return err
+			}
+			if err := auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.email_removed", TargetType: "account",
+				TargetID: routeutil.IDText(a.ID)}); err != nil {
+				return err
+			}
+		}
+		if change && prof.Email != "" {
+			if err := h.queueConfirmation(r, tx, sender, a, prof.Email, base, now); err != nil {
+				return err
+			}
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.updated", TargetType: "account", TargetID: routeutil.IDText(a.ID)})
 	})
 	if err != nil {
 		if signin.AccountError(w, r, err) {
 			return
 		}
 		routeutil.Internal(w, r, "update", err)
+		return
+	}
+	sender.Wake()
+	h.view(w, r)
+}
+
+// confirmationBase is the console address of confirmation links: the one
+// an admin set, never the request's, whose Host the asker chooses. Without
+// it, or without mail, it answers 409 itself.
+func (h *handlers) confirmationBase(w http.ResponseWriter, r *http.Request) (string, bool) {
+	ctx := r.Context()
+	ready := false
+	if h.d.Mail != nil {
+		var err error
+		if _, ready, err = h.d.Mail.Ready(ctx, nil); err != nil {
+			routeutil.Internal(w, r, "mail settings", err)
+			return "", false
+		}
+	}
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return "", false
+	}
+	if !ready || set.PublicURL == "" {
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.email_confirmation_unavailable", "email_confirmation_unavailable")
+		return "", false
+	}
+	return set.PublicURL, true
+}
+
+// cooledDown answers 429 itself when the account's last confirmation mail
+// went out less than emailconfirm.Cooldown ago, whether its change was
+// cancelled since or not.
+func (h *handlers) cooledDown(w http.ResponseWriter, r *http.Request, account int64, now time.Time) bool {
+	last, ok, err := emailconfirm.LastSent(r.Context(), h.d.Store, account)
+	if err != nil {
+		routeutil.Internal(w, r, "last confirmation", err)
+		return false
+	}
+	if ok && now.Sub(last) < emailconfirm.Cooldown {
+		w.Header().Set("Retry-After", strconv.Itoa(int((emailconfirm.Cooldown-now.Sub(last)).Seconds())+1))
+		routeutil.Fail(w, r, http.StatusTooManyRequests, "api_errors.email_confirmation_recent", "email_confirmation_recent")
+		return false
+	}
+	return true
+}
+
+// queueConfirmation makes the link that gives the account the address and
+// mails it there.
+func (h *handlers) queueConfirmation(r *http.Request, tx *store.Tx, sender *securitymail.Sender, a authn.Account, email, base string,
+	now time.Time) error {
+	ctx := r.Context()
+	token, end, err := emailconfirm.Create(ctx, tx, a.ID, email, now)
+	if err != nil {
+		return err
+	}
+	queued, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindEmailConfirm, Account: a, To: email, Address: email,
+		BaseURL: base, Link: base + emailconfirm.Path + "#" + token, LinkExpires: end})
+	if err != nil {
+		return err
+	}
+	return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.email_confirmation_sent", TargetType: "account",
+		TargetID: routeutil.IDText(a.ID), Details: map[string]any{"email": email, "mailed": queued}})
+}
+
+// sendConfirmation mails the link of the change that waits once more, or,
+// with none, a link that confirms the address the account has. A minute
+// passes between two such mails.
+func (h *handlers) sendConfirmation(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	ctx := r.Context()
+	a, _, err := authn.GetAccount(ctx, h.d.Store, p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read", err)
+		return
+	}
+	now := h.a.Now()
+	pending, waiting, err := emailconfirm.Of(ctx, h.d.Store, a.ID, now)
+	if err != nil {
+		routeutil.Internal(w, r, "pending address", err)
+		return
+	}
+	email := pending.Email
+	if !waiting {
+		if a.Email == "" || a.EmailConfirmed {
+			routeutil.Fail(w, r, http.StatusConflict, "api_errors.email_nothing_to_confirm", "email_nothing_to_confirm")
+			return
+		}
+		email = a.Email
+	}
+	if !h.cooledDown(w, r, a.ID, now) {
+		return
+	}
+	base, ok := h.confirmationBase(w, r)
+	if !ok {
+		return
+	}
+	sender := securitymail.New(h.d)
+	if err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		return h.queueConfirmation(r, tx, sender, a, email, base, now)
+	}); err != nil {
+		routeutil.Internal(w, r, "confirmation", err)
+		return
+	}
+	sender.Wake()
+	h.view(w, r)
+}
+
+// cancelConfirmation ends the change that waits; the address stays.
+func (h *handlers) cancelConfirmation(w http.ResponseWriter, r *http.Request) {
+	p := authn.From(r)
+	ctx := r.Context()
+	if err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+		if err := emailconfirm.End(ctx, tx, p.Account.ID, h.a.Now()); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.email_change_cancelled", TargetType: "account",
+			TargetID: routeutil.IDText(p.Account.ID)})
+	}); err != nil {
+		routeutil.Internal(w, r, "cancel", err)
 		return
 	}
 	h.view(w, r)

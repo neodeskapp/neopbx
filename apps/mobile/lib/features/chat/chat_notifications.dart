@@ -30,6 +30,7 @@ class ChatLocalNotification {
     this.messageId = '',
     this.replyLabel = 'Reply',
     this.replyHint = 'Write a reply',
+    this.readLabel = '',
     this.channelName = 'Chat messages',
     this.publicBody = 'New message',
     this.hidePreview = false,
@@ -43,6 +44,10 @@ class ChatLocalNotification {
   final String messageId;
   final String replyLabel;
   final String replyHint;
+
+  /// The mark-as-read action Android Auto needs to read messages aloud;
+  /// empty leaves it out.
+  final String readLabel;
   final String channelName;
   final String publicBody;
   final bool hidePreview;
@@ -56,6 +61,7 @@ class ChatLocalNotification {
     'messageId': messageId,
     'replyLabel': replyLabel,
     'replyHint': replyHint,
+    'readLabel': readLabel,
     'channelName': channelName,
     'publicBody': publicBody,
     'hidePreview': hidePreview,
@@ -63,7 +69,7 @@ class ChatLocalNotification {
 }
 
 /// What the person did from a chat notification.
-enum ChatNotificationActionKind { open, reply }
+enum ChatNotificationActionKind { open, reply, read }
 
 /// An interaction delivered back from the OS notification shade.
 @immutable
@@ -74,6 +80,12 @@ class ChatNotificationAction {
 
   const ChatNotificationAction.reply({required this.systemId, required this.conversationId, required this.replyText})
     : kind = ChatNotificationActionKind.reply;
+
+  /// Marked as read from the notification (Android Auto does it when it reads
+  /// the message aloud).
+  const ChatNotificationAction.read({required this.systemId, required this.conversationId})
+    : kind = ChatNotificationActionKind.read,
+      replyText = '';
 
   final ChatNotificationActionKind kind;
   final String systemId;
@@ -119,6 +131,10 @@ class PlatformChatLocalNotifier implements ChatLocalNotifier {
     if (call.method == 'onNotificationOpen') {
       if (!_actions.isClosed) {
         _actions.add(ChatNotificationAction.open(systemId: systemId, conversationId: conversationId));
+      }
+    } else if (call.method == 'onNotificationRead') {
+      if (!_actions.isClosed) {
+        _actions.add(ChatNotificationAction.read(systemId: systemId, conversationId: conversationId));
       }
     } else if (call.method == 'onNotificationReply') {
       final text = (args['replyText'] as String? ?? '').trim();
@@ -300,6 +316,8 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
     this.replyHint = 'Write a reply',
     this.channelName = 'Chat messages',
     this.newMessageFallback = 'New message',
+    this.readLabel = 'Mark as read',
+    this.resolveReadLabel,
   });
 
   final ChatLocalNotifier notifier;
@@ -314,6 +332,11 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
   final String replyHint;
   final String channelName;
   final String newMessageFallback;
+  final String readLabel;
+
+  /// The mark-as-read label in the person's language, read when a message
+  /// arrives.
+  final FutureOr<String> Function()? resolveReadLabel;
 
   int _replySeq = 0;
 
@@ -432,6 +455,7 @@ class DefaultChatNotificationHandler implements ChatNotificationHandler {
         messageId: message.id,
         replyLabel: activeReplyLabel,
         replyHint: activeReplyHint,
+        readLabel: await resolveReadLabel?.call() ?? readLabel,
         channelName: activeChannelName,
         publicBody: activeFallback,
       ),
