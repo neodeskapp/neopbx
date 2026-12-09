@@ -512,6 +512,7 @@ func (a *app) afterPrompt(c *engine.Call) {
 	case *MenuConfig:
 		a.st = stWaiting
 		c.After("input", seconds(cfg.TimeoutSeconds, 5))
+		a.waiting(c)
 	case *InputConfig:
 		a.st = stWaiting
 		if a.digits == "" {
@@ -519,6 +520,7 @@ func (a *app) afterPrompt(c *engine.Call) {
 		} else {
 			c.After("digit", seconds(cfg.DigitTimeoutSeconds, 3))
 		}
+		a.waiting(c)
 	case *RecordConfig:
 		terminate := "none"
 		if cfg.StopKey != "" {
@@ -569,6 +571,9 @@ func (a *app) startRecording(c *engine.Call, req asterisk.RecordRequest) {
 	}
 	a.recording, a.st, a.recordStart = req.Name, stRecording, c.Now()
 	a.waited()
+	if _, ok := a.node.Config.(*RecordConfig); ok {
+		a.waiting(c)
+	}
 }
 
 func safeName(s string) string {
@@ -1386,6 +1391,13 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 				a.leave(c, "recognized", clip(x))
 			}
 		})
+	}
+}
+
+// waiting tells the runtime's Waiting that the call waits for the caller.
+func (a *app) waiting(c *engine.Call) {
+	if a.r.Waiting != nil && a.node != nil {
+		a.r.Waiting(c.ID, a.node.ID, a.node.Type)
 	}
 }
 

@@ -313,6 +313,8 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	var finalResult string
 	var finalVars map[string]expr.Value
 	current := ""
+	// waits are the times the call waited for the caller, by node type
+	var waits []string
 	mailer := &scriptMailer{}
 	running := &Running{Flow: flow, Program: prog, Secrets: secrets.Values, Hosts: secrets.Hosts}
 	running.Flow.ID, _ = strconv.ParseInt(id, 10, 64)
@@ -344,6 +346,11 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 			if ev.Event == "entered" {
 				current = ev.NodeID
 			}
+			mu.Unlock()
+		},
+		Waiting: func(_, _, kind string) {
+			mu.Lock()
+			waits = append(waits, kind)
 			mu.Unlock()
 		},
 	}
@@ -414,45 +421,62 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 		maxRun = 600 * time.Second
 	}
 	end := start.Add(maxRun)
-	used, servedVisit, visits := 0, 0, 0
-	waitsFor := func() (bool, int) {
+	// The caller's keys: one line each time the flow waits for keys, as
+	// on a real call. A menu takes the line's keys one per wait (it asks
+	// again after a wrong key), an input the whole line; an empty line,
+	// or none left, presses nothing, so the time-outs come. At a
+	// recording a line is pressed after three seconds of speaking; with
+	// no line left the caller speaks five seconds and hangs up, as most
+	// callers end a message.
+	used, served, queue := 0, 0, ""
+	nextWait := func() (string, bool) {
 		mu.Lock()
 		defer mu.Unlock()
-		visits = 0
-		waiting := false
-		for _, ev := range events {
-			if ev.Event == "entered" {
-				visits++
-				waiting = ev.Type == TypeMenu || ev.Type == TypeInput || ev.Type == TypeRecord
-			}
-			if ev.Event == "port" || ev.Event == "end" {
-				waiting = false
-			}
+		if served >= len(waits) {
+			return "", false
 		}
-		return waiting, visits
+		served++
+		return waits[served-1], true
+	}
+	press := func(keys string) error {
+		clk.Set(clk.Now().Add(time.Second))
+		caller.SendDTMF(keys)
+		return settle()
 	}
 	deadline := time.Now().Add(10 * time.Second)
 	for clk.Now().Before(end) && caller.Calls() > 0 {
 		if time.Now().After(deadline) || ctx.Err() != nil {
 			break
 		}
-		if waiting, visit := waitsFor(); waiting && visit > servedVisit && used < len(s.Inputs) {
-			servedVisit = visit
-			in := s.Inputs[used]
-			used++
-			if in != "" {
-				clk.Set(clk.Now().Add(time.Second))
-				caller.SendDTMF(in)
-				if err := settle(); err != nil {
-					return Run{}, err
-				}
+		if kind, ok := nextWait(); ok {
+			if queue == "" && used < len(s.Inputs) {
+				queue = s.Inputs[used]
+				used++
+			} else if queue == "" && kind == TypeRecord {
+				// No line left at a recording: speak, then hang up
+				clk.Set(clk.Now().Add(5 * time.Second))
+				_ = settle()
+				caller.HangUp()
+				_ = settle()
+				break
+			}
+			if queue == "" {
 				continue
 			}
-		} else if waiting && visit > servedVisit && used >= len(s.Inputs) {
-			// No input left: the caller hangs up.
-			caller.HangUp()
-			_ = settle()
-			break
+			keys := queue
+			switch kind {
+			case TypeMenu:
+				keys, queue = queue[:1], queue[1:]
+			case TypeRecord:
+				clk.Set(clk.Now().Add(2 * time.Second))
+				queue = ""
+			default:
+				queue = ""
+			}
+			if err := press(keys); err != nil {
+				return Run{}, err
+			}
+			continue
 		}
 		next, ok := clk.Next()
 		if !ok || next.After(end) {
