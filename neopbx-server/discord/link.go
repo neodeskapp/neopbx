@@ -1,0 +1,572 @@
+package discord
+
+import (
+	"context"
+	crand "crypto/rand"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"sync"
+	"sync/atomic"
+	"time"
+)
+
+// Reason says why a link ended.
+type Reason string
+
+// The reasons.
+const (
+	// ReasonClosed: the phone system closed it (the last caller left).
+	ReasonClosed Reason = "closed"
+	// ReasonBotRemoved: someone took the bot out of the channel or the
+	// server, deleted the channel, or the admin removed the bot.
+	ReasonBotRemoved Reason = "bot_removed"
+	// ReasonLost: the connection to Discord's voice server broke and
+	// joining again failed.
+	ReasonLost Reason = "lost"
+)
+
+// LinkRequest names the channel to join.
+type LinkRequest struct {
+	BotID     int64
+	GuildID   string
+	ChannelID string
+	// Nick is the bot's nickname in the server while it is in the
+	// channel: it says that a phone is connected.
+	Nick string
+	// AsteriskHost is the address the bridge listens on for Asterisk's
+	// audio; "" is 127.0.0.1.
+	AsteriskHost string
+}
+
+// Link is the bot in one voice channel, bridged to a mixing bridge in
+// Asterisk through one external media channel: Asterisk sends the mix of
+// the callers there and plays what the bridge sends back to all of them.
+// The channel speaks AudioSocket over TCP (Asterisk connects to the
+// link's listener and names the link's UUID first) with 16 kHz 16-bit
+// linear audio (slin16), 20 ms per message. AudioSocket instead of RTP:
+// Asterisk drops slin16 that comes back over RTP, as slin16 has no fixed
+// payload type there (ASTERISK-28751).
+type Link struct {
+	m       *Manager
+	bot     *Bot
+	guild   string
+	channel string
+
+	vc   atomic.Pointer[voiceConn]
+	swap chan struct{}
+
+	media net.Listener
+	// session is the AudioSocket UUID Asterisk must name.
+	session string
+	// conn is Asterisk's AudioSocket connection, nil before it connects.
+	connMu sync.Mutex
+	conn   net.Conn
+
+	nickMu  sync.Mutex
+	nick    string
+	nickSet chan struct{}
+
+	stats struct {
+		toPhone, toDiscord, fromPhone, fromDiscord atomic.Int64
+	}
+
+	once   sync.Once
+	reason Reason
+	err    error
+	done   chan struct{}
+	ctx    context.Context
+	cancel context.CancelFunc
+	moving atomic.Bool
+}
+
+// Open joins a voice channel for callers. It tries the channel's own bot
+// first and then any other bot of the phone system in the same server
+// that is not in another of its channels.
+func (m *Manager) Open(ctx context.Context, req LinkRequest) (*Link, error) {
+	ctx, cancel := context.WithTimeout(ctx, m.o.JoinTimeout)
+	defer cancel()
+	m.mu.Lock()
+	if m.links[req.ChannelID] != nil {
+		m.mu.Unlock()
+		return nil, ErrChannelBusy
+	}
+	m.mu.Unlock()
+	bots := m.candidates(req.BotID, req.GuildID)
+	if len(bots) == 0 {
+		return nil, ErrBotOff
+	}
+	var firstErr error
+	for _, b := range bots {
+		l, err := m.openWith(ctx, b, req)
+		if err == nil {
+			return l, nil
+		}
+		if firstErr == nil || (errors.Is(firstErr, ErrChannelBusy) && !errors.Is(err, ErrChannelBusy)) {
+			firstErr = err
+		}
+		if ctx.Err() != nil {
+			break
+		}
+	}
+	return nil, firstErr
+}
+
+func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link, error) {
+	if err := b.waitReady(ctx); err != nil {
+		return nil, err
+	}
+	b.mu.Lock()
+	busy := b.links[req.GuildID] != nil
+	b.mu.Unlock()
+	if busy {
+		return nil, ErrChannelBusy
+	}
+	if err := b.check(ctx, req.GuildID, req.ChannelID); err != nil {
+		return nil, err
+	}
+	host := req.AsteriskHost
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	media, err := net.Listen("tcp", net.JoinHostPort(host, "0"))
+	if err != nil {
+		return nil, err
+	}
+	lctx, lcancel := context.WithCancel(context.Background())
+	l := &Link{m: m, bot: b, guild: req.GuildID, channel: req.ChannelID, swap: make(chan struct{}, 1), media: media, session: newUUID(),
+		nick: req.Nick, nickSet: make(chan struct{}, 1), done: make(chan struct{}), ctx: lctx, cancel: lcancel}
+	// Claim the server's voice slot of this bot before joining, so a
+	// second channel of the same server waits for it.
+	b.mu.Lock()
+	if b.links[req.GuildID] != nil {
+		b.mu.Unlock()
+		media.Close()
+		lcancel()
+		return nil, ErrChannelBusy
+	}
+	b.links[req.GuildID] = l
+	b.mu.Unlock()
+	m.mu.Lock()
+	if m.links[req.ChannelID] != nil {
+		m.mu.Unlock()
+		l.unregister()
+		media.Close()
+		lcancel()
+		return nil, ErrChannelBusy
+	}
+	m.links[req.ChannelID] = l
+	m.mu.Unlock()
+
+	// The nickname first: people see who joins as soon as the bot shows.
+	if req.Nick != "" {
+		if err := b.rest.SetNick(ctx, req.GuildID, req.Nick); err != nil {
+			l.fail()
+			if errors.Is(err, ErrForbidden) {
+				return nil, &PermissionError{Missing: []string{"change_nickname"}}
+			}
+			return nil, err
+		}
+	}
+	vc, err := b.joinVoice(ctx, req.GuildID, req.ChannelID)
+	if err != nil {
+		l.fail()
+		return nil, err
+	}
+	l.vc.Store(vc)
+	go l.uplink()
+	go l.downlink()
+	go l.watch()
+	go l.nicknames()
+	b.log.Info("joined a Discord voice channel for a call", "guild", req.GuildID, "channel", req.ChannelID)
+	return l, nil
+}
+
+// fail undoes a link that did not get to the channel.
+func (l *Link) fail() {
+	l.unregister()
+	l.media.Close()
+	l.cancel()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	_ = l.bot.rest.SetNick(ctx, l.guild, "")
+}
+
+func (l *Link) unregister() {
+	l.bot.mu.Lock()
+	if l.bot.links[l.guild] == l {
+		delete(l.bot.links, l.guild)
+	}
+	l.bot.mu.Unlock()
+	l.m.mu.Lock()
+	if l.m.links[l.channel] == l {
+		delete(l.m.links, l.channel)
+	}
+	l.m.mu.Unlock()
+}
+
+// Address is where Asterisk sends the callers' audio (the external
+// media channel's host).
+func (l *Link) Address() string { return l.media.Addr().String() }
+
+// Session is the UUID Asterisk names when its AudioSocket connects.
+func (l *Link) Session() string { return l.session }
+
+// Ready reports whether audio flows end-to-end encrypted.
+func (l *Link) Ready() bool {
+	vc := l.vc.Load()
+	return vc != nil && vc.ready()
+}
+
+// Done is closed when the link ended.
+func (l *Link) Done() <-chan struct{} { return l.done }
+
+// Reason says why the link ended.
+func (l *Link) Reason() Reason {
+	select {
+	case <-l.done:
+		return l.reason
+	default:
+		return ""
+	}
+}
+
+// Err is the error that ended the link, if any.
+func (l *Link) Err() error {
+	select {
+	case <-l.done:
+		return l.err
+	default:
+		return nil
+	}
+}
+
+// Humans counts the people in the channel besides the bot.
+func (l *Link) Humans() int { return l.bot.HumansIn(l.guild, l.channel) }
+
+// SetNick changes the bot's nickname while it is in the channel.
+func (l *Link) SetNick(nick string) {
+	l.nickMu.Lock()
+	changed := l.nick != nick
+	l.nick = nick
+	l.nickMu.Unlock()
+	if changed {
+		select {
+		case l.nickSet <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// nicknames sends nickname changes, at most one every two seconds
+// (Discord limits how often a member may change it).
+func (l *Link) nicknames() {
+	for {
+		select {
+		case <-l.ctx.Done():
+			return
+		case <-l.nickSet:
+		}
+		l.nickMu.Lock()
+		nick := l.nick
+		l.nickMu.Unlock()
+		ctx, cancel := context.WithTimeout(l.ctx, 10*time.Second)
+		if err := l.bot.rest.SetNick(ctx, l.guild, nick); err != nil {
+			l.bot.log.Info("could not change the bot's nickname", "err", err)
+		}
+		cancel()
+		select {
+		case <-time.After(2 * time.Second):
+		case <-l.ctx.Done():
+			return
+		}
+	}
+}
+
+// Close leaves the channel: the last caller hung up.
+func (l *Link) Close() { l.end(ReasonClosed) }
+
+// end leaves the channel once, for a reason.
+func (l *Link) end(r Reason) { l.endErr(r, nil) }
+
+func (l *Link) endErr(r Reason, err error) {
+	l.once.Do(func() {
+		l.reason, l.err = r, err
+		l.cancel()
+		l.unregister()
+		if vc := l.vc.Load(); vc != nil {
+			vc.quiet()
+			vc.close()
+		}
+		l.media.Close()
+		l.connMu.Lock()
+		if l.conn != nil {
+			l.conn.Close()
+		}
+		l.connMu.Unlock()
+		if r != ReasonBotRemoved {
+			l.bot.leaveVoice(l.guild)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		if err := l.bot.rest.SetNick(ctx, l.guild, ""); err != nil && r != ReasonBotRemoved {
+			l.bot.log.Info("could not take the bot's nickname back", "err", err)
+		}
+		cancel()
+		l.bot.log.Info("left a Discord voice channel", "guild", l.guild, "channel", l.channel, "reason", string(r), "err", err,
+			"frames_from_asterisk", l.stats.fromPhone.Load(), "frames_to_discord", l.stats.toDiscord.Load(),
+			"frames_from_discord", l.stats.fromDiscord.Load(), "frames_to_asterisk", l.stats.toPhone.Load())
+		close(l.done)
+	})
+}
+
+// moveTo connects to the voice server the channel moved to.
+func (l *Link) moveTo(endpoint, token string) {
+	old := l.vc.Load()
+	if old == nil || l.ctx.Err() != nil {
+		return
+	}
+	l.moving.Store(true)
+	defer l.moving.Store(false)
+	p := old.p
+	p.Endpoint, p.Token = endpoint, token
+	ctx, cancel := context.WithTimeout(l.ctx, 15*time.Second)
+	defer cancel()
+	vc, err := dialVoice(ctx, p, l.bot.log.With("guild", l.guild))
+	if err != nil {
+		l.endErr(ReasonLost, err)
+		return
+	}
+	l.vc.Store(vc)
+	old.close()
+	select {
+	case l.swap <- struct{}{}:
+	default:
+	}
+	l.bot.log.Info("followed the Discord voice channel to another voice server", "guild", l.guild)
+}
+
+// watch rejoins when the voice connection ends on its own, unless Discord
+// says the bot was removed or the channel moved.
+func (l *Link) watch() {
+	for {
+		vc := l.vc.Load()
+		select {
+		case <-l.ctx.Done():
+			return
+		case <-vc.done:
+		}
+		// Give Discord's gateway two seconds to say why: a move swaps
+		// the connection, a removal ends the link.
+		select {
+		case <-l.ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+		if l.vc.Load() != vc || l.moving.Load() {
+			continue
+		}
+		ctx, cancel := context.WithTimeout(l.ctx, 20*time.Second)
+		nvc, err := l.bot.joinVoice(ctx, l.guild, l.channel)
+		cancel()
+		if err != nil {
+			l.endErr(ReasonLost, fmt.Errorf("joining again after %v: %w", vc.err, err))
+			return
+		}
+		l.vc.Store(nvc)
+		select {
+		case l.swap <- struct{}{}:
+		default:
+		}
+	}
+}
+
+// uplink carries the callers' audio to Discord: AudioSocket from
+// Asterisk, the speech gate, Opus, DAVE, the voice server.
+func (l *Link) uplink() {
+	enc, err := newEncoder()
+	if err != nil {
+		l.endErr(ReasonLost, err)
+		return
+	}
+	var g gate
+	pcm := make([]int16, 0, FrameLen*4)
+	frame := make([]int16, FrameLen)
+	stereo := make([]int16, FrameLen*2)
+	for {
+		conn, err := l.media.Accept()
+		if err != nil {
+			return
+		}
+		if !l.hello(conn) {
+			conn.Close()
+			continue
+		}
+		l.connMu.Lock()
+		if l.conn != nil {
+			l.conn.Close()
+		}
+		l.conn = conn
+		l.connMu.Unlock()
+		l.bot.log.Info("Asterisk's audio for a Discord channel connected", "guild", l.guild, "from", conn.RemoteAddr().String())
+		pcm = pcm[:0]
+		for {
+			kind, payload, err := readAudioSocket(conn)
+			if err != nil {
+				break
+			}
+			switch kind {
+			case audioSocketHangup:
+				conn.Close()
+			case audioSocketError:
+				l.bot.log.Warn("Asterisk reported an error on a Discord channel's audio", "guild", l.guild, "code", payload)
+			case audioSocketSlin16:
+				l.stats.fromPhone.Add(1)
+				for i := 0; i+1 < len(payload); i += 2 {
+					pcm = append(pcm, int16(binary.LittleEndian.Uint16(payload[i:])))
+				}
+			}
+			for len(pcm) >= FrameLen {
+				copy(frame, pcm[:FrameLen])
+				pcm = append(pcm[:0], pcm[FrameLen:]...)
+				for i, v := range frame {
+					stereo[2*i], stereo[2*i+1] = v, v
+				}
+				opusFrame, err := enc.Encode(stereo, FrameLen)
+				if err != nil {
+					continue
+				}
+				out := g.feed(append([]byte(nil), opusFrame...), rms(frame))
+				vc := l.vc.Load()
+				if vc == nil {
+					continue
+				}
+				if len(out) == 0 {
+					if !g.open {
+						vc.quiet()
+						vc.skip()
+					}
+					continue
+				}
+				for _, f := range out {
+					if err := vc.send(f); err == nil {
+						l.stats.toDiscord.Add(1)
+					}
+				}
+			}
+		}
+		conn.Close()
+		l.connMu.Lock()
+		if l.conn == conn {
+			l.conn = nil
+		}
+		l.connMu.Unlock()
+	}
+}
+
+// hello reads the UUID Asterisk sends first and checks it is the link's.
+func (l *Link) hello(conn net.Conn) bool {
+	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	defer conn.SetReadDeadline(time.Time{})
+	kind, payload, err := readAudioSocket(conn)
+	if err != nil || kind != audioSocketUUID || len(payload) != 16 {
+		return false
+	}
+	return formatUUID(payload) == l.session
+}
+
+// downlink carries the channel's audio to the callers: frames from the
+// voice connection, a jitter buffer and decoder per speaker, the mix,
+// RTP to Asterisk every 20 ms.
+func (l *Link) downlink() {
+	mix := newMixer()
+	t := time.NewTicker(FrameMillis * time.Millisecond)
+	defer t.Stop()
+	msg := make([]byte, 3+FrameLen*2)
+	ssrcs := map[string]uint32{}
+	for {
+		vc := l.vc.Load()
+		select {
+		case <-l.ctx.Done():
+			return
+		case <-l.swap:
+			// Another voice server: the speakers' SSRCs start over.
+			mix = newMixer()
+			ssrcs = map[string]uint32{}
+		case f := <-vc.frames:
+			if l.stats.fromDiscord.Add(1) == 1 {
+				l.bot.log.Info("the Discord channel's audio arrived", "guild", l.guild, "user", f.UserID)
+			}
+			ssrcs[f.UserID] = f.SSRC
+			mix.push(f.SSRC, f.Seq, f.Opus)
+		case user := <-vc.left:
+			if s, ok := ssrcs[user]; ok {
+				mix.drop(s)
+				delete(ssrcs, user)
+			}
+		case <-t.C:
+			pcm := mix.next()
+			if pcm == nil {
+				continue
+			}
+			l.connMu.Lock()
+			conn := l.conn
+			l.connMu.Unlock()
+			if conn == nil {
+				continue
+			}
+			msg[0] = audioSocketSlin16
+			binary.BigEndian.PutUint16(msg[1:3], uint16(FrameLen*2))
+			for i, v := range pcm {
+				binary.LittleEndian.PutUint16(msg[3+2*i:], uint16(v))
+			}
+			_ = conn.SetWriteDeadline(time.Now().Add(time.Second))
+			if _, err := conn.Write(msg); err == nil {
+				l.stats.toPhone.Add(1)
+			}
+		}
+	}
+}
+
+// The AudioSocket messages: a kind, a 16-bit big-endian length, the
+// payload; audio is 16-bit little-endian samples.
+const (
+	audioSocketHangup = 0x00
+	audioSocketUUID   = 0x01
+	audioSocketSlin16 = 0x12
+	audioSocketError  = 0xff
+)
+
+func readAudioSocket(conn net.Conn) (byte, []byte, error) {
+	var h [3]byte
+	if _, err := io.ReadFull(conn, h[:]); err != nil {
+		return 0, nil, err
+	}
+	n := int(binary.BigEndian.Uint16(h[1:3]))
+	payload := make([]byte, n)
+	if _, err := io.ReadFull(conn, payload); err != nil {
+		return 0, nil, err
+	}
+	return h[0], payload, nil
+}
+
+// newUUID makes a random UUID (version 4) in its text form.
+func newUUID() string {
+	b := make([]byte, 16)
+	_, _ = crand.Read(b)
+	b[6] = b[6]&0x0f | 0x40
+	b[8] = b[8]&0x3f | 0x80
+	return formatUUID(b)
+}
+
+func formatUUID(b []byte) string {
+	h := hex.EncodeToString(b)
+	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
+}
+
+// Stats counts the frames that went to the phone and to Discord.
+func (l *Link) Stats() (toPhone, toDiscord int64) {
+	return l.stats.toPhone.Load(), l.stats.toDiscord.Load()
+}

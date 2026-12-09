@@ -3,7 +3,6 @@ package console
 import (
 	"bytes"
 	"compress/gzip"
-	"context"
 	"encoding/json"
 	"io"
 	"net"
@@ -57,12 +56,7 @@ type server struct {
 
 // eachDB runs fn on SQLite and, with NEOPBX_TEST_POSTGRES_DSN, PostgreSQL.
 func eachDB(t *testing.T, fn func(t *testing.T, db *store.DB)) {
-	storetest.Each(t, func(t *testing.T, db *store.DB) {
-		if _, err := db.Migrate(context.Background()); err != nil {
-			t.Fatal(err)
-		}
-		fn(t, db)
-	})
+	storetest.EachMigrated(t, fn)
 }
 
 func newServer(t *testing.T, db *store.DB, env map[string]string) *server {
