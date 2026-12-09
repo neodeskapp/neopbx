@@ -31,6 +31,10 @@ func init() {
 		usage: "reset-password USERNAME [--password-stdin] [--remove-second-factor]   set a new password and end the account's sessions",
 		run:   runResetPassword,
 	}
+	subcommands["forget-directory-entry"] = subcommand{
+		usage: "forget-directory-entry USERNAME   let the next directory sign-in of this name take the account (after its entry moved)",
+		run:   runForgetDirectoryEntry,
+	}
 	subcommands["console-allow-from"] = subcommand{
 		usage: "console-allow-from show | clear   show or clear the console's network allow list",
 		run:   runConsoleAllowFrom,
@@ -211,5 +215,51 @@ func runConsoleAllowFrom(args []string, stdout, stderr io.Writer) int {
 		return exitFailed
 	}
 	fmt.Fprintln(stdout, "The allow list is cleared: the console takes requests from every address again.")
+	return exitOK
+}
+
+// runForgetDirectoryEntry is "forget-directory-entry": a directory account
+// keeps the DN of the entry it was made for, and a sign-in of another
+// entry with the same name is refused. When the person's entry moved to
+// another DN, this forgets the stored one; the next directory sign-in of
+// the account's name takes the account and the audit log says
+// account.directory_entry_changed with the new DN.
+func runForgetDirectoryEntry(args []string, stdout, stderr io.Writer) int {
+	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
+		fmt.Fprintln(stderr, "usage: neopbx-server "+subcommands["forget-directory-entry"].usage)
+		return exitUsage
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	db, ok := localStore(ctx, stderr)
+	if !ok {
+		return exitFailed
+	}
+	defer db.Close()
+	a, found, err := authn.FindAccount(ctx, db, args[0])
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	if !found {
+		fmt.Fprintf(stderr, "neopbx-server: there is no account %q\n", authn.NormalizeUsername(args[0]))
+		return exitFailed
+	}
+	if a.IdentitySource != authn.SourceLDAP {
+		fmt.Fprintf(stderr, "neopbx-server: %s does not sign in through the directory\n", a.Username)
+		return exitFailed
+	}
+	err = db.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET external_id = '', updated_at = ? WHERE id = ?`, store.TimeValue(time.Now()), a.ID); err != nil {
+			return err
+		}
+		return auditlog.Write(ctx, tx, localActor(), auditlog.Entry{Action: "account.directory_entry_forgotten", TargetType: "account",
+			TargetID: fmt.Sprint(a.ID), Details: map[string]any{"username": a.Username, "dn": a.ExternalID}})
+	})
+	if err != nil {
+		fmt.Fprintf(stderr, "neopbx-server: %v\n", err)
+		return exitFailed
+	}
+	fmt.Fprintf(stdout, "%s no longer belongs to %s. The next directory sign-in of this name takes the account.\n", a.Username, a.ExternalID)
 	return exitOK
 }
