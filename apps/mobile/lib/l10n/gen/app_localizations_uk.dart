@@ -2272,9 +2272,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsCallWaiting => 'Очікування виклику';
 
   @override
-  String get settingsCallWaitingHint => 'Дозволити другий вхідний дзвінок під час розмови.';
-
-  @override
   String get settingsCalls => 'Дзвінки';
 
   @override
@@ -2354,9 +2351,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Вхідні дзвінки';
-
-  @override
-  String get settingsNotifyCallsHint => 'Завжди увімкнено, щоб не пропустити жодного дзвінка.';
 
   @override
   String get settingsNotifyHidePreview => 'Приховати відправника та текст повідомлення';
@@ -2485,12 +2479,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Відтворити тестовий сигнал';
-
-  @override
-  String get settingsTextSize => 'Розмір тексту';
-
-  @override
-  String get settingsTextSizeHint => 'Використовує налаштування розміру тексту телефону.';
 
   @override
   String get settingsTitle => 'Налаштування';
@@ -2683,11 +2671,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInScanQr => 'Сканувати QR-код';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Твою сесію завершено на сервері, тому потрібно увійти ще раз.';
 
   @override
@@ -2876,11 +2859,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get teamDepartment => 'Відділ';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, внутрішній $number';
-  }
-
-  @override
   String get teamEmptyText => 'Тут з’являються твої колеги та їхній статус.';
 
   @override
@@ -2938,11 +2916,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count очікує';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active з $total активні';
   }
 
   @override
@@ -3128,10 +3101,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Не вдалося завантажити привітання.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Абоненти чують привітання перед сигналом. Без власного звучить стандартне оголошення.';
 
   @override
   String get voicemailGroupAdmin => 'Скринька';

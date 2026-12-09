@@ -4,7 +4,9 @@
   the address and hands it over; empty when there is none.
 
   The server says which address the link gives which account, or that it
-  cannot be used (unknown, used, cancelled and expired look the same).
+  cannot be used (unknown, used, cancelled and expired look the same). An
+  address another account has as a confirmed one is refused on the button,
+  without saying which account; the link is spent then.
   Reading the link changes nothing: the person confirms with the button,
   so a mail scanner that opens links confirms nothing. It needs no
   session, as the mail may be opened on another device.
@@ -36,7 +38,7 @@
 
 	let { token, onspent }: Props = $props();
 
-	type Phase = 'loading' | 'failed' | 'invalid' | 'ask' | 'done';
+	type Phase = 'loading' | 'failed' | 'invalid' | 'ask' | 'done' | 'refused';
 	let phase = $state<Phase>('loading');
 	let found = $state.raw<EmailConfirmationInfo | null>(null);
 	let heading = $state<HTMLElement | null>(null);
@@ -85,6 +87,10 @@
 			if (err instanceof ApiError && err.status === 404) {
 				onspent?.();
 				phase = 'invalid';
+			} else if (err instanceof ApiError && err.code === 'email_confirmed_elsewhere') {
+				onspent?.();
+				error = err.message;
+				phase = 'refused';
 			} else error = err instanceof ApiError ? err.message : t('errors.network');
 		} finally {
 			busy = false;
@@ -108,10 +114,14 @@
 			<div><Button href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
 		{:else if phase === 'ask' && found}
 			<p>{t('confirm_email.question', { email: found.email, username: found.username })}</p>
+			<p class="what">{t('confirm_email.single_sign_on')}</p>
 			{#if error}<Notice tone="danger" role="alert" message={error} />{/if}
 			<div>
 				<Button variant="primary" {busy} onclick={() => void confirm()}>{t('confirm_email.action')}</Button>
 			</div>
+		{:else if phase === 'refused'}
+			<Notice tone="warning" role="alert" message={error} />
+			<div><Button href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
 		{:else if phase === 'done' && found}
 			<p role="status">{t('confirm_email.done', { email: found.email, username: found.username })}</p>
 			<div><Button variant="primary" href={link('/login')}>{t('errors.go_sign_in')}</Button></div>
@@ -128,5 +138,8 @@
 	.confirm-body p {
 		margin: 0;
 		overflow-wrap: anywhere;
+	}
+	.confirm-body .what {
+		color: var(--text-muted);
 	}
 </style>

@@ -1,7 +1,7 @@
 <!--
   The error page's content: heading and sentence
-  for 403, 404 or 500, what to do next, and the way on: the overview when
-  signed in, the sign-in page otherwise; Try again (reload) after a server
+  for 403, 404 or 500, what to do next, and the way on: the start page by
+  its name when signed in ("Go to Live"), the sign-in page otherwise; Try again (reload) after a server
   error. A 403 may carry the route's own title and message (guest links
   pass the server's reason). Signed in, a 403 says who you are.
   `standalone`: outside the console shell, with the console's name above.
@@ -21,8 +21,9 @@
 		user?: { username: string; roleLabel: string } | null;
 		standalone?: boolean;
 		appName?: string;
-		/** Where "Go to the overview" leads when signed in */
+		/** Where the way on leads when signed in: the start page, and its name for "Go to Home" */
 		home?: string;
+		homeText?: string;
 	}
 
 	let {
@@ -33,7 +34,8 @@
 		user = null,
 		standalone = false,
 		appName = '',
-		home = '/'
+		home = '/',
+		homeText = ''
 	}: Props = $props();
 
 	const kind = $derived(status === 403 ? 'forbidden' : status === 404 ? 'not_found' : 'server_error');
@@ -71,7 +73,7 @@
 				{/if}
 				{#if user}
 					<Button href={home} variant={kind === 'server_error' ? 'secondary' : 'primary'}
-						>{t('errors.go_home')}</Button
+						>{homeText ? t('errors.go_to', { page: homeText }) : t('errors.go_start')}</Button
 					>
 				{:else}
 					<Button href="/login" variant={kind === 'server_error' ? 'secondary' : 'primary'}

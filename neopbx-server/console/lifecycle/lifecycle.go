@@ -9,8 +9,10 @@ package lifecycle
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
@@ -56,7 +58,9 @@ func Disable(ctx context.Context, tx *store.Tx, id int64, now time.Time) error {
 	if err := guardOwner(ctx, tx, id); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE accounts SET status = 'disabled', disabled_at = ?, updated_at = ? WHERE id = ?`,
+	// Whoever disables an account takes it from the directory check's
+	// hands (directory_disabled_at, console/identity)
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET status = 'disabled', disabled_at = ?, directory_disabled_at = NULL, updated_at = ? WHERE id = ?`,
 		store.TimeValue(now), store.TimeValue(now), id); err != nil {
 		return err
 	}
@@ -65,7 +69,8 @@ func Disable(ctx context.Context, tx *store.Tx, id int64, now time.Time) error {
 
 // Enable makes a disabled account active again.
 func Enable(ctx context.Context, tx *store.Tx, id int64, now time.Time) error {
-	_, err := tx.Exec(ctx, `UPDATE accounts SET status = 'active', disabled_at = NULL, updated_at = ? WHERE id = ?`, store.TimeValue(now), id)
+	_, err := tx.Exec(ctx, `UPDATE accounts SET status = 'active', disabled_at = NULL, directory_disabled_at = NULL, updated_at = ? WHERE id = ?`,
+		store.TimeValue(now), id)
 	return err
 }
 
@@ -126,6 +131,31 @@ type Ended struct {
 	Tokens       int64
 	Passkeys     int64
 	SecondFactor bool
+	// VoicemailPIN and HotDeskPIN say whether the extension's voicemail
+	// PIN and its PIN for shared phones were reset.
+	VoicemailPIN, HotDeskPIN bool
+	// Phones are what kept working: the extension's devices that sign in
+	// with a password of their own (not through the server's socket), and
+	// shared phones logged in as the extension.
+	Phones []Phone
+}
+
+// Phone is a device that kept working after EndCredentials.
+type Phone struct {
+	ID   int64  `json:"id,string"`
+	Name string `json:"name"`
+	// Kind is the device's kind, or "shared" for a shared phone logged in
+	// as the extension.
+	Kind string `json:"kind"`
+}
+
+// PhoneNames lists the phones' names, for an event's sentence.
+func PhoneNames(phones []Phone) string {
+	names := make([]string, len(phones))
+	for i, p := range phones {
+		names[i] = p.Name
+	}
+	return strings.Join(names, ", ")
 }
 
 // EndCredentials ends every way to sign in to the account or act as it
@@ -134,9 +164,18 @@ type Ended struct {
 // passkeys, the second factor and recovery codes, the password and the
 // links that set one, app invitations, an address change that waits,
 // web push subscriptions, the secret of faxes sent by mail and click to
-// call pairings that were approved but have no token yet. An
-// identity provider's person who takes over a local account
-// (console/identity) gets it with nothing of its former holder's left.
+// call pairings that were approved but have no token yet; and of its
+// extension the voicemail PIN and the PIN for shared phones. An
+// identity provider's person who takes over a local account, or another
+// directory entry an admin gives a directory account (console/identity),
+// gets it with nothing of its former holder's left.
+//
+// The web caller's and the apps' SIP logins work only through the
+// server's socket, which needs a session of the account, so they end with
+// the sessions. Phones that sign in with a password of their own keep
+// working: a phone on a desk is a thing, not the person's credential, and
+// a new password would take its line down. Ended.Phones names them, so an
+// admin can set them up again.
 func EndCredentials(ctx context.Context, tx *store.Tx, id int64, now time.Time) (Ended, error) {
 	var e Ended
 	count := func(query string) (int64, error) {
@@ -190,5 +229,47 @@ func EndCredentials(ctx context.Context, tx *store.Tx, id int64, now time.Time) 
 			return e, err
 		}
 	}
-	return e, nil
+	err = endExtensionSecrets(ctx, tx, id, &e)
+	return e, err
+}
+
+// endExtensionSecrets resets the PINs of the account's extension and lists
+// the phones that keep working.
+func endExtensionSecrets(ctx context.Context, tx *store.Tx, id int64, e *Ended) error {
+	var ext int64
+	err := tx.QueryRow(ctx, `SELECT id FROM extensions WHERE account_id = ?`, id).Scan(&ext)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	res, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET pin_hash = '', pin_failures = 0, locked_until = NULL
+		WHERE kind = 'extension' AND extension_id = ? AND pin_hash <> ''`, ext)
+	if err != nil {
+		return err
+	}
+	n, _ := res.RowsAffected()
+	e.VoicemailPIN = n > 0
+	if res, err = tx.Exec(ctx, `UPDATE hotdesk_users SET pin_hash = '', failures = 0, locked_until = NULL
+		WHERE extension_id = ? AND pin_hash <> ''`, ext); err != nil {
+		return err
+	}
+	n, _ = res.RowsAffected()
+	e.HotDeskPIN = n > 0
+	rows, err := tx.Query(ctx, `SELECT id, name, kind FROM devices WHERE extension_id = ? AND transport <> 'ws'
+		UNION ALL SELECT d.id, d.name, 'shared' FROM hotdesk_devices h JOIN devices d ON d.id = h.device_id WHERE h.extension_id = ?
+		ORDER BY 1`, ext, ext)
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var p Phone
+		if err := rows.Scan(&p.ID, &p.Name, &p.Kind); err != nil {
+			return err
+		}
+		e.Phones = append(e.Phones, p)
+	}
+	return rows.Err()
 }

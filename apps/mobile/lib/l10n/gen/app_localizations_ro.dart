@@ -2279,9 +2279,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get settingsCallWaiting => 'Apel în așteptare';
 
   @override
-  String get settingsCallWaitingHint => 'Permite ca un al doilea apel să sune în timpul unui apel.';
-
-  @override
   String get settingsCalls => 'Apeluri';
 
   @override
@@ -2361,9 +2358,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Apeluri primite';
-
-  @override
-  String get settingsNotifyCallsHint => 'Întotdeauna activat ca să nu pierzi niciun apel.';
 
   @override
   String get settingsNotifyHidePreview => 'Ascunde expeditorul și textul mesajului';
@@ -2493,12 +2487,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Redă un ton de test';
-
-  @override
-  String get settingsTextSize => 'Dimensiunea textului';
-
-  @override
-  String get settingsTextSizeHint => 'Urmează setarea dimensiunii textului din telefon.';
 
   @override
   String get settingsTitle => 'Setări';
@@ -2691,11 +2679,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInScanQr => 'Scanează codul QR';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Sesiunea ta s-a încheiat pe server, așa că trebuie să te conectezi din nou.';
 
   @override
@@ -2885,11 +2868,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get teamDepartment => 'Departament';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, extensia $number';
-  }
-
-  @override
   String get teamEmptyText => 'Colegii tăi și starea lor apar aici.';
 
   @override
@@ -2947,11 +2925,6 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count în așteptare';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active din $total active';
   }
 
   @override
@@ -3137,10 +3110,6 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Saluturile nu au putut fi încărcate.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Apelanții aud un salut înainte de ton. Fără unul al tău se aude mesajul implicit.';
 
   @override
   String get voicemailGroupAdmin => 'Căsuță';

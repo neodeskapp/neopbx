@@ -126,6 +126,26 @@ Needs a signed-in account; only reads. Calls `GET /api/users/avatars`.
 neopbx users avatars
 ```
 
+### neopbx users confirm-emails
+
+Mark the addresses of many accounts as confirmed at once.
+
+Only after you checked that each address is its person's: a confirmed address can link the account to a sign-in provider. Each account must be one you may manage, never your own and never an owner, with an address no other account has as a confirmed one; the others are listed as skipped with the reason. Each confirmation is audited. Find the accounts with neopbx users reach --flag email_unconfirmed.
+
+```sh
+neopbx users confirm-emails --ids A,B [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--ids A,B` | the accounts' ids, from neopbx users reach --flag email_unconfirmed (required) |
+
+Needs the permission account.edit; changes something, so the token needs read and write access; changes who may do what. Calls `POST /api/users/email-confirmations`.
+
+```sh
+neopbx users confirm-emails --ids 14,15,22
+```
+
 ### neopbx users create
 
 Add an account to a department with a role.
@@ -279,6 +299,7 @@ neopbx users reach [flags]
 | `--department-id DEPARTMENT_ID` | only members of this department |
 | `--status active\|disabled` | only active or disabled accounts |
 | `--reach reachable\|unreachable\|no_device` | only people with this reach |
+| `--flag email_unconfirmed\|email_duplicate\|directory_entry_gone` | only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, or a directory account disabled because its entry is gone |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |

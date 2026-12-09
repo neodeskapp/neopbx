@@ -280,18 +280,22 @@ class NeoTabBar extends StatelessWidget {
                                   ],
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
-                                  tab.label,
-                                  maxLines: 1,
-                                  softWrap: false,
-                                  overflow: TextOverflow.ellipsis,
-                                  textAlign: TextAlign.center,
-                                  // Tab labels grow to 150 %; more would push
-                                  // the icons off the bar.
-                                  textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
-                                  style: NeoText.caption.copyWith(
-                                    color: on ? c.ink : c.ink2,
-                                    fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                                // Tab labels grow to 150 %; more would push the
+                                // icons off the bar. A word wider than its tab
+                                // ("Contacts" on a 320 px phone) is drawn
+                                // smaller rather than cut.
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    tab.label,
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    textAlign: TextAlign.center,
+                                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.5),
+                                    style: NeoText.caption.copyWith(
+                                      color: on ? c.ink : c.ink2,
+                                      fontWeight: on ? FontWeight.w600 : FontWeight.w400,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -430,12 +434,10 @@ class ReturnToCallStrip extends StatelessWidget {
       builder: (context, state) => Container(
         constraints: const BoxConstraints(minHeight: 48),
         padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s3, 0),
+        // A plain row with a hairline under it: no tint, no coloured edge.
         decoration: BoxDecoration(
-          color: state.pressed ? c.pressed : c.tint,
-          border: Border(
-            top: BorderSide(color: c.lime, width: 2),
-            bottom: BorderSide(color: c.line),
-          ),
+          color: state.pressed ? c.pressed : null,
+          border: Border(bottom: BorderSide(color: c.line)),
         ),
         child: Row(
           children: [

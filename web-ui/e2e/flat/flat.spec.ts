@@ -17,7 +17,8 @@
 import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures.ts';
-import { UI } from '../roles.ts';
+import { UI, authFile } from '../roles.ts';
+import { keptSession } from '../stack.ts';
 import { ALLOW, findFlatViolations, type FlatAllow, type FlatViolation } from './flat-rules.ts';
 
 /** The web caller is walked on its own below (CALLER_PAGES) */
@@ -266,4 +267,65 @@ test.describe('the live board with calls', () => {
 			expect(found, 'looks the Flat rules rule out').toEqual([]);
 		});
 	}
+});
+
+test.describe('pages outside the console', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ role: 'anonymous', allowProblems: /./ });
+
+	/** Signed out: sign-in, a password link, an invitation, the error page, a kiosk and a meeting's guest page */
+	async function pages(baseURL: string): Promise<string[]> {
+		const owner = await keptSession(baseURL, authFile('owner'));
+		const room = (await (await owner.ctx.get('/api/meetings/personal')).json()) as { data: { link: string } };
+		await owner.ctx.dispose();
+		return [
+			'/login',
+			'/set-password',
+			'/invite',
+			'/error/404',
+			'/error/500',
+			'/kiosk',
+			`/meet/${room.data.link}`
+		];
+	}
+
+	for (const run of [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	]) {
+		test(`at ${run.width} px in ${run.scheme} have no bars, cards or outlined buttons`, async ({
+			page,
+			baseURL
+		}) => {
+			test.setTimeout(3 * 60_000);
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			const found: string[] = [];
+			for (const href of await pages(baseURL!)) {
+				await page.goto(`${UI}${href}`);
+				// The kiosk page without a token has only its sentence, no heading
+				await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
+				await expect(page.locator('main').first()).not.toBeEmpty();
+				await page.waitForTimeout(500);
+				for (const v of await page.evaluate(findFlatViolations, ALLOW)) {
+					found.push(`${href} ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+				}
+			}
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
+	}
+});
+
+test.describe('a page a role may not open', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ role: 'user', allowProblems: /./ });
+
+	test('names the start page it leads to, and is flat (#791)', async ({ page }) => {
+		await page.goto(`${UI}/admin/people`);
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Go to Phone' })).toHaveAttribute('href', `${UI}/phone`);
+		expect(await page.evaluate(findFlatViolations, ALLOW)).toEqual([]);
+	});
 });

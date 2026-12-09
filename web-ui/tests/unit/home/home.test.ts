@@ -56,7 +56,7 @@ describe('Admin Home API schema and fixtures', () => {
 	});
 });
 
-describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
+describe('attentionCopy covers all 13 conditions (17 kinds)', () => {
 	const cases: { item: HomeAttentionItem; title: string; detail: string; action: string }[] = [
 		{
 			item: {
@@ -359,6 +359,54 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 			title: 'Update 1.4.3 is ready',
 			detail: 'Running 1.4.2.',
 			action: 'Open updates'
+		},
+		{
+			item: {
+				kind: 'emails_unconfirmed',
+				severity: 'warning',
+				count: 12,
+				href: '/admin/people?flag=email_unconfirmed',
+				details: {}
+			},
+			title: '12 addresses do not link to single sign-on',
+			detail: 'Nobody confirmed them',
+			action: 'Review in People'
+		},
+		{
+			item: {
+				kind: 'emails_duplicate',
+				severity: 'warning',
+				count: 2,
+				href: '/admin/people?flag=email_duplicate',
+				details: {}
+			},
+			title: '2 accounts share a confirmed address',
+			detail: 'Single sign-on links none of them.',
+			action: 'Review in People'
+		},
+		{
+			item: {
+				kind: 'directory_accounts_disabled',
+				severity: 'warning',
+				count: 1,
+				href: '/admin/people?flag=directory_entry_gone',
+				details: {}
+			},
+			title: '1 directory account was disabled',
+			detail: 'enabled again when it is back',
+			action: 'Review in People'
+		},
+		{
+			item: {
+				kind: 'directory_check_held',
+				severity: 'warning',
+				count: 40,
+				href: '/admin/settings/security#ldap-enabled',
+				details: { accounts: '42' }
+			},
+			title: 'The directory check held back',
+			detail: 'The directory says 40 of 42 entries are gone at once',
+			action: 'Open the directory settings'
 		}
 	];
 

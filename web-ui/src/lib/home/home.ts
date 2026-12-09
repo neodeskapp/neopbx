@@ -265,6 +265,33 @@ export function attentionCopy(item: HomeAttentionItem): AttentionCopy {
 				detail: t('home.att_update_detail', { current: d.current ?? '' }),
 				actionLabel: t('home.att_update_action')
 			};
+		case 'emails_unconfirmed':
+			return {
+				title: tn('home.att_emails_unconfirmed_one', 'home.att_emails_unconfirmed_other', item.count),
+				detail: t('home.att_emails_unconfirmed_detail'),
+				actionLabel: t('home.att_accounts_action')
+			};
+		case 'emails_duplicate':
+			return {
+				title: tn('home.att_emails_duplicate_one', 'home.att_emails_duplicate_other', item.count),
+				detail: t('home.att_emails_duplicate_detail'),
+				actionLabel: t('home.att_accounts_action')
+			};
+		case 'directory_accounts_disabled':
+			return {
+				title: tn('home.att_directory_disabled_one', 'home.att_directory_disabled_other', item.count),
+				detail: t('home.att_directory_disabled_detail'),
+				actionLabel: t('home.att_accounts_action')
+			};
+		case 'directory_check_held':
+			return {
+				title: t('home.att_directory_held_title'),
+				detail: t('home.att_directory_held_detail', {
+					gone: formatNumber(item.count),
+					accounts: formatNumber(parseCount(d.accounts))
+				}),
+				actionLabel: t('home.att_directory_held_action')
+			};
 	}
 }
 

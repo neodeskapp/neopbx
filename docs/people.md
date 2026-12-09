@@ -10,7 +10,11 @@ extensions and devices in [extensions.md](extensions.md).
 extension, the department and the devices (or in amber why calls do not reach them), and at the
 end what a caller meets now (Available, On a call, Away, Cannot be reached, No device) with the
 direct number or the role. Search, the department and the filters Cannot be reached and No device
-are in the address (`?q=&department=&reach=&page=`); the server filters, counts and pages. The page
+are in the address (`?q=&department=&reach=&flag=&page=`); the server filters, counts and pages.
+For those who may change accounts, **Accounts** picks a flag the Admin home's rows lead to:
+**Address not confirmed** (`email_unconfirmed`), with **Mark addresses as confirmed** for the
+people on the page, **Address on several accounts** (`email_duplicate`) and **Directory entry
+gone** (`directory_entry_gone`) ([accounts.md](accounts.md#e-mail-addresses)). The page
 loads the list once and then follows the console events (`device.registration`,
 `extension.presence`, `extension.status`; `pbx.link` and `resync` load it again), so it never asks
 the server in a loop. The counts above the list cover everyone the search and the department
@@ -88,7 +92,7 @@ The old addresses `/users`, `/extensions`, `/admin/people/extensions` and their 
 
 | Route | Needs | What it answers |
 |---|---|---|
-| `GET /api/people?q=&department_id=&status=&reach=&limit=&offset=` | account.view | The accounts of the departments account.view reaches, each with its extension, devices, direct numbers, status, voicemail box and reach; `counts` per reach before the reach filter; `engine` says whether registrations are known |
+| `GET /api/people?q=&department_id=&status=&reach=&flag=&limit=&offset=` | account.view | The accounts of the departments account.view reaches, each with its extension, devices, direct numbers, status, voicemail box and reach; `counts` per reach before the reach filter; `engine` says whether registrations are known |
 | `GET /api/people/{id}` | account.view | One person as the list shows them, with `engine` as on the list; 404 for an account the caller may not see |
 | `POST /api/people` | account.create, and per part extension.edit, device.edit (step-up), voicemail.edit in the department | Add a person: the account with its extension, a desk phone and the voicemail box, all or nothing; answers the user, the password link, the extension, the desk phone's id and the box's id |
 

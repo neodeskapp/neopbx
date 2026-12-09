@@ -65,4 +65,19 @@ abstract final class NeoIcons {
   static const copy = Icons.copy_outlined;
   static const paste = Icons.content_paste_outlined;
   static const email = Icons.mail_outline;
+
+  // Chat
+  static const attach = Icons.attach_file;
+  static const camera = Icons.photo_camera_outlined;
+  static const photo = Icons.photo_outlined;
+  static const file = Icons.description_outlined;
+  static const more = Icons.more_vert;
+  static const reply = Icons.reply;
+  static const edit = Icons.edit_outlined;
+  static const muted = Icons.notifications_off_outlined;
+  static const quickReply = Icons.bolt_outlined;
+  static const download = Icons.download_outlined;
+  static const sms = Icons.sms_outlined;
+  static const checkDone = Icons.done_all;
+  static const clock = Icons.schedule;
 }
