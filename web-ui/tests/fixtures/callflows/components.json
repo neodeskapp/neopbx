@@ -1179,7 +1179,8 @@
 		"max_steps": 1000
 	},
 	"providers": [
-		"phonebook"
+		"phonebook",
+		"providers"
 	],
 	"speech_to_text": false,
 	"text_to_speech": false
