@@ -34,8 +34,35 @@ const ALLOW: FlatAllow[] = [
 	}
 ];
 
-/** The web caller has its own design (docs/caller-design.md) and its own checks */
+/** The web caller is walked on its own below (CALLER_PAGES) */
 const NOT_CONSOLE = /^\/phone\/?$/;
+
+/** The web caller's own pages (docs/web-caller.md), drawn by the same rules */
+const CALLER_PAGES = [
+	'/phone',
+	'/phone/recent',
+	'/phone/team',
+	'/phone/chat',
+	'/phone/voicemail',
+	'/phone/contacts',
+	'/phone/settings',
+	'/phone/history'
+];
+
+/** What the web caller may keep besides ALLOW */
+const CALLER_ALLOW: FlatAllow[] = [
+	...ALLOW,
+	{
+		selector: '.np-key',
+		kinds: ['outlined'],
+		reason: "the dial pad's keys are a phone's keys: round outlined keys are how people find and hit them"
+	},
+	{
+		selector: '.phone-bottom-rail',
+		kinds: ['box'],
+		reason: 'the area rail at phone width is the frame of the console, as .rail is on a wide screen'
+	}
+];
 
 type Area = { id: string; href: string; entries: { href: string; tabs: { href: string }[] }[] };
 
@@ -148,5 +175,40 @@ test.describe('console pages', () => {
 				expect(found, 'looks the Flat rules rule out').toEqual([]);
 			});
 		}
+	}
+});
+
+test.describe('web caller pages', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ allowProblems: /./ });
+	test.describe.configure({ mode: 'parallel' });
+
+	const RUNS = [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	];
+	for (const run of RUNS) {
+		test(`the caller at ${run.width} px in ${run.scheme} has no bars, cards or outlined buttons`, async ({
+			page
+		}) => {
+			test.setTimeout(5 * 60_000);
+			await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			const found: string[] = [];
+			for (const href of CALLER_PAGES) {
+				await page.goto(`${UI}${href}`);
+				await expect(page.locator('.np-app')).toBeVisible({ timeout: 15_000 });
+				await page
+					.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), undefined, { timeout: 5_000 })
+					.catch(() => undefined);
+				await page.mouse.move(1, run.height - 1);
+				await page.waitForTimeout(250);
+				for (const v of await page.evaluate(findFlatViolations, CALLER_ALLOW)) {
+					found.push(`${href} ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+				}
+			}
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
 	}
 });
