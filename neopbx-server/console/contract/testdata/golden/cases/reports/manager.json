@@ -46,7 +46,6 @@
         "disabled_at": null,
         "display_name": "Mira Novak",
         "email": "mira.novak@fernhill.example",
-        "email_confirmed": true,
         "first_name": "Mira",
         "formats": "",
         "has_password": true,

@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/route-points/{id}/calls",
+ "id": "HEAD /api/live-chat/blocks",
  "request": {
   "method": "HEAD",
-  "path": "/api/route-points/999999999/calls"
+  "path": "/api/live-chat/blocks"
  },
  "answers": [
   {
@@ -32,7 +32,8 @@
   },
   {
    "roles": [
-    "user"
+    "user",
+    "receptionist"
    ],
    "status": 403,
    "headers": {
@@ -57,13 +58,12 @@
   },
   {
    "roles": [
-    "receptionist",
     "group_admin",
     "manager",
     "system_admin",
     "owner"
    ],
-   "status": 404,
+   "status": 200,
    "headers": {
     "cache-control": "no-store",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

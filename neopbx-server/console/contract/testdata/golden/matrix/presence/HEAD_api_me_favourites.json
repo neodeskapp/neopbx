@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/me/status",
+ "id": "HEAD /api/me/favourites",
  "request": {
   "method": "HEAD",
-  "path": "/api/me/status"
+  "path": "/api/me/favourites"
  },
  "answers": [
   {

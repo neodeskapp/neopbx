@@ -31,6 +31,7 @@
     "data.database",
     "data.files_bytes",
     "data.files_count",
+    "data.schema_version",
     "data.size_bytes"
    ],
    "body": {
@@ -58,7 +59,7 @@
       ],
       "name": "Before the phone rollout",
       "product_version": "<version>",
-      "schema_version": 50,
+      "schema_version": 0,
       "secret_matches": true,
       "size_bytes": 0
      },

@@ -46,7 +46,6 @@
         "disabled_at": null,
         "display_name": "Ben Schulz",
         "email": "ben.schulz@fernhill.example",
-        "email_confirmed": true,
         "first_name": "Ben",
         "formats": "",
         "has_password": true,

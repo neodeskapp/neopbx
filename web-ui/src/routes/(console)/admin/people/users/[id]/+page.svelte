@@ -53,6 +53,7 @@
 	import { formatPhone, formatWords, timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
+	import { keepEdits } from '#lib/people/people.ts';
 	import PasswordLinkView from '#lib/people/PasswordLinkView.svelte';
 	import PersonMark from '#lib/people/PersonMark.svelte';
 	import { applyEvent, deviceWords, markOf, personState } from '#lib/people/reach.ts';
@@ -63,12 +64,14 @@
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
+	import AttentionRow from '#lib/ui/AttentionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import DangerZone from '#lib/ui/DangerZone.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import Input from '#lib/ui/Input.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
+	import Notice from '#lib/ui/Notice.svelte';
 	import SaveBar from '#lib/ui/SaveBar.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import States from '#lib/ui/States.svelte';
@@ -97,7 +100,13 @@
 	/** The extension's updated_at as loaded: its change is refused when someone saved it since */
 	let extensionVersion = $state('');
 
-	async function load() {
+	/**
+	 * Loads the person and the form. `keep` (a live resync, the phone engine
+	 * coming or going) keeps what the admin edited and has not saved yet.
+	 */
+	async function load(keep = false) {
+		const edits =
+			keep && dirty ? { mine: $state.snapshot(values) as Values, was: JSON.parse(initial) as Values } : null;
 		try {
 			const { engine: state, ...p } = await getPerson(id);
 			person = p;
@@ -106,6 +115,7 @@
 			notFound = false;
 			await Promise.all([loadForwarding(p), loadBox(p), loadExtensionVersion(p)]);
 			reset();
+			if (edits) values = keepEdits(values, edits.mine, edits.was);
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 404) notFound = true;
 			else loadError = err instanceof Error && err.message ? err.message : t('users.load_failed');
@@ -158,12 +168,12 @@
 		if (!allowed) return;
 		return onConsoleEvents((event) => {
 			if (!person) return;
-			if (event.type === 'resync') return void load();
+			if (event.type === 'resync') return void load(true);
 			if (event.type === 'pbx.link') {
 				engine = (event.link as { connected?: boolean } | undefined)?.connected
 					? 'connected'
 					: 'disconnected';
-				return void load();
+				return void load(true);
 			}
 			const next = applyEvent(person, event, engine);
 			if (next) person = next;
@@ -746,19 +756,29 @@
 		</div>
 
 		{#if band}
-			<div class={['band', `is-${band.tone}`]} role="status">
-				<div class="band-copy">
-					<span class="band-title">{band.title}</span>
-					<p>{band.text}</p>
-				</div>
-				{#if (p.reach === 'unreachable' || p.reach === 'no_device') && canEditAccount && p.user.identity_source === 'local'}
-					<Button size="sm" busy={actionBusy === 'link'} onclick={() => void makeLink()}
-						>{t('people.send_link')}</Button
-					>
-				{:else if p.reach === 'no_extension' && canEditExtension}
-					<Button size="sm" variant="primary" onclick={() => (extensionSheet = true)}
-						>{t('extensions.add')}</Button
-					>
+			{@const sendLink =
+				(p.reach === 'unreachable' || p.reach === 'no_device') &&
+				canEditAccount &&
+				p.user.identity_source === 'local'}
+			<div class="band" role="status">
+				{#if band.tone === 'warn'}
+					<AttentionRow
+						tone="warning"
+						title={band.title}
+						detail={band.text}
+						action={sendLink ? t('people.send_link') : undefined}
+						onclick={sendLink ? () => void makeLink() : undefined}
+					/>
+				{:else}
+					<Notice title={band.title} message={band.text}>
+						{#if p.reach === 'no_extension' && canEditExtension}
+							<p class="band-action">
+								<Button size="sm" variant="primary" onclick={() => (extensionSheet = true)}
+									>{t('extensions.add')}</Button
+								>
+							</p>
+						{/if}
+					</Notice>
 				{/if}
 			</div>
 		{/if}
@@ -1103,25 +1123,10 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.band {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: center;
-		gap: 16px;
-		margin-bottom: 22px;
-		padding-block: 14px 14px;
+		margin-bottom: 8px;
 	}
-	.band-copy {
-		display: grid;
-		gap: 4px;
-	}
-	.band-title {
-		font-size: 15px;
-		font-weight: 600;
-	}
-	.band p {
-		margin: 0;
-		color: var(--np-ink-2);
-		font-size: 13px;
+	.band-action {
+		margin: 8px 0 0;
 	}
 	.person-page :global(.section-title) {
 		margin: 0;
@@ -1130,7 +1135,10 @@
 		font-size: 13px;
 		font-weight: 600;
 	}
+	/* Rows hang their hairlines out by the row padding, as the tables
+	   below do, so the page keeps one left edge for its text */
 	.rows {
+		margin-inline: calc(-1 * var(--row-pad-x));
 		border-top: 1px solid var(--np-line);
 	}
 	.person-page :global(.section) {
@@ -1142,6 +1150,8 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px 16px;
+		margin-inline: calc(-1 * var(--row-pad-x));
+		padding-inline: var(--row-pad-x);
 		border-bottom: 1px solid var(--np-line);
 	}
 	.person-page :global(.section-head .section-title) {
@@ -1162,7 +1172,7 @@
 		align-items: center;
 		gap: 8px 24px;
 		min-height: 50px;
-		padding: 7px 0;
+		padding: 7px var(--row-pad-x);
 		border-bottom: 1px solid var(--np-line);
 	}
 	.row > label,
