@@ -596,7 +596,7 @@
 	onclose={() => (visitorOpen = false)}
 >
 	{#if visitor}
-		<VisitorFacts {visitor} />
+		<div class="visitor-facts"><VisitorFacts {visitor} /></div>
 	{:else if visitorError}
 		<ListState state="error" message={visitorError} onretry={() => void showVisitor()} />
 	{:else}
@@ -635,6 +635,20 @@
 </Sheet>
 
 <style>
+	/* The sheet is narrow: each label above its value, as on a phone */
+	.visitor-facts :global(.facts) {
+		grid-template-columns: minmax(0, 1fr);
+		margin: 0;
+	}
+	.visitor-facts :global(.facts > dt) {
+		min-height: 0;
+		padding-bottom: 0;
+		border-bottom: 0;
+		font-size: var(--text-sm);
+	}
+	.visitor-facts :global(.facts > dd) {
+		padding-top: var(--space-1);
+	}
 	.np-chat-thread {
 		display: flex;
 		flex: 1 1 0;
