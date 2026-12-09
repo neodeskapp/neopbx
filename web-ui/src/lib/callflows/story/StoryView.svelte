@@ -14,7 +14,7 @@
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Catalogue, Finding, FlowNode } from '#lib/api/callflows.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatWords } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -25,6 +25,7 @@
 	import { ICONS } from '#lib/util/display.ts';
 	import type { FlowEditor } from '../editor.svelte.ts';
 	import { componentOf, connect, defaultsOf, portsOf, targetOf } from '../model.ts';
+	import { fieldLabel } from '../labels.ts';
 	import { saysLine, sentence, wayText, type Names } from '../sentence.ts';
 	import {
 		branchesAbove,
@@ -42,6 +43,8 @@
 		visibleRows,
 		wayAfter,
 		wayGroups,
+		wayInto,
+		waysLeftOpen,
 		type Choice,
 		type Row,
 		type Way
@@ -67,6 +70,10 @@
 		/** The other flows a sub-flow step may run */
 		flows?: Option[];
 		departmentId: string;
+		/** The flow's id: steps cut from it paste back with their ways */
+		flowId?: string;
+		/** The office hours a new office hours step checks; '' leaves it to choose */
+		defaultSchedule?: string;
 		readonly?: boolean;
 		/** The node ids a tried call passed, in order */
 		path?: readonly string[];
@@ -85,6 +92,8 @@
 		queues = [],
 		flows = [],
 		departmentId,
+		flowId = '',
+		defaultSchedule = '',
 		readonly = false,
 		path = [],
 		current = ''
@@ -170,8 +179,8 @@
 		const comp = componentOf(catalogue, type);
 		if (!comp) return undefined;
 		const cfg = defaultsOf(comp);
-		const first = schedules[0];
-		if (type === 'office_hours' && first) cfg.schedule_id = first.value;
+		// The department's own hours, never another's (#1014)
+		if (type === 'office_hours' && defaultSchedule) cfg.schedule_id = defaultSchedule;
 		return cfg;
 	}
 
@@ -211,7 +220,7 @@
 
 	function paste(at: Way | null, frag: ReturnType<typeof stepClipboard.take>) {
 		if (!at || !frag || readonly) return;
-		const res = pasteSteps(editor.doc, catalogue, at, frag);
+		const res = pasteSteps(editor.doc, catalogue, at, frag, flowId);
 		editor.apply(res.doc);
 		announce(
 			tn('callflows.story.pasted_one', 'callflows.story.pasted_other', frag.nodes.length, {
@@ -222,7 +231,7 @@
 	}
 
 	async function copy(id: string): Promise<boolean> {
-		const frag = copySteps(editor.doc, catalogue, id);
+		const frag = copySteps(editor.doc, catalogue, id, wayInto(rows, id), flowId);
 		if (!frag) return false;
 		await stepClipboard.put(frag);
 		const msg = tn('callflows.story.copied_one', 'callflows.story.copied_other', frag.nodes.length, {
@@ -243,7 +252,21 @@
 		if (!node || node.type === 'start' || readonly) return;
 		const single = wayGroups(editor.doc, node, catalogue).length <= 1;
 		const after = single ? 1 : onlyFrom(editor.doc, id).size;
-		if (after > 1) {
+		// Other ways that lead here would lead nowhere: say which first
+		const open = waysLeftOpen(editor.doc, catalogue, id, !single, wayInto(rows, id));
+		if (open.length) {
+			const ways = open.map((w) => {
+				const from = nodeById.get(w.from);
+				return from ? `${stepName(w.from)}: ${wayText(from, [w.port], t, names)}` : w.port;
+			});
+			const ok = await confirm({
+				title: t('callflows.story.remove_title', { step: stepName(id) }),
+				message: t('callflows.story.remove_open_ways', { ways: formatWords(ways) }),
+				confirmLabel: t('callflows.story.remove'),
+				danger: true
+			});
+			if (!ok) return;
+		} else if (after > 1) {
 			const ok = await confirm({
 				title: t('callflows.story.remove_title', { step: stepName(id) }),
 				message: tn('callflows.story.remove_message_one', 'callflows.story.remove_message_other', after - 1, {
@@ -460,6 +483,8 @@
 							{#if r.kind === 'branch'}
 								<Icon name={folded.has(r.key) ? 'chevron_right' : 'expand_more'} />
 								<span class="story-way">{wayText(r.node, r.ports, t, names)}</span>
+								<!-- A screen reader hears whose way it is (#1016) -->
+								<span class="sr-only">{t('callflows.story.branch_of', { step: stepName(r.node.id) })}</span>
 							{:else if r.kind === 'step'}
 								{#if worst}
 									<span class={['story-mark', worst]} aria-hidden="true">{worst === 'error' ? '!' : '?'}</span
@@ -506,7 +531,11 @@
 					{#if r.kind === 'step' && problems.length && editor.selected !== r.node.id}
 						<ul class="story-problems">
 							{#each problems as f, i (i)}
-								<li class={f.severity}>{f.message}</li>
+								<li class={f.severity}>
+									{f.code === 'required' && f.field
+										? t('callflows.story.required_field', { field: fieldLabel(f.field.split('.')[0] ?? '') })
+										: f.message}
+								</li>
 							{/each}
 						</ul>
 					{/if}

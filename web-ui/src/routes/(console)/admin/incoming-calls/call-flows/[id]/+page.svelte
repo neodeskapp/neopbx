@@ -94,6 +94,12 @@
 	let departments = $state.raw<Department[]>([]);
 	let extensions = $state.raw<{ value: string; label: string }[]>([]);
 	let schedules = $state.raw<{ value: string; label: string }[]>([]);
+	let scheduleList = $state.raw<{ id: string; department_id: string; department_hours: boolean }[]>([]);
+	/** The office hours a new step checks: the department's main hours, else its only ones (#1014) */
+	const defaultSchedule = $derived.by(() => {
+		const own = scheduleList.filter((s) => s.department_id === flow?.department_id);
+		return (own.find((s) => s.department_hours) ?? (own.length === 1 ? own[0] : undefined))?.id ?? '';
+	});
 	let view = $state<'story' | 'map'>('story');
 	let prompts = $state.raw<Prompt[]>([]);
 	let destinations = $state.raw<DestinationOption[]>([]);
@@ -178,7 +184,10 @@
 		);
 		if (can('officehours.view'))
 			allSchedules(ctrl.signal).then(
-				(list) => (schedules = list.map((s) => ({ value: s.id, label: s.name }))),
+				(list) => {
+					scheduleList = list;
+					schedules = list.map((s) => ({ value: s.id, label: s.name }));
+				},
 				() => (schedules = [])
 			);
 		return () => ctrl.abort();
@@ -220,6 +229,10 @@
 	);
 	const wholeFindings = $derived(findings.filter((f) => !f.node_id));
 	const unpublished = $derived(publishedDoc ? changes(publishedDoc, editor.doc) : []);
+	/** The saved draft is the published version: there is nothing to publish (#1018) */
+	const nothingToPublish = $derived(
+		!editor.dirty && !!flow && flow.published_version > 0 && !!publishedDoc && unpublished.length === 0
+	);
 	const fallbackText = $derived.by(() => {
 		const fb = editor.doc.fallback;
 		if (!fb) return t('callflows.fallback_none');
@@ -471,11 +484,12 @@
 						disabled={!editor.dirty}
 						onclick={() => void save()}>{t('callflows.save_draft')}</Button
 					>
-					<!-- One filled action: saving while there are changes, else publishing -->
+					<!-- One filled action: saving while there are changes, else publishing; none with nothing to publish -->
 					<Button
 						class="publish"
 						icon="publish"
-						variant={editor.dirty ? 'secondary' : 'primary'}
+						variant={editor.dirty || nothingToPublish ? 'secondary' : 'primary'}
+						disabled={nothingToPublish}
 						onclick={() => (publishing = true)}>{t('callflows.publish')}</Button
 					>
 					<Button class="test-run" icon={ICONS.start} onclick={() => void tryIt()}
@@ -616,6 +630,8 @@
 				queues={queueOptions}
 				flows={flowOptions}
 				departmentId={flow.department_id}
+				{defaultSchedule}
+				flowId={flow.id}
 				readonly={!canEdit}
 				path={lastRun?.path ?? []}
 				current={stepAt}

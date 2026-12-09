@@ -160,7 +160,7 @@ type harness struct {
 
 var tones = map[string]float64{
 	"ivr.welcome": 1000, "general.goodbye": 1100, "general.invalid_choice": 1200, "flow.enter_digits": 1300,
-	"flow.not_available": 1400, "ivr.option_sales": 1500, "flow.say_number": 1600, "flow.record_after_tone": 1700,
+	"flow.not_available": 1400, "ivr.option_sales": 1500, "flow.say_number": 1600, "flow.record_after_tone": 1700, "tone.beep": 1800,
 }
 
 // run publishes doc as flow 1 (and more docs as 2, 3, ...), checked.

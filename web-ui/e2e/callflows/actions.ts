@@ -17,8 +17,14 @@ export async function openFlow(page: Page, name: string): Promise<void> {
 export const story = (page: Page) => page.getByRole('list', { name: 'The flow, step by step' });
 
 /** A row of the story by its sentence */
+/** A row of the story by its words; a branch's name ends with its step's ("If they press 1 (after: Ask for a key)") */
 export const step = (page: Page, sentence: string | RegExp) =>
-	story(page).getByRole('button', { name: sentence, exact: typeof sentence === 'string' });
+	story(page).getByRole('button', {
+		name:
+			typeof sentence === 'string'
+				? new RegExp(`^${sentence.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\(.*\\))?$`)
+				: sentence
+	});
 
 /** Shows the map: the flow as boxes and wires */
 export async function showMap(page: Page): Promise<void> {

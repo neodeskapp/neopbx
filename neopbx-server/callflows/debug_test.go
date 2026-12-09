@@ -2,6 +2,7 @@ package callflows
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"slices"
 	"strings"
@@ -76,15 +77,56 @@ func TestATestRunWithoutAScriptedAnswerTakesTheErrorPort(t *testing.T) {
 	}
 }
 
-func TestATestRunEndsWhenTheCallerHasNothingMoreToPress(t *testing.T) {
+func TestATestRunPressesNothingWhenTheScriptHasNoMoreKeys(t *testing.T) {
+	// No key left at the PIN: the input times out, as on a real call
 	run := testRun(t, orderFlow(), Script{Inputs: []string{"2"}})
-	if run.Result != "left" || run.Path[len(run.Path)-1] != "pin" {
+	if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "pin", "bye"}) {
 		t.Fatalf("result %s, path %v", run.Result, run.Path)
 	}
-	// An empty input lets the timeout happen.
-	run = testRun(t, orderFlow(), Script{Inputs: []string{""}})
-	if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "bye"}) {
-		t.Fatalf("result %s, path %v", run.Result, run.Path)
+	// An empty line, and an empty script, let the timeout happen.
+	for _, in := range [][]string{{""}, nil} {
+		run = testRun(t, orderFlow(), Script{Inputs: in})
+		if run.Result != ResultDisconnect || !slices.Equal(run.Path, []string{"start", "menu", "bye"}) || portsOf(run) != "start.next menu.timeout" {
+			t.Fatalf("%q: result %s, path %v, ports %s", in, run.Result, run.Path, portsOf(run))
+		}
+	}
+}
+
+func portsOf(run Run) string {
+	var out []string
+	for _, ev := range run.Events {
+		if ev.Event == "port" {
+			out = append(out, ev.NodeID+"."+ev.Port)
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+// A menu that asks again takes the next line each time (#1022): wrong
+// keys line by line or on one line reach "if a wrong key comes", and
+// "no key, then 1" reaches key 1.
+func TestATestRunServesALineEachTimeAMenuAsks(t *testing.T) {
+	d := orderFlow()
+	for i := range d.Nodes {
+		if d.Nodes[i].ID == "menu" {
+			raw, _ := json.Marshal(MenuConfig{Prompts: prompt("ivr.option_sales"), Options: []string{"1", "2"}, TimeoutSeconds: 5,
+				Repeats: 1, MaxInvalid: 3})
+			d.Nodes[i].Config = raw
+		}
+	}
+	for _, tc := range []struct {
+		in    []string
+		ports string
+	}{
+		{[]string{"9", "9", "9"}, "start.next menu.invalid"},
+		{[]string{"999"}, "start.next menu.invalid"},
+		{[]string{"", "1"}, "start.next menu.1"},
+		{[]string{"9", "1"}, "start.next menu.1"},
+	} {
+		run := testRun(t, d, Script{Inputs: tc.in})
+		if got := portsOf(run); got != tc.ports {
+			t.Errorf("%q: ports %s, want %s", tc.in, got, tc.ports)
+		}
 	}
 }
 
@@ -176,5 +218,34 @@ func TestATestRunAnswersTheLookupProvidersFromTheScript(t *testing.T) {
 	}
 	if run.Path[len(run.Path)-1] != "known" || run.Variables["name"].Text() != "Nora Vogel" {
 		t.Fatalf("path %v, variables %v", run.Path, run.Variables)
+	}
+}
+
+// A try plays the prompts as long as a call does, so call.seconds comes
+// out the same (item 5 of the #941/#947 review): a four-second prompt
+// passes three seconds; played as two it would not.
+func TestATestRunPlaysPromptsAsLongAsACall(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).
+		node("hello", TypePlay, PlayConfig{Prompts: prompt("ivr.welcome")}).
+		node("long", TypeCondition, ConditionConfig{Branches: []Branch{{ID: "yes", When: "call.seconds >= 3"}}}).
+		node("sales", TypeTransfer, TransferConfig{Target: "number", Number: "200"}).node("bye", TypeDisconnect, bye()).
+		edge("start", "next", "hello").edge("hello", "next", "long").edge("long", "yes", "sales").edge("long", "else", "bye").Document
+	prog, fs := Check(d, Env{})
+	if HasErrors(fs) {
+		t.Fatal(show(fs))
+	}
+	speaker := ToneSpeaker{Dir: "/t", Tones: map[string]float64{"ivr.welcome": 1000, "general.goodbye": 1100}}
+	for _, tc := range []struct {
+		length time.Duration
+		last   string
+	}{{4 * time.Second, "sales"}, {0, "bye"}} {
+		dbg := &Debugger{Speaker: speaker, Length: func(string) time.Duration { return tc.length }}
+		run, err := dbg.Test(context.Background(), Flow{ID: 4, Number: "704", DepartmentID: 1}, prog, SecretSet{}, Script{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if run.Path[len(run.Path)-1] != tc.last {
+			t.Errorf("prompts of %v: path %v", tc.length, run.Path)
+		}
 	}
 }
