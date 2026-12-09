@@ -17,7 +17,6 @@ import {
 	nextSetupStepKey,
 	changesHomeAttention,
 	reloadsHome,
-	setupPercent,
 	setupStepCopy,
 	visibleFigureCount
 } from '../../../src/lib/home/home.ts';
@@ -371,13 +370,11 @@ describe('attentionCopy covers all 9 conditions (13 kinds)', () => {
 });
 
 describe('setup guide and activity helpers', () => {
-	test('nextSetupStepKey finds the first undone step and setupPercent computes ratio', () => {
+	test('nextSetupStepKey finds the first undone step', () => {
 		const setup = v.parse(wrapped(ConsoleHome), setupFixture).setup;
 		expect(nextSetupStepKey(setup)).toBe('add_numbers');
-		expect(setupPercent(setup)).toBe(25);
 		const doneSetup = v.parse(wrapped(ConsoleHome), runningFixture).setup;
 		expect(nextSetupStepKey(doneSetup)).toBeNull();
-		expect(setupPercent(doneSetup)).toBe(100);
 	});
 
 	test('setupStepCopy reflects done and undone states', () => {

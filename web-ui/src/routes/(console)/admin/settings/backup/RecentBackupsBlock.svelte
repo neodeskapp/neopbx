@@ -27,6 +27,7 @@
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { settingsAlerts } from '#lib/settings/alerts.svelte.ts';
 	import { poll } from '#lib/state/live.ts';
+	import AttentionRow from '#lib/ui/AttentionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import CountLine from '#lib/ui/CountLine.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -197,14 +198,14 @@
 </script>
 
 {#if lastFailed && !running}
-	<div class="attention-banner is-critical" role="status">
-		<div class="attention-copy">
-			<strong>{tf('settings.backup.last_failed_title', 'The last backup failed')}</strong>
-			<span>{lastFailed.error || t('backups.failed')}</span>
-		</div>
-		{#if canRun}
-			<Button size="sm" onclick={() => (creating = true)}>{t('backups.backup_now')}</Button>
-		{/if}
+	<div role="status">
+		<AttentionRow
+			tone="critical"
+			title={tf('settings.backup.last_failed_title', 'The last backup failed')}
+			detail={lastFailed.error || t('backups.failed')}
+			action={canRun ? t('backups.backup_now') : undefined}
+			onclick={canRun ? () => (creating = true) : undefined}
+		/>
 	</div>
 {/if}
 

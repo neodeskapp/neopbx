@@ -77,7 +77,7 @@
 	--radius: 4px;
 	--radius-sm: 3px;
 
-	/* Only floating things cast a shadow */
+	/* Only floating things cast a shadow; nothing on the page has one */
 	--shadow-float: 0 6px 24px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1);
 
 	/* Motion: state changes only */
@@ -156,7 +156,12 @@
 	--content-max: 1600px;
 	--side-w: 360px;
 
-	/* Rail shell tokens (design/console/tokens.css) */
+	/* Rail shell tokens (design/console/tokens.css). The console is flat
+	   (design/console/README.md, "Flat"): a page is one surface. There are no
+	   tints or card radii here; --np-fill, --np-hover and --np-pressed fill
+	   controls and states, --np-raised and --np-shadow are for layers that
+	   float (menus, sheets, dialogs, toasts). The web caller has its own
+	   tokens (lib/caller/tokens.css). */
 	--np-bg: var(--bg-primary, #ffffff);
 	--np-rail: #f5f7f4;
 	--np-raised: var(--bg-elevated, #ffffff);
@@ -169,11 +174,9 @@
 	--np-inverse: #ffffff;
 	--np-line: #e4e8e2;
 	--np-line-strong: #cdd3cb;
-	--np-tint: #f6f9f1;
 	--np-blue: var(--accent-blue, #1f6feb);
 	--np-blue-hover: var(--accent-blue-hover, #195ecc);
 	--np-blue-ink: var(--accent, #1759c4);
-	--np-blue-tint: #f0f6ff;
 	--np-on-blue: var(--on-accent, #ffffff);
 	--np-lime: #4d8f06;
 	--np-on-lime: #141616;
@@ -186,20 +189,15 @@
 	--np-red-hover: #a82127;
 	--np-on-red: #ffffff;
 	--np-red-ink: var(--danger, #b42228);
-	--np-red-tint: #fcf6f6;
 	--np-amber: var(--warning, #9a5b00);
-	--np-amber-tint: #fcf9f2;
 	--np-focus: var(--focus, #1f6feb);
 	--np-scrim: rgb(20 26 23 / 0.28);
 	--np-shadow: 0 12px 40px rgb(20 28 24 / 0.16);
-	--np-shadow-sm: 0 4px 16px rgb(20 28 24 / 0.1);
 	--np-font-display: var(--font-display);
 	--np-font-text: var(--font);
 	--np-font-mono: var(--mono);
 	--np-numbers: tabular-nums lining-nums;
 	--np-radius-s: 8px;
-	--np-radius-m: 12px;
-	--np-radius-l: 16px;
 	--np-radius-round: 999px;
 	--np-rail-w: var(--rail-w);
 	--np-nav-w: var(--nav-w);
@@ -226,8 +224,6 @@
 	--np-inverse: #141616;
 	--np-line: #29302f;
 	--np-line-strong: #3d4645;
-	--np-tint: #171d14;
-	--np-blue-tint: #151e28;
 	--np-lime: #a3e635;
 	--np-lime-hover: #b2ee55;
 	--np-lime-ink: #a3e635;
@@ -237,11 +233,8 @@
 	--np-red: #d93036;
 	--np-red-hover: #c62a30;
 	--np-on-red: #ffffff;
-	--np-red-tint: #1f1516;
-	--np-amber-tint: #1e1912;
 	--np-scrim: rgb(0 0 0 / 0.56);
 	--np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
-	--np-shadow-sm: 0 4px 16px rgb(0 0 0 / 0.42);
 }
 
 :root[data-theme='dark'] {

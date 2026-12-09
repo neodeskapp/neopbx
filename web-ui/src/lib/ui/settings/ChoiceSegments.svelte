@@ -108,8 +108,7 @@
 		min-height: var(--control-h);
 		min-width: 3.75rem;
 		padding: 0 var(--control-pad-x);
-		border: 1px solid var(--border);
-		background: var(--bg);
+		border-radius: var(--radius);
 		color: var(--text-muted);
 		font-weight: var(--control-weight);
 		line-height: var(--control-leading);
@@ -117,30 +116,17 @@
 		cursor: pointer;
 		transition:
 			background-color var(--motion),
-			border-color var(--motion);
+			color var(--motion);
 	}
-	/* Neighbours share one border line */
-	.segment + .segment label {
-		margin-inline-start: -1px;
-	}
-	.segment:first-child label {
-		border-start-start-radius: var(--radius);
-		border-end-start-radius: var(--radius);
-	}
-	.segment:last-child label {
-		border-start-end-radius: var(--radius);
-		border-end-end-radius: var(--radius);
-	}
+	/* Text choices without frames; the picked one is filled */
 	.segment input:hover:not(:disabled) + label {
-		background: var(--bg-subtle);
+		background: var(--hover);
 		color: var(--text);
 	}
 	.segment input:checked + label {
-		position: relative;
-		z-index: 1;
-		border-color: var(--accent);
-		background: var(--accent-tint);
+		background: var(--hover);
 		color: var(--text);
+		font-weight: 600;
 	}
 	.segment input:focus-visible + label {
 		z-index: 2;
@@ -166,9 +152,12 @@
 			padding: 0 var(--control-pad-x-sm);
 		}
 	}
-	/* Windows contrast themes drop the tint and the accent border: the
-	   picked one takes the system's selection colours */
+	/* Windows contrast themes drop the fill: each choice gets a frame, and
+	   the picked one takes the system's selection colours */
 	@media (forced-colors: active) {
+		.segment label {
+			border: 1px solid ButtonText;
+		}
 		.segment input:checked + label {
 			border-color: Highlight;
 			background: Highlight;

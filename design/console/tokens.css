@@ -1,4 +1,7 @@
-/* NeoPBX console, Rail: design tokens. Extended from Quiet (../quiet/tokens.json). */
+/* NeoPBX console, Rail: design tokens. Extended from Quiet (../quiet/tokens.json).
+   Flat (README.md): a page is one surface. No tints and no card radii; fill,
+   hover and pressed fill controls and states, raised and shadow are only for
+   layers that float (menus, sheets, dialogs, toasts). */
 :root {
   color-scheme: light;
   --np-bg: #ffffff;
@@ -14,14 +17,12 @@
   --np-inverse: #ffffff;
   --np-line: #e4e8e2;
   --np-line-strong: #cdd3cb;
-  --np-tint: #f6f9f1;
 
   --np-blue: #1f6feb;
   --np-blue-hover: #195ecc;
   --np-blue-pressed: #144fb0;
   --np-on-blue: #ffffff;
   --np-blue-ink: #1759c4;
-  --np-blue-tint: #f0f6ff;
 
   --np-lime: #4d8f06;
   --np-lime-hover: #58a00b;
@@ -34,16 +35,13 @@
   --np-red-pressed: #931c21;
   --np-on-red: #ffffff;
   --np-red-ink: #b42228;
-  --np-red-tint: #fcf6f6;
 
   --np-amber: #9a5b00;
-  --np-amber-tint: #fcf9f2;
 
   --np-teal: #0f9e96;
   --np-focus: #1f6feb;
   --np-scrim: rgb(20 26 23 / 0.28);
   --np-shadow: 0 12px 40px rgb(20 28 24 / 0.16);
-  --np-shadow-sm: 0 4px 16px rgb(20 28 24 / 0.10);
 
   --np-font-display: "Funnel Display", "IBM Plex Sans", system-ui, sans-serif;
   --np-font-text: "IBM Plex Sans", system-ui, sans-serif;
@@ -64,8 +62,6 @@
   --np-line-6: 42px;
 
   --np-radius-s: 8px;
-  --np-radius-m: 12px;
-  --np-radius-l: 16px;
   --np-radius-round: 999px;
 
   --np-space-1: 4px;
@@ -107,14 +103,12 @@
     --np-inverse: #141616;
     --np-line: #29302f;
     --np-line-strong: #3d4645;
-    --np-tint: #171d14;
 
     --np-blue: #58a6ff;
     --np-blue-hover: #70b3ff;
     --np-blue-pressed: #4595f5;
     --np-on-blue: #101418;
     --np-blue-ink: #6cb4ff;
-    --np-blue-tint: #151e28;
 
     --np-lime: #a3e635;
     --np-lime-hover: #b2ee55;
@@ -127,16 +121,13 @@
     --np-red-pressed: #b2252a;
     --np-on-red: #ffffff;
     --np-red-ink: #f47874;
-    --np-red-tint: #1f1516;
 
     --np-amber: #f0a43a;
-    --np-amber-tint: #1e1912;
 
     --np-teal: #3fd0c4;
     --np-focus: #58a6ff;
     --np-scrim: rgb(0 0 0 / 0.56);
     --np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
-    --np-shadow-sm: 0 4px 16px rgb(0 0 0 / 0.42);
   }
 }
 
@@ -155,14 +146,12 @@
   --np-inverse: #141616;
   --np-line: #29302f;
   --np-line-strong: #3d4645;
-  --np-tint: #171d14;
 
   --np-blue: #58a6ff;
   --np-blue-hover: #70b3ff;
   --np-blue-pressed: #4595f5;
   --np-on-blue: #101418;
   --np-blue-ink: #6cb4ff;
-  --np-blue-tint: #151e28;
 
   --np-lime: #a3e635;
   --np-lime-hover: #b2ee55;
@@ -175,16 +164,13 @@
   --np-red-pressed: #b2252a;
   --np-on-red: #ffffff;
   --np-red-ink: #f47874;
-  --np-red-tint: #1f1516;
 
   --np-amber: #f0a43a;
-  --np-amber-tint: #1e1912;
 
   --np-teal: #3fd0c4;
   --np-focus: #58a6ff;
   --np-scrim: rgb(0 0 0 / 0.56);
   --np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
-  --np-shadow-sm: 0 4px 16px rgb(0 0 0 / 0.42);
 }
 
 @media (prefers-reduced-motion: reduce) {

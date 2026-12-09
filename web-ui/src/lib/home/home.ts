@@ -62,12 +62,6 @@ export function nextSetupStepKey(setup: HomeSetupGuide): SetupStepKey | null {
 	return setup.steps.find((step) => !step.done)?.key ?? null;
 }
 
-/** Setup completion percentage (0..100) */
-export function setupPercent(setup: HomeSetupGuide): number {
-	if (setup.count <= 0) return 0;
-	return Math.round((Math.min(setup.done, setup.count) / setup.count) * 100);
-}
-
 /** How many visible summary figures exist for the current admin */
 export function visibleFigureCount(home: ConsoleHome): number {
 	let n = 0;
