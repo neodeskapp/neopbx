@@ -288,6 +288,11 @@ test.describe('on a phone', () => {
 			second.getByText('The phone is open in another tab of this browser. Calls ring there.')
 		).toBeVisible();
 		await expect(second.getByRole('button', { name: 'Use the phone here' })).toBeVisible();
+		// With the strip above it the Call button still ends above both tab bars (#972)
+		const call = await second.locator('.np-call-button').boundingBox();
+		const tabs = await second.getByRole('navigation', { name: 'Sections' }).boundingBox();
+		expect(call && tabs).toBeTruthy();
+		expect(call!.y + call!.height).toBeLessThanOrEqual(tabs!.y);
 		await second.close();
 	});
 

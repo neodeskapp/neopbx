@@ -351,6 +351,12 @@
 	/** Pages that take the list and the side column together on the desktop */
 	const wideRoute = $derived(tab === 'settings');
 	const reg = $derived(snap?.registration ?? 'off');
+	/** A strip above the screen: another tab, a registration problem, or a call on another device */
+	const hasStrip = $derived(
+		reg === 'other_tab' ||
+			(reg === 'failed' && !!snap?.error) ||
+			(!ui.firstRun && !!caller.profile?.features.move && caller.own.elsewhere.length > 0)
+	);
 
 	// A call that ended loads the recent calls again
 	let lastUp = 0;
@@ -525,7 +531,13 @@
 	<meta name="theme-color" content="#141616" media="(prefers-color-scheme: dark)" />
 </svelte:head>
 
-<svelte:window {onkeydown} {onpaste} />
+<svelte:window
+	{onkeydown}
+	{onpaste}
+	onpointerdown={() => {
+		if (ui.failure) ui.failure = '';
+	}}
+/>
 
 {#if session.ready}
 	<SkipLink />
@@ -541,7 +553,7 @@
 				onhelp={() => (helpOpen = !helpOpen)}
 			/>
 		{/if}
-		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run']}>
+		<div class={['np-app', `layout-${viewport.layout}`, ui.firstRun && 'first-run', hasStrip && 'has-strip']}>
 			<header class="np-bar">
 				{#if showAreaRail && viewport.layout !== 'phone'}
 					<a class="site-link" href={link('/phone')}>{session.serverName || session.appName}</a>
@@ -607,7 +619,7 @@
 				{/if}
 			</header>
 
-			{#if reg === 'other_tab' || (reg === 'failed' && snap?.error) || (!ui.firstRun && caller.profile?.features.move && caller.own.elsewhere.length > 0)}
+			{#if hasStrip}
 				<div class="np-strips">
 					{#if reg === 'other_tab' || (reg === 'failed' && snap?.error)}
 						<div class="np-strip" role="status">
