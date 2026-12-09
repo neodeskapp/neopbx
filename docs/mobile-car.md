@@ -91,6 +91,16 @@ The end-to-end test (`apps/mobile/integration_test/car_test.dart`) signs in on t
 
 To try Android Auto on a real phone: install a debug build, enable Android Auto's developer mode, start the head unit server, `adb forward tcp:5277 tcp:5277` and run `desktop-head-unit` from the SDK's `extras/google/auto`.
 
+### CarPlay in the app
+
+The app's iOS project (`apps/mobile/ios`) has the same switch as the example: `Flutter/CarPlay.xcconfig` sets `NEOPBX_ENABLE_CARPLAY = 0`; with `1` the build uses `Runner/Info-CarPlay.plist` (the CarPlay scene, Siri's `INStartCallIntent`), `Runner/Runner-CarPlay.entitlements` (the two entitlement keys only) and compiles the CarPlay sources of the car package into the app, and `AppDelegate` and `SceneDelegate` install the scene and Siri. `test/features/car/car_ios_plist_test.dart` keeps `Info-CarPlay.plist` equal to `Info.plist` plus those keys, so a change to one is made to both. The CI job "phone app (ios)" checks that the normal build has no CarPlay scene and links neither CarPlay nor Intents, and builds the app with CarPlay on.
+
+```sh
+cd apps/mobile/ios
+xcodebuild -workspace Runner.xcworkspace -scheme Runner -configuration Debug \
+  -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO NEOPBX_ENABLE_CARPLAY=1 build
+```
+
 ### CarPlay in the Simulator
 
 ```sh
@@ -107,7 +117,7 @@ Then I/O > External Displays > CarPlay in the Simulator. Without a provisioning 
 
 1. Enrol NeoStack Systems in the Apple Developer Program and register the App ID `org.neopbx.app`.
 2. Request the CarPlay communication entitlement at https://developer.apple.com/carplay, accept the CarPlay Entitlement Addendum, and describe NeoPBX as a VoIP calling app with CallKit, SiriKit `INStartCallIntent`, lists of colleagues, calls, voicemail and meetings.
-3. When Apple grants it: enable CarPlay communication and Siri on the App ID, make development and distribution profiles with them, and build with `NEOPBX_ENABLE_CARPLAY = 1` (the entitlements file `Runner-CarPlay.entitlements` holds only the two keys; no team id is committed).
+3. When Apple grants it: enable CarPlay communication and Siri on the App ID, make development and distribution profiles with them, and build the app with `NEOPBX_ENABLE_CARPLAY = 1` (in `apps/mobile/ios/Flutter/CarPlay.xcconfig` for the release configuration, or on the `xcodebuild` line) (the entitlements file `Runner-CarPlay.entitlements` holds only the two keys; no team id is committed).
 4. For messages in CarPlay, an Intents extension with the SiriKit messaging intents and an App Group (#741).
 
 ### For Android Auto (Google Play)

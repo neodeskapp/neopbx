@@ -2236,6 +2236,30 @@ jobs:
         working-directory: apps/mobile
         run: flutter build ios --simulator --debug --no-codesign
 
+      # CarPlay is off in the normal build (no scene, no Siri keys, no CarPlay or
+      # Intents framework) and builds with NEOPBX_ENABLE_CARPLAY=1 (docs/mobile-car.md).
+      - name: iOS simulator build with CarPlay on, none of it in the normal build
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'ios'
+        working-directory: apps/mobile
+        run: |
+          app=build/ios/iphonesimulator/Runner.app
+          if /usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication' "$app/Info.plist" >/dev/null 2>&1; then
+            echo "The normal build declares a CarPlay scene."
+            exit 1
+          fi
+          for bin in "$app/Runner" "$app/Runner.debug.dylib"; do
+            if [ -f "$bin" ] && otool -L "$bin" | grep -E -q "CarPlay\.framework|Intents\.framework"; then
+              echo "The normal build links CarPlay or Intents: $bin"
+              exit 1
+            fi
+          done
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -sdk iphonesimulator -derivedDataPath "$RUNNER_TEMP/app-carplay" \
+            CODE_SIGNING_ALLOWED=NO NEOPBX_ENABLE_CARPLAY=1 build -quiet
+          carplay=$(find "$RUNNER_TEMP/app-carplay" -name Runner.app -path '*iphonesimulator*' | head -n1)
+          delegate=$(/usr/libexec/PlistBuddy -c 'Print :UIApplicationSceneManifest:UISceneConfigurations:CPTemplateApplicationSceneSessionRoleApplication:0:UISceneDelegateClassName' "$carplay/Info.plist")
+          test "$delegate" = NeoPbxCarPlaySceneDelegate
+
   # Phone app calling integration test on an Android emulator against a seeded
   # NeoPBX server, Asterisk 24 and phonefarm: checks two-way audio by frequency,
   # hold, resume, DTMF, hang up and an incoming call from a farm phone.
