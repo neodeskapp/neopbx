@@ -8361,6 +8361,7 @@
         "header_invalid": "L'intestazione {name} non si può impostare qui.",
         "key_invalid": "\"{key}\" non è un tasto, o è usato due volte.",
         "language_invalid": "\"{value}\" non è un codice di lingua.",
+        "language_no_sounds": "Il server non ha annunci in {value}: aggiungi prima il suo pacchetto audio, altrimenti la chiamata prosegue in inglese.",
         "limits_invalid": "Un limite arriva fino a {max}.",
         "loop_without_exit": "Questi componenti portano solo l'uno all'altro, quindi una chiamata non ne esce mai: {nodes}.",
         "loop_without_wait": "Questi componenti girano in tondo senza aspettare il chiamante: {nodes}. Aggiungi un ciclo o un'attesa.",

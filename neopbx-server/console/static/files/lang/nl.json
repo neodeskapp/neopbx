@@ -8361,6 +8361,7 @@
         "header_invalid": "De header {name} kan hier niet gezet worden.",
         "key_invalid": "\"{key}\" is geen toets, of hij is twee keer gebruikt.",
         "language_invalid": "\"{value}\" is geen taalcode.",
+        "language_no_sounds": "De server heeft geen geluiden in {value}: voeg eerst het geluidspakket toe, anders gaat het gesprek in het Engels verder.",
         "limits_invalid": "Een grens gaat tot {max}.",
         "loop_without_exit": "Deze onderdelen leiden alleen naar elkaar, dus een gesprek verlaat ze nooit: {nodes}.",
         "loop_without_wait": "Deze onderdelen lopen rond zonder op de beller te wachten: {nodes}. Voeg een lus of een wachtmoment toe.",

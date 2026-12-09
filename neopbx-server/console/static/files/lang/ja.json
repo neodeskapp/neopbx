@@ -8361,6 +8361,7 @@
         "header_invalid": "ヘッダー {name} はここでは設定できません。",
         "key_invalid": "\"{key}\" はキーではないか、重複しています。",
         "language_invalid": "\"{value}\" は言語コードではありません。",
+        "language_no_sounds": "サーバーに {value} の音声がありません。先に音声パックを追加してください。追加しないと通話は英語で続きます。",
         "limits_invalid": "上限は最大 {max} です。",
         "loop_without_exit": "これらのコンポーネントは互いにしか接続していないため、通話が抜け出せません: {nodes}。",
         "loop_without_wait": "これらのコンポーネントは発信者を待たずにループしています: {nodes}。ループコンポーネントか待機を追加してください。",

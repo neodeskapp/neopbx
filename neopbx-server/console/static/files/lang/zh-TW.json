@@ -8361,6 +8361,7 @@
         "header_invalid": "不能在這裡設定標頭 {name}。",
         "key_invalid": "\"{key}\" 不是按鍵，或被使用了兩次。",
         "language_invalid": "\"{value}\" 不是語言代碼。",
+        "language_no_sounds": "伺服器沒有 {value} 的語音：請先加入語音包，否則通話會以英語繼續。",
         "limits_invalid": "限制最多為 {max}。",
         "loop_without_exit": "這些元件只互相連接，通話永遠無法離開：{nodes}。",
         "loop_without_wait": "這些元件在不等待來電者的情況下循環：{nodes}。請新增循環元件或等待。",

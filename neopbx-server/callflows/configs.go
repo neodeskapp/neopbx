@@ -408,6 +408,9 @@ func (c *checker) configs() {
 		case *SetLanguageConfig:
 			if c.required("language", x.Language) && !reLanguage.MatchString(x.Language) {
 				c.err(FindLanguage, "language", map[string]string{"value": clip(x.Language)})
+			} else if x.Language != "" && c.env.Language != nil && !c.env.Language(x.Language) {
+				// The call would go on in English without saying so (#1020)
+				c.err(FindLanguageSounds, "language", map[string]string{"value": clip(x.Language)})
 			}
 		}
 	}

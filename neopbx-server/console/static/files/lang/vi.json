@@ -8361,6 +8361,7 @@
         "header_invalid": "Không thể đặt tiêu đề {name} ở đây.",
         "key_invalid": "\"{key}\" không phải phím, hoặc bị dùng hai lần.",
         "language_invalid": "\"{value}\" không phải mã ngôn ngữ.",
+        "language_no_sounds": "Máy chủ không có âm thanh bằng {value}: hãy thêm gói âm thanh trước, nếu không cuộc gọi sẽ tiếp tục bằng tiếng Anh.",
         "limits_invalid": "Giới hạn tối đa là {max}.",
         "loop_without_exit": "Các thành phần này chỉ dẫn đến nhau, nên cuộc gọi không bao giờ thoát ra: {nodes}.",
         "loop_without_wait": "Các thành phần này lặp vòng mà không chờ người gọi: {nodes}. Hãy thêm thành phần vòng lặp hoặc một bước chờ.",

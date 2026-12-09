@@ -8361,6 +8361,7 @@
         "header_invalid": "Der Header {name} kann hier nicht gesetzt werden.",
         "key_invalid": "„{key}“ ist keine Taste, oder sie ist doppelt vergeben.",
         "language_invalid": "„{value}“ ist kein Sprachcode.",
+        "language_no_sounds": "Der Server hat keine Ansagen in {value}: Füge zuerst das Sprachpaket hinzu, sonst geht der Anruf auf Englisch weiter.",
         "limits_invalid": "Eine Grenze geht bis {max}.",
         "loop_without_exit": "Diese Bausteine führen nur zueinander, ein Anruf verlässt sie also nie: {nodes}.",
         "loop_without_wait": "Diese Bausteine laufen im Kreis, ohne auf den Anrufer zu warten: {nodes}. Füge eine Schleife oder eine Wartestelle ein.",

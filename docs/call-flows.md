@@ -63,7 +63,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `record` | call | `recorded`, `empty` | Records the caller after an optional beep (the catalogue's `tone.beep`), stops on silence, a key, the maximum length or the caller hanging up. A message of a second or more that the caller ends by hanging up is kept: the flow takes `recorded` and runs on through the steps that need no caller (mail, HTTP, lookups, set, conditions, log) and stops at the first that would talk to the caller or send them on |
 | `transfer` | call | | Sends the call to a destination or a number; the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
-| `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues and flows the call goes on to |
+| `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues, voicemail boxes and flows the call goes on to; the caller's choice wins over a queue's or box's own language. A language the server has no sound pack for (English it always has) is refused at the step (`language_no_sounds`) |
 | `speech_input` | call | `recognized`, `no_match`, `error` | Records what the caller says and turns it into text with the speech-to-text engine of Settings › Speech ([speech.md](speech.md)); without a ready engine it takes `error` at once |
 | `condition` | logic | its branch ids, `else` | Takes the first branch whose expression is true |
 | `date_time` | logic | `match`, `no_match` | Checks weekdays and times, dates and the number dialled in the flow's zone |

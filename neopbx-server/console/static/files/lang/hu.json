@@ -8361,6 +8361,7 @@
         "header_invalid": "A(z) {name} fejléc itt nem állítható be.",
         "key_invalid": "A(z) „{key}” nem billentyű, vagy kétszer szerepel.",
         "language_invalid": "A(z) „{value}” nem nyelvkód.",
+        "language_no_sounds": "A szervernek nincsenek hangjai ezen a nyelven: {value}. Előbb add hozzá a hangcsomagot, különben a hívás angolul megy tovább.",
         "limits_invalid": "Egy korlát legfeljebb {max} lehet.",
         "loop_without_exit": "Ezek az elemek csak egymáshoz vezetnek, így egy hívás sosem hagyja el őket: {nodes}.",
         "loop_without_wait": "Ezek az elemek körbejárnak anélkül, hogy a hívóra várnának: {nodes}. Adj hozzá ciklust vagy várakozást.",

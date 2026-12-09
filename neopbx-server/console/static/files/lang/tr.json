@@ -8361,6 +8361,7 @@
         "header_invalid": "{name} başlığı burada ayarlanamaz.",
         "key_invalid": "\"{key}\" bir tuş değil veya iki kez kullanılmış.",
         "language_invalid": "\"{value}\" bir dil kodu değil.",
+        "language_no_sounds": "Sunucuda {value} dilinde ses yok: önce ses paketini ekle, yoksa arama İngilizce devam eder.",
         "limits_invalid": "Bir sınır en fazla {max} olabilir.",
         "loop_without_exit": "Bu bileşenler yalnızca birbirine gider, bu yüzden bir çağrı onlardan hiç çıkmaz: {nodes}.",
         "loop_without_wait": "Bu bileşenler arayanı beklemeden dönüyor: {nodes}. Bir döngü bileşeni veya bekleme ekle.",

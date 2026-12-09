@@ -8361,6 +8361,7 @@
         "header_invalid": "The header {name} cannot be set here.",
         "key_invalid": "\"{key}\" is no key, or it is taken twice.",
         "language_invalid": "\"{value}\" is no language code.",
+        "language_no_sounds": "The server has no sounds in {value}: add its sound pack first, or the call goes on in English.",
         "limits_invalid": "A limit goes up to {max}.",
         "loop_without_exit": "These components lead only to each other, so a call never leaves them: {nodes}.",
         "loop_without_wait": "These components go round without waiting for the caller: {nodes}. Add a loop component or a wait.",

@@ -8362,6 +8362,7 @@
         "header_invalid": "Antetul {name} nu poate fi setat aici.",
         "key_invalid": "„{key}” nu e o tastă, sau e folosită de două ori.",
         "language_invalid": "„{value}” nu e un cod de limbă.",
+        "language_no_sounds": "Serverul nu are sunete în {value}: adaugă întâi pachetul de sunete, altfel apelul continuă în engleză.",
         "limits_invalid": "O limită merge până la {max}.",
         "loop_without_exit": "Aceste componente duc doar una la alta, deci un apel nu le părăsește niciodată: {nodes}.",
         "loop_without_wait": "Aceste componente se învârt fără să aștepte apelantul: {nodes}. Adaugă o buclă sau o așteptare.",

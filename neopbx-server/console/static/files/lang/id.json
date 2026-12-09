@@ -8361,6 +8361,7 @@
         "header_invalid": "Header {name} tidak dapat diatur di sini.",
         "key_invalid": "\"{key}\" bukan tombol, atau dipakai dua kali.",
         "language_invalid": "\"{value}\" bukan kode bahasa.",
+        "language_no_sounds": "Server tidak punya suara dalam {value}: tambahkan paket suaranya dulu, kalau tidak panggilan berlanjut dalam bahasa Inggris.",
         "limits_invalid": "Batas paling tinggi {max}.",
         "loop_without_exit": "Komponen ini hanya menuju satu sama lain, sehingga panggilan tidak pernah keluar: {nodes}.",
         "loop_without_wait": "Komponen ini berputar tanpa menunggu penelepon: {nodes}. Tambahkan komponen perulangan atau penantian.",

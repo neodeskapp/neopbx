@@ -64,6 +64,7 @@ const (
 	FindLimits          = "limits_invalid"
 	FindTimeZone        = "time_zone_invalid"
 	FindLanguage        = "language_invalid"
+	FindLanguageSounds  = "language_no_sounds"
 	FindPrompt          = "prompt_unknown"
 	FindPromptVar       = "prompt_placeholder_invalid"
 	FindItem            = "prompt_item_invalid"
@@ -90,7 +91,7 @@ const (
 var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooManyNodes, FindNodeID, FindNodeIDTaken,
 	FindType, FindConfig, FindRequired, FindRange, FindChoice, FindVariable, FindVariableTaken, FindVariableUnknown,
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
-	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindPrompt, FindPromptVar, FindItem,
+	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
 	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody}
 
@@ -110,6 +111,10 @@ type Env struct {
 	// Extension reports whether an extension with this id exists for the
 	// flow.
 	Extension func(id string) bool
+	// Language reports whether the server has prompts in a language (a
+	// sound pack, or English, which every server has); nil takes every
+	// language.
+	Language func(code string) bool
 	// Providers are the lookup providers the server has.
 	Providers []string
 	// Secrets are the names of the flow's secrets.

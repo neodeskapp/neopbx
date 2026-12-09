@@ -8361,6 +8361,7 @@
         "header_invalid": "L'en-tête {name} ne peut pas être défini ici.",
         "key_invalid": "« {key} » n'est pas une touche, ou elle est prise deux fois.",
         "language_invalid": "« {value} » n'est pas un code de langue.",
+        "language_no_sounds": "Le serveur n'a pas d'annonces en {value} : ajoutez d'abord son pack de sons, sinon l'appel continue en anglais.",
         "limits_invalid": "Une limite va jusqu'à {max}.",
         "loop_without_exit": "Ces composants ne mènent qu'entre eux, un appel ne les quitte donc jamais : {nodes}.",
         "loop_without_wait": "Ces composants tournent en rond sans attendre l'appelant : {nodes}. Ajoutez une boucle ou une attente.",

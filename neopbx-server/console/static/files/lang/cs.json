@@ -8362,6 +8362,7 @@
         "header_invalid": "Hlavičku {name} zde nelze nastavit.",
         "key_invalid": "„{key}“ není klávesa, nebo je použita dvakrát.",
         "language_invalid": "„{value}“ není kód jazyka.",
+        "language_no_sounds": "Server nemá zvuky v jazyce {value}: nejdřív přidej jeho zvukový balíček, jinak hovor pokračuje anglicky.",
         "limits_invalid": "Limit sahá do {max}.",
         "loop_without_exit": "Tyto prvky vedou jen mezi sebou, takže je hovor nikdy neopustí: {nodes}.",
         "loop_without_wait": "Tyto prvky krouží dokola bez čekání na volajícího: {nodes}. Přidej smyčku nebo čekání.",

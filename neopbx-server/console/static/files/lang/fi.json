@@ -8361,6 +8361,7 @@
         "header_invalid": "Otsaketta {name} ei voi asettaa tässä.",
         "key_invalid": "\"{key}\" ei ole näppäin, tai se on käytössä kahdesti.",
         "language_invalid": "\"{value}\" ei ole kielikoodi.",
+        "language_no_sounds": "Palvelimella ei ole ääniä kielellä {value}: lisää ensin sen äänipaketti, muuten puhelu jatkuu englanniksi.",
         "limits_invalid": "Raja on enintään {max}.",
         "loop_without_exit": "Nämä osat johtavat vain toisiinsa, joten puhelu ei koskaan pääse niistä: {nodes}.",
         "loop_without_wait": "Nämä osat kiertävät kehää odottamatta soittajaa: {nodes}. Lisää silmukka tai odotus.",

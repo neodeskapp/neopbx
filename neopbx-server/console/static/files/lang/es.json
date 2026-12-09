@@ -8361,6 +8361,7 @@
         "header_invalid": "La cabecera {name} no se puede definir aquí.",
         "key_invalid": "«{key}» no es una tecla, o está usada dos veces.",
         "language_invalid": "«{value}» no es un código de idioma.",
+        "language_no_sounds": "El servidor no tiene locuciones en {value}: añade primero su paquete de sonidos o la llamada seguirá en inglés.",
         "limits_invalid": "Un límite llega hasta {max}.",
         "loop_without_exit": "Estos componentes solo llevan entre sí, así que una llamada nunca sale de ellos: {nodes}.",
         "loop_without_wait": "Estos componentes dan vueltas sin esperar al llamante: {nodes}. Añade un bucle o una espera.",

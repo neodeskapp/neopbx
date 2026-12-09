@@ -8361,6 +8361,7 @@
         "header_invalid": "Headern {name} kan inte sättas här.",
         "key_invalid": "\"{key}\" är ingen knapp, eller så används den två gånger.",
         "language_invalid": "\"{value}\" är ingen språkkod.",
+        "language_no_sounds": "Servern har inga ljud på {value}: lägg först till ljudpaketet, annars fortsätter samtalet på engelska.",
         "limits_invalid": "En gräns går upp till {max}.",
         "loop_without_exit": "De här komponenterna leder bara till varandra, så ett samtal lämnar dem aldrig: {nodes}.",
         "loop_without_wait": "De här komponenterna går runt utan att vänta på uppringaren: {nodes}. Lägg till en slinga eller en väntan.",

@@ -8361,6 +8361,7 @@
         "header_invalid": "不能在这里设置标头 {name}。",
         "key_invalid": "\"{key}\" 不是按键，或被使用了两次。",
         "language_invalid": "\"{value}\" 不是语言代码。",
+        "language_no_sounds": "服务器没有 {value} 的语音：请先添加语音包，否则通话将以英语继续。",
         "limits_invalid": "限制最多为 {max}。",
         "loop_without_exit": "这些组件只互相连接，通话永远无法离开：{nodes}。",
         "loop_without_wait": "这些组件在不等待来电者的情况下循环：{nodes}。请添加循环组件或等待。",

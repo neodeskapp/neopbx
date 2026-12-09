@@ -8361,6 +8361,7 @@
         "header_invalid": "Headeren {name} kan ikke sættes her.",
         "key_invalid": "\"{key}\" er ikke en tast, eller den er brugt to gange.",
         "language_invalid": "\"{value}\" er ikke en sprogkode.",
+        "language_no_sounds": "Serveren har ingen lyde på {value}: tilføj først lydpakken, ellers fortsætter opkaldet på engelsk.",
         "limits_invalid": "En grænse går op til {max}.",
         "loop_without_exit": "Disse komponenter fører kun til hinanden, så et opkald forlader dem aldrig: {nodes}.",
         "loop_without_wait": "Disse komponenter går i ring uden at vente på opkalderen: {nodes}. Tilføj en løkke eller en ventetid.",
