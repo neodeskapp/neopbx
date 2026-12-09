@@ -144,6 +144,11 @@ class PlatformCarBridge implements CarBridge {
       a.signedIn != b.signedIn ||
       a.notice != b.notice ||
       a.call?.phase != b.call?.phase ||
+      // Another call in the same phase: the car must name the call its
+      // Answer button answers.
+      a.call?.name != b.call?.name ||
+      a.call?.number != b.call?.number ||
+      a.call?.line != b.call?.line ||
       a.call?.muted != b.call?.muted ||
       a.call?.onHoldName != b.call?.onHoldName ||
       a.playingVoicemailId != b.playingVoicemailId;
@@ -187,12 +192,16 @@ class PlatformCarBridge implements CarBridge {
   Future<CarCapabilities> getCapabilities() async => fromWireCapabilities(await _hostApi.getCapabilities());
 
   /// A tap from the car: passed on only when the car was given that id and
-  /// the car is not locked or signed out.
+  /// the car is not locked or signed out. The state is checked as well as the
+  /// model shown: a tap that arrives while the locked model is still on its
+  /// way to the car is refused too.
   @visibleForTesting
   void handleAction(WireCarActionRequest request) {
     if (_disposed) return;
     final model = _pushed;
-    if (model == null || model.blocked || !_allowedActions.contains(request.actionId)) return;
+    final state = _state;
+    if (model == null || model.blocked || state == null || state.locked || !state.signedIn) return;
+    if (!_allowedActions.contains(request.actionId)) return;
     final command = CarCommand.parse(request.actionId);
     if (command != null) _commands.add(command);
   }

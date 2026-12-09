@@ -54,6 +54,22 @@ class FakeHost extends CarHostApi {
   }
 }
 
+/// A host that, once [hold] was called, takes a model only after [release],
+/// as a busy car does.
+class _SlowHost extends FakeHost {
+  Completer<void>? _gate;
+
+  void hold() => _gate = Completer<void>();
+
+  void release() => _gate?.complete();
+
+  @override
+  Future<void> updateModel(WireCarModel model) async {
+    await _gate?.future;
+    models.add(model);
+  }
+}
+
 WireCarActionRequest tap(String id) => WireCarActionRequest(actionId: id, origin: WireCarOrigin.androidAuto);
 
 void main() {
@@ -191,6 +207,64 @@ void main() {
     await settle();
     expect(host.models, hasLength(2));
     expect(host.models.last.screens.any((s) => s.id == 'incoming'), isTrue);
+  });
+
+  test('a tap that arrives while the locked model is on its way is refused', () async {
+    final slow = _SlowHost();
+    final b = PlatformCarBridge(hostApi: slow, registerFlutterApi: false);
+    addTearDown(b.dispose);
+    b.update(sampleState);
+    await b.start();
+    await b.flush();
+    final got = <CarCommand>[];
+    b.commands.listen(got.add);
+    final call = const CallNumber('201', name: 'Jonas Weber').id;
+    b.handleAction(tap(call));
+    await settle();
+    expect(got, hasLength(1), reason: 'the unlocked car may call');
+    // The phone locks: the locked model is pushed, but the car has not taken
+    // it yet and still shows the old rows.
+    slow.hold();
+    b.update(withState(sampleState, locked: true));
+    await settle();
+    b.handleAction(tap(call));
+    await settle();
+    expect(got, hasLength(1), reason: 'no call while the phone is locked');
+    b.update(withState(sampleState, signedIn: false));
+    await settle();
+    b.handleAction(tap(call));
+    await settle();
+    expect(got, hasLength(1), reason: 'no call while signed out');
+    slow.release();
+  });
+
+  test('a second incoming call in the window is pushed at once with its own name', () async {
+    const first = CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.incoming);
+    const second = CarCall(name: 'Hannah Becker', number: '202', phase: CarCallPhase.incoming);
+    bridge.update(withState(sampleState, call: first));
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(withState(sampleState, call: second));
+    await settle();
+    await settle();
+    expect(host.models, hasLength(2), reason: 'who calls must not wait for the window');
+    final pane = host.models.last.screens.firstWhere((s) => s.id == 'incoming');
+    expect(pane.message, contains('Hannah Becker'));
+    expect(pane.message, isNot(contains('Jonas Weber')));
+  });
+
+  test('an answered call is pushed at once, inside the window', () async {
+    const ringing = CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.incoming);
+    const talking = CarCall(name: 'Jonas Weber', number: '201', phase: CarCallPhase.active);
+    bridge.update(withState(sampleState, call: ringing));
+    await bridge.start();
+    await bridge.flush();
+    bridge.update(withState(sampleState, call: talking));
+    await settle();
+    await settle();
+    expect(host.models, hasLength(2), reason: 'the call screen must not wait for the window');
+    expect(host.models.last.screens.any((s) => s.id == 'incoming'), isFalse);
+    expect(host.models.last.screens.any((s) => s.id == 'call'), isTrue);
   });
 
   test('the same model is not pushed twice', () async {
