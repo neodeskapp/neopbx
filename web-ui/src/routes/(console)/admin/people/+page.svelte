@@ -21,7 +21,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
 	import { listPeople, type Engine, type Person, type ReachCounts } from '#lib/api/people.ts';
@@ -73,12 +73,18 @@
 		if (canCreate && takeIntent('add-person')) untrack(() => (adding = true));
 	});
 
-	// Typing stays instant; the list follows a moment later, on page 1
+	// Typing stays instant; the list follows a moment later, on page 1.
+	// Leaving the list (a row opened right after typing) drops the pending
+	// search, so it cannot take the person back to the list
+	let searchTimer: ReturnType<typeof setTimeout> | undefined;
 	$effect(() => {
 		const q = searchInput.trim();
 		if (q === untrack(() => view.q)) return;
-		const timer = setTimeout(() => show({ ...untrack(() => view), q, page: 1 }, false), 250);
-		return () => clearTimeout(timer);
+		searchTimer = setTimeout(() => show({ ...untrack(() => view), q, page: 1 }, false), 250);
+		return () => clearTimeout(searchTimer);
+	});
+	beforeNavigate((nav) => {
+		if (nav.to?.url.pathname !== page.url.pathname) clearTimeout(searchTimer);
 	});
 	$effect(() => {
 		const q = view.q;
@@ -246,11 +252,9 @@
 			{:else if !rows.length}
 				<div class="empty">
 					{#if filtered}
-						<h2>{t('people.none_match_title')}</h2>
 						<p>{t('people.none_match')}</p>
 						<Button onclick={clearFilters}>{t('users.filters_clear')}</Button>
 					{:else}
-						<h2>{t('people.empty_title')}</h2>
 						<p>{t('people.empty')}</p>
 						{#if canCreate}
 							<Button variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
@@ -330,14 +334,9 @@
 		border-top: 1px solid var(--np-line);
 		text-align: center;
 	}
-	.empty h2 {
-		margin: 0;
-		font-size: 17px;
-	}
 	.empty p {
 		max-width: 28rem;
-		margin: 0 0 8px;
-		color: var(--np-ink-2);
+		margin: 0;
 	}
 	@media (max-width: 640px) {
 		.search {
