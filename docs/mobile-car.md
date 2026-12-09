@@ -87,7 +87,7 @@ cd apps/mobile && flutter test test/features/car
 apps/mobile/tool/ci_android_car.sh
 ```
 
-The end-to-end test (`apps/mobile/integration_test/car_test.dart`) signs in on the emulator, connects the car and from the car's model: calls Jonas Weber (farm phone B) with ring-back and two-way audio checked by frequency, mutes and hangs up; answers a call from phone B and checks the audio; joins conference room 851 and finds the phone in the server's participant list (and that room 850 is offered to its moderator without a PIN); plays the newest voicemail and hears it on the emulator's speaker.
+The end-to-end test (`apps/mobile/integration_test/car_test.dart`) signs in on the emulator, connects the car and from the car's model: calls Jonas Weber (farm phone B) with ring-back and two-way audio checked by frequency, mutes and hangs up; answers a call from phone B and checks the audio; joins conference room 851 and finds the phone in the server's participant list (and that room 850 is offered to its moderator without a PIN); plays the newest voicemail from the car and checks that it plays on (its sound on the emulator's speaker is logged: it is near silence there, #967).
 
 To try Android Auto on a real phone: install a debug build, enable Android Auto's developer mode, start the head unit server, `adb forward tcp:5277 tcp:5277` and run `desktop-head-unit` from the SDK's `extras/google/auto`.
 
