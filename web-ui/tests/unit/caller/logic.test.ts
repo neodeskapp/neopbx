@@ -22,6 +22,7 @@ import {
 	callView,
 	inSentence,
 	MOVE_MOBILE_ID,
+	moveAway,
 	moveDevices,
 	moveStatus,
 	ringingView,
@@ -476,6 +477,26 @@ describe('call views', () => {
 			error: true
 		});
 		expect(moveStatus({ ...baseMove, take: true }, () => 'Desk phone')).toBeNull();
+	});
+
+	test('a call moved here from another browser of the person is not shown as moved away', () => {
+		// Firefox (26) moved the call to Chrome (23): Chrome took it and has the controls
+		const move: CallMove = {
+			call_id: 'c1',
+			extension_id: '1',
+			from_device_id: '26',
+			to_device_id: '23',
+			to_mobile: false,
+			take: false,
+			state: 'moved',
+			reason: '',
+			started_at: '2026-12-07T09:00:00.000Z',
+			ended_at: null
+		};
+		expect(moveAway(move, '23')).toBeNull();
+		expect(moveAway(move, '26')).toBe(move);
+		expect(moveAway(move, null)).toBeNull();
+		expect(moveAway(null, '26')).toBeNull();
 	});
 
 	test('a ringing call shows the name and the number apart', () => {

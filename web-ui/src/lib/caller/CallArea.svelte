@@ -19,6 +19,7 @@
 	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
 	import {
 		callView,
+		moveAway,
 		moveStatus,
 		moveTargetName,
 		parkedView,
@@ -49,7 +50,7 @@
 		recordingSince: ui.recordingSince
 	});
 
-	const currentMove = $derived(current ? caller.moveOf(current) : null);
+	const currentMove = $derived(current ? moveAway(caller.moveOf(current), caller.deviceId) : null);
 	const movedTo = $derived(
 		currentMove && !currentMove.take && currentMove.state === 'moved'
 			? moveTargetName(currentMove, (id) => caller.deviceName(id))
