@@ -2594,11 +2594,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInCodeTitle => 'Kodu gir';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Hesap: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Devam etmeden önce bu telefon sistemine güvendiğinden emin ol. Bu telefon, kodu oluşturan hesapta oturum açar.';
 

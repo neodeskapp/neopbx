@@ -2582,11 +2582,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInCodeTitle => 'أدخل الرمز';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'الحساب: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'تأكّد من أنك تثق بنظام الهاتف هذا قبل المتابعة. سيُسجّل دخول هذا الهاتف إلى الحساب الذي أنشأ الرمز.';
 

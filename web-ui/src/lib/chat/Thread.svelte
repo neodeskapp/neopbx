@@ -18,7 +18,16 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import type { ChatState } from './chat.svelte.ts';
 	import Composer from './Composer.svelte';
-	import { canDelete, canEdit, compareIds, dayBreaks, startsGroup, systemText, typingText } from './logic.ts';
+	import {
+		canDelete,
+		canEdit,
+		compareIds,
+		conversationTitle,
+		dayBreaks,
+		startsGroup,
+		systemText,
+		typingText
+	} from './logic.ts';
 	import MessageItem from './MessageItem.svelte';
 
 	interface Props {
@@ -135,7 +144,7 @@
 		class="messages"
 		bind:this={list}
 		onscroll={scrolled}
-		aria-label={t('chat.messages_label', { title: c?.title ?? '' })}
+		aria-label={t('chat.messages_label', { title: c ? conversationTitle(c) : '' })}
 		aria-busy={chat.threadLoading || undefined}
 		tabindex="-1"
 	>
@@ -188,7 +197,7 @@
 	<p class="typing" aria-live="polite">{typing}</p>
 	{#if c && c.can.write}
 		<Composer
-			label={t('chat.message_to', { title: c.title })}
+			label={t('chat.message_to', { title: conversationTitle(c) })}
 			files={c.kind !== 'external'}
 			{accept}
 			{maxRunes}

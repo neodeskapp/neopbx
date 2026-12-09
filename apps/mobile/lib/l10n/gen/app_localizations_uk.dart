@@ -2594,11 +2594,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get signInCodeTitle => 'Введи код';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Обліковий запис: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Перш ніж продовжити, переконайся, що довіряєш цій телефонній системі. Телефон увійде в обліковий запис, який створив код.';
 

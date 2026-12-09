@@ -780,7 +780,6 @@
   "signInCode": "Koodi",
   "signInCodeText": "Avaa todennussovellus ja anna kuusi numeroa, jotka se näyttää tälle puhelinjärjestelmälle.",
   "signInCodeTitle": "Anna koodi",
-  "signInEnrolAccount": "Tili: {account}",
   "signInEnrolAccountNote": "Varmista ennen jatkamista, että luotat tähän puhelinjärjestelmään. Puhelin kirjautuu tilille, joka loi koodin.",
   "signInEnrolCameraDenied": "Salli kameran käyttö puhelimen asetuksissa skannataksesi QR-koodin, tai tuo asetustiedosto sen sijaan.",
   "signInEnrolCameraUnavailable": "Tässä laitteessa ei ole kameraa. Tuo asetustiedosto sen sijaan.",

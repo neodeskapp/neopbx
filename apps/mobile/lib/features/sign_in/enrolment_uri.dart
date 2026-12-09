@@ -23,7 +23,7 @@ enum SetupCodeKind {
 /// The [secret] is single-use and never exposed by [toString].
 @immutable
 class EnrolmentLink {
-  const EnrolmentLink({required this.server, required this.secret, this.account, this.kind = SetupCodeKind.enrolment});
+  const EnrolmentLink({required this.server, required this.secret, this.kind = SetupCodeKind.enrolment});
 
   /// Whether this is an invitation rather than a person's own enrolment.
   final SetupCodeKind kind;
@@ -35,9 +35,6 @@ class EnrolmentLink {
 
   /// One-time enrolment secret (sent only after the person confirms).
   final String secret;
-
-  /// Optional account label if a server includes it in the enrolment link or file.
-  final String? account;
 
   @override
   String toString() => 'EnrolmentLink(${kind.name}, server: ${server.display})';
@@ -91,9 +88,9 @@ enum EnrolmentParseProblem { invalidFormat, unsupportedVersion, plainHttp }
     return (null, EnrolmentParseProblem.invalidFormat);
   }
 
-  final account = _cleanAccount(params['account']);
-
-  return (EnrolmentLink(server: server, secret: secret, account: account), null);
+  // An `account` member is ignored: anyone who makes a link can put any
+  // name in it. The app shows only the name the server answers.
+  return (EnrolmentLink(server: server, secret: secret), null);
 }
 
 final _invitationSecret = RegExp(r'^[0-9a-f]{64}$');
@@ -183,9 +180,7 @@ final _invitationSecret = RegExp(r'^[0-9a-f]{64}$');
       if (server == null) {
         return (null, srvProblem);
       }
-      final rawAccount = decoded['account'];
-      final account = rawAccount is String ? _cleanAccount(rawAccount) : null;
-      return (EnrolmentLink(server: server, secret: secret, account: account), null);
+      return (EnrolmentLink(server: server, secret: secret), null);
     } on FormatException {
       return (null, EnrolmentParseProblem.invalidFormat);
     }
@@ -263,16 +258,6 @@ bool _isForbiddenEnrolmentIp(InternetAddress? ip) {
     if (raw[0] >= 224) return true;
   }
   return false;
-}
-
-String? _cleanAccount(String? raw) {
-  if (raw == null) return null;
-  final trimmed = raw.trim();
-  if (trimmed.isEmpty || trimmed.length > 160) return null;
-  for (final code in trimmed.codeUnits) {
-    if (code < 0x20 || code == 0x7f) return null;
-  }
-  return trimmed;
 }
 
 bool _validSecret(String secret) {

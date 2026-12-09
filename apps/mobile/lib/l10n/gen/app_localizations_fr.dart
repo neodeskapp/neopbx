@@ -2609,11 +2609,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signInCodeTitle => 'Saisissez le code';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Compte : $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Vérifiez que vous faites confiance à ce standard avant de continuer. Ce téléphone sera connecté au compte ayant créé le code.';
 

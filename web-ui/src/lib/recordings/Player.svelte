@@ -1,6 +1,6 @@
 <!--
-  Plays one recording: the browser's own audio controls on the audio
-  route, which answers ranges, so the player can jump. Under it, which
+  Plays one recording with the large play key and seek track of
+  AudioPlayer, on the audio route, which answers ranges, so it can jump. Under it, which
   side is on which channel of a stereo file, and the paused spans, which
   hold no audio.
 -->
@@ -8,6 +8,7 @@
 	import { audioHref, type Recording } from '#lib/api/recordings.ts';
 	import { formatClock } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import AudioPlayer from '#lib/media/AudioPlayer.svelte';
 	import { partyText } from './recordings.ts';
 
 	let { recording, class: cls = '' }: { recording: Recording; class?: string } = $props();
@@ -16,16 +17,16 @@
 </script>
 
 <div class={['recording-player', cls]}>
-	<audio
-		controls
-		preload="metadata"
+	<AudioPlayer
+		bind:failed
 		src={audioHref(recording.id)}
-		aria-label={t('recordings.player_label', {
+		label={t('recordings.player_label', {
 			from: partyText(recording.from),
 			to: partyText(recording.to)
 		})}
-		onerror={() => (failed = true)}
-	></audio>
+		length={recording.duration_ms / 1000}
+		speed
+	/>
 	{#if failed}
 		<p class="player-note is-error" role="alert">{t('recordings.player_failed')}</p>
 	{/if}
@@ -54,10 +55,6 @@
 		flex-direction: column;
 		gap: var(--space-2);
 		max-width: var(--measure);
-	}
-	audio {
-		inline-size: 100%;
-		min-block-size: 44px;
 	}
 	.player-note {
 		margin: 0;
