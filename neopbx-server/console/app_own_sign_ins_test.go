@@ -143,13 +143,19 @@ func TestThePhoneAppStepsUpBeforeItEndsOtherSignIns(t *testing.T) {
 		owner := s.setup()
 		owner.https = true
 		sales := s.department(owner, "Sales")
-		s.addUser(owner, "mia", sales, "user")
+		mia := s.addUser(owner, "mia", sales, "user")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Mia Example", "account_id": mia, "department_id": sales}).
+			want(t, 201, "mia's extension")
 		browser := s.login("mia", "mia-password", "192.0.2.31")
 		spare := s.login("mia", "mia-password", "192.0.2.32")
 		app := newPhoneApp(s)
 		p := passwordTokens(t, app.password("mia", "mia-password"))
 		tablet := newPhoneApp(s)
 		tp := passwordTokens(t, tablet.password("mia", "mia-password"))
+		// The tablet's SIP login makes its device in Your devices: removing
+		// that device ends the tablet's session too
+		tablet.request("POST", "/api/app/sip-credentials", tp.AccessToken, "", map[string]any{}).want(t, 200, "the tablet's SIP login")
+		tabletDevice := appDeviceOf(t, app.request("GET", "/api/me/devices", p.AccessToken, "", nil).want(t, 200, "own devices").items())
 		throwaway := newPhoneApp(s)
 		xp := passwordTokens(t, throwaway.password("mia", "mia-password"))
 		appSessions := app.request("GET", "/api/me/app-sessions", p.AccessToken, "", nil).want(t, 200, "app sessions").items()
@@ -180,6 +186,7 @@ func TestThePhoneAppStepsUpBeforeItEndsOtherSignIns(t *testing.T) {
 				{"DELETE", "/api/me/sessions/" + browserID},
 				{"DELETE", "/api/me/app-sessions/" + tabletID},
 				{"POST", "/api/auth/logout-everywhere"},
+				{"DELETE", "/api/me/devices/" + tabletDevice},
 			} {
 				if a := app.request(r.method, r.path, p.AccessToken, "", nil); a.status != 403 || a.code() != "step_up_required" {
 					t.Errorf("%s: %s %s from the app: %d %s", stage, r.method, r.path, a.status, a.raw)
@@ -227,5 +234,57 @@ func TestThePhoneAppStepsUpBeforeItEndsOtherSignIns(t *testing.T) {
 		if a := app.request("GET", "/api/me", p.AccessToken, "", nil); a.status != 401 {
 			t.Errorf("the app after the browser signed out everywhere: %d", a.status)
 		}
+	})
+}
+
+// appDeviceOf is the id of the one app device in a list of devices.
+func appDeviceOf(t *testing.T, items []any) string {
+	t.Helper()
+	for _, raw := range items {
+		if v := raw.(map[string]any); v["kind"] == "app" {
+			return v["id"].(string)
+		}
+	}
+	t.Fatalf("no app device in %v", items)
+	return ""
+}
+
+// Removing the device of another install ends that install, so from the
+// phone app it needs the app's step-up through the admin's device route
+// too; the app removes its own device without one (#1026).
+func TestThePhoneAppStepsUpBeforeItRemovesAnotherInstallsDevice(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.do("POST", "/api/extensions", map[string]any{"number": "201", "name": "Olivia Example", "account_id": owner.do("GET", "/api/me", nil).data()["id"],
+			"department_id": defaultDepartment(t, owner)}).want(t, 201, "the owner's extension")
+		phone := newPhoneApp(s)
+		pp := passwordTokens(t, phone.password("olivia", ownerPassword))
+		tablet := newPhoneApp(s)
+		tp := passwordTokens(t, tablet.password("olivia", ownerPassword))
+		tablet.request("POST", "/api/app/sip-credentials", tp.AccessToken, "", map[string]any{}).want(t, 200, "the tablet's SIP login")
+		tabletDevice := appDeviceOf(t, phone.request("GET", "/api/me/devices", pp.AccessToken, "", nil).want(t, 200, "own devices").items())
+
+		if a := phone.request("DELETE", "/api/devices/"+tabletDevice, pp.AccessToken, "", nil); a.status != 403 || a.code() != "step_up_required" {
+			t.Errorf("the phone removes the tablet's device without a step-up: %d %s", a.status, a.raw)
+		}
+		tablet.request("GET", "/api/me", tp.AccessToken, "", nil).want(t, 200, "the tablet stays signed in")
+
+		// Its own device needs none.
+		phone.request("POST", "/api/app/sip-credentials", pp.AccessToken, "", map[string]any{}).want(t, 200, "the phone's SIP login")
+		var phoneDevice string
+		for _, raw := range phone.request("GET", "/api/me/devices", pp.AccessToken, "", nil).want(t, 200, "own devices").items() {
+			if v := raw.(map[string]any); v["kind"] == "app" && v["id"] != tabletDevice {
+				phoneDevice = v["id"].(string)
+			}
+		}
+		phone.request("POST", "/api/app/step-up", pp.AccessToken, "", map[string]string{"password": ownerPassword}).want(t, 200, "step-up")
+		phone.request("DELETE", "/api/devices/"+tabletDevice, pp.AccessToken, "", nil).want(t, 200, "the tablet's device after the step-up")
+		if a := tablet.request("GET", "/api/me", tp.AccessToken, "", nil); a.status != 401 {
+			t.Errorf("the tablet after its device was removed: %d", a.status)
+		}
+		s.clock.Add(5*time.Minute + time.Second)
+		phone.request("DELETE", "/api/devices/"+phoneDevice, pp.AccessToken, "", nil).want(t, 200, "the phone removes its own device")
 	})
 }

@@ -105,8 +105,8 @@ browser that made the change. Remove the app's own session with
 `DELETE /api/me/app-sessions/{session_id}` when signing out. The app also lists and ends the
 person's browser sessions with `GET /api/me/sessions` and `DELETE /api/me/sessions/{id}`, and
 `POST /api/auth/logout-everywhere` ends every browser and app session of the account,
-this install's too. Ending a browser session, another install of the person or every session
-needs the app's step-up (below) first and otherwise answers 403 `step_up_required`; the lists
+this install's too. Ending a browser session, another install of the person (also by removing
+its device under Your devices) or every session needs the app's step-up (below) first and otherwise answers 403 `step_up_required`; the lists
 and ending the install itself do not. Wipe the token pair,
 install key, any pending handoffs, the SIP credential and cached account data.
 Also wipe them if the server refuses renewal.

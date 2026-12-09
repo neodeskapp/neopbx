@@ -8448,7 +8448,7 @@
           "me"
         ],
         "summary": "List your live calls on all your devices",
-        "description": "The live calls your extension takes part in, with the device each is on, the devices that ring for it and whether you may move it now. The phone apps poll it; the web caller reads it after each call event. Needs no permission. 409 no_extension without an extension.",
+        "description": "The live calls your extension takes part in, with the device each is on, the devices that ring for it and whether you may move it now. The phone apps poll it; the web caller reads it after each call event. Needs no permission. 409 no_extension without an extension, and for a scoped API token.",
         "security": [
           {
             "session": []
@@ -9009,7 +9009,7 @@
           "me"
         ],
         "summary": "List your devices",
-        "description": "Every device of your extension, oldest first: desk phones and devices an admin made (own false), and the browsers, desktop apps and phone apps you use (own true). Needs no permission. 409 no_extension without an extension.",
+        "description": "Every device of your extension, oldest first: desk phones and devices an admin made (own false), and the browsers, desktop apps and phone apps you use (own true). Needs no permission. 409 no_extension without an extension, and for a scoped API token.",
         "security": [
           {
             "session": []
@@ -9184,7 +9184,7 @@
           "me"
         ],
         "summary": "Remove one of your devices",
-        "description": "Removes a browser, desktop app or phone app of yours: its socket closes and its registration ends at once. The client gets a new device when it asks for credentials again. 404 device_not_found; 409 device_not_own for a device an admin made. Writes the audit entry device.removed.",
+        "description": "Removes a browser, desktop app or phone app of yours: its socket closes and its registration ends at once. The client gets a new device when it asks for credentials again. Removing another install's phone app ends that install, so from the phone app it needs the app's step-up (`POST /api/app/step-up`), else 403 `step_up_required`. 404 device_not_found; 409 device_not_own for a device an admin made. Writes the audit entry device.removed.",
         "security": [
           {
             "session": []
@@ -56200,7 +56200,7 @@
           "clicktocall"
         ],
         "summary": "Who the extension calls as",
-        "description": "The account, its extension and the extension's devices with their registration, for the extension's popup and its choice of the device that rings. Needs no permission.",
+        "description": "The account, its extension and the extension's devices with their registration, for the extension's popup and its choice of the device that rings. Needs no permission; a scoped API token gets no extension.",
         "security": [
           {
             "session": []
@@ -56252,7 +56252,7 @@
           "clicktocall"
         ],
         "summary": "The last calls of your own extension",
-        "description": "The calls of the signed-in account's own extension, newest first, each with the other party as the extension sees it. Only one's own calls, whatever else the account may see. An account without an extension gets an empty list. 10 by default, at most 50.",
+        "description": "The calls of the signed-in account's own extension, newest first, each with the other party as the extension sees it. Only one's own calls, whatever else the account may see. An account without an extension, and a scoped API token, get an empty list. 10 by default, at most 50.",
         "security": [
           {
             "session": []
@@ -56334,7 +56334,7 @@
           "clicktocall"
         ],
         "summary": "Call a number from your own extension",
-        "description": "Rings the devices of the signed-in account's own extension (or the one named); once one answers, the number is dialled from there with every rule of a dialled call. The number may be written as people write it: spaces, dashes, dots, slashes, parentheses and a `tel:` in front are taken away; what is left must be digits with an optional `+`, `*` and `#`, at most 32. Needs no permission. Writes the audit entry `call.started`.",
+        "description": "Rings the devices of the signed-in account's own extension (or the one named); once one answers, the number is dialled from there with every rule of a dialled call. A scoped API token has no own extension and gets 409 `no_extension`. The number may be written as people write it: spaces, dashes, dots, slashes, parentheses and a `tel:` in front are taken away; what is left must be digits with an optional `+`, `*` and `#`, at most 32. Needs no permission. Writes the audit entry `call.started`.",
         "security": [
           {
             "session": []

@@ -50,6 +50,7 @@ type callGate struct {
 
 type handlers struct {
 	d        *kit.Deps
+	a        *authn.Service
 	sockets  Sockets
 	chat     *chat.Service
 	callMu   sync.Mutex
@@ -57,11 +58,11 @@ type handlers struct {
 }
 
 // Register adds the routes. sockets and chatSvc may be nil.
-func Register(d *kit.Deps, sockets Sockets, chatSvc *chat.Service) {
+func Register(d *kit.Deps, a *authn.Service, sockets Sockets, chatSvc *chat.Service) {
 	if d.Store == nil || d.Calling == nil {
 		return
 	}
-	h := &handlers{d: d, sockets: sockets, chat: chatSvc}
+	h := &handlers{d: d, a: a, sockets: sockets, chat: chatSvc}
 	d.Router.Get("/api/me/devices", h.list, d.RequireAuth)
 	d.Router.Patch("/api/me/devices/{id}", h.rename, d.RequireAuth, ownOnly)
 	d.Router.Delete("/api/me/devices/{id}", h.remove, d.RequireAuth, ownOnly)
@@ -84,6 +85,9 @@ func ownOnly(next http.Handler) http.Handler {
 		next.ServeHTTP(w, r)
 	})
 }
+
+// errStepUp undoes a removal the phone app may make only after its step-up.
+var errStepUp = errors.New("step-up required")
 
 // accountOf is the account whose devices and calls the request reaches:
 // none for a scoped API token, which does not act for its account's own
@@ -205,6 +209,11 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			return err
 		}
+		// Removing another install's device ends that install: from the
+		// phone app only after its step-up, as on Sessions (#1026)
+		if p := authn.From(r); p.App != nil && d.AppSessionID() != "" && d.AppSessionID() != p.App.ID && !h.a.SessionSteppedUp(r) {
+			return errStepUp
+		}
 		if d.AppSessionID() != "" {
 			if err := auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "app_session.removed",
 				TargetType: "app_session", TargetID: d.AppSessionID(), DepartmentID: d.DepartmentID,
@@ -215,6 +224,10 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		return auditlog.Write(r.Context(), tx, authn.Actor(r), auditlog.Entry{Action: "device.removed", TargetType: "device",
 			TargetID: routeutil.IDText(id), DepartmentID: d.DepartmentID, Details: map[string]any{"name": d.Name, "client_kind": d.ClientKind}})
 	})
+	if errors.Is(err, errStepUp) {
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+		return
+	}
 	if err != nil {
 		problem(w, r, "remove", err)
 		return
