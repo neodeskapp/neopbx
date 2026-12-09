@@ -1,0 +1,92 @@
+# Playwright's browsers and the system packages they need, without
+# "playwright install --with-deps": the packages come through the apt
+# action's cache, the browsers from a cache of ~/.cache/ms-playwright, and
+# a download that hangs is stopped and tried again. Run it after npm ci in
+# the folder whose @playwright/test the tests use.
+#
+# Like the apt action, the browsers' cache is saved by runs on main and only
+# read by pull requests.
+name: Playwright browsers
+description: Playwright's browsers and their system packages from caches
+inputs:
+  directory:
+    description: The folder with node_modules/@playwright/test
+    required: true
+  browsers:
+    description: The browsers, separated by spaces (chromium, firefox)
+    required: true
+  browsers-only:
+    description: "'true' installs the browsers without their system packages"
+    default: 'false'
+  packages-only:
+    description: "'true' installs the system packages without the browsers"
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - name: Ask Playwright what it needs
+      id: pw
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+        RETRY: ${{ github.action_path }}/../../retry.sh
+      run: |
+        version="$(node -p "require('@playwright/test/package.json').version")"
+        # The dry run simulates apt-get install. It prints "All system
+        # dependencies are installed." and exits 0, or the lines
+        # "  <package>" under "Missing system dependencies (n):" and exits 1,
+        # or an error when apt's lists are out of date
+        ask() {
+          rc=0
+          # shellcheck disable=SC2086
+          out="$(npx playwright install-deps --dry-run $BROWSERS 2>&1)" || rc=$?
+          packages="$(sed -n 's/^  \([a-z0-9][a-z0-9.+-]*\)$/\1/p' <<<"$out" | paste -sd ' ')"
+        }
+        ask
+        if [ "$rc" -ne 0 ] && [ -z "$packages" ]; then
+          "$RETRY" 3 180 sudo apt-get -q update
+          ask
+        fi
+        if [ "$rc" -ne 0 ] && [ -z "$packages" ]; then
+          echo "::error::Could not read the packages from Playwright's dry run:"
+          echo "$out"
+          exit 1
+        fi
+        echo "Packages to install: ${packages:-none}"
+        . /etc/os-release
+        {
+          echo "packages=$packages"
+          echo "key=playwright-$version-$ID-$VERSION_ID-$(uname -m)-$(tr ' ' '-' <<<"$BROWSERS")"
+        } >>"$GITHUB_OUTPUT"
+
+    - name: The browsers' system packages
+      if: inputs.browsers-only != 'true' && steps.pw.outputs.packages != ''
+      uses: ./.github/actions/apt
+      with:
+        packages: ${{ steps.pw.outputs.packages }}
+
+    - name: Get the browsers from the cache
+      id: restore
+      if: inputs.packages-only != 'true'
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.pw.outputs.key }}
+
+    - name: Download the browsers the cache lacks
+      if: inputs.packages-only != 'true' && steps.restore.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ inputs.directory }}
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+        RETRY: ${{ github.action_path }}/../../retry.sh
+      # shellcheck disable=SC2086
+      run: '"$RETRY" 3 300 npx playwright install $BROWSERS'
+
+    - name: Keep the browsers for the next runs
+      if: inputs.packages-only != 'true' && github.event_name != 'pull_request' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.pw.outputs.key }}
