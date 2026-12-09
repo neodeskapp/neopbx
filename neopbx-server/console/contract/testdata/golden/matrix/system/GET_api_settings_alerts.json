@@ -163,6 +163,15 @@
         ],
         "key": "failover",
         "on": false
+       },
+       {
+        "codes": [
+         "accounts.directory_disabled",
+         "accounts.directory_check_held",
+         "accounts.linked_phones_kept"
+        ],
+        "key": "accounts",
+        "on": false
        }
       ]
      },

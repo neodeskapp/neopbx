@@ -28,7 +28,11 @@ export const ATTENTION_KINDS = [
 	'certificate_expired',
 	'certificate_expiring',
 	'mail_failing',
-	'update_ready'
+	'update_ready',
+	'emails_unconfirmed',
+	'emails_duplicate',
+	'directory_accounts_disabled',
+	'directory_check_held'
 ] as const;
 export type AttentionKind = (typeof ATTENTION_KINDS)[number];
 

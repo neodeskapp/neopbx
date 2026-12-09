@@ -2275,9 +2275,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsCallWaiting => 'Panggilan tunggu';
 
   @override
-  String get settingsCallWaitingHint => 'Izinkan panggilan kedua berdering saat Anda sedang menelepon.';
-
-  @override
   String get settingsCalls => 'Panggilan';
 
   @override
@@ -2358,9 +2355,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Panggilan masuk';
-
-  @override
-  String get settingsNotifyCallsHint => 'Selalu aktif agar Anda tidak melewatkan panggilan.';
 
   @override
   String get settingsNotifyHidePreview => 'Sembunyikan pengirim dan teks pesan';
@@ -2490,12 +2484,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Putar nada uji';
-
-  @override
-  String get settingsTextSize => 'Ukuran teks';
-
-  @override
-  String get settingsTextSizeHint => 'Mengikuti pengaturan ukuran teks ponsel.';
 
   @override
   String get settingsTitle => 'Pengaturan';
@@ -2686,11 +2674,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Pindai kode QR';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Sesi Anda berakhir di server, sehingga Anda perlu masuk lagi.';
@@ -2915,11 +2898,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get teamDepartment => 'Departemen';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, ekstensi $number';
-  }
-
-  @override
   String get teamEmptyText => 'Rekan Anda dan status mereka muncul di sini.';
 
   @override
@@ -2977,11 +2955,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count menunggu';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active dari $total aktif';
   }
 
   @override
@@ -3169,10 +3142,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Salam tidak dapat dimuat.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Penelepon mendengar salam sebelum nada. Tanpa salam sendiri, pengumuman default yang diputar.';
 
   @override
   String get voicemailGroupAdmin => 'Kotak pesan suara';

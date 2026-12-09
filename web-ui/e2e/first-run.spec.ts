@@ -41,6 +41,43 @@ test.describe('a new server', () => {
 
 	const owner = { username: 'clara', password: 'first-run-pass-1' };
 
+	// Before the owner exists: the form by keyboard alone, in dark and in forced colours (#138)
+	test('the setup form works by keyboard alone, in dark and in forced colours', async ({ page }) => {
+		await page.emulateMedia({ colorScheme: 'dark' });
+		await page.goto(`${UI}/setup`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Set up your phone system' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		const order = [
+			page.getByLabel('Company name'),
+			page.getByLabel('First name'),
+			page.getByLabel('Last name'),
+			page.getByLabel('Username'),
+			page.getByLabel('Email'),
+			page.getByLabel('Password', { exact: false }).first(),
+			page.getByRole('button', { name: 'Show password' }).first(),
+			page.getByLabel('Password again')
+		];
+		await order[0]!.focus();
+		for (const next of order.slice(1)) {
+			await page.keyboard.press('Tab');
+			await expect(next).toBeFocused();
+		}
+		// On to the one button, past a second Show where there is one
+		const submit = page.getByRole('button', { name: 'Create the owner and sign in' });
+		for (let i = 0; i < 3 && !(await submit.evaluate((el) => el === document.activeElement)); i++)
+			await page.keyboard.press('Tab');
+		await expect(submit).toBeFocused();
+		await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+		const look = await page.getByLabel('Company name').evaluate((el) => getComputedStyle(el).borderTopStyle);
+		expect(look).not.toBe('none');
+		const face = await submit.evaluate((el) => {
+			const cs = getComputedStyle(el);
+			return { border: cs.borderTopStyle, color: cs.color, background: cs.backgroundColor };
+		});
+		expect(face.border).not.toBe('none');
+		expect(face.color).not.toBe(face.background);
+	});
+
 	test('the sign-in page sends a new server to the setup, which makes the owner', async ({ page }) => {
 		await page.goto(`${UI}/login`);
 		await page.waitForURL((u) => u.pathname === `${UI}/setup`);
@@ -118,8 +155,9 @@ test.describe('a new server', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Set up a second factor' })).toBeVisible({
 			timeout: 15_000
 		});
-		const secret =
-			(await page.locator('.enrol-key .mono, .enrol-key code').first().textContent())?.trim() ?? '';
+		// The key is shown whole in its title, under its label (#138)
+		const key = page.getByRole('group', { name: 'Or enter this key by hand' }).getByTitle(/^[A-Z2-7]{16,}$/);
+		const secret = (await key.getAttribute('title')) ?? '';
 		expect(secret).toMatch(/^[A-Z2-7]{16,}$/);
 		await page.getByLabel('Code', { exact: true }).pressSequentially(await freshTotp(secret));
 		await expect(page.getByRole('heading', { level: 1, name: 'Save your recovery codes' })).toBeVisible();

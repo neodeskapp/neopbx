@@ -2247,9 +2247,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsCallWaiting => 'キャッチホン';
 
   @override
-  String get settingsCallWaitingHint => '通話中に別の着信を鳴らすことを許可します。';
-
-  @override
   String get settingsCalls => '通話';
 
   @override
@@ -2328,9 +2325,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => '着信';
-
-  @override
-  String get settingsNotifyCallsHint => '着信を逃さないよう常にオンです。';
 
   @override
   String get settingsNotifyHidePreview => '送信者と本文を隠す';
@@ -2459,12 +2453,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'テスト音を再生';
-
-  @override
-  String get settingsTextSize => '文字サイズ';
-
-  @override
-  String get settingsTextSizeHint => '端末の文字サイズ設定に従います。';
 
   @override
   String get settingsTitle => '設定';
@@ -2643,11 +2631,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signInScanQr => 'QR コードをスキャン';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host、NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'サーバー上でセッションが終了したため、もう一度サインインする必要があります。';
@@ -2871,11 +2854,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get teamDepartment => '部署';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department、内線 $number';
-  }
-
-  @override
   String get teamEmptyText => '同僚とそのステータスがここに表示されます。';
 
   @override
@@ -2933,11 +2911,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state、$count 件待機中';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$total 件中 $active 件が有効';
   }
 
   @override
@@ -3123,9 +3096,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => '挨拶を読み込めませんでした。';
-
-  @override
-  String get voicemailGreetingsIntro => '発信者は発信音の前に挨拶を聞きます。自分の挨拶がなければ既定のアナウンスが流れます。';
 
   @override
   String get voicemailGroupAdmin => 'ボイスメールボックス';

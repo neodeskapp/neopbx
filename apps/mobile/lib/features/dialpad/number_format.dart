@@ -46,6 +46,12 @@ final _currencyOrPercent = RegExp(
   caseSensitive: false,
 );
 final _decimalNumber = RegExp(r'^\d+[.,]\d{1,2}$');
+
+/// Four to eight digits, not starting with 0 or +, also written in groups
+/// ("482 913"): a sign-in code or TAN far more often than a phone number.
+/// Tested on the number as dialled. Smart paste never offers it by itself;
+/// Paste still takes it.
+final _codeLike = RegExp(r'^[1-9]\d{3,7}$');
 final _semverLike = RegExp(r'^v?\d{1,3}\.\d{1,3}\.\d{1,3}$', caseSensitive: false);
 final _sentenceCandidate = RegExp(
   r'(?<![\p{L}\p{N}\p{M}_@])(?:(?:#31#|\*31#|\*67|\*82)\s*)?(?:\+\d{1,3}(?:\s*\(0\))?|\(\d{1,5}\)|\d)[\d\s\-()/.]{1,28}\d(?![\p{L}\p{N}\p{M}_])',
@@ -279,6 +285,7 @@ String? _extractFromSentence(String raw, {required bool strictSmartPaste}) {
     final isEmergency = !strictSmartPaste && _proseEmergencyNumbers.contains(digitsOnly);
     final isEmergencySmart = strictSmartPaste && _proseEmergencyNumbers.contains(digitsOnly) && raw.trim() == token;
     if (len < 6 && !isEmergency && !isEmergencySmart) continue;
+    if (strictSmartPaste && _codeLike.hasMatch(cleaned)) continue;
     if (cleaned.startsWith('+') && len < 5) continue;
     var score = len;
     if (cleaned.startsWith('+')) score += 20;
@@ -339,7 +346,7 @@ String? extractSmartPastePhoneNumber(String raw) {
     return _validateDirectChunk(cleaned, minDigits: 3, maxDigits: 16);
   }
   final direct = _validateDirectChunk(cleaned, minDigits: 6, maxDigits: 16);
-  if (direct != null) return direct;
+  if (direct != null) return _codeLike.hasMatch(direct) ? null : direct;
   if (_directPhoneChars.hasMatch(cleaned) || _looksLikeNonPhoneToken(cleaned)) {
     return null;
   }

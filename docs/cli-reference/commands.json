@@ -4722,6 +4722,38 @@
           ]
         },
         {
+          "name": "users confirm-emails",
+          "action": "confirm-emails",
+          "summary": "Mark the addresses of many accounts as confirmed at once.",
+          "description": "Only after you checked that each address is its person's: a confirmed address can link the account to a sign-in provider. Each account must be one you may manage, never your own and never an owner, with an address no other account has as a confirmed one; the others are listed as skipped with the reason. Each confirmation is audited. Find the accounts with neopbx users reach --flag email_unconfirmed.",
+          "usage": "neopbx users confirm-emails --ids A,B [flags]",
+          "method": "POST",
+          "path": "/api/users/email-confirmations",
+          "args": [],
+          "flags": [
+            {
+              "name": "ids",
+              "in": "body",
+              "type": "list",
+              "help": "the accounts' ids, from neopbx users reach --flag email_unconfirmed",
+              "required": true,
+              "field": "user_ids"
+            }
+          ],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": true,
+          "asks_first": true,
+          "examples": [
+            "neopbx users confirm-emails --ids 14,15,22"
+          ]
+        },
+        {
           "name": "users create",
           "action": "create",
           "summary": "Add an account to a department with a role.",
@@ -5023,6 +5055,17 @@
                 "reachable",
                 "unreachable",
                 "no_device"
+              ]
+            },
+            {
+              "name": "flag",
+              "in": "query",
+              "type": "string",
+              "help": "only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, or a directory account disabled because its entry is gone",
+              "enum": [
+                "email_unconfirmed",
+                "email_duplicate",
+                "directory_entry_gone"
               ]
             }
           ],
@@ -29798,7 +29841,7 @@
     }
   ],
   "counts": {
-    "commands": 696,
+    "commands": 697,
     "excluded": 138,
     "groups": 75
   }

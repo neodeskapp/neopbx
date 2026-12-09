@@ -2267,9 +2267,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCallWaiting => 'Call waiting';
 
   @override
-  String get settingsCallWaitingHint => 'Allow a second call to ring while you are on a call.';
-
-  @override
   String get settingsCalls => 'Calls';
 
   @override
@@ -2349,9 +2346,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Incoming calls';
-
-  @override
-  String get settingsNotifyCallsHint => 'Always on so you do not miss a call.';
 
   @override
   String get settingsNotifyHidePreview => 'Hide sender and message text';
@@ -2480,12 +2474,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Play a test tone';
-
-  @override
-  String get settingsTextSize => 'Text size';
-
-  @override
-  String get settingsTextSizeHint => 'Follows the phone’s text size setting.';
 
   @override
   String get settingsTitle => 'Settings';
@@ -2674,11 +2662,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Scan QR code';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Your session ended on the server, so you need to sign in again.';
@@ -2903,11 +2886,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get teamDepartment => 'Department';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, extension $number';
-  }
-
-  @override
   String get teamEmptyText => 'Your colleagues and their status show up here.';
 
   @override
@@ -2965,11 +2943,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count waiting';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active of $total active';
   }
 
   @override
@@ -3155,10 +3128,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'The greetings could not be loaded.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Callers hear a greeting before the tone. Without one of your own the default prompt plays.';
 
   @override
   String get voicemailGroupAdmin => 'Mailbox';

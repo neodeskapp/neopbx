@@ -373,11 +373,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onPressed: () => _pickLanguage(anchor),
         ),
       ),
-      NeoRow(
-        leading: const Icon(NeoIcons.appearance),
-        title: l10n.settingsTextSize,
-        subtitle: l10n.settingsTextSizeHint,
-      ),
     ];
 
     final statusForwardingItems = <Widget>[
@@ -438,10 +433,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         onPressed: () => unawaited(
           ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(callWaiting: !s.callWaiting)),
         ),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
-        child: Text(l10n.settingsCallWaitingHint, style: NeoText.caption.copyWith(color: c.ink2)),
       ),
       LineRow(
         icon: NeoIcons.recent,
@@ -515,16 +506,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   }
                 },
               ),
-      ),
-      if (notifyPermission == PermissionState.denied)
-        Padding(
-          padding: const EdgeInsets.only(top: NeoSpace.s2, bottom: NeoSpace.s2),
-          child: NoticeBox(icon: NeoIcons.notifications, text: l10n.settingsNotifyPermissionOff),
-        ),
-      LineRow(icon: NeoIcons.call, label: l10n.settingsNotifyCalls, switchValue: true),
-      Padding(
-        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
-        child: Text(l10n.settingsNotifyCallsHint, style: NeoText.caption.copyWith(color: c.ink2)),
       ),
       // A build without push (Android without Firebase) is not woken for calls.
       if (ref.watch(pushAvailableProvider).value == false)

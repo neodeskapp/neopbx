@@ -19,6 +19,10 @@
 //	Invitation
 //	        uses of an app invitation, 10 per account per 15 minutes, on
 //	        top of Login per address (ForAccount names the account)
+//	ConfirmMailTo, ConfirmMailFrom
+//	        mails that confirm an address, 3 per recipient address
+//	        (ForRecipient names it) and 10 per address of the asker, per
+//	        hour, on top of one a minute per account
 //
 // Set.AppLevel puts API, Read and Write in front of every route.
 //
@@ -65,6 +69,8 @@ type Set struct {
 	API, Read, Write, Login      *Limiter
 	SecondFactor, PasswordChange *Limiter
 	Invitation                   *Limiter
+	ConfirmMailTo                *Limiter
+	ConfirmMailFrom              *Limiter
 	userKey                      func(r *http.Request) string
 }
 
@@ -109,7 +115,27 @@ func NewSet(o Options) *Set {
 				return "account:"
 			},
 			Message: refusal{Error: "Too many sign-in attempts. Wait 15 minutes and try again.", Code: "login_rate_limited"}}),
+		ConfirmMailTo: New(Config{Name: "confirm_mail_to", WindowMs: time.Hour.Milliseconds(), Max: 3, Now: o.Now, OnRefused: o.OnRefused,
+			Key: func(r *http.Request) string {
+				a, _ := r.Context().Value(recipientKey{}).(string)
+				return "to:" + a
+			},
+			Message: confirmMailRefusal}),
+		ConfirmMailFrom: New(Config{Name: "confirm_mail_from", WindowMs: time.Hour.Milliseconds(), Max: 10, Key: ip, Now: o.Now,
+			KeyKind: "address", OnRefused: o.OnRefused, Message: confirmMailRefusal}),
 	}
+}
+
+// confirmMailRefusal answers a confirmation mail over a limit with the
+// code of the one-a-minute limit per account.
+var confirmMailRefusal = refusal{Error: "Too many confirmation mails. Wait an hour and try again.", Code: "email_confirmation_recent"}
+
+type recipientKey struct{}
+
+// ForRecipient names the address a mail goes to, for ConfirmMailTo. One
+// address in any letter case counts once.
+func ForRecipient(r *http.Request, address string) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), recipientKey{}, strings.ToLower(strings.TrimSpace(address))))
 }
 
 type accountKey struct{}

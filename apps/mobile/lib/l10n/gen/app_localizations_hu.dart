@@ -2279,9 +2279,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsCallWaiting => 'Hívásvárakoztatás';
 
   @override
-  String get settingsCallWaitingHint => 'Második hívás csörgésének engedélyezése hívás közben.';
-
-  @override
   String get settingsCalls => 'Hívások';
 
   @override
@@ -2361,9 +2358,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Bejövő hívások';
-
-  @override
-  String get settingsNotifyCallsHint => 'Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.';
 
   @override
   String get settingsNotifyHidePreview => 'Feladó és üzenetszöveg elrejtése';
@@ -2493,12 +2487,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Teszthang lejátszása';
-
-  @override
-  String get settingsTextSize => 'Szövegméret';
-
-  @override
-  String get settingsTextSizeHint => 'A telefon szövegméret-beállítását követi.';
 
   @override
   String get settingsTitle => 'Beállítások';
@@ -2688,11 +2676,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get signInScanQr => 'QR-kód beolvasása';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'A munkameneted véget ért a szerveren, ezért újra be kell jelentkezned.';
@@ -2917,11 +2900,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get teamDepartment => 'Osztály';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, $number mellék';
-  }
-
-  @override
   String get teamEmptyText => 'A kollégáid és az állapotuk itt jelennek meg.';
 
   @override
@@ -2979,11 +2957,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count várakozik';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active / $total aktív';
   }
 
   @override
@@ -3170,10 +3143,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'A köszöntések betöltése nem sikerült.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'A hívók köszöntést hallanak a hangjelzés előtt. Saját köszöntés nélkül az alapértelmezett bemondás szól.';
 
   @override
   String get voicemailGroupAdmin => 'Hangposta';

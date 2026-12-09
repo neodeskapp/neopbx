@@ -16,6 +16,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
 )
 
 // Person is someone a directory or a provider signed in, as the account
@@ -48,7 +49,7 @@ type Rules struct {
 	// Linked runs in the transaction of a link, after the account's
 	// earlier credentials ended: the notice to the account's address.
 	// provider is the provider's name.
-	Linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error
+	Linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string, ended lifecycle.Ended) error
 	// ProviderName is the provider's name, for Linked.
 	ProviderName string
 }
@@ -335,13 +336,15 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 			out.Linked = true
 			actor.ID, actor.Name = a.ID, a.Username
 			if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.identity_linked", TargetType: "account",
-				TargetID: itoa(a.ID), Details: map[string]any{"identity_source": p.Source, "provider_id": itoa(p.ProviderID),
-					"sessions_ended": ended.Sessions, "app_sessions_ended": ended.AppSessions, "api_access_revoked": ended.Tokens,
-					"webauthn_credentials_removed": ended.Passkeys, "second_factor_removed": ended.SecondFactor}}); err != nil {
+				TargetID: itoa(a.ID), Details: endedDetails(map[string]any{"identity_source": p.Source, "provider_id": itoa(p.ProviderID)},
+					ended)}); err != nil {
+				return authn.Account{}, out, err
+			}
+			if err := notePhones(ctx, tx, a.Username, rules.ProviderName, ended, now); err != nil {
 				return authn.Account{}, out, err
 			}
 			if rules.Linked != nil {
-				if err := rules.Linked(ctx, tx, a, rules.ProviderName); err != nil {
+				if err := rules.Linked(ctx, tx, a, rules.ProviderName, ended); err != nil {
 					return authn.Account{}, out, err
 				}
 			}
@@ -445,4 +448,33 @@ func departmentRoles(d Desired) map[string]string {
 		out[itoa(id)] = role
 	}
 	return out
+}
+
+// endedDetails adds what lifecycle.EndCredentials ended, and the phones
+// that kept working, to an audit entry's details.
+func endedDetails(d map[string]any, e lifecycle.Ended) map[string]any {
+	d["sessions_ended"] = e.Sessions
+	d["app_sessions_ended"] = e.AppSessions
+	d["api_access_revoked"] = e.Tokens
+	d["webauthn_credentials_removed"] = e.Passkeys
+	d["second_factor_removed"] = e.SecondFactor
+	d["voicemail_pin_reset"] = e.VoicemailPIN
+	d["hotdesk_pin_reset"] = e.HotDeskPIN
+	phones := e.Phones
+	if phones == nil {
+		phones = []lifecycle.Phone{}
+	}
+	d["phones_kept"] = phones
+	return d
+}
+
+// notePhones tells the admins, through the event log (which mails the
+// topic accounts), which phones of the account's extension kept working
+// after its holder changed, so they can set them up again.
+func notePhones(ctx context.Context, tx *store.Tx, username, source string, e lifecycle.Ended, now time.Time) error {
+	if len(e.Phones) == 0 {
+		return nil
+	}
+	return eventlog.Write(ctx, tx, eventlog.CodeLinkedPhonesKept, map[string]string{"username": username, "source": source,
+		"phones": lifecycle.PhoneNames(e.Phones)}, now)
 }

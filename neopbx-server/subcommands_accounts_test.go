@@ -226,6 +226,10 @@ func TestForgetDirectoryEntryNamesTheEntry(t *testing.T) {
 	if code := runIt("lea", "--dn", "uid=lea,ou=contractors,dc=fernhill,dc=test"); code != 0 {
 		t.Fatalf("--dn: %d %s", code, errOut.String())
 	}
+	// The entry may be another person's: the command says what ended
+	if !strings.Contains(out.String(), "Ended, as the entry may be another person's: 1 session, 0 app sessions, 0 API tokens, 0 passkeys") {
+		t.Errorf("the output does not say what ended: %s", out.String())
+	}
 	if dnOf() != "uid=lea,ou=contractors,dc=fernhill,dc=test" {
 		t.Errorf("after --dn: %s", dnOf())
 	}
