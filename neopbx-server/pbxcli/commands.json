@@ -2250,6 +2250,13 @@
           "help": "the mail address"
         },
         {
+          "name": "email-confirmed",
+          "in": "body",
+          "type": "bool",
+          "help": "vouch that the account's address is its own (true) or take that back (false); an address set here is confirmed anyway",
+          "field": "email_confirmed"
+        },
+        {
           "name": "first-name",
           "in": "body",
           "type": "string",
@@ -2295,7 +2302,8 @@
       ],
       "examples": [
         "neopbx users update 15 --last-name Meyer",
-        "neopbx users update 15 --language de --time-zone Europe/Berlin"
+        "neopbx users update 15 --language de --time-zone Europe/Berlin",
+        "neopbx users update 15 --email-confirmed=true"
       ]
     },
     {
@@ -21911,6 +21919,14 @@
       "reason": "Used by the person who got a password link, in the browser, not by an admin. neopbx users password-link makes the link."
     },
     {
+      "route": "GET /api/auth/email-confirmations/{token}",
+      "reason": "Used by the person who got the mail that confirms a new address, in the browser. neopbx users update --email sets a confirmed address as an admin."
+    },
+    {
+      "route": "POST /api/auth/email-confirmations/{token}",
+      "reason": "Used by the person who got the mail that confirms a new address, in the browser. neopbx users update --email sets a confirmed address as an admin."
+    },
+    {
       "route": "POST /api/impersonation/start",
       "reason": "Sign in as happens in a browser after a step-up: API tokens and the command line cannot view NeoPBX as another account."
     },
@@ -21924,6 +21940,14 @@
     },
     {
       "route": "PATCH /api/me",
+      "reason": "Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console."
+    },
+    {
+      "route": "POST /api/me/email-confirmation",
+      "reason": "Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console."
+    },
+    {
+      "route": "DELETE /api/me/email-confirmation",
       "reason": "Your own account's sign-in data: API tokens cannot change it (a stolen token must not lock its owner out). Change it under Your account in the console."
     },
     {

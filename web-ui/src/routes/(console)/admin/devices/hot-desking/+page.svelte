@@ -23,7 +23,7 @@
 		type HotDeskDevice
 	} from '#lib/api/hotdesk.ts';
 	import { loggedInText, shareable } from '#lib/callfeatures/hotdesk.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { failureText } from '#lib/people/step-up.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { poll } from '#lib/state/live.ts';
@@ -31,7 +31,6 @@
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
@@ -55,7 +54,6 @@
 	const canConfig = canWrite('server.config');
 
 	let rows = $state.raw<HotDeskDevice[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let code = $state<string | null>(null);
@@ -68,7 +66,6 @@
 			const page = await listDesks({ limit: 500 });
 			if (gen !== generation) return;
 			rows = page.items;
-			total = page.total;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -233,14 +230,6 @@
 
 		<section class="section" aria-labelledby="desks-title">
 			<h2 id="desks-title" class="sr-only">{t('server.nav.hot_desking')}</h2>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('hotdesk.count_one', 'hotdesk.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
-			{/if}
 			<Table
 				{rows}
 				{columns}
@@ -310,7 +299,6 @@
 {/if}
 
 <style>
-	.list-count,
 	.note {
 		margin: 0;
 	}

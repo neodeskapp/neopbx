@@ -383,6 +383,7 @@ neopbx users update <id> [flags]
 | Flag | What it is |
 |---|---|
 | `--email EMAIL` | the mail address |
+| `--email-confirmed` | vouch that the account's address is its own (true) or take that back (false); an address set here is confirmed anyway |
 | `--first-name FIRST_NAME` | the first name |
 | `--last-name LAST_NAME` | the last name |
 | `--language LANGUAGE` | the language code (de, en) |
@@ -395,6 +396,7 @@ Needs the permission account.edit; changes something, so the token needs read an
 ```sh
 neopbx users update 15 --last-name Meyer
 neopbx users update 15 --language de --time-zone Europe/Berlin
+neopbx users update 15 --email-confirmed=true
 ```
 
 ### neopbx users withdraw-app-invitation

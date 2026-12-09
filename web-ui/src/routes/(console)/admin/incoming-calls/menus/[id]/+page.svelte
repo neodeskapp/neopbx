@@ -58,7 +58,6 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
 	import DangerZone from '#lib/ui/DangerZone.svelte';
-	import Facts from '#lib/ui/Facts.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
 	import Input from '#lib/ui/Input.svelte';
@@ -340,18 +339,6 @@
 		}
 	}
 
-	const facts = $derived(
-		menu
-			? [
-					{ label: t('ivr.number'), value: menu.number },
-					{
-						label: t('ivr.hours_col'),
-						value: schedules.find((s) => s.id === menu?.schedule_id)?.name ?? '',
-						empty: t('ivr.hours_always')
-					}
-				]
-			: []
-	);
 	const timeoutOptions = [3, 5, 8, 10, 15, 20, 30, 60].map((n) => ({ value: n, label: String(n) }));
 	const repeatOptions = [0, 1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
 	const invalidOptions = [1, 2, 3, 4, 5].map((n) => ({ value: n, label: String(n) }));
@@ -383,10 +370,6 @@
 		{#if toFlow}
 			<FlowFromMenuSheet {menu} onclose={() => (toFlow = false)} ondone={flowMade} />
 		{/if}
-		<section class="section" aria-labelledby="menu-facts-title">
-			<h2 id="menu-facts-title" class="sr-only">{t('ivr.facts_title')}</h2>
-			<Facts items={facts} />
-		</section>
 
 		<form id={form.id} onsubmit={form.onsubmit} novalidate>
 			<fieldset class="plain" disabled={!canEdit}>

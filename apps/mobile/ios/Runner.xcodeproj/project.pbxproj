@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		C4A1B1012F0E1A0000C0FFEE /* CarPlaySceneCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A1B0012F0E1A0000C0FFEE /* CarPlaySceneCoordinator.swift */; };
+		C4A1B1022F0E1A0000C0FFEE /* CarPlayTemplateBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A1B0022F0E1A0000C0FFEE /* CarPlayTemplateBuilder.swift */; };
+		C4A1B1032F0E1A0000C0FFEE /* NeoPbxCarPlayIntegration.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A1B0032F0E1A0000C0FFEE /* NeoPbxCarPlayIntegration.swift */; };
+		C4A1B1042F0E1A0000C0FFEE /* NeoPbxCarPlaySceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A1B0042F0E1A0000C0FFEE /* NeoPbxCarPlaySceneDelegate.swift */; };
+		C4A1B1052F0E1A0000C0FFEE /* SiriCallIntentHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A1B0052F0E1A0000C0FFEE /* SiriCallIntentHandler.swift */; };
 		1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */ = {isa = PBXBuildFile; fileRef = 1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */; };
 		331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 331C807B294A618700263BE5 /* RunnerTests.swift */; };
 		3B3967161E833CAA004F5970 /* AppFrameworkInfo.plist in Resources */ = {isa = PBXBuildFile; fileRef = 3B3967151E833CAA004F5970 /* AppFrameworkInfo.plist */; };
@@ -42,6 +47,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		C4A1B0012F0E1A0000C0FFEE /* CarPlaySceneCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlaySceneCoordinator.swift; sourceTree = "<group>"; };
+		C4A1B0022F0E1A0000C0FFEE /* CarPlayTemplateBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayTemplateBuilder.swift; sourceTree = "<group>"; };
+		C4A1B0032F0E1A0000C0FFEE /* NeoPbxCarPlayIntegration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeoPbxCarPlayIntegration.swift; sourceTree = "<group>"; };
+		C4A1B0042F0E1A0000C0FFEE /* NeoPbxCarPlaySceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NeoPbxCarPlaySceneDelegate.swift; sourceTree = "<group>"; };
+		C4A1B0052F0E1A0000C0FFEE /* SiriCallIntentHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SiriCallIntentHandler.swift; sourceTree = "<group>"; };
+		C4A1B3002F0E1A0000C0FFEE /* CarPlay.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = CarPlay.xcconfig; path = Flutter/CarPlay.xcconfig; sourceTree = "<group>"; };
 		1498D2321E8E86230040F4C2 /* GeneratedPluginRegistrant.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = GeneratedPluginRegistrant.h; sourceTree = "<group>"; };
 		1498D2331E8E89220040F4C2 /* GeneratedPluginRegistrant.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = GeneratedPluginRegistrant.m; sourceTree = "<group>"; };
 		331C807B294A618700263BE5 /* RunnerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunnerTests.swift; sourceTree = "<group>"; };
@@ -73,6 +84,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		C4A1B2002F0E1A0000C0FFEE /* CarPlay */ = {
+			isa = PBXGroup;
+			children = (
+				C4A1B0012F0E1A0000C0FFEE /* CarPlaySceneCoordinator.swift */,
+				C4A1B0022F0E1A0000C0FFEE /* CarPlayTemplateBuilder.swift */,
+				C4A1B0032F0E1A0000C0FFEE /* NeoPbxCarPlayIntegration.swift */,
+				C4A1B0042F0E1A0000C0FFEE /* NeoPbxCarPlaySceneDelegate.swift */,
+				C4A1B0052F0E1A0000C0FFEE /* SiriCallIntentHandler.swift */,
+			);
+			name = CarPlay;
+			path = ../packages/car/ios/neopbx_car/Sources/neopbx_car_carplay;
+			sourceTree = "<group>";
+		};
 		331C8082294A63A400263BE5 /* RunnerTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -89,6 +113,7 @@
 				9740EEB21CF90195004384FC /* Debug.xcconfig */,
 				7AFA3C8E1D35360C0083082E /* Release.xcconfig */,
 				9740EEB31CF90195004384FC /* Generated.xcconfig */,
+				C4A1B3002F0E1A0000C0FFEE /* CarPlay.xcconfig */,
 			);
 			name = Flutter;
 			sourceTree = "<group>";
@@ -97,6 +122,7 @@
 			isa = PBXGroup;
 			children = (
 				9740EEB11CF90186004384FC /* Flutter */,
+				C4A1B2002F0E1A0000C0FFEE /* CarPlay */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
@@ -284,6 +310,11 @@
 				74858FAF1ED2DC5600515810 /* AppDelegate.swift in Sources */,
 				1498D2341E8E89220040F4C2 /* GeneratedPluginRegistrant.m in Sources */,
 				7884E8682EC3CC0700C636F2 /* SceneDelegate.swift in Sources */,
+				C4A1B1012F0E1A0000C0FFEE /* CarPlaySceneCoordinator.swift in Sources */,
+				C4A1B1022F0E1A0000C0FFEE /* CarPlayTemplateBuilder.swift in Sources */,
+				C4A1B1032F0E1A0000C0FFEE /* NeoPbxCarPlayIntegration.swift in Sources */,
+				C4A1B1042F0E1A0000C0FFEE /* NeoPbxCarPlaySceneDelegate.swift in Sources */,
+				C4A1B1052F0E1A0000C0FFEE /* SiriCallIntentHandler.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -378,7 +409,9 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
-				INFOPLIST_FILE = Runner/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = "$(NEOPBX_CARPLAY_ENTITLEMENTS_$(NEOPBX_ENABLE_CARPLAY))";
+				INFOPLIST_FILE = "$(NEOPBX_CARPLAY_INFOPLIST_$(NEOPBX_ENABLE_CARPLAY))";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(NEOPBX_CARPLAY_SWIFT_FLAGS_$(NEOPBX_ENABLE_CARPLAY))";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -559,7 +592,9 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
-				INFOPLIST_FILE = Runner/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = "$(NEOPBX_CARPLAY_ENTITLEMENTS_$(NEOPBX_ENABLE_CARPLAY))";
+				INFOPLIST_FILE = "$(NEOPBX_CARPLAY_INFOPLIST_$(NEOPBX_ENABLE_CARPLAY))";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(NEOPBX_CARPLAY_SWIFT_FLAGS_$(NEOPBX_ENABLE_CARPLAY))";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -581,7 +616,9 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
-				INFOPLIST_FILE = Runner/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = "$(NEOPBX_CARPLAY_ENTITLEMENTS_$(NEOPBX_ENABLE_CARPLAY))";
+				INFOPLIST_FILE = "$(NEOPBX_CARPLAY_INFOPLIST_$(NEOPBX_ENABLE_CARPLAY))";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) $(NEOPBX_CARPLAY_SWIFT_FLAGS_$(NEOPBX_ENABLE_CARPLAY))";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",

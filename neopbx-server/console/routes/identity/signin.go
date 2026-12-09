@@ -18,6 +18,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -36,6 +37,7 @@ func Register(d *kit.Deps, a *authn.Service, id *identity.Service, appComplete f
 	}
 	h := &handlers{d: d, a: a, id: id, appComplete: appComplete}
 	a.SetProviderSignOut(h.signOutURL)
+	id.SetLinked(h.linked)
 	login := d.Limits.Login.Middleware
 	d.Router.Get("/api/auth/sign-in-options", h.options)
 	d.Router.Get("/api/auth/oidc/{id}/icon", h.getIcon(true))
@@ -251,8 +253,11 @@ func (h *handlers) callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	f, err := h.id.Finish(ctx, state, q.Get("code"), kit.ClientIP(r))
-	if f.Outcome.Linked && h.d.Calling != nil {
-		h.d.Calling.Changed()
+	if f.Outcome.Linked {
+		if h.d.Calling != nil {
+			h.d.Calling.Changed()
+		}
+		securitymail.New(h.d).Wake()
 	}
 	if f.Purpose == identity.PurposeAppSignIn && h.appComplete != nil {
 		h.appComplete(w, r, f, err)
@@ -353,4 +358,18 @@ func (h *handlers) signOutURL(r *http.Request, sessionID int64) string {
 		scheme = "https"
 	}
 	return h.id.SignOutURL(r.Context(), *provider, scheme+"://"+kit.Host(r)+"/login")
+}
+
+// linked mails the account that a provider's person took it over and that
+// every earlier way to sign in to it ended. The account's address is the
+// provider's verified one and the one the account had confirmed, so the
+// person who signed in and the account's former holder both read it.
+func (h *handlers) linked(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error {
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		return err
+	}
+	_, err = securitymail.New(h.d).Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindIdentityLinked, Account: a, Name: provider,
+		BaseURL: set.PublicURL, At: h.a.Now()})
+	return err
 }

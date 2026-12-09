@@ -44,10 +44,40 @@ function block(selector: string): Map<string, string> {
 
 const norm = (v: string) => v.replace(/\s+/g, ' ').replace(/'/g, '"').trim();
 
+/** Only while the caller is in the document (#832): its layout, the kit's section, the mini window */
+const SCOPE = ':where(:has(.np-app, .np-mini-root))';
+
+/** WCAG's contrast ratio of two #rrggbb colours */
+function contrast(a: string, b: string): number {
+	const lum = (hex: string) => {
+		const [r, g, bl] = [1, 3, 5].map((i) => {
+			const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+			return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+		});
+		return 0.2126 * r! + 0.7152 * g! + 0.0722 * bl!;
+	};
+	const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
+	return (hi! + 0.05) / (lo! + 0.05);
+}
+
 describe('the caller tokens', () => {
-	const light = block(':root {');
+	const light = block(`:root${SCOPE} {`);
 	const darkMedia = block('@media (prefers-color-scheme: dark)');
-	const darkSet = block(":root[data-theme='dark']");
+	const darkSet = block(`:root[data-theme='dark']${SCOPE}`);
+
+	test('every block applies only while the caller is in the document, so the console keeps its own tokens (#832)', () => {
+		const rootRules = [...css.matchAll(/^\s*(:root[^{]*)\{/gm)].map((m) => m[1]!.trim());
+		expect(rootRules.length).toBeGreaterThanOrEqual(4);
+		for (const rule of rootRules) expect(rule.endsWith(SCOPE), rule).toBe(true);
+	});
+
+	test('ink 3 reads at AA on the background and the fill, light and dark (#832)', () => {
+		for (const mode of ['light', 'dark'] as const) {
+			const c = json.color[mode];
+			expect(contrast(c['ink-3']!, c.bg!), mode).toBeGreaterThanOrEqual(4.5);
+			expect(contrast(c['ink-3']!, c.fill!), mode).toBeGreaterThanOrEqual(4.5);
+		}
+	});
 
 	test('every colour of tokens.json is the same in tokens.css, light and both dark blocks', () => {
 		for (const [name, value] of Object.entries(json.color.light))

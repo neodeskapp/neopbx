@@ -6,8 +6,9 @@
 #   retry.sh <tries> <seconds per try> <command> [args ...]
 #
 # Each try ends after <seconds per try> (timeout(1) sends TERM, then KILL
-# 10 s later). Between tries it waits 10 s, 20 s, ... The exit status is
-# the last try's; the run log shows each failed try as a warning.
+# 10 s later). Between tries it waits RETRY_WAIT seconds (10), twice that,
+# ... The exit status is the last try's; the run log shows each failed try
+# as a warning.
 set -uo pipefail
 
 tries="${1:-}"
@@ -33,5 +34,5 @@ for ((i = 1; ; i++)); do
         exit "$rc"
     fi
     echo "::warning::'$1' $what, try $i of $tries; trying again."
-    sleep $((10 * i))
+    sleep $((${RETRY_WAIT:-10} * i))
 done
