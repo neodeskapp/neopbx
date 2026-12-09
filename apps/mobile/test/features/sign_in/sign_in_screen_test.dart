@@ -3,8 +3,13 @@ library;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/api_caller.dart';
 import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/api/cookie_jar.dart';
+import 'package:neopbx/core/api/dpop.dart';
 import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/sign_in/enrolment_uri.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
@@ -32,6 +37,46 @@ class _Preset extends SignInFlow {
 }
 
 final _address = ServerAddress.parse('pbx.fernhill.example').$1!;
+
+/// Answers `POST /api/app/enrolment` for Clara's code and refuses the rest:
+/// a scanned code asks whose account it is before the confirmation.
+class _EnrolmentCaller implements ApiCaller {
+  final asked = <String>[];
+
+  @override
+  Future<Object?> json(String method, String path, {Map<String, String>? query, Object? body, bool raw = false}) async {
+    asked.add('$method $path');
+    if (method == 'POST' && path == '/api/app/enrolment') {
+      return {
+        'username': 'e2e_owner',
+        'display_name': 'Clara Fernhill',
+        'install_name': '',
+        'expires_at': '2026-12-05T09:05:00.000Z',
+      };
+    }
+    throw const ApiException(ApiFailure.network);
+  }
+
+  @override
+  Future<ApiResponse> raw(String method, String path, {Map<String, String>? query, ApiBody? body}) =>
+      throw const ApiException(ApiFailure.network);
+}
+
+class _EnrolmentFactory extends HttpConnectionFactory {
+  final caller = _EnrolmentCaller();
+
+  @override
+  ServerConnection connectPublic({
+    required ServerAddress address,
+    DpopProofBuilder? proofBuilder,
+    DateTime Function()? clock,
+  }) => ServerConnection(
+    address: address,
+    cookies: CookieJar(),
+    caller: caller,
+    openLive: () => Future.error(StateError('no live socket in this test')),
+  );
+}
 
 void main() {
   final states = {
@@ -149,7 +194,8 @@ void main() {
 
   testWidgets('enrolment confirmation shows server and account before sending and never shows secret', (tester) async {
     const secret = 'never_show_this_enrolment_secret_12345';
-    final enrol = EnrolmentLink(server: _address, secret: secret, account: 'Clara Fernhill');
+    // The link's own account field is not what the page shows.
+    final enrol = EnrolmentLink(server: _address, secret: secret, account: 'Ben Schulz');
     await pumpApp(
       tester,
       systems: [],
@@ -160,6 +206,7 @@ void main() {
               step: SignInStep.enrolConfirm,
               address: _address,
               pendingEnrolment: enrol,
+              enrolAccount: const EnrolmentAccount(username: 'e2e_owner', displayName: 'Clara Fernhill'),
               existingEnrolAccount: 'Ada Kim',
             ),
           ),
@@ -168,7 +215,8 @@ void main() {
     );
     expect(find.text('Confirm setup'), findsOneWidget);
     expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
-    expect(find.text('Account: Clara Fernhill'), findsOneWidget);
+    expect(find.text('Account: Clara Fernhill (e2e_owner)'), findsOneWidget);
+    expect(find.textContaining('Ben Schulz'), findsNothing);
     expect(find.textContaining('Ada Kim'), findsOneWidget);
     expect(find.textContaining(secret), findsNothing);
     expect(find.text('Sign in to this phone system'), findsOneWidget);
@@ -185,16 +233,27 @@ void main() {
     expect(find.text('Import setup file'), findsOneWidget);
   });
 
-  testWidgets('incoming neopbx://enrol deep link navigates to confirmation without sending anything', (tester) async {
+  testWidgets('incoming neopbx://enrol deep link asks only whose account it is before the confirmation', (
+    tester,
+  ) async {
     const secret = 'deep_link_secret_value_1234567890';
     final enrolment = FakeEnrolmentPlatform(
       initialLink: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=$secret',
     );
     addTearDown(enrolment.dispose);
-    await pumpApp(tester, systems: [], enrolmentPlatform: enrolment);
+    final factory = _EnrolmentFactory();
+    await pumpApp(
+      tester,
+      systems: [],
+      enrolmentPlatform: enrolment,
+      overrides: [connectionFactoryProvider.overrideWithValue(factory)],
+    );
+    await tester.pumpAndSettle();
     expect(find.text('Confirm setup'), findsOneWidget);
     expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
+    expect(find.text('Account: Clara Fernhill (e2e_owner)'), findsOneWidget);
     expect(find.textContaining(secret), findsNothing);
+    expect(factory.caller.asked, ['POST /api/app/enrolment']);
   });
 
   testWidgets('enrolConfirm renders cleanly while busy after pendingEnrolment secret is cleared', (tester) async {
@@ -217,7 +276,12 @@ void main() {
       qrResult: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=qr_start_secret_1234567890',
     );
     addTearDown(enrolment.dispose);
-    await pumpApp(tester, systems: [], enrolmentPlatform: enrolment);
+    await pumpApp(
+      tester,
+      systems: [],
+      enrolmentPlatform: enrolment,
+      overrides: [connectionFactoryProvider.overrideWithValue(_EnrolmentFactory())],
+    );
 
     final qrButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Scan QR code'));
     final continueButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Continue'));
@@ -240,7 +304,11 @@ void main() {
       qrResult: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=qr_add_secret_1234567890',
     );
     addTearDown(enrolment.dispose);
-    await pumpApp(tester, enrolmentPlatform: enrolment);
+    await pumpApp(
+      tester,
+      enrolmentPlatform: enrolment,
+      overrides: [connectionFactoryProvider.overrideWithValue(_EnrolmentFactory())],
+    );
 
     await tester.tap(find.bySemanticsLabel('Settings'));
     await tester.pumpAndSettle();

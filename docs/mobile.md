@@ -269,9 +269,11 @@ setup file import right below it:
 5. **QR code, link and setup file**: scan with the camera (permission asked only on first scan,
    CameraX and ZXing on Android, `AVFoundation` on iOS), open a `neopbx://enrol#...` deep link, or
    pick a `.enrolment` file (`EnrolmentPlatform`, channel `org.neopbx.app/enrolment`). The app
-   shows the server address (and account when present) for confirmation before creating a key or
-   sending anything to `POST /api/app/sign-in/enrolment`. Expired or spent codes show a plain
-   sentence and a way to scan or import again.
+   asks `POST /api/app/enrolment` whose account the code signs in, without using it, and shows
+   that name and username with the server address for confirmation before creating a key or
+   sending anything to `POST /api/app/sign-in/enrolment`. An `account` field in the link is not
+   shown: only the server's answer is. Expired or spent codes show a plain sentence and a way to
+   scan or import again.
 6. **Invitation** (`docs/app-sign-in.md`, Invitation): the scanner, a link and a setup file also take
    an admin's invitation, `https://<server>/invite#v=1&secret=...` or the browser page's
    `neopbx://invite#...` (`parseSetupUri` in `enrolment_uri.dart`). The app asks
