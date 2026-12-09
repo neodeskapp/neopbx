@@ -237,13 +237,20 @@ func (s *Service) Online(ctx context.Context, w Widget) bool {
 	return yes
 }
 
-// Waiting counts the widget's chats nobody answered yet: conversations of
-// its visitors, offline messages included, that wait in the chat without
-// an assignee.
+// unansweredSQL is the condition that the chat's conversation c is open
+// and nobody answered it: no agent wrote in it or took it. A chat to one
+// person's extension is theirs at once, and still unanswered until they
+// write.
+const unansweredSQL = `c.state <> 'closed' AND NOT EXISTS (SELECT 1 FROM chat_messages m WHERE m.conversation_id = c.id
+	AND (m.author_kind = 'account' OR m.system_code IN ('taken', 'transferred_to_person')))`
+
+// Waiting counts the widget's chats nobody answered yet: open
+// conversations of its visitors, offline messages included, in which no
+// agent wrote and which no agent took.
 func (s *Service) Waiting(ctx context.Context, widgetID int64) (int, error) {
 	var n int
 	err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM chat_widget_sessions s JOIN chat_conversations c ON c.id = s.conversation_id
-		WHERE s.widget_id = ? AND c.state = 'waiting' AND c.assignee_id IS NULL`, widgetID).Scan(&n)
+		WHERE s.widget_id = ? AND `+unansweredSQL, widgetID).Scan(&n)
 	return n, err
 }
 
@@ -1198,7 +1205,7 @@ func (s *Service) EndUnanswered(ctx context.Context) (int, error) {
 	now := s.now()
 	rows, err := s.o.DB.Query(ctx, `SELECT s.id, s.conversation_id, s.created_at, w.limits FROM chat_widget_sessions s
 		JOIN chat_widgets w ON w.id = s.widget_id JOIN chat_conversations c ON c.id = s.conversation_id
-		WHERE s.ended_at IS NULL AND s.offline = 0 AND c.state = 'waiting' AND c.assignee_id IS NULL AND s.created_at < ?
+		WHERE s.ended_at IS NULL AND s.offline = 0 AND `+unansweredSQL+` AND s.created_at < ?
 		ORDER BY s.id LIMIT 500`, store.TimeValue(now.Add(-time.Minute)))
 	if err != nil {
 		return 0, err

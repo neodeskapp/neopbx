@@ -86130,7 +86130,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 500,
-            "description": "Chats nobody answered yet that the widget holds at once, offline messages included (20 by default). Over it a new chat or offline message is refused with 429 widget_busy. The widget takes this many new chats at once, then this many every ten minutes. A change that leaves it out keeps 20."
+            "description": "Open chats nobody answered yet (no agent wrote in them or took them) that the widget holds at once, offline messages included (20 by default). Over it a new chat or offline message is refused with 429 widget_busy. The widget takes this many new chats at once, then this many every ten minutes. A change that leaves it out keeps 20."
           },
           "answer_minutes": {
             "type": "integer",
@@ -86574,7 +86574,7 @@
           "waiting": {
             "type": "integer",
             "minimum": 0,
-            "description": "Its chats nobody answered yet, offline messages included."
+            "description": "Its open chats nobody answered yet (no agent wrote in them or took them), offline messages included."
           },
           "waiting_chats": {
             "type": "integer",

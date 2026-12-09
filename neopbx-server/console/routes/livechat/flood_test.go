@@ -189,8 +189,9 @@ func TestAWidgetTakesNewChatsSlowlyAfterABurst(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		// Ben takes them all, so the widget is not full; the bucket is empty.
-		if _, err := db.Exec(f.ctx, `UPDATE chat_conversations SET state = 'active', assignee_id = ? WHERE channel = 'web'`, f.agents[0]); err != nil {
+		// Ben answers them all, so the widget is not full; the bucket is empty.
+		if _, err := db.Exec(f.ctx, `INSERT INTO chat_messages (conversation_id, author_kind, author_id, author_name, body, direction, created_at)
+			SELECT id, 'account', ?, 'ben', 'Hi', 'out', ? FROM chat_conversations WHERE channel = 'web'`, f.agents[0], store.TimeValue(f.now)); err != nil {
 			t.Fatal(err)
 		}
 		if err := f.start("2001:db8:3::1"); !errors.Is(err, widget.ErrBusy) {
@@ -199,6 +200,48 @@ func TestAWidgetTakesNewChatsSlowlyAfterABurst(t *testing.T) {
 		f.now = f.now.Add(widget.BucketRefill / 4)
 		if err := f.start("2001:db8:4::1"); err != nil {
 			t.Errorf("a chat after the refill: %v", err)
+		}
+	})
+}
+
+// A widget whose chats go to one person's extension gives each chat to
+// them at once; it still counts as unanswered until they write, so the
+// limit and the end of unanswered chats hold there too.
+func TestAFloodToOnePersonsExtensionIsHeldBackToo(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFlood(t, db)
+		var ext int64
+		if err := db.QueryRow(f.ctx, `SELECT id FROM extensions WHERE number = '201'`).Scan(&ext); err != nil {
+			t.Fatal(err)
+		}
+		f.w.Destination = &calling.Destination{Kind: calling.KindExtension, ID: fmt.Sprint(ext)}
+		accepted := 0
+		for i := 0; i < 30; i++ {
+			if err := f.start(fmt.Sprintf("2001:db8:5:%x::1", i)); err == nil {
+				accepted++
+			} else if !errors.Is(err, widget.ErrBusy) {
+				t.Fatal(err)
+			}
+		}
+		if accepted != f.w.Limits.WaitingChats {
+			t.Errorf("accepted %d chats to one extension", accepted)
+		}
+		id, _ := widget.ParseID(f.w.ID)
+		// Ben writes in one: it no longer counts.
+		var conv int64
+		if err := db.QueryRow(f.ctx, `SELECT id FROM chat_conversations WHERE channel = 'web' ORDER BY id LIMIT 1`).Scan(&conv); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := db.Exec(f.ctx, `INSERT INTO chat_messages (conversation_id, author_kind, author_id, author_name, body, direction, created_at)
+			VALUES (?, 'account', ?, 'ben', 'Hi', 'out', ?)`, conv, f.agents[0], store.TimeValue(f.now)); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := f.widgets.Waiting(f.ctx, id); err != nil || n != f.w.Limits.WaitingChats-1 {
+			t.Errorf("%d unanswered after ben wrote in one: %v", n, err)
+		}
+		f.now = f.now.Add(time.Duration(f.w.Limits.AnswerMinutes)*time.Minute + time.Minute)
+		if n, err := f.widgets.EndUnanswered(f.ctx); err != nil || n != f.w.Limits.WaitingChats-1 {
+			t.Errorf("ended %d unanswered chats to one extension: %v", n, err)
 		}
 	})
 }

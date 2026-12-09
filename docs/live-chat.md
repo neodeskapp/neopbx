@@ -224,8 +224,9 @@ Nothing about a visitor is known before they write, so the widget limits what re
 not who may write:
 
 - **At most `waiting_chats` waiting.** A widget holds at most `waiting_chats` (20 by default) chats
-  nobody answered yet: conversations of its visitors, offline messages included, that wait in the
-  chat without an assignee. Over it a new chat or offline message is refused with 429 `widget_busy`,
+  nobody answered yet: open conversations of its visitors, offline messages included, in which no
+  agent wrote and which no agent took (a chat to one person's extension is theirs at once and
+  still counts until they write). Over it a new chat or offline message is refused with 429 `widget_busy`,
   the public config answers `busy: true`, and the widget shows "Many people are writing to us right
   now. Please try again in a few minutes." in place of its forms. The agents who see the widget's
   chats (`chat.view` in its department or its destination's) see one line above their chat list,
