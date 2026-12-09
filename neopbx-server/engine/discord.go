@@ -5,6 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -43,6 +46,10 @@ const (
 	discordPINWait  = 15 * time.Second
 	// discordOpenTimeout limits how long the bot may take to join.
 	discordOpenTimeout = 30 * time.Second
+	// discordMediaTimeout limits how long Asterisk may take to connect
+	// the room's audio to the bot and put its channel into the
+	// application.
+	discordMediaTimeout = 10 * time.Second
 	// DiscordMuteKey mutes and unmutes the caller.
 	DiscordMuteKey = "1"
 )
@@ -164,17 +171,33 @@ type discordState struct {
 	rooms   map[string]*discordRoom
 	bridges map[asterisk.BridgeID]*discordRoom
 	chans   map[asterisk.ChannelID]*discordRoom
-	seq     int
+	// last holds, per channel, the gone channel of the channel's last
+	// room: the next room's bot joins only once that room's bot failed to
+	// join or has left, so the bridge does not find the channel busy and
+	// the old link's leave cannot take the new one out.
+	last map[string]chan struct{}
+	seq  int
 }
 
-// discordRoom is a channel with callers.
+// discordRoom is a channel with callers. A room is one join of the bot:
+// every caller of the channel waits for it and then attaches to it. It
+// opens in two steps, the bot joining (link) and Asterisk connecting the
+// room's audio to it (media entering the application); callers wait
+// until both are done.
 type discordRoom struct {
 	ch        DiscordChannel
 	bridge    asterisk.BridgeID
 	media     asterisk.ChannelID
 	link      DiscordLink
+	mediaWait *timer
 	open      bool
 	closed    bool
+	// abandoned is set when the room closed; a bot that has not started
+	// to join yet does not.
+	abandoned atomic.Bool
+	// gone is closed once the room's bot failed to join or has left.
+	gone      chan struct{}
+	goneOnce  sync.Once
 	members   []*discordApp
 	waiting   []*discordApp
 	startedAt time.Time
@@ -182,7 +205,8 @@ type discordRoom struct {
 
 func (e *Engine) discords() *discordState {
 	if e.dc == nil {
-		e.dc = &discordState{rooms: map[string]*discordRoom{}, bridges: map[asterisk.BridgeID]*discordRoom{}, chans: map[asterisk.ChannelID]*discordRoom{}}
+		e.dc = &discordState{rooms: map[string]*discordRoom{}, bridges: map[asterisk.BridgeID]*discordRoom{}, chans: map[asterisk.ChannelID]*discordRoom{},
+			last: map[string]chan struct{}{}}
 	}
 	return e.dc
 }
@@ -261,6 +285,9 @@ func (a *discordApp) refuse(c *Call, key string) {
 	a.step = "closing"
 	c.Cancel("pin")
 	a.stopMusic(c)
+	if c.segment >= 0 {
+		c.closeSegment(discordReason(key))
+	}
 	a.say(c, func() { c.End(OutcomeDiscordRefused, EndedBySystem, asterisk.CauseNormal) }, Say{Key: key})
 }
 
@@ -358,6 +385,9 @@ func (a *discordApp) connect(c *Call) {
 	}
 	a.step = "waiting"
 	r.waiting = append(r.waiting, a)
+	// The call log's stretch in the channel starts while the caller
+	// waits for the bot, so a bot that cannot join shows there too.
+	c.openSegment(string(DestinationDiscordChannel), c.caller.Device.ExtensionID, c.caller.Device.ID)
 	a.say(c, func() { a.startMusic(c) }, Say{Key: "discord.connecting"})
 	e.discordChanged(r)
 }
@@ -398,6 +428,12 @@ func (a *discordApp) join(c *Call, r *discordRoom) {
 	if err := c.Do("join Discord channel", func(ctx context.Context, p asterisk.Port) error {
 		return p.AddToBridge(ctx, r.bridge, leg.Channel, asterisk.BridgeOptions{AbsorbDTMF: true})
 	}); err != nil {
+		if errors.Is(err, asterisk.ErrNotFound) {
+			// The caller hung up and the engine has not heard yet: the
+			// hang-up ends the call.
+			a.step = "closing"
+			return
+		}
 		a.refuse(c, "discord.unavailable")
 		return
 	}
@@ -411,7 +447,9 @@ func (a *discordApp) join(c *Call, r *discordRoom) {
 	}
 	c.rec.AnsweredBy = &Party{Number: a.ch.Number, Name: a.ch.Name}
 	c.state = CallTalking
-	c.openSegment(string(DestinationDiscordChannel), c.caller.Device.ExtensionID, c.caller.Device.ID)
+	if c.segment < 0 || c.rec.Segments[c.segment].Kind != string(DestinationDiscordChannel) {
+		c.openSegment(string(DestinationDiscordChannel), c.caller.Device.ExtensionID, c.caller.Device.ID)
+	}
 	c.dirty = true
 	// Like any answered call the engine would offer it to the companions
 	// now; companionsAsked (set in Enter) is what keeps the recorder away.
@@ -510,6 +548,9 @@ func (a *discordApp) Timer(c *Call, name string) {
 func (a *discordApp) closing(c *Call, key string) {
 	a.step = "closing"
 	a.stopMusic(c)
+	if c.segment >= 0 {
+		c.closeSegment(discordReason(key))
+	}
 	a.say(c, func() { c.End(OutcomeAnswered, EndedBySystem, asterisk.CauseNormal) }, Say{Key: key})
 	if !c.ended && c.dirty {
 		c.save()
@@ -522,6 +563,9 @@ func (a *discordApp) Leave(c *Call) {
 		return
 	}
 	a.left = true
+	if c.segment >= 0 && c.rec.Segments[c.segment].Kind == string(DestinationDiscordChannel) {
+		c.closeSegment("left")
+	}
 	e := c.e
 	r := e.discords().rooms[a.ch.ID]
 	if r == nil {
@@ -529,9 +573,6 @@ func (a *discordApp) Leave(c *Call) {
 	}
 	if i := slices.Index(r.members, a); i >= 0 {
 		r.members = slices.Delete(r.members, i, i+1)
-		if c.segment >= 0 {
-			c.closeSegment("left")
-		}
 	}
 	if i := slices.Index(r.waiting, a); i >= 0 {
 		r.waiting = slices.Delete(r.waiting, i, i+1)
@@ -557,40 +598,91 @@ func (e *Engine) discordRoom(ch DiscordChannel) *discordRoom {
 	_, err := e.port.CreateBridge(ctx, asterisk.BridgeRequest{ID: r.bridge, Type: asterisk.BridgeMixing, Name: "discord " + ch.Number})
 	cancel()
 	if err != nil {
-		e.log.Warn("could not make a bridge for a Discord channel", "channel", ch.Number, "err", err)
 		r.closed = true
 		delete(st.rooms, ch.ID)
 		// The callers hear that the channel is not reachable.
-		e.after(0, func() { e.discordFailed(r, "discord.unavailable") })
+		e.after(0, func() { e.discordFailed(r, "discord.unavailable", fmt.Errorf("making the bridge: %w", err)) })
 		return r
 	}
 	st.bridges[r.bridge] = r
 	peer := e.cfg.Discord.Peer
+	prev := st.last[ch.ID]
+	r.gone = make(chan struct{})
+	st.last[ch.ID] = r.gone
 	go func() {
+		if prev != nil {
+			// The bot of the channel's last room is still joining or
+			// leaving; joining now would find the channel busy, or have
+			// that leave take the new join out with it.
+			select {
+			case <-prev:
+			case <-e.runCtx.Done():
+				r.left()
+				return
+			}
+		}
+		if r.abandoned.Load() {
+			// Every caller hung up while the last bot left.
+			r.left()
+			return
+		}
 		ctx, cancel := context.WithTimeout(e.runCtx, discordOpenTimeout)
 		link, err := peer.Open(ctx, ch)
 		cancel()
-		if !e.post(func() { e.discordOpened(r, link, err) }) && link != nil {
-			link.Close()
+		if !e.post(func() { e.discordOpened(r, link, err) }) {
+			if link != nil {
+				link.Close()
+			}
+			r.left()
 		}
 	}()
 	return r
 }
 
+// left marks the room's bot as gone: it failed to join or has left.
+func (r *discordRoom) left() {
+	r.goneOnce.Do(func() { close(r.gone) })
+}
+
+// discordLeave lets a room's bot leave the channel outside the loop; the
+// channel's next join waits until it has.
+func (e *Engine) discordLeave(r *discordRoom, link DiscordLink) {
+	go func() {
+		link.Close()
+		r.left()
+		e.post(func() {
+			if st := e.discords(); st.last[r.ch.ID] == r.gone {
+				delete(st.last, r.ch.ID)
+			}
+		})
+	}()
+}
+
 // discordOpened runs when the bot joined or failed.
 func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
+	if link == nil {
+		r.left()
+	}
 	if r.closed {
 		if link != nil {
-			go link.Close()
+			e.discordLeave(r, link)
 		}
 		return
 	}
 	if err != nil {
-		e.log.Info("the Discord bot could not join a channel", "channel", r.ch.Number, "err", err)
-		e.discordFailed(r, e.cfg.Discord.Peer.RefusalPrompt(err))
+		e.discordFailed(r, e.cfg.Discord.Peer.RefusalPrompt(err), err)
 		return
 	}
 	r.link = link
+	// The bot may leave on Discord's side at any time from now on.
+	go func() {
+		<-link.Done()
+		e.post(func() {
+			if !r.closed && r.link == link {
+				e.discordLost(r, link.EndPrompt())
+			}
+		})
+	}()
 	format := e.cfg.Discord.Format
 	if format == "" {
 		format = "slin16"
@@ -602,24 +694,42 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 	ctx, cancel := e.command()
 	_, err = e.port.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: r.media, Host: link.Address(), Format: format,
 		Encapsulation: "audiosocket", Transport: "tcp", Data: link.Session()})
-	if err == nil {
-		err = e.port.AddToBridge(ctx, r.bridge, r.media, asterisk.BridgeOptions{})
-	}
 	cancel()
 	if err != nil {
-		e.log.Warn("could not connect a Discord channel's audio to Asterisk", "channel", r.ch.Number, "err", err)
-		e.discordFailed(r, "discord.unavailable")
+		delete(st.chans, r.media)
+		r.media = ""
+		e.discordFailed(r, "discord.unavailable", fmt.Errorf("connecting the audio: %w", err))
+		return
+	}
+	// Asterisk answers once the channel dials the bot; it enters the
+	// application, and may join a bridge, only after the bot took the
+	// connection (StasisStart, discordMediaUp).
+	r.mediaWait = e.after(discordMediaTimeout, func() {
+		r.mediaWait = nil
+		if !r.closed && !r.open {
+			e.discordFailed(r, "discord.unavailable", errors.New("the audio channel did not enter the application in time"))
+		}
+	})
+}
+
+// discordMediaUp runs when the room's media channel entered the
+// application: it joins the bridge and the waiting callers join the room.
+func (e *Engine) discordMediaUp(r *discordRoom) {
+	if r.closed || r.open {
+		return
+	}
+	if r.mediaWait != nil {
+		e.cancel(r.mediaWait)
+		r.mediaWait = nil
+	}
+	ctx, cancel := e.command()
+	err := e.port.AddToBridge(ctx, r.bridge, r.media, asterisk.BridgeOptions{})
+	cancel()
+	if err != nil {
+		e.discordFailed(r, "discord.unavailable", fmt.Errorf("connecting the audio: %w", err))
 		return
 	}
 	r.open = true
-	go func() {
-		<-link.Done()
-		e.post(func() {
-			if !r.closed && r.link == link {
-				e.discordLost(r, link.EndPrompt())
-			}
-		})
-	}()
 	waiting := r.waiting
 	r.waiting = nil
 	for _, a := range waiting {
@@ -638,7 +748,9 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 
 // discordFailed tells the waiting callers that the bot could not join and
 // closes the room.
-func (e *Engine) discordFailed(r *discordRoom, prompt string) {
+func (e *Engine) discordFailed(r *discordRoom, prompt string, err error) {
+	e.log.Warn("a Discord channel could not be connected; its callers hear why and their calls end",
+		"channel", r.ch.Number, "reason", discordReason(prompt), "callers", len(r.waiting), "err", err)
 	waiting := r.waiting
 	r.waiting = nil
 	for _, a := range waiting {
@@ -658,6 +770,14 @@ func (e *Engine) discordLost(r *discordRoom, prompt string) {
 	if prompt == "" {
 		prompt = "discord.removed"
 	}
+	if !r.open {
+		// Nobody is in the room yet: the callers waiting for it are
+		// refused, as when the bot could not join.
+		e.discordFailed(r, prompt, errors.New("the bot left before the room was open"))
+		return
+	}
+	e.log.Warn("a Discord channel's calls end", "channel", r.ch.Number, "reason", discordReason(prompt),
+		"callers", len(r.members)+len(r.waiting))
 	for _, a := range append(append([]*discordApp(nil), r.members...), r.waiting...) {
 		if !a.call.ended {
 			a.closing(a.call, prompt)
@@ -674,12 +794,17 @@ func (e *Engine) closeDiscordRoom(r *discordRoom) {
 		return
 	}
 	r.closed = true
+	r.abandoned.Store(true)
 	st := e.discords()
 	if st.rooms[r.ch.ID] == r {
 		delete(st.rooms, r.ch.ID)
 	}
+	if r.mediaWait != nil {
+		e.cancel(r.mediaWait)
+		r.mediaWait = nil
+	}
 	if link := r.link; link != nil {
-		go link.Close()
+		e.discordLeave(r, link)
 	}
 	ctx, cancel := e.command()
 	defer cancel()
@@ -705,15 +830,31 @@ func (e *Engine) discordEvent(id asterisk.ChannelID, ev asterisk.Event) bool {
 		return false
 	}
 	switch ev.(type) {
+	case asterisk.StasisStart:
+		if r.media == id {
+			e.discordMediaUp(r)
+		}
 	case asterisk.ChannelDestroyed:
 		delete(e.dc.chans, id)
-		if !r.closed {
+		switch {
+		case r.closed:
+		case !r.open:
+			// Asterisk could not connect the room's audio to the bot.
+			e.discordFailed(r, "discord.unavailable", errors.New("the audio channel ended before it was connected"))
+		default:
 			// Asterisk dropped the room's audio: the callers cannot
 			// talk to the channel any more.
 			e.discordLost(r, "discord.lost")
 		}
 	}
 	return true
+}
+
+// discordReason is the word for a prompt that ends a call into a
+// channel, for the call log and the server's log: "discord.busy" is
+// "busy".
+func discordReason(prompt string) string {
+	return strings.TrimPrefix(prompt, "discord.")
 }
 
 func (e *Engine) discordMute(a *discordApp, mute bool) bool {
