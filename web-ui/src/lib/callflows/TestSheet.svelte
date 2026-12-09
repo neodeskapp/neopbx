@@ -177,7 +177,11 @@
 		</Field>
 	{/each}
 	{#if records}
-		<Checkbox label={t('callflows.test_silent')} hint={t('callflows.test_silent_hint')} bind:checked={silent} />
+		<Checkbox
+			label={t('callflows.test_silent')}
+			hint={t('callflows.test_silent_hint')}
+			bind:checked={silent}
+		/>
 	{/if}
 	{#if httpNodes.length}
 		<Checkbox label={t('callflows.test_live')} hint={t('callflows.test_live_hint')} bind:checked={live} />
