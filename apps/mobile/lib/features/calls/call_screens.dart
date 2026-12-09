@@ -788,7 +788,10 @@ String? speakerToggleTarget(CallViewState state) {
   if (items.length != 2) return null;
   final kinds = {for (final r in items) r.kind};
   if (!kinds.containsAll(const {CallAudioRouteKind.earpiece, CallAudioRouteKind.speaker})) return null;
-  return items.where((r) => !r.active).firstOrNull?.id;
+  // To the speaker unless it is on, also when the phone names no route yet.
+  final speakerOn = items.any((r) => r.kind == CallAudioRouteKind.speaker && r.active);
+  final want = speakerOn ? CallAudioRouteKind.earpiece : CallAudioRouteKind.speaker;
+  return items.firstWhere((r) => r.kind == want).id;
 }
 
 /// The round keys, [columns] to a row. Every cell keeps its place, so a key

@@ -324,6 +324,24 @@ void main() {
     expect(actions.asked, isEmpty);
   });
 
+  test('the one-tap Audio key goes to the speaker unless the speaker is on', () {
+    String? target({required bool ear, required bool speaker}) => speakerToggleTarget(
+      CallViewState(
+        party: const CallParty(name: 'Lea Brandt'),
+        phase: CallPhase.active,
+        audioRouteItems: [
+          CallAudioRouteItem(id: 'earpiece', name: '', kind: CallAudioRouteKind.earpiece, active: ear),
+          CallAudioRouteItem(id: 'speaker', name: '', kind: CallAudioRouteKind.speaker, active: speaker),
+        ],
+      ),
+    );
+    expect(target(ear: true, speaker: false), 'speaker');
+    expect(target(ear: false, speaker: true), 'earpiece');
+    // The phone has not named its route yet (the audio is not up): the
+    // person pressed it to hear the speaker.
+    expect(target(ear: false, speaker: false), 'speaker');
+  });
+
   testWidgets('the open Audio sheet follows the call as the call screen gets a new state', (tester) async {
     CallViewState withRoute(CallAudioRouteKind active) => CallViewState(
       party: const CallParty(name: 'Lea Brandt'),
