@@ -2,7 +2,9 @@ package console
 
 import (
 	"context"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -115,16 +117,20 @@ func TestAnotherDirectoryEntryEndsEveryCredentialOfTheAccount(t *testing.T) {
 }
 
 // A directory account whose entry the directory no longer has: a passkey
-// sign-in asks the directory and is refused at once, and the job
-// disables the account, which ends its sessions and stops its token.
+// sign-in asks the directory and is refused at once. The job disables the
+// account only on a clear answer for that entry heard twice, never on an
+// answer that found less than it should, and enables it again when the
+// entry is back unless an admin changed its status meanwhile.
 func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
 		owner.stepUp(ownerPassword)
 		d, lea, key, token, id := twoLeas(t, s, owner)
+		d.Remove(leaContractors)
 		tom := s.client("192.0.2.145")
 		tom.do("POST", "/api/auth/login", map[string]any{"username": "tom.berg@fernhill.test", "password": "tom-directory-pass"}).want(t, 200, "tom")
+		tomID := tom.do("GET", "/api/me", nil).want(t, 200, "tom").data()["id"].(string)
 		script := s.client("192.0.2.146")
 		script.bearer = token
 		sealer, err := auth.NewSealer("a-test-secret-of-length")
@@ -132,6 +138,25 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 			t.Fatal(err)
 		}
 		ctx := context.Background()
+		run := func(what string) identity.Checked {
+			t.Helper()
+			got, err := identity.CheckEntries(ctx, db, sealer, s.clock.Now())
+			if err != nil {
+				t.Fatalf("%s: %v", what, err)
+			}
+			// The next run, as soon as it may confirm what this one heard
+			// (sessions stay within their idle time)
+			s.clock.Add(identity.EntryInterval/2 + time.Second)
+			return got
+		}
+		status := func(uid string) string {
+			t.Helper()
+			return owner.do("GET", "/api/users/"+uid, nil).want(t, 200, "user").data()["status"].(string)
+		}
+		leaEntry := fakeldap.Entry{DN: leaStaff, Password: "lea-directory-pass", Attrs: map[string][]string{
+			"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}}}
+		tomEntry := fakeldap.Entry{DN: "uid=tom,ou=people,dc=fernhill,dc=test", Password: "tom-directory-pass", Attrs: map[string][]string{
+			"uid": {"tom"}, "mail": {"tom.berg@fernhill.test"}, "objectClass": {"person"}}}
 
 		// The directory cannot be asked: the passkey is refused as a
 		// password would be, and the job changes nothing
@@ -144,13 +169,7 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 		}
 		lea.do("GET", "/api/me", nil).want(t, 200, "a directory that is down disables nobody")
 
-		d2, err := fakeldap.Start("127.0.0.1",
-			fakeldap.Entry{DN: dirService, Password: dirPassword},
-			fakeldap.Entry{DN: leaStaff, Password: "lea-directory-pass", Attrs: map[string][]string{
-				"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}}},
-			fakeldap.Entry{DN: "uid=tom,ou=people,dc=fernhill,dc=test", Password: "tom-directory-pass", Attrs: map[string][]string{
-				"uid": {"tom"}, "mail": {"tom.berg@fernhill.test"}, "objectClass": {"person"}}},
-		)
+		d2, err := fakeldap.Start("127.0.0.1", fakeldap.Entry{DN: dirService, Password: dirPassword}, leaEntry, tomEntry)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -163,23 +182,44 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 		passkeySignIn(t, secureClient(s, "192.0.2.148"), key, "").want(t, 200, "the passkey while the entry is there")
 
 		// Every entry gone at once reads as a fault of the directory or
-		// its settings: nothing changes
+		// its settings: nothing changes, the admins hear of it once
 		d2.Remove(leaStaff)
-		d2.Remove("uid=tom,ou=people,dc=fernhill,dc=test")
-		got, err := identity.CheckEntries(ctx, db, sealer, s.clock.Now())
-		if err != nil || !got.Held || len(got.Disabled) != 0 {
-			t.Fatalf("every entry gone: %+v %v", got, err)
+		d2.Remove(tomEntry.DN)
+		for i := range 3 {
+			if got := run("all gone"); !got.Held || len(got.Waiting)+len(got.Disabled) != 0 {
+				t.Fatalf("every entry gone, run %d: %+v", i, got)
+			}
+			lea.do("GET", "/api/me", nil).want(t, 200, "lea while the check holds back")
+			tom.do("GET", "/api/me", nil).want(t, 200, "tom while the check holds back")
 		}
-		d2.Put(fakeldap.Entry{DN: "uid=tom,ou=people,dc=fernhill,dc=test", Password: "tom-directory-pass", Attrs: map[string][]string{
-			"uid": {"tom"}, "mail": {"tom.berg@fernhill.test"}, "objectClass": {"person"}}})
+		if status(id) != "active" || status(tomID) != "active" {
+			t.Fatal("a check that held back disabled someone")
+		}
+		home := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data())
+		if r := home["directory_check_held"]; r == nil || r["count"] != float64(2) {
+			t.Errorf("home row of the held check: %v", r)
+		}
+		var held int
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM event_log WHERE code = 'accounts.directory_check_held'`).Scan(&held)
+		if held != 1 {
+			t.Errorf("events of the held check: %d, want one", held)
+		}
 
-		// Lea's entry is gone: her passkey is refused at once
+		// An entry the user filter no longer finds (a filter changed by
+		// mistake looks the same) proves nothing: tom stays
+		d2.Put(fakeldap.Entry{DN: tomEntry.DN, Password: "tom-directory-pass", Attrs: map[string][]string{
+			"uid": {"tom"}, "mail": {"tom.berg@fernhill.test"}, "objectClass": {"device"}}})
+		// Lea's entry is gone: her passkey is refused at once, the job
+		// waits for a second answer, then disables her
 		if a := passkeySignIn(t, secureClient(s, "192.0.2.149"), key, ""); a.status != 403 || a.code() != "account_disabled" {
 			t.Errorf("a passkey of a gone entry: %d %s", a.status, a.raw)
 		}
-		got, err = identity.CheckEntries(ctx, db, sealer, s.clock.Now())
-		if err != nil || got.Held || len(got.Disabled) != 1 || got.Disabled[0] != "lea" {
-			t.Fatalf("the job: %+v %v", got, err)
+		if got := run("first"); got.Held || len(got.Waiting) != 1 || len(got.Disabled) != 0 {
+			t.Fatalf("the first answer: %+v", got)
+		}
+		lea.do("GET", "/api/me", nil).want(t, 200, "one answer disables nobody")
+		if got := run("second"); len(got.Disabled) != 1 || got.Disabled[0] != "lea" {
+			t.Fatalf("the second answer: %+v", got)
 		}
 		if a := lea.do("GET", "/api/me", nil); a.status != 401 {
 			t.Errorf("a session of the gone entry: %d", a.status)
@@ -187,25 +227,87 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 		if a := script.do("GET", "/api/me", nil); a.status != 401 && a.status != 403 {
 			t.Errorf("the token of the gone entry: %d %s", a.status, a.raw)
 		}
-		if u := owner.do("GET", "/api/users/"+id, nil).want(t, 200, "lea").data(); u["status"] != "disabled" {
-			t.Errorf("lea after the job: %v", u["status"])
+		if status(id) != "disabled" || status(tomID) != "active" {
+			t.Errorf("after the job: lea %s, tom %s", status(id), status(tomID))
 		}
-		tom.do("GET", "/api/me", nil).want(t, 200, "tom keeps his session")
-		var audited int
-		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM audit_log WHERE action = 'account.directory_entry_gone' AND via = 'system'`).Scan(&audited)
-		if audited != 1 {
-			t.Errorf("audit entries of the gone entry: %d", audited)
+		run("third")
+		if status(tomID) != "active" {
+			t.Error("an entry the filter does not find disabled tom")
+		}
+		var reason string
+		_ = db.QueryRow(ctx, `SELECT details FROM audit_log WHERE action = 'account.directory_entry_gone' AND via = 'system'`).Scan(&reason)
+		if !strings.Contains(reason, `"reason":"missing"`) {
+			t.Errorf("audit of the gone entry: %s", reason)
+		}
+		home = homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).data())
+		if r := home["directory_accounts_disabled"]; r == nil || r["count"] != float64(1) || r["href"] != "/admin/people?flag=directory_entry_gone" {
+			t.Errorf("home row of the disabled account: %v", r)
+		}
+		if r := home["directory_check_held"]; r != nil {
+			t.Errorf("the held row stayed: %v", r)
+		}
+		if ids := peopleIDs(t, owner, "directory_entry_gone"); len(ids) != 1 || ids[0] != id {
+			t.Errorf("People with a gone entry: %v", ids)
+		}
+		var disabledEvents int
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM event_log WHERE code = 'accounts.directory_disabled' AND details LIKE '%lea%'`).Scan(&disabledEvents)
+		if disabledEvents != 1 {
+			t.Errorf("events of the disabled account: %d", disabledEvents)
 		}
 
-		// An Active Directory entry marked disabled counts as gone
-		d2.Put(fakeldap.Entry{DN: "uid=tom,ou=people,dc=fernhill,dc=test", Password: "tom-directory-pass", Attrs: map[string][]string{
-			"uid": {"tom"}, "mail": {"tom.berg@fernhill.test"}, "objectClass": {"person"}, "userAccountControl": {"514"}}})
-		d2.Put(fakeldap.Entry{DN: leaStaff, Password: "lea-directory-pass", Attrs: map[string][]string{
-			"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}, "userAccountControl": {"512"}}})
-		owner.do("POST", "/api/users/"+id+"/enable", nil).want(t, 200, "an admin enables lea")
-		got, err = identity.CheckEntries(ctx, db, sealer, s.clock.Now())
-		if err != nil || len(got.Disabled) != 1 || got.Disabled[0] != "tom" {
-			t.Fatalf("a disabled entry: %+v %v", got, err)
+		// Lea's entry is back: the job enables her again; her token works
+		// again, her sessions stay ended
+		d2.Put(leaEntry)
+		if got := run("back"); len(got.Enabled) != 1 {
+			t.Fatalf("the entry back: %+v", got)
 		}
+		script.do("GET", "/api/me", nil).want(t, 200, "the token after the entry came back")
+		if r := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).data())["directory_accounts_disabled"]; r != nil {
+			t.Errorf("the row stayed: %v", r)
+		}
+
+		// An Active Directory entry marked disabled counts as gone; an
+		// admin who disables the account meanwhile keeps it disabled
+		d2.Put(fakeldap.Entry{DN: leaStaff, Password: "lea-directory-pass", Attrs: map[string][]string{
+			"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}, "userAccountControl": {"514"}}})
+		run("disabled once")
+		if got := run("disabled twice"); len(got.Disabled) != 1 {
+			t.Fatalf("an entry disabled in Active Directory: %+v", got)
+		}
+		owner.do("POST", "/api/users/"+id+"/disable", nil).want(t, 200, "an admin disables lea too")
+		d2.Put(leaEntry)
+		if got := run("back after the admin"); len(got.Enabled) != 0 || status(id) != "disabled" {
+			t.Errorf("the job enabled an account an admin disabled: %+v %s", got, status(id))
+		}
+	})
+}
+
+// Local and provider accounts never ask the directory: their passkeys
+// sign in while the directory is down.
+func TestPasskeysOfOtherAccountsDoNotAskTheDirectory(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		owner.stepUp(ownerPassword)
+		d := fakeDirectory(t)
+		owner.do("PATCH", "/api/settings/ldap", directorySettings(t, owner, d, nil)).want(t, 200, "save")
+		local := passkeytest.New(pbxOrigin)
+		addPasskey(t, owner, local, "Laptop").want(t, 201, "the owner's passkey")
+
+		p := idp(t, s)
+		pid := addProvider(t, owner, p, nil)
+		c := secureClient(s, "192.0.2.155")
+		providerSignIn(t, c, p, pid, mira)
+		a := c.do("GET", "/api/auth/oidc/step-up?return_to=/account", nil)
+		p.Next(mira)
+		back := browse(t, a.header.Get("Location"))
+		c.do("GET", back.Path+"?"+back.RawQuery, nil)
+		provider := passkeytest.New(pbxOrigin)
+		addPasskey(t, c, provider, "Phone").want(t, 201, "mira's passkey")
+
+		d.Close()
+		passkeySignIn(t, secureClient(s, "192.0.2.156"), local, "").want(t, 200, "a local account while the directory is down")
+		passkeySignIn(t, secureClient(s, "192.0.2.157"), provider, "").want(t, 200, "a provider account while the directory is down")
 	})
 }

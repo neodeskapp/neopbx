@@ -286,6 +286,13 @@ func runForgetDirectoryEntry(args []string, stdout, stderr io.Writer) int {
 		}
 		fmt.Fprintf(stdout, "Ended, as the entry may be another person's: %s, %s, %s, %s, %s.\n", count(r.Ended.Sessions, "session"),
 			count(r.Ended.AppSessions, "app session"), count(r.Ended.Tokens, "API token"), count(r.Ended.Passkeys, "passkey"), factor)
+		if r.Ended.VoicemailPIN || r.Ended.HotDeskPIN {
+			fmt.Fprintln(stdout, "The PINs of the account's extension for voicemail and shared phones were reset.")
+		}
+		if len(r.Ended.Phones) > 0 {
+			fmt.Fprintf(stdout, "These phones keep their own sign-in; set them up again if they are not the person's: %s.\n",
+				lifecycle.PhoneNames(r.Ended.Phones))
+		}
 		fmt.Fprintln(stdout, "The person signs in with their directory password and sets up passkeys, a second factor and API tokens again.")
 		return exitOK
 	case errors.Is(err, authn.ErrNoAccount):

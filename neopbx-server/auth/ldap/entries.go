@@ -110,13 +110,29 @@ func serviceConn(ctx context.Context, c Config, d Dialer) (*ldapv3.Conn, error) 
 // userAccountControl.
 const adDisabled = 0x2
 
-// Gone reports, for each DN, whether the entry can no longer sign in: the
-// directory has no such entry, the user filter no longer finds it, or
-// Active Directory marks it disabled (userAccountControl). It asks over
-// one connection. ErrDirectory (wrapped) when the directory failed, so a
-// directory that cannot be reached never counts as an answer.
-func Gone(ctx context.Context, c Config, d Dialer, dns []string) ([]bool, error) {
-	out := make([]bool, len(dns))
+// EntryState is what the directory said about one entry, asked by its DN.
+type EntryState int
+
+const (
+	// EntryHere: the user filter finds the entry and it is not disabled.
+	EntryHere EntryState = iota
+	// EntryMissing: the directory has no object of that DN (noSuchObject).
+	EntryMissing
+	// EntryDisabled: Active Directory marks the entry disabled
+	// (userAccountControl).
+	EntryDisabled
+	// EntryUnclear: the search found nothing without saying the entry is
+	// gone: the user filter does not find it (a filter changed by mistake
+	// looks the same), a referral that is not followed, a malformed DN.
+	EntryUnclear
+)
+
+// EntryStates asks the directory for each DN, by a search of that object
+// with the user filter, over one connection. ErrDirectory (wrapped) when
+// the directory failed, so a directory that cannot be reached never counts
+// as an answer.
+func EntryStates(ctx context.Context, c Config, d Dialer, dns []string) ([]EntryState, error) {
+	out := make([]EntryState, len(dns))
 	if len(dns) == 0 {
 		return out, nil
 	}
@@ -135,25 +151,27 @@ func Gone(ctx context.Context, c Config, d Dialer, dns []string) ([]bool, error)
 			return nil, err
 		}
 		if strings.TrimSpace(dn) == "" {
-			out[i] = true
+			out[i] = EntryUnclear
 			continue
 		}
 		sr, err := conn.Search(ldapv3.NewSearchRequest(dn, ldapv3.ScopeBaseObject, ldapv3.NeverDerefAliases, 1,
 			int(c.Timeout.Seconds()), false, filter, []string{"userAccountControl"}, nil))
-		if ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultNoSuchObject) || ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultInvalidDNSyntax) {
-			out[i] = true
+		switch {
+		case ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultNoSuchObject):
+			out[i] = EntryMissing
 			continue
-		}
-		if err != nil {
+		case ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultInvalidDNSyntax), ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultReferral):
+			out[i] = EntryUnclear
+			continue
+		case err != nil:
 			return nil, ended(ctx, fmt.Errorf("%w: search: %w", ErrDirectory, err))
-		}
-		if len(sr.Entries) != 1 {
-			out[i] = true
+		case len(sr.Entries) != 1:
+			out[i] = EntryUnclear
 			continue
 		}
 		if v := sr.Entries[0].GetEqualFoldAttributeValue("userAccountControl"); v != "" {
 			if flags, err := strconv.ParseInt(v, 10, 64); err == nil && flags&adDisabled != 0 {
-				out[i] = true
+				out[i] = EntryDisabled
 			}
 		}
 	}

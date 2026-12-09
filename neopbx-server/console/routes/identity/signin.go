@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/securitymail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -367,12 +368,12 @@ func (h *handlers) signOutURL(r *http.Request, sessionID int64) string {
 // every earlier way to sign in to it ended. The account's address is the
 // provider's verified one and the one the account had confirmed, so the
 // person who signed in and the account's former holder both read it.
-func (h *handlers) linked(ctx context.Context, tx *store.Tx, a authn.Account, provider string) error {
+func (h *handlers) linked(ctx context.Context, tx *store.Tx, a authn.Account, provider string, ended lifecycle.Ended) error {
 	set, err := h.a.Settings(ctx)
 	if err != nil {
 		return err
 	}
 	_, err = securitymail.New(h.d).Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindIdentityLinked, Account: a, Name: provider,
-		BaseURL: set.PublicURL, At: h.a.Now()})
+		BaseURL: set.PublicURL, At: h.a.Now(), PINsReset: ended.VoicemailPIN || ended.HotDeskPIN})
 	return err
 }

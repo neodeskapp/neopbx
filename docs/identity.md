@@ -78,26 +78,52 @@ secret, so it runs where the server runs, like `reset-password`.
 The new entry may be another person's (a directory that reuses a name), so a change of entry is a
 change of holder: everything that signed in to the account before ends, as when a provider's
 person takes over a local account (`lifecycle.EndCredentials`): console and app sessions, API
-tokens, passkeys, the second factor and recovery codes, app invitations and the rest. The command
-prints what ended, and the audit entry `account.directory_entry_changed` names both DNs and counts
+tokens, passkeys, the second factor and recovery codes, app invitations, the extension's voicemail
+PIN and PIN for shared phones, and the rest. Phones that sign in with a password of their own keep
+working and are named ([accounts.md](accounts.md#e-mail-addresses)). The command prints what ended
+and those phones, and the audit entry `account.directory_entry_changed` names both DNs and counts
 it. The person signs in with the directory password and sets up passkeys, a second factor and
 tokens again.
 
 **When the entry is gone.** A directory account signs in only while the directory has its entry,
-also without the password: a passkey sign-in of a directory account asks the directory for the
-entry (by its DN, with the user filter), and is refused (`account_disabled`) when the directory no
-longer has it, the user filter no longer finds it, or Active Directory marks it disabled
-(`userAccountControl`); while the directory cannot be reached it is refused with
-`directory_unavailable`, as a password is. Sessions, app sessions and API tokens do not ask the
-directory at each request: the job "directory entries" asks for the entries of all active
-directory accounts every 15 minutes (`identity.CheckEntries`) and disables each account whose
-entry is gone (`account.directory_entry_gone`), which ends its sessions and app sessions and stops
-its API tokens. So an account whose entry was removed or disabled keeps working for at most 15
-minutes through what it opened before. An admin enables it again; a directory that cannot be
-reached disables nobody, and when the directory has none of several entries at once, the job takes
-that for a fault of the directory or its settings (a wrong base DN or user filter) and changes
-nothing. With the directory switched off, nothing is asked and directory accounts keep their
-passkeys, sessions and tokens.
+also without the password:
+
+- A passkey sign-in of a directory account asks the directory each time for the entry by its DN,
+  with the user filter. It passes only when the filter finds the entry and Active Directory does
+  not mark it disabled (`userAccountControl`); otherwise it is refused with `account_disabled`.
+  While the directory cannot be reached it is refused with `directory_unavailable`, as a password
+  is: during a directory outage passkeys do not let directory accounts in. Local and provider
+  accounts never ask the directory, and their passkeys work as before.
+- Sessions, app sessions and API tokens do not ask the directory at each request. The job
+  "directory entries" (`identity.CheckEntries`) asks every 15 minutes for the entry of every
+  directory account, each by its DN. It disables an account only on a clear answer for that one
+  entry: the directory has no object of that DN (`noSuchObject`), or Active Directory marks it
+  disabled. It acts only when the next run, at least seven and a half minutes later, hears the
+  same, so a directory that answers wrongly for a moment (a replica catching up) disables nobody.
+  An answer that found less than it should proves nothing and changes nothing: an entry the user
+  filter does not find (a filter or base an admin just changed by mistake looks the same), a
+  referral, a malformed DN, a directory that cannot be reached, a search that failed.
+- When the directory says of too many entries at once that they are gone (all of two or more, or
+  at least three and half of them), the job takes that for a fault of the directory or its
+  settings and disables nobody. The Admin home shows **The directory check held back** to those who
+  see the sign-in settings, and the event log says `accounts.directory_check_held` once.
+- A disabled account's sessions and app sessions end and its API tokens are refused. Each one is
+  audited (`account.directory_entry_gone`, with the DN and `missing` or `disabled`), the event log
+  names them (`accounts.directory_disabled`, mailed with the system notification topic
+  `accounts`), and the Admin home shows **N directory accounts were disabled** to those who may
+  change accounts, leading to People with **Directory entry gone**.
+- It is reversible: when the entry is back, the next run enables the account again
+  (`account.directory_entry_back`, `accounts.directory_enabled`); its API tokens work again, its
+  sessions stay ended. An account an admin enabled or disabled meanwhile is the admin's: the job
+  never enables it again. Enabling an account whose entry is still gone lasts until the job hears
+  it twice more. Giving the account another entry (`forget-directory-entry`) lets the next run
+  enable it.
+
+So an account whose entry was removed or disabled keeps working through what it opened before for
+at most 30 minutes (the next run and the one after), and its passkeys stop at once. While the
+directory cannot be reached, nothing is disabled: sessions and tokens keep working until they end
+or the directory answers again. With the directory switched off, nothing is asked and directory
+accounts keep their passkeys, sessions and tokens.
 
 **E-mail addresses from a provider.** `email_verified` speaks of the `email` claim. An address read
 from another claim (**E-mail claim**) counts as verified only when it is the `email` claim's

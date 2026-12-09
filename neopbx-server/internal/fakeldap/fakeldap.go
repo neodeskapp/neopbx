@@ -190,7 +190,21 @@ func (s *Server) handle(conn net.Conn) {
 			scope, _ := op.Children[1].Value.(int64)
 			limit, _ := op.Children[3].Value.(int64)
 			found := 0
-			for _, e := range s.snapshot() {
+			// A base that is no entry and has none beneath it is no
+			// object, as a directory answers (noSuchObject)
+			entries := s.snapshot()
+			known := base == ""
+			for _, e := range entries {
+				if sameDN(e.DN, base) || inScope(e, base, ldapv3.ScopeWholeSubtree) {
+					known = true
+					break
+				}
+			}
+			if !known {
+				write(conn, id, result(ldapv3.ApplicationSearchResultDone, ldapv3.LDAPResultNoSuchObject))
+				continue
+			}
+			for _, e := range entries {
 				if !inScope(e, base, scope) || !readable(e, bound) || !matches(e, op.Children[6]) {
 					continue
 				}

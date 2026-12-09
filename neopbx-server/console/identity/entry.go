@@ -155,10 +155,12 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 			return err
 		}
 		out.Ended = ended
+		if err := notePhones(ctx, tx, a.Username, "directory", ended, now); err != nil {
+			return err
+		}
 		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_changed", TargetType: "account",
-			TargetID: strconv.FormatInt(a.ID, 10), Details: map[string]any{"username": a.Username, "previous_dn": a.ExternalID, "dn": dn,
-				"sessions_ended": ended.Sessions, "app_sessions_ended": ended.AppSessions, "api_access_revoked": ended.Tokens,
-				"webauthn_credentials_removed": ended.Passkeys, "second_factor_removed": ended.SecondFactor}})
+			TargetID: strconv.FormatInt(a.ID, 10), Details: endedDetails(map[string]any{"username": a.Username, "previous_dn": a.ExternalID,
+				"dn": dn}, ended)})
 	})
 	if err != nil {
 		return out, fmt.Errorf("save the entry: %w", err)

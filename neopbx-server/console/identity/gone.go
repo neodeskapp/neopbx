@@ -2,7 +2,10 @@ package identity
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
@@ -10,21 +13,70 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/eventlog"
 )
 
 // A directory account signs in with its directory password only while the
 // directory has its entry. What signs in without the password (a passkey,
-// a session, an app session, an API token) follows the entry too: a
-// passkey sign-in asks the directory each time (directory.Holds), and
-// the job "directory entries" disables an account whose entry the
-// directory no longer has (CheckEntries), which ends its sessions and
-// stops its API tokens. An admin enables it again.
+// a session, an app session, an API token) follows the entry too:
+//
+//   - A passkey sign-in asks the directory each time (directory.Holds) and
+//     passes only when the user filter finds the entry and it is not
+//     disabled; a directory that cannot be reached refuses it.
+//   - The job "directory entries" (CheckEntries, every EntryInterval) asks
+//     for the entry of every directory account by its DN and disables an
+//     account only on a clear answer for that entry (no such object, or
+//     disabled in Active Directory) heard in two runs in a row. It enables
+//     the accounts it disabled again when their entry is back, unless an
+//     admin enabled or disabled them meanwhile.
+//
+// The job never acts on a search that found less than it should: an entry
+// the user filter no longer finds, a referral, a directory that cannot be
+// reached. When the directory says of too many entries at once that they
+// are gone, it holds back and tells the admins instead (CheckHeld).
 
 // EntryInterval is how often the job asks the directory for the entries
 // of the directory accounts.
 const EntryInterval = 15 * time.Minute
+
+// confirmAfter is how long the job waits between hearing that an entry is
+// gone and disabling the account: the next run must hear it again.
+const confirmAfter = EntryInterval / 2
+
+// CheckStateKey is the server_config key of the job's last run.
+const CheckStateKey = "identity.directory_check"
+
+// CheckState is the job's last run, for the Admin home.
+type CheckState struct {
+	At httpx.Time `json:"at"`
+	// Held is set when the directory said of too many entries at once
+	// that they are gone and the job changed nothing.
+	Held bool `json:"held"`
+	// Gone and Accounts count the entries the directory said are gone and
+	// the active directory accounts asked for.
+	Gone     int `json:"gone"`
+	Accounts int `json:"accounts"`
+}
+
+// ReadCheckState reads the job's last run; false before the first one.
+func ReadCheckState(ctx context.Context, q store.Querier) (CheckState, bool, error) {
+	var raw string
+	err := q.QueryRow(ctx, `SELECT value FROM server_config WHERE key = ?`, CheckStateKey).Scan(&raw)
+	if errors.Is(err, sql.ErrNoRows) {
+		return CheckState{}, false, nil
+	}
+	if err != nil {
+		return CheckState{}, false, err
+	}
+	var s CheckState
+	if err := json.Unmarshal([]byte(raw), &s); err != nil {
+		return CheckState{}, false, nil
+	}
+	return s, true, nil
+}
 
 // Holds asks the directory whether the account's entry still signs in.
 func (d directory) Holds(ctx context.Context, a authn.Account) error {
@@ -36,12 +88,12 @@ func (d directory) Holds(ctx context.Context, a authn.Account) error {
 	if err != nil {
 		return authn.ErrDirectoryDown
 	}
-	gone, err := ldap.Gone(ctx, cfg, Dialer(set), []string{a.ExternalID})
+	states, err := ldap.EntryStates(ctx, cfg, Dialer(set), []string{a.ExternalID})
 	if err != nil {
 		d.s.log("directory entry of %s: %v", a.Username, err)
 		return authn.ErrDirectoryDown
 	}
-	if gone[0] {
+	if states[0] != ldap.EntryHere {
 		return authn.ErrEntryGone
 	}
 	return nil
@@ -51,19 +103,22 @@ func (d directory) Holds(ctx context.Context, a authn.Account) error {
 type Checked struct {
 	// Accounts is how many active directory accounts it asked for.
 	Accounts int
-	// Disabled names the accounts it disabled.
-	Disabled []string
-	// Held is set when every entry was gone and nothing changed.
+	// Waiting names the accounts whose entry it heard gone for the first
+	// time, Disabled those it disabled, Enabled those it enabled again.
+	Waiting, Disabled, Enabled []string
+	// Held is set when the directory said of too many entries at once
+	// that they are gone, and nothing was disabled.
 	Held bool
 }
 
-// CheckEntries asks the directory for the entry of every active directory
-// account and disables the accounts whose entry it no longer has (ldap.Gone),
-// with the audit entry account.directory_entry_gone. When the directory
-// cannot be asked nothing changes. When it has none of several entries,
-// that is taken for a directory or settings fault (a wrong base DN or
-// user filter) and nothing changes either. The last active owner stays
-// (lifecycle.ErrLastOwner).
+// tooMany says whether gone of active entries at once looks like a fault
+// of the directory or its settings rather than people who left: all of
+// several, or at least three and half of them.
+func tooMany(gone, active int) bool {
+	return (gone >= 2 && gone == active) || (gone >= 3 && 2*gone >= active)
+}
+
+// CheckEntries runs the check once (see the top of this file).
 func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now time.Time) (Checked, error) {
 	var out Checked
 	set, err := LoadDirectory(ctx, db)
@@ -71,28 +126,34 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 		return out, err
 	}
 	type acct struct {
-		id       int64
-		name, dn string
+		id           int64
+		name, dn     string
+		active       bool
+		goneSince    time.Time
+		disabledByUs bool
 	}
 	var list []acct
-	rows, err := db.Query(ctx, `SELECT id, username, external_id FROM accounts WHERE identity_source = 'ldap' AND status = ? ORDER BY id`,
-		access.StatusActive)
+	rows, err := db.Query(ctx, `SELECT id, username, external_id, status, directory_gone_since, directory_disabled_at IS NOT NULL
+		FROM accounts WHERE identity_source = 'ldap' AND (status = ? OR directory_disabled_at IS NOT NULL) ORDER BY id`, access.StatusActive)
 	if err != nil {
 		return out, err
 	}
 	for rows.Next() {
 		var a acct
-		if err := rows.Scan(&a.id, &a.name, &a.dn); err != nil {
+		var status string
+		var since httpx.Time
+		if err := rows.Scan(&a.id, &a.name, &a.dn, &status, &since, &a.disabledByUs); err != nil {
 			rows.Close()
 			return out, err
 		}
+		a.active = status == access.StatusActive
+		a.goneSince = since.Time
 		list = append(list, a)
 	}
 	rows.Close()
 	if err := rows.Err(); err != nil {
 		return out, err
 	}
-	out.Accounts = len(list)
 	if len(list) == 0 {
 		return out, nil
 	}
@@ -104,39 +165,108 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 	for i, a := range list {
 		dns[i] = a.dn
 	}
-	gone, err := ldap.Gone(ctx, cfg, Dialer(set), dns)
+	states, err := ldap.EntryStates(ctx, cfg, Dialer(set), dns)
 	if err != nil {
 		return out, err
 	}
-	n := 0
-	for _, g := range gone {
-		if g {
-			n++
+	gone := 0
+	for i, a := range list {
+		if a.active {
+			out.Accounts++
+			if states[i] == ldap.EntryMissing || states[i] == ldap.EntryDisabled {
+				gone++
+			}
 		}
 	}
-	if n > 1 && n == len(list) {
-		out.Held = true
-		return out, nil
+	out.Held = tooMany(gone, out.Accounts)
+	was, _, err := ReadCheckState(ctx, db)
+	if err != nil {
+		return out, err
 	}
 	actor := auditlog.Actor{Via: auditlog.ViaSystem}
 	for i, a := range list {
-		if !gone[i] {
-			continue
-		}
-		err := db.InTx(ctx, func(tx *store.Tx) error {
-			if err := lifecycle.Disable(ctx, tx, a.id, now); err != nil {
-				return err
+		var err error
+		switch st := states[i]; {
+		case st == ldap.EntryHere:
+			err = db.InTx(ctx, func(tx *store.Tx) error {
+				if !a.goneSince.IsZero() {
+					if _, err := tx.Exec(ctx, `UPDATE accounts SET directory_gone_since = NULL WHERE id = ?`, a.id); err != nil {
+						return err
+					}
+				}
+				if a.active || !a.disabledByUs {
+					return nil
+				}
+				if err := lifecycle.Enable(ctx, tx, a.id, now); err != nil {
+					return err
+				}
+				out.Enabled = append(out.Enabled, a.name)
+				return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_back", TargetType: "account",
+					TargetID: itoa(a.id), Details: map[string]any{"username": a.name, "dn": a.dn}})
+			})
+		case !a.active || out.Held || (st != ldap.EntryMissing && st != ldap.EntryDisabled):
+			// An unclear answer proves nothing either way
+		case a.goneSince.IsZero():
+			_, err = db.Exec(ctx, `UPDATE accounts SET directory_gone_since = ? WHERE id = ?`, store.TimeValue(now), a.id)
+			out.Waiting = append(out.Waiting, a.name)
+		default:
+			if now.Sub(a.goneSince) < confirmAfter {
+				continue
 			}
-			return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_gone", TargetType: "account",
-				TargetID: itoa(a.id), Details: map[string]any{"username": a.name, "dn": a.dn}})
-		})
-		if errors.Is(err, lifecycle.ErrLastOwner) {
-			continue
+			reason := "missing"
+			if st == ldap.EntryDisabled {
+				reason = "disabled"
+			}
+			err = db.InTx(ctx, func(tx *store.Tx) error {
+				if err := lifecycle.Disable(ctx, tx, a.id, now); err != nil {
+					return err
+				}
+				if _, err := tx.Exec(ctx, `UPDATE accounts SET directory_disabled_at = ?, directory_gone_since = NULL WHERE id = ?`,
+					store.TimeValue(now), a.id); err != nil {
+					return err
+				}
+				return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_gone", TargetType: "account",
+					TargetID: itoa(a.id), Details: map[string]any{"username": a.name, "dn": a.dn, "reason": reason}})
+			})
+			if errors.Is(err, lifecycle.ErrLastOwner) {
+				err = nil
+				continue
+			}
+			if err == nil {
+				out.Disabled = append(out.Disabled, a.name)
+			}
 		}
 		if err != nil {
 			return out, err
 		}
-		out.Disabled = append(out.Disabled, a.name)
+	}
+	state := CheckState{At: httpx.TimeOf(now), Held: out.Held, Gone: gone, Accounts: out.Accounts}
+	raw, _ := json.Marshal(state)
+	if err := db.SetConfig(ctx, CheckStateKey, string(raw)); err != nil {
+		return out, err
+	}
+	// The event log, which mails the admins (topic accounts)
+	if out.Held && !was.Held {
+		if err := eventlog.Write(ctx, db, eventlog.CodeDirectoryCheckHeld, map[string]string{"gone": itoa(int64(gone)),
+			"accounts": itoa(int64(out.Accounts))}, now); err != nil {
+			return out, err
+		}
+	}
+	for code, names := range map[string][]string{eventlog.CodeDirectoryDisabled: out.Disabled, eventlog.CodeDirectoryEnabled: out.Enabled} {
+		if len(names) == 0 {
+			continue
+		}
+		if err := eventlog.Write(ctx, db, code, map[string]string{"count": itoa(int64(len(names))), "names": nameList(names)}, now); err != nil {
+			return out, err
+		}
 	}
 	return out, nil
+}
+
+// nameList is up to ten names, for an event's sentence.
+func nameList(names []string) string {
+	if len(names) > 10 {
+		return strings.Join(names[:10], ", ") + ", …"
+	}
+	return strings.Join(names, ", ")
 }
