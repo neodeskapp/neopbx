@@ -471,7 +471,9 @@ func ReachOf(disabled, extensionEnabled bool, devicesOn, devicesOnline int, engi
 //     provider's person because nobody confirmed it (only accounts without
 //     a system role link);
 //   - FlagEmailDuplicate: the local accounts whose confirmed address another
-//     local account has confirmed too, which links neither;
+//     local account has confirmed too, which links neither. Only the other
+//     accounts in scope count: an admin never learns of an account they
+//     may not see (#1039);
 //   - FlagDirectoryEntryGone: the directory accounts the directory check
 //     disabled because their entry is gone (console/identity);
 //   - FlagDirectoryUnchecked: the active directory accounts whose entry
@@ -484,21 +486,27 @@ const (
 	FlagDirectoryUnchecked = "directory_unchecked"
 )
 
-// FlagFilter is the condition of a flag on accounts a, false for an
-// unknown one.
-func FlagFilter(flag string) (string, bool) {
+// FlagFilter is the condition of a flag on accounts a with its arguments,
+// for one who sees the accounts of scope; false for an unknown flag.
+func FlagFilter(flag string, scope access.Scope) (string, []any, bool) {
 	switch flag {
 	case FlagEmailUnconfirmed:
-		return `(a.identity_source = 'local' AND a.system_role = '' AND a.email <> '' AND a.email_confirmed = 0)`, true
+		return `(a.identity_source = 'local' AND a.system_role = '' AND a.email <> '' AND a.email_confirmed = 0)`, nil, true
 	case FlagEmailDuplicate:
+		seen, args := "", []any(nil)
+		if !scope.All {
+			var cond string
+			cond, args = scope.SQL("m2.department_id")
+			seen = ` AND o.id IN (SELECT m2.account_id FROM memberships m2 WHERE ` + cond + `)`
+		}
 		return `(a.identity_source = 'local' AND a.email_confirmed = 1 AND EXISTS (SELECT 1 FROM accounts o WHERE o.id <> a.id
-			AND o.identity_source = 'local' AND o.email_confirmed = 1 AND lower(o.email) = lower(a.email)))`, true
+			AND o.identity_source = 'local' AND o.email_confirmed = 1 AND lower(o.email) = lower(a.email)` + seen + `))`, args, true
 	case FlagDirectoryEntryGone:
-		return `(a.identity_source = 'ldap' AND a.status = 'disabled' AND a.directory_disabled_at IS NOT NULL)`, true
+		return `(a.identity_source = 'ldap' AND a.status = 'disabled' AND a.directory_disabled_at IS NOT NULL)`, nil, true
 	case FlagDirectoryUnchecked:
-		return `(a.identity_source = 'ldap' AND a.status = 'active' AND a.directory_unchecked_late = 1)`, true
+		return `(a.identity_source = 'ldap' AND a.status = 'active' AND a.directory_unchecked_late = 1)`, nil, true
 	}
-	return "", false
+	return "", nil, false
 }
 
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
@@ -538,12 +546,13 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 		args = append(args, s)
 	}
 	if f := q.Get("flag"); f != "" {
-		cond, ok := FlagFilter(f)
+		cond, a, ok := FlagFilter(f, scope)
 		if !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
 			return
 		}
 		conds = append(conds, cond)
+		args = append(args, a...)
 	}
 	text := strings.ToLower(strings.TrimSpace(q.Get("q")))
 	where := "1=1"

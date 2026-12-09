@@ -55,12 +55,12 @@ func (h *homeHandlers) accountAttention(ctx context.Context, scope access.Scope)
 		if !f.on {
 			continue
 		}
-		cond, _ := people.FlagFilter(f.flag)
-		query, args := `SELECT COUNT(*) FROM accounts a WHERE `+cond, []any(nil)
+		cond, args, _ := people.FlagFilter(f.flag, scope)
+		query := `SELECT COUNT(*) FROM accounts a WHERE ` + cond
 		if !scope.All {
 			sc, a := scope.SQL("m.department_id")
 			query += ` AND a.id IN (SELECT m.account_id FROM memberships m WHERE ` + sc + `)`
-			args = a
+			args = append(args, a...)
 		}
 		var n int
 		if err := h.d.Store.QueryRow(ctx, query, args...).Scan(&n); err != nil {
