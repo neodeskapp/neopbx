@@ -102,6 +102,16 @@ void main() {
     }
   }
 
+  // Taps a row or button once the car shows it, as a driver does.
+  Future<String> tapShown(WidgetTester tester, _Car car, String screen, String item) async {
+    await waitFor(tester, () async {
+      final s = await car.screen(screen);
+      return _items(s).any((i) => i['id'] == item) ||
+          ((s?['buttons'] as List?) ?? const []).any((b) => (b as Map)['action'] == item);
+    }, '$item on the car screen $screen');
+    return car.tap(screen, item);
+  }
+
   Future<T> pumping<T>(WidgetTester tester, Future<T> future) async {
     var done = false;
     unawaited(future.whenComplete(() => done = true));
@@ -176,11 +186,17 @@ void main() {
 
     // 5. The car shows the call and controls it: mute and unmute, hang up.
     await waitFor(tester, () async => (await car.screen('call')) != null, 'the call screen on the car');
-    expect(await car.tap('call', 'mute'), 'action');
+    expect(await tapShown(tester, car, 'call', 'mute'), 'action');
     await waitFor(tester, () async => calls.current?.muted ?? false, 'muted from the car');
-    expect(await car.tap('call', 'mute'), 'action');
+    // The car's screen follows: the row now says Unmute and does that.
+    await waitFor(
+      tester,
+      () async => _items(await car.screen('call')).any((i) => i['id'] == 'mute' && i['title'] == 'Unmute'),
+      'Unmute on the car',
+    );
+    expect(await tapShown(tester, car, 'call', 'mute'), 'action');
     await waitFor(tester, () async => !(calls.current?.muted ?? true), 'unmuted from the car');
-    expect(await car.tap('call', 'hangup'), 'action');
+    expect(await tapShown(tester, car, 'call', 'hangup'), 'action');
     await waitFor(tester, () async => calls.current == null, 'hung up from the car');
     await pumping(tester, control.post('/step/verify-b-ended'));
 
@@ -189,11 +205,11 @@ void main() {
     await waitFor(tester, () async => (await car.screen('incoming')) != null, 'the incoming call on the car');
     final incoming = (await car.screen('incoming'))!;
     expect(incoming['message'] as String, contains('Jonas Weber'));
-    expect(await car.tap('incoming', 'call.answer'), 'action');
+    expect(await tapShown(tester, car, 'incoming', 'call.answer'), 'action');
     await waitFor(tester, () async => calls.current?.phase == CallPhase.active, 'answered from the car');
     await pumping(tester, control.post('/step/wait-b-answered'));
     await pumping(tester, control.post('/step/verify-two-way'));
-    expect(await car.tap('call', 'hangup'), 'action');
+    expect(await tapShown(tester, car, 'call', 'hangup'), 'action');
     await waitFor(tester, () async => calls.current == null, 'the answered call ended');
     await pumping(tester, control.post('/step/verify-b-ended'));
 
@@ -221,7 +237,7 @@ void main() {
       'the phone in room 851',
     );
     await shot(tester, 'car-conference-android');
-    expect(await car.tap('call', 'hangup'), 'action');
+    expect(await tapShown(tester, car, 'call', 'hangup'), 'action');
     await waitFor(tester, () async => calls.current == null, 'left the room');
 
     // 8. Play the newest voicemail from the car: the phone's speaker plays it.
@@ -229,7 +245,7 @@ void main() {
     final message = _items(await car.screen('voicemail')).first;
     final detail = message['screen']! as String;
     expect(await car.tap('voicemail', message['id']! as String), 'open:$detail');
-    expect(await car.tap(detail, 'play'), 'action');
+    expect(await tapShown(tester, car, detail, 'play'), 'action');
     await waitFor(
       tester,
       () async => container.read(voicemailPlayerProvider).current.status == VoicemailPlaybackStatus.playing,
@@ -241,7 +257,7 @@ void main() {
       expect(playback.activeRoute.kind.name, isNot('earpiece'), reason: 'the car plays voicemail aloud');
     }
     await waitFor(tester, () async => _items(await car.screen(detail)).first['title'] == 'Stop', 'Stop on the car');
-    expect(await car.tap(detail, 'play'), 'action');
+    expect(await tapShown(tester, car, detail, 'play'), 'action');
     await waitFor(
       tester,
       () async => container.read(voicemailPlayerProvider).current.status != VoicemailPlaybackStatus.playing,
