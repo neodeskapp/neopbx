@@ -17,6 +17,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/discord"
 	"github.com/neodeskapp/neopbx/neopbx-server/discord/discordfake"
 	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
 // discordServer is a console with the Discord service against a fake
@@ -265,11 +266,12 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 		sales := s.department(owner, "Sales")
 		bot := connectBot(t, owner)
 		support := owner.do("POST", "/api/discord/channels", supportInput(bot, main, "850")).want(t, 201, "support").data()["id"].(string)
-		owner.do("POST", "/api/discord/channels", map[string]any{"bot_id": bot, "guild_id": discordfake.GuildID,
-			"channel_id": discordfake.ChannelLounge, "number": "851", "name": "Sales room", "department_id": sales}).want(t, 201, "lounge")
+		lounge := owner.do("POST", "/api/discord/channels", map[string]any{"bot_id": bot, "guild_id": discordfake.GuildID,
+			"channel_id": discordfake.ChannelLounge, "number": "851", "name": "Sales room", "department_id": sales}).want(t, 201, "lounge").data()["id"].(string)
 		// A role without discord.use: its people may not dial a channel.
 		owner.do("POST", "/api/roles", map[string]any{"key": "no_discord", "name": "No Discord", "base_role": "user",
 			"permissions": []string{"presence.view"}}).want(t, 201, "role")
+		extOf := map[string]string{}
 		person := func(name, member, extDept, number string) *client {
 			role := "user"
 			if name == "una" {
@@ -277,8 +279,8 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 			}
 			id := s.addUser(owner, name, member, role)
 			if extDept != "" {
-				owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "department_id": extDept, "account_id": id}).
-					want(t, 201, "extension of "+name)
+				extOf[name] = owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "department_id": extDept, "account_id": id}).
+					want(t, 201, "extension of "+name).data()["id"].(string)
 			}
 			return s.login(name, name+"-password", "192.0.2.19"+number[len(number)-1:])
 		}
@@ -303,6 +305,32 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 			}
 			return out
 		}
+		// The list and a call agree: a channel is listed exactly when a call
+		// from the person's extension gets in.
+		admitting, err := discordcalls.New(discordcalls.Options{DB: db, Secret: "a-test-secret-of-length"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		agree := func(stage string, people map[string]*client) {
+			t.Helper()
+			admitting.Invalidate()
+			for who, c := range people {
+				listed := map[string]bool{}
+				for _, it := range c.do("GET", "/api/me/discord-channels", nil).want(t, 200, who).items() {
+					listed[it.(map[string]any)["id"].(string)] = true
+				}
+				for _, ch := range []string{support, lounge} {
+					ok, _, err := admitting.Admit(context.Background(), engine.DiscordChannel{ID: ch},
+						engine.DiscordCaller{Internal: true, ExtensionID: extOf[who]})
+					if err != nil {
+						t.Fatal(err)
+					}
+					if ok != listed[ch] {
+						t.Errorf("%s: %s may call channel %s: %v, listed: %v", stage, who, ch, ok, listed[ch])
+					}
+				}
+			}
+		}
 		want := func(got []string, want ...string) {
 			t.Helper()
 			if strings.Join(got, ", ") != strings.Join(want, ", ") {
@@ -313,6 +341,7 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 		want(mine(sam, "sam"), "851 Sales room")
 		want(mine(una, "una"))
 		want(mine(ned, "ned"))
+		agree("at first", map[string]*client{"uma": uma, "sam": sam, "una": una})
 		if a := uma.do("GET", "/api/discord/channels", nil); a.status != 403 {
 			t.Errorf("a user lists the channels with their settings: %d %s", a.status, a.raw)
 		}
@@ -320,6 +349,7 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 		want(mine(sam, "sam"), "850 Support on Discord", "851 Sales room")
 		want(mine(uma, "uma"), "850 Support on Discord")
 		want(mine(una, "una"))
+		agree("with two departments inside", map[string]*client{"uma": uma, "sam": sam, "una": una})
 		if a := s.client("192.0.2.199").do("GET", "/api/me/discord-channels", nil); a.status != 401 {
 			t.Errorf("nobody signed in: %d %s", a.status, a.raw)
 		}
@@ -352,5 +382,6 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 		}
 		want(mine(sam, "sam in multi-company mode"), "851 Sales room")
 		want(mine(uma, "uma in multi-company mode"), "850 Support on Discord")
+		agree("in multi-company mode", map[string]*client{"uma": uma, "sam": sam, "una": una})
 	})
 }
