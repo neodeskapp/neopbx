@@ -58,6 +58,12 @@ jobs:
           python3 -I .github/merge/check.py
           python3 -I -m unittest discover -s .github/merge -t .github/merge
 
+      # Every job that runs Gradle sets it up with .github/actions/gradle
+      - name: Gradle's set-up in every job that runs it
+        run: |
+          python3 -I .github/actions/gradle/check.py
+          python3 -I -m unittest discover -s .github/actions/gradle -t .github/actions/gradle
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
@@ -1463,7 +1469,7 @@ jobs:
         id: changed
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/car; then
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/car .github/actions/gradle; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "apps/mobile/packages/car is unchanged; nothing to run."
           else
@@ -1491,8 +1497,11 @@ jobs:
           restore-keys: |
             pub-${{ runner.os }}-
 
-      - if: steps.changed.outputs.run == 'true'
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - name: Gradle with retried downloads
+        if: steps.changed.outputs.run == 'true'
+        uses: ./.github/actions/gradle
+        with:
+          project: apps/mobile/packages/car/example
 
       - name: Dart analyze and unit tests
         if: steps.changed.outputs.run == 'true'
@@ -1899,7 +1908,7 @@ jobs:
         id: changed
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
-            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom .github/emulator; then
+            git diff --quiet HEAD^1 HEAD -- apps/mobile/packages/telecom .github/emulator .github/actions/gradle; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "apps/mobile/packages/telecom is unchanged; skipping."
           else
@@ -1911,11 +1920,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: gradle
-          cache-dependency-path: |
-            apps/mobile/packages/telecom/android/build.gradle.kts
-            apps/mobile/packages/telecom/example/android/**/*.gradle.kts
-            apps/mobile/packages/telecom/example/android/gradle/wrapper/gradle-wrapper.properties
 
       - if: steps.changed.outputs.run == 'true'
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
@@ -1923,6 +1927,12 @@ jobs:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
+
+      - name: Gradle with retried downloads
+        if: steps.changed.outputs.run == 'true'
+        uses: ./.github/actions/gradle
+        with:
+          project: apps/mobile/packages/telecom/example
 
       - name: Dart analyze and unit tests
         if: steps.changed.outputs.run == 'true'
@@ -2065,11 +2075,6 @@ jobs:
     name: phone app (${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
-    env:
-      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
-      # between (Maven Central's 429s), also in the builds the test scripts
-      # start
-      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     strategy:
       fail-fast: false
       matrix:
@@ -2095,7 +2100,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
             git diff --quiet HEAD^1 HEAD -- apps/mobile design/quiet neopbx-server/openapi/openapi.json \
               neopbx-server/console/static/files/lang neopbx-server/console/contract/testdata/golden/cases \
-              .github/workflows/ci.yml .github/test-stack .github/emulator; then
+              .github/workflows/ci.yml .github/test-stack .github/emulator .github/actions/gradle; then
             echo "run=false" >> "$GITHUB_OUTPUT"
             echo "Nothing the phone app reads changed."
           else
@@ -2169,29 +2174,11 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
+      - name: Gradle with retried downloads
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The plugins the build needs, fetched before the build so a refused or
-      # broken download is tried again instead of failing the job (Maven
-      # Central answers runners with 429 Too Many Requests at times: a minute
-      # between tries). The wrapper and local.properties come from Flutter's
-      # configuration of the project
-      - name: Gradle's plugins, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --config-only
-          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+          project: apps/mobile
 
       - name: Android debug build
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
@@ -2199,13 +2186,11 @@ jobs:
         run: flutter build apk --debug
 
       - name: Keep Gradle's caches for the next runs
-        if: steps.changed.outputs.run == 'true' && matrix.part == 'android' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          project: apps/mobile
+          save: 'true'
 
       - name: Keep the debug APK
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
@@ -2322,11 +2307,6 @@ jobs:
     name: mobile calling (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    env:
-      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
-      # between (Maven Central's 429s), also in the builds the test scripts
-      # start
-      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2344,6 +2324,7 @@ jobs:
               .github/workflows/ci.yml \
               .github/test-stack \
               .github/emulator \
+              .github/actions/gradle \
               docker/asterisk \
               neopbx-server/calling \
               neopbx-server/engine \
@@ -2388,29 +2369,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
+      - name: Gradle with retried downloads
         if: steps.changed.outputs.run == 'true'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The plugins the build needs, fetched before the build so a refused or
-      # broken download is tried again instead of failing the job (Maven
-      # Central answers runners with 429 Too Many Requests at times: a minute
-      # between tries). The wrapper and local.properties come from Flutter's
-      # configuration of the project
-      - name: Gradle's plugins, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --config-only
-          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+          project: apps/mobile
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
@@ -2608,13 +2571,11 @@ jobs:
           script: .github/emulator/bounded.sh 1920 bash apps/mobile/tool/ci_android_calling.sh
 
       - name: Keep Gradle's caches for the next runs
-        if: always() && steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          project: apps/mobile
+          save: 'true'
 
       - name: Keep calling screenshots
         if: always() && steps.changed.outputs.run == 'true'
@@ -2664,6 +2625,7 @@ jobs:
               .github/workflows/ci.yml \
               .github/test-stack \
               .github/emulator \
+              .github/actions/gradle \
               docker/asterisk \
               neopbx-server/calling \
               neopbx-server/engine \
@@ -2708,17 +2670,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
+      - name: Gradle with retried downloads
         if: steps.changed.outputs.run == 'true'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
+          project: apps/mobile
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
@@ -2942,11 +2898,6 @@ jobs:
     name: mobile push (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 55
-    env:
-      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
-      # between (Maven Central's 429s), also in the builds the test scripts
-      # start
-      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2968,6 +2919,7 @@ jobs:
               .github/workflows/ci.yml \
               .github/test-stack \
               .github/emulator \
+              .github/actions/gradle \
               docker/asterisk \
               neopbx-server/calling \
               neopbx-server/engine \
@@ -3012,29 +2964,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
-      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
-      - name: Gradle's caches
+      - name: Gradle with retried downloads
         if: steps.changed.outputs.run == 'true'
-        id: gradle
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
-          restore-keys: gradle-${{ runner.os }}-
-
-      # The plugins the build needs, fetched before the build so a refused or
-      # broken download is tried again instead of failing the job (Maven
-      # Central answers runners with 429 Too Many Requests at times: a minute
-      # between tries). The wrapper and local.properties come from Flutter's
-      # configuration of the project
-      - name: Gradle's plugins, tried again when a download breaks
-        if: steps.changed.outputs.run == 'true'
-        working-directory: apps/mobile
-        run: |
-          flutter build apk --debug --config-only
-          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+          project: apps/mobile
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
@@ -3250,13 +3184,11 @@ jobs:
           script: BOUNDED_GRACE=2400 .github/emulator/bounded.sh 2400 bash apps/mobile/tool/ci_android_push.sh
 
       - name: Keep Gradle's caches for the next runs
-        if: always() && steps.changed.outputs.run == 'true' && github.event_name != 'pull_request' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && steps.changed.outputs.run == 'true'
+        uses: ./.github/actions/gradle
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
+          project: apps/mobile
+          save: 'true'
 
       - name: Logs and cleanup
         if: always() && steps.changed.outputs.run == 'true'
