@@ -120,8 +120,14 @@ type Bot struct {
 	// leftVoice is closed when Discord confirms that the bot left the
 	// guild's voice channel.
 	leftVoice map[string]chan struct{}
-	ready     chan struct{}
-	readyHit  bool
+	// lateLeaves counts, per guild, leaves Discord did not confirm in
+	// time. Discord answers voice state requests in order, so their
+	// confirmation can only come before the bot's next voice state with a
+	// channel: until then, a voice state without a channel is that
+	// confirmation and not a removal of a link that joined since.
+	lateLeaves map[string]int
+	ready      chan struct{}
+	readyHit   bool
 	// pending are the servers READY named that have not arrived yet.
 	pending map[string]bool
 
@@ -133,7 +139,7 @@ func newBot(m *Manager, id int64, token string) *Bot {
 	log := m.o.Log.With("discord_bot", id)
 	rest := NewREST(m.o.API, token, m.o.Version, m.o.HTTP)
 	b := &Bot{id: id, token: token, rest: rest, log: log, m: m, state: StateConnecting,
-		guilds: map[string]*guildState{}, joins: map[string]*joining{}, links: map[string]*Link{}, leaving: map[string]*Link{}, leftVoice: map[string]chan struct{}{}, ready: make(chan struct{}), done: make(chan struct{})}
+		guilds: map[string]*guildState{}, joins: map[string]*joining{}, links: map[string]*Link{}, leaving: map[string]*Link{}, leftVoice: map[string]chan struct{}{}, lateLeaves: map[string]int{}, ready: make(chan struct{}), done: make(chan struct{})}
 	b.gw = &gateway{rest: rest, token: token, handler: b, log: log, url: m.o.Gateway}
 	return b
 }
@@ -323,15 +329,24 @@ func (b *Bot) dispatch(t string, d json.RawMessage) {
 		}
 		var lost *Link
 		if vs.UserID == b.user.ID {
-			if left := b.leftVoice[vs.GuildID]; left != nil && channel == "" {
-				close(left)
+			// asked: the bot left because it asked to.
+			asked := false
+			switch {
+			case channel != "":
+				delete(b.lateLeaves, vs.GuildID)
+			case b.lateLeaves[vs.GuildID] > 0:
+				b.lateLeaves[vs.GuildID]--
+				asked = true
+			case b.leftVoice[vs.GuildID] != nil:
+				close(b.leftVoice[vs.GuildID])
 				delete(b.leftVoice, vs.GuildID)
+				asked = true
 			}
 			if j := b.joins[vs.GuildID]; j != nil && channel == j.channel {
 				j.sessionID = vs.SessionID
 				b.joinComplete(j)
 			}
-			if l := b.links[vs.GuildID]; l != nil && channel != l.channel {
+			if l := b.links[vs.GuildID]; l != nil && channel != l.channel && !asked {
 				// Someone disconnected or moved the bot.
 				lost = l
 			}
@@ -531,7 +546,9 @@ func (b *Bot) check(ctx context.Context, guild, channel string) error {
 
 // joinVoice puts the bot into a voice channel and connects to its voice
 // server.
-func (b *Bot) joinVoice(ctx context.Context, guild, channel string) (*voiceConn, error) {
+//
+// rep collects what the end-to-end encryption does (the link's report).
+func (b *Bot) joinVoice(ctx context.Context, guild, channel string, rep *daveReport) (*voiceConn, error) {
 	b.mu.Lock()
 	if b.joins[guild] != nil {
 		b.mu.Unlock()
@@ -562,7 +579,7 @@ func (b *Bot) joinVoice(ctx context.Context, guild, channel string) (*voiceConn,
 	b.mu.Lock()
 	p := voiceParams{Endpoint: j.endpoint, GuildID: guild, ChannelID: channel, UserID: me, SessionID: j.sessionID, Token: j.token}
 	b.mu.Unlock()
-	vc, err := dialVoice(ctx, p, b.log.With("guild", guild))
+	vc, err := dialVoice(ctx, p, b.log.With("guild", guild), rep)
 	if err != nil {
 		_ = b.gw.voiceState(context.Background(), guild, "")
 		return nil, err
@@ -595,6 +612,11 @@ func (b *Bot) leaveVoice(guild string) {
 	case <-left:
 	case <-ctx.Done():
 		b.log.Info("Discord did not confirm that the bot left the voice channel", "guild", guild)
+		b.mu.Lock()
+		if b.leftVoice[guild] == left {
+			b.lateLeaves[guild]++
+		}
+		b.mu.Unlock()
 	}
 }
 

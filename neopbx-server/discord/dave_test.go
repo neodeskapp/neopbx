@@ -1,0 +1,149 @@
+package discord_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/discord"
+	"github.com/neodeskapp/neopbx/neopbx-server/discord/discordfake"
+)
+
+// A voice gateway that delivers its DAVE messages late, twice, out of
+// order or not at all, or changes the group while audio flows: the bot's
+// end-to-end encryption falls back into step by itself and the audio
+// flows both ways again within a few seconds (#1047).
+func TestDAVEFallsBackIntoStep(t *testing.T) {
+	const bob = "1600000000000000002"
+	cases := []struct {
+		name string
+		// bends apply to the messages a second speaker's join causes.
+		bends []discordfake.Bend
+		// act changes the call instead of a second speaker joining.
+		act func(f *discordfake.Fake)
+	}{
+		{name: "commit twice", bends: []discordfake.Bend{{Op: 29, Twice: true}}},
+		{name: "commit late, after the transition", bends: []discordfake.Bend{{Op: 29, Delay: 2500 * time.Millisecond}}},
+		{name: "commit lost", bends: []discordfake.Bend{{Op: 29, Drop: true}}},
+		{name: "execute lost", bends: []discordfake.Bend{{Op: 22, Drop: true}}},
+		{name: "execute twice", bends: []discordfake.Bend{{Op: 22, Twice: true}}},
+		{name: "proposal lost", bends: []discordfake.Bend{{Op: 27, Drop: true}}},
+		{name: "proposals twice", bends: []discordfake.Bend{{Op: 27, Twice: true}}},
+		{name: "proposal for someone the bot was not told about", bends: []discordfake.Bend{{Op: 11, Delay: 1500 * time.Millisecond}}},
+		{name: "group recreated while audio flows", act: func(f *discordfake.Fake) { f.RecreateGroup(discordfake.GuildID) }},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			f := startFake(t, discordfake.Options{})
+			alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+			defer alice.Leave()
+			m := startManager(t, f, discordfake.Token)
+			l := open(t, m, discordfake.ChannelSupport)
+			p := newPhone(t, l, 1100)
+			speakers := []*discordfake.Speaker{alice}
+			if _, err := bothWays(p, speakers, 10*time.Second, time.Second); err != nil {
+				t.Fatalf("before the fault: %v", err)
+			}
+			for _, b := range tc.bends {
+				f.BendBot(b)
+			}
+			if tc.act != nil {
+				tc.act(f)
+			} else {
+				s := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, bob, 1500)
+				defer s.Leave()
+				speakers = append(speakers, s)
+			}
+			took, err := bothWays(p, speakers, 8*time.Second, 3*time.Second)
+			toPhone, toDiscord := l.Stats()
+			if err != nil {
+				t.Fatalf("after the fault: %v; bent %v; frames to the phone %d, to Discord %d; %s", err, f.Bent(), toPhone, toDiscord, f.Debug())
+			}
+			if len(tc.bends) > 0 && len(f.Bent()) == 0 {
+				t.Fatalf("the fault %v never happened", tc.bends)
+			}
+			t.Logf("audio both ways again after %v", took.Round(10*time.Millisecond))
+		})
+	}
+}
+
+// breakDAVE makes the bot's encryption fall out of step for good: the
+// execution of a second speaker's join never reaches the bot, and the
+// gateway ignores the bot's first two requests to be added again.
+func breakDAVE(t *testing.T, f *discordfake.Fake) *discordfake.Speaker {
+	t.Helper()
+	f.BendBot(discordfake.Bend{Op: 22, Drop: true})
+	f.IgnoreFromBot(31, 2)
+	return f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000002", 1500)
+}
+
+// When resyncing does not bring the encryption back into step, the bot
+// leaves the channel and joins it again once, and the audio flows both
+// ways again; the room's log line says what happened (#1047).
+func TestDAVEThatResyncsCannotFixRejoinsOnce(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	p := newPhone(t, l, 1100)
+	if _, err := bothWays(p, []*discordfake.Speaker{alice}, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("before the fault: %v", err)
+	}
+	bob := breakDAVE(t, f)
+	defer bob.Leave()
+	took, err := bothWays(p, []*discordfake.Speaker{alice, bob}, 20*time.Second, 3*time.Second)
+	if err != nil {
+		t.Fatalf("after the fault: %v; %s", err, f.Debug())
+	}
+	if n := f.BotJoins(); n != 2 {
+		t.Fatalf("the bot joined %d times, want once more", n)
+	}
+	select {
+	case <-l.Done():
+		t.Fatalf("the link ended: %s %v", l.Reason(), l.Err())
+	default:
+	}
+	t.Logf("audio both ways again after %v", took.Round(10*time.Millisecond))
+	l.Close()
+	if log := logged(t); log != "" {
+		line := ""
+		for _, ln := range strings.Split(log, "\n") {
+			if strings.Contains(ln, "fell out of step during the call") {
+				line = ln
+			}
+		}
+		for _, want := range []string{"times=1", "recovered=0", "rejoins=1", "was never executed", "resynced 2 times", "leaving and joining again"} {
+			if !strings.Contains(line, want) {
+				t.Errorf("the room's log line lacks %q: %s", want, line)
+			}
+		}
+	}
+}
+
+// When the bot cannot join again either, the link ends as lost, so the
+// callers hear that the connection to Discord was lost instead of
+// silence (#1047).
+func TestDAVEThatCannotBeFixedEndsTheLinkAsLost(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	p := newPhone(t, l, 1100)
+	if _, err := bothWays(p, []*discordfake.Speaker{alice}, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("before the fault: %v", err)
+	}
+	bob := breakDAVE(t, f)
+	defer bob.Leave()
+	f.DenyInChannel(discordfake.GuildID, discordfake.ChannelSupport, discordfake.PermConnect)
+	select {
+	case <-l.Done():
+	case <-time.After(40 * time.Second):
+		t.Fatalf("the link stays open without end-to-end encryption; %s", f.Debug())
+	}
+	if l.Reason() != discord.ReasonLost {
+		t.Fatalf("the link ended with %q (%v)", l.Reason(), l.Err())
+	}
+}

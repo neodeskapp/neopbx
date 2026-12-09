@@ -16,7 +16,6 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/disgoorg/godave"
-	davesession "github.com/thomas-vilte/dave-go/session"
 )
 
 // The voice gateway's opcodes (version 8). 21 to 31 are DAVE's; 25 to 30
@@ -116,7 +115,7 @@ type voicePayload struct {
 type voiceConn struct {
 	p    voiceParams
 	log  *slog.Logger
-	dave godave.Session
+	dave *dave
 
 	wsMu sync.Mutex
 	ws   *websocket.Conn
@@ -152,21 +151,22 @@ type voiceConn struct {
 // the session description has come and the address discovery worked.
 // DAVE's handshake may still be running; send holds frames until it is
 // ready.
-func dialVoice(ctx context.Context, p voiceParams, log *slog.Logger) (*voiceConn, error) {
+//
+// rep collects what the end-to-end encryption did, for the link's log;
+// nil keeps it to the connection.
+func dialVoice(ctx context.Context, p voiceParams, log *slog.Logger, rep *daveReport) (*voiceConn, error) {
 	vctx, cancel := context.WithCancel(context.Background())
 	v := &voiceConn{p: p, log: log, users: map[uint32]string{}, frames: make(chan voiceFrame, 512), left: make(chan string, 64),
 		ctx: vctx, cancel: cancel, done: make(chan struct{})}
 	v.seqAck.Store(-1)
-	v.dave = davesession.New(godave.UserID(p.UserID), daveCallbacks{v}, davesession.WithLogger(log.With("part", "dave")))
-	if id, err := strconv.ParseUint(p.ChannelID, 10, 64); err == nil {
-		v.dave.SetChannelID(godave.ChannelID(id))
-	}
+	v.dave = newDave(v, log.With("part", "dave"), rep)
 	if err := v.handshake(ctx, false); err != nil {
 		v.shut(err)
 		return nil, err
 	}
 	go v.readUDP()
 	go v.keepAlive()
+	go v.dave.guard()
 	return v, nil
 }
 
@@ -209,7 +209,7 @@ func (v *voiceConn) handshake(ctx context.Context, resume bool) error {
 				err = v.writeJSON(dctx, vopResume, map[string]any{"server_id": v.p.GuildID, "session_id": v.p.SessionID, "token": v.p.Token, "seq_ack": v.seqAck.Load()})
 			} else {
 				err = v.writeJSON(dctx, vopIdentify, map[string]any{"server_id": v.p.GuildID, "user_id": v.p.UserID, "session_id": v.p.SessionID,
-					"token": v.p.Token, "max_dave_protocol_version": v.dave.MaxSupportedProtocolVersion()})
+					"token": v.p.Token, "max_dave_protocol_version": v.dave.session().MaxSupportedProtocolVersion()})
 			}
 			if err != nil {
 				return err
@@ -258,8 +258,7 @@ func (v *voiceConn) handshake(ctx context.Context, resume bool) error {
 			v.mu.Lock()
 			v.tr = tr
 			v.mu.Unlock()
-			v.dave.AssignSsrcToCodec(v.ssrc, godave.CodecOpus)
-			v.dave.OnSelectProtocolAck(uint16(s.Version))
+			v.dave.selectProtocolAck(v.ssrc, uint16(s.Version))
 			described = true
 			v.log.Info("connected to a Discord voice server", "mode", s.Mode, "dave_protocol_version", s.Version)
 		default:
@@ -393,16 +392,14 @@ func (v *voiceConn) handle(op int, d json.RawMessage, bin []byte) {
 			UserIDs []string `json:"user_ids"`
 		}
 		if json.Unmarshal(d, &c) == nil {
-			for _, id := range c.UserIDs {
-				v.dave.AddUser(godave.UserID(id))
-			}
+			v.dave.addUsers(c.UserIDs)
 		}
 	case vopClientDisconnect:
 		var c struct {
 			UserID string `json:"user_id"`
 		}
 		if json.Unmarshal(d, &c) == nil && c.UserID != "" {
-			v.dave.RemoveUser(godave.UserID(c.UserID))
+			v.dave.removeUser(c.UserID)
 			v.mu.Lock()
 			for ssrc, id := range v.users {
 				if id == c.UserID {
@@ -421,14 +418,14 @@ func (v *voiceConn) handle(op int, d json.RawMessage, bin []byte) {
 			ProtocolVersion uint16 `json:"protocol_version"`
 		}
 		if json.Unmarshal(d, &t) == nil {
-			v.dave.OnDavePrepareTransition(t.TransitionID, t.ProtocolVersion)
+			v.dave.prepareTransition(t.TransitionID, t.ProtocolVersion)
 		}
 	case vopDaveExecuteTransit:
 		var t struct {
 			TransitionID uint16 `json:"transition_id"`
 		}
 		if json.Unmarshal(d, &t) == nil {
-			v.dave.OnDaveExecuteTransition(t.TransitionID)
+			v.dave.executeTransition(t.TransitionID)
 		}
 	case vopDavePrepareEpoch:
 		var e struct {
@@ -436,19 +433,19 @@ func (v *voiceConn) handle(op int, d json.RawMessage, bin []byte) {
 			ProtocolVersion uint16 `json:"protocol_version"`
 		}
 		if json.Unmarshal(d, &e) == nil {
-			v.dave.OnDavePrepareEpoch(e.Epoch, e.ProtocolVersion)
+			v.dave.prepareEpoch(e.Epoch, e.ProtocolVersion)
 		}
 	case vopDaveExternalSender:
-		v.dave.OnDaveMLSExternalSenderPackage(bin)
+		v.dave.externalSender(bin)
 	case vopDaveProposals:
-		v.dave.OnDaveMLSProposals(bin)
+		v.dave.proposals(bin)
 	case vopDaveAnnounceCommit:
 		if len(bin) >= 2 {
-			v.dave.OnDaveMLSPrepareCommitTransition(binary.BigEndian.Uint16(bin[:2]), bin[2:])
+			v.dave.commitOrWelcome(binary.BigEndian.Uint16(bin[:2]), bin[2:], false)
 		}
 	case vopDaveWelcome:
 		if len(bin) >= 2 {
-			v.dave.OnDaveMLSWelcome(binary.BigEndian.Uint16(bin[:2]), bin[2:])
+			v.dave.commitOrWelcome(binary.BigEndian.Uint16(bin[:2]), bin[2:], true)
 		}
 	}
 }
@@ -503,25 +500,6 @@ func (v *voiceConn) writeWS(ctx context.Context, typ websocket.MessageType, data
 	return v.ws.Write(wctx, typ, data)
 }
 
-// daveCallbacks sends what the DAVE session asks for.
-type daveCallbacks struct{ v *voiceConn }
-
-func (c daveCallbacks) SendMLSKeyPackage(kp []byte) error {
-	return c.v.writeWS(c.v.ctx, websocket.MessageBinary, append([]byte{vopDaveKeyPackage}, kp...))
-}
-
-func (c daveCallbacks) SendMLSCommitWelcome(cw []byte) error {
-	return c.v.writeWS(c.v.ctx, websocket.MessageBinary, append([]byte{vopDaveCommitWelcome}, cw...))
-}
-
-func (c daveCallbacks) SendReadyForTransition(id uint16) error {
-	return c.v.writeJSON(c.v.ctx, vopDaveTransitionReady, map[string]any{"transition_id": id})
-}
-
-func (c daveCallbacks) SendInvalidCommitWelcome(id uint16) error {
-	return c.v.writeJSON(c.v.ctx, vopDaveInvalidCommitWel, map[string]any{"transition_id": id})
-}
-
 // readUDP receives the channel's audio.
 func (v *voiceConn) readUDP() {
 	buf := make([]byte, 4096)
@@ -550,8 +528,10 @@ func (v *voiceConn) readUDP() {
 			// Audio of someone whose SSRC was not announced yet.
 			continue
 		}
-		out := make([]byte, v.dave.MaxDecryptedFrameSize(godave.UserID(user), len(p.Payload)))
-		m, err := v.dave.Decrypt(godave.UserID(user), p.Payload, out)
+		sess := v.dave.session()
+		out := make([]byte, sess.MaxDecryptedFrameSize(godave.UserID(user), len(p.Payload)))
+		m, err := sess.Decrypt(godave.UserID(user), p.Payload, out)
+		v.dave.decrypted(err == nil)
 		if err != nil {
 			continue
 		}
@@ -583,7 +563,7 @@ func (v *voiceConn) keepAlive() {
 }
 
 // ready reports whether frames can be sent end-to-end encrypted.
-func (v *voiceConn) ready() bool { return v.dave.Ready() }
+func (v *voiceConn) ready() bool { return v.dave.session().Ready() }
 
 // send sends one 20 ms Opus frame. Frames are dropped while DAVE's
 // handshake runs: the bot never sends audio without end-to-end
@@ -592,7 +572,7 @@ func (v *voiceConn) send(opus []byte) error {
 	if v.ctx.Err() != nil {
 		return v.closedErr()
 	}
-	if !v.dave.Ready() {
+	if !v.dave.session().Ready() {
 		return nil
 	}
 	v.sendMu.Lock()
@@ -613,8 +593,9 @@ func (v *voiceConn) sendLocked(opus []byte) error {
 	if tr == nil {
 		return nil
 	}
-	enc := make([]byte, v.dave.MaxEncryptedFrameSize(len(opus)))
-	n, err := v.dave.Encrypt(v.ssrc, opus, enc)
+	sess := v.dave.session()
+	enc := make([]byte, sess.MaxEncryptedFrameSize(len(opus)))
+	n, err := sess.Encrypt(v.ssrc, opus, enc)
 	if err != nil {
 		return err
 	}
@@ -662,7 +643,7 @@ func (v *voiceConn) shut(err error) {
 		if v.udp != nil {
 			v.udp.Close()
 		}
-		_ = v.dave.Close()
+		v.dave.close()
 		close(v.done)
 	})
 }

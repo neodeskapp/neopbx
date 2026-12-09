@@ -81,6 +81,11 @@ type Link struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	moving atomic.Bool
+	// dave is what the end-to-end encryption did, logged when the link
+	// ends; rejoined is when the link last left and joined again to
+	// bring it back into step.
+	dave     *daveReport
+	rejoined time.Time
 }
 
 // Open joins a voice channel for callers. It tries the channel's own bot
@@ -141,7 +146,7 @@ func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link,
 	}
 	lctx, lcancel := context.WithCancel(context.Background())
 	l := &Link{m: m, bot: b, guild: req.GuildID, channel: req.ChannelID, swap: make(chan struct{}, 1), media: media, session: newUUID(),
-		nick: req.Nick, nickSet: make(chan struct{}, 1), done: make(chan struct{}), ctx: lctx, cancel: lcancel}
+		nick: req.Nick, nickSet: make(chan struct{}, 1), done: make(chan struct{}), ctx: lctx, cancel: lcancel, dave: newDaveReport()}
 	// Claim the server's voice slot of this bot before joining, so a
 	// second channel of the same server waits for it.
 	b.mu.Lock()
@@ -174,7 +179,7 @@ func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link,
 			return nil, err
 		}
 	}
-	vc, err := b.joinVoice(ctx, req.GuildID, req.ChannelID)
+	vc, err := b.joinVoice(ctx, req.GuildID, req.ChannelID, l.dave)
 	if err != nil {
 		l.fail()
 		return nil, err
@@ -340,6 +345,7 @@ func (l *Link) endErr(r Reason, err error) {
 			l.bot.log.Info("could not take the bot's nickname back", "err", err)
 		}
 		cancel()
+		l.dave.log(l.bot.log, l.guild, l.channel)
 		l.bot.log.Info("left a Discord voice channel", "guild", l.guild, "channel", l.channel, "reason", string(r), "err", err,
 			"frames_from_asterisk", l.stats.fromPhone.Load(), "frames_to_discord", l.stats.toDiscord.Load(),
 			"frames_from_discord", l.stats.fromDiscord.Load(), "frames_to_asterisk", l.stats.toPhone.Load())
@@ -364,7 +370,7 @@ func (l *Link) moveTo(endpoint, token string) {
 	p.Endpoint, p.Token = endpoint, token
 	ctx, cancel := context.WithTimeout(l.ctx, 15*time.Second)
 	defer cancel()
-	vc, err := dialVoice(ctx, p, l.bot.log.With("guild", l.guild))
+	vc, err := dialVoice(ctx, p, l.bot.log.With("guild", l.guild), l.dave)
 	if err != nil {
 		l.endErr(ReasonLost, err)
 		return
@@ -379,7 +385,10 @@ func (l *Link) moveTo(endpoint, token string) {
 }
 
 // watch rejoins when the voice connection ends on its own, unless Discord
-// says the bot was removed or the channel moved.
+// says the bot was removed or the channel moved. A connection whose
+// end-to-end encryption could not be brought back into step leaves the
+// channel and joins it again, once in daveRejoinEvery; when that fails,
+// or it is needed again sooner, the link ends as lost.
 func (l *Link) watch() {
 	for {
 		vc := l.vc.Load()
@@ -387,6 +396,12 @@ func (l *Link) watch() {
 		case <-l.ctx.Done():
 			return
 		case <-vc.done:
+		}
+		if errors.Is(vc.err, errDAVEOutOfStep) {
+			if !l.rejoinForDAVE(vc) {
+				return
+			}
+			continue
 		}
 		// Give Discord's gateway two seconds to say why: a move swaps
 		// the connection, a removal ends the link.
@@ -399,7 +414,7 @@ func (l *Link) watch() {
 			continue
 		}
 		ctx, cancel := context.WithTimeout(l.ctx, 20*time.Second)
-		nvc, err := l.bot.joinVoice(ctx, l.guild, l.channel)
+		nvc, err := l.bot.joinVoice(ctx, l.guild, l.channel, l.dave)
 		cancel()
 		if err != nil {
 			l.endErr(ReasonLost, fmt.Errorf("joining again after %v: %w", vc.err, err))
@@ -411,6 +426,37 @@ func (l *Link) watch() {
 		default:
 		}
 	}
+}
+
+// daveRejoinEvery limits leaving and joining again for the end-to-end
+// encryption to once in that time; needed sooner, the link ends.
+const daveRejoinEvery = 2 * time.Minute
+
+// rejoinForDAVE leaves the channel and joins it again with a new voice
+// connection and a new DAVE session. It reports false when the link ended.
+func (l *Link) rejoinForDAVE(vc *voiceConn) bool {
+	if !l.rejoined.IsZero() && time.Since(l.rejoined) < daveRejoinEvery {
+		l.endErr(ReasonLost, fmt.Errorf("%w again within %v of joining again", errDAVEOutOfStep, daveRejoinEvery))
+		return false
+	}
+	l.rejoined = time.Now()
+	l.moving.Store(true)
+	defer l.moving.Store(false)
+	l.bot.log.Warn("leaving and joining a Discord voice channel again to bring its end-to-end encryption back into step", "guild", l.guild, "channel", l.channel)
+	l.bot.leaveVoice(l.guild)
+	ctx, cancel := context.WithTimeout(l.ctx, 20*time.Second)
+	nvc, err := l.bot.joinVoice(ctx, l.guild, l.channel, l.dave)
+	cancel()
+	if err != nil {
+		l.endErr(ReasonLost, fmt.Errorf("joining again for the end-to-end encryption: %w", err))
+		return false
+	}
+	l.vc.Store(nvc)
+	select {
+	case l.swap <- struct{}{}:
+	default:
+	}
+	return true
 }
 
 // uplink carries the callers' audio to Discord: AudioSocket from
