@@ -1969,6 +1969,7 @@
       "extract": "Valori dalla risposta",
       "headers": "Intestazioni",
       "interruptible": "Un tasto lo interrompe",
+      "language": "Lingua",
       "max_bytes": "Risposta massima in byte",
       "max_digits": "Cifre al massimo",
       "max_invalid": "Tasti errati prima dell'uscita Non valido",
@@ -2199,6 +2200,7 @@
         "play": "Dire qualcosa",
         "record": "Registrare un messaggio",
         "set": "Impostare variabili",
+        "set_language": "Cambiare lingua",
         "speech_input": "Ascoltare cosa dice",
         "transfer": "Passare la chiamata"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 secondo",
       "seconds": "{count} secondi",
       "set": "Impostare {what}",
+      "set_language": "Parlare {language} da qui",
       "set_nothing": "Impostare variabili (nessuna scelta)",
       "set_one": "{variable} a {value}",
       "speech_input": "Ascoltare chi chiama e tenere ciò che dice in {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Riproduci",
       "record": "Registra",
       "set": "Imposta variabili",
+      "set_language": "Cambiare lingua",
       "speech_input": "Inserimento vocale",
       "start": "Inizio",
       "transfer": "Trasferisci"
@@ -2423,6 +2427,7 @@
       "play": "Dice annunci, un testo o una registrazione.",
       "record": "Registra il chiamante, ad esempio un messaggio.",
       "set": "Dà alle variabili nuovi valori da espressioni.",
+      "set_language": "Parla un'altra lingua da qui in poi, anche nei menu e nelle code dove va la chiamata.",
       "speech_input": "Ascolta il chiamante e tiene ciò che ha detto come testo.",
       "start": "Dove ogni chiamata entra nel flusso.",
       "transfer": "Invia la chiamata a una destinazione o a un numero; il flusso finisce."

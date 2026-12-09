@@ -1969,6 +1969,7 @@
       "extract": "Valores da resposta",
       "headers": "Cabeçalhos",
       "interruptible": "Uma tecla interrompe",
+      "language": "Idioma",
       "max_bytes": "Maior resposta em bytes",
       "max_digits": "Máximo de algarismos",
       "max_invalid": "Teclas erradas até à saída Inválido",
@@ -2199,6 +2200,7 @@
         "play": "Dizer algo",
         "record": "Gravar uma mensagem",
         "set": "Definir variáveis",
+        "set_language": "Mudar o idioma",
         "speech_input": "Ouvir o que é dito",
         "transfer": "Passar a chamada"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 segundo",
       "seconds": "{count} segundos",
       "set": "Definir {what}",
+      "set_language": "Falar {language} a partir daqui",
       "set_nothing": "Definir variáveis (nenhuma escolhida)",
       "set_one": "{variable} como {value}",
       "speech_input": "Ouvir quem liga e guardar o que diz em {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Reproduzir",
       "record": "Gravar",
       "set": "Definir variáveis",
+      "set_language": "Mudar o idioma",
       "speech_input": "Entrada por voz",
       "start": "Início",
       "transfer": "Transferir"
@@ -2423,6 +2427,7 @@
       "play": "Diz mensagens, um texto ou uma gravação.",
       "record": "Grava o chamador, por exemplo uma mensagem.",
       "set": "Dá às variáveis novos valores a partir de expressões.",
+      "set_language": "Fala outro idioma a partir daqui, também nos menus e filas para onde a chamada segue.",
       "speech_input": "Ouve o chamador e guarda o que disse como texto.",
       "start": "Onde cada chamada entra no fluxo.",
       "transfer": "Envia a chamada para um destino ou um número; o fluxo termina."

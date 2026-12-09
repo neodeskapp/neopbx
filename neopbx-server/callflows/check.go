@@ -128,10 +128,12 @@ var Builtins = map[string]expr.Type{
 	"call.language": expr.String,
 	"flow.id":       expr.String,
 	"flow.version":  expr.Number,
+	"call.seconds":  expr.Number,
 }
 
 // BuiltinNames lists the built-in variables in a fixed order.
-var BuiltinNames = []string{"caller.number", "caller.name", "call.id", "call.did", "call.language", "flow.id", "flow.version"}
+var BuiltinNames = []string{"caller.number", "caller.name", "call.id", "call.did", "call.language", "call.seconds", "flow.id",
+	"flow.version"}
 
 var (
 	reNodeID   = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)

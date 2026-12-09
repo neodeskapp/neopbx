@@ -1969,6 +1969,7 @@
       "extract": "Értékek a válaszból",
       "headers": "Fejlécek",
       "interruptible": "Egy billentyű leállítja",
+      "language": "Nyelv",
       "max_bytes": "Legnagyobb válasz bájtban",
       "max_digits": "Legfeljebb számjegy",
       "max_invalid": "Hibás billentyűk az Érvénytelen kimenet előtt",
@@ -2199,6 +2200,7 @@
         "play": "Valami elmondása",
         "record": "Üzenet felvétele",
         "set": "Változók beállítása",
+        "set_language": "Nyelv váltása",
         "speech_input": "Amit mond, meghallgatása",
         "transfer": "Hívás kapcsolása"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 másodperc",
       "seconds": "{count} másodperc",
       "set": "Beállítás: {what}",
+      "set_language": "Innentől ezen a nyelven: {language}",
       "set_nothing": "Változók beállítása (nincs kiválasztva)",
       "set_one": "{variable} = {value}",
       "speech_input": "A hívó meghallgatása és amit mond, mentése ide: {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Lejátszás",
       "record": "Felvétel",
       "set": "Változók beállítása",
+      "set_language": "Nyelv váltása",
       "speech_input": "Hangbevitel",
       "start": "Kezdet",
       "transfer": "Átadás"
@@ -2423,6 +2427,7 @@
       "play": "Bejelentéseket, szöveget vagy felvételt mond.",
       "record": "Felveszi a hívót, például egy üzenetet.",
       "set": "Kifejezésekből ad új értéket a változóknak.",
+      "set_language": "Innentől más nyelven beszél, a menükben és várólistákon is, ahová a hívás továbbmegy.",
       "speech_input": "Meghallgatja a hívót, és szövegként tárolja, amit mondott.",
       "start": "Ahol minden hívás belép a folyamba.",
       "transfer": "Célhoz vagy számra küldi a hívást; a folyam véget ér."

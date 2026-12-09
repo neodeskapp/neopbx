@@ -1969,6 +1969,7 @@
       "extract": "Nilai dari jawaban",
       "headers": "Header",
       "interruptible": "Satu tombol menghentikannya",
+      "language": "Bahasa",
       "max_bytes": "Jawaban terbesar dalam byte",
       "max_digits": "Digit terbanyak",
       "max_invalid": "Tombol salah sebelum keluaran tidak valid",
@@ -2199,6 +2200,7 @@
         "play": "Ucapkan sesuatu",
         "record": "Rekam pesan",
         "set": "Atur variabel",
+        "set_language": "Ganti bahasa",
         "speech_input": "Dengarkan yang diucapkan",
         "transfer": "Sambungkan panggilan"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 detik",
       "seconds": "{count} detik",
       "set": "Atur {what}",
+      "set_language": "Bicara dalam {language} mulai dari sini",
       "set_nothing": "Atur variabel (belum dipilih)",
       "set_one": "{variable} menjadi {value}",
       "speech_input": "Dengarkan penelepon dan simpan ucapannya di {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Putar",
       "record": "Rekam",
       "set": "Atur variabel",
+      "set_language": "Ganti bahasa",
       "speech_input": "Masukan suara",
       "start": "Mulai",
       "transfer": "Alihkan"
@@ -2423,6 +2427,7 @@
       "play": "Mengucapkan pengumuman, teks, atau rekaman.",
       "record": "Merekam penelepon, seperti pesan.",
       "set": "Memberi variabel nilai baru dari ekspresi.",
+      "set_language": "Berbicara dalam bahasa lain mulai dari sini, juga di menu dan antrean tujuan panggilan.",
       "speech_input": "Mendengarkan penelepon dan menyimpan ucapannya sebagai teks.",
       "start": "Tempat setiap panggilan masuk ke alur.",
       "transfer": "Mengirim panggilan ke tujuan atau nomor; alur berakhir."

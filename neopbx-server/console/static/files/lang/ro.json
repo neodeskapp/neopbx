@@ -1969,6 +1969,7 @@
       "extract": "Valori din răspuns",
       "headers": "Antete",
       "interruptible": "O tastă îl oprește",
+      "language": "Limbă",
       "max_bytes": "Cel mai mare răspuns în octeți",
       "max_digits": "Cel mult cifre",
       "max_invalid": "Taste greșite înainte de ieșirea Invalid",
@@ -2199,6 +2200,7 @@
         "play": "Spune ceva",
         "record": "Înregistrează un mesaj",
         "set": "Setează variabile",
+        "set_language": "Schimbă limba",
         "speech_input": "Ascultă ce se spune",
         "transfer": "Transferă apelul"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 secundă",
       "seconds": "Secunde: {count}",
       "set": "Setează {what}",
+      "set_language": "De aici vorbește {language}",
       "set_nothing": "Setează variabile (niciuna aleasă)",
       "set_one": "{variable} la {value}",
       "speech_input": "Ascultă apelantul și păstrează ce spune în {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Redă",
       "record": "Înregistrează",
       "set": "Setează variabile",
+      "set_language": "Schimbă limba",
       "speech_input": "Introducere vocală",
       "start": "Început",
       "transfer": "Transferă"
@@ -2423,6 +2427,7 @@
       "play": "Spune mesaje, un text sau o înregistrare.",
       "record": "Înregistrează apelantul, de exemplu un mesaj.",
       "set": "Dă variabilelor valori noi din expresii.",
+      "set_language": "De aici vorbește altă limbă, și în meniurile și cozile la care merge apelul.",
       "speech_input": "Ascultă apelantul și păstrează ce a spus ca text.",
       "start": "Locul unde fiecare apel intră în flux.",
       "transfer": "Trimite apelul la o destinație sau un număr; fluxul se încheie."

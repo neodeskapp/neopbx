@@ -1969,6 +1969,7 @@
       "extract": "Wartości z odpowiedzi",
       "headers": "Nagłówki",
       "interruptible": "Klawisz go przerywa",
+      "language": "Język",
       "max_bytes": "Największa odpowiedź w bajtach",
       "max_digits": "Najwięcej cyfr",
       "max_invalid": "Błędne klawisze przed wyjściem Nieprawidłowe",
@@ -2199,6 +2200,7 @@
         "play": "Powiedzieć coś",
         "record": "Nagrać wiadomość",
         "set": "Ustawić zmienne",
+        "set_language": "Zmienić język",
         "speech_input": "Wysłuchać, co mówi",
         "transfer": "Przełączyć połączenie"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 sekunda",
       "seconds": "Sekundy: {count}",
       "set": "Ustawić {what}",
+      "set_language": "Od tego miejsca mówić: {language}",
       "set_nothing": "Ustawić zmienne (nie wybrano)",
       "set_one": "{variable} na {value}",
       "speech_input": "Wysłuchać dzwoniącego i zapisać, co mówi, w {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Odtwórz",
       "record": "Nagraj",
       "set": "Ustaw zmienne",
+      "set_language": "Zmienić język",
       "speech_input": "Wprowadzanie głosowe",
       "start": "Start",
       "transfer": "Przekieruj"
@@ -2423,6 +2427,7 @@
       "play": "Mówi komunikaty, tekst lub nagranie.",
       "record": "Nagrywa dzwoniącego, np. wiadomość.",
       "set": "Nadaje zmiennym nowe wartości z wyrażeń.",
+      "set_language": "Od tego miejsca mówi w innym języku, także w menu i kolejkach, do których trafia połączenie.",
       "speech_input": "Słucha dzwoniącego i zapisuje to, co powiedział, jako tekst.",
       "start": "Miejsce, w którym każde połączenie wchodzi do przepływu.",
       "transfer": "Wysyła połączenie do celu lub na numer; przepływ się kończy."

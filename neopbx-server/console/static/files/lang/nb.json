@@ -1969,6 +1969,7 @@
       "extract": "Verdier fra svaret",
       "headers": "Headere",
       "interruptible": "En tast stopper det",
+      "language": "Språk",
       "max_bytes": "Største svar i byte",
       "max_digits": "Høyst sifre",
       "max_invalid": "Feil taster før utgangen Ugyldig",
@@ -2199,6 +2200,7 @@
         "play": "Si noe",
         "record": "Ta opp en melding",
         "set": "Sette variabler",
+        "set_language": "Bytte språk",
         "speech_input": "Lytte til det som sies",
         "transfer": "Sette over samtalen"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 sekund",
       "seconds": "{count} sekunder",
       "set": "Sett {what}",
+      "set_language": "Snakk {language} herfra",
       "set_nothing": "Sett variabler (ingen valgt ennå)",
       "set_one": "{variable} til {value}",
       "speech_input": "Lytt til den som ringer og lagre det som sies i {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Spill av",
       "record": "Ta opp",
       "set": "Sett variabler",
+      "set_language": "Bytte språk",
       "speech_input": "Taleinntasting",
       "start": "Start",
       "transfer": "Overfør"
@@ -2423,6 +2427,7 @@
       "play": "Sier meldinger, en tekst eller et opptak.",
       "record": "Tar opp innringeren, som en beskjed.",
       "set": "Gir variabler nye verdier fra uttrykk.",
+      "set_language": "Snakker et annet språk herfra, også i menyene og køene samtalen går videre til.",
       "speech_input": "Lytter til innringeren og lagrer det som ble sagt som tekst.",
       "start": "Der hver samtale går inn i flyten.",
       "transfer": "Sender samtalen til et mål eller et nummer; flyten slutter."

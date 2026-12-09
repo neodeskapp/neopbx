@@ -154,6 +154,12 @@ func (e env) Lookup(name string) (expr.Value, bool) {
 			return expr.Str(e.a.languages[0]), true
 		}
 		return expr.Str(""), true
+	case "call.seconds":
+		// How long the call has been going, waiting included
+		if rec.StartedAt.IsZero() {
+			return expr.Num(0), true
+		}
+		return expr.Num(float64(int(e.c.Now().Sub(rec.StartedAt) / time.Second))), true
 	case "flow.id":
 		return expr.Str(e.a.ref.ID), true
 	case "flow.version":
@@ -308,6 +314,12 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.email(c, cfg)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
+	case *SetLanguageConfig:
+		// The call speaks this language from here: this flow's prompts, and
+		// the menus and queues it goes on to.
+		c.SetValue(engine.ValueLanguage, cfg.Language)
+		a.languages = a.chooseLanguages(c)
+		a.leave(c, "next", cfg.Language)
 	case *ExtensionStatusConfig:
 		state := ""
 		if a.r.ExtensionState != nil {

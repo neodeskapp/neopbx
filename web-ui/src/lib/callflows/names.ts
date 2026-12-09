@@ -10,7 +10,7 @@ import * as v from 'valibot';
 import { api, wrapped } from '#lib/api/client.ts';
 import { pageOf } from '#lib/api/users.ts';
 import type { DestinationOption } from '#lib/api/trunks.ts';
-import { formatChoices, formatWeekday, formatWords } from '#lib/i18n/format.ts';
+import { formatChoices, formatWeekday, formatWords, languageName } from '#lib/i18n/format.ts';
 import type { Names } from './sentence.ts';
 
 const PromptText = v.object({ form: v.string(), text: v.string() });
@@ -68,6 +68,7 @@ export function makeNames(src: NameSources): Names {
 		extension: (id) => extensions.get(id),
 		weekday,
 		list: (items) => formatWords(items),
-		either: (items) => formatChoices(items)
+		either: (items) => formatChoices(items),
+		language: (code) => (code ? languageName(code, code) : '…')
 	};
 }

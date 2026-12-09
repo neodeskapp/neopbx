@@ -63,6 +63,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `record` | call | `recorded`, `empty` | Records the caller after an optional beep, stops on silence, a key or the maximum length |
 | `transfer` | call | | Sends the call to a destination or a number; the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
+| `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues and flows the call goes on to |
 | `speech_input` | call | `recognized`, `no_match`, `error` | Records what the caller says and turns it into text with the speech-to-text engine of Settings › Speech ([speech.md](speech.md)); without a ready engine it takes `error` at once |
 | `condition` | logic | its branch ids, `else` | Takes the first branch whose expression is true |
 | `date_time` | logic | `match`, `no_match` | Checks weekdays and times, dates and the number dialled in the flow's zone |
@@ -93,7 +94,8 @@ the server's state, and it cannot loop.
 - Operators: `+` (adds numbers, joins strings), `-`, `*`, `/`, `%`, comparisons, `&&`, `||`, `!`
   with the usual precedence and short-circuiting.
 - Names: the flow's variables and the built-in `caller.number`, `caller.name`, `call.id`,
-  `call.did`, `call.language`, `flow.id`, `flow.version`.
+  `call.did`, `call.language`, `call.seconds` (how long the call has been going, waits included),
+  `flow.id`, `flow.version`.
 - Functions: `len`, `upper`, `lower`, `trim`, `digits`, `contains`, `starts_with`, `ends_with`,
   `substr`, `replace`, `number`, `is_number`, `string`, `round`, `floor`, `ceil`, `abs`, `min`,
   `max`, `if`, and for the call's time in the flow's zone `hour`, `minute`, `weekday`, `day`,
@@ -286,7 +288,9 @@ lead to the same step head one branch together.
   the debugger and the ready-made flows.
 - `console`: the routes, department scope and a text for every refusal and finding; contract cases
   for every route.
-- `calls`: two calls through the real Asterisk ([call-tests.md](call-tests.md)).
+- `calls`: calls through the real Asterisk ([call-tests.md](call-tests.md)): the order line, and a
+  flow that speaks English, switches to German (heard by its own tone; the test speaker plays
+  `language:prompt` tones) and goes on by `call.seconds`.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

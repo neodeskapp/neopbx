@@ -1969,6 +1969,7 @@
       "extract": "Hodnoty z odpovědi",
       "headers": "Hlavičky",
       "interruptible": "Klávesa ho přeruší",
+      "language": "Jazyk",
       "max_bytes": "Největší odpověď v bajtech",
       "max_digits": "Nejvíce číslic",
       "max_invalid": "Chybné klávesy před výstupem Neplatné",
@@ -2199,6 +2200,7 @@
         "play": "Něco říct",
         "record": "Nahrát vzkaz",
         "set": "Nastavit proměnné",
+        "set_language": "Změnit jazyk",
         "speech_input": "Poslechnout, co říká",
         "transfer": "Přepojit hovor"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 sekunda",
       "seconds": "Sekundy: {count}",
       "set": "Nastavit {what}",
+      "set_language": "Odtud mluvit: {language}",
       "set_nothing": "Nastavit proměnné (žádné vybrané)",
       "set_one": "{variable} na {value}",
       "speech_input": "Poslechnout volajícího a uložit, co řekne, do {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Přehrát",
       "record": "Nahrát",
       "set": "Nastavit proměnné",
+      "set_language": "Změnit jazyk",
       "speech_input": "Hlasové zadání",
       "start": "Začátek",
       "transfer": "Přepojit"
@@ -2423,6 +2427,7 @@
       "play": "Řekne hlášení, text nebo nahrávku.",
       "record": "Nahraje volajícího, třeba zprávu.",
       "set": "Dá proměnným nové hodnoty z výrazů.",
+      "set_language": "Odtud mluví jiným jazykem, i v nabídkách a frontách, kam hovor pokračuje.",
       "speech_input": "Poslouchá volajícího a uloží, co řekl, jako text.",
       "start": "Místo, kde každý hovor vstoupí do toku.",
       "transfer": "Pošle hovor na cíl nebo číslo; tok končí."

@@ -1969,6 +1969,7 @@
       "extract": "응답에서 가져올 값",
       "headers": "헤더",
       "interruptible": "키를 누르면 중단",
+      "language": "언어",
       "max_bytes": "최대 응답 크기(바이트)",
       "max_digits": "최대 자릿수",
       "max_invalid": "잘못된 출력 전 허용되는 잘못된 키",
@@ -2199,6 +2200,7 @@
         "play": "안내 말하기",
         "record": "메시지 녹음",
         "set": "변수 설정",
+        "set_language": "언어 바꾸기",
         "speech_input": "말한 내용 듣기",
         "transfer": "전화 연결"
       },
@@ -2282,6 +2284,7 @@
       "second": "1초",
       "seconds": "{count}초",
       "set": "{what} 설정",
+      "set_language": "여기부터 {language}(으)로 말하기",
       "set_nothing": "변수 설정 (아직 고르지 않음)",
       "set_one": "{variable}을(를) {value}(으)로",
       "speech_input": "발신자의 말을 듣고 {variable}에 저장",
@@ -2402,6 +2405,7 @@
       "play": "재생",
       "record": "녹음",
       "set": "변수 설정",
+      "set_language": "언어 바꾸기",
       "speech_input": "음성 입력",
       "start": "시작",
       "transfer": "호 전환"
@@ -2423,6 +2427,7 @@
       "play": "안내 멘트, 텍스트 또는 녹음을 말합니다.",
       "record": "메시지처럼 발신자의 음성을 녹음합니다.",
       "set": "식을 써서 변수에 새 값을 줍니다.",
+      "set_language": "여기부터 다른 언어로 말합니다. 통화가 이어지는 메뉴와 대기열에서도 마찬가지입니다.",
       "speech_input": "발신자의 말을 듣고 텍스트로 저장합니다.",
       "start": "모든 통화가 플로에 들어오는 곳.",
       "transfer": "통화를 목적지나 번호로 보내고 플로를 끝냅니다."

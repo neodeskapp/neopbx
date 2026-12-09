@@ -1969,6 +1969,7 @@
       "extract": "Werte aus der Antwort",
       "headers": "Header",
       "interruptible": "Eine Taste beendet es",
+      "language": "Sprache",
       "max_bytes": "Größte Antwort in Bytes",
       "max_digits": "Höchstens Ziffern",
       "max_invalid": "Falsche Tasten bis zum Ausgang Ungültig",
@@ -2199,6 +2200,7 @@
         "play": "Etwas sagen",
         "record": "Eine Nachricht aufnehmen",
         "set": "Variablen setzen",
+        "set_language": "Sprache wechseln",
         "speech_input": "Zuhören, was gesagt wird",
         "transfer": "Den Anruf durchstellen"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 Sekunde",
       "seconds": "{count} Sekunden",
       "set": "{what} setzen",
+      "set_language": "Ab hier {language} sprechen",
       "set_nothing": "Variablen setzen (noch keine gewählt)",
       "set_one": "{variable} auf {value}",
       "speech_input": "Dem Anrufer zuhören und das Gesagte in {variable} speichern",
@@ -2402,6 +2405,7 @@
       "play": "Abspielen",
       "record": "Aufnehmen",
       "set": "Variablen setzen",
+      "set_language": "Sprache wechseln",
       "speech_input": "Spracheingabe",
       "start": "Start",
       "transfer": "Weiterleiten"
@@ -2423,6 +2427,7 @@
       "play": "Sagt Ansagen, einen Text oder eine Aufnahme.",
       "record": "Nimmt den Anrufer auf, etwa eine Nachricht.",
       "set": "Gibt Variablen neue Werte aus Ausdrücken.",
+      "set_language": "Spricht ab hier eine andere Sprache, auch in den Menüs und Warteschlangen, zu denen der Anruf weitergeht.",
       "speech_input": "Hört dem Anrufer zu und speichert, was er gesagt hat, als Text.",
       "start": "Wo jeder Anruf den Ablauf betritt.",
       "transfer": "Schickt den Anruf an ein Ziel oder eine Nummer; der Ablauf endet."

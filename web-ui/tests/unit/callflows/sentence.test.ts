@@ -1,0 +1,87 @@
+/**
+ * Steps as sentences with the real English strings: settings in the
+ * sentence, prompts by what they say, branch headings joined as choices,
+ * and the language step.
+ */
+import { beforeEach, describe, expect, test } from 'vitest';
+import en from '../../../../neopbx-server/console/static/files/lang/en.json';
+import type { FlowNode } from '../../../src/lib/api/callflows.ts';
+import { sentence, saysLine, wayText, type Names } from '../../../src/lib/callflows/sentence.ts';
+import { setStrings, t } from '../../../src/lib/i18n/i18n.svelte.ts';
+
+type Strings = Parameters<typeof setStrings>[2];
+
+beforeEach(() => setStrings('en', 'ltr', en as unknown as Strings));
+
+const names: Names = {
+	prompt: (key) => ({ 'hours.closed': 'Our office is closed at the moment.' })[key],
+	destination: (kind, id) => (kind === 'ring_group' && id === '1' ? 'Support line (600)' : undefined),
+	schedule: (id) => (id === '1' ? 'Head office' : undefined),
+	extension: (id) => (id === '1' ? '200 Clara Fernhill' : undefined),
+	weekday: (d) => ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d] ?? '',
+	list: (items) => items.join(', '),
+	either: (items) => items.join(' or '),
+	language: (code) => ({ de: 'German', en: 'English' })[code] ?? code
+};
+
+const node = (type: string, config: FlowNode['config']): FlowNode => ({
+	id: 'n',
+	type,
+	label: '',
+	x: 0,
+	y: 0,
+	config
+});
+
+describe('sentence', () => {
+	test('puts the settings into the sentence', () => {
+		expect(sentence(node('play', { prompts: [{ prompt: 'hours.closed' }] }), names, t)).toBe(
+			'Say “Our office is closed at the moment.”'
+		);
+		expect(
+			sentence(
+				node('transfer', { target: 'destination', destination: { kind: 'ring_group', id: '1' } }),
+				names,
+				t
+			)
+		).toBe('Put the call through to Support line (600)');
+		expect(sentence(node('transfer', { target: 'destination', destination: null }), names, t)).toBe(
+			'Put the call through (no destination chosen yet)'
+		);
+		expect(sentence(node('office_hours', { schedule_id: '1' }), names, t)).toBe(
+			'Check the office hours Head office'
+		);
+		expect(
+			sentence(
+				node('date_time', { times: [{ days: [1, 2, 3, 4, 5], from: '08:00', to: '18:00' }] }),
+				names,
+				t
+			)
+		).toBe('Check whether it is Mon to Fri 08:00 to 18:00');
+		expect(sentence(node('input', { min_digits: 4, max_digits: 10, variable: 'order' }), names, t)).toBe(
+			'Ask for 4 to 10 digits and keep them in order'
+		);
+		expect(sentence(node('record', { max_seconds: 120, variable: 'message' }), names, t)).toBe(
+			'Record a message of up to 2 minutes and keep it in message'
+		);
+	});
+
+	test('the language step names the language', () => {
+		expect(sentence(node('set_language', { language: 'de' }), names, t)).toBe('Speak German from here');
+	});
+
+	test('what a step says is its second line, unless the sentence is about saying', () => {
+		expect(saysLine(node('disconnect', { prompts: [{ text: 'Goodbye' }] }), names, t)).toBe('Says “Goodbye”');
+		expect(saysLine(node('play', { prompts: [{ text: 'Hi' }] }), names, t)).toBe('');
+	});
+
+	test('a branch heading joins the ways that lead to one place as choices', () => {
+		const hours = node('office_hours', { schedule_id: '1' });
+		expect(wayText(hours, ['closed', 'break', 'holiday'], t, names)).toBe(
+			'When closed or on a break or on a holiday'
+		);
+		const menu = node('menu', { options: ['1', '2'] });
+		expect(wayText(menu, ['1'], t, names)).toBe('If they press 1');
+		expect(wayText(menu, ['1', '2'], t, names)).toBe('If they press 1 or 2');
+	});
+});

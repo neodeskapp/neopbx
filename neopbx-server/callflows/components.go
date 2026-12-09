@@ -29,6 +29,7 @@ const (
 	TypeLog          = "log"
 	TypeSpeechInput  = "speech_input"
 	TypeExtensionGet = "extension_status"
+	TypeSetLanguage  = "set_language"
 )
 
 // Item is one thing a component says: a prompt of the catalogue with its
@@ -205,6 +206,12 @@ type (
 		TimeoutSeconds int    `json:"timeout_seconds"`
 	}
 
+	SetLanguageConfig struct {
+		// Language is the code the call speaks from here ("de", "en"):
+		// later prompts, menus and the call's next stops use it.
+		Language string `json:"language"`
+	}
+
 	ExtensionStatusConfig struct {
 		ExtensionID string `json:"extension_id"`
 		// Variable takes the status: offline, idle, ringing, on_call,
@@ -249,6 +256,7 @@ const (
 	FieldNumbers     = "numbers" // a list of E.164 numbers
 	FieldSchedule    = "schedule"
 	FieldExtension   = "extension"
+	FieldLanguage    = "language" // a language code, such as de or en-GB
 )
 
 // Port is an output of a component.
@@ -326,6 +334,8 @@ var Components = []Component{
 			{Name: "destination", Kind: FieldDestination}, {Name: "number", Kind: FieldTemplate}}},
 	{Type: TypeDisconnect, Category: "call", Terminal: true, Waits: true, config: func() any { return &DisconnectConfig{} },
 		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}}},
+	{Type: TypeSetLanguage, Category: "call", Ports: ports("next"), config: func() any { return &SetLanguageConfig{} },
+		Fields: []Field{{Name: "language", Kind: FieldLanguage, Required: true, Default: "en"}}},
 	{Type: TypeSpeechInput, Category: "call", Ports: ports("recognized", "no_match", "error"), Waits: true,
 		config: func() any { return &SpeechInputConfig{} },
 		Fields: []Field{{Name: "prompts", Kind: FieldPrompts}, {Name: "variable", Kind: FieldVariable, Required: true},

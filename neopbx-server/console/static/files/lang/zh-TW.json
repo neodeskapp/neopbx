@@ -1969,6 +1969,7 @@
       "extract": "回應中的值",
       "headers": "標頭",
       "interruptible": "按鍵可中斷",
+      "language": "語言",
       "max_bytes": "最大回應位元組數",
       "max_digits": "最多位數",
       "max_invalid": "進入無效出口前允許的錯誤按鍵次數",
@@ -2199,6 +2200,7 @@
         "play": "說一段話",
         "record": "錄一則留言",
         "set": "設定變數",
+        "set_language": "切換語言",
         "speech_input": "聽對方說什麼",
         "transfer": "轉接電話"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 秒",
       "seconds": "{count} 秒",
       "set": "設定 {what}",
+      "set_language": "從這裡開始說{language}",
       "set_nothing": "設定變數（尚未選擇）",
       "set_one": "{variable} 為 {value}",
       "speech_input": "聽來電者說話並把內容存入 {variable}",
@@ -2402,6 +2405,7 @@
       "play": "播放",
       "record": "錄音",
       "set": "設定變數",
+      "set_language": "切換語言",
       "speech_input": "語音輸入",
       "start": "開始",
       "transfer": "轉接"
@@ -2423,6 +2427,7 @@
       "play": "播報提示音、文字或錄音。",
       "record": "為來電者錄音，例如留言。",
       "set": "用運算式給變數新的值。",
+      "set_language": "從這裡開始說另一種語言，電話之後進入的選單和佇列也一樣。",
       "speech_input": "聆聽來電者說的話並存為文字。",
       "start": "每通電話進入流程的位置。",
       "transfer": "把通話送到目的地或號碼；流程結束。"

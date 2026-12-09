@@ -1969,6 +1969,7 @@
       "extract": "応答から取得する値",
       "headers": "ヘッダー",
       "interruptible": "キーで停止する",
+      "language": "言語",
       "max_bytes": "応答の最大サイズ(バイト)",
       "max_digits": "最大桁数",
       "max_invalid": "無効出力までの誤入力回数",
@@ -2199,6 +2200,7 @@
         "play": "何かを話す",
         "record": "メッセージを録音する",
         "set": "変数を設定する",
+        "set_language": "言語を切り替える",
         "speech_input": "話す内容を聞き取る",
         "transfer": "電話をつなぐ"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 秒",
       "seconds": "{count} 秒",
       "set": "{what} を設定する",
+      "set_language": "ここから {language} で話す",
       "set_nothing": "変数を設定する (まだ選ばれていません)",
       "set_one": "{variable} を {value} に",
       "speech_input": "発信者の話を聞き、内容を {variable} に入れる",
@@ -2402,6 +2405,7 @@
       "play": "再生",
       "record": "録音",
       "set": "変数を設定",
+      "set_language": "言語を切り替える",
       "speech_input": "音声入力",
       "start": "開始",
       "transfer": "転送"
@@ -2423,6 +2427,7 @@
       "play": "アナウンス、テキスト、録音を再生します。",
       "record": "メッセージなど、発信者の声を録音します。",
       "set": "式から変数に新しい値を設定します。",
+      "set_language": "ここから別の言語で話します。通話が進むメニューや待ち行列でも同じです。",
       "speech_input": "発信者の声を聞き取り、テキストとして保存します。",
       "start": "すべての通話がフローに入る場所。",
       "transfer": "通話を宛先または番号へ送り、フローを終了します。"

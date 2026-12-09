@@ -1969,6 +1969,7 @@
       "extract": "Arvot vastauksesta",
       "headers": "Otsakkeet",
       "interruptible": "Näppäin keskeyttää",
+      "language": "Kieli",
       "max_bytes": "Suurin vastaus tavuina",
       "max_digits": "Enintään numeroita",
       "max_invalid": "Väärät näppäimet ennen lähtöä Virheellinen",
@@ -2199,6 +2200,7 @@
         "play": "Sano jotain",
         "record": "Nauhoita viesti",
         "set": "Aseta muuttujia",
+        "set_language": "Vaihda kieli",
         "speech_input": "Kuuntele, mitä sanotaan",
         "transfer": "Yhdistä puhelu"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 sekunti",
       "seconds": "{count} sekuntia",
       "set": "Aseta {what}",
+      "set_language": "Puhu tästä eteenpäin kieltä {language}",
       "set_nothing": "Aseta muuttujia (ei valittu)",
       "set_one": "{variable} arvoon {value}",
       "speech_input": "Kuuntele soittajaa ja tallenna sanottu muuttujaan {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Toista",
       "record": "Äänitä",
       "set": "Aseta muuttujat",
+      "set_language": "Vaihda kieli",
       "speech_input": "Puhesyöte",
       "start": "Alku",
       "transfer": "Siirrä"
@@ -2423,6 +2427,7 @@
       "play": "Sanoo tiedotteita, tekstin tai äänityksen.",
       "record": "Äänittää soittajan, kuten viestin.",
       "set": "Antaa muuttujille uudet arvot lausekkeista.",
+      "set_language": "Puhuu tästä eteenpäin toista kieltä, myös valikoissa ja jonoissa, joihin puhelu jatkaa.",
       "speech_input": "Kuuntelee soittajaa ja tallentaa sanotun tekstinä.",
       "start": "Kohta, jossa jokainen puhelu tulee kulkuun.",
       "transfer": "Lähettää puhelun kohteeseen tai numeroon; kulku päättyy."

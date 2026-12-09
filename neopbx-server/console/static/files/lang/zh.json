@@ -1969,6 +1969,7 @@
       "extract": "答复中的值",
       "headers": "标头",
       "interruptible": "按键可中断",
+      "language": "语言",
       "max_bytes": "最大答复字节数",
       "max_digits": "最多位数",
       "max_invalid": "进入无效出口前允许的错误按键次数",
@@ -2199,6 +2200,7 @@
         "play": "说一段话",
         "record": "录一条留言",
         "set": "设置变量",
+        "set_language": "切换语言",
         "speech_input": "听对方说什么",
         "transfer": "转接电话"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 秒",
       "seconds": "{count} 秒",
       "set": "设置 {what}",
+      "set_language": "从这里开始说{language}",
       "set_nothing": "设置变量（尚未选择）",
       "set_one": "{variable} 为 {value}",
       "speech_input": "听来电者说话并把内容存入 {variable}",
@@ -2402,6 +2405,7 @@
       "play": "播放",
       "record": "录音",
       "set": "设置变量",
+      "set_language": "切换语言",
       "speech_input": "语音输入",
       "start": "开始",
       "transfer": "转接"
@@ -2423,6 +2427,7 @@
       "play": "播报提示音、文本或录音。",
       "record": "为来电者录音，例如留言。",
       "set": "用表达式给变量赋新值。",
+      "set_language": "从这里开始说另一种语言，电话之后进入的菜单和队列也一样。",
       "speech_input": "听取来电者说的话并保存为文本。",
       "start": "每个通话进入流程的位置。",
       "transfer": "将通话转到目的地或号码；流程结束。"

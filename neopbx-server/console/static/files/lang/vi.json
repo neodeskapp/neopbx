@@ -1969,6 +1969,7 @@
       "extract": "Giá trị từ câu trả lời",
       "headers": "Tiêu đề",
       "interruptible": "Một phím sẽ dừng",
+      "language": "Ngôn ngữ",
       "max_bytes": "Câu trả lời lớn nhất tính bằng byte",
       "max_digits": "Nhiều chữ số nhất",
       "max_invalid": "Số phím sai trước đầu ra không hợp lệ",
@@ -2199,6 +2200,7 @@
         "play": "Nói gì đó",
         "record": "Ghi âm tin nhắn",
         "set": "Đặt biến",
+        "set_language": "Đổi ngôn ngữ",
         "speech_input": "Nghe điều được nói",
         "transfer": "Chuyển cuộc gọi"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 giây",
       "seconds": "{count} giây",
       "set": "Đặt {what}",
+      "set_language": "Nói {language} từ đây",
       "set_nothing": "Đặt biến (chưa chọn)",
       "set_one": "{variable} thành {value}",
       "speech_input": "Nghe người gọi và lưu điều họ nói vào {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Phát",
       "record": "Ghi âm",
       "set": "Đặt biến",
+      "set_language": "Đổi ngôn ngữ",
       "speech_input": "Nhập bằng giọng nói",
       "start": "Bắt đầu",
       "transfer": "Chuyển cuộc gọi"
@@ -2423,6 +2427,7 @@
       "play": "Nói lời nhắc, văn bản hoặc bản ghi âm.",
       "record": "Ghi âm người gọi, ví dụ một tin nhắn.",
       "set": "Gán giá trị mới cho biến từ biểu thức.",
+      "set_language": "Nói ngôn ngữ khác từ đây, cả trong menu và hàng chờ mà cuộc gọi đi tiếp.",
       "speech_input": "Nghe người gọi và giữ lời họ nói dưới dạng văn bản.",
       "start": "Nơi mọi cuộc gọi đi vào luồng.",
       "transfer": "Gửi cuộc gọi đến một đích hoặc một số; luồng kết thúc."

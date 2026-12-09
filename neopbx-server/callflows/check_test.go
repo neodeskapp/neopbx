@@ -393,3 +393,21 @@ func TestEveryFieldOfEveryConfigIsInTheCatalogue(t *testing.T) {
 		}
 	}
 }
+
+func TestSetLanguageNeedsALanguageCode(t *testing.T) {
+	for lang, want := range map[string]string{"de": "", "en-GB": "", "": FindRequired, "German": FindLanguage, "de_DE": FindLanguage} {
+		d := newFlow().node("start", TypeStart, StartConfig{}).
+			node("lang", TypeSetLanguage, SetLanguageConfig{Language: lang}).node("bye", TypeDisconnect, bye()).
+			edge("start", "next", "lang").edge("lang", "next", "bye").Document
+		_, fs := Check(d, Env{})
+		got := ""
+		for _, f := range fs {
+			if f.NodeID == "lang" && f.Severity == SeverityError {
+				got = f.Code
+			}
+		}
+		if got != want {
+			t.Errorf("%q: finding %q, want %q", lang, got, want)
+		}
+	}
+}

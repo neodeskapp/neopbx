@@ -1969,6 +1969,7 @@
       "extract": "Waarden uit het antwoord",
       "headers": "Headers",
       "interruptible": "Een toets stopt het",
+      "language": "Taal",
       "max_bytes": "Grootste antwoord in bytes",
       "max_digits": "Hoogstens cijfers",
       "max_invalid": "Verkeerde toetsen tot de uitgang Ongeldig",
@@ -2199,6 +2200,7 @@
         "play": "Iets zeggen",
         "record": "Een bericht opnemen",
         "set": "Variabelen instellen",
+        "set_language": "Taal wisselen",
         "speech_input": "Luisteren wat er gezegd wordt",
         "transfer": "Het gesprek doorverbinden"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 seconde",
       "seconds": "{count} seconden",
       "set": "{what} instellen",
+      "set_language": "Vanaf hier {language} spreken",
       "set_nothing": "Variabelen instellen (nog geen gekozen)",
       "set_one": "{variable} op {value}",
       "speech_input": "Naar de beller luisteren en bewaren wat die zegt in {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Afspelen",
       "record": "Opnemen",
       "set": "Variabelen zetten",
+      "set_language": "Taal wisselen",
       "speech_input": "Spraakinvoer",
       "start": "Start",
       "transfer": "Doorverbinden"
@@ -2423,6 +2427,7 @@
       "play": "Zegt aankondigingen, een tekst of een opname.",
       "record": "Neemt de beller op, zoals een bericht.",
       "set": "Geeft variabelen nieuwe waarden uit expressies.",
+      "set_language": "Spreekt vanaf hier een andere taal, ook in de menu's en wachtrijen waar het gesprek heen gaat.",
       "speech_input": "Luistert naar de beller en bewaart wat hij zei als tekst.",
       "start": "Waar elk gesprek de stroom binnenkomt.",
       "transfer": "Stuurt het gesprek naar een bestemming of een nummer; de stroom eindigt."

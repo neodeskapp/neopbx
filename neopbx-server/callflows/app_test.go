@@ -875,3 +875,59 @@ func TestSpeechInputThatCannotListenTakesTheErrorPortAtOnce(t *testing.T) {
 	}
 	h.clean()
 }
+
+// Setting the language changes what the rest of the flow speaks and what
+// the call carries on to the next stop; the step before speaks English.
+func TestSetLanguageSpeaksTheNewLanguageFromThere(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).
+		node("hello", TypePlay, PlayConfig{Prompts: []Item{{Text: "Hello"}}}).
+		node("german", TypeSetLanguage, SetLanguageConfig{Language: "de"}).
+		node("again", TypePlay, PlayConfig{Prompts: []Item{{Text: "Hallo"}}}).
+		node("ask", TypeCondition, ConditionConfig{Branches: []Branch{{ID: "de", When: "call.language == 'de'"}}}).
+		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: toBob()}).
+		node("bye", TypeDisconnect, bye()).
+		edge("start", "next", "hello").edge("hello", "next", "german").edge("german", "next", "again").
+		edge("again", "next", "ask").edge("ask", "de", "sales").edge("ask", "else", "bye").Document
+	h := newHarness(t, d)
+	h.rt.Speech = speech{}
+	h.callIn()
+	h.advance(3 * time.Second)
+	h.advance(3 * time.Second)
+	if got := h.plays(); !slices.Equal(got, []string{"sound:/tts/en-Hello", "sound:/tts/de-Hallo"}) {
+		t.Fatalf("plays %v", got)
+	}
+	if !h.bob.Ringing() {
+		t.Fatalf("the condition did not see German; ports %s", h.ports())
+	}
+	if h.ports() != "start.next hello.next german.next again.next ask.de" {
+		t.Errorf("ports %s", h.ports())
+	}
+	h.trunk.HangUp()
+	h.settle()
+	h.clean()
+}
+
+// call.seconds counts the call's time from its start, waits included.
+func TestCallSecondsCountsTheCallsTime(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).
+		node("hello", TypePlay, PlayConfig{Prompts: prompt("ivr.welcome")}).
+		node("long", TypeCondition, ConditionConfig{Branches: []Branch{{ID: "long", When: "call.seconds >= 2"}}}).
+		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: toBob()}).
+		edge("start", "next", "long").edge("long", "long", "sales").edge("long", "else", "hello").
+		edge("hello", "next", "long").Document
+	h := newHarness(t, d)
+	h.callIn()
+	if h.bob.Ringing() {
+		t.Fatal("the call counted two seconds at its start")
+	}
+	h.advance(3 * time.Second)
+	if !h.bob.Ringing() {
+		t.Fatalf("the call did not count its time; ports %s", h.ports())
+	}
+	if h.ports() != "start.next long.else hello.next long.long" {
+		t.Errorf("ports %s", h.ports())
+	}
+	h.trunk.HangUp()
+	h.settle()
+	h.clean()
+}

@@ -1969,6 +1969,7 @@
       "extract": "Värden från svaret",
       "headers": "Headers",
       "interruptible": "En knapp stoppar det",
+      "language": "Språk",
       "max_bytes": "Största svar i byte",
       "max_digits": "Högst siffror",
       "max_invalid": "Fel knappar före utgången Ogiltig",
@@ -2199,6 +2200,7 @@
         "play": "Säga något",
         "record": "Spela in ett meddelande",
         "set": "Sätta variabler",
+        "set_language": "Byta språk",
         "speech_input": "Lyssna på vad som sägs",
         "transfer": "Koppla vidare samtalet"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 sekund",
       "seconds": "{count} sekunder",
       "set": "Sätt {what}",
+      "set_language": "Tala {language} härifrån",
       "set_nothing": "Sätt variabler (inga valda än)",
       "set_one": "{variable} till {value}",
       "speech_input": "Lyssna på den som ringer och spara det som sägs i {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Spela upp",
       "record": "Spela in",
       "set": "Sätt variabler",
+      "set_language": "Byta språk",
       "speech_input": "Röstinmatning",
       "start": "Start",
       "transfer": "Koppla"
@@ -2423,6 +2427,7 @@
       "play": "Säger meddelanden, en text eller en inspelning.",
       "record": "Spelar in uppringaren, som ett meddelande.",
       "set": "Ger variabler nya värden från uttryck.",
+      "set_language": "Talar ett annat språk härifrån, även i menyer och köer som samtalet går vidare till.",
       "speech_input": "Lyssnar på uppringaren och sparar det sagda som text.",
       "start": "Där varje samtal går in i flödet.",
       "transfer": "Skickar samtalet till ett mål eller ett nummer; flödet slutar."

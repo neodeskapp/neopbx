@@ -28,6 +28,8 @@ export interface Names {
 	list: (items: string[]) => string;
 	/** A list of choices joined as the language does ("a, b or c") */
 	either: (items: string[]) => string;
+	/** A language's name in the reader's language, by code */
+	language: (code: string) => string;
 }
 
 interface Item {
@@ -185,6 +187,8 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 				? t('callflows.story.make_call_now', { number, extension: ext })
 				: t('callflows.story.make_call_after', { number, extension: ext });
 		}
+		case 'set_language':
+			return t('callflows.story.set_language', { language: names.language(str(c.language)) });
 		case 'extension_status':
 			return t('callflows.story.extension_status', {
 				extension: names.extension(str(c.extension_id)) ?? '…',

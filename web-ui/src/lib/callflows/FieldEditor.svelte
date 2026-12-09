@@ -10,7 +10,8 @@
 	import type { Destination } from '#lib/api/trunks.ts';
 	import type { Field as CatalogueField, Finding, FlowNode, Variable } from '#lib/api/callflows.ts';
 	import DestinationPicker from '#lib/callrules/DestinationPicker.svelte';
-	import { formatWeekday } from '#lib/i18n/format.ts';
+	import { formatWeekday, languageName } from '#lib/i18n/format.ts';
+	import { session } from '#lib/state/session.svelte.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Checkbox from '#lib/ui/Checkbox.svelte';
@@ -167,6 +168,21 @@
 		label: choiceLabel(o)
 	}))}
 	<Field {label} hint={fieldHint(field.name)} error={errorText} width="medium" required={field.required}>
+		{#snippet children(f)}<Select
+				{...f}
+				{options}
+				value={str(value)}
+				{disabled}
+				onchange={(e) => onchange(e.currentTarget.value)}
+			/>{/snippet}
+	</Field>
+{:else if field.kind === 'language'}
+	{@const codes = (session.raw?.lang.available ?? []).map((l) => l.code)}
+	{@const options = (codes.includes(str(value)) || !str(value) ? codes : [str(value), ...codes]).map((c) => ({
+		value: c,
+		label: languageName(c, c)
+	}))}
+	<Field {label} error={errorText} width="medium" required={field.required}>
 		{#snippet children(f)}<Select
 				{...f}
 				{options}

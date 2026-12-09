@@ -1969,6 +1969,7 @@
       "extract": "Yanıttaki değerler",
       "headers": "Başlıklar",
       "interruptible": "Bir tuş durdurur",
+      "language": "Dil",
       "max_bytes": "Bayt cinsinden en büyük yanıt",
       "max_digits": "En çok rakam",
       "max_invalid": "Geçersiz çıkıştan önceki yanlış tuşlar",
@@ -2199,6 +2200,7 @@
         "play": "Bir şey söyle",
         "record": "Mesaj kaydet",
         "set": "Değişken ata",
+        "set_language": "Dili değiştir",
         "speech_input": "Söyleneni dinle",
         "transfer": "Aramayı aktar"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 saniye",
       "seconds": "{count} saniye",
       "set": "{what} ata",
+      "set_language": "Buradan sonra {language} konuş",
       "set_nothing": "Değişken ata (henüz seçilmedi)",
       "set_one": "{variable} = {value}",
       "speech_input": "Arayanı dinle ve söylediğini {variable} içinde tut",
@@ -2402,6 +2405,7 @@
       "play": "Çal",
       "record": "Kaydet",
       "set": "Değişken ata",
+      "set_language": "Dili değiştir",
       "speech_input": "Sesli giriş",
       "start": "Başlangıç",
       "transfer": "Aktar"
@@ -2423,6 +2427,7 @@
       "play": "Anonsları, bir metni veya bir kaydı söyler.",
       "record": "Arayanı kaydeder, örneğin bir mesaj.",
       "set": "İfadelerden değişkenlere yeni değerler verir.",
+      "set_language": "Buradan sonra başka bir dil konuşur; aramanın gittiği menülerde ve kuyruklarda da.",
       "speech_input": "Arayanı dinler ve söylediğini metin olarak tutar.",
       "start": "Her çağrının akışa girdiği yer.",
       "transfer": "Çağrıyı bir hedefe veya numaraya gönderir; akış biter."

@@ -1969,6 +1969,7 @@
       "extract": "Values from the answer",
       "headers": "Headers",
       "interruptible": "A key stops it",
+      "language": "Language",
       "max_bytes": "Largest answer in bytes",
       "max_digits": "Most digits",
       "max_invalid": "Wrong keys before the invalid output",
@@ -2199,6 +2200,7 @@
         "play": "Say something",
         "record": "Record a message",
         "set": "Set variables",
+        "set_language": "Switch the language",
         "speech_input": "Listen to what they say",
         "transfer": "Put the call through"
       },
@@ -2282,6 +2284,7 @@
       "second": "1 second",
       "seconds": "{count} seconds",
       "set": "Set {what}",
+      "set_language": "Speak {language} from here",
       "set_nothing": "Set variables (none chosen yet)",
       "set_one": "{variable} to {value}",
       "speech_input": "Listen to the caller and keep what they say in {variable}",
@@ -2402,6 +2405,7 @@
       "play": "Play",
       "record": "Record",
       "set": "Set variables",
+      "set_language": "Switch the language",
       "speech_input": "Speech input",
       "start": "Start",
       "transfer": "Transfer"
@@ -2423,6 +2427,7 @@
       "play": "Says prompts, a text or a recording.",
       "record": "Records the caller, such as a message.",
       "set": "Gives variables new values from expressions.",
+      "set_language": "Speaks another language from here on, also in the menus and queues the call goes on to.",
       "speech_input": "Listens to the caller and keeps what they said as text.",
       "start": "Where every call enters the flow.",
       "transfer": "Sends the call to a destination or a number; the flow ends."
