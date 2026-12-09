@@ -225,8 +225,13 @@ func (h *handlers) passkeySignIn(w http.ResponseWriter, r *http.Request) {
 	if err := h.a.CheckPasskeySignIn(ctx, a, ip); err != nil {
 		reason := "disabled"
 		var locked *authn.LockedError
-		if errors.As(err, &locked) {
+		switch {
+		case errors.As(err, &locked):
 			reason = "locked"
+		case errors.Is(err, authn.ErrEntryGone):
+			reason = "directory_entry_gone"
+		case errors.Is(err, authn.ErrDirectoryDown):
+			reason = "directory_unavailable"
 		}
 		_ = auditlog.Write(ctx, h.d.Store, auditlog.Actor{Via: auditlog.ViaSession, IP: ip}, auditlog.Entry{
 			Action: "auth.sign_in_failed", TargetType: "account", Details: map[string]any{"username": a.Username, "reason": reason, "method": "passkey"}})

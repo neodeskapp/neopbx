@@ -190,7 +190,7 @@ func (s *Server) handle(conn net.Conn) {
 			scope, _ := op.Children[1].Value.(int64)
 			limit, _ := op.Children[3].Value.(int64)
 			found := 0
-			for _, e := range s.entries {
+			for _, e := range s.snapshot() {
 				if !inScope(e, base, scope) || !readable(e, bound) || !matches(e, op.Children[6]) {
 					continue
 				}
@@ -252,12 +252,45 @@ func sameDN(a, b string) bool {
 }
 
 func (s *Server) find(dn string) *Entry {
-	for i := range s.entries {
-		if sameDN(s.entries[i].DN, dn) {
-			return &s.entries[i]
+	for _, e := range s.snapshot() {
+		if sameDN(e.DN, dn) {
+			return &e
 		}
 	}
 	return nil
+}
+
+// snapshot is the entries now; Remove and Put change them while the
+// directory runs.
+func (s *Server) snapshot() []Entry {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]Entry(nil), s.entries...)
+}
+
+// Remove takes an entry out of the directory, as when a person leaves.
+func (s *Server) Remove(dn string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.entries {
+		if sameDN(s.entries[i].DN, dn) {
+			s.entries = append(s.entries[:i], s.entries[i+1:]...)
+			return
+		}
+	}
+}
+
+// Put adds an entry, or replaces the one of its DN.
+func (s *Server) Put(e Entry) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.entries {
+		if sameDN(s.entries[i].DN, e.DN) {
+			s.entries[i] = e
+			return
+		}
+	}
+	s.entries = append(s.entries, e)
 }
 
 func inScope(e Entry, base string, scope int64) bool {

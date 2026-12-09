@@ -3,6 +3,7 @@ package ldap
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
 	ldapv3 "github.com/go-ldap/ldap/v3"
@@ -103,4 +104,58 @@ func serviceConn(ctx context.Context, c Config, d Dialer) (*ldapv3.Conn, error) 
 		}
 	}
 	return conn, nil
+}
+
+// adDisabled is the ACCOUNTDISABLE flag of Active Directory's
+// userAccountControl.
+const adDisabled = 0x2
+
+// Gone reports, for each DN, whether the entry can no longer sign in: the
+// directory has no such entry, the user filter no longer finds it, or
+// Active Directory marks it disabled (userAccountControl). It asks over
+// one connection. ErrDirectory (wrapped) when the directory failed, so a
+// directory that cannot be reached never counts as an answer.
+func Gone(ctx context.Context, c Config, d Dialer, dns []string) ([]bool, error) {
+	out := make([]bool, len(dns))
+	if len(dns) == 0 {
+		return out, nil
+	}
+	c = c.Defaults()
+	conn, err := serviceConn(ctx, c, d)
+	if err != nil {
+		return nil, err
+	}
+	defer conn.Close()
+	filter := "(objectClass=*)"
+	if c.DirectBindDN == "" {
+		filter = strings.ReplaceAll(c.UserFilter, "{username}", "*")
+	}
+	for i, dn := range dns {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(dn) == "" {
+			out[i] = true
+			continue
+		}
+		sr, err := conn.Search(ldapv3.NewSearchRequest(dn, ldapv3.ScopeBaseObject, ldapv3.NeverDerefAliases, 1,
+			int(c.Timeout.Seconds()), false, filter, []string{"userAccountControl"}, nil))
+		if ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultNoSuchObject) || ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultInvalidDNSyntax) {
+			out[i] = true
+			continue
+		}
+		if err != nil {
+			return nil, ended(ctx, fmt.Errorf("%w: search: %w", ErrDirectory, err))
+		}
+		if len(sr.Entries) != 1 {
+			out[i] = true
+			continue
+		}
+		if v := sr.Entries[0].GetEqualFoldAttributeValue("userAccountControl"); v != "" {
+			if flags, err := strconv.ParseInt(v, 10, 64); err == nil && flags&adDisabled != 0 {
+				out[i] = true
+			}
+		}
+	}
+	return out, nil
 }

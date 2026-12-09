@@ -61,8 +61,7 @@ in either Unicode form of an accented letter (NFC); spaces before and after a va
 a value, the parts, their order, types and values count. A property test with generated DNs holds
 both sides: every spelling of an entry matches, and no changed entry does.
 
-When a person's entry moved to another DN, give the account the new one on the server
-(`account.directory_entry_changed`, with both DNs; the account's sessions end):
+When a person's entry moved to another DN, give the account the new one on the server:
 
 ```sh
 neopbx-server forget-directory-entry USERNAME --dn 'uid=lea,ou=staff,dc=fernhill,dc=example'
@@ -75,6 +74,30 @@ under the name (the user filter with any name, whose name attribute is that name
 it finds. With none or more than one it refuses, lists the DNs it found and asks for `--dn`. An
 entry another account has is refused. The command reads the directory's settings and the server's
 secret, so it runs where the server runs, like `reset-password`.
+
+The new entry may be another person's (a directory that reuses a name), so a change of entry is a
+change of holder: everything that signed in to the account before ends, as when a provider's
+person takes over a local account (`lifecycle.EndCredentials`): console and app sessions, API
+tokens, passkeys, the second factor and recovery codes, app invitations and the rest. The command
+prints what ended, and the audit entry `account.directory_entry_changed` names both DNs and counts
+it. The person signs in with the directory password and sets up passkeys, a second factor and
+tokens again.
+
+**When the entry is gone.** A directory account signs in only while the directory has its entry,
+also without the password: a passkey sign-in of a directory account asks the directory for the
+entry (by its DN, with the user filter), and is refused (`account_disabled`) when the directory no
+longer has it, the user filter no longer finds it, or Active Directory marks it disabled
+(`userAccountControl`); while the directory cannot be reached it is refused with
+`directory_unavailable`, as a password is. Sessions, app sessions and API tokens do not ask the
+directory at each request: the job "directory entries" asks for the entries of all active
+directory accounts every 15 minutes (`identity.CheckEntries`) and disables each account whose
+entry is gone (`account.directory_entry_gone`), which ends its sessions and app sessions and stops
+its API tokens. So an account whose entry was removed or disabled keeps working for at most 15
+minutes through what it opened before. An admin enables it again; a directory that cannot be
+reached disables nobody, and when the directory has none of several entries at once, the job takes
+that for a fault of the directory or its settings (a wrong base DN or user filter) and changes
+nothing. With the directory switched off, nothing is asked and directory accounts keep their
+passkeys, sessions and tokens.
 
 **E-mail addresses from a provider.** `email_verified` speaks of the `email` claim. An address read
 from another claim (**E-mail claim**) counts as verified only when it is the `email` claim's

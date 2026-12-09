@@ -35,6 +35,9 @@ func Register(d *kit.Deps, a *authn.Service, id *identity.Service, appComplete f
 	if d.Housekeeping != nil {
 		id.Housekeeping(d.Housekeeping)
 	}
+	if d.Jobs != nil {
+		d.Job("directory entries", id.RunEntryChecks)
+	}
 	h := &handlers{d: d, a: a, id: id, appComplete: appComplete}
 	a.SetProviderSignOut(h.signOutURL)
 	id.SetLinked(h.linked)

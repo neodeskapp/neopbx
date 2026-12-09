@@ -27,6 +27,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/auth/oidc"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
@@ -83,6 +84,30 @@ func (s *Service) Now() time.Time { return s.now() }
 func (s *Service) Housekeeping(h *housekeeping.Service) {
 	h.Add(housekeeping.Rule{Name: "provider sign-ins", Table: "oidc_sign_ins", Column: "expires_at",
 		Keep: func(context.Context) time.Duration { return time.Millisecond }})
+}
+
+// RunEntryChecks asks the directory for the entries of the directory
+// accounts every EntryInterval (CheckEntries).
+func (s *Service) RunEntryChecks(ctx context.Context) {
+	t := time.NewTicker(EntryInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+			got, err := CheckEntries(ctx, s.db, s.sealer, s.now())
+			jobs.Ran(ctx, err)
+			switch {
+			case err != nil:
+				s.log("WARN: directory entries: %v", err)
+			case got.Held:
+				s.log("WARN: the directory has none of the %d entries of the directory accounts; nothing was disabled", got.Accounts)
+			case len(got.Disabled) > 0:
+				s.log("Disabled %d directory accounts whose entry is gone: %v", len(got.Disabled), got.Disabled)
+			}
+		}
+	}
 }
 
 // Forget drops a provider's client, after its settings changed.

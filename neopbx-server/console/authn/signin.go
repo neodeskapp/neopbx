@@ -36,6 +36,9 @@ var (
 	ErrCollision = errors.New("authn: the account of this name signs in another way")
 	// ErrDirectoryDown: the directory could not be asked.
 	ErrDirectoryDown = errors.New("authn: the directory did not answer")
+	// ErrEntryGone: a directory account whose entry the directory no
+	// longer has, or no longer lets sign in. It is an ErrDisabled.
+	ErrEntryGone = fmt.Errorf("%w: the directory no longer has the account's entry", ErrDisabled)
 )
 
 // Directory checks the passwords of directory accounts (LDAP). When it is
@@ -49,6 +52,9 @@ type Directory interface {
 	// ErrCredentials, ErrDisabled (only after the right password),
 	// ErrNoAccount, ErrCollision and ErrDirectoryDown.
 	SignIn(ctx context.Context, username, password, ip string) (Account, error)
+	// Holds asks the directory whether the entry of the directory account
+	// a can still sign in: nil, ErrEntryGone or ErrDirectoryDown.
+	Holds(ctx context.Context, a Account) error
 }
 
 // SetDirectory plugs the directory in; nil takes it out.
@@ -543,6 +549,17 @@ func (s *Service) CheckPasskeySignIn(ctx context.Context, a Account, ip string) 
 	if a.Status != "active" {
 		s.record(ctx, a.Username, addr, false)
 		return ErrDisabled
+	}
+	// A passkey proves the person to this server only: a directory
+	// account signs in while the directory still has its entry, as with
+	// its password. With the directory switched off nothing is asked.
+	if dir := s.directory; dir != nil && a.IdentitySource == SourceLDAP && dir.Enabled(ctx) {
+		if err := dir.Holds(ctx, a); err != nil {
+			if errors.Is(err, ErrEntryGone) {
+				s.record(ctx, a.Username, addr, false)
+			}
+			return err
+		}
 	}
 	s.record(ctx, a.Username, addr, true)
 	return nil

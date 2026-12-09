@@ -59,14 +59,19 @@ type Rebound struct {
 	Old, New string
 	// Unchanged is set when the account had this entry already.
 	Unchanged bool
+	// Ended is what ended with the change of entry.
+	Ended lifecycle.Ended
 }
 
 // BindEntry gives a directory account an entry: dn when it is set, else
 // the one entry the directory has for the account's name. The entry must
 // be one the directory's user filter finds and that signs in under the
-// account's name, and no other account's. The account's sessions end:
-// the person who signs in to it may be another one now. The audit log
-// says account.directory_entry_changed.
+// account's name, and no other account's. Another entry may be another
+// person, so the change ends every credential the account had, as a
+// provider's link does (lifecycle.EndCredentials): sessions, app
+// sessions, API tokens, passkeys, the second factor and the rest. The
+// audit log says account.directory_entry_changed with both DNs and what
+// ended.
 func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username, dn string, actor auditlog.Actor, now time.Time) (Rebound, error) {
 	a, found, err := authn.FindAccount(ctx, db, username)
 	if err != nil {
@@ -145,11 +150,15 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 		if _, err := tx.Exec(ctx, `UPDATE accounts SET external_id = ?, updated_at = ? WHERE id = ?`, dn, store.TimeValue(now), a.ID); err != nil {
 			return err
 		}
-		if err := lifecycle.EndAccess(ctx, tx, a.ID); err != nil {
+		ended, err := lifecycle.EndCredentials(ctx, tx, a.ID, now)
+		if err != nil {
 			return err
 		}
+		out.Ended = ended
 		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_changed", TargetType: "account",
-			TargetID: strconv.FormatInt(a.ID, 10), Details: map[string]any{"username": a.Username, "previous_dn": a.ExternalID, "dn": dn}})
+			TargetID: strconv.FormatInt(a.ID, 10), Details: map[string]any{"username": a.Username, "previous_dn": a.ExternalID, "dn": dn,
+				"sessions_ended": ended.Sessions, "app_sessions_ended": ended.AppSessions, "api_access_revoked": ended.Tokens,
+				"webauthn_credentials_removed": ended.Passkeys, "second_factor_removed": ended.SecondFactor}})
 	})
 	if err != nil {
 		return out, fmt.Errorf("save the entry: %w", err)
