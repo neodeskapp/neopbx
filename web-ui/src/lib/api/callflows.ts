@@ -122,7 +122,7 @@ export type Field = v.InferOutput<typeof Field>;
 export const Component = v.object({
 	type: v.string(),
 	category: v.picklist(['call', 'logic', 'tools', 'phone_system']),
-	ports: v.nullable(v.array(v.object({ name: v.string(), optional: v.optional(v.boolean(), false) }))),
+	ports: v.nullable(v.array(v.object({ name: v.string(), optional: v.boolean() }))),
 	dynamic_ports: v.string(),
 	fields: v.nullable(v.array(Field)),
 	terminal: v.boolean(),
