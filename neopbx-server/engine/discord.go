@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -191,6 +192,9 @@ type discordRoom struct {
 	mediaWait *timer
 	open      bool
 	closed    bool
+	// abandoned is set when the room closed; a bot that has not started
+	// to join yet does not.
+	abandoned atomic.Bool
 	// gone is closed once the room's bot failed to join or has left.
 	gone      chan struct{}
 	goneOnce  sync.Once
@@ -611,6 +615,11 @@ func (e *Engine) discordRoom(ch DiscordChannel) *discordRoom {
 				return
 			}
 		}
+		if r.abandoned.Load() {
+			// Every caller hung up while the last bot left.
+			r.left()
+			return
+		}
 		ctx, cancel := context.WithTimeout(e.runCtx, discordOpenTimeout)
 		link, err := peer.Open(ctx, ch)
 		cancel()
@@ -779,6 +788,7 @@ func (e *Engine) closeDiscordRoom(r *discordRoom) {
 		return
 	}
 	r.closed = true
+	r.abandoned.Store(true)
 	st := e.discords()
 	if st.rooms[r.ch.ID] == r {
 		delete(st.rooms, r.ch.ID)

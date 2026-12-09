@@ -716,3 +716,46 @@ func TestACallerRightAfterOneWhoGaveUpWaitsForTheBot(t *testing.T) {
 	waitTrue(t, "the bot to leave", w.peer.link(1).isClosed)
 	w.assertClean()
 }
+
+// A caller who hangs up while the room's audio connects closes the room:
+// the bot leaves and Asterisk's audio channel goes, nothing waits for
+// nobody.
+func TestACallerWhoHangsUpWhileTheAudioConnectsClosesTheRoom(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(time.Hour)
+	w.a1.Dial("850")
+	w.until("the bot to join", func() bool { return w.peer.link(0) != nil && w.media() != "" })
+	w.a1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.until("the audio channel to go", func() bool { return w.media() == "" && len(w.channels()) == 0 })
+	wantSegments(t, w.call("c1"), "discord_channel:alice:left")
+	w.assertClean()
+}
+
+// A caller who hangs up while waiting for the last caller's bot to leave
+// does not make the bot join again for nobody.
+func TestACallerWhoHangsUpWhileTheLastBotLeavesStartsNoJoin(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.a1.Dial("850")
+	w.connected()
+	leave := make(chan struct{})
+	w.peer.link(0).leave = leave
+	w.a1.HangUp()
+	w.settle()
+	w.b1.Dial("850")
+	w.until("bob to wait for the bot", func() bool { return w.b1.Hears() == "moh" })
+	w.b1.HangUp()
+	w.settle()
+	close(leave)
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	time.Sleep(50 * time.Millisecond)
+	w.settle()
+	w.peer.mu.Lock()
+	opens := w.peer.opens
+	w.peer.mu.Unlock()
+	if opens != 1 {
+		t.Fatalf("the bot joined %d times for one caller", opens)
+	}
+	w.assertClean()
+}
