@@ -352,7 +352,10 @@ as a confirmed one, mails the old address (`email_changed`) and writes `profile.
 `POST /api/me/email-confirmation` mails the link again, or, with no change waiting, a link that
 confirms the unconfirmed address the account has. One account gets at most one such mail a minute
 (429 `email_confirmation_recent`), whichever route sent it and whether its change was cancelled
-since or not. Taking the own address away
+since or not. On top, one recipient address gets at most three such mails an hour from all
+accounts together (in any letter case), and one address of the askers sends at most ten an hour
+(the limiters `ConfirmMailTo` and `ConfirmMailFrom`, same answer), so several accounts cannot
+mail one outside address through the company's mail server once a minute each. Taking the own address away
 (an empty `email`) needs the step-up too.
 
 **Addresses from before.** Migration 0050 leaves every address that existed unconfirmed, except
