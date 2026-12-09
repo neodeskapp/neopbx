@@ -24,10 +24,20 @@
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
 	import { allDepartments, type Department } from '#lib/api/departments.ts';
-	import { listPeople, type Engine, type Person, type ReachCounts } from '#lib/api/people.ts';
-	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import {
+		FLAGS,
+		listPeople,
+		type Engine,
+		type PeopleFlag,
+		type Person,
+		type ReachCounts
+	} from '#lib/api/people.ts';
+	import { confirmEmails } from '#lib/api/users.ts';
+	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import PersonRow from '#lib/people/PersonRow.svelte';
+	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import {
 		applyListEvent,
 		peopleViewFromParams,
@@ -49,6 +59,8 @@
 	import SegmentedFilter from '#lib/ui/SegmentedFilter.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Skeleton from '#lib/ui/Skeleton.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import States from '#lib/ui/States.svelte';
 	import { ICONS } from '#lib/util/display.ts';
 	import AddPersonSheet from './AddPersonSheet.svelte';
@@ -57,6 +69,7 @@
 
 	const allowed = can('account.view');
 	const canCreate = canWrite('account.create');
+	const canEdit = canWrite('account.edit');
 
 	/* ── The view, from the address ── */
 
@@ -112,6 +125,7 @@
 				q: v.q,
 				department_id: v.department,
 				reach: v.reach,
+				flag: v.flag,
 				limit: PAGE_SIZE,
 				offset: (v.page - 1) * PAGE_SIZE
 			});
@@ -170,7 +184,7 @@
 		return () => ctrl.abort();
 	});
 
-	const filtered = $derived(!!(view.q || view.department || view.reach));
+	const filtered = $derived(!!(view.q || view.department || view.reach || view.flag));
 	const departmentOptions = $derived([
 		{ value: '', label: t('users.filter_department_any') },
 		...departments.map((d) => ({ value: d.id, label: d.name }))
@@ -187,9 +201,53 @@
 		}
 	]);
 
+	// The flags the Admin home's rows open; shown to those who may change accounts, or when a link set one
+	const FLAG_KEY: Readonly<Record<PeopleFlag, string>> = {
+		email_unconfirmed: 'people.flag_email_unconfirmed',
+		email_duplicate: 'people.flag_email_duplicate',
+		directory_entry_gone: 'people.flag_directory_entry_gone'
+	};
+	const flagOptions = $derived([
+		{ value: '', label: t('people.flag_any') },
+		...FLAGS.map((f) => ({ value: f, label: t(FLAG_KEY[f]) }))
+	]);
+
 	function clearFilters() {
 		searchInput = '';
-		show({ q: '', department: '', reach: '', page: 1 });
+		show({ q: '', department: '', reach: '', flag: '', page: 1 });
+	}
+
+	/** The admin checked that the addresses on this page are their people's: one step-up, each audited */
+	let confirming = $state(false);
+	async function confirmAddresses() {
+		const ids = rows.map((p) => p.user.id);
+		if (!ids.length) return;
+		const ok = await confirm({
+			title: tn('people.confirm_addresses_title_one', 'people.confirm_addresses_title_other', ids.length),
+			message: t('people.confirm_addresses_body'),
+			confirmLabel: t('users.email_mark_confirmed')
+		});
+		if (!ok) return;
+		confirming = true;
+		try {
+			const done = await withStepUp(() => confirmEmails(ids));
+			if (done.confirmed_ids.length)
+				toast.success(
+					tn(
+						'people.confirm_addresses_done_one',
+						'people.confirm_addresses_done_other',
+						done.confirmed_ids.length
+					)
+				);
+			if (done.skipped.length)
+				toast.warning(t('people.confirm_addresses_skipped', { count: String(done.skipped.length) }));
+			void load();
+		} catch (err) {
+			const text = failureText(err, t('users.action_failed'));
+			if (text) toast.error(text);
+		} finally {
+			confirming = false;
+		}
 	}
 
 	const personHref = (p: Person) => link(`/admin/people/users/${encodeURIComponent(p.user.id)}`);
@@ -232,6 +290,21 @@
 					value={view.reach}
 					onchange={(reach) => show({ ...view, reach, page: 1 })}
 				/>
+				{#if canEdit || view.flag}
+					<Select
+						class="flag-filter"
+						width="medium"
+						aria-label={t('people.flag_label')}
+						options={flagOptions}
+						value={view.flag}
+						onchange={(e) => show({ ...view, flag: e.currentTarget.value as PeopleFlag | '', page: 1 })}
+					/>
+				{/if}
+				{#if canEdit && view.flag === 'email_unconfirmed' && rows.length}
+					<Button class="confirm-addresses" busy={confirming} onclick={() => void confirmAddresses()}
+						>{t('people.confirm_addresses')}</Button
+					>
+				{/if}
 			</div>
 
 			{#if engine !== 'connected' && !loading && !loadError && rows.length}
@@ -285,6 +358,7 @@
 	{#if adding}
 		<AddPersonSheet {departments} onclose={() => (adding = false)} onsaved={() => void load()} />
 	{/if}
+	<StepUpHost />
 {/if}
 
 <style>

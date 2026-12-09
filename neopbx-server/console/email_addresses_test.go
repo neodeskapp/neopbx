@@ -82,10 +82,10 @@ func TestAnAddressIsConfirmedOnOneAccountOnly(t *testing.T) {
 		setEmail(t, db, "max", ben.Email)
 		setEmail(t, db, "lea", strings.ToUpper(ben.Email))
 		row := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["emails_duplicate"]
-		if row == nil || row["count"] != float64(2) || row["href"] != "/admin/people?email=duplicate" {
+		if row == nil || row["count"] != float64(2) || row["href"] != "/admin/people?flag=email_duplicate" {
 			t.Fatalf("home row %v", row)
 		}
-		if ids := peopleIDs(t, owner, "duplicate"); strings.Join(ids, ",") != strings.Join(sorted(max, lea), ",") {
+		if ids := peopleIDs(t, owner, "email_duplicate"); strings.Join(ids, ",") != strings.Join(sorted(max, lea), ",") {
 			t.Errorf("People with a shared address: %v, want %s and %s", ids, max, lea)
 		}
 		owner.do("PATCH", "/api/users/"+lea, map[string]any{"email_confirmed": false}).want(t, 200, "lea's taken back")
@@ -104,7 +104,7 @@ func sorted(ids ...string) []string {
 func peopleIDs(t *testing.T, c *client, filter string) []string {
 	t.Helper()
 	var ids []string
-	for _, it := range c.do("GET", "/api/people?email="+filter, nil).want(t, 200, "people "+filter).items() {
+	for _, it := range c.do("GET", "/api/people?flag="+filter, nil).want(t, 200, "people "+filter).items() {
 		ids = append(ids, it.(map[string]any)["user"].(map[string]any)["id"].(string))
 	}
 	sort.Strings(ids)
@@ -159,7 +159,7 @@ func addressesThatLinkNobody(t *testing.T, db *store.DB, multi bool) {
 		return homeAttentionMap(t, c.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["emails_unconfirmed"]
 	}
 	// The owner's count leaves out the owners, whose address never links
-	if r := row(owner); r == nil || r["count"] != float64(4) || r["href"] != "/admin/people?email=unconfirmed" || r["severity"] != "warning" {
+	if r := row(owner); r == nil || r["count"] != float64(4) || r["href"] != "/admin/people?flag=email_unconfirmed" || r["severity"] != "warning" {
 		t.Fatalf("owner's row %v", r)
 	}
 	gina := s.login("gina", "gina-password", "192.0.2.210")
@@ -174,10 +174,10 @@ func addressesThatLinkNobody(t *testing.T, db *store.DB, multi bool) {
 	if r := row(rita); r != nil {
 		t.Errorf("a receptionist, who may not change accounts, sees %v", r)
 	}
-	if ids := peopleIDs(t, gina, "unconfirmed"); strings.Join(ids, ",") != strings.Join(sorted(a1, a2), ",") {
+	if ids := peopleIDs(t, gina, "email_unconfirmed"); strings.Join(ids, ",") != strings.Join(sorted(a1, a2), ",") {
 		t.Errorf("gina's People: %v", ids)
 	}
-	if a := gina.do("GET", "/api/people?email=nonsense", nil); a.status != 400 {
+	if a := gina.do("GET", "/api/people?flag=nonsense", nil); a.status != 400 {
 		t.Errorf("an unknown filter: %d", a.status)
 	}
 
@@ -196,7 +196,7 @@ func addressesThatLinkNobody(t *testing.T, db *store.DB, multi bool) {
 	}
 	gabi.stepUp("gabi-password")
 	got := gabi.do("POST", "/api/users/email-confirmations", ids).want(t, 200, "gabi confirms").data()
-	if c := got["confirmed"].([]any); len(c) != 1 || c[0] != b1 {
+	if c := got["confirmed_ids"].([]any); len(c) != 1 || c[0] != b1 {
 		t.Errorf("gabi confirmed %v, want bea only", c)
 	}
 	skipped := map[string]string{}
@@ -209,7 +209,7 @@ func addressesThatLinkNobody(t *testing.T, db *store.DB, multi bool) {
 	}
 	owner.stepUp(ownerPassword)
 	got = owner.do("POST", "/api/users/email-confirmations", map[string]any{"user_ids": []string{a1, a2, o2, b1}}).want(t, 200, "owner").data()
-	if c := got["confirmed"].([]any); len(c) != 2 {
+	if c := got["confirmed_ids"].([]any); len(c) != 2 {
 		t.Errorf("the owner confirmed %v, want anna and arne", c)
 	}
 	skipped = map[string]string{}

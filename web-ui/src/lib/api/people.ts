@@ -79,10 +79,16 @@ export const PersonPage = v.object({
 });
 export type PersonPage = v.InferOutput<typeof PersonPage>;
 
+/** The flags of the list (?flag=): addresses that link nobody, and directory accounts whose entry is gone */
+export const FLAGS = ['email_unconfirmed', 'email_duplicate', 'directory_entry_gone'] as const;
+export type PeopleFlag = (typeof FLAGS)[number];
+
 export interface PeopleQuery {
 	q?: string;
 	department_id?: string;
 	reach?: '' | 'reachable' | 'unreachable' | 'no_device';
+	/** Accounts the Admin home's rows point at (FLAGS) */
+	flag?: '' | PeopleFlag;
 	limit: number;
 	offset: number;
 }

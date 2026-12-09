@@ -465,25 +465,32 @@ func ReachOf(disabled, extensionEnabled bool, devicesOn, devicesOnline int, engi
 	}
 }
 
-// The address filters of the list (?email=), which the Admin home's
-// rows open: EmailUnconfirmed, the local accounts whose address links no
-// provider's person because nobody confirmed it (only accounts without a
-// system role link); EmailDuplicate, the local accounts whose confirmed
-// address another local account has confirmed too, which links neither.
+// The flags of the list (?flag=), which the Admin home's rows open:
+//
+//   - FlagEmailUnconfirmed: the local accounts whose address links no
+//     provider's person because nobody confirmed it (only accounts without
+//     a system role link);
+//   - FlagEmailDuplicate: the local accounts whose confirmed address another
+//     local account has confirmed too, which links neither;
+//   - FlagDirectoryEntryGone: the directory accounts the directory check
+//     disabled because their entry is gone (console/identity).
 const (
-	EmailUnconfirmed = "unconfirmed"
-	EmailDuplicate   = "duplicate"
+	FlagEmailUnconfirmed   = "email_unconfirmed"
+	FlagEmailDuplicate     = "email_duplicate"
+	FlagDirectoryEntryGone = "directory_entry_gone"
 )
 
-// EmailFilter is the condition of an address filter on accounts a, false
-// for an unknown one.
-func EmailFilter(filter string) (string, bool) {
-	switch filter {
-	case EmailUnconfirmed:
+// FlagFilter is the condition of a flag on accounts a, false for an
+// unknown one.
+func FlagFilter(flag string) (string, bool) {
+	switch flag {
+	case FlagEmailUnconfirmed:
 		return `(a.identity_source = 'local' AND a.system_role = '' AND a.email <> '' AND a.email_confirmed = 0)`, true
-	case EmailDuplicate:
+	case FlagEmailDuplicate:
 		return `(a.identity_source = 'local' AND a.email_confirmed = 1 AND EXISTS (SELECT 1 FROM accounts o WHERE o.id <> a.id
 			AND o.identity_source = 'local' AND o.email_confirmed = 1 AND lower(o.email) = lower(a.email)))`, true
+	case FlagDirectoryEntryGone:
+		return `(a.identity_source = 'ldap' AND a.status = 'disabled' AND a.directory_disabled_at IS NOT NULL)`, true
 	}
 	return "", false
 }
@@ -524,8 +531,8 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 		conds = append(conds, `a.status = ?`)
 		args = append(args, s)
 	}
-	if e := q.Get("email"); e != "" {
-		cond, ok := EmailFilter(e)
+	if f := q.Get("flag"); f != "" {
+		cond, ok := FlagFilter(f)
 		if !ok {
 			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
 			return

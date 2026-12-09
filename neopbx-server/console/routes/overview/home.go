@@ -101,6 +101,10 @@ const (
 	// that link no provider's person (emails.go).
 	AttentionEmailsUnconfirmed = "emails_unconfirmed"
 	AttentionEmailsDuplicate   = "emails_duplicate"
+	// AttentionDirectoryDisabled and AttentionDirectoryCheckHeld: what
+	// the directory check did or held back from (emails.go).
+	AttentionDirectoryDisabled  = "directory_accounts_disabled"
+	AttentionDirectoryCheckHeld = "directory_check_held"
 )
 
 // Setup step keys.
@@ -445,12 +449,22 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if editScope := g.Scope("account.edit"); !editScope.None() {
-		items, err := h.emailAttention(ctx, editScope)
+		items, err := h.accountAttention(ctx, editScope)
 		if err != nil {
-			routeutil.Internal(w, r, "home addresses", err)
+			routeutil.Internal(w, r, "home accounts", err)
 			return
 		}
 		attention = append(attention, items...)
+	}
+	if g.Has("integration.view") {
+		item, err := h.directoryCheckAttention(ctx)
+		if err != nil {
+			routeutil.Internal(w, r, "home directory", err)
+			return
+		}
+		if item != nil {
+			attention = append(attention, *item)
+		}
 	}
 
 	peopleStepDone := false

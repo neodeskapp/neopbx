@@ -81,7 +81,8 @@ export const SOURCE_KEY: Readonly<Record<string, string>> = {
 	reports: 'logs.source_reports',
 	updates: 'logs.source_updates',
 	storage: 'logs.source_storage',
-	failover: 'logs.source_failover'
+	failover: 'logs.source_failover',
+	accounts: 'logs.source_accounts'
 };
 
 export function levelTone(level: Level | string): 'danger' | 'warning' | 'neutral' {

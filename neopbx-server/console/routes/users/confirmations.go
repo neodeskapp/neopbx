@@ -41,7 +41,7 @@ type skippedConfirmation struct {
 }
 
 type confirmationsAnswer struct {
-	Confirmed []string              `json:"confirmed"`
+	Confirmed []string              `json:"confirmed_ids"`
 	Skipped   []skippedConfirmation `json:"skipped"`
 }
 
