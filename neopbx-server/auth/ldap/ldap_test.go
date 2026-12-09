@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"net/netip"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	ldapv3 "github.com/go-ldap/ldap/v3"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
 	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeldap"
@@ -137,5 +140,53 @@ func TestDirectBindAndTheConnectionTest(t *testing.T) {
 	bad.BindPassword = "wrong"
 	if _, err := Test(context.Background(), bad, local, ""); !errors.Is(err, ErrDirectory) {
 		t.Errorf("test with a wrong service password: %v", err)
+	}
+}
+
+// A directory that takes RFC 4513's unauthenticated binds answers a bind
+// with a DN and no password with success. An empty password is refused
+// before anything reaches the directory, whatever the client library
+// would do with it.
+func TestAnEmptyPasswordNeverReachesTheDirectory(t *testing.T) {
+	s := directory(t)
+	s.AllowUnauthenticatedBinds()
+	// The directory would let such a bind through
+	conn, err := ldapv3.DialURL("ldap://127.0.0.1:" + strconv.Itoa(s.Port))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := conn.UnauthenticatedBind("uid=mira,ou=people,dc=fernhill,dc=test"); err != nil {
+		t.Fatalf("the fake refuses an unauthenticated bind: %v", err)
+	}
+	conn.Close()
+	before := len(s.Binds())
+
+	direct := config(s)
+	direct.BindDN, direct.BindPassword, direct.GroupFilter = "", "", ""
+	direct.DirectBindDN = "uid={username},ou=people,dc=fernhill,dc=test"
+	for name, c := range map[string]Config{"search": config(s), "direct bind": direct} {
+		if _, err := Authenticate(context.Background(), c, local, "mira", ""); !errors.Is(err, ErrCredentials) {
+			t.Errorf("%s with an empty password: %v", name, err)
+		}
+	}
+	if binds := s.Binds()[before:]; len(binds) != 0 {
+		t.Errorf("an empty password reached the directory: binds %q", binds)
+	}
+}
+
+func TestSameDNIgnoresCaseAndSpacesButNotParts(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		same bool
+	}{
+		{"uid=lea,ou=people,dc=fernhill,dc=test", "UID=Lea, OU=People, DC=fernhill, DC=test", true},
+		{"uid=lea,ou=people,dc=fernhill,dc=test", "uid=lea,ou=staff,dc=fernhill,dc=test", false},
+		{"uid=lea,ou=people,dc=fernhill,dc=test", "uid=lea,dc=fernhill,dc=test", false},
+		{"", "", false},
+		{"uid=lea,ou=people,dc=fernhill,dc=test", "", false},
+	} {
+		if got := SameDN(c.a, c.b); got != c.same {
+			t.Errorf("SameDN(%q, %q) = %v", c.a, c.b, got)
+		}
 	}
 }

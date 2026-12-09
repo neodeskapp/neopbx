@@ -650,6 +650,14 @@ test.describe('on a desktop', () => {
 		await expect(side.getByRole('list', { name: 'Messages with Ben Schulz' })).toBeVisible();
 		await expect(side.getByRole('textbox', { name: 'Message to Ben Schulz' })).toBeVisible();
 		await expectNoAxeViolations(page);
+		// A long thread scrolls, and the scrolling part must be reachable by
+		// keyboard (#810): make it short so it overflows every time
+		const thread = side.getByRole('region', { name: 'Messages with Ben Schulz' });
+		await page.addStyleTag({ content: '.np-live-col .np-chat-thread .scroll { max-height: 96px; }' });
+		await expect.poll(() => thread.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+		await thread.focus();
+		await expect(thread).toBeFocused();
+		await expectNoAxeViolations(page);
 
 		// New conversation sheet opens in Quiet design
 		await page.getByRole('button', { name: 'New conversation' }).click();
