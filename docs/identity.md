@@ -88,8 +88,9 @@ tokens again.
 **When the entry is gone.** A directory account signs in only while the directory has its entry,
 also without the password:
 
-- A passkey sign-in of a directory account asks the directory each time for the entry by its DN,
-  with the user filter. It passes only when the filter finds the entry and Active Directory does
+- A passkey sign-in or step-up of a directory account asks the directory each time for the entry
+  by its DN, with the user filter, inside the base DN as a password sign-in searches. It passes
+  only when the filter finds the entry and Active Directory does
   not mark it disabled (`userAccountControl`); otherwise it is refused with `account_disabled`.
   While the directory cannot be reached it is refused with `directory_unavailable`, as a password
   is: during a directory outage passkeys do not let directory accounts in. Local and provider
@@ -101,8 +102,10 @@ also without the password:
   disabled. It acts only when the next run, at least seven and a half minutes later, hears the
   same, so a directory that answers wrongly for a moment (a replica catching up) disables nobody.
   An answer that found less than it should proves nothing and changes nothing: an entry the user
-  filter does not find (a filter or base an admin just changed by mistake looks the same), a
-  referral, a malformed DN, a directory that cannot be reached, a search that failed.
+  filter does not find or that is outside the base DN (a filter or base an admin just changed by
+  mistake looks the same), a referral, a malformed DN, a directory that cannot be reached, a
+  search that failed for any entry (a size or time limit, a refusal, an error), which stops the
+  whole run. What an admin does to the account while the job runs wins over the job.
 - When the directory says of too many entries at once that they are gone (all of two or more, or
   at least three and half of them), the job takes that for a fault of the directory or its
   settings and disables nobody. The Admin home shows **The directory check held back** to those who
@@ -113,10 +116,14 @@ also without the password:
   `accounts`), and the Admin home shows **N directory accounts were disabled** to those who may
   change accounts, leading to People with **Directory entry gone**.
 - It is reversible: when the entry is back, the next run enables the account again
-  (`account.directory_entry_back`, `accounts.directory_enabled`); its API tokens work again, its
-  sessions stay ended. An account an admin enabled or disabled meanwhile is the admin's: the job
-  never enables it again. Enabling an account whose entry is still gone lasts until the job hears
-  it twice more. Giving the account another entry (`forget-directory-entry`) lets the next run
+  (`account.directory_entry_back`, `accounts.directory_enabled`); its sessions stay ended. An
+  entry Active Directory disabled and enabled again is the same object, so its API tokens and
+  passkeys work again. An entry the directory had no object of and has again is a new object,
+  which may be another person's (a directory that reuses a name), so the account comes back as
+  after a change of entry: every credential ends (above), the audit entry counts what ended, and
+  the person signs in with the directory password. An account an admin enabled or disabled
+  meanwhile is the admin's: the job never enables it again. Enabling an account whose entry is
+  still gone lasts until the job hears it twice more. Giving the account another entry (`forget-directory-entry`) lets the next run
   enable it.
 
 So an account whose entry was removed or disabled keeps working through what it opened before for

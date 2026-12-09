@@ -24,7 +24,9 @@ accounts links neither; the Admin home shows those as **N accounts share a confi
 
 A directory account whose entry the directory no longer has, or Active Directory marks disabled,
 can no longer sign in with a passkey, and the server disables it within 30 minutes, which ends its
-sessions and stops its API tokens. It enables it again when the entry is back. Nothing is
+sessions and stops its API tokens. It enables it again when the entry is back; an entry that was
+deleted and made again may be another person's, so that account comes back with its passkeys,
+API tokens and second factor ended. Nothing is
 disabled while the directory cannot be reached, or when it says too many entries are gone at once
 ([identity.md](identity.md#accounts)). Giving a directory account another entry
 (`forget-directory-entry`) and a provider's link now also reset the extension's voicemail PIN and

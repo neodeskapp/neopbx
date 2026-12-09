@@ -265,13 +265,31 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 			t.Errorf("events of the disabled account: %d", disabledEvents)
 		}
 
-		// Lea's entry is back: the job enables her again; her token works
-		// again, her sessions stay ended
+		// Lea's entry is back: the job enables her again. An entry that
+		// was missing comes back as a new object, which may be another
+		// person's: her token and passkey ended
 		d2.Put(leaEntry)
 		if got := run("back"); len(got.Enabled) != 1 {
 			t.Fatalf("the entry back: %+v", got)
 		}
-		script.do("GET", "/api/me", nil).want(t, 200, "the token after the entry came back")
+		if status(id) != "active" {
+			t.Fatalf("lea after her entry came back: %s", status(id))
+		}
+		if a := script.do("GET", "/api/me", nil); a.status != 401 {
+			t.Errorf("the token of the former entry after it came back: %d %s", a.status, a.raw)
+		}
+		if a := passkeySignIn(t, secureClient(s, "192.0.2.150"), key, ""); a.status == 200 {
+			t.Errorf("the passkey of the former entry after it came back: %s", a.raw)
+		}
+		_ = db.QueryRow(ctx, `SELECT details FROM audit_log WHERE action = 'account.directory_entry_back'`).Scan(&reason)
+		if !strings.Contains(reason, `"api_access_revoked":1`) {
+			t.Errorf("audit of the entry back: %s", reason)
+		}
+		// Lea signs in again and makes a token
+		lea = s.client("192.0.2.151")
+		lea.do("POST", "/api/auth/login", map[string]any{"username": "lea.brandt@fernhill.test", "password": "lea-directory-pass"}).want(t, 200, "lea again")
+		lea.stepUp("lea-directory-pass")
+		script.bearer = lea.do("POST", "/api/tokens", map[string]any{"name": "Wallboard", "full": true}).want(t, 201, "token").data()["token"].(string)
 		if r := homeAttentionMap(t, owner.do("GET", "/api/console/home", nil).data())["directory_accounts_disabled"]; r != nil {
 			t.Errorf("the row stayed: %v", r)
 		}
@@ -283,6 +301,25 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 		run("disabled once")
 		if got := run("disabled twice"); len(got.Disabled) != 1 {
 			t.Fatalf("an entry disabled in Active Directory: %+v", got)
+		}
+		// Enabled in Active Directory again, it is the same object: the
+		// token works again
+		d2.Put(leaEntry)
+		if got := run("enabled in the directory"); len(got.Enabled) != 1 {
+			t.Fatalf("an entry enabled in Active Directory: %+v", got)
+		}
+		script.do("GET", "/api/me", nil).want(t, 200, "the token after the entry was enabled in Active Directory")
+		if status(id) != "active" {
+			t.Fatal("lea after her entry was enabled in Active Directory")
+		}
+		d2.Put(fakeldap.Entry{DN: leaStaff, Password: "lea-directory-pass", Attrs: map[string][]string{
+			"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}, "userAccountControl": {"514"}}})
+		run("disabled once more")
+		if got := run("disabled twice more"); len(got.Disabled) != 1 {
+			t.Fatalf("an entry disabled in Active Directory again: %+v", got)
+		}
+		if status(id) != "disabled" {
+			t.Fatal("lea after her entry was disabled in Active Directory again")
 		}
 		owner.do("POST", "/api/users/"+id+"/disable", nil).want(t, 200, "an admin disables lea too")
 		d2.Put(leaEntry)

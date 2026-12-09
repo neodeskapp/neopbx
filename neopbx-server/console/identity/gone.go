@@ -31,7 +31,9 @@ import (
 //     account only on a clear answer for that entry (no such object, or
 //     disabled in Active Directory) heard in two runs in a row. It enables
 //     the accounts it disabled again when their entry is back, unless an
-//     admin enabled or disabled them meanwhile.
+//     admin enabled or disabled them meanwhile. An entry that was missing
+//     and is back may be another person's, so that account comes back
+//     with its credentials ended (lifecycle.EndCredentials).
 //
 // The job never acts on a search that found less than it should: an entry
 // the user filter no longer finds, a referral, a directory that cannot be
@@ -131,10 +133,12 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 		active       bool
 		goneSince    time.Time
 		disabledByUs bool
+		// reason is why the job disabled it: missing or disabled
+		reason string
 	}
 	var list []acct
-	rows, err := db.Query(ctx, `SELECT id, username, external_id, status, directory_gone_since, directory_disabled_at IS NOT NULL
-		FROM accounts WHERE identity_source = 'ldap' AND (status = ? OR directory_disabled_at IS NOT NULL) ORDER BY id`, access.StatusActive)
+	rows, err := db.Query(ctx, `SELECT id, username, external_id, status, directory_gone_since, directory_disabled_at IS NOT NULL,
+		directory_disabled_reason FROM accounts WHERE identity_source = 'ldap' AND (status = ? OR directory_disabled_at IS NOT NULL) ORDER BY id`, access.StatusActive)
 	if err != nil {
 		return out, err
 	}
@@ -142,7 +146,7 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 		var a acct
 		var status string
 		var since httpx.Time
-		if err := rows.Scan(&a.id, &a.name, &a.dn, &status, &since, &a.disabledByUs); err != nil {
+		if err := rows.Scan(&a.id, &a.name, &a.dn, &status, &since, &a.disabledByUs, &a.reason); err != nil {
 			rows.Close()
 			return out, err
 		}
@@ -206,9 +210,29 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 				if err := lifecycle.Enable(ctx, tx, a.id, now); err != nil {
 					return err
 				}
+				details := map[string]any{"username": a.name, "dn": a.dn, "reason": a.reason}
+				// An entry the directory had no object of and has again
+				// is a new object, which may be another person's (a
+				// directory that reuses a name): the account comes back
+				// with nothing of its former holder's, as after a change
+				// of entry. An entry Active Directory disabled and enabled
+				// again is the same object and keeps its credentials.
+				if a.reason == "missing" {
+					ended, err := lifecycle.EndCredentials(ctx, tx, a.id, now)
+					if err != nil {
+						return err
+					}
+					if err := notePhones(ctx, tx, a.name, "directory", ended, now); err != nil {
+						return err
+					}
+					details = endedDetails(details, ended)
+				}
+				if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_back", TargetType: "account",
+					TargetID: itoa(a.id), Details: details}); err != nil {
+					return err
+				}
 				out.Enabled = append(out.Enabled, a.name)
-				return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_back", TargetType: "account",
-					TargetID: itoa(a.id), Details: map[string]any{"username": a.name, "dn": a.dn}})
+				return nil
 			})
 		case !a.active || out.Held || (st != ldap.EntryMissing && st != ldap.EntryDisabled):
 			// An unclear answer proves nothing either way
@@ -235,8 +259,8 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 				if err := lifecycle.Disable(ctx, tx, a.id, now); err != nil {
 					return err
 				}
-				if _, err := tx.Exec(ctx, `UPDATE accounts SET directory_disabled_at = ?, directory_gone_since = NULL WHERE id = ?`,
-					store.TimeValue(now), a.id); err != nil {
+				if _, err := tx.Exec(ctx, `UPDATE accounts SET directory_disabled_at = ?, directory_disabled_reason = ?, directory_gone_since = NULL WHERE id = ?`,
+					store.TimeValue(now), reason, a.id); err != nil {
 					return err
 				}
 				return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_gone", TargetType: "account",
