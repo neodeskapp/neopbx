@@ -7897,7 +7897,6 @@
     "loading": "Načítám role…",
     "loading_one": "Načítám roli…",
     "name": "Název",
-    "name_letters": "Použij v názvu písmena nebo číslice.",
     "name_required": "Zadej název.",
     "name_taken": "Role s tímto názvem už existuje.",
     "not_found": "Tato role neexistuje.",

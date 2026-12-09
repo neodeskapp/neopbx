@@ -7897,7 +7897,6 @@
     "loading": "Läser in roller…",
     "loading_one": "Läser in rollen…",
     "name": "Namn",
-    "name_letters": "Använd bokstäver eller siffror i namnet.",
     "name_required": "Ange ett namn.",
     "name_taken": "Det finns redan en roll med det namnet.",
     "not_found": "Rollen finns inte.",

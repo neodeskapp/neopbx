@@ -7897,7 +7897,6 @@
     "loading": "Indlæser roller…",
     "loading_one": "Indlæser rollen…",
     "name": "Navn",
-    "name_letters": "Brug bogstaver eller cifre i navnet.",
     "name_required": "Indtast et navn.",
     "name_taken": "Der findes allerede en rolle med dette navn.",
     "not_found": "Rollen findes ikke.",

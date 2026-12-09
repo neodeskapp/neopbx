@@ -7897,7 +7897,6 @@
     "loading": "A carregar funções…",
     "loading_one": "A carregar a função…",
     "name": "Nome",
-    "name_letters": "Use letras ou dígitos no nome.",
     "name_required": "Introduza um nome.",
     "name_taken": "Já existe uma função com este nome.",
     "not_found": "Esta função não existe.",

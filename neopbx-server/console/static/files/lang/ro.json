@@ -7897,7 +7897,6 @@
     "loading": "Se încarcă rolurile…",
     "loading_one": "Se încarcă rolul…",
     "name": "Nume",
-    "name_letters": "Folosește litere sau cifre în nume.",
     "name_required": "Introdu un nume.",
     "name_taken": "Există deja un rol cu acest nume.",
     "not_found": "Acest rol nu există.",

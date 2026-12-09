@@ -7897,7 +7897,6 @@
     "loading": "Loading roles…",
     "loading_one": "Loading the role…",
     "name": "Name",
-    "name_letters": "Use letters or digits in the name.",
     "name_required": "Enter a name.",
     "name_taken": "A role with this name exists already.",
     "not_found": "This role does not exist.",

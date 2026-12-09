@@ -7897,7 +7897,6 @@
     "loading": "正在加载角色…",
     "loading_one": "正在加载角色…",
     "name": "名称",
-    "name_letters": "名称中请使用字母或数字。",
     "name_required": "输入名称。",
     "name_taken": "已有同名角色。",
     "not_found": "此角色不存在。",

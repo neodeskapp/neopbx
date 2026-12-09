@@ -7897,7 +7897,6 @@
     "loading": "역할을 불러오는 중…",
     "loading_one": "역할을 불러오는 중…",
     "name": "이름",
-    "name_letters": "이름에 문자나 숫자를 쓰세요.",
     "name_required": "이름을 입력하세요.",
     "name_taken": "이 이름의 역할이 이미 있습니다.",
     "not_found": "이 역할이 없습니다.",

@@ -7897,7 +7897,6 @@
     "loading": "Ladataan rooleja…",
     "loading_one": "Ladataan roolia…",
     "name": "Nimi",
-    "name_letters": "Käytä nimessä kirjaimia tai numeroita.",
     "name_required": "Anna nimi.",
     "name_taken": "Tämän niminen rooli on jo olemassa.",
     "not_found": "Roolia ei ole.",
