@@ -658,7 +658,9 @@ describe('who a call is with', () => {
 				ended_at: null
 			} as unknown as OwnCall['move']
 		});
-		expect(withFarParty(sip('200', 'Clara Fernhill'), [ringing], 'web2', '200').remote.name).toBe('Jonas Weber');
+		expect(withFarParty(sip('200', 'Clara Fernhill'), [ringing], 'web2', '200').remote.name).toBe(
+			'Jonas Weber'
+		);
 	});
 
 	test('a call from someone else, or one this device cannot tell apart, keeps its name', () => {
