@@ -268,6 +268,26 @@ Needs the permission discord.edit; changes something, so the token needs read an
 neopbx discord end 1 --yes
 ```
 
+### neopbx discord mine
+
+List the Discord channels you may call from your extension.
+
+```sh
+neopbx discord mine [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--limit N` | how many rows one page holds (the server has a default and a maximum) |
+| `--offset N` | how many rows to skip |
+| `--all` | read every page from --offset on and show all rows |
+
+Needs a signed-in account; only reads. Calls `GET /api/me/discord-channels`.
+
+```sh
+neopbx discord mine
+```
+
 ### neopbx discord servers
 
 List the Discord servers the bots are in.

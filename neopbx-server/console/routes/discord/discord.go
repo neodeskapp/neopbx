@@ -60,6 +60,48 @@ func Register(d *kit.Deps, a *authn.Service, svc *discordcalls.Service) {
 	d.Router.Delete("/api/discord/channels/{id}", h.deleteChannel, edit)
 	d.Router.Get("/api/discord/channels/{id}/calls", h.channelCalls, view)
 	d.Router.Post("/api/discord/channels/{id}/end", h.endChannel, edit)
+	// The channels the signed-in person may dial, for the phone app and
+	// the car: discord.use and the channel's inside rules, not
+	// discord.view.
+	d.Router.Get("/api/me/discord-channels", h.myChannels, d.RequireAuth)
+}
+
+// myChannel is a channel the signed-in person may dial.
+type myChannel struct {
+	ID     string `json:"id"`
+	Number string `json:"number"`
+	Name   string `json:"name"`
+}
+
+// myChannels lists the channels the signed-in person may dial from their
+// extension, by the rules a call from it meets. A person without an
+// extension or without discord.use in its department gets an empty list.
+func (h *handlers) myChannels(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	page := kit.Page[myChannel]{Items: []myChannel{}, Limit: limit, Offset: offset}
+	p := authn.From(r)
+	ext, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "extension", err)
+		return
+	}
+	if !found || !p.Grants.HasIn(discordcalls.UsePermission, ext.DepartmentID) {
+		kit.OK(w, r, page)
+		return
+	}
+	list, err := h.svc.Callable(r.Context(), ext.DepartmentID)
+	if err != nil {
+		routeutil.Internal(w, r, "list", err)
+		return
+	}
+	page.Total = len(list)
+	for i := offset; i < len(list) && i < offset+limit; i++ {
+		page.Items = append(page.Items, myChannel{ID: list[i].ID, Number: list[i].Number, Name: list[i].Name})
+	}
+	kit.OK(w, r, page)
 }
 
 func fail(w http.ResponseWriter, r *http.Request, where string, err error) {

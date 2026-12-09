@@ -334,6 +334,28 @@ func TestSnoopEnterDelayHoldsStasisStart(t *testing.T) {
 	}
 }
 
+func TestExternalEnterDelayHoldsStasisStart(t *testing.T) {
+	clk := clock.NewManual(start)
+	f := New(clk, Options{ExternalEnterDelay: 5 * time.Millisecond})
+	if _, err := f.CreateBridge(ctx, asterisk.BridgeRequest{ID: "b1"}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: "m1", Host: "127.0.0.1:40000", Format: "slin16"}); err != nil {
+		t.Fatal(err)
+	}
+	if evs := drain(f); len(evs) != 0 {
+		t.Fatalf("events before ExternalEnterDelay elapsed: %v", evs)
+	}
+	if err := f.AddToBridge(ctx, "b1", "m1", asterisk.BridgeOptions{}); !errors.Is(err, asterisk.ErrNotInApplication) {
+		t.Fatalf("AddToBridge before StasisStart: %v, want ErrNotInApplication", err)
+	}
+	clk.Advance(5 * time.Millisecond)
+	expect(t, drain(f), "StasisStart")
+	if err := f.AddToBridge(ctx, "b1", "m1", asterisk.BridgeOptions{}); err != nil {
+		t.Fatalf("AddToBridge after StasisStart: %v", err)
+	}
+}
+
 func TestDTMFBothWays(t *testing.T) {
 	f, clk := newFake()
 	b := f.AddPhone("dev-b", asterisk.Party{}, Behaviour{AnswerAfter: time.Second, DTMF: "12#", DTMFAfter: 2 * time.Second})

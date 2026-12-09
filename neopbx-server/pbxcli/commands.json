@@ -21735,6 +21735,20 @@
       "examples": [
         "neopbx discord end 1 --yes"
       ]
+    },
+    {
+      "name": "discord mine",
+      "summary": "List the Discord channels you may call from your extension.",
+      "route": "GET /api/me/discord-channels",
+      "list": true,
+      "columns": [
+        "id",
+        "number",
+        "name"
+      ],
+      "examples": [
+        "neopbx discord mine"
+      ]
     }
   ],
   "excluded": [
