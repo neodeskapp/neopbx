@@ -7,7 +7,7 @@
  * everywhere (the layout's paste handler).
  */
 
-import { cleanNumber } from '#lib/webcaller/dial.ts';
+import { pastedNumber, smartPasteNumber } from './smartpaste.ts';
 
 /** The parts of `navigator` smart paste uses */
 export interface ClipboardHost {
@@ -25,17 +25,13 @@ export function canPaste(nav: ClipboardHost | undefined): boolean {
 	return reader(nav) !== null;
 }
 
-/** A date, which is written like a number but is none: "09.12.2026", "2026-12-09", "12/9/26" */
-const DATE = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}$/;
-
 /**
- * What the dial pad offers by itself: a number of three digits and more
- * that is not a date. A click on Paste takes any number.
+ * What the dial pad offers by itself, and what a click on Paste takes: the
+ * phone app's rules (smartpaste.ts), so a sign-in code, a date or a short
+ * number is never offered.
  */
 function offerable(text: string): string {
-	if (DATE.test(text.trim())) return '';
-	const n = cleanNumber(text) ?? '';
-	return n.replace(/[^0-9]/g, '').length >= 3 ? n : '';
+	return smartPasteNumber(text) ?? '';
 }
 
 /**
@@ -61,7 +57,7 @@ export async function readNumber(nav: ClipboardHost | undefined): Promise<string
 	const read = reader(nav);
 	if (!read) return null;
 	try {
-		return cleanNumber(await read());
+		return pastedNumber(await read());
 	} catch {
 		return null;
 	}

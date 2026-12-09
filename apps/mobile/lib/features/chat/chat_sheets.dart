@@ -14,23 +14,6 @@ import 'chat_logic.dart';
 import 'chat_models.dart';
 import 'chat_providers.dart';
 
-/// Outlined Material icons used by chat screens that are not yet in [NeoIcons].
-abstract final class ChatIcons {
-  static const attach = Icons.attach_file;
-  static const camera = Icons.photo_camera_outlined;
-  static const photo = Icons.photo_outlined;
-  static const file = Icons.description_outlined;
-  static const more = Icons.more_vert;
-  static const reply = Icons.reply;
-  static const edit = Icons.edit_outlined;
-  static const muted = Icons.notifications_off_outlined;
-  static const quickReply = Icons.bolt_outlined;
-  static const download = Icons.download_outlined;
-  static const sms = Icons.sms_outlined;
-  static const checkDone = Icons.done_all;
-  static const clock = Icons.schedule;
-}
-
 /// Starts a direct conversation, a group conversation or an external SMS thread.
 /// Returns the created conversation's id, or null if dismissed.
 Future<String?> showNewConversationSheet(BuildContext context, WidgetRef ref, {BuildContext? anchor}) =>
@@ -287,7 +270,7 @@ class _NewConversationSheetState extends ConsumerState<_NewConversationSheet> {
                 child: Text(l10n.chatLoadingPeople, style: NeoText.body.copyWith(color: c.ink2)),
               )
             else if (_smsNumbers.isEmpty)
-              NoticeBox(text: l10n.chatNoSmsNumbers, icon: ChatIcons.sms)
+              NoticeBox(text: l10n.chatNoSmsNumbers, icon: NeoIcons.sms)
             else ...[
               Text(l10n.chatSmsFrom, style: NeoText.bodyStrong.copyWith(color: c.ink)),
               const SizedBox(height: NeoSpace.s1),
@@ -354,7 +337,7 @@ Future<void> showPersonSheet({
               label: l10n.call,
               icon: NeoIcons.call,
               // Lime only on a phone bottom sheet over scrim; tablet already has the dial pad's lime button.
-              kind: bottom ? NeoButtonKind.lime : NeoButtonKind.outline,
+              kind: bottom ? NeoButtonKind.lime : NeoButtonKind.text,
               onPressed: callActive
                   ? null
                   : () {
@@ -404,8 +387,9 @@ Future<void> showPersonSheet({
             ),
             const Hairline(),
             LineRow(
-              icon: conv.muted ? ChatIcons.muted : NeoIcons.notifications,
+              icon: conv.muted ? NeoIcons.muted : NeoIcons.notifications,
               label: conv.muted ? l10n.chatUnmute : l10n.chatMute,
+              opens: false,
               switchValue: conv.muted,
               onPressed: () => unawaited(threadCtrl.toggleMute()),
             ),
@@ -413,6 +397,7 @@ Future<void> showPersonSheet({
               LineRow(
                 icon: NeoIcons.check,
                 label: l10n.chatTake,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   await threadCtrl.take();
@@ -431,6 +416,7 @@ Future<void> showPersonSheet({
               LineRow(
                 icon: NeoIcons.close,
                 label: l10n.chatClose,
+                opens: false,
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
                   showCloseConversationSheet(context, ref, conv);
@@ -440,6 +426,7 @@ Future<void> showPersonSheet({
               LineRow(
                 icon: NeoIcons.redial,
                 label: l10n.chatReopen,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   await threadCtrl.reopen();
@@ -449,6 +436,7 @@ Future<void> showPersonSheet({
               LineRow(
                 icon: NeoIcons.remove,
                 label: l10n.chatDelete,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
@@ -502,7 +490,7 @@ Future<void> showConversationActionsSheet({
               ),
             if (conv.kind == 'group' && conv.can.manage)
               LineRow(
-                icon: ChatIcons.edit,
+                icon: NeoIcons.edit,
                 label: l10n.chatRename,
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
@@ -510,8 +498,9 @@ Future<void> showConversationActionsSheet({
                 },
               ),
             LineRow(
-              icon: conv.muted ? ChatIcons.muted : NeoIcons.notifications,
+              icon: conv.muted ? NeoIcons.muted : NeoIcons.notifications,
               label: conv.muted ? l10n.chatUnmute : l10n.chatMute,
+              opens: false,
               switchValue: conv.muted,
               onPressed: () => unawaited(threadCtrl.toggleMute()),
             ),
@@ -519,6 +508,7 @@ Future<void> showConversationActionsSheet({
               LineRow(
                 icon: NeoIcons.check,
                 label: l10n.chatTake,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   await threadCtrl.take();
@@ -537,6 +527,7 @@ Future<void> showConversationActionsSheet({
               LineRow(
                 icon: NeoIcons.close,
                 label: l10n.chatClose,
+                opens: false,
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
                   showCloseConversationSheet(context, ref, conv);
@@ -546,6 +537,7 @@ Future<void> showConversationActionsSheet({
               LineRow(
                 icon: NeoIcons.redial,
                 label: l10n.chatReopen,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   await threadCtrl.reopen();
@@ -555,6 +547,7 @@ Future<void> showConversationActionsSheet({
               LineRow(
                 icon: NeoIcons.signOut,
                 label: l10n.chatLeave,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
@@ -572,6 +565,7 @@ Future<void> showConversationActionsSheet({
               LineRow(
                 icon: NeoIcons.remove,
                 label: l10n.chatDelete,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
@@ -703,6 +697,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> {
                   LineRow(
                     icon: NeoIcons.person,
                     label: l10n.chatMakeOwner,
+                    opens: false,
                     onPressed: () async {
                       Navigator.of(ctx).pop();
                       await ctrl.setMemberRole(member.id, 'owner');
@@ -712,6 +707,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> {
                   LineRow(
                     icon: NeoIcons.person,
                     label: l10n.chatMakeAdmin,
+                    opens: false,
                     onPressed: () async {
                       Navigator.of(ctx).pop();
                       await ctrl.setMemberRole(member.id, 'admin');
@@ -721,6 +717,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> {
                   LineRow(
                     icon: NeoIcons.person,
                     label: l10n.chatMakeMember,
+                    opens: false,
                     onPressed: () async {
                       Navigator.of(ctx).pop();
                       await ctrl.setMemberRole(member.id, 'member');
@@ -729,6 +726,7 @@ class _MembersSheetState extends ConsumerState<_MembersSheet> {
                 LineRow(
                   icon: NeoIcons.remove,
                   label: l10n.chatRemoveMember,
+                  opens: false,
                   onPressed: () async {
                     Navigator.of(ctx).pop();
                     final ok = await _confirmAction(
@@ -945,6 +943,7 @@ Future<void> showMessageActionsSheet({
               LineRow(
                 icon: NeoIcons.copy,
                 label: l10n.chatCopy,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   await Clipboard.setData(ClipboardData(text: message.body));
@@ -953,8 +952,9 @@ Future<void> showMessageActionsSheet({
               ),
             if (allowReply)
               LineRow(
-                icon: ChatIcons.reply,
+                icon: NeoIcons.reply,
                 label: l10n.chatReply,
+                opens: false,
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
                   onReply();
@@ -962,8 +962,9 @@ Future<void> showMessageActionsSheet({
               ),
             if (allowEdit)
               LineRow(
-                icon: ChatIcons.edit,
+                icon: NeoIcons.edit,
                 label: l10n.chatEdit,
+                opens: false,
                 onPressed: () {
                   Navigator.of(sheetContext).pop();
                   onEdit();
@@ -973,6 +974,7 @@ Future<void> showMessageActionsSheet({
               LineRow(
                 icon: NeoIcons.remove,
                 label: l10n.chatDeleteMessage,
+                opens: false,
                 onPressed: () async {
                   Navigator.of(sheetContext).pop();
                   final ok = await _confirmAction(
@@ -1010,24 +1012,27 @@ Future<void> showAttachmentPickerSheet({
         mainAxisSize: MainAxisSize.min,
         children: [
           LineRow(
-            icon: ChatIcons.camera,
+            icon: NeoIcons.camera,
             label: l10n.chatTakePhoto,
+            opens: false,
             onPressed: () {
               Navigator.of(sheetContext).pop();
               onTakePhoto();
             },
           ),
           LineRow(
-            icon: ChatIcons.photo,
+            icon: NeoIcons.photo,
             label: l10n.chatChoosePhoto,
+            opens: false,
             onPressed: () {
               Navigator.of(sheetContext).pop();
               onChoosePhoto();
             },
           ),
           LineRow(
-            icon: ChatIcons.file,
+            icon: NeoIcons.file,
             label: l10n.chatChooseFile,
+            opens: false,
             onPressed: () {
               Navigator.of(sheetContext).pop();
               onChooseFile();
@@ -1105,7 +1110,7 @@ Future<void> showImageViewer({
                     ),
                   ),
                   if (canOpen) NeoIconButton(icon: NeoIcons.openOutside, label: l10n.chatOpenFile, onPressed: onOpen),
-                  NeoIconButton(icon: ChatIcons.download, label: l10n.chatSaveFile, onPressed: onSave),
+                  NeoIconButton(icon: NeoIcons.download, label: l10n.chatSaveFile, onPressed: onSave),
                 ],
               ),
             ),

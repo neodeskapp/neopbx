@@ -105,6 +105,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(clipboard.readTextCalls, 2);
     expect(calls.placed, ['03023125418']);
+
+    // iOS takes a sign-in code for a phone number: Call puts it in the
+    // field and calls nobody.
+    container.read(dialProvider.notifier).clear();
+    await tester.pumpAndSettle();
+    clipboard.setClip('482 913', newToken: '9', isPhoneNumber: true);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Call copied number'));
+    await tester.pumpAndSettle();
+    expect(calls.placed, ['03023125418']);
+    expect(container.read(dialProvider).typed, '482913');
   });
 
   testWidgets('smart paste disappears when dismissed or when typing begins, and ignores sensitive clips', (

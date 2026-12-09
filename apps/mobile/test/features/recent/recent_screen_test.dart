@@ -459,7 +459,7 @@ void main() {
     expect(find.text('Praxis Dr. Albrecht'), findsWidgets);
     expect(find.text('Call back'), findsOneWidget);
     final callBack = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Call back'));
-    expect(callBack.kind, NeoButtonKind.outline, reason: 'dial pad already holds the one lime button on tablet');
+    expect(callBack.kind, NeoButtonKind.text, reason: 'dial pad already holds the one lime button on tablet');
     expect(tester.takeException(), isNull);
 
     // Tablet portrait, Arabic RTL and 200% text scale all render without overflow or errors.

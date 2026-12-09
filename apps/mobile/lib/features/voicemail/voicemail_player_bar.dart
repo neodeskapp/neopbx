@@ -129,8 +129,10 @@ class _VoicemailPlayerBarState extends ConsumerState<VoicemailPlayerBar> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: isPlaying ? c.ink : (state.pressed ? c.pressed : c.bg),
-                  border: Border.all(color: isPlaying ? c.ink : c.lineStrong),
+                  // A filled disc without a frame, the face of the call keys.
+                  color: isPlaying
+                      ? c.ink
+                      : Color.alphaBlend(c.ink.withValues(alpha: state.pressed ? 0.16 : 0.08), c.bg),
                 ),
                 foregroundDecoration: state.focused
                     ? BoxDecoration(
@@ -251,9 +253,8 @@ class _PlayerChipButton extends StatelessWidget {
             decoration: BoxDecoration(
               color: active ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
               borderRadius: BorderRadius.circular(NeoRadius.round),
-              border: state.focused
-                  ? Border.all(color: c.focus, width: 2)
-                  : Border.all(color: active ? c.ink : c.lineStrong),
+              // A word without a frame; filled with ink while it is on.
+              border: state.focused ? Border.all(color: c.focus, width: 2) : null,
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,

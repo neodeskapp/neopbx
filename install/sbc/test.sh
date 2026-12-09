@@ -53,18 +53,35 @@ cleanup() {
 }
 trap cleanup EXIT
 
-docker build -q -t "$tag" --build-arg BASE="$image" - >/dev/null <<'EOF'
+# A failed package step fails the build (apt tries each download again),
+# the build is tried three times, and its output is shown when it fails:
+# an image without systemd used to fail later at "docker run" with no word
+# about apt (#1001).
+build_image() {
+	docker build -q -t "$tag" --build-arg BASE="$image" - <<'EOF'
 ARG BASE
 FROM ${BASE}
 ENV container=docker DEBIAN_FRONTEND=noninteractive
-RUN apt-get update -q \
-	&& apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus ca-certificates curl \
-		iproute2 procps passwd >/dev/null \
+RUN apt-get -o Acquire::Retries=5 update -q \
+	&& apt-get -o Acquire::Retries=5 install -y -q --no-install-recommends systemd systemd-sysv dbus \
+		ca-certificates curl iproute2 procps passwd >/dev/null \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& systemctl mask getty@tty1.service console-getty.service systemd-firstboot.service >/dev/null 2>&1 || true
+	&& test -x /sbin/init
+RUN systemctl mask getty@tty1.service console-getty.service systemd-firstboot.service >/dev/null 2>&1 || true
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
 EOF
+}
+built=0
+for try in 1 2 3; do
+	if out=$(build_image 2>&1); then
+		built=1
+		break
+	fi
+	printf 'The test image did not build (try %s of 3):\n%s\n' "$try" "$out" >&2
+	sleep $((try * 20))
+done
+[ "$built" = 1 ] || exit 1
 
 docker run -d --name "$name" --privileged --cgroupns=private \
 	--tmpfs /run --tmpfs /run/lock --tmpfs /tmp \

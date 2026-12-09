@@ -56,6 +56,39 @@ test('a new link sets the password once, then the account signs in with it', asy
 	await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
 });
 
+test('the link page works by keyboard alone, in dark and in forced colours (#138)', async ({
+	page,
+	baseURL
+}) => {
+	const { token } = await newLink(baseURL!);
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.goto(`${UI}/set-password#${token}`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Set your password' })).toBeVisible();
+	await expectNoAxeViolations(page);
+	const password = page.getByLabel('Password', { exact: false }).first();
+	await password.focus();
+	await page.keyboard.type('link-password-2');
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'Show password' }).first()).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(page.getByLabel('Password again')).toBeFocused();
+	await page.keyboard.type('link-password-2');
+	const submit = page.getByRole('button', { name: 'Set the password' });
+	for (let i = 0; i < 3 && !(await submit.evaluate((el) => el === document.activeElement)); i++)
+		await page.keyboard.press('Tab');
+	await expect(submit).toBeFocused();
+	await page.emulateMedia({ forcedColors: 'active', colorScheme: 'dark' });
+	expect(await password.evaluate((el) => getComputedStyle(el).borderTopStyle)).not.toBe('none');
+	const face = await submit.evaluate((el) => {
+		const cs = getComputedStyle(el);
+		return { border: cs.borderTopStyle, color: cs.color, background: cs.backgroundColor };
+	});
+	expect(face.border).not.toBe('none');
+	expect(face.color).not.toBe(face.background);
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('heading', { level: 1, name: 'Your password is set' })).toBeVisible();
+});
+
 test('an expired link is refused', async ({ page }) => {
 	const token = stackSecret('expired_password_link');
 	test.skip(!token, 'no expired link in E2E_SECRETS_DIR');

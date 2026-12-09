@@ -144,6 +144,9 @@
 		flex: none;
 		align-items: center;
 		min-height: var(--control-h);
+		/* A short label ("Events") still makes a 44 px wide target (#561) */
+		min-inline-size: var(--control-h);
+		justify-content: center;
 		padding: 0;
 		border: 0;
 		border-bottom: 2px solid transparent;
