@@ -6,9 +6,11 @@ button that starts or picks up a call, red only ends one, and amber appears only
 bad. Controls are large and round, and the live call always sits in the same place: the whole
 screen on a phone, the right column on a desktop.
 
-The console keeps its own look. The caller's tokens all start with `--np-`, live in
-`web-ui/src/lib/caller/tokens.css`, and only the caller's layout (and the component kit) loads
-them. This page is the reference for builders; [web-caller.md](web-caller.md) describes what the
+The console keeps its own look. The caller's tokens live in `web-ui/src/lib/caller/tokens.css`,
+which only the caller's layout (and the component kit) loads. The console has tokens of the same
+names, so the caller's apply only while the caller is in the document (`.np-app`, or the mini
+window's `.np-mini-root`): a console page opened after the caller keeps its own values. Ink 3 is
+the console's, which reads at AA on the background and the fill. This page is the reference for builders; [web-caller.md](web-caller.md) describes what the
 caller does.
 
 ## Rules for builders
