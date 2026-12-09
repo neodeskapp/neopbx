@@ -32,7 +32,7 @@ import (
 var bootHead string
 
 // PublicPaths are the console pages that work without a session.
-var PublicPaths = []string{"/login", "/setup", "/error", "/set-password", "/invite", "/kiosk", "/meet"}
+var PublicPaths = []string{"/login", "/setup", "/error", "/set-password", "/confirm-email", "/invite", "/kiosk", "/meet"}
 
 type handlers struct {
 	d     *kit.Deps
@@ -332,7 +332,7 @@ func (h *handlers) language(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	if p := authn.From(r); p != nil && p.Impersonator == nil && p.Token == nil {
 		err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-			if _, err := tx.Exec(ctx, `UPDATE accounts SET language = ?, updated_at = ? WHERE id = ?`, in.Code, store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+			if _, err := tx.Exec(ctx, `UPDATE accounts SET language = ? WHERE id = ?`, in.Code, p.Account.ID); err != nil {
 				return err
 			}
 			return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.language_changed", TargetType: "account",
@@ -382,7 +382,7 @@ func (h *handlers) accessibility(w http.ResponseWriter, r *http.Request) {
 	p := authn.From(r)
 	ctx := r.Context()
 	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET accessibility = ?, updated_at = ? WHERE id = ?`, string(b), store.TimeValue(h.a.Now()), p.Account.ID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET accessibility = ? WHERE id = ?`, string(b), p.Account.ID); err != nil {
 			return err
 		}
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "profile.accessibility_changed", TargetType: "account",

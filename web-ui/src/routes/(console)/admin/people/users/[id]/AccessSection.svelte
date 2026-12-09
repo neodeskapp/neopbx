@@ -312,7 +312,8 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: var(--space-2) var(--space-3);
-		padding: 12px 0;
+		margin-inline: calc(-1 * var(--row-pad-x));
+		padding: 12px var(--row-pad-x);
 		border-bottom: 1px solid var(--np-line);
 	}
 	.label {

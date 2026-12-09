@@ -127,7 +127,7 @@
 
 <style>
 	.invitations {
-		margin: 0;
+		margin: 0 calc(-1 * var(--row-pad-x));
 		padding: 0;
 		list-style: none;
 	}
@@ -137,7 +137,7 @@
 		align-items: center;
 		gap: 12px 20px;
 		min-height: 56px;
-		padding: 8px 0;
+		padding: 8px var(--row-pad-x);
 		border-bottom: 1px solid var(--np-line);
 	}
 	.main {

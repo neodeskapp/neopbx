@@ -298,6 +298,7 @@ func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
 	mux.HandleFunc("POST /step/verify-b-ended", c.verifyBEnded)
 	c.addAndroidSteps(mux)
 	c.addPushSteps(mux)
+	c.addCarSteps(mux)
 
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {

@@ -408,7 +408,7 @@
 					>
 				{/if}
 			</Toolbar>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && (filtered || total > PAGE_SIZE)}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('extensions.count_one', 'extensions.count_other', total))}

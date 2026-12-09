@@ -438,6 +438,250 @@ class AppLocalizationsKo extends AppLocalizations {
   String get cancel => '취소';
 
   @override
+  String get carAddPerson => '사람 추가';
+
+  @override
+  String get carAddTo => '통화에 추가';
+
+  @override
+  String get carAnswer => '받기';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => '대기 중';
+
+  @override
+  String get carAway => '자리 비움';
+
+  @override
+  String get carCall => '전화 걸기';
+
+  @override
+  String get carCallBack => '다시 걸기';
+
+  @override
+  String carCalledLine(String line) {
+    return '$line(으)로 걸려 옴';
+  }
+
+  @override
+  String get carCalling => '거는 중';
+
+  @override
+  String get carContacts => '연락처';
+
+  @override
+  String get carDecline => '거절';
+
+  @override
+  String get carDelete => '삭제';
+
+  @override
+  String get carDiscordChannels => 'Discord 채널';
+
+  @override
+  String get carDoNotDisturb => '방해 금지';
+
+  @override
+  String get carEmptyRoom => '회의실에 아무도 없음';
+
+  @override
+  String get carFavourites => '즐겨찾기';
+
+  @override
+  String get carHangUp => '통화 종료';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, 보류 중';
+  }
+
+  @override
+  String get carHold => '보류';
+
+  @override
+  String get carInUse => '사용 중';
+
+  @override
+  String get carIncoming => '수신';
+
+  @override
+  String get carIncomingCall => '수신 전화';
+
+  @override
+  String get carLockedText => '주차한 후 NeoPBX 잠금을 해제하세요.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX가 잠겨 있습니다';
+
+  @override
+  String get carLoggedIn => '로그인됨';
+
+  @override
+  String get carLoggedOut => '로그아웃됨';
+
+  @override
+  String get carMarkHeard => '들음으로 표시';
+
+  @override
+  String get carMarkNew => '새 메시지로 표시';
+
+  @override
+  String get carMeetings => '회의 및 회의실';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX가 마이크를 사용할 수 없습니다. 주차한 후 설정에서 허용하세요.';
+
+  @override
+  String get carMissed => '부재중';
+
+  @override
+  String get carMore => '더보기';
+
+  @override
+  String get carMute => '음소거';
+
+  @override
+  String get carMuted => '음소거됨';
+
+  @override
+  String get carNeedsPin => 'PIN 필요';
+
+  @override
+  String get carNewMessage => '새 메시지';
+
+  @override
+  String get carNoCalls => '아직 통화가 없습니다';
+
+  @override
+  String get carNoColleagues => '동료가 없습니다';
+
+  @override
+  String get carNoContacts => '연락처가 없습니다';
+
+  @override
+  String get carNoFavourites => '아직 즐겨찾기가 없습니다';
+
+  @override
+  String get carNoMeetings => '오늘 회의가 없습니다';
+
+  @override
+  String get carNoNumber => '번호 없음';
+
+  @override
+  String get carNoQueues => '어떤 대기열에도 속해 있지 않습니다';
+
+  @override
+  String get carNoVoicemail => '음성 메시지가 없습니다';
+
+  @override
+  String get carNotByPhone => '전화로는 불가';
+
+  @override
+  String get carOffline => '오프라인';
+
+  @override
+  String get carOfflineText => '네트워크가 없습니다. NeoPBX가 자동으로 다시 연결합니다.';
+
+  @override
+  String get carOnCall => '통화 중';
+
+  @override
+  String get carOnHold => '보류 중';
+
+  @override
+  String get carOtherCalls => '기타 통화';
+
+  @override
+  String get carOutgoing => '발신';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '회의실에 $count명';
+  }
+
+  @override
+  String get carPhoneSystem => '전화 시스템';
+
+  @override
+  String get carPlay => '재생';
+
+  @override
+  String get carQueues => '대기열';
+
+  @override
+  String get carRecent => '최근';
+
+  @override
+  String get carReconnecting => '다시 연결 중';
+
+  @override
+  String get carResume => '재개';
+
+  @override
+  String get carRinging => '벨 울림';
+
+  @override
+  String get carRooms => '회의실';
+
+  @override
+  String get carRunningNow => '진행 중';
+
+  @override
+  String get carSignedOutText => '주차한 후 NeoPBX에 로그인하세요.';
+
+  @override
+  String get carSignedOutTitle => '로그인되지 않음';
+
+  @override
+  String carStartsAt(String time) {
+    return '$time에 시작';
+  }
+
+  @override
+  String get carStatus => '상태';
+
+  @override
+  String get carStop => '정지';
+
+  @override
+  String get carSwap => '전환';
+
+  @override
+  String get carTalking => '통화 중';
+
+  @override
+  String get carTeam => '팀';
+
+  @override
+  String get carToday => '오늘';
+
+  @override
+  String get carTransfer => '돌려주기';
+
+  @override
+  String get carTransferTo => '돌려줄 대상';
+
+  @override
+  String get carUnmute => '음소거 해제';
+
+  @override
+  String get carUnreachableText => '전화 시스템이 응답하지 않습니다. NeoPBX가 자동으로 다시 시도합니다.';
+
+  @override
+  String get carVoicemail => '음성 사서함';
+
+  @override
+  String carWaiting(String count) {
+    return '$count명 대기 중';
+  }
+
+  @override
+  String get carYourRoom => '내 회의실';
+
+  @override
   String get chatActionFailed => '작업을 완료하지 못했습니다. 다시 시도하세요.';
 
   @override
@@ -746,6 +990,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => '채팅 메시지';
+
+  @override
+  String get chatNotificationMarkRead => '읽음으로 표시';
 
   @override
   String get chatNotificationReply => '답장';

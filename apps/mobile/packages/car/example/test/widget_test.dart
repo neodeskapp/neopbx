@@ -3,36 +3,19 @@ import 'package:neopbx_car/neopbx_car.dart';
 import 'package:neopbx_car_example/main.dart';
 
 void main() {
-  testWidgets('example app syncs Fernhill IT data and displays incoming car actions', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the example hands Fernhill IT to the car and lists what the car taps', (tester) async {
     final fake = FakeCarBridge();
     addTearDown(fake.dispose);
-
     await tester.pumpWidget(NeoPbxCarExampleApp(bridge: fake));
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    expect(fake.latestSnapshot?.favourites.first.name, 'Lea Brandt');
-    expect(fake.latestSnapshot?.favourites.first.number, '+49 30 23125 202');
-    expect(find.text('No requests yet'), findsOneWidget);
+    expect(fake.started, isTrue);
+    expect(fake.model!.screen(CarScreenIds.favourites)!.items.first.title, 'Weekly team call');
+    expect(find.text('Nothing tapped yet'), findsOneWidget);
 
-    fake.simulateCallRequest(
-      const CarCallRequest(
-        number: '+49 30 23125 202',
-        personName: 'Lea Brandt',
-        phoneSystemId: 'fernhill-hq',
-        origin: CarCallOrigin.carPlay,
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.text('Call +49 30 23125 202 on fernhill-hq (carPlay)'),
-      findsOneWidget,
-    );
-
-    // Toggle language to German and verify CarBridge receives German strings.
-    await tester.tap(find.text('Language: en'));
-    await tester.pumpAndSettle();
-    expect(fake.latestStrings, CarStringsTable.german);
+    expect(fake.tap(CarScreenIds.favourites, 'f:201'), isTrue);
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('call|201|Jonas%20Weber'), findsOneWidget);
   });
 }
