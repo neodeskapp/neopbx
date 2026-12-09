@@ -14,7 +14,8 @@
 
   When the row is too narrow for the title (at least 12rem) and the end
   part side by side, the end part moves to a line of its own under the
-  title, at the end side, instead of squeezing the title.
+  title, at the end side, instead of squeezing the title. The actions stay
+  at the row's end.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -96,21 +97,23 @@
 		{/if}
 	</li>
 {:else}
-	<li class={['list-row', targeted && 'has-target', current && 'is-current']}>
+	<li class={['list-row', 'has-body', targeted && 'has-target', current && 'is-current']}>
 		{@render lead()}
-		<span class="row-main">
-			{#if href}
-				<a class="row-title row-target" {href} aria-current={current || undefined}>{title}</a>
-			{:else if onclick}
-				<button type="button" class="row-title row-target" aria-current={current || undefined} {onclick}
-					>{title}</button
-				>
-			{:else}
-				<span class="row-title">{title}</span>
-			{/if}
-			{@render subLine()}
+		<span class="row-body">
+			<span class="row-main">
+				{#if href}
+					<a class="row-title row-target" {href} aria-current={current || undefined}>{title}</a>
+				{:else if onclick}
+					<button type="button" class="row-title row-target" aria-current={current || undefined} {onclick}
+						>{title}</button
+					>
+				{:else}
+					<span class="row-title">{title}</span>
+				{/if}
+				{@render subLine()}
+			</span>
+			{@render tail()}
 		</span>
-		{@render tail()}
 		{#if actions}<span class="row-actions">{@render actions()}</span>{/if}
 		{@render chevronMark()}
 	</li>
@@ -169,6 +172,19 @@
 		gap: var(--space-2);
 		min-width: 0;
 		color: var(--text-muted);
+	}
+	/* With actions, only the title and the end part wrap; the actions stay at
+	   the row's end, so every row of a list has one shape */
+	.list-row.has-body {
+		flex-wrap: nowrap;
+	}
+	.row-body {
+		display: flex;
+		flex: 1 1 auto;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-3);
+		min-width: 0;
 	}
 	/* On a line of its own, the end part keeps to the end side */
 	.row-main + :is(.row-end, .row-actions) {

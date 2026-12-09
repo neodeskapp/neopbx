@@ -136,7 +136,7 @@ test.describe('as a user', () => {
 test.describe('Recording rules', () => {
 	test('lists the seeded rules in the order they are tried; axe finds nothing', async ({ page }) => {
 		await open(page, '/admin/settings/recording/rules', 'Settings');
-		await expect(page.getByText('6 rules')).toBeVisible();
+		await expect(page.locator('main tbody tr:not(.spacer)')).toHaveCount(6);
 		const rows = page.getByRole('row');
 		await expect(rows.nth(1)).toContainText('Works council');
 		await expect(rows.nth(1)).toContainText('Protected from others');
@@ -183,7 +183,7 @@ test.describe('Recording rules', () => {
 		await rowMenu(page, 'Actions for Reception desk', 'Delete…');
 		await confirm(page, 'Delete this rule?', 'Delete');
 		await expectToast(page, 'The rule Reception desk is deleted.');
-		await expect(page.getByText('6 rules')).toBeVisible();
+		await expect(page.getByRole('row', { name: /Reception desk/ })).toHaveCount(0);
 	});
 });
 

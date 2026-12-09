@@ -884,13 +884,14 @@
 	.np-strip button {
 		flex: none;
 	}
+	/* The one action of a strip: a filled pill a finger hits, no frame */
 	.np-strip button,
 	.start-error button {
 		min-height: var(--np-touch);
 		padding: 0 var(--np-space-4);
-		border: 1px solid var(--np-line-strong);
-		border-radius: var(--np-radius-m);
-		background: none;
+		border: 0;
+		border-radius: var(--np-radius-round);
+		background: color-mix(in srgb, var(--np-ink) 8%, var(--np-bg));
 		color: var(--np-ink);
 		font: inherit;
 		font-weight: 500;
@@ -1072,8 +1073,9 @@
 		.icon-link:hover,
 		.list-tab:hover,
 		.tab:hover,
-		.np-strip button:hover {
-			background: var(--np-hover);
+		.np-strip button:hover,
+		.start-error button:hover {
+			background: color-mix(in srgb, var(--np-ink) 14%, var(--np-bg));
 		}
 	}
 	@media (max-width: 359px) {

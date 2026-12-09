@@ -64,9 +64,9 @@
 </div>
 <div class="actions">
 	{#if running}
-		<Btn glyph="pause" onclick={() => stop?.()}>{t('webcaller.settings.stop_test')}</Btn>
+		<Btn variant="text" glyph="pause" onclick={() => stop?.()}>{t('webcaller.settings.stop_test')}</Btn>
 	{:else}
-		<Btn glyph="mic" onclick={() => void start()}>{t('webcaller.settings.test_mic')}</Btn>
+		<Btn variant="text" glyph="mic" onclick={() => void start()}>{t('webcaller.settings.test_mic')}</Btn>
 	{/if}
 </div>
 {#if error}<p class="error" role="alert">{error}</p>{/if}

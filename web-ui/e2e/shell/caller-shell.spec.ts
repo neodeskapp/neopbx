@@ -134,9 +134,9 @@ async function runCallerShellFlow(
 	await page.goto(`${UI}/phone`);
 	await expectNoErrorScreen(page);
 
-	// First run: audio setup mounts speaker/microphone DeviceSelect lists, then Skip exits it
+	// First run: audio setup mounts speaker/microphone DeviceSelect lists, then Start exits it
 	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible(NAV_TIMEOUT);
-	await page.getByRole('button', { name: 'Skip' }).click();
+	await page.getByRole('button', { name: 'Start' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Test your audio' })).toHaveCount(0);
 	await expectNoErrorScreen(page);
 
