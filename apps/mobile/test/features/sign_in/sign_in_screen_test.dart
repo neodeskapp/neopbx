@@ -284,7 +284,7 @@ void main() {
     final qrButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Scan QR code'));
     final continueButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Continue'));
     expect(qrButton.kind, NeoButtonKind.primary);
-    expect(continueButton.kind, NeoButtonKind.outline);
+    expect(continueButton.kind, NeoButtonKind.text);
 
     final qrRect = tester.getRect(find.widgetWithText(NeoButton, 'Scan QR code'));
     final addressRect = tester.getRect(find.byKey(const ValueKey('address')));
@@ -316,7 +316,7 @@ void main() {
     final qrButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Scan QR code'));
     final continueButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Continue'));
     expect(qrButton.kind, NeoButtonKind.primary);
-    expect(continueButton.kind, NeoButtonKind.outline);
+    expect(continueButton.kind, NeoButtonKind.text);
     expect(
       tester.getRect(find.widgetWithText(NeoButton, 'Scan QR code')).bottom,
       lessThan(tester.getRect(find.byKey(const ValueKey('address'))).top),

@@ -2293,9 +2293,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsCallWaiting => 'Anklopfen';
 
   @override
-  String get settingsCallWaitingHint => 'Erlaubt einen zweiten Anruf, während du telefonierst.';
-
-  @override
   String get settingsCalls => 'Anrufe';
 
   @override
@@ -2375,9 +2372,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Eingehende Anrufe';
-
-  @override
-  String get settingsNotifyCallsHint => 'Immer an, damit du keinen Anruf verpasst.';
 
   @override
   String get settingsNotifyHidePreview => 'Absender und Nachrichtentext ausblenden';
@@ -2508,12 +2502,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Testton abspielen';
-
-  @override
-  String get settingsTextSize => 'Textgröße';
-
-  @override
-  String get settingsTextSizeHint => 'Folgt der Textgröße des Telefons.';
 
   @override
   String get settingsTitle => 'Einstellungen';
@@ -2706,11 +2694,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get signInScanQr => 'QR-Code scannen';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Deine Sitzung wurde auf dem Server beendet, melde dich bitte neu an.';
 
   @override
@@ -2900,11 +2883,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get teamDepartment => 'Abteilung';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, Nebenstelle $number';
-  }
-
-  @override
   String get teamEmptyText => 'Deine Kollegen und ihr Status erscheinen hier.';
 
   @override
@@ -2962,11 +2940,6 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count wartend';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active von $total aktiv';
   }
 
   @override
@@ -3153,9 +3126,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Die Ansagen konnten nicht geladen werden.';
-
-  @override
-  String get voicemailGreetingsIntro => 'Anrufer hören vor dem Ton eine Ansage. Ohne eigene läuft die Standardansage.';
 
   @override
   String get voicemailGroupAdmin => 'Mailbox';

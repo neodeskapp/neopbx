@@ -45,21 +45,39 @@ describe('the view in the address', () => {
 			q: 'ben',
 			department: '3',
 			reach: 'no_device',
+			flag: '',
 			page: 2
 		});
-		expect(peopleViewFromParams(new URLSearchParams('department=x&reach=offline&page=-1'))).toEqual({
+		expect(
+			peopleViewFromParams(new URLSearchParams('department=x&reach=offline&flag=nonsense&page=-1'))
+		).toEqual({
 			q: '',
 			department: '',
 			reach: '',
+			flag: '',
 			page: 1
 		});
 	});
 
+	test('keeps a flag the Admin home links to', () => {
+		for (const flag of ['email_unconfirmed', 'email_duplicate', 'directory_entry_gone'] as const) {
+			const view = peopleViewFromParams(new URLSearchParams(`flag=${flag}`));
+			expect(view.flag).toBe(flag);
+			expect(peopleViewSearch(view)).toBe(`?flag=${flag}`);
+		}
+	});
+
 	test('writes only what is not the default, and reads back the same view', () => {
-		const view = { q: '301', department: '', reach: 'unreachable' as const, page: 3 };
-		expect(peopleViewSearch(view)).toBe('?q=301&reach=unreachable&page=3');
+		const view = {
+			q: '301',
+			department: '',
+			reach: 'unreachable' as const,
+			flag: 'email_unconfirmed' as const,
+			page: 3
+		};
+		expect(peopleViewSearch(view)).toBe('?q=301&reach=unreachable&flag=email_unconfirmed&page=3');
 		expect(peopleViewFromParams(new URLSearchParams(peopleViewSearch(view)))).toEqual(view);
-		expect(peopleViewSearch({ q: '', department: '', reach: '', page: 1 })).toBe('');
+		expect(peopleViewSearch({ q: '', department: '', reach: '', flag: '', page: 1 })).toBe('');
 	});
 });
 

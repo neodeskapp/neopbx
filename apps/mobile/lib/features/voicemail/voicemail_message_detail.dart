@@ -115,16 +115,10 @@ class VoicemailMessageDetail extends StatelessWidget {
                 style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
               ),
             ),
-          Container(
-            padding: const EdgeInsetsDirectional.only(start: NeoSpace.s3),
-            decoration: BoxDecoration(
-              border: BorderDirectional(start: BorderSide(color: c.lineStrong, width: 2)),
-            ),
-            child: SelectableText(
-              transcriptText,
-              key: Key('voicemail_transcript_${message.id}'),
-              style: NeoText.body.copyWith(color: c.ink),
-            ),
+          SelectableText(
+            transcriptText,
+            key: Key('voicemail_transcript_${message.id}'),
+            style: NeoText.body.copyWith(color: c.ink),
           ),
         ] else if (transcriptStatus == 'pending') ...[
           const SizedBox(height: NeoSpace.s3),
@@ -153,7 +147,7 @@ class VoicemailMessageDetail extends StatelessWidget {
                 key: Key('voicemail_callback_${message.id}'),
                 label: l10n.voicemailCallBack,
                 icon: NeoIcons.call,
-                kind: NeoLayout.of(context).isTablet ? NeoButtonKind.outline : NeoButtonKind.lime,
+                kind: NeoLayout.of(context).isTablet ? NeoButtonKind.fill : NeoButtonKind.lime,
                 onPressed: onCallBack,
               ),
             if (message.isColleague)

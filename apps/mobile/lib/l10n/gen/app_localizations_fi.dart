@@ -2286,9 +2286,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get settingsCallWaiting => 'Koputus';
 
   @override
-  String get settingsCallWaitingHint => 'Salli toisen puhelun hälyttää puhelun aikana.';
-
-  @override
   String get settingsCalls => 'Puhelut';
 
   @override
@@ -2369,9 +2366,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Saapuvat puhelut';
-
-  @override
-  String get settingsNotifyCallsHint => 'Aina päällä, jotta et menetä puheluita.';
 
   @override
   String get settingsNotifyHidePreview => 'Piilota lähettäjä ja viestin teksti';
@@ -2501,12 +2495,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Toista testiääni';
-
-  @override
-  String get settingsTextSize => 'Tekstin koko';
-
-  @override
-  String get settingsTextSizeHint => 'Noudattaa puhelimen tekstikoon asetusta.';
 
   @override
   String get settingsTitle => 'Asetukset';
@@ -2697,11 +2685,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInScanQr => 'Skannaa QR-koodi';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Istuntosi päättyi palvelimella, joten sinun on kirjauduttava uudelleen.';
 
   @override
@@ -2890,11 +2873,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get teamDepartment => 'Osasto';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, alanumero $number';
-  }
-
-  @override
   String get teamEmptyText => 'Kollegasi ja heidän tilansa näkyvät tässä.';
 
   @override
@@ -2952,11 +2930,6 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count jonossa';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active / $total aktiivisena';
   }
 
   @override
@@ -3142,10 +3115,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Tervehdyksiä ei voitu ladata.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Soittajat kuulevat tervehdyksen ennen äänimerkkiä. Ilman omaa tervehdystä soi oletustiedote.';
 
   @override
   String get voicemailGroupAdmin => 'Vastaaja';

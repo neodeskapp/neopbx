@@ -380,13 +380,9 @@ class _VoicemailHeader extends StatelessWidget {
               padding: const EdgeInsetsDirectional.only(end: NeoSpace.s2, bottom: NeoSpace.s2),
               child: Semantics(
                 liveRegion: true,
-                child: Container(
-                  padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s3, NeoSpace.s2, NeoSpace.s2, NeoSpace.s2),
-                  decoration: BoxDecoration(
-                    color: c.raised,
-                    border: Border.all(color: c.lineStrong),
-                    borderRadius: BorderRadius.circular(NeoRadius.m),
-                  ),
+                // "Deleted" with Undo as a plain row, no box.
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.symmetric(vertical: NeoSpace.s1),
                   child: Row(
                     children: [
                       Expanded(

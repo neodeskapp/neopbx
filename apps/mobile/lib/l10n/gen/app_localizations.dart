@@ -4249,12 +4249,6 @@ abstract class AppLocalizations {
   /// **'Call waiting'**
   String get settingsCallWaiting;
 
-  /// Product key mobile.settings.call_waiting_hint
-  ///
-  /// In en, this message translates to:
-  /// **'Allow a second call to ring while you are on a call.'**
-  String get settingsCallWaitingHint;
-
   /// Product key mobile.settings.calls
   ///
   /// In en, this message translates to:
@@ -4410,12 +4404,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incoming calls'**
   String get settingsNotifyCalls;
-
-  /// Product key mobile.settings.notify_calls_hint
-  ///
-  /// In en, this message translates to:
-  /// **'Always on so you do not miss a call.'**
-  String get settingsNotifyCallsHint;
 
   /// Product key mobile.settings.notify_hide_preview
   ///
@@ -4656,18 +4644,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Play a test tone'**
   String get settingsTestSpeaker;
-
-  /// Product key mobile.settings.text_size
-  ///
-  /// In en, this message translates to:
-  /// **'Text size'**
-  String get settingsTextSize;
-
-  /// Product key mobile.settings.text_size_hint
-  ///
-  /// In en, this message translates to:
-  /// **'Follows the phone’s text size setting.'**
-  String get settingsTextSizeHint;
 
   /// Product key mobile.settings.title
   ///
@@ -4992,12 +4968,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan QR code'**
   String get signInScanQr;
-
-  /// Product key mobile.sign_in.server
-  ///
-  /// In en, this message translates to:
-  /// **'{host}, NeoPBX {version}'**
-  String signInServer(String host, String version);
 
   /// Product key mobile.sign_in.session_ended
   ///
@@ -5347,12 +5317,6 @@ abstract class AppLocalizations {
   /// **'Department'**
   String get teamDepartment;
 
-  /// Product key mobile.team.department_extension
-  ///
-  /// In en, this message translates to:
-  /// **'{department}, extension {number}'**
-  String teamDepartmentExtension(String department, String number);
-
   /// Product key mobile.team.empty_text
   ///
   /// In en, this message translates to:
@@ -5460,12 +5424,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{state}, {count} waiting'**
   String teamQueueWaiting(String count, String state);
-
-  /// Product key mobile.team.queues_summary
-  ///
-  /// In en, this message translates to:
-  /// **'{active} of {total} active'**
-  String teamQueuesSummary(String active, String total);
 
   /// Product key mobile.team.search
   ///
@@ -5814,12 +5772,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The greetings could not be loaded.'**
   String get voicemailGreetingsFailed;
-
-  /// Product key voicemail.greetings_intro
-  ///
-  /// In en, this message translates to:
-  /// **'Callers hear a greeting before the tone. Without one of your own the default prompt plays.'**
-  String get voicemailGreetingsIntro;
 
   /// Product key voicemail.group_admin
   ///

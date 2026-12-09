@@ -2291,9 +2291,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsCallWaiting => 'Llamada en espera';
 
   @override
-  String get settingsCallWaitingHint => 'Permitir que suene una segunda llamada mientras estás en una llamada.';
-
-  @override
   String get settingsCalls => 'Llamadas';
 
   @override
@@ -2374,9 +2371,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Llamadas entrantes';
-
-  @override
-  String get settingsNotifyCallsHint => 'Siempre activado para que no pierdas ninguna llamada.';
 
   @override
   String get settingsNotifyHidePreview => 'Ocultar remitente y texto del mensaje';
@@ -2506,12 +2500,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Reproducir un tono de prueba';
-
-  @override
-  String get settingsTextSize => 'Tamaño del texto';
-
-  @override
-  String get settingsTextSizeHint => 'Sigue el ajuste de tamaño de texto del teléfono.';
 
   @override
   String get settingsTitle => 'Ajustes';
@@ -2704,11 +2692,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get signInScanQr => 'Escanear código QR';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Tu sesión terminó en el servidor, así que debes iniciar sesión de nuevo.';
 
   @override
@@ -2898,11 +2881,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get teamDepartment => 'Departamento';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, extensión $number';
-  }
-
-  @override
   String get teamEmptyText => 'Aquí aparecen tus compañeros y su estado.';
 
   @override
@@ -2960,11 +2938,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count en espera';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active de $total activas';
   }
 
   @override
@@ -3151,10 +3124,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'No se han podido cargar los saludos.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Quien llama oye un saludo antes del tono. Sin uno propio suena la locución predeterminada.';
 
   @override
   String get voicemailGroupAdmin => 'Buzón';

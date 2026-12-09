@@ -7075,7 +7075,7 @@
         "operationId": "confirmEmail",
         "tags": ["auth"],
         "summary": "Confirm an address with the link mailed to it",
-        "description": "Needs no sign-in: the link is the proof that the address is the account's. The address becomes the account's, as a confirmed one, and the old address gets a notice. The link works once (404 `link_invalid`).",
+        "description": "Needs no sign-in: the link is the proof that the address is the account's. The address becomes the account's, as a confirmed one, and the old address gets a notice. The link works once (404 `link_invalid`). An address another local account has as a confirmed one is refused with 409 `email_confirmed_elsewhere`, which names no account, and the link ends.",
         "security": [],
         "parameters": [
           {
@@ -7105,6 +7105,7 @@
           },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
@@ -10546,6 +10547,16 @@
             "description": "reachable, unreachable or no_device."
           },
           {
+            "name": "flag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["email_unconfirmed", "email_duplicate", "directory_entry_gone"]
+            },
+            "description": "email_unconfirmed: local accounts without a system role whose address nobody confirmed, which links no provider's person; email_duplicate: local accounts whose confirmed address another local account has confirmed too; directory_entry_gone: directory accounts the directory check disabled because their entry is gone."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -10946,6 +10957,52 @@
         }
       }
     },
+    "/api/users/email-confirmations": {
+      "post": {
+        "operationId": "confirmUserEmails",
+        "tags": ["users"],
+        "summary": "Mark the addresses of many accounts as confirmed",
+        "description": "For an admin who checked that the addresses belong to their people, such as the addresses from before migration 0050, which link no provider's person until they are confirmed. Needs a step-up in a browser. Each account is checked as `PATCH /api/users/{id}` with `email_confirmed` checks it: one the admin may manage (never the own, never an owner), with an address that no other local account has as a confirmed one. Each confirmation is audited on its own (`account.updated`). The others are answered in `skipped` with the reason: `account_not_found`, `cannot_manage_account`, `owner_account`, `email_missing`, `email_already_confirmed`, `email_confirmed_elsewhere`.",
+        "x-permission": "account.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["user_ids"],
+                "additionalProperties": false,
+                "properties": {
+                  "user_ids": { "type": "array", "items": { "type": "string" }, "maxItems": 200, "description": "The accounts' ids, 1 to 200." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/EmailConfirmations" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/users/avatars": {
       "get": {
         "operationId": "listAvatars",
@@ -11025,7 +11082,7 @@
         "operationId": "updateUser",
         "tags": ["users"],
         "summary": "Change an account's profile",
-        "description": "Only the members sent change. An address set here counts as confirmed: the admin may manage the account and vouches for it. `email_confirmed` true confirms the address the account has, false takes the confirmation back.",
+        "description": "Only the members sent change. An address set here counts as confirmed: the admin may manage the account and vouches for it. `email_confirmed` true confirms the address the account has, false takes the confirmation back. An address another local account has as a confirmed one is never confirmed twice: `email_confirmed` true is refused with 409 `email_confirmed_elsewhere`, and an address set here stays unconfirmed.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -11092,6 +11149,7 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
           "412": {
             "$ref": "#/components/responses/Error"
           },
@@ -64959,6 +65017,25 @@
           }
         }
       },
+      "EmailConfirmations": {
+        "type": "object",
+        "required": ["confirmed_ids", "skipped"],
+        "additionalProperties": false,
+        "properties": {
+          "confirmed_ids": { "type": "array", "items": { "type": "string" }, "description": "The ids of the accounts whose address is confirmed now." },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["user_id", "code"],
+              "additionalProperties": false,
+              "properties": { "user_id": { "type": "string" }, "code": { "type": "string" } }
+            },
+            "description": "The accounts left as they were, with the reason."
+          }
+        },
+        "description": "What a confirmation of many addresses did."
+      },
       "EmailConfirmationInfo": {
         "type": "object",
         "required": ["username", "display_name", "email", "expires_at"],
@@ -74148,7 +74225,11 @@
               "certificate_expired",
               "certificate_expiring",
               "mail_failing",
-              "update_ready"
+              "update_ready",
+              "emails_unconfirmed",
+              "emails_duplicate",
+              "directory_accounts_disabled",
+              "directory_check_held"
             ]
           },
           "severity": {
@@ -88141,7 +88222,8 @@
               "backup_failed",
               "attack",
               "updates",
-              "failover"
+              "failover",
+              "accounts"
             ]
           },
           "on": {

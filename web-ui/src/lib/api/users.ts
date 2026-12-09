@@ -324,3 +324,18 @@ export function setUserPanelAccess(id: string, sections: Record<string, Level>):
 		body: { sections }
 	});
 }
+
+/** What POST /api/users/email-confirmations did: the accounts marked, and the others with the reason */
+export const EmailConfirmations = v.object({
+	confirmed_ids: v.array(v.string()),
+	skipped: v.array(v.object({ user_id: v.string(), code: v.string() }))
+});
+export type EmailConfirmations = v.InferOutput<typeof EmailConfirmations>;
+
+/** Marks the addresses of these accounts as confirmed (a step-up first; each account the admin may manage) */
+export function confirmEmails(userIds: readonly string[]): Promise<EmailConfirmations> {
+	return api(wrapped(EmailConfirmations), '/api/users/email-confirmations', {
+		method: 'POST',
+		body: { user_ids: userIds }
+	});
+}

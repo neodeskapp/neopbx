@@ -161,7 +161,8 @@ export const ALERT_TOPICS = [
 	'backup_failed',
 	'attack',
 	'updates',
-	'failover'
+	'failover',
+	'accounts'
 ] as const;
 export type AlertTopicKey = (typeof ALERT_TOPICS)[number];
 

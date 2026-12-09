@@ -2259,9 +2259,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCallWaiting => '呼叫等待';
 
   @override
-  String get settingsCallWaitingHint => '通话时允许第二个来电响铃。';
-
-  @override
   String get settingsCalls => '通话';
 
   @override
@@ -2340,9 +2337,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => '来电';
-
-  @override
-  String get settingsNotifyCallsHint => '始终开启，避免漏接来电。';
 
   @override
   String get settingsNotifyHidePreview => '隐藏发送者和消息正文';
@@ -2471,12 +2465,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => '播放测试音';
-
-  @override
-  String get settingsTextSize => '文字大小';
-
-  @override
-  String get settingsTextSizeHint => '跟随手机的文字大小设置。';
 
   @override
   String get settingsTitle => '设置';
@@ -2655,11 +2643,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInScanQr => '扫描二维码';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host，NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => '你的会话已在服务器上结束，因此需要重新登录。';
@@ -2850,11 +2833,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get teamDepartment => '部门';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department，分机 $number';
-  }
-
-  @override
   String get teamEmptyText => '你的同事及其状态会显示在这里。';
 
   @override
@@ -2912,11 +2890,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state，$count 人等待';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active/$total 已激活';
   }
 
   @override
@@ -3102,9 +3075,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => '无法加载问候语。';
-
-  @override
-  String get voicemailGreetingsIntro => '来电者在提示音前会听到问候语。没有自己的问候语时播放默认提示音。';
 
   @override
   String get voicemailGroupAdmin => '语音信箱';
@@ -5573,9 +5543,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsCallWaiting => '插撥';
 
   @override
-  String get settingsCallWaitingHint => '通話時允許第二通來電響鈴。';
-
-  @override
   String get settingsCalls => '通話';
 
   @override
@@ -5654,9 +5621,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsNotifyCalls => '來電';
-
-  @override
-  String get settingsNotifyCallsHint => '一律開啟，避免漏接來電。';
 
   @override
   String get settingsNotifyHidePreview => '隱藏寄件者與訊息內容';
@@ -5785,12 +5749,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsTestSpeaker => '播放測試音';
-
-  @override
-  String get settingsTextSize => '文字大小';
-
-  @override
-  String get settingsTextSizeHint => '跟隨手機的文字大小設定。';
 
   @override
   String get settingsTitle => '設定';
@@ -5969,11 +5927,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInScanQr => '掃描 QR 碼';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host，NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => '你的工作階段已在伺服器上結束，因此需要重新登入。';
@@ -6164,11 +6117,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get teamDepartment => '部門';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department，分機 $number';
-  }
-
-  @override
   String get teamEmptyText => '你的同事及其狀態會顯示在這裡。';
 
   @override
@@ -6226,11 +6174,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state，$count 人等待';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active/$total 已啟用';
   }
 
   @override
@@ -6416,9 +6359,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get voicemailGreetingsFailed => '無法載入問候語。';
-
-  @override
-  String get voicemailGreetingsIntro => '來電者在提示音前會聽到問候語。沒有自己的問候語時播放預設提示音。';
 
   @override
   String get voicemailGroupAdmin => '語音信箱';

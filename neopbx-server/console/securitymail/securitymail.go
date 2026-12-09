@@ -111,6 +111,9 @@ type Notice struct {
 	// MethodAdmin), or the way a password changed (PasswordBySelf,
 	// PasswordByLink).
 	Method string
+	// PINsReset says, for identity_linked, that the PINs of the account's
+	// extension were reset.
+	PINsReset bool
 	// Name is the passkey's or the token's name, or the provider's of identity_linked.
 	Name string
 	// IP and Browser describe a sign-in; At is when it happened.
@@ -267,7 +270,8 @@ func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
 		c.Note = []string{t("server.mail.token_created.not_you", nil)}
 	case KindEmailConfirm:
 		subject = t("server.mail.email_confirm.subject", nil)
-		c.Paragraphs = []string{t("server.mail.email_confirm.lead", i18n.Vars{"username": n.Account.Username, "email": n.Address})}
+		c.Paragraphs = []string{t("server.mail.email_confirm.lead", i18n.Vars{"username": n.Account.Username, "email": n.Address}),
+			t("server.mail.email_confirm.single_sign_on", nil)}
 		c.Button, c.URL = t("server.mail.email_confirm.action", nil), n.Link
 		c.Note = []string{t("server.mail.link_expires", i18n.Vars{"time": s.when(n.Account, n.LinkExpires)}),
 			t("server.mail.email_confirm.ignore", nil)}
@@ -280,6 +284,9 @@ func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
 		provider := i18n.Vars{"username": n.Account.Username, "provider": n.Name}
 		subject = t("server.mail.identity_linked.subject", provider)
 		c.Paragraphs = []string{t("server.mail.identity_linked.lead", provider), t("server.mail.identity_linked.ended", nil)}
+		if n.PINsReset {
+			c.Paragraphs = append(c.Paragraphs, t("server.mail.identity_linked.pins_reset", nil))
+		}
 		c.Facts = []brandmail.Fact{{Label: t("server.mail.fact_time", nil), Value: s.when(n.Account, n.At)}}
 		c.Note = []string{t("server.mail.identity_linked.not_you", provider)}
 	case KindTest:

@@ -144,9 +144,9 @@ List<(String, Widget)> gallerySections(BuildContext context) {
         const NeoButton(label: 'Send now'),
         NeoTextButton(label: 'Send to voicemail', onPressed: () {}),
         NeoIconButton(icon: NeoIcons.settings, label: 'Settings', onPressed: () {}),
-        NeoIconButton(icon: NeoIcons.call, label: 'Call', outline: true, onPressed: () {}),
-        NeoIconButton(icon: NeoIcons.star, label: 'Favourites only', outline: true, on: true, onPressed: () {}),
-        const NeoIconButton(icon: NeoIcons.call, label: 'Call', outline: true),
+        NeoIconButton(icon: NeoIcons.call, label: 'Call', disc: true, onPressed: () {}),
+        NeoIconButton(icon: NeoIcons.star, label: 'Favourites only', disc: true, on: true, onPressed: () {}),
+        const NeoIconButton(icon: NeoIcons.call, label: 'Call', disc: true),
       ]),
     ),
     (

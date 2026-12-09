@@ -133,7 +133,10 @@ void main() {
 
     await tester.tap(find.text('Log into all'));
     await tester.pumpAndSettle();
-    expect(find.text('2 of 2 active'), findsOneWidget);
+    // With every queue on, only Log out of all is left: the switches say the rest.
+    expect(find.text('Log into all'), findsNothing);
+    expect(find.text('Log out of all'), findsOneWidget);
+    expect(find.textContaining('of 2 active'), findsNothing);
 
     // Department filter narrows visible colleagues.
     await tester.tap(find.bySemanticsLabel('Sales'));
@@ -281,7 +284,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Jonas Weber'), findsWidgets);
     final callBtn = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Call'));
-    expect(callBtn.kind, NeoButtonKind.outline, reason: 'dial pad already holds the one lime button on tablet');
+    expect(callBtn.kind, NeoButtonKind.fill, reason: 'dial pad already holds the one lime button on tablet');
     expect(tester.takeException(), isNull);
 
     // Tablet portrait, 200% text and Arabic RTL render without errors.
