@@ -221,3 +221,25 @@ export const EXAMPLE = {
 	header: 'Authorization',
 	headerValue: 'Bearer {{secret.api_key}}'
 } as const;
+
+/** The steps as a person asks for them ("Say something"), in the add dialog */
+export const ADD_KEY: Readonly<Record<string, string>> = {
+	play: 'callflows.story.add.play',
+	menu: 'callflows.story.add.menu',
+	input: 'callflows.story.add.input',
+	speech_input: 'callflows.story.add.speech_input',
+	record: 'callflows.story.add.record',
+	transfer: 'callflows.story.add.transfer',
+	disconnect: 'callflows.story.add.disconnect',
+	make_call: 'callflows.story.add.make_call',
+	office_hours: 'callflows.story.add.office_hours',
+	date_time: 'callflows.story.add.date_time',
+	condition: 'callflows.story.add.condition',
+	loop: 'callflows.story.add.loop',
+	http_request: 'callflows.story.add.http_request',
+	lookup: 'callflows.story.add.lookup',
+	email: 'callflows.story.add.email',
+	set: 'callflows.story.add.set',
+	extension_status: 'callflows.story.add.extension_status',
+	log: 'callflows.story.add.log'
+};

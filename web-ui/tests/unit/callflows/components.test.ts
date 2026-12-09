@@ -1,9 +1,8 @@
 /**
- * The canvas, the outline and the properties panel with the real English
+ * The canvas and the properties panel with the real English
  * strings and the order line recorded from a seeded server: nodes named
  * for screen readers, the keyboard's way between them, moving a node,
- * delete and open by key, connecting in the panel, and the outline's
- * order.
+ * delete and open by key and connecting in the panel.
  */
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import * as v from 'valibot';
@@ -15,7 +14,6 @@ import { CallFlowDetail, Catalogue, type Finding } from '../../../src/lib/api/ca
 import Canvas from '../../../src/lib/callflows/Canvas.svelte';
 import { FlowEditor } from '../../../src/lib/callflows/editor.svelte.ts';
 import NodePanel from '../../../src/lib/callflows/NodePanel.svelte';
-import Outline from '../../../src/lib/callflows/Outline.svelte';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
@@ -105,33 +103,6 @@ describe('Canvas', () => {
 	});
 });
 
-describe('Outline', () => {
-	test('lists the nodes in the order a call meets them, with where each output leads', async () => {
-		const e = editor();
-		const onselect = vi.fn();
-		render(Outline, { editor: e, catalogue, findings: [], onselect });
-		const list = screen.getByRole('list', { name: 'The flow in the order a call meets it' });
-		const items = within(list)
-			.getAllByRole('listitem')
-			.filter((li) => li.parentElement === list);
-		expect(items[0]?.textContent).toContain('The call starts here.');
-		expect(items[1]?.textContent).toContain('Reached from Start by Next.');
-		expect(items[1]?.textContent).toContain('Valid leads to');
-		await fireEvent.click(within(items[1]!).getByRole('button', { name: /Input/ }));
-		expect(onselect).toHaveBeenCalledWith('ask');
-	});
-
-	test('says when an output leads nowhere', () => {
-		const e = editor();
-		e.load({
-			...detail.draft,
-			edges: detail.draft.edges.filter((x) => !(x.from === 'ask' && x.port === 'timeout'))
-		});
-		render(Outline, { editor: e, catalogue, findings: [], onselect: () => {} });
-		expect(screen.getByText('No key leads nowhere')).toBeTruthy();
-	});
-});
-
 describe('NodePanel', () => {
 	test('asks how to choose a node while none is selected', () => {
 		render(NodePanel, {
@@ -143,7 +114,7 @@ describe('NodePanel', () => {
 			departmentId: '1',
 			ondelete: () => {}
 		});
-		expect(screen.getByText(/Select a component on the canvas or in the outline/)).toBeTruthy();
+		expect(screen.getByText(/Select a component on the map/)).toBeTruthy();
 	});
 
 	test('connects an output with its select and renames the node', async () => {

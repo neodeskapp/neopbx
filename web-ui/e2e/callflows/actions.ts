@@ -10,6 +10,19 @@ export async function openFlow(page: Page, name: string): Promise<void> {
 	await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 	await page.getByRole('row', { name: new RegExp(name) }).click();
 	await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+	await expect(story(page)).toBeVisible();
+}
+
+/** The story: the flow from top to bottom, one row per step */
+export const story = (page: Page) => page.getByRole('list', { name: 'The flow, step by step' });
+
+/** A row of the story by its sentence */
+export const step = (page: Page, sentence: string | RegExp) =>
+	story(page).getByRole('button', { name: sentence, exact: typeof sentence === 'string' });
+
+/** Shows the map: the flow as boxes and wires */
+export async function showMap(page: Page): Promise<void> {
+	await page.getByRole('tab', { name: 'Map' }).click();
 	await expect(page.getByRole('group', { name: 'Canvas' })).toBeVisible();
 }
 
@@ -21,6 +34,14 @@ export const node = (page: Page, name: string) =>
 export async function more(page: Page, item: string | RegExp): Promise<void> {
 	await page.getByRole('button', { name: 'More' }).click();
 	await page.getByRole('menuitem', { name: item }).click();
+}
+
+/** Adds a step in the story's dialog, after the row the button belongs to */
+export async function addStep(page: Page, after: string | RegExp, what: string): Promise<void> {
+	await story(page).getByRole('button', { name: after }).click();
+	const d = page.getByRole('dialog', { name: 'What should happen?' });
+	await d.getByRole('button', { name: new RegExp(`^${what}`) }).click();
+	await expect(d).toHaveCount(0);
 }
 
 export async function addComponent(page: Page, name: string): Promise<void> {

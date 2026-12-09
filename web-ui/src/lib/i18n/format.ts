@@ -985,6 +985,20 @@ export function formatWords(items: readonly string[]): string {
 	return fmt.format(items);
 }
 
+/** Choices of the console as "A, B or C", in the console language like formatWords */
+export function formatChoices(items: readonly string[]): string {
+	const formats = formatLocale();
+	const lang = i18n.lang || 'en';
+	const locale = formats.split('-')[0] === lang.split('-')[0] ? formats : lang;
+	const key = `${locale}|choices`;
+	let fmt = listFormats.get(key);
+	if (!fmt) {
+		fmt = new Intl.ListFormat(locale, { type: 'disjunction', style: 'long' });
+		listFormats.set(key, fmt);
+	}
+	return fmt.format(items);
+}
+
 const nameFormats = new Map<string, Intl.DisplayNames | null>();
 
 /** Intl's names of languages, regions or currencies in the console language; null where the browser has none */

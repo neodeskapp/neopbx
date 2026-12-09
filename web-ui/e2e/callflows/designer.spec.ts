@@ -1,18 +1,18 @@
 /**
- * Call flows against a seeded server (.github/test-stack/up.sh): the list,
- * the designer of the seeded order line with the keyboard (moving between
- * nodes, opening the settings, moving a node, undo), the outline view, a
- * component added and connected in the settings panel, the server's check
- * on the canvas, a test run with a scripted caller and answer, publishing,
- * rolling back, secrets, a new flow from a ready-made one deleted again,
- * and the page closed to a user. The tests change the seeded flows, so
- * they run in order.
+ * Call flows against a seeded server (.github/test-stack/up.sh): the list;
+ * the story of the seeded order line read from top to bottom, folded and
+ * worked by keyboard; a step added, checked at the step and removed; the
+ * seeded flows saved back through the designer unchanged; the map with
+ * its keyboard; a try with a scripted caller and what they hear;
+ * publishing, rolling back, secrets, ready-made flows, a way that leads
+ * nowhere sent on at a step; and the page closed to a user. The tests
+ * change the seeded flows, so they run in order.
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test callflows
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
-import { addComponent, more, node, openFlow, saveDraft } from './actions.ts';
+import { addStep, more, node, openFlow, saveDraft, showMap, step, story } from './actions.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
@@ -30,14 +30,89 @@ test.describe('call flows as the owner', () => {
 		await expectNoAxeViolations(page);
 	});
 
-	test('the keyboard moves between nodes, opens settings, moves a node and undoes it', async ({ page }) => {
+	test('the story reads the order line from top to bottom, and a branch folds', async ({ page }) => {
 		await openFlow(page, 'Order line');
+		const rows = story(page).locator(':scope > li');
+		await expect(rows.first()).toContainText('When someone calls');
+		await expect(rows.nth(1)).toContainText('Ask for 4 to 10 digits and keep them in order');
+		await expect(rows.nth(1)).toContainText('Says “Please enter the number');
+		await expect(rows.nth(2)).toContainText('If the entry fits');
+		// The transfer two ways lead to is written once, the other ways go on at it
+		await expect(story(page).getByText('Go on at: Put the call through to 200')).toHaveCount(2);
+		await step(page, 'If the entry fits').click();
+		await expect(step(page, 'If the entry fits')).toHaveAttribute('aria-expanded', 'false');
+		await expect(step(page, /One moment, please/)).toHaveCount(0);
+		await step(page, 'If the entry fits').click();
+		await expect(step(page, /One moment, please/)).toBeVisible();
+		await expectNoAxeViolations(page);
+	});
+
+	test('the keyboard goes from step to step, opens one, and undo takes a change back', async ({ page }) => {
+		await openFlow(page, 'Order line');
+		await step(page, 'When someone calls').focus();
+		await page.keyboard.press('ArrowDown');
+		await expect(step(page, /^Ask for 4 to 10 digits/)).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(step(page, /^Ask for 4 to 10 digits/)).toHaveAttribute('aria-expanded', 'true');
+		const save = page.getByRole('button', { name: 'Save draft' });
+		await expect(save).toBeDisabled();
+		await page.getByRole('spinbutton', { name: 'Fewest digits' }).fill('5');
+		await expect(step(page, /^Ask for 5 to 10 digits/)).toBeVisible();
+		await expect(save).toBeEnabled();
+		await step(page, /^Ask for 5 to 10 digits/).focus();
+		await page.keyboard.press('Control+z');
+		await expect(step(page, /^Ask for 4 to 10 digits/)).toBeVisible();
+		await expect(save).toBeDisabled();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowLeft');
+		await expect(step(page, 'If the entry fits')).toHaveAttribute('aria-expanded', 'false');
+		await expectNoAxeViolations(page);
+	});
+
+	test('a step added after another is checked at the step, and removed again', async ({ page }) => {
+		await openFlow(page, 'Order line');
+		await addStep(page, 'Add step after Looking it up', 'Write into the log');
+		// The new step sits between the two and opens on its settings
+		const message = page.getByRole('textbox', { name: 'Message' });
+		await expect(message).toBeVisible();
+		await expect(page.getByText('This setting needs a value.').first()).toBeVisible();
+		await message.fill('order {{order}}');
+		await expect(step(page, /^Write order \{\{order\}\} into the log/)).toBeVisible();
+		await expect(page.getByText('This setting needs a value.')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Remove', exact: true }).click();
+		await expect(step(page, /into the log/)).toHaveCount(0);
+		// What came after it follows the step before again
+		await expect(story(page).locator(':scope > li').nth(4)).toContainText('Ask shop.example (GET)');
+	});
+
+	test('every seeded flow saves back through the designer unchanged', async ({ page }) => {
+		for (const name of ['Order line', 'After hours messages', 'Support triage']) {
+			await openFlow(page, name);
+			const id = page.url().split('/').pop() ?? '';
+			const before = await (await page.request.get(`/api/call-flows/${id}`)).json();
+			await step(page, 'When someone calls').click();
+			const second = story(page).locator(':scope > li').nth(1).getByRole('button').first();
+			await second.click();
+			await page.getByText('More settings', { exact: true }).click();
+			const label = page.getByRole('textbox', { name: 'Label' });
+			const old = await label.inputValue();
+			await label.fill(old + ' x');
+			await saveDraft(page);
+			await label.fill(old);
+			await saveDraft(page);
+			const after = await (await page.request.get(`/api/call-flows/${id}`)).json();
+			expect(after.data.draft).toEqual(before.data.draft);
+		}
+	});
+
+	test('the map moves between nodes by keyboard and undoes a move', async ({ page }) => {
+		await openFlow(page, 'Order line');
+		await showMap(page);
 		await node(page, 'Start').focus();
 		await page.keyboard.press('ArrowDown');
 		await expect(node(page, 'Input')).toBeFocused();
 		await page.keyboard.press('Enter');
 		await expect(page.getByRole('heading', { level: 2, name: 'Input' })).toBeVisible();
-		await expect(page.getByRole('textbox', { name: 'Label' })).toBeFocused();
 		await node(page, 'Input').focus();
 		const save = page.getByRole('button', { name: 'Save draft' });
 		await expect(save).toBeDisabled();
@@ -48,7 +123,7 @@ test.describe('call flows as the owner', () => {
 		await expectNoAxeViolations(page);
 	});
 
-	test('in Arabic the canvas still opens at the start of the flow', async ({ page, browser }) => {
+	test('in Arabic the map still opens at the start of the flow', async ({ page, browser }) => {
 		await openFlow(page, 'Order line');
 		const url = page.url();
 		const ctx = await browser.newContext({
@@ -59,6 +134,7 @@ test.describe('call flows as the owner', () => {
 			await ctx.addCookies([{ name: 'neopbx_lang', value: 'ar', url: new URL(url).origin }]);
 			const p = await ctx.newPage();
 			await p.goto(url);
+			await p.getByRole('tab').nth(1).click();
 			const canvas = p.locator('.canvas');
 			await expect(canvas).toBeVisible();
 			await canvas.scrollIntoViewIfNeeded();
@@ -71,45 +147,10 @@ test.describe('call flows as the owner', () => {
 		}
 	});
 
-	test('the outline lists the nodes in the order a call meets them', async ({ page }) => {
+	test('a try follows the scripted caller, says what they hear and marks the path', async ({ page }) => {
 		await openFlow(page, 'Order line');
-		await page.getByRole('tab', { name: 'Outline' }).click();
-		const outline = page.getByRole('list', { name: 'The flow in the order a call meets it' });
-		const items = outline.locator(':scope > li');
-		await expect(items.first()).toContainText('Start');
-		await expect(items.nth(1)).toContainText('Input');
-		await expect(items.nth(1)).toContainText('Reached from Start by Next.');
-		await outline
-			.getByRole('button', { name: /Looking it up/ })
-			.first()
-			.click();
-		await expect(page.getByRole('heading', { level: 2, name: 'Looking it up' })).toBeVisible();
-		await expectNoAxeViolations(page);
-	});
-
-	test('a new component is connected in the panel, and the check marks what is open', async ({ page }) => {
-		await openFlow(page, 'Order line');
-		await addComponent(page, 'Log');
-		await expect(page.getByRole('heading', { level: 2, name: 'Log' })).toBeVisible();
-		// The check runs on the server and names the open output and the empty message
-		await expect(page.getByRole('heading', { level: 2, name: /problems?$/ })).toBeVisible();
-		await expect(page.getByText('The output Next leads nowhere.').first()).toBeVisible();
-		await page.getByRole('textbox', { name: 'Message' }).fill('order {{order}}');
-		await page
-			.getByRole('combobox', { name: 'Where Next leads' })
-			.selectOption({ label: 'Hang up (goodbye)' });
-		await expect(page.getByText('The output Next leads nowhere.')).toHaveCount(0);
-		await expect(page.getByText('No call can reach this component.').first()).toBeVisible();
-		await page.getByRole('button', { name: 'Delete component…' }).click();
-		await confirm(page, 'Delete Log?', 'Delete');
-		await expect(page.getByRole('heading', { level: 2, name: 'Settings' })).toBeVisible();
-		await expect(node(page, 'Log')).toHaveCount(0);
-	});
-
-	test('a test run follows the scripted caller and draws its path', async ({ page }) => {
-		await openFlow(page, 'Order line');
-		await page.getByRole('button', { name: 'Test run' }).click();
-		const sheet = dialog(page, 'Test run');
+		await page.getByRole('button', { name: 'Try it' }).click();
+		const sheet = dialog(page, 'Try it');
 		await sheet.getByRole('textbox', { name: 'Keys the caller presses' }).fill('4711#');
 		await sheet.getByRole('textbox', { name: 'Body' }).fill('{"state":"shipped"}');
 		const req = nextRequest(page, 'POST', /\/api\/call-flows\/\d+\/test$/);
@@ -117,10 +158,14 @@ test.describe('call flows as the owner', () => {
 		const body = bodyOf(await req);
 		expect((body.script as { inputs: string[] }).inputs).toEqual(['4711#']);
 		await expect(sheet.getByText('Ended the call')).toBeVisible();
-		await expect(sheet.getByRole('list').filter({ hasText: 'Looking it up' }).first()).toBeVisible();
+		await expect(sheet.getByText(/^Hears “Please enter the number/)).toBeVisible();
+		await expect(sheet.getByText('Presses 4711#')).toBeVisible();
+		await sheet.getByRole('button', { name: 'Next step' }).click();
+		await expect(sheet.getByText('Step 1 of')).toBeVisible();
 		await expectNoAxeViolations(page);
 		await sheet.getByRole('button', { name: 'Close' }).first().click();
-		await expect(page.getByText(/The canvas shows the path of the last test run/)).toBeVisible();
+		await expect(page.getByText(/mark the path of the last try/)).toBeVisible();
+		await expect(story(page).locator('li.on-path')).toHaveCount(6);
 	});
 
 	test('publishing makes the draft the next version, and a rollback publishes an old one again', async ({
@@ -180,7 +225,7 @@ test.describe('call flows as the owner', () => {
 		await sheet.getByRole('radio', { name: /^Menu/ }).check();
 		await sheet.getByRole('button', { name: 'Add call flow' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'E2E menu' })).toBeVisible();
-		await expect(node(page, 'Menu')).toBeVisible();
+		await expect(step(page, /^Ask for a key/)).toBeVisible();
 		await expect(
 			page.getByText('Calls hear that the service is not available until you publish.')
 		).toBeVisible();
@@ -192,19 +237,41 @@ test.describe('call flows as the owner', () => {
 		await expect(page.getByRole('row', { name: /E2E menu/ })).toHaveCount(0);
 	});
 
-	test('saving a draft with problems says so, and publishing waits for a fix', async ({ page }) => {
+	test("closed hours start with the department's office hours and ask only for what is left", async ({
+		page
+	}) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await expect(sheet.getByRole('radio', { name: /^Closed hours/ })).toBeChecked();
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E closed');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('878');
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E closed' })).toBeVisible();
+		await expect(step(page, /^Check the office hours (?!\(none)/)).toBeVisible();
+		await expect(step(page, /^When closed, on a break,? or on a holiday$/)).toBeVisible();
+		await expect(step(page, /^Put the call through \(no destination chosen yet\)/)).toBeVisible();
+		await expect(step(page, /^Send a mail \(no address yet\)/)).toBeVisible();
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E closed?', 'Delete');
+	});
+
+	test('a way that leads nowhere is sent on at a step, and the flow can be published', async ({ page }) => {
 		await openFlow(page, 'Support triage');
 		await expect(page.getByText('The output Invalid leads nowhere.').first()).toBeVisible();
 		await page.getByRole('button', { name: 'Publish…' }).click();
 		const d = dialog(page, 'Publish the draft?');
 		await expect(d.getByText(/Fix the error first/)).toBeVisible();
 		await d.getByRole('button', { name: 'Cancel' }).click();
-		await node(page, 'Menu').click();
-		await page
-			.getByRole('combobox', { name: 'Where Invalid leads' })
-			.selectOption({ label: 'Hang up (goodbye)' });
+		await step(page, 'Nothing set here yet').click();
+		const add = page.getByRole('dialog', { name: 'What should happen?' });
+		await add.getByRole('combobox', { name: 'Go on at another step' }).selectOption({ label: 'Hang up' });
+		await add.getByRole('button', { name: 'Go on there' }).click();
+		await expect(step(page, 'Nothing set here yet')).toHaveCount(0);
+		// Both ways now lead to the goodbye, so they head one branch
+		await expect(step(page, /^If no key comes,? or if a wrong key comes$/)).toBeVisible();
 		await saveDraft(page);
-		await expect(page.getByRole('heading', { level: 2, name: 'No problems' })).toBeVisible();
+		await expect(page.getByText('The output Invalid leads nowhere.')).toHaveCount(0);
 	});
 });
 

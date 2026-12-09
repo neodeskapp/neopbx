@@ -6,6 +6,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 )
 
 func orderFlow() Document {
@@ -110,5 +113,47 @@ func TestATestRunUsesTheScriptedHoursAndTime(t *testing.T) {
 	run = testRun(t, d.Document, Script{StartAt: "2027-03-06T10:00:00Z"}) // a Saturday
 	if run.Path[len(run.Path)-1] != "a" {
 		t.Fatalf("path %v", run.Path)
+	}
+}
+
+// A try asks the office hours themselves for a schedule the script names
+// no state for, at the run's time; a state in the script wins.
+func TestATestRunAsksTheOfficeHoursAtItsTime(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).
+		node("hours", TypeOfficeHours, OfficeHoursConfig{ScheduleID: "7"}).
+		node("team", TypeTransfer, TransferConfig{Target: "number", Number: "200"}).
+		node("closed", TypeDisconnect, bye()).
+		edge("start", "next", "hours").edge("hours", "open", "team").edge("hours", "closed", "closed").
+		edge("hours", "break", "closed").edge("hours", "holiday", "closed").Document
+	prog, fs := Check(d, Env{})
+	if HasErrors(fs) {
+		t.Fatalf("%s", show(fs))
+	}
+	var asked time.Time
+	dbg := &Debugger{Hours: func(_ context.Context, id string, at time.Time) (engine.HoursState, error) {
+		asked = at
+		if id == "7" && at.Hour() >= 18 {
+			return engine.HoursClosed, nil
+		}
+		return engine.HoursOpen, nil
+	}}
+	run := func(s Script) Run {
+		r, err := dbg.Test(context.Background(), Flow{ID: 4, Number: "704", DepartmentID: 1}, prog, SecretSet{}, s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	if r := run(Script{StartAt: "2026-12-09T22:00:00Z"}); r.Path[len(r.Path)-1] != "closed" {
+		t.Errorf("at 22:00 the path is %v", r.Path)
+	}
+	if asked.Hour() != 22 {
+		t.Errorf("the office hours were asked at %v", asked)
+	}
+	if r := run(Script{StartAt: "2026-12-09T10:00:00Z"}); r.Path[len(r.Path)-1] != "team" {
+		t.Errorf("at 10:00 the path is %v", r.Path)
+	}
+	if r := run(Script{StartAt: "2026-12-09T22:00:00Z", Hours: map[string]string{"7": "open"}}); r.Path[len(r.Path)-1] != "team" {
+		t.Errorf("the script's state did not win: %v", r.Path)
 	}
 }

@@ -40,6 +40,10 @@
 		findings: readonly Finding[];
 		departmentId: string;
 		disabled?: boolean;
+		/** Variable settings take a new name too (the story makes the variable) */
+		newVariables?: boolean;
+		/** The catalogue's prompts by what they say; without them a prompt is typed as its key */
+		promptOptions?: Option[];
 		onchange: (value: unknown) => void;
 	}
 
@@ -54,8 +58,12 @@
 		findings,
 		departmentId,
 		disabled = false,
+		newVariables = false,
+		promptOptions = [],
 		onchange
 	}: Props = $props();
+
+	const listId = $props.id();
 
 	const label = $derived(fieldLabel(field.name));
 	const errors = $derived(findingsOfField(findings, node.id, field.name));
@@ -128,6 +136,21 @@
 				oninput={(e) => onchange(Number(e.currentTarget.value) || 0)}
 			/>{/snippet}
 	</Field>
+{:else if field.kind === 'variable' && newVariables}
+	<Field {label} hint={fieldHint(field.name)} error={errorText} width="medium" required={field.required}>
+		{#snippet children(f)}<Input
+				{...f}
+				list={`${listId}-vars`}
+				autocomplete="off"
+				spellcheck={false}
+				value={str(value)}
+				{disabled}
+				onchange={(e) => onchange(e.currentTarget.value.trim())}
+			/>{/snippet}
+	</Field>
+	<datalist id={`${listId}-vars`}>
+		{#each variables as v (v.name)}<option value={v.name}></option>{/each}
+	</datalist>
 {:else if field.kind === 'variable'}
 	<Field {label} hint={fieldHint(field.name)} error={errorText} width="medium" required={field.required}>
 		{#snippet children(f)}<Select
@@ -244,17 +267,37 @@
 							)
 						)}
 				/>
-				<Input
-					aria-label={t('callflows.item_value_of', { n: String(i + 1) })}
-					placeholder={row.kind === 'prompt' ? EXAMPLE.prompt : row.kind === 'text' ? '' : EXAMPLE.recording}
-					value={row.value}
-					small
-					{disabled}
-					oninput={(e) =>
-						onchange(
-							itemsFromRows(prompts.map((r, j) => (j === i ? { ...r, value: e.currentTarget.value } : r)))
-						)}
-				/>
+				{#if row.kind === 'prompt' && promptOptions.length}
+					<Select
+						aria-label={t('callflows.item_value_of', { n: String(i + 1) })}
+						options={promptOptions.some((o) => o.value === row.value)
+							? promptOptions
+							: [{ value: row.value, label: row.value || t('callflows.pick') }, ...promptOptions]}
+						value={row.value}
+						small
+						{disabled}
+						onchange={(e) =>
+							onchange(
+								itemsFromRows(prompts.map((r, j) => (j === i ? { ...r, value: e.currentTarget.value } : r)))
+							)}
+					/>
+				{:else}
+					<Input
+						aria-label={t('callflows.item_value_of', { n: String(i + 1) })}
+						placeholder={row.kind === 'prompt'
+							? EXAMPLE.prompt
+							: row.kind === 'text'
+								? ''
+								: EXAMPLE.recording}
+						value={row.value}
+						small
+						{disabled}
+						oninput={(e) =>
+							onchange(
+								itemsFromRows(prompts.map((r, j) => (j === i ? { ...r, value: e.currentTarget.value } : r)))
+							)}
+					/>
+				{/if}
 				{@render removeButton(i, label)}
 				{#if row.kind === 'prompt'}
 					<Input
