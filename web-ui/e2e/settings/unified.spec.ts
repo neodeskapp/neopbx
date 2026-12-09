@@ -70,7 +70,10 @@ for (const row of SEARCH_INDEX) {
 }
 
 test.describe('unified Settings structure, Ctrl+K search and idle network', () => {
-	test.use({ viewport: DESKTOP });
+	// settings.spec.ts uploads a logo for dark backgrounds and removes it
+	// again on the same server; Appearance may show it in between, and its
+	// image then answers 404. Only that request may fail.
+	test.use({ viewport: DESKTOP, allowProblems: /^http 404: GET \S+\/branding\/logo-dark\?v=[0-9a-f]+$/ });
 
 	test('every section is one page: no sub-tabs, no Save bar until a change, and axe finds nothing', async ({
 		page

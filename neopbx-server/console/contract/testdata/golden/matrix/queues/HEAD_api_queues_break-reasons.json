@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/fax/mail-to-fax",
+ "id": "HEAD /api/queues/break-reasons",
  "request": {
   "method": "HEAD",
-  "path": "/api/fax/mail-to-fax"
+  "path": "/api/queues/break-reasons"
  },
  "answers": [
   {
@@ -32,10 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "manager"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -60,6 +57,9 @@
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
+    "manager",
     "system_admin",
     "owner"
    ],

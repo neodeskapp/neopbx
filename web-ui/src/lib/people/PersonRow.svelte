@@ -1,8 +1,9 @@
 <!--
   One person in the People list: the initials with a mark for what a caller
   meets now, the name and extension, a quiet line with the department and
-  the devices (or why calls do not reach them, in amber), and at the end
-  the state with the direct number or the role. The whole row is one link
+  the devices (or which devices are offline, in amber), and at the end the
+  state with the direct number or the role. The line never repeats the
+  state. The whole row is one link
   to the person's page.
 -->
 <script lang="ts">
@@ -25,17 +26,16 @@
 	const sub = $derived.by(() => {
 		const parts: string[] = [];
 		if (department) parts.push(department);
-		if (person.reach === 'no_device') parts.push(t('people.sub_no_device'));
-		else if (person.reach === 'no_extension') parts.push(t('people.sub_no_extension'));
-		else if (person.reach === 'extension_off') parts.push(t('people.sub_extension_off'));
-		else if (person.reach === 'unreachable') {
+		// No device, no extension and a switched-off extension are the state at the end already
+		if (person.reach === 'unreachable') {
 			const off = (person.devices ?? []).filter((d) => d.enabled);
 			parts.push(
 				off.length === 1
 					? t('people.sub_device_offline', { device: t(deviceWords(off)[0] ?? 'own_devices.kind_other') })
 					: t('people.sub_devices_offline')
 			);
-		} else if (person.devices) parts.push(...deviceWords(person.devices).map((k) => t(k)));
+		} else if (person.reach !== 'no_device' && person.reach !== 'extension_off' && person.devices)
+			parts.push(...deviceWords(person.devices).map((k) => t(k)));
 		return parts.join(', ');
 	});
 	const meta = $derived(

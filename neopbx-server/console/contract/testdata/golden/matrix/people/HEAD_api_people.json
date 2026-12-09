@@ -1,8 +1,8 @@
 {
- "id": "HEAD /api/reports",
+ "id": "HEAD /api/people",
  "request": {
   "method": "HEAD",
-  "path": "/api/reports"
+  "path": "/api/people"
  },
  "answers": [
   {
@@ -32,10 +32,7 @@
   },
   {
    "roles": [
-    "user",
-    "receptionist",
-    "group_admin",
-    "system_admin"
+    "user"
    ],
    "status": 403,
    "headers": {
@@ -60,7 +57,10 @@
   },
   {
    "roles": [
+    "receptionist",
+    "group_admin",
     "manager",
+    "system_admin",
     "owner"
    ],
    "status": 200,
