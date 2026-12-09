@@ -783,7 +783,6 @@
   "signInCode": "Code",
   "signInCodeText": "Open je authenticator-app en voer de zes cijfers in die hij voor deze telefooncentrale toont.",
   "signInCodeTitle": "Voer de code in",
-  "signInEnrolAccount": "Account: {account}",
   "signInEnrolAccountNote": "Controleer of je deze telefooncentrale vertrouwt voordat je doorgaat. Deze telefoon wordt aangemeld bij het account dat de code maakte.",
   "signInEnrolCameraDenied": "Geef toegang tot de camera in de telefooninstellingen om een QR-code te scannen, of importeer een installatiebestand.",
   "signInEnrolCameraUnavailable": "Er is geen camera beschikbaar op dit apparaat. Importeer in plaats daarvan een installatiebestand.",

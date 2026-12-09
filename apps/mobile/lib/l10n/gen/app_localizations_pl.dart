@@ -2608,11 +2608,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get signInCodeTitle => 'Wpisz kod';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Konto: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Zanim przejdziesz dalej, upewnij się, że ufasz tej centrali. Telefon zostanie zalogowany na konto, które utworzyło kod.';
 

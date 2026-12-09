@@ -2573,11 +2573,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInCodeTitle => '输入验证码';
 
   @override
-  String signInEnrolAccount(String account) {
-    return '账号：$account';
-  }
-
-  @override
   String get signInEnrolAccountNote => '继续前请确认你信任此电话系统。此手机将登录到创建该代码的账号。';
 
   @override
@@ -5905,11 +5900,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInCodeTitle => '輸入驗證碼';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return '帳號：$account';
-  }
 
   @override
   String get signInEnrolAccountNote => '繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。';

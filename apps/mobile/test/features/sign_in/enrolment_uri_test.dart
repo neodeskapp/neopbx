@@ -5,14 +5,14 @@ void main() {
   const secret = 's3cr3t_token_value_1234567890';
   const validHttps = 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=$secret';
 
-  test('parses valid enrolment URI with optional account and hides secret in toString', () {
+  test('parses valid enrolment URI, ignores an account member and hides secret in toString', () {
     final (link, problem) = parseEnrolmentUri('$validHttps&account=clara%40fernhill.example');
     expect(problem, isNull);
     expect(link, isNotNull);
     expect(link!.server.origin, 'https://pbx.fernhill.example');
     expect(link.secret, secret);
-    expect(link.account, 'clara@fernhill.example');
     expect(link.toString(), isNot(contains(secret)));
+    expect(link.toString(), isNot(contains('clara')));
   });
 
   test('rejects query parameters, duplicate keys, bad scheme, bad host, bad version and short secrets', () {
@@ -68,7 +68,8 @@ void main() {
       '{"v":1,"server":"https://pbx.fernhill.example","secret":"$secret","account":"Ada Kim"}',
     );
     expect(fieldsErr, isNull);
-    expect(jsonFields!.account, 'Ada Kim');
+    expect(jsonFields!.secret, secret);
+    expect(jsonFields.toString(), isNot(contains('Ada Kim')));
 
     expect(parseEnrolmentFile('not a setup file').$2, EnrolmentParseProblem.invalidFormat);
   });
@@ -128,10 +129,10 @@ void main() {
         EnrolmentParseProblem.invalidFormat,
       );
 
-      // Control characters in account label are dropped rather than shown on screen.
+      // An account member with control characters is ignored like any other.
       final (withCtrl, ctrlErr) = parseEnrolmentUri('$validHttps&account=clara%0Aevil');
       expect(ctrlErr, isNull);
-      expect(withCtrl!.account, isNull);
+      expect(withCtrl!.secret, secret);
     },
   );
 }

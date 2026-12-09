@@ -446,6 +446,15 @@ describe('words of the console', () => {
 		as('en-US');
 		expect(formatWords(['Niederlande', 'Schweiz'])).toBe('Niederlande und Schweiz');
 	});
+
+	test('a weekday among words is named in the console language, in a date in the Formats locale (#559)', () => {
+		as('de-DE');
+		expect(formatWeekday(1, { words: true })).toBe('Monday');
+		expect(formatWeekday(1)).toBe('Montag');
+		setStrings('de', 'ltr', STRINGS);
+		as('en-US');
+		expect(formatWeekday(0, { words: true })).toBe('Sonntag');
+	});
 });
 
 describe('time zones', () => {

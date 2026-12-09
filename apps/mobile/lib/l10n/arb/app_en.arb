@@ -3736,15 +3736,6 @@
   "@signInCodeTitle": {
     "description": "Product key mobile.sign_in.code_title"
   },
-  "signInEnrolAccount": "Account: {account}",
-  "@signInEnrolAccount": {
-    "description": "Product key mobile.sign_in.enrol_account",
-    "placeholders": {
-      "account": {
-        "type": "String"
-      }
-    }
-  },
   "signInEnrolAccountNote": "Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.",
   "@signInEnrolAccountNote": {
     "description": "Product key mobile.sign_in.enrol_account_note"

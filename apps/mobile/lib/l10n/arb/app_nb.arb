@@ -783,7 +783,6 @@
   "signInCode": "Kode",
   "signInCodeText": "Åpne autentiseringsappen din og skriv inn de seks sifrene den viser for dette telefonsystemet.",
   "signInCodeTitle": "Skriv inn koden",
-  "signInEnrolAccount": "Konto: {account}",
   "signInEnrolAccountNote": "Kontroller at du stoler på dette telefonsystemet før du fortsetter. Telefonen logges inn på kontoen som opprettet koden.",
   "signInEnrolCameraDenied": "Tillat kameratilgang i telefoninnstillingene for å skanne en QR-kode, eller importer en oppsettsfil i stedet.",
   "signInEnrolCameraUnavailable": "Ingen kamera er tilgjengelig på denne enheten. Importer en oppsettsfil i stedet.",

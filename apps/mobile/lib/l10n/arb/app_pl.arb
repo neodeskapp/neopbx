@@ -783,7 +783,6 @@
   "signInCode": "Kod",
   "signInCodeText": "Otwórz aplikację uwierzytelniającą i wpisz sześć cyfr, które pokazuje dla tej centrali.",
   "signInCodeTitle": "Wpisz kod",
-  "signInEnrolAccount": "Konto: {account}",
   "signInEnrolAccountNote": "Zanim przejdziesz dalej, upewnij się, że ufasz tej centrali. Telefon zostanie zalogowany na konto, które utworzyło kod.",
   "signInEnrolCameraDenied": "Zezwól na dostęp do aparatu w ustawieniach telefonu, aby zeskanować kod QR, lub zaimportuj plik konfiguracji.",
   "signInEnrolCameraUnavailable": "Na tym urządzeniu nie ma dostępnego aparatu. Zamiast tego zaimportuj plik konfiguracji.",

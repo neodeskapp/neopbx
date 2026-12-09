@@ -783,7 +783,6 @@
   "signInCode": "Kod",
   "signInCodeText": "Öppna din autentiseringsapp och ange de sex siffror den visar för det här telefonsystemet.",
   "signInCodeTitle": "Ange koden",
-  "signInEnrolAccount": "Konto: {account}",
   "signInEnrolAccountNote": "Se till att du litar på det här telefonsystemet innan du fortsätter. Telefonen loggas in på kontot som skapade koden.",
   "signInEnrolCameraDenied": "Tillåt kameraåtkomst i telefonens inställningar för att skanna en QR-kod, eller importera en inställningsfil i stället.",
   "signInEnrolCameraUnavailable": "Ingen kamera finns tillgänglig på den här enheten. Importera en inställningsfil i stället.",

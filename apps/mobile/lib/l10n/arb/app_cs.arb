@@ -783,7 +783,6 @@
   "signInCode": "Kód",
   "signInCodeText": "Otevři ověřovací aplikaci a zadej šest číslic, které ukazuje pro tuto ústřednu.",
   "signInCodeTitle": "Zadej kód",
-  "signInEnrolAccount": "Účet: {account}",
   "signInEnrolAccountNote": "Než budeš pokračovat, ujisti se, že téhle ústředně důvěřuješ. Telefon se přihlásí k účtu, který kód vytvořil.",
   "signInEnrolCameraDenied": "Povol v nastavení telefonu přístup ke kameře pro skenování QR kódu, nebo místo toho importuj soubor nastavení.",
   "signInEnrolCameraUnavailable": "V tomhle zařízení není dostupná kamera. Importuj místo toho soubor nastavení.",

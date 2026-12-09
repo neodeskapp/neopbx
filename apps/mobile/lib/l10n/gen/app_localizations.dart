@@ -4837,12 +4837,6 @@ abstract class AppLocalizations {
   /// **'Enter the code'**
   String get signInCodeTitle;
 
-  /// Product key mobile.sign_in.enrol_account
-  ///
-  /// In en, this message translates to:
-  /// **'Account: {account}'**
-  String signInEnrolAccount(String account);
-
   /// Product key mobile.sign_in.enrol_account_note
   ///
   /// In en, this message translates to:

@@ -782,7 +782,6 @@
   "signInCode": "mobile.sign_in.code",
   "signInCodeText": "mobile.sign_in.code_text",
   "signInCodeTitle": "mobile.sign_in.code_title",
-  "signInEnrolAccount": "mobile.sign_in.enrol_account",
   "signInEnrolAccountNote": "mobile.sign_in.enrol_account_note",
   "signInEnrolCameraDenied": "mobile.sign_in.enrol_camera_denied",
   "signInEnrolCameraUnavailable": "mobile.sign_in.enrol_camera_unavailable",

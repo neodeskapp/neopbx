@@ -2612,11 +2612,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get signInCodeTitle => 'Inserisci il codice';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Account: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Assicurati di fidarti di questo centralino prima di continuare. Il telefono accederà all’account che ha creato il codice.';
 

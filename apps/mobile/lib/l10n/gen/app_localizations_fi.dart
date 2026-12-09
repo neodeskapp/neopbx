@@ -2606,11 +2606,6 @@ class AppLocalizationsFi extends AppLocalizations {
   String get signInCodeTitle => 'Anna koodi';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Tili: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Varmista ennen jatkamista, että luotat tähän puhelinjärjestelmään. Puhelin kirjautuu tilille, joka loi koodin.';
 

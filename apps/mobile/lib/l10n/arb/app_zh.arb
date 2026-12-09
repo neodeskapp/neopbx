@@ -783,7 +783,6 @@
   "signInCode": "验证码",
   "signInCodeText": "打开你的身份验证应用，输入它为此电话系统显示的六位数字。",
   "signInCodeTitle": "输入验证码",
-  "signInEnrolAccount": "账号：{account}",
   "signInEnrolAccountNote": "继续前请确认你信任此电话系统。此手机将登录到创建该代码的账号。",
   "signInEnrolCameraDenied": "请在手机设置中允许访问相机以扫描二维码，或改用导入设置文件。",
   "signInEnrolCameraUnavailable": "此设备没有可用相机。请改用导入设置文件。",

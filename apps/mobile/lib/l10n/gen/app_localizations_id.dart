@@ -2608,11 +2608,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get signInCodeTitle => 'Masukkan kode';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Akun: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Pastikan Anda memercayai sistem telepon ini sebelum melanjutkan. Ponsel ini akan masuk ke akun yang membuat kode tersebut.';
 

@@ -2609,11 +2609,6 @@ class AppLocalizationsNl extends AppLocalizations {
   String get signInCodeTitle => 'Voer de code in';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Account: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Controleer of je deze telefooncentrale vertrouwt voordat je doorgaat. Deze telefoon wordt aangemeld bij het account dat de code maakte.';
 

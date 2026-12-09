@@ -783,7 +783,6 @@
   "signInCode": "Code",
   "signInCodeText": "Ouvrez votre application d’authentification et saisissez les six chiffres qu’elle affiche pour ce standard.",
   "signInCodeTitle": "Saisissez le code",
-  "signInEnrolAccount": "Compte : {account}",
   "signInEnrolAccountNote": "Vérifiez que vous faites confiance à ce standard avant de continuer. Ce téléphone sera connecté au compte ayant créé le code.",
   "signInEnrolCameraDenied": "Autorisez l’accès à l’appareil photo dans les réglages du téléphone pour scanner un code QR, ou importez un fichier de configuration.",
   "signInEnrolCameraUnavailable": "Aucun appareil photo n’est disponible sur cet appareil. Importez un fichier de configuration à la place.",

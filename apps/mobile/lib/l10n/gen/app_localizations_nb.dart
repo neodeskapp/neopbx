@@ -2601,11 +2601,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get signInCodeTitle => 'Skriv inn koden';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Konto: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Kontroller at du stoler på dette telefonsystemet før du fortsetter. Telefonen logges inn på kontoen som opprettet koden.';
 
