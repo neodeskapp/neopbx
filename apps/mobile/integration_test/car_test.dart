@@ -264,14 +264,6 @@ void main() {
       () async => container.read(voicemailPlayerProvider).current.position - startedAt >= const Duration(seconds: 2),
       'the voicemail playing on',
     );
-    // What the emulator's speaker heard, for the log only: voicemail plays near
-    // the silence level there (#967).
-    try {
-      await pumping(tester, control.post('/step/verify-speaker-audio'));
-      debugPrint('car voicemail: the speaker heard it');
-    } on StateError catch (e) {
-      debugPrint('car voicemail: the speaker did not hear it: $e');
-    }
     final playback = container.read(voicemailPlayerProvider).current;
     if (playback.routes.any((r) => r.kind.name == 'speaker')) {
       expect(playback.activeRoute.kind.name, isNot('earpiece'), reason: 'the car plays voicemail aloud');
@@ -283,6 +275,22 @@ void main() {
       () async => container.read(voicemailPlayerProvider).current.status != VoicemailPlaybackStatus.playing,
       'the voicemail stopped from the car',
     );
+
+    // What the emulator's speaker hears, for the log only: voicemail plays near
+    // the silence level there (#967).
+    String? heard;
+    var asked = false;
+    unawaited(
+      control
+          .post('/step/verify-speaker-audio')
+          .then((_) => heard = 'the speaker heard it', onError: (Object e) => heard = 'the speaker did not hear it: $e')
+          .whenComplete(() => asked = true),
+    );
+    expect(await tapShown(tester, car, detail, 'play'), 'action');
+    while (!asked) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    debugPrint('car voicemail: $heard');
   });
 }
 
