@@ -347,8 +347,10 @@ func TestAWidgetIsStaffedOnlyWhenAnAgentWouldBeOffered(t *testing.T) {
 func TestWebChatPushesAreCoalesced(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newWebWorld(t, db)
-		chat := func(widget, session int64, conv int64, text string) int64 {
-			return w.visitor(WebMessage{ConversationID: conv, SessionID: session, WidgetID: widget, DepartmentID: w.main,
+		// The widget does not matter: a company's many widgets are one
+		// push too.
+		chat := func(_, session int64, conv int64, text string) int64 {
+			return w.visitor(WebMessage{ConversationID: conv, SessionID: session, DepartmentID: w.main,
 				Destination: w.rg(w.ringGroup), Title: "Website", VisitorName: "V" + idText(session), Text: text})
 		}
 		want := func(what string, accounts ...int64) {
@@ -364,7 +366,7 @@ func TestWebChatPushesAreCoalesced(t *testing.T) {
 		second := chat(1, 2, 0, "Hello too")
 		want("a second chat of the same widget")
 		chat(2, 3, 0, "Hi from the shop")
-		want("a chat of another widget", w.ben, w.carl)
+		want("a chat of another widget")
 		chat(1, 1, first, "Anyone there?")
 		want("another message of a chat nobody answered")
 		must2(t, w.s.List, w.ctx, w.viewer(w.ben))

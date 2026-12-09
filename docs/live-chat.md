@@ -236,8 +236,8 @@ not who may write:
 - **Slowly after a burst.** Each widget takes `waiting_chats` new chats at once, then that many
   every ten minutes (two a minute by default), whatever the addresses.
 - **Harder work.** The proof of work grows with the chats waiting (above).
-- **Few pushes.** A new chat pushes each agent once per widget in two minutes, unless the agent
-  opened the chat list since. Further messages of a chat nobody answered push nobody; the list
+- **Few pushes.** New chats push each agent once in two minutes, whatever the widget, unless the
+  agent opened the chat list since. Further messages of a chat nobody answered push nobody; the list
   shows them. A chat an agent answered pushes like any conversation.
 - **Unanswered chats end.** A chat nobody answered within `answer_minutes` (30 by default) ends: the
   visitor reads "Nobody could answer in time. Leave us a message and we will get back to you." with

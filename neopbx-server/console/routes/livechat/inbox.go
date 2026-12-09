@@ -28,9 +28,8 @@ func connect(c *chat.Service, w *widget.Service) {
 type inbox struct{ c *chat.Service }
 
 func (in inbox) Deliver(ctx context.Context, d widget.Delivery) (int64, error) {
-	return in.c.ReceiveWeb(ctx, chat.WebMessage{ConversationID: d.ConversationID, SessionID: d.SessionID, WidgetID: d.WidgetID,
-		DepartmentID: d.DepartmentID,
-		Destination:  d.Destination, Title: d.WidgetName, VisitorName: d.VisitorName, Text: d.Text, Offline: d.Offline})
+	return in.c.ReceiveWeb(ctx, chat.WebMessage{ConversationID: d.ConversationID, SessionID: d.SessionID, DepartmentID: d.DepartmentID,
+		Destination: d.Destination, Title: d.WidgetName, VisitorName: d.VisitorName, Text: d.Text, Offline: d.Offline})
 }
 
 func (in inbox) Ended(ctx context.Context, conversationID, sessionID int64, how string) error {

@@ -24,9 +24,6 @@ type WebMessage struct {
 	// first message.
 	ConversationID int64
 	SessionID      int64
-	// WidgetID is the widget the visitor writes from: pushes of its new
-	// chats are coalesced per agent.
-	WidgetID int64
 	// DepartmentID is the widget's department.
 	DepartmentID int64
 	// Destination is the widget's: who the conversation waits for. Nil
@@ -134,16 +131,17 @@ func (s *Service) ReceiveWeb(ctx context.Context, m WebMessage) (int64, error) {
 			return err
 		}
 		// Pushes: a chat an agent answered pushes like any conversation; a
-		// new chat pushes each agent once per widget and window (several
-		// visitors waiting are one push); more messages of a chat nobody
-		// answered push nobody, its readers see them in the list.
+		// new chat pushes each agent once per window, whatever the widget
+		// (several visitors waiting are one push, also when a company has
+		// many widgets); more messages of a chat nobody answered push
+		// nobody, its readers see them in the list.
 		switch answered, err := agentWrote(ctx, tx, c.ID); {
 		case err != nil:
 			return err
 		case answered:
 			notify = readers
 		case !ok:
-			notify = s.webPushes(readers, m.WidgetID, now)
+			notify = s.webPushes(readers, now)
 		}
 		conv = c
 		return nil
@@ -166,13 +164,13 @@ func agentWrote(ctx context.Context, q store.Querier, id int64) (bool, error) {
 	return err == nil, err
 }
 
-// WebPushWindow is how long an agent who was pushed a new website chat of
-// a widget gets no other push for that widget's new chats, unless they
+// WebPushWindow is how long an agent who was pushed a new website chat
+// gets no other push for new website chats of any widget, unless they
 // opened the chat list since.
 const WebPushWindow = 2 * time.Minute
 
-// webPushes keeps the readers a new website chat of a widget may push.
-func (s *Service) webPushes(readers []int64, widgetID int64, now time.Time) []int64 {
+// webPushes keeps the readers a new website chat may push.
+func (s *Service) webPushes(readers []int64, now time.Time) []int64 {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.pushedAt == nil {
@@ -187,7 +185,7 @@ func (s *Service) webPushes(readers []int64, widgetID int64, now time.Time) []in
 	}
 	var out []int64
 	for _, a := range readers {
-		key := idText(a) + "|" + idText(widgetID)
+		key := idText(a)
 		last, pushed := s.pushedAt[key]
 		if pushed && now.Sub(last) < WebPushWindow && s.listedAt[a].Before(last) {
 			continue
