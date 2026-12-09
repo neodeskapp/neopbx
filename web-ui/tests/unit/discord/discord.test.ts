@@ -49,12 +49,12 @@ const channel: DiscordChannel = {
 describe('voiceLabel', () => {
 	test('a channel the bot sees goes by its name', () => {
 		expect(
-			voiceLabel({ id: '1574230990535139379', name: 'Support', configured_id: '', hidden: false }, t)
+			voiceLabel({ id: '100000000000000042', name: 'Support', configured_id: '', hidden: false }, t)
 		).toBe('Support');
 	});
 	test('a hidden channel goes by its id, never by the placeholder Discord sends', () => {
-		const label = voiceLabel({ id: '1574230990535139379', name: '', configured_id: '', hidden: true }, t);
-		expect(label).toBe('discord.channel_hidden(end=9379)');
+		const label = voiceLabel({ id: '100000000000000042', name: '', configured_id: '', hidden: true }, t);
+		expect(label).toBe('discord.channel_hidden(end=0042)');
 	});
 });
 
