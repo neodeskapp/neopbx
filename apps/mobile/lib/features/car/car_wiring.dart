@@ -488,14 +488,19 @@ class CarService {
     final entry = _ref.read(voicemailControllerProvider).value?.messages.where((m) => m.id == id).firstOrNull;
     if (entry == null) return;
     final player = _ref.read(voicemailPlayerProvider);
-    await _ref.read(voicemailControllerProvider.notifier).togglePlayMessage(entry);
     // Over the car: the car's Bluetooth route when there is one, else the
-    // phone's speaker, never the earpiece.
-    final routes = player.current.routes;
-    final route =
-        routes.where((r) => r.kind.name == 'bluetooth').firstOrNull ??
-        routes.where((r) => r.kind.name == 'speaker').firstOrNull;
-    if (route != null && player.current.activeRoute.id != route.id) await player.setAudioRoute(route.id);
+    // phone's speaker, never the earpiece; chosen before the sound starts.
+    Future<void> carRoute() async {
+      final routes = player.current.routes;
+      final route =
+          routes.where((r) => r.kind.name == 'bluetooth').firstOrNull ??
+          routes.where((r) => r.kind.name == 'speaker').firstOrNull;
+      if (route != null && player.current.activeRoute.id != route.id) await player.setAudioRoute(route.id);
+    }
+
+    await carRoute();
+    await _ref.read(voicemailControllerProvider.notifier).togglePlayMessage(entry);
+    await carRoute();
   }
 
   Future<void> _deleteVoicemail(String id) async {

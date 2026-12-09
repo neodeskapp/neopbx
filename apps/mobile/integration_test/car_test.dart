@@ -251,6 +251,11 @@ void main() {
       () async => container.read(voicemailPlayerProvider).current.status == VoicemailPlaybackStatus.playing,
       'the voicemail playing',
     );
+    final routesNow = container.read(voicemailPlayerProvider).current;
+    debugPrint(
+      'car voicemail: routes ${routesNow.routes.map((r) => '${r.kind.name}${r.active ? '*' : ''}').join(',')}, '
+      'active ${routesNow.activeRoute.kind.name}',
+    );
     await pumping(tester, control.post('/step/verify-speaker-audio'));
     final playback = container.read(voicemailPlayerProvider).current;
     if (playback.routes.any((r) => r.kind.name == 'speaker')) {
