@@ -52,8 +52,9 @@ test('an idle caller does not ask the server again and again', async ({ page }) 
 	expect(counts.length).toBeGreaterThan(0);
 	for (const n of counts) expect(n).toBeLessThanOrEqual(3);
 
-	// Once loaded, the page only polls slowly (presence every 15 s): no request
-	// of any kind goes out more than twice in six seconds
+	// Once loaded, the page only polls slowly (presence every 15 s) and retries
+	// a line it cannot register with a growing pause: no request of any kind
+	// goes out more than three times in six seconds (a loop of one a second would)
 	await page.waitForTimeout(2000);
 	const idle = new Map<string, number>();
 	page.on('request', (r) => {
@@ -61,7 +62,7 @@ test('an idle caller does not ask the server again and again', async ({ page }) 
 		if (path.includes('/api/')) idle.set(path, (idle.get(path) ?? 0) + 1);
 	});
 	await page.waitForTimeout(6000);
-	expect([...idle].filter(([, n]) => n > 2)).toEqual([]);
+	expect([...idle].filter(([, n]) => n > 3)).toEqual([]);
 });
 
 test.describe('a person without an extension', () => {
