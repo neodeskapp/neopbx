@@ -46,6 +46,9 @@ type Server struct {
 	entries   []Entry
 	mu        sync.Mutex
 	binds     []string
+	// unauthenticated: a bind with a DN and an empty password passes as
+	// an anonymous one (AllowUnauthenticatedBinds)
+	unauthenticated bool
 }
 
 const startTLSOID = "1.3.6.1.4.1.1466.20037"
@@ -85,6 +88,15 @@ func itoa(n int) string {
 func (s *Server) Close() {
 	_ = s.ln.Close()
 	_ = s.tlsLn.Close()
+}
+
+// AllowUnauthenticatedBinds makes a bind with a DN and an empty password
+// pass as an anonymous bind, as directories do that allow RFC 4513's
+// unauthenticated binds.
+func (s *Server) AllowUnauthenticatedBinds() {
+	s.mu.Lock()
+	s.unauthenticated = true
+	s.mu.Unlock()
 }
 
 // Binds are the DNs of the binds so far, in order.
@@ -160,12 +172,13 @@ func (s *Server) handle(conn net.Conn) {
 			password := op.Children[2].Data.String()
 			s.mu.Lock()
 			s.binds = append(s.binds, dn)
+			unauthenticated := s.unauthenticated
 			s.mu.Unlock()
 			code := int64(ldapv3.LDAPResultInvalidCredentials)
 			bound = ""
 			if e := s.find(dn); e != nil && e.Password != "" && e.Password == password {
 				code, bound = ldapv3.LDAPResultSuccess, e.DN
-			} else if dn == "" && password == "" {
+			} else if password == "" && (dn == "" || unauthenticated) {
 				code = ldapv3.LDAPResultSuccess
 			}
 			write(conn, id, result(ldapv3.ApplicationBindResponse, code))

@@ -51,6 +51,13 @@ jobs:
       - name: Look for secrets in the files
         run: gitleaks detect --source . --no-git --redact --config .github/gitleaks.toml --exit-code 1
 
+      # The files every part adds to: whole, sorted where they must be, no
+      # name twice; and the merge driver for them (.github/merge)
+      - name: openapi.json, commands.json and the language files, and their merge driver
+        run: |
+          python3 -I .github/merge/check.py
+          python3 -I -m unittest discover -s .github/merge -t .github/merge
+
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
           go-version-file: neopbx-server/go.mod
@@ -539,11 +546,18 @@ jobs:
 
   # The console in Chromium: the kit and the console pages against the
   # fixture server, then every flow against seeded servers of the test stack (docs/test-stack.md),
-  # built once from this commit with the web app embedded
+  # built once from this commit with the web app embedded. Three parts on
+  # their own runners, each with its own servers: the specs of every flow
+  # split by Playwright's --shard, the fixture server's runs in part 1, the
+  # Firefox runs in parts 2 and 3. As one job it took 17 to 20 minutes.
   e2e:
-    name: browser tests against a seeded server
+    name: browser tests against a seeded server (${{ matrix.part }} of 3)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -580,12 +594,14 @@ jobs:
           CGO_ENABLED=0 go build -trimpath -o "$RUNNER_TEMP/bin/devseed" ./cmd/devseed
 
       - name: The kit and the console pages against the fixture server
+        if: matrix.part == 1
         working-directory: web-ui
         env:
           NEOPBX_FIXTURES: '1'
         run: npx playwright test --project chromium
 
       - name: The People pages and a refused start in Firefox against the fixture server
+        if: matrix.part == 1
         working-directory: web-ui
         env:
           NEOPBX_FIXTURES: '1'
@@ -611,19 +627,24 @@ jobs:
             echo "E2E_LIVE_SECRETS_DIR=$($s secrets live)"
           } >> "$GITHUB_ENV"
 
-      - name: Every flow against the seeded servers
+      - name: Every flow against the seeded servers, part ${{ matrix.part }} of 3
         working-directory: web-ui
-        run: npx playwright test --project chromium
+        env:
+          PART: ${{ matrix.part }}
+        run: npx playwright test --project chromium --shard="$PART/3"
 
       - name: The web caller, the shell, People, Incoming calls, Admin Home and Settings in Firefox
+        if: matrix.part == 2
         working-directory: web-ui
         run: npx playwright test e2e/shell/caller-shell.spec.ts e2e/webcaller/app.spec.ts e2e/shell/rate-limited.spec.ts e2e/people/people-stack.spec.ts e2e/people/invitation-stack.spec.ts e2e/incoming e2e/officehours e2e/home/home.spec.ts e2e/settings/unified.spec.ts --project firefox
 
       - name: The supervisor pages in Firefox
+        if: matrix.part == 3
         working-directory: web-ui
         run: npx playwright test e2e/supervisor/supervisor.spec.ts e2e/supervisor/live.spec.ts e2e/call-pages/live.spec.ts e2e/call-pages/calllog.spec.ts --project firefox --workers=1
 
       - name: The Lines pages in Firefox
+        if: matrix.part == 3
         working-directory: web-ui
         run: npx playwright test e2e/lines/lines.spec.ts --project firefox --workers=1
 
@@ -639,7 +660,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: e2e-report
+          name: e2e-report-${{ matrix.part }}
           path: |
             web-ui/test-results
             !web-ui/test-results/**/trace.zip
@@ -2027,6 +2048,11 @@ jobs:
     name: phone app (${{ matrix.part }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    env:
+      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
+      # between (Maven Central's 429s), also in the builds the test scripts
+      # start
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     strategy:
       fail-fast: false
       matrix:
@@ -2138,6 +2164,18 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
 
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central answers runners with 429 Too Many Requests at times: a minute
+      # between tries). The wrapper and local.properties come from Flutter's
+      # configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
+
       - name: Android debug build
         if: steps.changed.outputs.run == 'true' && matrix.part == 'android'
         working-directory: apps/mobile
@@ -2243,6 +2281,11 @@ jobs:
     name: mobile calling (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    env:
+      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
+      # between (Maven Central's 429s), also in the builds the test scripts
+      # start
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2314,6 +2357,18 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central answers runners with 429 Too Many Requests at times: a minute
+      # between tries). The wrapper and local.properties come from Flutter's
+      # configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
@@ -2546,6 +2601,11 @@ jobs:
     name: mobile push (Android)
     runs-on: ubuntu-latest
     timeout-minutes: 55
+    env:
+      # Gradle tries a failed download six times, waiting 2 s, 4 s, ... 64 s
+      # between (Maven Central's 429s), also in the builds the test scripts
+      # start
+      GRADLE_OPTS: -Dorg.gradle.internal.repository.max.retries=6 -Dorg.gradle.internal.repository.initial.backoff=2000
     permissions:
       contents: read
       packages: read
@@ -2621,6 +2681,18 @@ jobs:
             ~/.gradle/wrapper
           key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
           restore-keys: gradle-${{ runner.os }}-
+
+      # The plugins the build needs, fetched before the build so a refused or
+      # broken download is tried again instead of failing the job (Maven
+      # Central answers runners with 429 Too Many Requests at times: a minute
+      # between tries). The wrapper and local.properties come from Flutter's
+      # configuration of the project
+      - name: Gradle's plugins, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile
+        run: |
+          flutter build apk --debug --config-only
+          cd android && RETRY_WAIT=60 ../../../.github/retry.sh 3 600 ./gradlew --no-daemon --quiet help
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'

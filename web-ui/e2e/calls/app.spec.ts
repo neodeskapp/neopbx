@@ -139,7 +139,11 @@ test('a call to a number nobody has ends at once and says why', async ({ page })
 	const pad = page.getByRole('group', { name: 'Keys' });
 	for (const key of '2999') await pad.getByRole('button', { name: key, exact: true }).click();
 	await page.locator('.np-call-button').click();
-	await expect(page.locator('.np-notice')).toHaveText('This number does not exist.');
+	// In place on the dial pad, and still there after the short notices would have gone
+	const why = page.locator('.np-dial .failed');
+	await expect(why).toHaveText('This number does not exist.');
+	await page.waitForTimeout(3500);
+	await expect(why).toHaveText('This number does not exist.');
 	await expect(page.locator('.np-call-button')).toBeVisible();
 });
 

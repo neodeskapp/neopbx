@@ -12,27 +12,7 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures.ts';
 import { UI } from '../roles.ts';
-import { findFlatViolations, type FlatAllow, type FlatViolation } from './flat-rules.ts';
-
-/** The exceptions to the rules, each with its reason. Keep it short. */
-const ALLOW: FlatAllow[] = [
-	{
-		selector: '.rail',
-		kinds: ['box'],
-		reason: 'the rail is the frame of the console, not content on a page; it keeps its own tone'
-	},
-	{
-		selector: '.code-block, pre, .value-field',
-		kinds: ['box'],
-		reason:
-			'a block of code or a value to copy reads as one piece, and is copied as one, only on its own surface'
-	},
-	{
-		selector: '.chart',
-		kinds: ['box'],
-		reason: "a chart's plot area is drawn, not a container"
-	}
-];
+import { ALLOW, findFlatViolations, type FlatAllow, type FlatViolation } from './flat-rules.ts';
 
 /** The web caller is walked on its own below (CALLER_PAGES) */
 const NOT_CONSOLE = /^\/phone\/?$/;
@@ -110,14 +90,16 @@ test.describe('the checker', () => {
 				<ul id="rows" style="list-style:none;padding:0"><li style="border-bottom:1px solid #ddd"><p>Row</p></li></ul>
 				<div id="field" style="border:1px solid #888;display:flex;height:36px"><input style="border:0"><button style="border:0;background:none">x</button></div>
 				<button id="primary" style="border:1px solid #1f6feb;background:#1f6feb;color:#fff">Save</button>
-				<div role="dialog" style="background:#fff;border:1px solid #ccc;box-shadow:0 4px 12px #0003"><h2>Dialog</h2><p>Floats</p></div>
+				<div role="dialog" style="background:#fff;border:1px solid #ccc;box-shadow:0 4px 12px #0003"><h2>Dialog</h2><p>Floats</p>
+					<div style="border:1px solid #ccc;padding:8px"><p>Boxed in a dialog</p></div>
+				</div>
 			</main>
 			<style>#pseudo::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:#c0272d}</style>
 		</body></html>`);
 		const found = await page.evaluate(findFlatViolations, [] as FlatAllow[]);
 		const by = (kind: FlatViolation['kind']) => found.filter((v) => v.kind === kind).map((v) => v.text);
 		expect(by('bar')).toEqual(['Bar by border', 'Bar by pseudo element']);
-		expect(by('box')).toEqual(['Card On a tint', 'Framed Go', 'Group Name']);
+		expect(by('box')).toEqual(['Card On a tint', 'Framed Go', 'Group Name', 'Boxed in a dialog']);
 		expect(by('outlined')).toEqual(['Open mail']);
 		// An allowed selector takes the element out, for the kinds it names only
 		const allowed = await page.evaluate(findFlatViolations, [
@@ -125,6 +107,9 @@ test.describe('the checker', () => {
 		] as FlatAllow[]);
 		expect(allowed.some((v) => v.text === 'Card On a tint')).toBe(false);
 		expect(allowed.some((v) => v.text === 'Framed Go')).toBe(true);
+		// Inside an open layer only: the dialog's own surface is fine, a box in it is not
+		const inLayer = await page.evaluate(findFlatViolations, { allow: [], within: '[role="dialog"]' });
+		expect(inLayer.map((v) => `${v.kind} ${v.text}`)).toEqual(['box Boxed in a dialog']);
 	});
 });
 

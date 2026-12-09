@@ -198,6 +198,11 @@ case "$cmd" in
             if grep -q '^#\? *NEOPBX_STATUS_SCHEDULE=' <<<"$template"; then
                 echo "NEOPBX_STATUS_SCHEDULE=off"
             fi
+            # No scheduled backups: one made while a run goes on puts a
+            # second backup "By the schedule" next to the seeded one
+            if grep -q '^#\? *NEOPBX_BACKUP_SCHEDULE=' <<<"$template"; then
+                echo "NEOPBX_BACKUP_SCHEDULE=off"
+            fi
             # No sound packs: every stack hears the same, whatever the
             # machine has installed
             if grep -q '^#\? *NEOPBX_SOUND_PACKS_DIR=' <<<"$template"; then

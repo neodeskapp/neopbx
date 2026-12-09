@@ -16,7 +16,7 @@
 	import { ApiError } from '#lib/api/client.ts';
 	import { getConsoleHome, type ConsoleHome } from '#lib/api/home.ts';
 	import {
-		activityHeadline,
+		activityLine,
 		attentionCopy,
 		nextSetupStepKey,
 		reloadsHome,
@@ -286,11 +286,12 @@
 					{#if home.recent_activity.length > 0}
 						<ul class="activity-list">
 							{#each home.recent_activity as entry (entry.id)}
+								{@const line = activityLine(entry)}
 								<li class="activity-row">
 									<div class="activity-main">
-										<span class="activity-title">{activityHeadline(entry)}</span>
-										{#if entry.summary}
-											<span class="activity-sub">{entry.summary}</span>
+										<span class="activity-title">{line.title}</span>
+										{#if line.sub}
+											<span class="activity-sub">{line.sub}</span>
 										{/if}
 									</div>
 									<span class="activity-meta num"><Time value={entry.at} /></span>

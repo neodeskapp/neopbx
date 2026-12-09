@@ -5,8 +5,9 @@
 //
 // A test picks who signs in (Next) and can spoil the next ID token
 // (Spoil) to check that the server refuses it: another audience, an
-// expired token, another nonce, alg "none", no signature, or a key the
-// JWKS does not have.
+// expired token, another nonce, alg "none", no signature, a key the
+// JWKS does not have, another client in azp or aud, or a userinfo answer
+// that is about another person or names another address.
 //
 // Without Next, the authorization endpoint shows a small page with a
 // button per person (the test stack's browser tests click one).
@@ -56,7 +57,19 @@ const (
 	WrongKey         Spoil = "wrong_key"
 	WrongIssuer      Spoil = "wrong_issuer"
 	OtherUserinfoSub Spoil = "other_userinfo_sub"
+	// OtherAuthorizedParty names another client in azp; aud stays the
+	// client.
+	OtherAuthorizedParty Spoil = "other_azp"
+	// ExtraAudience names another client next to the client in aud,
+	// without azp.
+	ExtraAudience Spoil = "extra_audience"
+	// UserinfoOtherEmail answers userinfo with OtherEmail and no
+	// email_verified; the ID token keeps the person's verified address.
+	UserinfoOtherEmail Spoil = "userinfo_other_email"
 )
+
+// OtherEmail is the address of UserinfoOtherEmail.
+const OtherEmail = "someone.else@fernhill.test"
 
 // Request is an authorization request the provider got.
 type Request struct {
@@ -76,14 +89,15 @@ type Provider struct {
 	kid    string
 	now    func() time.Time
 
-	mu       sync.Mutex
-	browser  string
-	next     *Person
-	spoil    Spoil
-	codes    map[string]grant
-	access   map[string]Person
-	requests []Request
-	signOuts int
+	mu        sync.Mutex
+	browser   string
+	next      *Person
+	spoil     Spoil
+	codes     map[string]grant
+	access    map[string]Person
+	infoSpoil map[string]Spoil
+	requests  []Request
+	signOuts  int
 }
 
 type grant struct {
@@ -106,7 +120,7 @@ func StartOn(addr, clientID, clientSecret string, people ...Person) *Provider {
 	p := &Provider{
 		ClientID: clientID, ClientSecret: clientSecret, People: people,
 		key: key, other: other, kid: "fake-1", now: time.Now,
-		codes: map[string]grant{}, access: map[string]Person{},
+		codes: map[string]grant{}, access: map[string]Person{}, infoSpoil: map[string]Spoil{},
 	}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /.well-known/openid-configuration", p.discovery)
@@ -317,6 +331,10 @@ func (p *Provider) token(w http.ResponseWriter, r *http.Request) {
 		claims["nonce"] = "not-the-nonce"
 	case WrongIssuer:
 		claims["iss"] = "https://idp.example"
+	case OtherAuthorizedParty:
+		claims["azp"] = "another-client"
+	case ExtraAudience:
+		claims["aud"] = []string{p.ClientID, "another-client"}
 	}
 	idToken := p.sign(claims, spoil)
 	access := base64.RawURLEncoding.EncodeToString(randomBytes(24))
@@ -326,6 +344,7 @@ func (p *Provider) token(w http.ResponseWriter, r *http.Request) {
 	}
 	p.mu.Lock()
 	p.access[access] = person
+	p.infoSpoil[access] = spoil
 	p.mu.Unlock()
 	writeJSON(w, 200, map[string]any{"access_token": access, "token_type": "Bearer", "expires_in": 300, "id_token": idToken})
 }
@@ -355,15 +374,21 @@ func (p *Provider) userinfo(w http.ResponseWriter, r *http.Request) {
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	p.mu.Lock()
 	person, ok := p.access[token]
+	spoil := p.infoSpoil[token]
 	p.mu.Unlock()
 	if !ok {
 		writeJSON(w, 401, map[string]string{"error": "invalid_token"})
 		return
 	}
-	writeJSON(w, 200, map[string]any{
+	info := map[string]any{
 		"sub": person.Subject, "preferred_username": person.Username, "email": person.Email,
 		"email_verified": person.EmailVerified, "name": person.Name, "groups": person.Groups,
-	})
+	}
+	if spoil == UserinfoOtherEmail {
+		info["email"] = OtherEmail
+		delete(info, "email_verified")
+	}
+	writeJSON(w, 200, info)
 }
 
 func (p *Provider) logout(w http.ResponseWriter, r *http.Request) {
