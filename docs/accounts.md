@@ -324,6 +324,59 @@ the person asked for with "Forgot password" has no maker and is not affected.
 
 **Disable**: a disabled account cannot sign in, its sessions end at once and its tokens are refused.
 
+## E-mail addresses
+
+Mails about an account go to its address, and with **Link accounts by e-mail address** a
+provider's person takes over the one local account with their address ([identity.md](identity.md)).
+So the server keeps apart an address that was proven to be the account's from one somebody typed:
+`accounts.email_confirmed`, `email_confirmed` in every account the API answers.
+
+An address is confirmed when:
+
+- an admin who may manage the account set it (`POST /api/users`, `PATCH /api/users/{id}`), or
+  vouched for the one it has (`email_confirmed: true` in `PATCH /api/users/{id}`, the person's page
+  in the console, **Mark as confirmed**; `neopbx users update ID --email-confirmed=true`); `false`
+  takes it back;
+- the person opened the link mailed to it;
+- the directory gave it, or a provider gave it as verified (`email_verified`).
+
+An address the person typed themselves stays unconfirmed until its link is opened, and an empty
+one is never confirmed. Only a confirmed address links a provider's person.
+
+**Changing one's own address** (`PATCH /api/me` with `email`) needs a step-up and does not change
+the address at once: the server mails the link `/confirm-email#<token>` to the new address
+(`email_confirm`, `console/emailconfirm`) and answers the waiting address in `email_pending`. Until
+the link is opened the old address stays the account's and gets every mail. The link works once
+and for 24 hours; a new change, `DELETE /api/me/email-confirmation` or an admin's change of the
+address ends it. It is built from the console address (`NEOPBX_PUBLIC_URL`, saved
+`server.public_url`) and never from the request, whose Host the asker chooses. Without mail or the
+console address the change is refused with 409 `email_confirmation_unavailable`; an admin sets the
+address then. Opening the link (`GET` reads it, the page's button sends
+`POST /api/auth/email-confirmations/{token}`; no sign-in needed) makes the address the account's,
+as a confirmed one, mails the old address (`email_changed`) and writes `profile.email_confirmed`.
+`POST /api/me/email-confirmation` mails the link again, or, with no change waiting, a link that
+confirms the unconfirmed address the account has. One account gets at most one such mail a minute
+(429 `email_confirmation_recent`), whichever route sent it and whether its change was cancelled
+since or not. Taking the own address away
+(an empty `email`) needs the step-up too.
+
+**Addresses from before.** Migration 0050 leaves every address that existed unconfirmed, except
+a directory account's. None of them links a provider's person until it is confirmed. An admin sees
+them as **Not confirmed** next to the address on the person's page (`email_confirmed: false` in
+`GET /api/users`), and either marks the address confirmed after checking it is the person's, or
+asks the person to open Your account, where the address has **Send a confirmation link**.
+
+**When a provider's person takes over an account**, every credential the account had ends in the
+same transaction (`lifecycle.EndCredentials`): console sessions with their step-ups, app sessions
+and grants, sign-in challenges and the impersonations that speak for it, API tokens, passkeys, the
+second factor and recovery codes, the password and its links, open app invitations, an address
+change that waits, web push subscriptions, the secret of faxes sent by mail, and click to call
+pairings that were approved but have not fetched their token yet. The audit entry
+`account.identity_linked` counts what ended, and the account's address gets `identity_linked`.
+That address is the one the account had confirmed and the provider's verified one, so the person
+who signed in and the account's former holder both read it. What belongs to the account and is no
+credential stays: its extension and devices, forwarding, voicemail and memberships.
+
 **Network allow list**: with `console.allow_from` set, the console answers only those addresses
 (the health check and the metrics stay open). A list without the admin's own address is refused.
 On the server, `neopbx-server console-allow-from clear` empties it.
@@ -374,7 +427,7 @@ neopbx-server reset-password USERNAME --password-stdin        # reads it from st
 neopbx-server reset-password USERNAME --remove-second-factor  # also turns the second factor off
 neopbx-server console-allow-from show
 neopbx-server console-allow-from clear
-neopbx-server forget-directory-entry USERNAME                # after the person's directory entry moved
+neopbx-server forget-directory-entry USERNAME [--dn DN]      # after the person's directory entry moved
 neopbx-server api-token create USERNAME --name NAME --permission P --expires-in 30d --out FILE
 neopbx-server api-token revoke ID
 ```

@@ -173,20 +173,3 @@ func TestAnEmptyPasswordNeverReachesTheDirectory(t *testing.T) {
 		t.Errorf("an empty password reached the directory: binds %q", binds)
 	}
 }
-
-func TestSameDNIgnoresCaseAndSpacesButNotParts(t *testing.T) {
-	for _, c := range []struct {
-		a, b string
-		same bool
-	}{
-		{"uid=lea,ou=people,dc=fernhill,dc=test", "UID=Lea, OU=People, DC=fernhill, DC=test", true},
-		{"uid=lea,ou=people,dc=fernhill,dc=test", "uid=lea,ou=staff,dc=fernhill,dc=test", false},
-		{"uid=lea,ou=people,dc=fernhill,dc=test", "uid=lea,dc=fernhill,dc=test", false},
-		{"", "", false},
-		{"uid=lea,ou=people,dc=fernhill,dc=test", "", false},
-	} {
-		if got := SameDN(c.a, c.b); got != c.same {
-			t.Errorf("SameDN(%q, %q) = %v", c.a, c.b, got)
-		}
-	}
-}

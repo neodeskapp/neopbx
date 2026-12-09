@@ -109,7 +109,19 @@ describe('roles', () => {
 		expect(roleKeyOf('Night shift lead')).toBe('night_shift_lead');
 		expect(roleKeyOf('  Größe & Co. ')).toBe('groe_co');
 		expect(roleKeyOf('Ünïcödé')).toBe('unicode');
-		expect(roleKeyOf('!!!')).toBe('');
+		expect(roleKeyOf('  ')).toBe('');
+	});
+
+	test('a key the server takes from any name (#149)', () => {
+		const valid = /^[a-z][a-z0-9_]{1,39}$/;
+		expect(roleKeyOf('1st line')).toBe('role_1st_line');
+		expect(roleKeyOf('A')).toBe('role_a');
+		for (const name of ['1st line', 'A', 'مدير الفرع', '值班主管', 'Ομάδα', '!!!', 'x'.repeat(60)]) {
+			expect(roleKeyOf(name), name).toMatch(valid);
+		}
+		// The same name gives the same key, another name another one
+		expect(roleKeyOf('值班主管')).toBe(roleKeyOf('值班主管'));
+		expect(roleKeyOf('值班主管')).not.toBe(roleKeyOf('客服主管'));
 	});
 });
 

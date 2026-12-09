@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/auth"
 	"github.com/neodeskapp/neopbx/neopbx-server/auth/ldap"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -205,11 +206,14 @@ func SaveDirectory(ctx context.Context, tx *store.Tx, d Directory, c Checker, no
 
 // LDAPConfig is the client's configuration of the settings, with the
 // bind password opened.
-func (s *Service) LDAPConfig(d Directory) (ldap.Config, error) {
+func (s *Service) LDAPConfig(d Directory) (ldap.Config, error) { return LDAPConfigOf(s.sealer, d) }
+
+// LDAPConfigOf is LDAPConfig with the sealer of the server's secret.
+func LDAPConfigOf(sealer *auth.Sealer, d Directory) (ldap.Config, error) {
 	pw := ""
 	if d.SealedBindPassword != "" {
 		var err error
-		if pw, err = s.sealer.Open(d.SealedBindPassword); err != nil {
+		if pw, err = sealer.Open(d.SealedBindPassword); err != nil {
 			return ldap.Config{}, err
 		}
 	}

@@ -50,6 +50,13 @@
     "clock_24": "24 Stunden",
     "clock_auto": "Wie im Format",
     "description": "Dein Name, deine Sprache, dein Passwort, dein zweiter Faktor und deine Sitzungen.",
+    "email_confirm_send": "Bestätigungslink senden",
+    "email_confirm_sent": "Ein Link ging an {email}. Öffne ihn, um die Adresse zu bestätigen.",
+    "email_pending": "{email} wird deine Adresse, wenn du den Link öffnest, der an sie ging.",
+    "email_pending_cancel": "Änderung abbrechen",
+    "email_pending_cancelled": "Die Änderung wurde abgebrochen.",
+    "email_pending_resend": "Erneut senden",
+    "email_unconfirmed": "Diese Adresse ist noch nicht bestätigt.",
     "factor": "Zweiter Faktor",
     "factor_app_off": "Authenticator-App aus",
     "factor_app_on": "Authenticator-App an",
@@ -404,7 +411,10 @@
     "discord_user_token": "Das ist der Token eines Discord-Kontos, nicht eines Bots. Discord erlaubt Programmen nur Bots.",
     "discovery_failed": "Das Discovery-Dokument oder die Schlüssel des Anbieters ließen sich nicht lesen. Prüfe die Issuer-URL.",
     "dtmf_invalid": "Erlaubt sind 0 bis 9, A bis D, * und #, höchstens 40 Zeichen.",
+    "email_confirmation_recent": "Gerade ging eine Bestätigungsmail raus. Warte eine Minute, bevor du eine weitere anforderst.",
+    "email_confirmation_unavailable": "Dieser Server kann die Mail, die eine neue Adresse bestätigt, noch nicht senden. Bitte einen Administrator, deine Adresse einzutragen.",
     "email_invalid": "Das ist keine E-Mail-Adresse.",
+    "email_nothing_to_confirm": "Es gibt keine Adresse zu bestätigen.",
     "endpoint_invalid": "Ein Endpunkt ist keine https-URL.",
     "enrolment_invalid": "Dieser Einrichtungscode funktioniert nicht. Lass dir in deinem Konto einen neuen anzeigen und scanne ihn noch einmal.",
     "export_format_invalid": "Wähle CSV oder PDF.",
@@ -493,6 +503,7 @@
     "last_owner": "Der Server braucht mindestens einen aktiven Inhaber.",
     "limit_invalid": "Ein Limit ist eine Zahl von 0 bis 10000, je Abteilung einmal.",
     "link_invalid": "Dieser Link ist unbekannt, verwendet oder abgelaufen.",
+    "link_needs_verified_addresses": "Dieser Anbieter sagt nie, ob eine Adresse bestätigt ist. Konten über die E-Mail-Adresse zu verknüpfen, würde daher niemanden verknüpfen. Lass es für diesen Anbieter aus.",
     "login_rate_limited": "Zu viele Anmeldeversuche. Versuche es später erneut.",
     "login_required": "Gib deinen Benutzernamen oder deine E-Mail-Adresse ein.",
     "logout_time_invalid": "Die Abmeldezeit ist eine Uhrzeit wie 18:00.",
@@ -1797,9 +1808,7 @@
       "title": "Einstellungen"
     },
     "setup": {
-      "skip": "Überspringen",
       "start": "Starten",
-      "step": "Schritt {n} von {total}",
       "test_sound": "Testton abspielen",
       "text": "Sag etwas. Der Balken bewegt sich, wenn das Mikrofon dich hört.",
       "title": "Audio testen"
@@ -3227,6 +3236,13 @@
     "wait_for_moderator": "Teilnehmer warten auf einen Moderator",
     "wait_for_moderator_hint": "Bis ein Moderator kommt, hören die Teilnehmer Musik."
   },
+  "confirm_email": {
+    "action": "Adresse bestätigen",
+    "done": "{email} ist jetzt die Adresse von {username}.",
+    "invalid": "Dieser Link ist unbekannt, verwendet oder abgelaufen. Ändere die Adresse unter Dein Konto noch einmal, um einen neuen zu bekommen.",
+    "question": "{email} als Adresse von {username} verwenden?",
+    "title": "Bestätige deine E-Mail-Adresse"
+  },
   "departments": {
     "account": "Konto",
     "action_failed": "Das hat nicht geklappt.",
@@ -4461,7 +4477,7 @@
     "ldap_test_not_found": "Verbunden, aber {name} wurde nicht gefunden.",
     "ldap_test_ok": "Verbunden und als Dienstkonto angemeldet.",
     "link_by_email": "Konten über die E-Mail-Adresse verknüpfen",
-    "link_by_email_hint": "Die erste Anmeldung einer Person mit bestätigter E-Mail-Adresse übernimmt das lokale Konto mit dieser Adresse. Dessen Passwort endet dann. Nie für Inhaber und Systemadmins.",
+    "link_by_email_hint": "Die erste Anmeldung einer Person mit bestätigter E-Mail-Adresse übernimmt das lokale Konto, das diese Adresse als bestätigte hat. Alles, was vorher bei diesem Konto angemeldet war, endet. Nie für Inhaber und Systemadmins.",
     "linked_one": "{count} Konto meldet sich über den Verzeichnisdienst an.",
     "linked_other": "{count} Konten melden sich über den Verzeichnisdienst an.",
     "list_failed": "Die Anbieter ließen sich nicht laden.",
@@ -7881,7 +7897,6 @@
     "loading": "Rollen werden geladen…",
     "loading_one": "Rolle wird geladen…",
     "name": "Name",
-    "name_letters": "Verwende Buchstaben oder Ziffern im Namen.",
     "name_required": "Gib einen Namen ein.",
     "name_taken": "Eine Rolle mit diesem Namen gibt es schon.",
     "not_found": "Diese Rolle gibt es nicht.",
@@ -8345,6 +8360,16 @@
         "subject": "Eine Sicherung hat nicht geklappt",
         "targets": "Ziele ohne Kopie"
       },
+      "email_changed": {
+        "lead": "Die E-Mail-Adresse von {username} ist jetzt {email}. Mails zum Konto gehen nicht mehr an diese Adresse.",
+        "subject": "Deine E-Mail-Adresse wurde geändert"
+      },
+      "email_confirm": {
+        "action": "Adresse bestätigen",
+        "ignore": "Wenn es nicht dein Konto ist, ignoriere diese Mail. Die Adresse wird dann nicht verwendet.",
+        "lead": "Jemand möchte {email} als E-Mail-Adresse des Kontos {username} verwenden. Wenn es dein Konto ist, bestätige die Adresse mit diesem Link.",
+        "subject": "Bestätige deine E-Mail-Adresse"
+      },
       "fact_address": "Adresse",
       "fact_attempts": "Versuche",
       "fact_browser": "Browser",
@@ -8390,6 +8415,12 @@
       "footer_auto": "Diese Mail wurde automatisch gesendet. Antworten werden nicht gelesen.",
       "footer_sent": "Gesendet von NeoPBX unter {url}.",
       "greeting": "Hallo {name},",
+      "identity_linked": {
+        "ended": "Jeder frühere Zugang zum Konto wurde beendet: Sitzungen, Apps, API-Tokens, Passkeys, das Passwort und der zweite Faktor.",
+        "lead": "{username} meldet sich jetzt über {provider} an, mit der Adresse, an die diese Mail ging.",
+        "not_you": "Wenn du dich nicht über {provider} angemeldet hast, sag sofort deinem Administrator Bescheid.",
+        "subject": "Dein Konto meldet sich jetzt über {provider} an"
+      },
       "link_expires": "Der Link funktioniert einmal, bis {time}.",
       "link_hint": "Wenn der Knopf nicht funktioniert, öffne diese Adresse:",
       "live_chat": {
@@ -10460,6 +10491,11 @@
     "done": "Fertig",
     "email": "E-Mail",
     "email_invalid": "Gib eine E-Mail-Adresse wie name@example.com ein.",
+    "email_mark_confirmed": "Als bestätigt markieren",
+    "email_mark_confirmed_body": "Tu das nur, wenn du weißt, dass die Adresse {name} gehört. Eine bestätigte Adresse kann das Konto mit einem Anmeldeanbieter verknüpfen.",
+    "email_mark_confirmed_title": "{email} als bestätigt markieren?",
+    "email_marked_confirmed": "Adresse als bestätigt markiert.",
+    "email_unconfirmed": "Nicht bestätigt",
     "enable": "Konto aktivieren",
     "enable_consequence": "Das Konto kann sich wieder anmelden.",
     "enabled_done": "{name} aktiviert.",
@@ -11001,7 +11037,6 @@
       "chat_title": "Neue Chatnachricht",
       "denied": "Der Browser blockiert Benachrichtigungen für diese Seite. Erlaube sie in den Website-Einstellungen.",
       "dismissed": "Benachrichtigungen wurden nicht erlaubt.",
-      "explain": "Bekomm eine Benachrichtigung für eingehende Anrufe, wenn kein Tab des Telefons offen ist. Ein Klick öffnet das Telefon und nimmt den Anruf an, wenn er noch klingelt.",
       "failed": "Push konnte nicht umgeschaltet werden. Versuch es noch einmal.",
       "install_first": "Auf iPhone und iPad füge das Telefon zuerst zum Home-Bildschirm hinzu (Teilen, dann Zum Home-Bildschirm) und öffne es von dort.",
       "missed": "Verpasster Anruf",

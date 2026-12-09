@@ -50,6 +50,13 @@
     "clock_24": "24 giờ",
     "clock_auto": "Theo định dạng",
     "description": "Tên, ngôn ngữ, mật khẩu, yếu tố thứ hai và phiên của bạn.",
+    "email_confirm_send": "Gửi liên kết xác nhận",
+    "email_confirm_sent": "Đã gửi một liên kết đến {email}. Hãy mở nó để xác nhận địa chỉ.",
+    "email_pending": "{email} sẽ thành địa chỉ của bạn khi bạn mở liên kết gửi đến đó.",
+    "email_pending_cancel": "Hủy thay đổi",
+    "email_pending_cancelled": "Đã hủy thay đổi.",
+    "email_pending_resend": "Gửi lại",
+    "email_unconfirmed": "Địa chỉ này chưa được xác nhận.",
     "factor": "Yếu tố thứ hai",
     "factor_app_off": "Ứng dụng xác thực tắt",
     "factor_app_on": "Ứng dụng xác thực bật",
@@ -404,7 +411,10 @@
     "discord_user_token": "Đây là mã thông báo của một tài khoản Discord, không phải của bot. Discord chỉ cho phép chương trình dùng bot.",
     "discovery_failed": "Không đọc được tài liệu discovery hoặc khóa của nhà cung cấp. Hãy kiểm tra URL bên phát hành.",
     "dtmf_invalid": "Cho phép 0 đến 9, A đến D, * và #, tối đa 40.",
+    "email_confirmation_recent": "Một thư xác nhận vừa được gửi. Hãy chờ một phút trước khi yêu cầu thư khác.",
+    "email_confirmation_unavailable": "Máy chủ này chưa thể gửi thư xác nhận địa chỉ mới. Hãy nhờ quản trị viên đặt địa chỉ cho bạn.",
     "email_invalid": "Đây không phải là địa chỉ email.",
+    "email_nothing_to_confirm": "Không có địa chỉ nào để xác nhận.",
     "endpoint_invalid": "Một endpoint không phải URL https.",
     "enrolment_invalid": "Mã thiết lập này không dùng được. Hãy hiển thị mã mới trong tài khoản của bạn và quét lại.",
     "export_format_invalid": "Chọn CSV hoặc PDF.",
@@ -493,6 +503,7 @@
     "last_owner": "Máy chủ cần có ít nhất một chủ sở hữu đang hoạt động.",
     "limit_invalid": "Giới hạn là một số từ 0 đến 10000, mỗi phòng ban một lần.",
     "link_invalid": "Liên kết này không xác định, đã dùng hoặc đã hết hạn.",
+    "link_needs_verified_addresses": "Nhà cung cấp này không bao giờ cho biết địa chỉ đã được xác minh hay chưa, nên liên kết tài khoản theo địa chỉ email sẽ không liên kết được ai. Hãy để tắt cho nhà cung cấp này.",
     "login_rate_limited": "Có quá nhiều lần thử đăng nhập. Hãy thử lại sau.",
     "login_required": "Nhập tên người dùng hoặc địa chỉ email của bạn.",
     "logout_time_invalid": "Giờ đăng xuất là một giờ trong ngày, ví dụ 18:00.",
@@ -1797,9 +1808,7 @@
       "title": "Cài đặt"
     },
     "setup": {
-      "skip": "Bỏ qua",
       "start": "Bắt đầu",
-      "step": "Bước {n} / {total}",
       "test_sound": "Phát âm thử",
       "text": "Hãy nói gì đó. Thanh sẽ chuyển động khi micrô nghe thấy bạn.",
       "title": "Kiểm tra âm thanh"
@@ -3227,6 +3236,13 @@
     "wait_for_moderator": "Người tham gia chờ người điều hành",
     "wait_for_moderator_hint": "Họ nghe nhạc cho đến khi người điều hành vào."
   },
+  "confirm_email": {
+    "action": "Xác nhận địa chỉ",
+    "done": "{email} giờ là địa chỉ của {username}.",
+    "invalid": "Liên kết này không xác định, đã dùng hoặc đã hết hạn. Hãy đổi lại địa chỉ trong Tài khoản của bạn để nhận liên kết mới.",
+    "question": "Dùng {email} làm địa chỉ của {username}?",
+    "title": "Xác nhận địa chỉ email của bạn"
+  },
   "departments": {
     "account": "Tài khoản",
     "action_failed": "Không thành công.",
@@ -4461,7 +4477,7 @@
     "ldap_test_not_found": "Đã kết nối, nhưng không tìm thấy {name}.",
     "ldap_test_ok": "Đã kết nối và đăng nhập bằng tài khoản dịch vụ.",
     "link_by_email": "Liên kết tài khoản theo email",
-    "link_by_email_hint": "Lần đăng nhập đầu tiên của người có email đã xác minh sẽ nhận tài khoản cục bộ có cùng địa chỉ đó. Mật khẩu của tài khoản đó sẽ hết hiệu lực. Không bao giờ áp dụng cho chủ sở hữu và quản trị viên hệ thống.",
+    "link_by_email_hint": "Lần đăng nhập đầu tiên của một người có địa chỉ email đã xác minh sẽ tiếp quản tài khoản cục bộ có địa chỉ này ở dạng đã xác nhận. Mọi thứ đã đăng nhập vào tài khoản đó trước đây đều kết thúc. Không bao giờ áp dụng cho chủ sở hữu và quản trị viên hệ thống.",
     "linked_one": "{count} tài khoản đăng nhập qua thư mục.",
     "linked_other": "{count} tài khoản đăng nhập qua thư mục.",
     "list_failed": "Không tải được các nhà cung cấp.",
@@ -7881,7 +7897,6 @@
     "loading": "Đang tải vai trò…",
     "loading_one": "Đang tải vai trò…",
     "name": "Tên",
-    "name_letters": "Dùng chữ cái hoặc chữ số trong tên.",
     "name_required": "Nhập tên.",
     "name_taken": "Đã có vai trò với tên này.",
     "not_found": "Vai trò này không tồn tại.",
@@ -8345,6 +8360,16 @@
         "subject": "Sao lưu không thành công",
         "targets": "Đích chưa nhận được bản sao"
       },
+      "email_changed": {
+        "lead": "Địa chỉ email của {username} giờ là {email}. Thư về tài khoản không còn gửi đến địa chỉ này nữa.",
+        "subject": "Địa chỉ email của bạn đã thay đổi"
+      },
+      "email_confirm": {
+        "action": "Xác nhận địa chỉ",
+        "ignore": "Nếu đây không phải tài khoản của bạn, hãy bỏ qua thư này. Khi đó địa chỉ sẽ không được dùng.",
+        "lead": "Có người yêu cầu dùng {email} làm địa chỉ email của tài khoản {username}. Nếu đây là tài khoản của bạn, hãy xác nhận địa chỉ bằng liên kết này.",
+        "subject": "Xác nhận địa chỉ email của bạn"
+      },
       "fact_address": "Địa chỉ",
       "fact_attempts": "Số lần thử",
       "fact_browser": "Trình duyệt",
@@ -8390,6 +8415,12 @@
       "footer_auto": "Thư này được gửi tự động. Thư trả lời sẽ không được đọc.",
       "footer_sent": "Được gửi bởi NeoPBX tại {url}.",
       "greeting": "Xin chào {name},",
+      "identity_linked": {
+        "ended": "Mọi quyền truy cập trước đây vào tài khoản đã kết thúc: phiên, ứng dụng, mã API, khóa truy cập, mật khẩu và yếu tố thứ hai.",
+        "lead": "{username} giờ đăng nhập qua {provider}, với địa chỉ đã nhận thư này.",
+        "not_you": "Nếu bạn không đăng nhập qua {provider}, hãy báo ngay cho quản trị viên.",
+        "subject": "Tài khoản của bạn giờ đăng nhập qua {provider}"
+      },
       "link_expires": "Liên kết dùng được một lần, đến {time}.",
       "link_hint": "Nếu nút không hoạt động, hãy mở địa chỉ này:",
       "live_chat": {
@@ -10460,6 +10491,11 @@
     "done": "Xong",
     "email": "Email",
     "email_invalid": "Nhập địa chỉ email như name@example.com.",
+    "email_mark_confirmed": "Đánh dấu đã xác nhận",
+    "email_mark_confirmed_body": "Chỉ làm vậy khi bạn biết địa chỉ thuộc về {name}. Một địa chỉ đã xác nhận có thể liên kết tài khoản với nhà cung cấp đăng nhập.",
+    "email_mark_confirmed_title": "Đánh dấu {email} là đã xác nhận?",
+    "email_marked_confirmed": "Đã đánh dấu địa chỉ là đã xác nhận.",
+    "email_unconfirmed": "Chưa xác nhận",
     "enable": "Bật tài khoản",
     "enable_consequence": "Tài khoản có thể đăng nhập lại.",
     "enabled_done": "Đã bật {name}.",
@@ -11001,7 +11037,6 @@
       "chat_title": "Tin nhắn trò chuyện mới",
       "denied": "Trình duyệt chặn thông báo của trang này. Hãy cho phép trong cài đặt trang.",
       "dismissed": "Thông báo chưa được cho phép.",
-      "explain": "Nhận thông báo cuộc gọi đến khi không có tab điện thoại nào đang mở. Một cú nhấp sẽ mở điện thoại và nghe máy nếu cuộc gọi vẫn đổ chuông.",
       "failed": "Không thể chuyển đổi thông báo đẩy. Hãy thử lại.",
       "install_first": "Trên iPhone và iPad, trước tiên hãy thêm điện thoại vào màn hình chính (Chia sẻ, rồi Thêm vào Màn hình chính) và mở từ đó.",
       "missed": "Cuộc gọi nhỡ",

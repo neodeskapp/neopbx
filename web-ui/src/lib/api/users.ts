@@ -29,6 +29,8 @@ export const User = v.object({
 	username: v.string(),
 	display_name: v.string(),
 	email: v.string(),
+	/** The address was proven to be the account's (an admin set it, a mailed link confirmed it, or the source verified it) */
+	email_confirmed: v.boolean(),
 	first_name: v.string(),
 	last_name: v.string(),
 	language: v.string(),
@@ -164,6 +166,8 @@ export function createUser(body: NewUser): Promise<UserCreated> {
 
 export interface UserChange {
 	email?: string;
+	/** An admin vouches that the address is the account's (true) or takes that back */
+	email_confirmed?: boolean;
 	first_name?: string;
 	last_name?: string;
 	language?: string;

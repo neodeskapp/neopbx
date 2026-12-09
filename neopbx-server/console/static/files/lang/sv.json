@@ -50,6 +50,13 @@
     "clock_24": "24 timmar",
     "clock_auto": "Som formaten anger",
     "description": "Ditt namn, språk, lösenord, andra faktor och sessioner.",
+    "email_confirm_send": "Skicka en bekräftelselänk",
+    "email_confirm_sent": "En länk gick till {email}. Öppna den för att bekräfta adressen.",
+    "email_pending": "{email} blir din adress när du öppnar länken som skickades till den.",
+    "email_pending_cancel": "Avbryt ändringen",
+    "email_pending_cancelled": "Ändringen avbröts.",
+    "email_pending_resend": "Skicka igen",
+    "email_unconfirmed": "Den här adressen är inte bekräftad än.",
     "factor": "Andra faktor",
     "factor_app_off": "Autentiseringsapp av",
     "factor_app_on": "Autentiseringsapp på",
@@ -404,7 +411,10 @@
     "discord_user_token": "Det här är token för ett Discord-konto, inte för en bot. Discord tillåter bara att program använder botar.",
     "discovery_failed": "Leverantörens discovery-dokument eller nycklar kunde inte läsas. Kontrollera utfärdar-URL:en.",
     "dtmf_invalid": "Tillåtet är 0 till 9, A till D, * och #, högst 40.",
+    "email_confirmation_recent": "Ett bekräftelsemejl gick precis ut. Vänta en minut innan du ber om ett till.",
+    "email_confirmation_unavailable": "Den här servern kan ännu inte skicka mejlet som bekräftar en ny adress. Be en administratör att ange din adress.",
     "email_invalid": "Det här är ingen e-postadress.",
+    "email_nothing_to_confirm": "Det finns ingen adress att bekräfta.",
     "endpoint_invalid": "En slutpunkt är ingen https-URL.",
     "enrolment_invalid": "Den här konfigurationskoden fungerar inte. Visa en ny i ditt konto och skanna den igen.",
     "export_format_invalid": "Välj CSV eller PDF.",
@@ -493,6 +503,7 @@
     "last_owner": "Servern måste ha minst en aktiv ägare.",
     "limit_invalid": "En gräns är ett tal från 0 till 10000, en gång per avdelning.",
     "link_invalid": "Den här länken är okänd, använd eller har gått ut.",
+    "link_needs_verified_addresses": "Den här leverantören säger aldrig om en adress är verifierad, så att koppla konton via e-postadress skulle inte koppla någon. Låt det vara avstängt för den här leverantören.",
     "login_rate_limited": "För många inloggningsförsök. Försök igen senare.",
     "login_required": "Ange ditt användarnamn eller din e-postadress.",
     "logout_time_invalid": "Utloggningstiden är en tid på dagen som 18:00.",
@@ -1797,9 +1808,7 @@
       "title": "Inställningar"
     },
     "setup": {
-      "skip": "Hoppa över",
       "start": "Börja",
-      "step": "Steg {n} av {total}",
       "test_sound": "Spela ett testljud",
       "text": "Säg något. Stapeln rör sig när mikrofonen hör dig.",
       "title": "Testa ditt ljud"
@@ -3227,6 +3236,13 @@
     "wait_for_moderator": "Deltagare väntar på en moderator",
     "wait_for_moderator_hint": "De hör musik tills en moderator kommer."
   },
+  "confirm_email": {
+    "action": "Bekräfta adress",
+    "done": "{email} är nu adressen för {username}.",
+    "invalid": "Den här länken är okänd, använd eller har gått ut. Ändra adressen igen under Ditt konto för att få en ny.",
+    "question": "Använda {email} som adress för {username}?",
+    "title": "Bekräfta din e-postadress"
+  },
   "departments": {
     "account": "Konto",
     "action_failed": "Det fungerade inte.",
@@ -4461,7 +4477,7 @@
     "ldap_test_not_found": "Ansluten, men {name} hittades inte.",
     "ldap_test_ok": "Ansluten och inloggad som tjänstekontot.",
     "link_by_email": "Koppla konton via e-postadress",
-    "link_by_email_hint": "Den första inloggningen från en person med verifierad e-postadress tar över det lokala kontot med den adressen. Dess lösenord upphör då. Aldrig för ägare och systemadministratörer.",
+    "link_by_email_hint": "Den första inloggningen av en person med en verifierad e-postadress tar över det lokala konto som har adressen som bekräftad. Allt som tidigare var inloggat på kontot avslutas. Aldrig för ägare och systemadministratörer.",
     "linked_one": "{count} konto loggar in via katalogen.",
     "linked_other": "{count} konton loggar in via katalogen.",
     "list_failed": "Det gick inte att läsa in leverantörerna.",
@@ -7881,7 +7897,6 @@
     "loading": "Läser in roller…",
     "loading_one": "Läser in rollen…",
     "name": "Namn",
-    "name_letters": "Använd bokstäver eller siffror i namnet.",
     "name_required": "Ange ett namn.",
     "name_taken": "Det finns redan en roll med det namnet.",
     "not_found": "Rollen finns inte.",
@@ -8345,6 +8360,16 @@
         "subject": "En säkerhetskopia misslyckades",
         "targets": "Mål utan kopia"
       },
+      "email_changed": {
+        "lead": "E-postadressen för {username} är nu {email}. Mejl om kontot kommer inte längre till den här adressen.",
+        "subject": "Din e-postadress har ändrats"
+      },
+      "email_confirm": {
+        "action": "Bekräfta adressen",
+        "ignore": "Om det inte är ditt konto, ignorera det här mejlet. Adressen används då inte.",
+        "lead": "Någon har bett om att använda {email} som e-postadress för kontot {username}. Om det är ditt konto, bekräfta adressen med den här länken.",
+        "subject": "Bekräfta din e-postadress"
+      },
       "fact_address": "Adress",
       "fact_attempts": "Försök",
       "fact_browser": "Webbläsare",
@@ -8390,6 +8415,12 @@
       "footer_auto": "Det här mejlet skickades automatiskt. Svar läses inte.",
       "footer_sent": "Skickat av NeoPBX på {url}.",
       "greeting": "Hej {name},",
+      "identity_linked": {
+        "ended": "All tidigare åtkomst till kontot har avslutats: sessioner, appar, API-token, passkeys, lösenordet och den andra faktorn.",
+        "lead": "{username} loggar nu in via {provider}, med adressen som det här mejlet gick till.",
+        "not_you": "Om du inte loggade in via {provider}, säg till din administratör nu.",
+        "subject": "Ditt konto loggar nu in via {provider}"
+      },
       "link_expires": "Länken fungerar en gång, till {time}.",
       "link_hint": "Om knappen inte fungerar, öppna den här adressen:",
       "live_chat": {
@@ -10460,6 +10491,11 @@
     "done": "Klar",
     "email": "E-post",
     "email_invalid": "Ange en e-postadress som name@example.com.",
+    "email_mark_confirmed": "Markera som bekräftad",
+    "email_mark_confirmed_body": "Gör det bara när du vet att adressen tillhör {name}. En bekräftad adress kan koppla kontot till en inloggningsleverantör.",
+    "email_mark_confirmed_title": "Markera {email} som bekräftad?",
+    "email_marked_confirmed": "Adressen markerades som bekräftad.",
+    "email_unconfirmed": "Inte bekräftad",
     "enable": "Aktivera konto",
     "enable_consequence": "Kontot kan logga in igen.",
     "enabled_done": "{name} har aktiverats.",
@@ -11001,7 +11037,6 @@
       "chat_title": "Nytt chattmeddelande",
       "denied": "Webbläsaren blockerar aviseringar för den här webbplatsen. Tillåt dem i webbplatsens inställningar.",
       "dismissed": "Aviseringar tilläts inte.",
-      "explain": "Få en avisering om inkommande samtal när ingen flik med telefonen är öppen. Ett klick öppnar telefonen och svarar om det fortfarande ringer.",
       "failed": "Push kunde inte ändras. Försök igen.",
       "install_first": "På iPhone och iPad lägger du först till telefonen på hemskärmen (Dela, sedan Lägg till på hemskärmen) och öppnar den därifrån.",
       "missed": "Missat samtal",

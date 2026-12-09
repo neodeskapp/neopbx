@@ -2,8 +2,13 @@
  * The web caller's design tokens (design "Quiet", docs/caller-design.md).
  * The values are the ones in tokens.json next to this file, which the phone
  * apps read too; tests/unit/caller/tokens.test.ts keeps the two in step.
- * Only the caller's layout imports this file. Every name starts with --np-,
- * so the console's tokens and look stay as they are.
+ * Only the caller's layout (and the kit) import this file. The console has
+ * tokens of the same names (--np-ink-3 and others in lib/styles/tokens.css),
+ * so every block applies only while the caller is in the document: its
+ * layout's .np-app, the kit's caller section (also .np-app) or the mini
+ * window's .np-mini-root. A console page opened after the caller keeps its
+ * own values. :where() adds no weight, so the selectors weigh what plain
+ * :root did and the console's contrast settings (a11y.css) still win.
  */
 
 /* Funnel Display (variable weight), SIL OFL 1.1, see /fonts/FunnelDisplay-OFL.txt */
@@ -15,7 +20,7 @@
 	src: url('/fonts/FunnelDisplay.ttf') format('truetype');
 }
 
-:root {
+:root:where(:has(.np-app, .np-mini-root)) {
 	--np-bg: #ffffff;
 	--np-canvas: #eff1ed;
 	--np-raised: #ffffff;
@@ -24,7 +29,7 @@
 	--np-pressed: #e1e6de;
 	--np-ink: #1b1e1f;
 	--np-ink-2: #59615d;
-	--np-ink-3: #8b938e;
+	--np-ink-3: #636c67;
 	--np-inverse: #ffffff;
 	--np-line: #e4e8e2;
 	--np-line-strong: #cdd3cb;
@@ -89,7 +94,7 @@
 
 /* Dark follows the system unless the page says light; the console's theme switch sets data-theme */
 @media (prefers-color-scheme: dark) {
-	:root:not([data-theme='light']) {
+	:root:not([data-theme='light']):where(:has(.np-app, .np-mini-root)) {
 		--np-bg: #141616;
 		--np-canvas: #0c0e0e;
 		--np-raised: #1b1e1e;
@@ -98,7 +103,7 @@
 		--np-pressed: #2c3232;
 		--np-ink: #e4e7e7;
 		--np-ink-2: #a3abaa;
-		--np-ink-3: #6c7574;
+		--np-ink-3: #8a9492;
 		--np-inverse: #141616;
 		--np-line: #2b3231;
 		--np-line-strong: #3d4645;
@@ -118,7 +123,7 @@
 		--np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
 	}
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark']:where(:has(.np-app, .np-mini-root)) {
 	--np-bg: #141616;
 	--np-canvas: #0c0e0e;
 	--np-raised: #1b1e1e;
@@ -127,7 +132,7 @@
 	--np-pressed: #2c3232;
 	--np-ink: #e4e7e7;
 	--np-ink-2: #a3abaa;
-	--np-ink-3: #6c7574;
+	--np-ink-3: #8a9492;
 	--np-inverse: #141616;
 	--np-line: #2b3231;
 	--np-line-strong: #3d4645;
@@ -148,7 +153,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	:root {
+	:root:where(:has(.np-app, .np-mini-root)) {
 		--np-motion-digit: 0ms;
 		--np-motion-press: 0ms;
 		--np-motion-fill: 0ms;

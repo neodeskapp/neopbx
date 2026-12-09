@@ -50,6 +50,13 @@
     "clock_24": "24 ore",
     "clock_auto": "Come dicono i formati",
     "description": "Il tuo nome, la lingua, la password, il secondo fattore e le sessioni.",
+    "email_confirm_send": "Invia un link di conferma",
+    "email_confirm_sent": "Un link è stato inviato a {email}. Aprilo per confermare l'indirizzo.",
+    "email_pending": "{email} diventa il tuo indirizzo quando apri il link che gli è stato inviato.",
+    "email_pending_cancel": "Annulla la modifica",
+    "email_pending_cancelled": "La modifica è stata annullata.",
+    "email_pending_resend": "Invia di nuovo",
+    "email_unconfirmed": "Questo indirizzo non è ancora confermato.",
     "factor": "Secondo fattore",
     "factor_app_off": "App di autenticazione disattivata",
     "factor_app_on": "App di autenticazione attiva",
@@ -404,7 +411,10 @@
     "discord_user_token": "Questo è il token di un account Discord, non di un bot. Discord consente ai programmi di usare solo bot.",
     "discovery_failed": "Non è stato possibile leggere il documento di discovery o le chiavi del provider. Controlla l'URL dell'emittente.",
     "dtmf_invalid": "Sono ammessi 0-9, A-D, * e #, al massimo 40.",
+    "email_confirmation_recent": "Un'email di conferma è appena partita. Aspetta un minuto prima di chiederne un'altra.",
+    "email_confirmation_unavailable": "Questo server non può ancora inviare l'email che conferma un nuovo indirizzo. Chiedi a un amministratore di impostare il tuo indirizzo.",
     "email_invalid": "Questo non è un indirizzo e-mail.",
+    "email_nothing_to_confirm": "Non c'è nessun indirizzo da confermare.",
     "endpoint_invalid": "Un endpoint non è un URL https.",
     "enrolment_invalid": "Questo codice di configurazione non funziona. Mostrane uno nuovo nel tuo account e scansionalo di nuovo.",
     "export_format_invalid": "Scegli CSV o PDF.",
@@ -493,6 +503,7 @@
     "last_owner": "Il server deve avere almeno un proprietario attivo.",
     "limit_invalid": "Un limite è un numero da 0 a 10000, una volta per reparto.",
     "link_invalid": "Questo link è sconosciuto, già usato o scaduto.",
+    "link_needs_verified_addresses": "Questo provider non dice mai se un indirizzo è verificato, quindi collegare gli account tramite email non collegherebbe nessuno. Lascia l'opzione disattivata per questo provider.",
     "login_rate_limited": "Troppi tentativi di accesso. Riprova più tardi.",
     "login_required": "Inserisci il tuo nome utente o indirizzo email.",
     "logout_time_invalid": "L'orario di disconnessione è un'ora del giorno come 18:00.",
@@ -1797,9 +1808,7 @@
       "title": "Impostazioni"
     },
     "setup": {
-      "skip": "Salta",
       "start": "Inizia",
-      "step": "Passo {n} di {total}",
       "test_sound": "Riproduci un suono di prova",
       "text": "Di’ qualcosa. La barra si muove quando il microfono ti sente.",
       "title": "Prova il tuo audio"
@@ -3227,6 +3236,13 @@
     "wait_for_moderator": "I partecipanti aspettano un moderatore",
     "wait_for_moderator_hint": "Sentono musica finché non entra un moderatore."
   },
+  "confirm_email": {
+    "action": "Conferma indirizzo",
+    "done": "{email} ora è l'indirizzo di {username}.",
+    "invalid": "Questo link è sconosciuto, già usato o scaduto. Cambia di nuovo l'indirizzo in Il tuo account per riceverne uno nuovo.",
+    "question": "Usare {email} come indirizzo di {username}?",
+    "title": "Conferma il tuo indirizzo email"
+  },
   "departments": {
     "account": "Account",
     "action_failed": "Non ha funzionato.",
@@ -4461,7 +4477,7 @@
     "ldap_test_not_found": "Connesso, ma {name} non è stato trovato.",
     "ldap_test_ok": "Connesso e autenticato con l'account di servizio.",
     "link_by_email": "Collega gli account tramite e-mail",
-    "link_by_email_hint": "Il primo accesso di una persona con un indirizzo e-mail verificato prende l'account locale con quell'indirizzo. La sua password non vale più. Mai per proprietari e amministratori di sistema.",
+    "link_by_email_hint": "Il primo accesso di una persona con un indirizzo e-mail verificato prende l'account locale che ha quell'indirizzo come indirizzo confermato. Tutto ciò che prima aveva accesso a quell'account termina. Mai per proprietari e amministratori di sistema.",
     "linked_one": "{count} account accede tramite la directory.",
     "linked_other": "{count} account accedono tramite la directory.",
     "list_failed": "Impossibile caricare i provider.",
@@ -7881,7 +7897,6 @@
     "loading": "Caricamento dei ruoli…",
     "loading_one": "Caricamento del ruolo…",
     "name": "Nome",
-    "name_letters": "Usa lettere o cifre nel nome.",
     "name_required": "Inserisci un nome.",
     "name_taken": "Esiste già un ruolo con questo nome.",
     "not_found": "Questo ruolo non esiste.",
@@ -8345,6 +8360,16 @@
         "subject": "Un backup non è riuscito",
         "targets": "Destinazioni senza copia"
       },
+      "email_changed": {
+        "lead": "L'indirizzo email di {username} ora è {email}. Le email sull'account non arrivano più a questo indirizzo.",
+        "subject": "Il tuo indirizzo email è cambiato"
+      },
+      "email_confirm": {
+        "action": "Conferma l'indirizzo",
+        "ignore": "Se non è il tuo account, ignora questa email. L'indirizzo non verrà usato.",
+        "lead": "Qualcuno ha chiesto di usare {email} come indirizzo email dell'account {username}. Se è il tuo account, conferma l'indirizzo con questo link.",
+        "subject": "Conferma il tuo indirizzo email"
+      },
       "fact_address": "Indirizzo",
       "fact_attempts": "Tentativi",
       "fact_browser": "Browser",
@@ -8390,6 +8415,12 @@
       "footer_auto": "Questa mail è stata inviata automaticamente. Le risposte non vengono lette.",
       "footer_sent": "Inviato da NeoPBX all'indirizzo {url}.",
       "greeting": "Ciao {name},",
+      "identity_linked": {
+        "ended": "Ogni accesso precedente all'account è terminato: sessioni, app, token API, passkey, la password e il secondo fattore.",
+        "lead": "{username} ora accede tramite {provider}, con l'indirizzo a cui è arrivata questa email.",
+        "not_you": "Se non hai effettuato l'accesso tramite {provider}, avvisa subito il tuo amministratore.",
+        "subject": "Il tuo account ora accede tramite {provider}"
+      },
       "link_expires": "Il link funziona una sola volta, fino al {time}.",
       "link_hint": "Se il pulsante non funziona, apri questo indirizzo:",
       "live_chat": {
@@ -10460,6 +10491,11 @@
     "done": "Fatto",
     "email": "Email",
     "email_invalid": "Inserisci un indirizzo email come name@example.com.",
+    "email_mark_confirmed": "Segna come confermato",
+    "email_mark_confirmed_body": "Fallo solo se sai che l'indirizzo è di {name}. Un indirizzo confermato può collegare l'account a un provider di accesso.",
+    "email_mark_confirmed_title": "Segnare {email} come confermato?",
+    "email_marked_confirmed": "Indirizzo segnato come confermato.",
+    "email_unconfirmed": "Non confermato",
     "enable": "Attiva account",
     "enable_consequence": "L'account può accedere di nuovo.",
     "enabled_done": "{name} attivato.",
@@ -11001,7 +11037,6 @@
       "chat_title": "Nuovo messaggio in chat",
       "denied": "Il browser blocca le notifiche per questo sito. Consentile nelle impostazioni del sito.",
       "dismissed": "Le notifiche non sono state consentite.",
-      "explain": "Ricevi una notifica per le chiamate in arrivo quando nessuna scheda del telefono è aperta. Un clic apre il telefono e risponde se squilla ancora.",
       "failed": "Non è stato possibile cambiare il push. Riprova.",
       "install_first": "Su iPhone e iPad aggiungi prima il telefono alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.",
       "missed": "Chiamata persa",

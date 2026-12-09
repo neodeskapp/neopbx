@@ -50,6 +50,13 @@
     "clock_24": "24 horas",
     "clock_auto": "Según los formatos",
     "description": "Tu nombre, idioma, contraseña, segundo factor y sesiones.",
+    "email_confirm_send": "Enviar un enlace de confirmación",
+    "email_confirm_sent": "Se envió un enlace a {email}. Ábrelo para confirmar la dirección.",
+    "email_pending": "{email} pasa a ser tu dirección cuando abras el enlace que se le envió.",
+    "email_pending_cancel": "Cancelar el cambio",
+    "email_pending_cancelled": "El cambio se canceló.",
+    "email_pending_resend": "Enviar de nuevo",
+    "email_unconfirmed": "Esta dirección aún no está confirmada.",
     "factor": "Segundo factor",
     "factor_app_off": "Aplicación de autenticación desactivada",
     "factor_app_on": "Aplicación de autenticación activada",
@@ -404,7 +411,10 @@
     "discord_user_token": "Este es el token de una cuenta de Discord, no de un bot. Discord solo permite que los programas usen bots.",
     "discovery_failed": "No se pudieron leer el documento de descubrimiento ni las claves del proveedor. Revisa la URL del emisor.",
     "dtmf_invalid": "Se permiten 0 a 9, A a D, * y #, como máximo 40.",
+    "email_confirmation_recent": "Hace un momento salió un correo de confirmación. Espera un minuto antes de pedir otro.",
+    "email_confirmation_unavailable": "Este servidor aún no puede enviar el correo que confirma una dirección nueva. Pide a un administrador que ponga tu dirección.",
     "email_invalid": "Esto no es una dirección de correo electrónico.",
+    "email_nothing_to_confirm": "No hay ninguna dirección que confirmar.",
     "endpoint_invalid": "Un endpoint no es una URL https.",
     "enrolment_invalid": "Este código de configuración no funciona. Muestra uno nuevo en tu cuenta y escanéalo de nuevo.",
     "export_format_invalid": "Elige CSV o PDF.",
@@ -493,6 +503,7 @@
     "last_owner": "El servidor debe tener al menos un propietario activo.",
     "limit_invalid": "Un límite es un número de 0 a 10000, una vez por departamento.",
     "link_invalid": "Este enlace es desconocido, ya se usó o ha caducado.",
+    "link_needs_verified_addresses": "Este proveedor nunca dice si una dirección está verificada, así que vincular cuentas por correo no vincularía a nadie. Déjalo desactivado para este proveedor.",
     "login_rate_limited": "Demasiados intentos de inicio de sesión. Inténtalo más tarde.",
     "login_required": "Introduzca su nombre de usuario o su dirección de correo.",
     "logout_time_invalid": "La hora de cierre de sesión es una hora del día como 18:00.",
@@ -1797,9 +1808,7 @@
       "title": "Ajustes"
     },
     "setup": {
-      "skip": "Omitir",
       "start": "Empezar",
-      "step": "Paso {n} de {total}",
       "test_sound": "Reproducir un sonido de prueba",
       "text": "Di algo. La barra se mueve cuando el micrófono te oye.",
       "title": "Prueba tu audio"
@@ -3227,6 +3236,13 @@
     "wait_for_moderator": "Los participantes esperan a un moderador",
     "wait_for_moderator_hint": "Oyen música hasta que entra un moderador."
   },
+  "confirm_email": {
+    "action": "Confirmar dirección",
+    "done": "{email} es ahora la dirección de {username}.",
+    "invalid": "Este enlace es desconocido, ya se usó o caducó. Vuelve a cambiar la dirección en Tu cuenta para recibir uno nuevo.",
+    "question": "¿Usar {email} como dirección de {username}?",
+    "title": "Confirma tu dirección de correo"
+  },
   "departments": {
     "account": "Cuenta",
     "action_failed": "No funcionó.",
@@ -4461,7 +4477,7 @@
     "ldap_test_not_found": "Conectado, pero no se encontró a {name}.",
     "ldap_test_ok": "Conectado y autenticado con la cuenta de servicio.",
     "link_by_email": "Vincular cuentas por correo",
-    "link_by_email_hint": "El primer inicio de sesión de una persona con un correo verificado toma la cuenta local con ese correo. Su contraseña deja de valer. Nunca para propietarios ni administradores del sistema.",
+    "link_by_email_hint": "El primer inicio de sesión de una persona con un correo verificado toma la cuenta local que tiene ese correo como dirección confirmada. Todo lo que había iniciado sesión antes en esa cuenta termina. Nunca para propietarios ni administradores del sistema.",
     "linked_one": "{count} cuenta inicia sesión con el directorio.",
     "linked_other": "{count} cuentas inician sesión con el directorio.",
     "list_failed": "No se pudieron cargar los proveedores.",
@@ -7881,7 +7897,6 @@
     "loading": "Cargando roles…",
     "loading_one": "Cargando el rol…",
     "name": "Nombre",
-    "name_letters": "Usa letras o dígitos en el nombre.",
     "name_required": "Introduce un nombre.",
     "name_taken": "Ya existe un rol con este nombre.",
     "not_found": "Este rol no existe.",
@@ -8345,6 +8360,16 @@
         "subject": "Una copia de seguridad falló",
         "targets": "Destinos sin copia"
       },
+      "email_changed": {
+        "lead": "La dirección de correo de {username} ahora es {email}. Los correos sobre la cuenta ya no llegan a esta dirección.",
+        "subject": "Tu dirección de correo cambió"
+      },
+      "email_confirm": {
+        "action": "Confirmar la dirección",
+        "ignore": "Si no es tu cuenta, ignora este correo. La dirección no se usará.",
+        "lead": "Alguien pidió usar {email} como dirección de correo de la cuenta {username}. Si es tu cuenta, confirma la dirección con este enlace.",
+        "subject": "Confirma tu dirección de correo"
+      },
       "fact_address": "Dirección",
       "fact_attempts": "Intentos",
       "fact_browser": "Navegador",
@@ -8390,6 +8415,12 @@
       "footer_auto": "Este correo se envió automáticamente. Las respuestas no se leen.",
       "footer_sent": "Enviado por NeoPBX desde {url}.",
       "greeting": "Hola, {name}:",
+      "identity_linked": {
+        "ended": "Terminó todo acceso anterior a la cuenta: sesiones, aplicaciones, tokens de API, passkeys, la contraseña y el segundo factor.",
+        "lead": "{username} ahora inicia sesión con {provider}, con la dirección a la que se envió este correo.",
+        "not_you": "Si no iniciaste sesión con {provider}, avisa ahora a tu administrador.",
+        "subject": "Tu cuenta ahora inicia sesión con {provider}"
+      },
       "link_expires": "El enlace funciona una sola vez, hasta el {time}.",
       "link_hint": "Si el botón no funciona, abra esta dirección:",
       "live_chat": {
@@ -10460,6 +10491,11 @@
     "done": "Hecho",
     "email": "Correo",
     "email_invalid": "Introduce un correo como name@example.com.",
+    "email_mark_confirmed": "Marcar como confirmada",
+    "email_mark_confirmed_body": "Hazlo solo si sabes que la dirección es de {name}. Una dirección confirmada puede vincular la cuenta a un proveedor de inicio de sesión.",
+    "email_mark_confirmed_title": "¿Marcar {email} como confirmada?",
+    "email_marked_confirmed": "Dirección marcada como confirmada.",
+    "email_unconfirmed": "Sin confirmar",
     "enable": "Activar cuenta",
     "enable_consequence": "La cuenta puede volver a iniciar sesión.",
     "enabled_done": "{name} activado.",
@@ -11001,7 +11037,6 @@
       "chat_title": "Nuevo mensaje de chat",
       "denied": "El navegador bloquea las notificaciones de este sitio. Permítelas en los ajustes del sitio.",
       "dismissed": "No se permitieron las notificaciones.",
-      "explain": "Recibe una notificación de las llamadas entrantes cuando no hay ninguna pestaña del teléfono abierta. Un clic abre el teléfono y contesta si aún suena.",
       "failed": "No se pudo cambiar el push. Inténtalo de nuevo.",
       "install_first": "En iPhone y iPad, añade primero el teléfono a la pantalla de inicio (Compartir, luego Añadir a pantalla de inicio) y ábrelo desde allí.",
       "missed": "Llamada perdida",
