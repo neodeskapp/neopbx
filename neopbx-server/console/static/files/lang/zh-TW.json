@@ -7759,7 +7759,7 @@
     "schedule_saved": "已儲存 {name}。",
     "schedule_this": "設定計劃",
     "schedule_when": "傳送時間",
-    "schedules_description": "按計劃通過電子郵件傳送的報表。每個報表按最後儲存它的人可檢視的範圍執行。",
+    "schedules_description": "每個報表按最後儲存它的人可檢視的範圍執行。",
     "schedules_empty": "尚無定時報表。",
     "schedules_failed": "無法載入定時報表。",
     "schedules_loading": "正在載入定時報表…",

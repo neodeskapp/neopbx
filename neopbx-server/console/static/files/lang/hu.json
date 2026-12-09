@@ -7759,7 +7759,7 @@
     "schedule_saved": "{name} mentve.",
     "schedule_this": "Ütemezés",
     "schedule_when": "Mikor megy ki",
-    "schedules_description": "E-mailben, ütemezve kimenő jelentések. Mindegyik azzal fut, amit az láthat, aki utoljára mentette.",
+    "schedules_description": "Mindegyik azzal fut, amit az láthat, aki utoljára mentette.",
     "schedules_empty": "Még nincs ütemezett jelentés.",
     "schedules_failed": "Az ütemezett jelentéseket nem sikerült betölteni.",
     "schedules_loading": "Ütemezett jelentések betöltése…",

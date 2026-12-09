@@ -7759,7 +7759,7 @@
     "schedule_saved": "{name} was saved.",
     "schedule_this": "Schedule",
     "schedule_when": "When it goes out",
-    "schedules_description": "Reports that go out by mail on a schedule. Each runs with what the person who saved it last may see.",
+    "schedules_description": "Each runs with what the person who saved it last may see.",
     "schedules_empty": "No reports are scheduled yet.",
     "schedules_failed": "The scheduled reports could not be loaded.",
     "schedules_loading": "Loading the scheduled reports…",

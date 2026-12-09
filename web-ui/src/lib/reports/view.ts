@@ -228,7 +228,7 @@ export function cellText(
 			return hourText(Number(value));
 		case 'weekday':
 			// The report counts Monday as 1 and Sunday as 7
-			return formatWeekday(Number(value) % 7);
+			return formatWeekday(Number(value) % 7, { words: true });
 		case 'period':
 			return periodText(String(value), weekText);
 		case 'word':

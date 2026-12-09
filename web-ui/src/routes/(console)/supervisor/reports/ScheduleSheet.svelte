@@ -114,7 +114,7 @@
 		FREQUENCIES.map((f) => ({ value: f as string, label: t(FREQUENCY_KEY[f]) }))
 	);
 	const weekdayOptions = $derived(
-		[1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: d, label: formatWeekday(d % 7) }))
+		[1, 2, 3, 4, 5, 6, 7].map((d) => ({ value: d, label: formatWeekday(d % 7, { words: true }) }))
 	);
 	const hourOptions = $derived(Array.from({ length: 24 }, (_, h) => ({ value: h, label: hourText(h) })));
 	const zoneOptions = $derived(timeZones({ none: t('reports.zone_server'), current: form.values.time_zone }));

@@ -7759,7 +7759,7 @@
     "schedule_saved": "حُفظ {name}.",
     "schedule_this": "جدولة",
     "schedule_when": "متى يُرسل",
-    "schedules_description": "تقارير تُرسل بالبريد وفق جدول. يعمل كل منها بما يحق لآخر من حفظه أن يراه.",
+    "schedules_description": "يعمل كل منها بما يحق لآخر من حفظه أن يراه.",
     "schedules_empty": "لا توجد تقارير مجدولة بعد.",
     "schedules_failed": "تعذر تحميل التقارير المجدولة.",
     "schedules_loading": "جارٍ تحميل التقارير المجدولة…",

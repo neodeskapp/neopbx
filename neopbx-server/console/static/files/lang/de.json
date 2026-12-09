@@ -7759,7 +7759,7 @@
     "schedule_saved": "{name} wurde gespeichert.",
     "schedule_this": "Planen",
     "schedule_when": "Wann er verschickt wird",
-    "schedules_description": "Berichte, die nach Plan per Mail verschickt werden. Jeder läuft mit dem, was die Person sehen darf, die ihn zuletzt gespeichert hat.",
+    "schedules_description": "Jeder läuft mit dem, was die Person sehen darf, die ihn zuletzt gespeichert hat.",
     "schedules_empty": "Noch keine Berichte geplant.",
     "schedules_failed": "Die geplanten Berichte konnten nicht geladen werden.",
     "schedules_loading": "Geplante Berichte werden geladen…",

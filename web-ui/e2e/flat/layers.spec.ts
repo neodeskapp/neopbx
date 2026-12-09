@@ -177,7 +177,12 @@ const MORE_LAYERS: Record<string, Layer> = {
 	"Live: a queue's supervisors": { page: '/supervisor/live', open: button('Supervisors') },
 	"Live: an agent's menu": { page: '/supervisor/live', open: button(/^Actions for /) },
 	'Wallboard: add a wallboard': { page: '/supervisor/wallboard', open: button('Add wallboard') },
-	"Wallboard: a board's menu": { page: '/supervisor/wallboard', open: button(/^Actions for /) }
+	"Wallboard: a board's menu": { page: '/supervisor/wallboard', open: button(/^Actions for /) },
+	'Reports: schedule this report': { page: '/supervisor/reports', open: button('Schedule') },
+	'Scheduled reports: schedule a report': {
+		page: '/supervisor/reports?tab=scheduled',
+		open: button('Schedule a report')
+	}
 };
 
 test.describe('layers over the Supervisor and Phone pages', () => {
