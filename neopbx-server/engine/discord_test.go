@@ -759,3 +759,93 @@ func TestACallerWhoHangsUpWhileTheLastBotLeavesStartsNoJoin(t *testing.T) {
 	}
 	w.assertClean()
 }
+
+// laggingPort is the fake Asterisk with an event stream that can hold
+// back every event but those of the rooms' media channels, as a busy
+// event stream delivers them late.
+type laggingPort struct {
+	*fake.Fake
+	out  chan asterisk.Event
+	done chan struct{}
+	mu   sync.Mutex
+	hold bool
+	held []asterisk.Event
+}
+
+func newLaggingPort(t *testing.T, f *fake.Fake) *laggingPort {
+	p := &laggingPort{Fake: f, out: make(chan asterisk.Event), done: make(chan struct{})}
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		in := f.Events()
+		for {
+			var ev asterisk.Event
+			select {
+			case ev = <-in:
+			case <-p.done:
+				return
+			}
+			ch, ok := asterisk.ChannelOf(ev)
+			p.mu.Lock()
+			if p.hold && !(ok && strings.HasPrefix(string(ch.ID), "discord-media-")) {
+				p.held = append(p.held, ev)
+				p.mu.Unlock()
+				continue
+			}
+			p.mu.Unlock()
+			select {
+			case p.out <- ev:
+			case <-p.done:
+				return
+			}
+		}
+	}()
+	t.Cleanup(func() {
+		close(p.done)
+		<-stopped
+	})
+	return p
+}
+
+func (p *laggingPort) Events() <-chan asterisk.Event { return p.out }
+
+func (p *laggingPort) setHold(on bool) {
+	p.mu.Lock()
+	p.hold = on
+	held := p.held
+	p.held = nil
+	p.mu.Unlock()
+	for _, ev := range held {
+		p.out <- ev
+	}
+}
+
+// A caller who hangs up while waiting, whose hang-up reaches the engine
+// only after the room's audio channel entered the application, ends as a
+// caller who gave up, not as a call the channel refused.
+func TestACallerWhoHangsUpAsTheRoomOpensIsNotRefused(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.stopEngine()
+	lp := newLaggingPort(t, w.ast)
+	w.cfg.Asterisk = lp
+	w.startEngine()
+	// The audio channel enters the application within discordMediaTimeout.
+	w.ast.SetExternalEnterDelay(8 * time.Second)
+	w.a1.Dial("850")
+	w.until("alice to wait for the audio", func() bool { return w.a1.Hears() == "moh" && w.media() != "" })
+	lp.setHold(true)
+	w.a1.HangUp()
+	// Past the audio channel's entry, short of discordMediaTimeout; the
+	// room tries to take alice in and closes without her.
+	w.clk.Set(start.Add(8*time.Second + 500*time.Millisecond))
+	waitTrue(t, "the room to close", func() bool { return len(w.channels()) == 0 })
+	lp.setHold(false)
+	w.until("the call to end", w.ended("c1"))
+	rec := w.call("c1")
+	if rec.Outcome != OutcomeCancelled || rec.EndedBy != EndedByCaller {
+		t.Fatalf("the call ended %s by %s; heard %s", rec.Outcome, rec.EndedBy, w.said())
+	}
+	wantSegments(t, rec, "discord_channel:alice:left")
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}

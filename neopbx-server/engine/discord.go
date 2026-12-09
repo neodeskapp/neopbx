@@ -428,6 +428,12 @@ func (a *discordApp) join(c *Call, r *discordRoom) {
 	if err := c.Do("join Discord channel", func(ctx context.Context, p asterisk.Port) error {
 		return p.AddToBridge(ctx, r.bridge, leg.Channel, asterisk.BridgeOptions{AbsorbDTMF: true})
 	}); err != nil {
+		if errors.Is(err, asterisk.ErrNotFound) {
+			// The caller hung up and the engine has not heard yet: the
+			// hang-up ends the call.
+			a.step = "closing"
+			return
+		}
 		a.refuse(c, "discord.unavailable")
 		return
 	}
@@ -557,6 +563,9 @@ func (a *discordApp) Leave(c *Call) {
 		return
 	}
 	a.left = true
+	if c.segment >= 0 && c.rec.Segments[c.segment].Kind == string(DestinationDiscordChannel) {
+		c.closeSegment("left")
+	}
 	e := c.e
 	r := e.discords().rooms[a.ch.ID]
 	if r == nil {
@@ -567,9 +576,6 @@ func (a *discordApp) Leave(c *Call) {
 	}
 	if i := slices.Index(r.waiting, a); i >= 0 {
 		r.waiting = slices.Delete(r.waiting, i, i+1)
-	}
-	if c.segment >= 0 && c.rec.Segments[c.segment].Kind == string(DestinationDiscordChannel) {
-		c.closeSegment("left")
 	}
 	if len(r.members) == 0 && len(r.waiting) == 0 {
 		e.closeDiscordRoom(r)
