@@ -246,11 +246,9 @@
 			{:else if !rows.length}
 				<div class="empty">
 					{#if filtered}
-						<h2>{t('people.none_match_title')}</h2>
 						<p>{t('people.none_match')}</p>
 						<Button onclick={clearFilters}>{t('users.filters_clear')}</Button>
 					{:else}
-						<h2>{t('people.empty_title')}</h2>
 						<p>{t('people.empty')}</p>
 						{#if canCreate}
 							<Button variant="primary" icon={ICONS.add} onclick={() => (adding = true)}
@@ -330,14 +328,9 @@
 		border-top: 1px solid var(--np-line);
 		text-align: center;
 	}
-	.empty h2 {
-		margin: 0;
-		font-size: 17px;
-	}
 	.empty p {
 		max-width: 28rem;
-		margin: 0 0 8px;
-		color: var(--np-ink-2);
+		margin: 0;
 	}
 	@media (max-width: 640px) {
 		.search {
