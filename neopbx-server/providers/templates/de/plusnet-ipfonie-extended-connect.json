@@ -17,6 +17,7 @@
   "variants": [
     {
       "id": "registration",
+      "label_key": "providers.variants.unencrypted",
       "mode": "register",
       "registrar": {
         "host": "sipconnect.ipfonie.de",
@@ -188,6 +189,7 @@
     },
     {
       "id": "registration-tls",
+      "label_key": "providers.variants.encrypted",
       "mode": "register",
       "registrar": {
         "host": "secure-sipconnect.ipfonie.de",
@@ -353,6 +355,7 @@
     },
     {
       "id": "fixed-ip",
+      "label_key": "providers.variants.fixed_address",
       "mode": "address",
       "transports": [
         {

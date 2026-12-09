@@ -116,7 +116,7 @@ const testTemplate = `{
   "variants": [{
     "id": "fixed-ip",
     "mode": "address",
-    "peer": {"host":"peer.example.invalid"},
+    "peer": {"host":"peer.example.net"},
     "transports": [{"protocol":"tcp"}],
     "media": {"codecs":["alaw"],"codec_order":"listed"},
     "fields": [{"id":"numbers","label_key":"providers.fields.numbers","required":true}],
@@ -137,11 +137,11 @@ func TestDecodeRefusesBrokenTemplates(t *testing.T) {
 	for _, tc := range []struct {
 		name, from, to, want string
 	}{
-		{"unknown field", `"host":"peer.example.invalid"`, `"host":"peer.example.invalid","address":"other.example.invalid"`, "unknown field address"},
+		{"unknown field", `"host":"peer.example.net"`, `"host":"peer.example.net","address":"other.example.invalid"`, "unknown field address"},
 		{"missing source list", `"sources": [{"url":"https://example.invalid/settings","read_date":"2026-12-05"}],`, "", "missing required field sources"},
 		{"missing source for setting", `"/peer":["https://example.invalid/settings"],`, "", "missing source for /peer/host"},
 		{"uncatalogued source", `"/peer":["https://example.invalid/settings"]`, `"/peer":["https://example.invalid/another-guide"]`, "missing from sources"},
-		{"bad peer host", "peer.example.invalid", "sip://peer.example.invalid:5060", "does not match"},
+		{"bad peer host", "peer.example.net", "sip://peer.example.net:5060", "does not match"},
 		{"bad date", "2026-12-05", "2026-02-31", "expected a calendar date"},
 		{"bad URL", "https://example.invalid/settings", "https:///settings", "expected a public HTTP(S) URL"},
 		{"unknown path typo", `"unknown": []`, `"unknown": ["/typo"]`, "unknown entry must name an omitted setting"},

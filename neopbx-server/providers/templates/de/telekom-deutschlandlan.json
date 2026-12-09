@@ -25,6 +25,7 @@
   "variants": [
     {
       "id": "registration",
+      "label_key": "providers.variants.single_registration",
       "mode": "register",
       "registrar": {
         "host": "sip-trunk.telekom.de",
@@ -226,6 +227,7 @@
     },
     {
       "id": "bulk-registration",
+      "label_key": "providers.variants.bulk_registration",
       "mode": "register",
       "registrar": {
         "host": "sip-trunk.telekom.de",
@@ -426,6 +428,7 @@
     },
     {
       "id": "fixed-ip",
+      "label_key": "providers.variants.fixed_address",
       "mode": "address",
       "transports": [
         {
