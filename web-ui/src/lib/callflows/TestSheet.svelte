@@ -52,7 +52,7 @@
 	let source = $state<'draft' | 'published'>('draft');
 	let caller = $state('+493023125017');
 	let did = $state('');
-	let keys = $state('1');
+	let keys = $state('');
 	let live = $state(false);
 	let answers = $state(
 		untrack(() => doc.nodes)
@@ -154,13 +154,15 @@
 	}
 	const heard = $derived.by(() => {
 		const out: Line[] = [];
-		(run?.events ?? []).forEach((ev, i) => {
+		(run?.events ?? []).forEach((ev) => {
 			if (ev.event === 'said') {
-				out.push({ i, node: ev.node_id, kind: 'hears', text: names?.prompt(ev.detail) ?? ev.detail });
+				// One event can say several prompts, named by key and joined with commas
+				for (const key of ev.detail.split(/,\s*/).filter(Boolean))
+					out.push({ i: out.length, node: ev.node_id, kind: 'hears', text: names?.prompt(key) ?? key });
 			} else if (ev.event === 'heard') {
 				const last = out.at(-1);
 				if (last && last.kind === 'presses' && last.node === ev.node_id) last.text += ev.detail;
-				else out.push({ i, node: ev.node_id, kind: 'presses', text: ev.detail });
+				else out.push({ i: out.length, node: ev.node_id, kind: 'presses', text: ev.detail });
 			}
 		});
 		return out;
