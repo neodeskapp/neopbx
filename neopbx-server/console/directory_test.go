@@ -234,3 +234,46 @@ func TestDirectorySignInOfAnotherEntryWithTheSameNameIsRefused(t *testing.T) {
 		}
 	})
 }
+
+// A directory account is found by its entry first: when the entry's name
+// attribute changes and its DN stays, the person keeps the account, and
+// the new name makes no second one.
+func TestDirectoryAccountFollowsItsEntryWhenTheNameChanges(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		const dn = "cn=Lea Brandt,ou=people,dc=fernhill,dc=test"
+		start := func(uid string) *fakeldap.Server {
+			d, err := fakeldap.Start("127.0.0.1",
+				fakeldap.Entry{DN: dirService, Password: dirPassword},
+				fakeldap.Entry{DN: dn, Password: "lea-directory-pass", Attrs: map[string][]string{
+					"uid": {uid}, "objectClass": {"person"},
+				}},
+			)
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(d.Close)
+			owner.do("PATCH", "/api/settings/ldap", directorySettings(t, owner, d, map[string]any{"group_map": []any{}})).want(t, 200, "save")
+			return d
+		}
+		start("lea")
+		lea := s.client("192.0.2.135")
+		lea.do("POST", "/api/auth/login", map[string]any{"username": "lea", "password": "lea-directory-pass"}).want(t, 200, "lea")
+		leaID := lea.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"]
+
+		// The directory renames the entry's uid; its DN stays
+		start("lea.brandt")
+		renamed := s.client("192.0.2.136")
+		renamed.do("POST", "/api/auth/login", map[string]any{"username": "lea.brandt", "password": "lea-directory-pass"}).want(t, 200, "renamed")
+		if me := renamed.do("GET", "/api/me", nil).want(t, 200, "me").data(); me["id"] != leaID {
+			t.Errorf("the renamed entry signed into %v, not its account %v", me["id"], leaID)
+		}
+		var n int
+		_ = db.QueryRow(context.Background(), `SELECT COUNT(*) FROM accounts WHERE identity_source = 'ldap'`).Scan(&n)
+		if n != 1 {
+			t.Errorf("directory accounts after the rename: %d", n)
+		}
+	})
+}
