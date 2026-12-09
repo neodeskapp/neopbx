@@ -77,8 +77,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callAddTitle => 'Személy hozzáadása a híváshoz';
 
   @override
-  String callCalledYou(String number) {
-    return 'Hívott téged innen: $number';
+  String callAnd(String first, String second) {
+    return '$first és $second';
   }
 
   @override
@@ -173,15 +173,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callFindColleague => 'Kolléga keresése';
 
   @override
-  String get callGood => 'Jó kapcsolat';
-
-  @override
   String get callHangUp => 'Hívás bontása';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, tartásban. Váltás erre a hívásra';
-  }
 
   @override
   String get callHereNow => 'Ez a hívás most itt van';
@@ -276,11 +268,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Tartásban $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Itt: $line, innen: $number';
   }
 
   @override
@@ -434,11 +421,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Hívás vele: $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Hívtad: $number';
   }
 
   @override

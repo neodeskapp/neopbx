@@ -75,8 +75,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callAddTitle => '통화에 사람 추가';
 
   @override
-  String callCalledYou(String number) {
-    return '$number에서 전화함';
+  String callAnd(String first, String second) {
+    return '$first, $second';
   }
 
   @override
@@ -168,15 +168,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callFindColleague => '동료 찾기';
 
   @override
-  String get callGood => '연결 좋음';
-
-  @override
   String get callHangUp => '통화 종료';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, 보류 중. 이 통화로 전환';
-  }
 
   @override
   String get callHereNow => '이 통화는 이제 여기 있습니다';
@@ -270,11 +262,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return '보류 중 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '$line에서 $number';
   }
 
   @override
@@ -427,11 +414,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String callWith(String name) {
     return '$name과(와) 통화';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '$number에 전화함';
   }
 
   @override

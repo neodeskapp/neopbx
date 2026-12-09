@@ -77,8 +77,8 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callAddTitle => 'Adaugă o persoană la apel';
 
   @override
-  String callCalledYou(String number) {
-    return 'Te-a sunat de la $number';
+  String callAnd(String first, String second) {
+    return '$first și $second';
   }
 
   @override
@@ -172,15 +172,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callFindColleague => 'Caută un coleg';
 
   @override
-  String get callGood => 'Conexiune bună';
-
-  @override
   String get callHangUp => 'Închide';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, în așteptare. Treci la acest apel';
-  }
 
   @override
   String get callHereNow => 'Acest apel este acum aici';
@@ -275,11 +267,6 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'În așteptare $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Pe $line de la $number';
   }
 
   @override
@@ -434,11 +421,6 @@ class AppLocalizationsRo extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Apel cu $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Ai sunat la $number';
   }
 
   @override

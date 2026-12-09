@@ -5695,14 +5695,12 @@
       "add_now": "إضافة إلى المكالمة",
       "add_person": "إضافة شخص",
       "add_title": "إضافة شخص إلى المكالمة",
-      "called_you": "اتصل بك من {number}",
+      "and": "{first} و{second}",
       "emergency_open": "فتح تطبيق الاتصال",
       "emergency_text": "تُجرى مكالمات الطوارئ عبر تطبيق الاتصال في الهاتف وليس عبر NeoPBX.",
       "emergency_title": "مكالمة طوارئ",
       "find_colleague": "البحث عن زميل",
-      "good": "اتصال جيد",
       "hang_up": "إنهاء المكالمة",
-      "held_row": "{name}، في الانتظار. الانتقال إلى هذه المكالمة",
       "here_now": "هذه المكالمة هنا الآن",
       "hold_answer": "وضع في الانتظار والرد",
       "incoming_from": "مكالمة واردة من {name}",
@@ -5717,7 +5715,6 @@
       "noise": "كتم الضوضاء",
       "now_on": "الآن على {device}",
       "on_hold": "في الانتظار {time}",
-      "on_line_from": "على {line} من {number}",
       "perm_allow": "سماح",
       "perm_bluetooth_reason": "يحتاج NeoPBX إلى البلوتوث لتوجيه المكالمات إلى سماعتك.",
       "perm_mic_reason": "يحتاج NeoPBX إلى الميكروفون حتى يسمعك الطرف الآخر.",
@@ -5749,8 +5746,7 @@
       "video": "فيديو",
       "weak": "اتصال ضعيف",
       "weak_note": "اتصال ضعيف: شبكتك تفقد الصوت",
-      "with": "مكالمة مع {name}",
-      "you_called": "اتصلت بـ {number}"
+      "with": "مكالمة مع {name}"
     },
     "car": {
       "add_person": "إضافة شخص",

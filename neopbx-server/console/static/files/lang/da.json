@@ -5695,14 +5695,12 @@
       "add_now": "Tilføj til opkaldet",
       "add_person": "Tilføj person",
       "add_title": "Tilføj en person til opkaldet",
-      "called_you": "Ringede til dig fra {number}",
+      "and": "{first} og {second}",
       "emergency_open": "Åbn telefonappen",
       "emergency_text": "Nødnumre ringes altid op via telefonens egen opkaldsapp, aldrig via NeoPBX.",
       "emergency_title": "Nødopkald",
       "find_colleague": "Find en kollega",
-      "good": "God forbindelse",
       "hang_up": "Læg på",
-      "held_row": "{name}, parkeret. Skift til dette opkald",
       "here_now": "Dette opkald er her nu",
       "hold_answer": "Parkér og besvar",
       "incoming_from": "Indgående opkald fra {name}",
@@ -5717,7 +5715,6 @@
       "noise": "Støjdæmpning",
       "now_on": "Nu på {device}",
       "on_hold": "Parkeret {time}",
-      "on_line_from": "På {line} fra {number}",
       "perm_allow": "Tillad",
       "perm_bluetooth_reason": "NeoPBX skal bruge Bluetooth til at sende lyd til dit headset.",
       "perm_mic_reason": "NeoPBX skal bruge mikrofonen, så den anden kan høre dig.",
@@ -5749,8 +5746,7 @@
       "video": "Video",
       "weak": "Svag forbindelse",
       "weak_note": "Svag forbindelse: dit netværk mister lyd",
-      "with": "Opkald med {name}",
-      "you_called": "Du ringede til {number}"
+      "with": "Opkald med {name}"
     },
     "car": {
       "add_person": "Tilføj en person",

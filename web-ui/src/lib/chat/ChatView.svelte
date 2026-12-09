@@ -32,7 +32,7 @@
 	import { ChatState } from './chat.svelte.ts';
 	import ConversationHeader from './ConversationHeader.svelte';
 	import ConversationList from './ConversationList.svelte';
-	import { acceptOf, SHOW_KEY } from './logic.ts';
+	import { acceptOf, conversationTitle, SHOW_KEY } from './logic.ts';
 	import MembersSheet from './MembersSheet.svelte';
 	import NewConversationSheet from './NewConversationSheet.svelte';
 	import { alertText, chatAlerts, playChime, showSystemNotification } from './notify.svelte.ts';
@@ -68,7 +68,7 @@
 			if (chatAlerts.sound) playChime();
 			showSystemNotification(title, body, () => open(m.conversation_id));
 		},
-		onLost: (c) => toast.warning(t('chat.lost', { title: c.title }))
+		onLost: (c) => toast.warning(t('chat.lost', { title: conversationTitle(c) }))
 	});
 
 	let creating = $state(false);
@@ -177,7 +177,10 @@
 <div class={['chat-view', compact && 'compact', selected && 'has-selection']}>
 	<section class="side" aria-label={t('chat.conversations')}>
 		<div class="side-head">
-			<Button variant="primary" icon="add" onclick={() => (creating = true)}>{t('chat.new')}</Button>
+			<!-- One primary at a time (#556): New conversation while no conversation is open -->
+			<Button variant={chat.current ? 'secondary' : 'primary'} icon="add" onclick={() => (creating = true)}
+				>{t('chat.new')}</Button
+			>
 			<MenuButton label={t('chat.chat_settings')} icon="notifications" variant="ghost" align="end">
 				<MenuItem
 					type="checkbox"
