@@ -2592,11 +2592,6 @@ class AppLocalizationsDa extends AppLocalizations {
   String get signInCodeTitle => 'Indtast koden';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Konto: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Sørg for, at du stoler på dette telefonsystem, før du fortsætter. Telefonen logges ind på den konto, der oprettede koden.';
 

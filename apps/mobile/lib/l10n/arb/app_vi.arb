@@ -780,7 +780,6 @@
   "signInCode": "Mã",
   "signInCodeText": "Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.",
   "signInCodeTitle": "Nhập mã",
-  "signInEnrolAccount": "Tài khoản: {account}",
   "signInEnrolAccountNote": "Hãy chắc chắn rằng bạn tin cậy hệ thống điện thoại này trước khi tiếp tục. Điện thoại này sẽ đăng nhập vào tài khoản đã tạo mã.",
   "signInEnrolCameraDenied": "Cho phép truy cập máy ảnh trong cài đặt điện thoại để quét mã QR, hoặc nhập tệp thiết lập thay thế.",
   "signInEnrolCameraUnavailable": "Thiết bị này không có máy ảnh. Hãy nhập tệp thiết lập thay thế.",

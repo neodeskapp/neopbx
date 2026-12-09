@@ -2596,11 +2596,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get signInCodeTitle => 'Ange koden';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Konto: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Se till att du litar på det här telefonsystemet innan du fortsätter. Telefonen loggas in på kontot som skapade koden.';
 

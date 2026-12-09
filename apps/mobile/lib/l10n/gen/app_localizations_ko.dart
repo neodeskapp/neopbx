@@ -2564,11 +2564,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInCodeTitle => '코드 입력';
 
   @override
-  String signInEnrolAccount(String account) {
-    return '계정: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote => '계속하기 전에 이 전화 시스템을 신뢰할 수 있는지 확인하세요. 코드를 만든 계정으로 이 휴대폰에 로그인합니다.';
 
   @override

@@ -780,7 +780,6 @@
   "signInCode": "Kode",
   "signInCodeText": "Åbn din godkendelsesapp, og indtast de seks cifre, den viser for dette telefonsystem.",
   "signInCodeTitle": "Indtast koden",
-  "signInEnrolAccount": "Konto: {account}",
   "signInEnrolAccountNote": "Sørg for, at du stoler på dette telefonsystem, før du fortsætter. Telefonen logges ind på den konto, der oprettede koden.",
   "signInEnrolCameraDenied": "Giv adgang til kameraet i telefonens indstillinger for at scanne en QR-kode, eller importer en opsætningsfil i stedet.",
   "signInEnrolCameraUnavailable": "Der er intet kamera på denne enhed. Importer en opsætningsfil i stedet.",
