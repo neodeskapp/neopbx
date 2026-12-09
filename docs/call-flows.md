@@ -48,8 +48,12 @@ The defaults and maximums of the limits:
 
 A call also stops after 100 steps in a row without waiting for the caller, and after it entered
 flows 20 times (a flow that sends the call to itself, or flows that send it to each other): then
-the flow's fallback takes the call, or it ends. The check warns at a transfer or a fallback that
-sends the call into the flow itself (`transfer_to_itself`).
+the flow's fallback takes the call, once per call and only when it is not a call flow, so two
+flows that are each other's fallback cannot send the call between them without end. Otherwise
+the caller hears that the service is not available and the call ends. A call also stops after
+5000 steps in all its flows together, without a fallback. The check warns at a transfer or a
+fallback that sends the call into the flow itself (`transfer_to_itself`), or into another flow
+whose published version, or a flow after it, sends the call back (`transfer_round`).
 
 ## Components
 

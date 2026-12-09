@@ -214,6 +214,18 @@ const MaxVisits = 20
 
 const valueVisits = "callflow.visits"
 
+// maxCallSteps bounds the steps one call runs in all its flows together,
+// on top of the visit limit and each flow's own limits, so no call keeps
+// the engine's loop busy without end. A variable for the tests.
+var maxCallSteps = 5000
+
+const (
+	// valueCallSteps counts a call's steps in all its flows.
+	valueCallSteps = "callflow.steps"
+	// valueLimitFallback says the call took a fallback at the visit limit.
+	valueLimitFallback = "callflow.limit_fallback"
+)
+
 // Resolve makes the application of a flow.
 func (r *Runtime) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, error) {
 	id, err := strconv.ParseInt(ref.ID, 10, 64)

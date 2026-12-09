@@ -1,6 +1,7 @@
 package callflows
 
 import (
+	"encoding/json"
 	"fmt"
 	"regexp"
 	"slices"
@@ -66,6 +67,7 @@ const (
 	FindLanguage        = "language_invalid"
 	FindLanguageSounds  = "language_no_sounds"
 	FindSelfTransfer    = "transfer_to_itself"
+	FindFlowRound       = "transfer_round"
 	FindPrompt          = "prompt_unknown"
 	FindPromptVar       = "prompt_placeholder_invalid"
 	FindItem            = "prompt_item_invalid"
@@ -92,7 +94,7 @@ const (
 var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooManyNodes, FindNodeID, FindNodeIDTaken,
 	FindType, FindConfig, FindRequired, FindRange, FindChoice, FindVariable, FindVariableTaken, FindVariableUnknown,
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
-	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindPrompt, FindPromptVar, FindItem,
+	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindFlowRound, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
 	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody}
 
@@ -115,6 +117,10 @@ type Env struct {
 	// Self is the flow's own id: a transfer or a fallback to it starts the
 	// flow again from the top, which is warned about (#1013).
 	Self string
+	// SendsTo lists the call flows the published version of a flow sends
+	// calls to (FlowTargets), so a transfer into flows that send the call
+	// back is warned about (#1057); nil checks nothing of other flows.
+	SendsTo func(id string) []string
 	// Language reports whether the server has prompts in a language (a
 	// sound pack, or English, which every server has); nil takes every
 	// language.
@@ -298,6 +304,8 @@ func (c *checker) document() {
 	}
 	if d.Fallback != nil && c.toSelf(d.Fallback) {
 		c.add(SeverityWarning, FindSelfTransfer, "fallback", nil)
+	} else if d.Fallback != nil && c.comesBack(d.Fallback) {
+		c.add(SeverityWarning, FindFlowRound, "fallback", map[string]string{"flow": d.Fallback.ID})
 	}
 }
 
@@ -572,6 +580,53 @@ func sortedTargets(m map[string]string) []string {
 		out = append(out, v)
 	}
 	slices.Sort(out)
+	return out
+}
+
+// comesBack reports whether a destination is another call flow whose
+// published version, or a flow it sends calls to and so on, sends the
+// call back to this one.
+func (c *checker) comesBack(d *calling.Destination) bool {
+	if d == nil || d.Kind != Kind || c.env.Self == "" || c.env.SendsTo == nil || d.ID == c.env.Self {
+		return false
+	}
+	seen := map[string]bool{d.ID: true}
+	next := []string{d.ID}
+	for len(next) > 0 && len(seen) <= 100 {
+		id := next[0]
+		next = next[1:]
+		for _, to := range c.env.SendsTo(id) {
+			if to == c.env.Self {
+				return true
+			}
+			if !seen[to] {
+				seen[to] = true
+				next = append(next, to)
+			}
+		}
+	}
+	return false
+}
+
+// FlowTargets lists the call flows a document sends calls to: by a
+// transfer or as its fallback.
+func FlowTargets(d Document) []string {
+	var out []string
+	add := func(x *calling.Destination) {
+		if x != nil && x.Kind == Kind && !slices.Contains(out, x.ID) {
+			out = append(out, x.ID)
+		}
+	}
+	add(d.Fallback)
+	for _, n := range d.Nodes {
+		if n.Type != TypeTransfer {
+			continue
+		}
+		var cfg TransferConfig
+		if json.Unmarshal(n.Config, &cfg) == nil && cfg.Target == "destination" {
+			add(cfg.Destination)
+		}
+	}
 	return out
 }
 

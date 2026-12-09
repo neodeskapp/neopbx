@@ -3,6 +3,22 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## The caller's language reaches queues and voicemail
+
+A language the caller picked, with a voice menu's language key, a caller-number rule or a call
+flow's language step, now also wins over a queue's or a voicemail box's own language: the queue's
+announcements and the box's greeting play in the caller's language when the server has its sound
+pack. Before, queues and boxes always spoke their own language ([queues.md](queues.md),
+[voicemail.md](voicemail.md)).
+
+## Call flows that send calls round
+
+A call that went through call flows 20 times takes the flow's fallback only once and only when it
+is not a call flow; otherwise the caller hears that the service is not available. Before, two flows
+whose fallbacks were each other could pass the call between them without end. The designer now
+warns at a transfer or fallback into flows that send the call back (`transfer_round`)
+([call-flows.md](call-flows.md)).
+
 ## Addresses that link single sign-on (migration 0050, 0.0.158)
 
 **Link accounts by e-mail address** now links a provider's person only to a local account whose

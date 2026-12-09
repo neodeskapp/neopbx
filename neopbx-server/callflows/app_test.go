@@ -811,8 +811,13 @@ func TestAFlowThatSendsTheCallToItselfEndsAtTheVisitLimit(t *testing.T) {
 		edge("start", "next", "again")
 	h := newHarness(t, d.Document)
 	h.callIn()
+	// The caller hears that the service is not available, and the call ends
+	h.advance(5 * time.Second)
 	if h.trunk.Calls() != 0 {
 		t.Fatal("the call goes on")
+	}
+	if got := h.plays(); !slices.Equal(got, []string{"1400"}) {
+		t.Errorf("plays %v", got)
 	}
 	rec := h.record("c1")
 	n := 0
