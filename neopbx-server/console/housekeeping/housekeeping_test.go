@@ -124,3 +124,42 @@ func TestRegisterAddsTheJob(t *testing.T) {
 		t.Errorf("jobs %v", names)
 	}
 }
+
+// A table keyed by two columns is cleaned by both, and Removed hears of a
+// run that deleted rows, never of one that deleted none.
+func TestRunOnceTakesAKeyOfTwoColumnsAndTellsRemoved(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		ddl := db.Pick(`CREATE TABLE seen (account_id INTEGER NOT NULL, hash TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (account_id, hash))`,
+			`CREATE TABLE seen (account_id BIGINT NOT NULL, hash TEXT NOT NULL, at TIMESTAMPTZ NOT NULL, PRIMARY KEY (account_id, hash))`)
+		if _, err := db.Exec(ctx, ddl); err != nil {
+			t.Fatal(err)
+		}
+		now := time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)
+		// The same hash for two accounts: only the old row goes.
+		for _, row := range []struct {
+			account int
+			age     time.Duration
+		}{{1, 48 * time.Hour}, {2, time.Minute}} {
+			if _, err := db.Exec(ctx, `INSERT INTO seen (account_id, hash, at) VALUES (?, 'h', ?)`, row.account, store.TimeValue(now.Add(-row.age))); err != nil {
+				t.Fatal(err)
+			}
+		}
+		s := New(db)
+		s.now = func() time.Time { return now }
+		removed := 0
+		s.Add(Rule{Name: "seen", Table: "seen", Column: "at", Key: "account_id, hash", Removed: func() { removed++ },
+			Keep: func(context.Context) time.Duration { return 24 * time.Hour }})
+		res, err := s.RunOnce(ctx)
+		if err != nil || len(res) != 1 || res[0].Deleted != 1 || removed != 1 {
+			t.Fatalf("RunOnce = %+v, %v, removed %d; want one row deleted and one call", res, err, removed)
+		}
+		var account int
+		if err := db.QueryRow(ctx, `SELECT account_id FROM seen`).Scan(&account); err != nil || account != 2 {
+			t.Fatalf("left account %d, %v; want 2", account, err)
+		}
+		if _, err := s.RunOnce(ctx); err != nil || removed != 1 {
+			t.Fatalf("a run without old rows: %v, removed %d", err, removed)
+		}
+	})
+}

@@ -780,7 +780,6 @@
   "signInCode": "Kod",
   "signInCodeText": "Kimlik doğrulama uygulamanı aç ve bu telefon sistemi için gösterdiği altı haneyi gir.",
   "signInCodeTitle": "Kodu gir",
-  "signInEnrolAccount": "Hesap: {account}",
   "signInEnrolAccountNote": "Devam etmeden önce bu telefon sistemine güvendiğinden emin ol. Bu telefon, kodu oluşturan hesapta oturum açar.",
   "signInEnrolCameraDenied": "QR kod taramak için telefon ayarlarından kamera izni ver veya bunun yerine bir kurulum dosyası içe aktar.",
   "signInEnrolCameraUnavailable": "Bu cihazda kullanılabilir kamera yok. Bunun yerine bir kurulum dosyası içe aktar.",

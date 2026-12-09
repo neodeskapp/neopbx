@@ -45,6 +45,14 @@ describe('what an invitation row says', () => {
 		});
 	});
 
+	test('one its use would refuse now says it no longer works and does not look open', () => {
+		expect(invitationLine(inv({ state: 'unusable' }), date)).toEqual({
+			key: 'people.invitation_unusable',
+			vars: {},
+			open: false
+		});
+	});
+
 	test('withdrawn, replaced and expired ones cannot be withdrawn again', () => {
 		for (const [state, key] of [
 			['withdrawn', 'people.invitation_withdrawn'],

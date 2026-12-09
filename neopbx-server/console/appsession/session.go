@@ -40,8 +40,8 @@ func New(db *store.DB, now func() time.Time) *Store {
 }
 
 // SetOnRevoked registers a callback called after a committed transaction
-// ends an app session (eviction, refresh reuse or removal), so Asterisk
-// drops its linked calling device.
+// ends an app session (eviction, refresh reuse, removal or housekeeping
+// of an expired one), so Asterisk drops its linked calling device.
 func (s *Store) SetOnRevoked(fn func()) { s.onRevoked = fn }
 
 func (s *Store) notifyRevoked() {
@@ -584,8 +584,10 @@ func EndAccount(ctx context.Context, tx store.Querier, account int64) (int64, er
 func (s *Store) Housekeeping(h *housekeeping.Service) {
 	h.Add(housekeeping.Rule{Name: "app proofs", Table: "app_proofs", Column: "seen_at",
 		Keep: func(context.Context) time.Duration { return 2*proofWindow + time.Second }})
+	// An expired session's calling device goes with it (ON DELETE
+	// CASCADE), so Asterisk must drop the endpoint (#746).
 	h.Add(housekeeping.Rule{Name: "app sessions", Table: "app_sessions", Column: "expires_at",
-		Keep: func(context.Context) time.Duration { return time.Second }})
+		Keep: func(context.Context) time.Duration { return time.Second }, Removed: s.notifyRevoked})
 	h.Add(housekeeping.Rule{Name: "app grants", Table: "app_grants", Key: "hash", Column: "expires_at",
 		Keep: func(context.Context) time.Duration { return time.Second }})
 }

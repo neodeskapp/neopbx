@@ -27,6 +27,10 @@ export function invitationLine(inv: AppInvitation, date: (time: string) => strin
 	switch (inv.state) {
 		case 'open':
 			return { key: 'people.invitation_open', vars: { date: date(inv.expires_at) }, open: true };
+		case 'unusable':
+			// Its use would be refused now: the maker no longer manages the
+			// account, or the account cannot take an invitation any more
+			return { key: 'people.invitation_unusable', vars: {}, open: false };
 		case 'used':
 			return inv.used_via === 'app'
 				? {

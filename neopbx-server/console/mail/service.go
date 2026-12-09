@@ -338,7 +338,7 @@ func (s *Service) Outbox(ctx context.Context, limit, offset int) ([]OutboxEntry,
 func (s *Service) Housekeeping(h *housekeeping.Service) {
 	h.Add(housekeeping.Rule{Name: "mail outbox", Table: "mail_queue", Column: "created_at",
 		Keep: func(context.Context) time.Duration { return Retention }})
-	h.Add(housekeeping.Rule{Name: "known browsers", Table: "known_browsers", Column: "last_seen_at",
+	h.Add(housekeeping.Rule{Name: "known browsers", Table: "known_browsers", Column: "last_seen_at", Key: "account_id, browser_hash",
 		Keep: func(context.Context) time.Duration { return KnownBrowserLife }})
 }
 
