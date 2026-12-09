@@ -871,9 +871,9 @@
 		gap: 7px;
 		min-height: 36px;
 		padding: 0 14px;
-		border: 1px solid var(--np-line-strong);
+		border: 1px solid transparent;
 		border-radius: 8px;
-		background: var(--np-bg);
+		background: transparent;
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 13px;
@@ -1099,9 +1099,7 @@
 		display: flex;
 		align-items: center;
 		gap: 12px;
-		padding: 12px 14px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
+		padding-block: 12px;
 	}
 
 	/* Transcript */

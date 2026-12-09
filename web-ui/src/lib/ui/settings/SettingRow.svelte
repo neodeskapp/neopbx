@@ -27,8 +27,9 @@
   (kind inherited or environment) or one with a link. "Set here", "No
   rule" and "Built-in default" are the control's own state: they stay in
   the control's description for screen readers, and a value set here
-  (kind here) marks the row with the accent rule on the start side. Pass
-  `source.visible` to show or hide the line regardless.
+  (kind here) shows by its Reset. Pass `source.visible` to show or hide the
+  line regardless. No row gets a bar or a tint (design/console/README.md):
+  a changed value says "Changed, not saved", a refused one its error.
 
   Reset (`onreset` with `resetLabel`) and the "Changed, not saved" word
   sit next to the control. `error` says why the value is refused at the
@@ -285,22 +286,10 @@
 		gap: var(--space-2) var(--space-5);
 		padding: var(--space-2) var(--row-pad-x);
 		border-bottom: 1px solid var(--rule);
-		border-inline-start: 3px solid transparent;
 		min-width: 0;
 	}
 	.setting-row[hidden] {
 		display: none;
-	}
-	/* A value set here (not inherited): the accent rule; while unsaved also the tint */
-	.setting-row.is-set {
-		border-inline-start-color: var(--accent);
-	}
-	.setting-row.is-changed {
-		border-inline-start-color: var(--accent);
-		background: var(--accent-tint);
-	}
-	.setting-row.is-refused {
-		border-inline-start-color: var(--danger);
 	}
 	.setting-text {
 		display: flex;

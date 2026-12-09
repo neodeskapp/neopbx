@@ -270,9 +270,7 @@
 		/* The page's height less the top bar, the page's head and its padding */
 		height: calc(100dvh - var(--topbar-h) - var(--bottom-nav-h) - 10rem);
 		min-height: 420px;
-		border: 1px solid var(--rule);
-		border-radius: var(--radius);
-		background: var(--bg);
+		border-block: 1px solid var(--rule);
 	}
 	/* Names and texts may run either way: each line takes its own direction */
 	.chat-view :global(.row-title),
@@ -332,6 +330,9 @@
 	.compact {
 		/* The web caller: its bar, the places at the bottom and its padding */
 		height: calc(100dvh - var(--topbar-h) - 56px - 5rem);
+		/* The caller keeps its own design (docs/caller-design.md) */
+		border: 1px solid var(--rule);
+		border-radius: var(--radius);
 	}
 	@media (min-width: 900px) {
 		.chat-view {

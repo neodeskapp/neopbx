@@ -103,6 +103,7 @@
        "calls_up": 0,
        "reason": "engine_off",
        "since": null,
+       "since_at_least": false,
        "state": "no_engine",
        "trunk_id": "{line}"
       },

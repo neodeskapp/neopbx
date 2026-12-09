@@ -133,6 +133,10 @@ type trunkEvent struct {
 	State string `json:"state"`
 	// Registration is Asterisk's word for the sign-in then.
 	Registration string `json:"registration"`
+	// Reason is why the line went down, by the rule of its state
+	// (lines.DownReason): rejected, unreachable or not_registered; "" for
+	// up.
+	Reason string `json:"reason"`
 }
 
 // trunkHistory answers the line's changes of state, newest first.
@@ -153,11 +157,15 @@ func (h *handlers) trunkHistory(w http.ResponseWriter, r *http.Request) {
 	}
 	items := make([]trunkEvent, 0, len(list))
 	for _, e := range list {
-		state := lines.StateDown
-		if e.Code == eventlog.CodeTrunkUp {
-			state = lines.StateUp
+		ev := trunkEvent{At: e.At, State: lines.StateUp, Registration: e.Details["registration"]}
+		if e.Code == eventlog.CodeTrunkDown {
+			var reachable *bool
+			if v, err := strconv.ParseBool(e.Details["reachable"]); err == nil {
+				reachable = &v
+			}
+			ev.State, ev.Reason = lines.StateDown, lines.DownReason(ev.Registration, reachable)
 		}
-		items = append(items, trunkEvent{At: e.At, State: state, Registration: e.Details["registration"]})
+		items = append(items, ev)
 	}
 	kit.OK(w, r, page(items, total, limit, offset))
 }

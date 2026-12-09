@@ -168,10 +168,6 @@
 	.msg:focus-within {
 		background: var(--hover);
 	}
-	.msg.named {
-		border-inline-start: 3px solid var(--accent);
-		padding-inline-start: calc(var(--space-3) - 3px);
-	}
 	.msg.pending {
 		opacity: 0.7;
 	}
@@ -214,7 +210,7 @@
 		flex-direction: column;
 		margin: var(--space-1) 0;
 		padding-inline-start: var(--space-2);
-		border-inline-start: 2px solid var(--rule);
+		border-inline-start: 1px solid var(--border);
 		font-size: var(--text-sm);
 		color: var(--text-muted);
 	}

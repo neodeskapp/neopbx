@@ -1,6 +1,9 @@
 <!--
-  One message that must stand out on a page or in a sheet: a rule on the start side in the tone's colour, a faint
-  background, no box. tone: info (default), warning, danger, ok.
+  One message that must stand out on a page or in a sheet: a plain row with a
+  mark in the tone's colour (its shape tells the tone too) and the sentence,
+  on the page itself: no background, no frame, no bar at its edge
+  (design/console/README.md, "Flat"). tone: info (default), warning,
+  danger, ok.
   `message` as text, or children for a sentence with a link or button.
   Pass role="status" or role="alert" when it appears after an action.
 
@@ -45,18 +48,7 @@
 		display: flex;
 		align-items: flex-start;
 		gap: var(--space-2);
-		padding: var(--space-2) var(--space-3);
-		border-inline-start: 3px solid var(--info);
-		background: var(--bg-subtle);
-	}
-	.is-danger {
-		border-inline-start-color: var(--danger);
-	}
-	.is-warning {
-		border-inline-start-color: var(--warning);
-	}
-	.is-ok {
-		border-inline-start-color: var(--success);
+		padding: var(--space-2) 0;
 	}
 	.notice p {
 		margin: 0;
@@ -69,7 +61,7 @@
 	}
 	.notice-mark > :global(.notice-icon) {
 		font-size: 18px;
-		color: var(--info);
+		color: var(--text-muted);
 	}
 	.is-danger :global(.notice-icon) {
 		color: var(--danger);
@@ -83,13 +75,9 @@
 	.notice-body {
 		flex: 1;
 		min-width: 0;
+		max-width: var(--measure);
 	}
 	.notice-title {
 		font-weight: 600;
-	}
-	@media (forced-colors: active) {
-		.notice {
-			border-inline-start-color: CanvasText;
-		}
 	}
 </style>

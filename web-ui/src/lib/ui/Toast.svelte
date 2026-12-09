@@ -1,6 +1,6 @@
 <!--
-  One toast: a rule on the start side in the
-  type's colour, "Warning:" or "Error:" in words for those types, an
+  One toast on one quiet floating surface: a mark in the type's colour
+  (its shape tells the type too), no bar at its edge, "Warning:" or "Error:" in words for those types, an
   optional title, the message as text, and a close button; with an action
   (Undo after a save) a button under the message that runs it and closes
   the toast. Shown by ToastHost; pages call toast.success() and the like.
@@ -14,10 +14,13 @@
 <script lang="ts">
 	import { tf } from '#lib/i18n/i18n.svelte.ts';
 	import Button from './Button.svelte';
+	import Icon from './Icon.svelte';
 	import IconButton from './IconButton.svelte';
 	import { dismiss, pause, resume, tonePrefix, type ToastItem } from './toasts.svelte.ts';
 
 	let { toast }: { toast: ToastItem } = $props();
+
+	const MARK = { info: 'info', success: 'check_circle', warning: 'warning', error: 'error' } as const;
 
 	const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -43,6 +46,7 @@
 </script>
 
 <div class={['toast', toast.type]} {@attach holdWhileUsed}>
+	<span class="toast-mark"><Icon name={MARK[toast.type]} class="toast-icon" /></span>
 	<div class="toast-content">
 		{#if toast.title}<div class="toast-title" aria-hidden="true">{toast.title}</div>{/if}
 		<div class="toast-message" aria-hidden="true">
@@ -84,26 +88,35 @@
 	.toast {
 		display: flex;
 		align-items: flex-start;
-		gap: var(--space-3);
+		gap: var(--space-2);
 		box-sizing: border-box;
 		width: min(380px, calc(100vw - 2 * var(--space-4)));
 		padding: var(--space-3);
 		border: 1px solid var(--rule);
-		border-inline-start: 3px solid var(--info);
 		border-radius: var(--radius);
 		background: var(--bg-float);
 		box-shadow: var(--shadow-float);
 		color: var(--text);
 		pointer-events: auto;
 	}
-	.success {
-		border-inline-start-color: var(--success);
+	.toast-mark {
+		display: flex;
+		align-items: center;
+		flex-shrink: 0;
+		height: 1lh;
 	}
-	.error {
-		border-inline-start-color: var(--danger);
+	.toast-mark > :global(.toast-icon) {
+		font-size: 18px;
+		color: var(--text-muted);
 	}
-	.warning {
-		border-inline-start-color: var(--warning);
+	.success :global(.toast-icon) {
+		color: var(--success);
+	}
+	.error :global(.toast-icon) {
+		color: var(--danger);
+	}
+	.warning :global(.toast-icon) {
+		color: var(--warning);
 	}
 	.toast-content {
 		flex: 1;
