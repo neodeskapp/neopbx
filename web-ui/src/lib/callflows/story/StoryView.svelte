@@ -35,6 +35,7 @@
 		jumpTo,
 		NEW_VARIABLE,
 		onlyFrom,
+		optionalPorts,
 		pasteSteps,
 		removeStep,
 		storyRows,
@@ -521,7 +522,8 @@
 							ways={portsOf(r.node, catalogue).map((port) => ({
 								port,
 								label: wayText(r.node, [port], t, names),
-								to: targetOf(editor.doc, r.node.id, port)
+								to: targetOf(editor.doc, r.node.id, port),
+								optional: optionalPorts(r.node, catalogue).has(port)
 							}))}
 							targets={targets.filter((x) => x.value !== r.node.id)}
 							onaddat={(port) => (addAt = { from: r.node.id, port })}

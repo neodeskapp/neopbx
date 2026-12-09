@@ -2087,6 +2087,7 @@
     "panel_warnings": "Avertismente",
     "pick": "Alege",
     "port": {
+      "after_call": "După apel",
       "available": "Agent liber",
       "break": "Pauză",
       "busy": "Toți ocupați",
@@ -2322,6 +2323,7 @@
       "view_map": "Hartă",
       "view_story": "Desfășurare",
       "way": {
+        "after_call": "după apel, dacă cealaltă parte închide prima",
         "available": "dacă un agent e liber",
         "break": "în pauză",
         "busy": "dacă toți agenții sunt ocupați",
@@ -2369,7 +2371,9 @@
       "order_status": "Starea comenzii",
       "order_status_about": "Apelanții introduc un număr de comandă și aud starea ei din API-ul magazinului.",
       "queue_callback": "Coadă cu apel înapoi",
-      "queue_callback_about": "Apelanții apasă 1 ca să fie sunați înapoi după ce închid, sau așteaptă în coadă."
+      "queue_callback_about": "Apelanții apasă 1 ca să fie sunați înapoi după ce închid, sau așteaptă în coadă.",
+      "survey_after_call": "Sondaj după apel",
+      "survey_after_call_about": "Apelurile merg la echipa ta; când persoana din echipă închide prima, apelantul notează apelul cu o tastă de la 1 la 5. Are nevoie de text în vorbire sau de o înregistrare proprie a întrebării."
     },
     "test_about": "Serverul redă apelul pe o centrală simulată. Nimic nu ajunge la un telefon, un operator sau un server de e-mail.",
     "test_answer_of": "Răspuns la {name}",

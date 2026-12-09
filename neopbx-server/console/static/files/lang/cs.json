@@ -2087,6 +2087,7 @@
     "panel_warnings": "Upozornění",
     "pick": "Vyber",
     "port": {
+      "after_call": "Po hovoru",
       "available": "Agent volný",
       "break": "Přestávka",
       "busy": "Všichni obsazení",
@@ -2322,6 +2323,7 @@
       "view_map": "Mapa",
       "view_story": "Průběh",
       "way": {
+        "after_call": "po hovoru, když druhá strana zavěsí první",
         "available": "když je agent volný",
         "break": "o přestávce",
         "busy": "když jsou všichni agenti obsazení",
@@ -2369,7 +2371,9 @@
       "order_status": "Stav objednávky",
       "order_status_about": "Volající zadají číslo objednávky a uslyší její stav z API obchodu.",
       "queue_callback": "Fronta se zpětným voláním",
-      "queue_callback_about": "Volající stiskne 1, aby mu po zavěšení někdo zavolal zpět, nebo čeká ve frontě."
+      "queue_callback_about": "Volající stiskne 1, aby mu po zavěšení někdo zavolal zpět, nebo čeká ve frontě.",
+      "survey_after_call": "Anketa po hovoru",
+      "survey_after_call_about": "Hovory jdou tvému týmu; když člověk z týmu zavěsí první, volající ohodnotí hovor klávesou od 1 do 5. Potřebuje převod textu na řeč nebo vlastní nahrávku otázky."
     },
     "test_about": "Server přehraje hovor proti simulované ústředně. Nic se nedostane k telefonu, operátorovi ani poštovnímu serveru.",
     "test_answer_of": "Odpověď na {name}",

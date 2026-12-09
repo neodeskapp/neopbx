@@ -2087,6 +2087,7 @@
     "panel_warnings": "경고",
     "pick": "하나 선택",
     "port": {
+      "after_call": "통화 후",
       "available": "상담원 대기 중",
       "break": "중단",
       "busy": "모두 통화 중",
@@ -2322,6 +2323,7 @@
       "view_map": "지도",
       "view_story": "흐름 순서",
       "way": {
+        "after_call": "통화 후, 상대가 먼저 끊으면",
         "available": "상담원이 비어 있으면",
         "break": "휴식 시간에",
         "busy": "상담원이 모두 통화 중이면",
@@ -2369,7 +2371,9 @@
       "order_status": "주문 상태",
       "order_status_about": "발신자가 주문 번호를 입력하고 쇼핑몰 API에서 상태를 듣습니다.",
       "queue_callback": "콜백이 있는 대기열",
-      "queue_callback_about": "발신자는 1을 눌러 전화를 끊은 뒤 다시 전화를 받거나 대기열에서 기다립니다."
+      "queue_callback_about": "발신자는 1을 눌러 전화를 끊은 뒤 다시 전화를 받거나 대기열에서 기다립니다.",
+      "survey_after_call": "통화 후 설문",
+      "survey_after_call_about": "전화는 팀으로 연결됩니다. 팀원이 먼저 끊으면 발신자가 1에서 5까지 키로 통화를 평가합니다. 텍스트 음성 변환이나 질문을 직접 녹음한 파일이 필요합니다."
     },
     "test_about": "서버가 모의 전화 시스템에서 통화를 재생합니다. 전화기, 통신사, 메일 서버에는 아무것도 전달되지 않습니다.",
     "test_answer_of": "{name}에 대한 응답",

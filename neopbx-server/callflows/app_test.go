@@ -1010,3 +1010,87 @@ func TestQueueCheckWithoutQueuesTakesError(t *testing.T) {
 	h.settle()
 	h.clean()
 }
+
+// After the call: the caller is put through to Bob; when Bob hangs up
+// first the caller comes back to the flow at the transfer's after_call
+// way with the variables the flow had, presses a key for the survey, and
+// the flow ends. When the caller hangs up first, nothing comes back.
+func surveyFlow() Document {
+	return newFlow().variable("tag", "string", "'sales'").variable("score", "string", "").
+		node("start", TypeStart, StartConfig{}).
+		node("mark", TypeSet, SetConfig{Assignments: []Assignment{{Variable: "tag", Value: "'vip'"}}}).
+		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: toBob()}).
+		node("survey", TypeMenu, MenuConfig{Prompts: prompt("ivr.welcome"), Options: []string{"1", "2", "3"}, Variable: "score",
+			TimeoutSeconds: 5, MaxInvalid: 1}).
+		node("note", TypeLog, LogConfig{Message: "{{tag}} rated {{score}}"}).
+		node("bye", TypeDisconnect, bye()).
+		edge("start", "next", "mark").edge("mark", "next", "sales").edge("sales", "after_call", "survey").
+		edge("survey", "1", "note").edge("survey", "2", "note").edge("survey", "3", "note").
+		edge("survey", "timeout", "bye").edge("survey", "invalid", "bye").edge("note", "next", "bye").Document
+}
+
+func TestAfterTheCallTheCallerComesBackForTheSurvey(t *testing.T) {
+	h := newHarness(t, surveyFlow())
+	h.callIn()
+	if !h.bob.Ringing() {
+		t.Fatalf("bob does not ring; ports %s", h.ports())
+	}
+	h.bob.Answer()
+	h.advance(3 * time.Second)
+	h.bob.HangUp()
+	h.settle()
+	if got := h.plays(); !slices.Equal(got, []string{"1000"}) {
+		t.Fatalf("after Bob hung up the caller hears %v, want the survey", got)
+	}
+	h.trunk.SendDTMF("3")
+	h.advance(3 * time.Second)
+	found := false
+	for _, ev := range h.traces {
+		found = found || ev.Event == "log" && ev.Detail == "vip rated 3"
+	}
+	if !found {
+		t.Errorf("the flow did not go on with its variables: %+v", h.traces)
+	}
+	if !strings.HasSuffix(h.ports(), "survey.3 note.next") {
+		t.Errorf("ports %s", h.ports())
+	}
+	h.advance(5 * time.Second)
+	rec := h.record("c1")
+	if !rec.Ended() {
+		t.Fatal("the call did not end after the survey")
+	}
+	h.clean()
+}
+
+func TestWhenTheCallerHangsUpFirstNothingComesBack(t *testing.T) {
+	h := newHarness(t, surveyFlow())
+	h.callIn()
+	h.bob.Answer()
+	h.advance(3 * time.Second)
+	h.trunk.HangUp()
+	h.settle()
+	if got := h.plays(); len(got) != 0 {
+		t.Fatalf("plays %v", got)
+	}
+	if rec := h.record("c1"); !rec.Ended() {
+		t.Fatal("the call did not end")
+	}
+	h.clean()
+}
+
+func TestATransferWithoutAfterTheCallEndsWhenTheOtherSideHangsUp(t *testing.T) {
+	d := surveyFlow()
+	d.Edges = slices.DeleteFunc(d.Edges, func(e Edge) bool { return e.Port == "after_call" })
+	d.Nodes = slices.DeleteFunc(d.Nodes, func(n Node) bool { return n.ID == "survey" || n.ID == "note" || n.ID == "bye" })
+	d.Edges = slices.DeleteFunc(d.Edges, func(e Edge) bool { return e.From == "survey" || e.From == "note" })
+	h := newHarness(t, d)
+	h.callIn()
+	h.bob.Answer()
+	h.advance(3 * time.Second)
+	h.bob.HangUp()
+	h.settle()
+	if rec := h.record("c1"); !rec.Ended() {
+		t.Fatalf("the call goes on: %+v", rec)
+	}
+	h.clean()
+}

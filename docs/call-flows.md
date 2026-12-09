@@ -61,7 +61,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `menu` | call | its keys, `timeout`, `invalid` | Says the choices, waits for a key, repeats, counts wrong keys |
 | `input` | call | `valid`, `invalid`, `timeout` | Takes digits with fewest and most digits, a stop key, timeouts and a check expression |
 | `record` | call | `recorded`, `empty` | Records the caller after an optional beep, stops on silence, a key or the maximum length |
-| `transfer` | call | | Sends the call to a destination or a number; the flow ends |
+| `transfer` | call | `after_call` (may lead nowhere) | Sends the call to a destination or a number. When `after_call` leads somewhere and the other side hangs up first in a call of two, the caller comes back there with the flow's variables (`engine.ValueAfterCall`), once; otherwise the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
 | `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues and flows the call goes on to |
 | `speech_input` | call | `recognized`, `no_match`, `error` | Records what the caller says and turns it into text with the speech-to-text engine of Settings › Speech ([speech.md](speech.md)); without a ready engine it takes `error` at once |
@@ -227,7 +227,8 @@ The command line has the same as `neopbx call-flows` ([cli-reference/call-flows.
 ## Ready-made flows
 
 `closed_hours` (the office hours, then the team or a message by mail), `menu` (1 for sales, 2 for
-support), `queue_callback` (press 1 for a callback after the call, or wait in the queue),
+support), `survey_after_call` (the call goes to the team; when the other side hangs up first, the
+caller rates the call with a key, which goes into the log; it speaks by text to speech), `queue_callback` (press 1 for a callback after the call, or wait in the queue),
 `customer_lookup` (callers the phonebook knows go to their contact, the rest to the front desk),
 `holiday` (holidays and closed days say so and hang up), `order_status` (asks the shop's API and
 says the state, with a secret `api_key`) and `after_hours` (fixed times, then a message by mail).
@@ -295,7 +296,9 @@ lead to the same step head one branch together.
 - `calls`: calls through the real Asterisk ([call-tests.md](call-tests.md)): the order line, and a
   flow that speaks English, switches to German (heard by its own tone; the test speaker plays
   `language:prompt` tones) and goes on by `call.seconds`; and the queue check against the real queue
-  Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out.
+  Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out; and a survey
+  after the call: the caller talks with Bob, Bob hangs up, the caller hears the survey, presses 3 and
+  hears goodbye, with two flow segments in the journal.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

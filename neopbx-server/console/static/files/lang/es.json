@@ -2087,6 +2087,7 @@
     "panel_warnings": "Avisos",
     "pick": "Elige uno",
     "port": {
+      "after_call": "Después de la llamada",
       "available": "Agente libre",
       "break": "Pausa",
       "busy": "Todos ocupados",
@@ -2322,6 +2323,7 @@
       "view_map": "Mapa",
       "view_story": "Recorrido",
       "way": {
+        "after_call": "después de la llamada, si el otro lado cuelga primero",
         "available": "si hay un agente libre",
         "break": "en una pausa",
         "busy": "si todos los agentes están ocupados",
@@ -2369,7 +2371,9 @@
       "order_status": "Estado del pedido",
       "order_status_about": "Los llamantes introducen un número de pedido y oyen su estado desde la API de la tienda.",
       "queue_callback": "Cola con devolución de llamada",
-      "queue_callback_about": "Quien llama pulsa 1 para que le llamen tras colgar, o espera en la cola."
+      "queue_callback_about": "Quien llama pulsa 1 para que le llamen tras colgar, o espera en la cola.",
+      "survey_after_call": "Encuesta después de la llamada",
+      "survey_after_call_about": "Las llamadas van a tu equipo; cuando la persona del equipo cuelga primero, quien llama puntúa la llamada con una tecla del 1 al 5. Necesita texto a voz o tu propia grabación de la pregunta."
     },
     "test_about": "El servidor reproduce la llamada en una centralita simulada. Nada llega a un teléfono, a un operador ni a un servidor de correo.",
     "test_answer_of": "Respuesta a {name}",

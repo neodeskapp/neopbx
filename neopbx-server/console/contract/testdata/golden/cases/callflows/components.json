@@ -137,7 +137,8 @@
         "fields": null,
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -169,7 +170,8 @@
         ],
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -237,10 +239,12 @@
         ],
         "ports": [
          {
-          "name": "timeout"
+          "name": "timeout",
+          "optional": false
          },
          {
-          "name": "invalid"
+          "name": "invalid",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -335,13 +339,16 @@
         ],
         "ports": [
          {
-          "name": "valid"
+          "name": "valid",
+          "optional": false
          },
          {
-          "name": "invalid"
+          "name": "invalid",
+          "optional": false
          },
          {
-          "name": "timeout"
+          "name": "timeout",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -409,10 +416,12 @@
         ],
         "ports": [
          {
-          "name": "recorded"
+          "name": "recorded",
+          "optional": false
          },
          {
-          "name": "empty"
+          "name": "empty",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -454,7 +463,12 @@
           "required": false
          }
         ],
-        "ports": null,
+        "ports": [
+         {
+          "name": "after_call",
+          "optional": true
+         }
+        ],
         "terminal": true,
         "type": "transfer",
         "waits": false
@@ -494,7 +508,8 @@
         ],
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -535,13 +550,16 @@
         ],
         "ports": [
          {
-          "name": "recognized"
+          "name": "recognized",
+          "optional": false
          },
          {
-          "name": "no_match"
+          "name": "no_match",
+          "optional": false
          },
          {
-          "name": "error"
+          "name": "error",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -564,7 +582,8 @@
         ],
         "ports": [
          {
-          "name": "else"
+          "name": "else",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -605,10 +624,12 @@
         ],
         "ports": [
          {
-          "name": "match"
+          "name": "match",
+          "optional": false
          },
          {
-          "name": "no_match"
+          "name": "no_match",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -631,16 +652,20 @@
         ],
         "ports": [
          {
-          "name": "open"
+          "name": "open",
+          "optional": false
          },
          {
-          "name": "closed"
+          "name": "closed",
+          "optional": false
          },
          {
-          "name": "break"
+          "name": "break",
+          "optional": false
          },
          {
-          "name": "holiday"
+          "name": "holiday",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -663,7 +688,8 @@
         ],
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -695,10 +721,12 @@
         ],
         "ports": [
          {
-          "name": "repeat"
+          "name": "repeat",
+          "optional": false
          },
          {
-          "name": "done"
+          "name": "done",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -721,7 +749,8 @@
         ],
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -831,10 +860,12 @@
         ],
         "ports": [
          {
-          "name": "ok"
+          "name": "ok",
+          "optional": false
          },
          {
-          "name": "error"
+          "name": "error",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -884,10 +915,12 @@
         ],
         "ports": [
          {
-          "name": "found"
+          "name": "found",
+          "optional": false
          },
          {
-          "name": "not_found"
+          "name": "not_found",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -928,10 +961,12 @@
         ],
         "ports": [
          {
-          "name": "sent"
+          "name": "sent",
+          "optional": false
          },
          {
-          "name": "failed"
+          "name": "failed",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -975,7 +1010,8 @@
         ],
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -1016,16 +1052,20 @@
         ],
         "ports": [
          {
-          "name": "available"
+          "name": "available",
+          "optional": false
          },
          {
-          "name": "busy"
+          "name": "busy",
+          "optional": false
          },
          {
-          "name": "nobody"
+          "name": "nobody",
+          "optional": false
          },
          {
-          "name": "error"
+          "name": "error",
+          "optional": false
          }
         ],
         "terminal": false,
@@ -1057,7 +1097,8 @@
         ],
         "ports": [
          {
-          "name": "next"
+          "name": "next",
+          "optional": false
          }
         ],
         "terminal": false,

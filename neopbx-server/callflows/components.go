@@ -273,6 +273,19 @@ const (
 // Port is an output of a component.
 type Port struct {
 	Name string `json:"name"`
+	// Optional ports may lead nowhere: the transfer's "after_call" is
+	// taken only when it leads somewhere.
+	Optional bool `json:"optional"`
+}
+
+// optional reports whether a port of the component may lead nowhere.
+func (c *Component) optional(name string) bool {
+	for _, p := range c.Ports {
+		if p.Name == name {
+			return p.Optional
+		}
+	}
+	return false
 }
 
 // Component describes one component type.
@@ -340,7 +353,8 @@ var Components = []Component{
 			{Name: "max_seconds", Kind: FieldInteger, Min: ip(1), Max: ip(600), Default: 120},
 			{Name: "silence_seconds", Kind: FieldInteger, Min: ip(0), Max: ip(60), Default: 5},
 			{Name: "beep", Kind: FieldBool, Default: true}, {Name: "stop_key", Kind: FieldKey, Default: "#"}}},
-	{Type: TypeTransfer, Category: "call", Terminal: true, config: func() any { return &TransferConfig{} },
+	{Type: TypeTransfer, Category: "call", Terminal: true, Ports: []Port{{Name: "after_call", Optional: true}},
+		config: func() any { return &TransferConfig{} },
 		Fields: []Field{{Name: "target", Kind: FieldChoice, Required: true, Options: []string{"destination", "number"}, Default: "destination"},
 			{Name: "destination", Kind: FieldDestination}, {Name: "number", Kind: FieldTemplate}}},
 	{Type: TypeDisconnect, Category: "call", Terminal: true, Waits: true, config: func() any { return &DisconnectConfig{} },

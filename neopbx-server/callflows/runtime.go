@@ -218,6 +218,19 @@ const MaxVisits = 20
 
 const valueVisits = "callflow.visits"
 
+// valueResume keeps where a flow goes on after the call it put through
+// ended on the other side (the transfer's "after_call"), with its
+// variables and rounds, for the flow's next entry (engine.ValueAfterCall).
+const valueResume = "callflow.resume"
+
+type resumeState struct {
+	flow  string
+	node  string
+	vars  map[string]expr.Value
+	loops map[string]int
+	path  []string
+}
+
 // Resolve makes the application of a flow.
 func (r *Runtime) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, error) {
 	id, err := strconv.ParseInt(ref.ID, 10, 64)

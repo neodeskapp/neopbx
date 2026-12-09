@@ -431,7 +431,7 @@ func (c *checker) graph() {
 		}
 		c.node = cn
 		for _, p := range PortsOf(cn.Component, cn.Config) {
-			if _, ok := cn.Next[p]; !ok {
+			if _, ok := cn.Next[p]; !ok && !cn.Component.optional(p) {
 				c.err(FindPortOpen, "", map[string]string{"port": p})
 			}
 		}

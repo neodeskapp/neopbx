@@ -2087,6 +2087,7 @@
     "panel_warnings": "Figyelmeztetések",
     "pick": "Válassz",
     "port": {
+      "after_call": "A hívás után",
       "available": "Ügynök szabad",
       "break": "Szünet",
       "busy": "Mindenki foglalt",
@@ -2322,6 +2323,7 @@
       "view_map": "Térkép",
       "view_story": "Menet",
       "way": {
+        "after_call": "a hívás után, ha a másik fél teszi le előbb",
         "available": "ha egy ügynök szabad",
         "break": "szünetben",
         "busy": "ha minden ügynök foglalt",
@@ -2369,7 +2371,9 @@
       "order_status": "Rendelés állapota",
       "order_status_about": "A hívók megadják a rendelésszámot, és meghallják az állapotát a webáruház API-jából.",
       "queue_callback": "Várólista visszahívással",
-      "queue_callback_about": "A hívó megnyomja az 1-et, hogy a bontás után visszahívják, vagy vár a sorban."
+      "queue_callback_about": "A hívó megnyomja az 1-et, hogy a bontás után visszahívják, vagy vár a sorban.",
+      "survey_after_call": "Felmérés a hívás után",
+      "survey_after_call_about": "A hívások a csapatodhoz mennek; ha a csapat tagja teszi le előbb, a hívó 1-től 5-ig értékeli a hívást egy gombbal. Szövegfelolvasás vagy a kérdés saját felvétele kell hozzá."
     },
     "test_about": "A szerver egy szimulált telefonközponton játssza le a hívást. Semmi sem ér el telefont, szolgáltatót vagy levelezőszervert.",
     "test_answer_of": "Válasz erre: {name}",

@@ -2087,6 +2087,7 @@
     "panel_warnings": "Warnings",
     "pick": "Pick one",
     "port": {
+      "after_call": "After the call",
       "available": "Agent free",
       "break": "Break",
       "busy": "All busy",
@@ -2322,6 +2323,7 @@
       "view_map": "Map",
       "view_story": "Story",
       "way": {
+        "after_call": "after the call, if the other side hangs up first",
         "available": "if an agent is free",
         "break": "on a break",
         "busy": "if all agents are busy",
@@ -2369,7 +2371,9 @@
       "order_status": "Order status",
       "order_status_about": "Callers enter an order number and hear its state from the shop's API.",
       "queue_callback": "Queue with callback",
-      "queue_callback_about": "Callers press 1 to be called back after they hang up, or wait in the queue."
+      "queue_callback_about": "Callers press 1 to be called back after they hang up, or wait in the queue.",
+      "survey_after_call": "Survey after the call",
+      "survey_after_call_about": "Calls go to your team; when the team member hangs up first, callers rate the call with a key from 1 to 5. Needs text to speech or your own recording of the question."
     },
     "test_about": "The server plays the call against a simulated phone system. Nothing reaches a phone, a provider or a mail server.",
     "test_answer_of": "Answer to {name}",

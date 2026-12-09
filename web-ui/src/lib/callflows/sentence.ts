@@ -249,7 +249,8 @@ export const WAY_KEY: Readonly<Record<string, string>> = {
 	failed: 'callflows.story.way.failed',
 	available: 'callflows.story.way.available',
 	busy: 'callflows.story.way.busy',
-	nobody: 'callflows.story.way.nobody'
+	nobody: 'callflows.story.way.nobody',
+	after_call: 'callflows.story.way.after_call'
 };
 
 /** The words of one port: a menu's key, a condition's branch, or the fixed port's words */

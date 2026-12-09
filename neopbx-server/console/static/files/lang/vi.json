@@ -2087,6 +2087,7 @@
     "panel_warnings": "Cảnh báo",
     "pick": "Chọn một",
     "port": {
+      "after_call": "Sau cuộc gọi",
       "available": "Nhân viên rảnh",
       "break": "Thoát",
       "busy": "Tất cả đều bận",
@@ -2322,6 +2323,7 @@
       "view_map": "Bản đồ",
       "view_story": "Trình tự",
       "way": {
+        "after_call": "sau cuộc gọi, nếu phía bên kia gác máy trước",
         "available": "nếu có nhân viên rảnh",
         "break": "trong giờ nghỉ",
         "busy": "nếu tất cả nhân viên đều bận",
@@ -2369,7 +2371,9 @@
       "order_status": "Tình trạng đơn hàng",
       "order_status_about": "Người gọi nhập số đơn hàng và nghe tình trạng từ API của cửa hàng.",
       "queue_callback": "Hàng chờ có gọi lại",
-      "queue_callback_about": "Người gọi bấm 1 để được gọi lại sau khi gác máy, hoặc chờ trong hàng."
+      "queue_callback_about": "Người gọi bấm 1 để được gọi lại sau khi gác máy, hoặc chờ trong hàng.",
+      "survey_after_call": "Khảo sát sau cuộc gọi",
+      "survey_after_call_about": "Cuộc gọi đến nhóm của bạn; khi người trong nhóm gác máy trước, người gọi chấm điểm cuộc gọi bằng phím từ 1 đến 5. Cần chuyển văn bản thành giọng nói hoặc bản ghi âm câu hỏi của riêng bạn."
     },
     "test_about": "Máy chủ phát cuộc gọi trên một tổng đài mô phỏng. Không có gì đến điện thoại, nhà cung cấp hay máy chủ thư.",
     "test_answer_of": "Câu trả lời cho {name}",

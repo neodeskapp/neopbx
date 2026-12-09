@@ -2087,6 +2087,7 @@
     "panel_warnings": "Avvisi",
     "pick": "Scegli",
     "port": {
+      "after_call": "Dopo la chiamata",
       "available": "Agente libero",
       "break": "Pausa",
       "busy": "Tutti occupati",
@@ -2322,6 +2323,7 @@
       "view_map": "Mappa",
       "view_story": "Percorso",
       "way": {
+        "after_call": "dopo la chiamata, se l'altra parte riaggancia per prima",
         "available": "se un agente è libero",
         "break": "durante una pausa",
         "busy": "se tutti gli agenti sono occupati",
@@ -2369,7 +2371,9 @@
       "order_status": "Stato dell'ordine",
       "order_status_about": "I chiamanti inseriscono un numero d'ordine e sentono il suo stato dall'API del negozio.",
       "queue_callback": "Coda con richiamata",
-      "queue_callback_about": "Chi chiama preme 1 per essere richiamato dopo aver riagganciato, oppure aspetta in coda."
+      "queue_callback_about": "Chi chiama preme 1 per essere richiamato dopo aver riagganciato, oppure aspetta in coda.",
+      "survey_after_call": "Sondaggio dopo la chiamata",
+      "survey_after_call_about": "Le chiamate vanno al tuo team; quando chi è del team riaggancia per primo, chi chiama valuta la chiamata con un tasto da 1 a 5. Serve la sintesi vocale o una tua registrazione della domanda."
     },
     "test_about": "Il server riproduce la chiamata su un centralino simulato. Nulla raggiunge un telefono, un operatore o un server di posta.",
     "test_answer_of": "Risposta a {name}",

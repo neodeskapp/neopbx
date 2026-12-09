@@ -233,6 +233,36 @@ describe('edits', () => {
 	});
 });
 
+describe('a way that may lead nowhere', () => {
+	// The transfer's after the call, as the server's catalogue has it now
+	const withAfter = {
+		...cat,
+		components: cat.components.map((c) =>
+			c.type === 'transfer' ? { ...c, ports: [{ name: 'after_call', optional: true }] } : c
+		)
+	};
+	const rows = (doc: FlowDocument) => storyRows(doc, withAfter).map(show);
+
+	test('is left out while it leads nowhere, and heads a branch when it leads on', () => {
+		expect(rows(order)).not.toContain('(open after_call)');
+		expect(rows(order)).toEqual(story(order));
+		const doc = jumpTo(order, { from: 'agent', port: 'after_call' }, 'goodbye');
+		const r = rows(doc);
+		const at = r.indexOf('    agent');
+		expect(r.slice(at, at + 3)).toEqual(['    agent', '      [after_call]', '        -> goodbye']);
+	});
+
+	test('a transfer added between two does not go on to what came after it', () => {
+		const { doc, id } = insertStep(
+			order,
+			withAfter,
+			{ from: 'start', port: 'next' },
+			withAfter.components.find((c) => c.type === 'transfer')!
+		);
+		expect(targetOf(doc, id, 'after_call')).toBe('');
+	});
+});
+
 describe('changes', () => {
 	test('names steps added, removed, changed and led elsewhere, not moved on the map', () => {
 		let doc = insertStep(order, cat, { from: 'start', port: 'next' }, comp('play')).doc;
