@@ -26,7 +26,6 @@
 	let { canEdit }: { canEdit: boolean } = $props();
 
 	let rows = $state.raw<OidcProvider[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let generation = 0;
@@ -38,7 +37,6 @@
 			const page = await listOidcProviders({ limit: 100, offset: 0 });
 			if (gen !== generation) return;
 			rows = page.items;
-			total = page.total;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -93,14 +91,6 @@
 		{:else if loading && !rows.length}
 			<States kind="loading" message={t('identity.loading')} />
 		{:else}
-			{#if total > 0}
-				<p class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('identity.providers_one', 'identity.providers_other', total))}
-						values={{ count: total }}
-					/>
-				</p>
-			{/if}
 			<RowList label={t('identity.providers_title')}>
 				{#each rows as p (p.id)}
 					<ListRow title={p.name} onclick={canEdit ? () => (editing = p) : undefined}>
@@ -142,9 +132,4 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0 0 var(--space-2);
-		color: var(--np-ink-2);
-		font-size: 13px;
-	}
 </style>
