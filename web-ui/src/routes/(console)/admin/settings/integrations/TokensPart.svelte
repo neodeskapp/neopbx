@@ -196,7 +196,7 @@
 					/>
 				</Toolbar>
 			{/if}
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && total > PAGE_SIZE}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('tokens.count_one', 'tokens.count_other', total))}
