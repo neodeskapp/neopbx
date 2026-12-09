@@ -80,11 +80,17 @@ func TestLiveChatAWidgetHoldsAtMostItsWaitingChats(t *testing.T) {
 			}
 		}
 		ben.do("POST", "/api/chat/conversations/"+first+"/take", nil).want(t, 200, "take")
-		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["busy"] != false {
-			t.Errorf("the config after a take: %v", cfg)
-		}
 		if items := ben.do("GET", "/api/live-chat/busy", nil).items(); len(items) != 0 {
 			t.Errorf("busy after a take: %v", items)
+		}
+		// The three chats emptied the widget's bucket: it says busy until
+		// the bucket has a new chat again.
+		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["busy"] != true {
+			t.Errorf("the config right after a take, with an empty bucket: %v", cfg)
+		}
+		lc.clock.Add(widget.BucketRefill / 3)
+		if cfg := v.do("GET", "/widget/v1/w/"+key+"/config", nil).want(t, 200, "config").data(); cfg["busy"] != false {
+			t.Errorf("the config after a take and a refill: %v", cfg)
 		}
 	})
 }

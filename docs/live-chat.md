@@ -239,7 +239,8 @@ not who may write:
   closes a chat, or one ends.
 - **Slowly after a burst.** Each widget takes `waiting_chats` new chats at once, then that many
   every ten minutes (two a minute by default), whatever the addresses; offline messages the same,
-  from a bucket of their own.
+  from a bucket of their own. While no new chat may come in, the config answers `busy: true` as
+  well, so a script that ends its chats at once cannot make visitors type a message for nothing.
 - **Harder work.** The proof of work grows with the chats waiting (above).
 - **Few pushes.** New chats push each agent once in two minutes, whatever the widget, unless the
   agent opened the chat list since. Further messages of a chat nobody answered push nobody; the list

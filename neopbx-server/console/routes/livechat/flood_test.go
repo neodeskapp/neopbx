@@ -197,7 +197,14 @@ func TestAWidgetTakesNewChatsSlowlyAfterABurst(t *testing.T) {
 		if err := f.start("2001:db8:3::1"); !errors.Is(err, widget.ErrBusy) {
 			t.Errorf("a fifth chat right after the burst: %v", err)
 		}
+		// The config says busy before a visitor types.
+		if cfg := f.widgets.Config(f.ctx, f.w, "en"); !cfg.Busy {
+			t.Error("the config of a widget with an empty bucket does not say busy")
+		}
 		f.now = f.now.Add(widget.BucketRefill / 4)
+		if cfg := f.widgets.Config(f.ctx, f.w, "en"); cfg.Busy {
+			t.Error("the config says busy after the refill")
+		}
 		if err := f.start("2001:db8:4::1"); err != nil {
 			t.Errorf("a chat after the refill: %v", err)
 		}

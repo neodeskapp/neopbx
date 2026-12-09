@@ -303,10 +303,27 @@ func (s *Service) WaitingByWidget(ctx context.Context) (map[int64]int, error) {
 
 // Full reports a widget that holds as many waiting chats as it may. Its
 // offline form still takes messages while they have room of their own.
+// It is full too while its bucket of new chats is empty, so a script that
+// ends its chats at once and starts new ones does not let honest visitors
+// type a message only to be refused.
 func (s *Service) Full(ctx context.Context, w Widget) bool {
 	id, _ := ParseID(w.ID)
 	n, err := s.Waiting(ctx, id)
-	return err == nil && n >= w.Limits.WaitingChats
+	return err == nil && (n >= w.Limits.WaitingChats || s.bucketEmpty(w))
+}
+
+// bucketEmpty reports a widget whose bucket of new chats has no token
+// now, without taking one.
+func (s *Service) bucketEmpty(w Widget) bool {
+	size := float64(w.Limits.WaitingChats)
+	now := s.now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.buckets[w.ID]
+	if b == nil {
+		return false
+	}
+	return b.tokens+now.Sub(b.at).Seconds()*size/BucketRefill.Seconds() < 1
 }
 
 // gate is the lock of a widget's new chats.
