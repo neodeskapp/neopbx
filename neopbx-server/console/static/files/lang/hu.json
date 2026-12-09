@@ -2208,6 +2208,7 @@
       "add_after": "Lépés hozzáadása utána",
       "add_after_step": "Lépés hozzáadása ez után: {step}",
       "add_here": "Lépés hozzáadása ide",
+      "branch_of": "(ez után: {step})",
       "change": {
         "added": "Hozzáadva: {step}",
         "changed": "Módosítva: {step}",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} lépés csak ebből következik, és vele megy.",
       "remove_open_ways": "Ezek az utak utána sehová sem vezetnének: {ways}.",
       "remove_title": "Eltávolítod ezt: {step}?",
+      "required_field": "{field} még üres.",
       "says": "Elmondja: {what}",
       "search": "Keresés ebben a folyamatban",
       "search_count": "{n}/{count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Üresen most.",
       "unpublished": "Nem közzétett módosítások ({count})",
       "unreached": "Lépések, ahová egy hívás sem jut el",
+      "value": {
+        "call_did": "a tárcsázott szám",
+        "call_id": "a hívás azonosítója",
+        "call_language": "a hívás nyelve",
+        "call_seconds": "a hívás másodpercei",
+        "caller_name": "a hívó neve",
+        "caller_number": "a hívó száma"
+      },
       "view_map": "Térkép",
       "view_story": "Menet",
       "way": {

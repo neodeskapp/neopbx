@@ -2208,6 +2208,7 @@
       "add_after": "Lisää vaihe perään",
       "add_after_step": "Lisää vaihe vaiheen {step} perään",
       "add_here": "Lisää vaihe tähän",
+      "branch_of": "(vaiheen jälkeen: {step})",
       "change": {
         "added": "Lisätty: {step}",
         "changed": "Muutettu: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 minuutti",
       "minutes": "{count} minuuttia",
       "more_settings": "Lisää asetuksia",
-      "office_hours": "Tarkista aukioloajat {name}",
+      "office_hours": "Tarkista aukioloajat: {name}",
       "office_hours_none": "Tarkista aukioloajat (ei valittu)",
       "on_path": "Kokeilupuhelu kulki tästä.",
       "open": "Tähän ei ole vielä asetettu mitään",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} vaihetta seuraa vain tästä ja poistuu myös.",
       "remove_open_ways": "Nämä tiet eivät johtaisi sen jälkeen mihinkään: {ways}.",
       "remove_title": "Poistetaanko {step}?",
+      "required_field": "{field} on vielä tyhjä.",
       "says": "Sanoo {what}",
       "search": "Hae tästä kulusta",
       "search_count": "{n}/{count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Tyhjä on nyt.",
       "unpublished": "Julkaisemattomat muutokset ({count})",
       "unreached": "Vaiheet, joihin mikään puhelu ei pääse",
+      "value": {
+        "call_did": "valittu numero",
+        "call_id": "puhelun tunnus",
+        "call_language": "puhelun kieli",
+        "call_seconds": "puhelun sekunnit",
+        "caller_name": "soittajan nimi",
+        "caller_number": "soittajan numero"
+      },
       "view_map": "Kartta",
       "view_story": "Kulku",
       "way": {

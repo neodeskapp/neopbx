@@ -2208,6 +2208,7 @@
       "add_after": "Add step after",
       "add_after_step": "Add step after {step}",
       "add_here": "Add step here",
+      "branch_of": "(after: {step})",
       "change": {
         "added": "Added: {step}",
         "changed": "Changed: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 minute",
       "minutes": "{count} minutes",
       "more_settings": "More settings",
-      "office_hours": "Check the office hours {name}",
+      "office_hours": "Check the office hours: {name}",
       "office_hours_none": "Check the office hours (none chosen yet)",
       "on_path": "The tried call passed here.",
       "open": "Nothing set here yet",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} steps follow only from it and go too.",
       "remove_open_ways": "These ways would lead nowhere once it is removed: {ways}.",
       "remove_title": "Remove {step}?",
+      "required_field": "{field} is still empty.",
       "says": "Says {what}",
       "search": "Search in this flow",
       "search_count": "{n} of {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Empty is now.",
       "unpublished": "Changes not published ({count})",
       "unreached": "Steps no call reaches",
+      "value": {
+        "call_did": "the number dialled",
+        "call_id": "the call's id",
+        "call_language": "the call's language",
+        "call_seconds": "the call's seconds",
+        "caller_name": "the caller's name",
+        "caller_number": "the caller's number"
+      },
       "view_map": "Map",
       "view_story": "Story",
       "way": {

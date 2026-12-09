@@ -2208,6 +2208,7 @@
       "add_after": "Tambah langkah sesudahnya",
       "add_after_step": "Tambah langkah sesudah {step}",
       "add_here": "Tambah langkah di sini",
+      "branch_of": "(setelah: {step})",
       "change": {
         "added": "Ditambahkan: {step}",
         "changed": "Diubah: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 menit",
       "minutes": "{count} menit",
       "more_settings": "Pengaturan lain",
-      "office_hours": "Periksa jam kerja {name}",
+      "office_hours": "Periksa jam kerja: {name}",
       "office_hours_none": "Periksa jam kerja (belum dipilih)",
       "on_path": "Panggilan uji lewat sini.",
       "open": "Belum ada yang diatur di sini",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} langkah hanya berlanjut dari sini dan ikut terhapus.",
       "remove_open_ways": "Jalur ini tidak akan mengarah ke mana pun setelah dihapus: {ways}.",
       "remove_title": "Hapus {step}?",
+      "required_field": "{field} masih kosong.",
       "says": "Mengucapkan {what}",
       "search": "Cari di alur ini",
       "search_count": "{n} dari {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Kosong berarti sekarang.",
       "unpublished": "Perubahan yang belum diterbitkan ({count})",
       "unreached": "Langkah yang tidak dicapai panggilan apa pun",
+      "value": {
+        "call_did": "nomor yang dihubungi",
+        "call_id": "id panggilan",
+        "call_language": "bahasa panggilan",
+        "call_seconds": "detik panggilan",
+        "caller_name": "nama penelepon",
+        "caller_number": "nomor penelepon"
+      },
       "view_map": "Peta",
       "view_story": "Urutan",
       "way": {

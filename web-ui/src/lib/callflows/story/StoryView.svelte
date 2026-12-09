@@ -25,6 +25,7 @@
 	import { ICONS } from '#lib/util/display.ts';
 	import type { FlowEditor } from '../editor.svelte.ts';
 	import { componentOf, defaultsOf } from '../model.ts';
+	import { fieldLabel } from '../labels.ts';
 	import { saysLine, sentence, wayText, type Names } from '../sentence.ts';
 	import {
 		branchesAbove,
@@ -476,6 +477,8 @@
 							{#if r.kind === 'branch'}
 								<Icon name={folded.has(r.key) ? 'chevron_right' : 'expand_more'} />
 								<span class="story-way">{wayText(r.node, r.ports, t, names)}</span>
+								<!-- A screen reader hears whose way it is (#1016) -->
+								<span class="sr-only">{t('callflows.story.branch_of', { step: stepName(r.node.id) })}</span>
 							{:else if r.kind === 'step'}
 								{#if worst}
 									<span class={['story-mark', worst]} aria-hidden="true">{worst === 'error' ? '!' : '?'}</span
@@ -522,7 +525,11 @@
 					{#if r.kind === 'step' && problems.length && editor.selected !== r.node.id}
 						<ul class="story-problems">
 							{#each problems as f, i (i)}
-								<li class={f.severity}>{f.message}</li>
+								<li class={f.severity}>
+									{f.code === 'required' && f.field
+										? t('callflows.story.required_field', { field: fieldLabel(f.field.split('.')[0] ?? '') })
+										: f.message}
+								</li>
 							{/each}
 						</ul>
 					{/if}

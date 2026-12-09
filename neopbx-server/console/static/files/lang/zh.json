@@ -2208,6 +2208,7 @@
       "add_after": "在后面添加步骤",
       "add_after_step": "在 {step} 后面添加步骤",
       "add_here": "在这里添加步骤",
+      "branch_of": "（之后：{step}）",
       "change": {
         "added": "已添加：{step}",
         "changed": "已更改：{step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 分钟",
       "minutes": "{count} 分钟",
       "more_settings": "更多设置",
-      "office_hours": "检查工作时间 {name}",
+      "office_hours": "检查工作时间：{name}",
       "office_hours_none": "检查工作时间（尚未选择）",
       "on_path": "试拨的电话经过这里。",
       "open": "这里还没有设置",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "只从这里继续的 {count} 个步骤也会一起删除。",
       "remove_open_ways": "删除后，这些路线将无处可去：{ways}。",
       "remove_title": "删除 {step}？",
+      "required_field": "{field} 仍为空。",
       "says": "说 {what}",
       "search": "在此流程中搜索",
       "search_count": "第 {n} 个，共 {count} 个",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "留空即现在。",
       "unpublished": "未发布的更改（{count}）",
       "unreached": "没有来电能到达的步骤",
+      "value": {
+        "call_did": "拨打的号码",
+        "call_id": "通话 ID",
+        "call_language": "通话语言",
+        "call_seconds": "通话秒数",
+        "caller_name": "来电者的姓名",
+        "caller_number": "来电者的号码"
+      },
       "view_map": "地图",
       "view_story": "步骤",
       "way": {

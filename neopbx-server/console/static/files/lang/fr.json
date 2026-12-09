@@ -2208,6 +2208,7 @@
       "add_after": "Ajouter une étape après",
       "add_after_step": "Ajouter une étape après {step}",
       "add_here": "Ajouter une étape ici",
+      "branch_of": "(après : {step})",
       "change": {
         "added": "Ajouté : {step}",
         "changed": "Modifié : {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 minute",
       "minutes": "{count} minutes",
       "more_settings": "Plus de réglages",
-      "office_hours": "Vérifier les heures d'ouverture {name}",
+      "office_hours": "Vérifier les heures d'ouverture: {name}",
       "office_hours_none": "Vérifier les heures d'ouverture (aucune choisie)",
       "on_path": "L'appel d'essai est passé ici.",
       "open": "Rien n'est encore défini ici",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} étapes ne suivent que de celle-ci et partent aussi.",
       "remove_open_ways": "Ces chemins ne mèneraient plus nulle part : {ways}.",
       "remove_title": "Supprimer {step} ?",
+      "required_field": "{field} est encore vide.",
       "says": "Dit {what}",
       "search": "Rechercher dans ce flux",
       "search_count": "{n} sur {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Vide, c'est maintenant.",
       "unpublished": "Modifications non publiées ({count})",
       "unreached": "Étapes qu'aucun appel n'atteint",
+      "value": {
+        "call_did": "le numéro composé",
+        "call_id": "l'identifiant de l'appel",
+        "call_language": "la langue de l'appel",
+        "call_seconds": "les secondes de l'appel",
+        "caller_name": "le nom de l'appelant",
+        "caller_number": "le numéro de l'appelant"
+      },
       "view_map": "Carte",
       "view_story": "Déroulé",
       "way": {

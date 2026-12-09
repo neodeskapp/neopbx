@@ -2208,6 +2208,7 @@
       "add_after": "Tilføj trin efter",
       "add_after_step": "Tilføj trin efter {step}",
       "add_here": "Tilføj trin her",
+      "branch_of": "(efter: {step})",
       "change": {
         "added": "Tilføjet: {step}",
         "changed": "Ændret: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 minut",
       "minutes": "{count} minutter",
       "more_settings": "Flere indstillinger",
-      "office_hours": "Tjek åbningstiderne {name}",
+      "office_hours": "Tjekke åbningstiderne: {name}",
       "office_hours_none": "Tjek åbningstiderne (ingen valgt endnu)",
       "on_path": "Testopkaldet kom forbi her.",
       "open": "Intet er sat op her endnu",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} trin følger kun af dette og forsvinder også.",
       "remove_open_ways": "Disse veje ville derefter ikke føre nogen steder hen: {ways}.",
       "remove_title": "Fjern {step}?",
+      "required_field": "{field} er stadig tomt.",
       "says": "Siger {what}",
       "search": "Søg i dette flow",
       "search_count": "{n} af {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Tomt er nu.",
       "unpublished": "Ændringer der ikke er udgivet ({count})",
       "unreached": "Trin som intet opkald når",
+      "value": {
+        "call_did": "det kaldte nummer",
+        "call_id": "opkaldets id",
+        "call_language": "opkaldets sprog",
+        "call_seconds": "opkaldets sekunder",
+        "caller_name": "den opkaldendes navn",
+        "caller_number": "den opkaldendes nummer"
+      },
       "view_map": "Kort",
       "view_story": "Forløb",
       "way": {

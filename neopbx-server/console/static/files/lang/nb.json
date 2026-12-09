@@ -2208,6 +2208,7 @@
       "add_after": "Legg til trinn etter",
       "add_after_step": "Legg til trinn etter {step}",
       "add_here": "Legg til trinn her",
+      "branch_of": "(etter: {step})",
       "change": {
         "added": "Lagt til: {step}",
         "changed": "Endret: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 minutt",
       "minutes": "{count} minutter",
       "more_settings": "Flere innstillinger",
-      "office_hours": "Sjekk åpningstidene {name}",
+      "office_hours": "Sjekke åpningstidene: {name}",
       "office_hours_none": "Sjekk åpningstidene (ingen valgt ennå)",
       "on_path": "Testsamtalen passerte her.",
       "open": "Ingenting er satt opp her ennå",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} trinn følger bare av dette og forsvinner også.",
       "remove_open_ways": "Disse veiene ville da ikke føre noe sted: {ways}.",
       "remove_title": "Fjerne {step}?",
+      "required_field": "{field} er fortsatt tomt.",
       "says": "Sier {what}",
       "search": "Søk i denne flyten",
       "search_count": "{n} av {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Tomt er nå.",
       "unpublished": "Endringer som ikke er publisert ({count})",
       "unreached": "Trinn som ingen samtale når",
+      "value": {
+        "call_did": "det oppringte nummeret",
+        "call_id": "samtalens id",
+        "call_language": "samtalens språk",
+        "call_seconds": "samtalens sekunder",
+        "caller_name": "innringerens navn",
+        "caller_number": "innringerens nummer"
+      },
       "view_map": "Kart",
       "view_story": "Forløp",
       "way": {

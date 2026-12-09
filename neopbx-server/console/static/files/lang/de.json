@@ -2208,6 +2208,7 @@
       "add_after": "Schritt danach hinzufügen",
       "add_after_step": "Schritt nach {step} hinzufügen",
       "add_here": "Schritt hier hinzufügen",
+      "branch_of": "(nach: {step})",
       "change": {
         "added": "Hinzugefügt: {step}",
         "changed": "Geändert: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 Minute",
       "minutes": "{count} Minuten",
       "more_settings": "Weitere Einstellungen",
-      "office_hours": "Geschäftszeiten {name} prüfen",
+      "office_hours": "Geschäftszeiten prüfen: {name}",
       "office_hours_none": "Geschäftszeiten prüfen (noch keine gewählt)",
       "on_path": "Der ausprobierte Anruf kam hier vorbei.",
       "open": "Hier ist noch nichts festgelegt",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "{count} Schritte folgen nur aus ihm und werden mit entfernt.",
       "remove_open_ways": "Diese Wege führen danach nirgendwohin: {ways}.",
       "remove_title": "{step} entfernen?",
+      "required_field": "{field} ist noch leer.",
       "says": "Sagt {what}",
       "search": "In diesem Ablauf suchen",
       "search_count": "{n} von {count}",
@@ -2298,7 +2300,7 @@
       "try": "Ausprobieren",
       "try_heard": "Was der Anrufer hört",
       "try_hears": "Hört {text}",
-      "try_hours_own": "Wie die Geschäftszeiten zu der Zeit sagen",
+      "try_hours_own": "Was die Geschäftszeiten dann sagen",
       "try_next": "Nächster Schritt",
       "try_presses": "Drückt {keys}",
       "try_previous": "Vorheriger Schritt",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Leer ist jetzt.",
       "unpublished": "Nicht veröffentlichte Änderungen ({count})",
       "unreached": "Schritte, die kein Anruf erreicht",
+      "value": {
+        "call_did": "die gewählte Nummer",
+        "call_id": "die ID des Anrufs",
+        "call_language": "die Sprache des Anrufs",
+        "call_seconds": "die Sekunden des Anrufs",
+        "caller_name": "der Name des Anrufers",
+        "caller_number": "die Nummer des Anrufers"
+      },
       "view_map": "Karte",
       "view_story": "Ablauf",
       "way": {

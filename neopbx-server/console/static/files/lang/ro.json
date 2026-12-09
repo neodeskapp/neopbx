@@ -2208,6 +2208,7 @@
       "add_after": "Adaugă pas după",
       "add_after_step": "Adaugă pas după {step}",
       "add_here": "Adaugă pas aici",
+      "branch_of": "(după: {step})",
       "change": {
         "added": "Adăugat: {step}",
         "changed": "Modificat: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 minut",
       "minutes": "Minute: {count}",
       "more_settings": "Mai multe setări",
-      "office_hours": "Verifică programul {name}",
+      "office_hours": "Verifică programul: {name}",
       "office_hours_none": "Verifică programul (niciunul ales)",
       "on_path": "Apelul de probă a trecut pe aici.",
       "open": "Încă nimic setat aici",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "Pași care urmează doar din acesta și pleacă și ei: {count}.",
       "remove_open_ways": "Aceste căi n-ar mai duce nicăieri: {ways}.",
       "remove_title": "Elimini {step}?",
+      "required_field": "{field} e încă gol.",
       "says": "Spune {what}",
       "search": "Caută în acest flux",
       "search_count": "{n} din {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Gol înseamnă acum.",
       "unpublished": "Modificări nepublicate ({count})",
       "unreached": "Pași la care nu ajunge niciun apel",
+      "value": {
+        "call_did": "numărul format",
+        "call_id": "id-ul apelului",
+        "call_language": "limba apelului",
+        "call_seconds": "secundele apelului",
+        "caller_name": "numele apelantului",
+        "caller_number": "numărul apelantului"
+      },
       "view_map": "Hartă",
       "view_story": "Desfășurare",
       "way": {

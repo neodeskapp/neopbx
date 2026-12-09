@@ -2208,6 +2208,7 @@
       "add_after": "Sonrasına adım ekle",
       "add_after_step": "{step} sonrasına adım ekle",
       "add_here": "Buraya adım ekle",
+      "branch_of": "(şundan sonra: {step})",
       "change": {
         "added": "Eklendi: {step}",
         "changed": "Değişti: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 dakika",
       "minutes": "{count} dakika",
       "more_settings": "Daha fazla ayar",
-      "office_hours": "{name} çalışma saatlerini kontrol et",
+      "office_hours": "Çalışma saatlerini kontrol et: {name}",
       "office_hours_none": "Çalışma saatlerini kontrol et (henüz seçilmedi)",
       "on_path": "Deneme araması buradan geçti.",
       "open": "Burada henüz bir şey ayarlı değil",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "Yalnızca bundan çıkan {count} adım da gider.",
       "remove_open_ways": "Bu yollar sonra hiçbir yere çıkmaz: {ways}.",
       "remove_title": "{step} kaldırılsın mı?",
+      "required_field": "{field} hâlâ boş.",
       "says": "Söyler: {what}",
       "search": "Bu akışta ara",
       "search_count": "{n} / {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Boş bırakılırsa şimdi.",
       "unpublished": "Yayımlanmamış değişiklikler ({count})",
       "unreached": "Hiçbir aramanın ulaşmadığı adımlar",
+      "value": {
+        "call_did": "aranan numara",
+        "call_id": "aramanın kimliği",
+        "call_language": "aramanın dili",
+        "call_seconds": "aramanın saniyeleri",
+        "caller_name": "arayanın adı",
+        "caller_number": "arayanın numarası"
+      },
       "view_map": "Harita",
       "view_story": "Akış sırası",
       "way": {

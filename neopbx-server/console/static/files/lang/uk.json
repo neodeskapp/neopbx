@@ -2208,6 +2208,7 @@
       "add_after": "Додати крок після",
       "add_after_step": "Додати крок після {step}",
       "add_here": "Додати крок сюди",
+      "branch_of": "(після: {step})",
       "change": {
         "added": "Додано: {step}",
         "changed": "Змінено: {step}",
@@ -2260,7 +2261,7 @@
       "minute": "1 хвилина",
       "minutes": "Хвилин: {count}",
       "more_settings": "Інші налаштування",
-      "office_hours": "Перевірити робочий час {name}",
+      "office_hours": "Перевірити робочий час: {name}",
       "office_hours_none": "Перевірити робочий час (не вибрано)",
       "on_path": "Пробний дзвінок пройшов тут.",
       "open": "Тут ще нічого не задано",
@@ -2279,6 +2280,7 @@
       "remove_message_other": "Кроки, що йдуть лише з нього, теж зникнуть: {count}.",
       "remove_open_ways": "Ці шляхи після цього нікуди не вели б: {ways}.",
       "remove_title": "Вилучити {step}?",
+      "required_field": "{field} ще порожнє.",
       "says": "Каже {what}",
       "search": "Шукати в цьому сценарії",
       "search_count": "{n} з {count}",
@@ -2307,6 +2309,14 @@
       "try_when_hint": "Порожнє означає зараз.",
       "unpublished": "Неопубліковані зміни ({count})",
       "unreached": "Кроки, до яких не доходить жоден дзвінок",
+      "value": {
+        "call_did": "набраний номер",
+        "call_id": "ID дзвінка",
+        "call_language": "мова дзвінка",
+        "call_seconds": "секунди дзвінка",
+        "caller_name": "ім'я абонента",
+        "caller_number": "номер абонента"
+      },
       "view_map": "Мапа",
       "view_story": "Перебіг",
       "way": {
