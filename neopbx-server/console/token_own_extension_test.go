@@ -102,6 +102,19 @@ func TestAScopedTokenDoesNotActForItsOwnExtension(t *testing.T) {
 			if a := phonebook.do("PUT", "/api/devices/"+miaDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "line"}}}); a.status != 404 {
 				t.Errorf("%s: the phonebook token sets Mia's keys: %d %s", stage, a.status, a.raw)
 			}
+			// Nor through the paired browser's routes or the own devices
+			// and calls (Your devices)
+			if a := phonebook.do("POST", "/api/clicktocall/call", map[string]any{"number": "302"}); a.status != 409 || a.code() != "no_extension" {
+				t.Errorf("%s: the phonebook token places a call from Mia's extension through click to call: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("GET", "/api/clicktocall/me", nil).want(t, 200, "click to call me"); a.data()["extension"] != nil {
+				t.Errorf("%s: the phonebook token reads Mia's extension and phones: %s", stage, a.raw)
+			}
+			for _, path := range []string{"/api/me/calls", "/api/me/devices"} {
+				if a := phonebook.do("GET", path, nil); a.status != 409 || a.code() != "no_extension" {
+					t.Errorf("%s: the phonebook token reads %s: %d %s", stage, path, a.status, a.raw)
+				}
+			}
 			if a := phonebook.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}); a.status != 403 {
 				t.Errorf("%s: the phonebook token sets Mia's favourites, the keys of her web caller: %d %s", stage, a.status, a.raw)
 			}
@@ -132,6 +145,12 @@ func TestAScopedTokenDoesNotActForItsOwnExtension(t *testing.T) {
 		full.do("GET", "/api/me/status", nil).want(t, 200, "full token reads the own status")
 		full.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}).want(t, 200, "full token sets the favourites")
 		full.do("PUT", "/api/extensions/"+x301+"/status", map[string]any{"status": "away"}).want(t, 200, "full token sets the own status")
+		if got := full.do("GET", "/api/me/calls", nil).want(t, 200, "full token lists the own calls").items(); len(got) != 1 {
+			t.Errorf("the full token's own calls: %v, want Mia's call", got)
+		}
+		if x, _ := full.do("GET", "/api/clicktocall/me", nil).want(t, 200, "full token click to call me").data()["extension"].(map[string]any); x == nil || x["number"] != "301" {
+			t.Errorf("the full token's click to call extension: %v, want 301", x)
+		}
 		if got := liveIDs(full); len(got) != 1 {
 			t.Errorf("the full token sees %v, want Mia's call", got)
 		}

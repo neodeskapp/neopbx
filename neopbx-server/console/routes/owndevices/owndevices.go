@@ -85,8 +85,11 @@ func ownOnly(next http.Handler) http.Handler {
 	})
 }
 
+// accountOf is the account whose devices and calls the request reaches:
+// none for a scoped API token, which does not act for its account's own
+// extension (#354).
 func accountOf(r *http.Request) int64 {
-	if p := authn.From(r); p != nil {
+	if p := authn.From(r); p != nil && p.Grants.ActsForSelf() {
 		return p.Account.ID
 	}
 	return 0
