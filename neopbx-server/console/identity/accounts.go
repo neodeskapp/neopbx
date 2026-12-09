@@ -228,9 +228,11 @@ func accountID(ctx context.Context, q store.Querier, query string, args ...any) 
 
 // findExternal finds the account of a person: a provider's by provider
 // and sub; a directory account by its entry's DN, else by its name when
-// that account has no entry yet. A directory account of the name whose
-// entry is another one is an *EntryError: in a directory whose name
-// attribute is not unique, another entry of the same name never gets in.
+// its stored DN is the same entry in another spelling (ldap.SameDN). A
+// directory account of the name whose entry is another one, or that has
+// none, is an *EntryError: in a directory whose name attribute is not
+// unique, another entry of the same name never gets in. An admin gives an
+// account another entry on the server (BindEntry).
 func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account, bool, error) {
 	if p.Source == authn.SourceOIDC {
 		id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'oidc' AND identity_provider_id = ? AND external_id = ?`,
@@ -254,7 +256,7 @@ func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account
 	if err != nil || !found {
 		return a, found, err
 	}
-	if a.ExternalID != "" && !ldap.SameDN(a.ExternalID, p.ExternalID) {
+	if !ldap.SameDN(a.ExternalID, p.ExternalID) {
 		return authn.Account{}, false, &EntryError{AccountID: a.ID, Username: a.Username, StoredDN: a.ExternalID, SignInDN: p.ExternalID}
 	}
 	return a, true, nil
@@ -269,7 +271,7 @@ type Outcome struct {
 // rules, inside tx:
 //
 //  1. The account of this source, provider and id (a directory account by
-//     its entry's DN, else by its name while it has no entry; findExternal)
+//     its entry's DN in any spelling; findExternal)
 //     is the person's. Its e-mail address (a provider's only when
 //     verified) and name follow the source; with a group map its roles
 //     follow the groups.
@@ -375,16 +377,6 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 				if err := authn.SetEmail(ctx, tx, a.ID, email, confirmed, now); err != nil {
 					return authn.Account{}, out, err
 				}
-			}
-		}
-		if p.Source == authn.SourceLDAP && a.ExternalID == "" {
-			// An account without an entry (its entry was forgotten on
-			// purpose, neopbx-server forget-directory-entry) takes the
-			// entry that signed in
-			actor.ID, actor.Name = a.ID, a.Username
-			if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_changed", TargetType: "account",
-				TargetID: itoa(a.ID), Details: map[string]any{"dn": p.ExternalID}}); err != nil {
-				return authn.Account{}, out, err
 			}
 		}
 		if len(rules.Mapping.Rules) > 0 {

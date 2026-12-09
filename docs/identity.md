@@ -30,9 +30,9 @@ no `reset-password`.
 When a person comes back from the directory or a provider, `identity.Account` decides:
 
 1. The account of that source is the person's: for a provider the account with that provider and
-   `sub`, for the directory the directory account of that entry (its DN). Its names follow the
-   source, and its e-mail address too: a directory's always, a provider's only when the provider
-   says it is verified. A disabled account is refused.
+   `sub`, for the directory the directory account of that entry (its DN, in any spelling). Its
+   names follow the source, and its e-mail address too, as a confirmed one: a directory's always,
+   a provider's only when the provider says it is verified. A disabled account is refused.
 2. Otherwise, for a provider with **Link accounts by e-mail address** on and a verified address,
    the one local account with that address becomes the provider's account. Its password ends.
    An account with a system role is never linked this way. The audit log says
@@ -42,15 +42,35 @@ When a person comes back from the directory or a provider, `identity.Account` de
    an account by its name.
 4. Otherwise the sign-in is refused with `no_account`.
 
-**Directory entries.** A directory account keeps the DN of the entry it was made for (letter case
-and spaces between parts aside). Another entry that the user filter finds for a name and whose
-name attribute gives the same account name never signs into it: the sign-in is refused with
-`account_signs_in_otherwise` and the audit log says `auth.directory_entry_refused` with both DNs.
-This matters where the name attribute is not unique, such as `uid` in several containers, or a
-user filter that searches the mail address. When a person's entry moved to another DN, run
-`neopbx-server forget-directory-entry USERNAME` on the server (`account.directory_entry_forgotten`);
-the next directory sign-in of that name takes the account and the audit log says
-`account.directory_entry_changed` with the new DN. Let the person sign in right after.
+**Directory entries.** A directory account keeps the DN of the entry it was made for. Another entry
+that the user filter finds for a name and whose name attribute gives the same account name never
+signs into it: the sign-in is refused with `account_signs_in_otherwise` and the audit log says
+`auth.directory_entry_refused` with both DNs. This matters where the name attribute is not unique,
+such as `uid` in several containers, or a user filter that searches the mail address. No sign-in
+takes an account by its name, not even one without a DN.
+
+DNs are compared as the directory compares names (`ldap.SameDN`), so a directory that hands back
+the same entry in another spelling still lets the person in: attribute types in any letter case,
+by name, alias or OID (`cn`, `commonName` and `2.5.4.3`); values in any letter case, escaped or not,
+in either Unicode form of an accented letter (NFC); spaces before and after a value (an escaped
+`\20` too) and between the parts; the attributes of a multi-valued RDN in any order. Spaces inside
+a value, the parts, their order, types and values count. A property test with generated DNs holds
+both sides: every spelling of an entry matches, and no changed entry does.
+
+When a person's entry moved to another DN, give the account the new one on the server
+(`account.directory_entry_changed`, with both DNs; the account's sessions end):
+
+```sh
+neopbx-server forget-directory-entry USERNAME --dn 'uid=lea,ou=staff,dc=fernhill,dc=example'
+neopbx-server forget-directory-entry USERNAME
+```
+
+With `--dn` the entry must exist, the user filter must find it, and its name attribute must give
+the account's name. Without it the command asks the directory for the entries that would sign in
+under the name (the user filter with any name, whose name attribute is that name) and takes the one
+it finds. With none or more than one it refuses, lists the DNs it found and asks for `--dn`. An
+entry another account has is refused. The command reads the directory's settings and the server's
+secret, so it runs where the server runs, like `reset-password`.
 
 **E-mail addresses from a provider.** `email_verified` speaks of the `email` claim. An address read
 from another claim (**E-mail claim**) counts as verified only when it is the `email` claim's
