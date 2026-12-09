@@ -2,6 +2,7 @@ package console
 
 import (
 	"net/url"
+	"strings"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
@@ -99,5 +100,28 @@ func TestTheAppSeesWhoseAccountAnEnrolmentCodeIsBeforeUsingIt(t *testing.T) {
 		noahID := noah.do("GET", "/api/me", nil).want(t, 200, "noah").data()["id"].(string)
 		owner.do("POST", "/api/users/"+noahID+"/disable", nil).want(t, 200, "disable noah")
 		refused(disabled, "a disabled account's code")
+	})
+}
+
+// Asking whose account a code is counts against the same sign-in limit of
+// the address as using a code, so guessing through the question is no
+// cheaper than guessing through the sign-in (#764).
+func TestEnrolmentPeekSharesTheSignInLimit(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, map[string]string{"NEOPBX_RATE_LIMIT_LOGIN": "3"})
+		app := newPhoneApp(s)
+		wrong := strings.Repeat("c", 64)
+		app.request("POST", "/api/app/sign-in/enrolment", "", "", map[string]any{"secret": wrong, "install": appInstall}).want(t, 401, "use a wrong code")
+		for range 2 {
+			app.request("POST", "/api/app/enrolment", "", "", map[string]any{"secret": wrong}).want(t, 404, "ask about a wrong code")
+		}
+		for path, body := range map[string]map[string]any{
+			"/api/app/enrolment":         {"secret": wrong},
+			"/api/app/sign-in/enrolment": {"secret": wrong, "install": appInstall},
+		} {
+			if a := app.request("POST", path, "", "", body); a.status != 429 {
+				t.Fatalf("POST %s after three tries from one address: %d %s", path, a.status, a.raw)
+			}
+		}
 	})
 }

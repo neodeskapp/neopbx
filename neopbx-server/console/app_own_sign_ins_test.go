@@ -90,3 +90,42 @@ func TestThePhoneAppManagesTheOwnBrowserSessions(t *testing.T) {
 		miaApp.request("GET", "/api/me", miaPair.AccessToken, "", nil).want(t, 200, "mia's app")
 	})
 }
+
+// The own sign-in routes refuse an admin who signs in as the person, and an
+// app access token sent without the install key that holds it (#763).
+func TestOwnSignInRoutesRefuseSignInAsAndAStolenAppToken(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.https = true
+		dept := defaultDepartment(t, owner)
+		miaID := s.addUser(owner, "mia", dept, "user")
+		mia := s.login("mia", "mia-password", "192.0.2.22")
+		app := newPhoneApp(s)
+		p := passwordTokens(t, app.password("mia", "mia-password"))
+		miaSession := mia.do("GET", "/api/me/sessions", nil).want(t, 200, "mia's sessions").items()[0].(map[string]any)["id"].(string)
+		routes := []struct{ method, path string }{
+			{"GET", "/api/me/sessions"},
+			{"DELETE", "/api/me/sessions/" + miaSession},
+			{"POST", "/api/auth/logout-everywhere"},
+		}
+
+		owner.stepUp(ownerPassword)
+		owner.do("POST", "/api/impersonation/start", map[string]any{"user_id": miaID, "reason": "Ticket 42"}).want(t, 200, "sign in as mia")
+		owner.headers["X-NeoPBX-Viewing-As"] = "1"
+		for _, r := range routes {
+			if a := owner.do(r.method, r.path, nil); a.status != 403 || a.code() != "not_while_impersonating" {
+				t.Fatalf("%s %s while signed in as mia: %d %s", r.method, r.path, a.status, a.raw)
+			}
+		}
+
+		thief := newPhoneApp(s)
+		for _, r := range routes {
+			if a := thief.request(r.method, r.path, p.AccessToken, "", nil); a.status != 401 || a.code() != "token_invalid" {
+				t.Fatalf("%s %s with mia's app token and another key: %d %s", r.method, r.path, a.status, a.raw)
+			}
+		}
+		mia.do("GET", "/api/me", nil).want(t, 200, "mia's browser stays signed in")
+		app.request("GET", "/api/me/sessions", p.AccessToken, "", nil).want(t, 200, "mia's own app still lists")
+	})
+}
