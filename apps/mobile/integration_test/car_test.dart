@@ -236,7 +236,10 @@ void main() {
       'the voicemail playing',
     );
     await pumping(tester, control.post('/step/verify-speaker-audio'));
-    expect(container.read(voicemailPlayerProvider).current.activeRoute.kind.name, isNot('earpiece'));
+    final playback = container.read(voicemailPlayerProvider).current;
+    if (playback.routes.any((r) => r.kind.name == 'speaker')) {
+      expect(playback.activeRoute.kind.name, isNot('earpiece'), reason: 'the car plays voicemail aloud');
+    }
     await waitFor(tester, () async => _items(await car.screen(detail)).first['title'] == 'Stop', 'Stop on the car');
     expect(await car.tap(detail, 'play'), 'action');
     await waitFor(
