@@ -533,42 +533,27 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			snap.model.trunks = append(snap.model.trunks, at)
 		}
 	}
-	// The failsafe's emergency routes follow the engine's: the
-	// department's emergency trunk, the server's, then every other trunk
-	// that is on, in the order of their ids as text (engine.Decide), each
-	// with the caller ID in that trunk's format. The trunks an admin
-	// chose are marked; Part leaves out the trunks the server does not
-	// offer and then puts the trunks that cannot carry the caller ID
-	// after the others (orderHops).
-	var enabled []string
-	for _, id := range sortedKeys(r.Trunks) {
-		if r.Trunks[id].Enabled {
-			enabled = append(enabled, id)
-		}
-	}
-	route := func(first, callerID string) []astconf.EmergencyHop {
+	// The failsafe's emergency routes are the engine's own order
+	// (engine.Routing.EmergencyOrder): the department's emergency trunk,
+	// the server's, then every other trunk that is on, in multi-company
+	// mode the company's own trunks before those of other companies, each
+	// with the caller ID in that trunk's format. The trunks an admin chose
+	// are marked; Part leaves out the trunks the server does not offer
+	// (offeredHops).
+	route := func(department, callerID string) []astconf.EmergencyHop {
 		var out []astconf.EmergencyHop
-		seen := map[string]bool{}
-		add := func(id string, chosen bool) {
-			t, ok := r.Trunks[id]
-			if !ok || !t.Enabled || seen[id] {
-				return
-			}
-			seen[id] = true
+		chosen := r.EmergencyChosen(department)
+		for _, id := range r.EmergencyOrder(department) {
+			t := r.Trunks[id]
 			cid := callerID
 			if cid == "" {
 				cid = t.MainNumber
 			}
-			hop := astconf.EmergencyHop{TrunkID: id, Chosen: chosen}
+			hop := astconf.EmergencyHop{TrunkID: id, Chosen: chosen[id]}
 			if cid != "" {
 				hop.CallerID = plan.Format(cid, formats[id])
 			}
 			out = append(out, hop)
-		}
-		add(first, true)
-		add(emergency.TrunkID, true)
-		for _, id := range enabled {
-			add(id, false)
 		}
 		return out
 	}
@@ -594,15 +579,6 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			logging.Logf("calling", "WARN: device %d is left out: its password does not open with this server's secret", d.ID)
 			continue
 		}
-		dept := r.Emergency
-		if dr, ok := r.DepartmentEmergency[idText(x.DepartmentID)]; ok {
-			if dr.TrunkID != "" {
-				dept.TrunkID = dr.TrunkID
-			}
-			if dr.CallerID != "" {
-				dept.CallerID = dr.CallerID
-			}
-		}
 		ad := astconf.Device{
 			ID: id, Extension: x.Number, DisplayName: x.Name, Password: password, Transport: astconf.Transport(d.Transport),
 			Codecs: []string{"g722", "alaw", "ulaw"},
@@ -611,16 +587,12 @@ func (s *Store) read(ctx context.Context, q store.Querier) (*snapshot, error) {
 			ad.WebRTC = true
 			ad.Codecs = []string{"opus", "g722", "alaw", "ulaw"}
 		}
-		cid := d.EmergencyCallerID
-		if cid == "" {
-			cid = x.EmergencyCallerID
-		}
-		if cid == "" {
-			cid = dept.CallerID
-		}
-		// A device whose route is the server's takes it from the
-		// dialplan; the others carry their own.
-		if own := route(dept.TrunkID, cid); !slices.Equal(own, serverRoute) {
+		// The caller ID the engine gives the device's emergency calls:
+		// its own, else its extension's, its department's or the
+		// server's. A device whose route is the server's takes it from
+		// the dialplan; the others carry their own.
+		cid := r.EmergencyCallerID(engine.Extension{DepartmentID: idText(x.DepartmentID), EmergencyCallerID: x.EmergencyCallerID}, ed)
+		if own := route(idText(x.DepartmentID), cid); !slices.Equal(own, serverRoute) {
 			ad.EmergencyRoute = own
 		}
 		snap.model.devices = append(snap.model.devices, ad)

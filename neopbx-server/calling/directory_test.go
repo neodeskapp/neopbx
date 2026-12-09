@@ -464,3 +464,90 @@ func TestJournalWritesInBatchesAndKeepsTheNewestVersion(t *testing.T) {
 		}
 	})
 }
+
+// In multi-company mode the failsafe's emergency routes follow the
+// engine's order: a device tries its company's trunks before the other
+// companies', and a device of a company without trunks of its own takes
+// the server's route, which ends on the other companies' trunks (decision
+// P71, #884).
+func TestFailsafeEmergencyRoutesTryTheCompanysOwnTrunksFirst(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		a := f.genericTrunk("Carrier A")
+		b := f.genericTrunk("Carrier B")
+		c := f.genericTrunk("Carrier C")
+		mainX := f.extension("201", f.main)
+		salesX := f.extension("301", f.sales)
+		var other int64
+		devs := map[string]int64{}
+		f.tx(func(tx *store.Tx) error {
+			var err error
+			if other, err = access.CreateDepartment(f.ctx, tx, access.Department{Name: "Other", NumberRangeStart: "700", NumberRangeEnd: "799"}); err != nil {
+				return err
+			}
+			if err := access.SetMultiCompany(f.ctx, tx, true); err != nil {
+				return err
+			}
+			// A is Sales', B the main company's, C nobody's.
+			if err := f.s.SetTrunkDepartments(f.ctx, tx, a, []TrunkDepartment{{DepartmentID: f.sales}}); err != nil {
+				return err
+			}
+			return f.s.SetTrunkDepartments(f.ctx, tx, b, []TrunkDepartment{{DepartmentID: f.main}})
+		})
+		otherX := f.extension("701", other)
+		f.tx(func(tx *store.Tx) error {
+			for name, x := range map[string]int64{"main": mainX, "sales": salesX, "other": otherX} {
+				id, _, err := f.s.CreateDevice(f.ctx, tx, Device{ExtensionID: x, Name: "Desk", Kind: DeviceDeskPhone, Enabled: true})
+				if err != nil {
+					return err
+				}
+				devs[name] = id
+			}
+			return nil
+		})
+		m := pbx.Model{Asterisk: astconf.Defaults()}
+		m.Asterisk.System.ARIPassword = "test-only-ari-password"
+		m.Asterisk.Modules = pbx.Modules()
+		if err := f.s.Part().Fill(f.ctx, &m); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := astconf.Render(m.Asterisk); err != nil {
+			t.Fatal(err)
+		}
+		view, err := f.s.Directory().Fresh(f.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, err := view.Routing(f.ctx)
+		if err != nil {
+			t.Fatal(err)
+		}
+		trunkIDs := func(route []astconf.EmergencyHop) string {
+			var ids []string
+			for _, h := range route {
+				ids = append(ids, h.TrunkID)
+			}
+			return strings.Join(ids, ",")
+		}
+		A, B, C := idText(a), idText(b), idText(c)
+		server := trunkIDs(m.Asterisk.Emergency.Route)
+		if server != C+","+A+","+B || server != strings.Join(r.EmergencyOrder(""), ",") {
+			t.Errorf("server route %s, engine %v", server, r.EmergencyOrder(""))
+		}
+		want := map[string]string{"main": B + "," + C + "," + A, "sales": A + "," + C + "," + B, "other": ""}
+		dept := map[string]int64{"main": f.main, "sales": f.sales, "other": other}
+		for _, d := range m.Asterisk.Devices {
+			for name, id := range devs {
+				if d.ID != idText(id) {
+					continue
+				}
+				if got := trunkIDs(d.EmergencyRoute); got != want[name] {
+					t.Errorf("%s device route %q, want %q", name, got, want[name])
+				}
+				if engine := strings.Join(r.EmergencyOrder(idText(dept[name])), ","); want[name] != "" && engine != want[name] {
+					t.Errorf("%s: the engine tries %s", name, engine)
+				}
+			}
+		}
+	})
+}

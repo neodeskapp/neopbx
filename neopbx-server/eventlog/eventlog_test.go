@@ -213,3 +213,64 @@ func TestAFilterByCodesAndOneDetailKeepsOneTrunksEvents(t *testing.T) {
 		t.Errorf("a wildcard in the value matched: %v", got)
 	}
 }
+
+// After a restart the watcher starts from each line's last state in the
+// log: a line still down writes no second trunk.down, a line that came
+// back writes trunk.up, and LastTrunkStates names each line's last change
+// (#876).
+func TestARestartDoesNotWriteALinesStateAgain(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	at := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	trunk := func(id, state, reg string) events.Event {
+		return events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeTrunk,
+			Trunk: &live.Trunk{ID: id, Name: "Line " + id, State: state, Registration: reg}}}
+	}
+	before := &Watcher{DB: db, Now: func() time.Time { at = at.Add(time.Minute); return at }}
+	for _, ev := range []events.Event{
+		trunk("1", live.TrunkUp, "Registered"), trunk("1", live.TrunkDown, "Rejected"),
+		trunk("2", live.TrunkUp, "Registered"), trunk("2", live.TrunkDown, "Rejected"),
+		trunk("2", live.TrunkUp, "Registered"),
+	} {
+		before.Observe(ctx, ev)
+	}
+	marks, err := LastTrunkStates(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(marks) != 2 || marks["1"].State != live.TrunkDown || !marks["1"].At.Equal(at.Add(-2*time.Minute)) ||
+		marks["2"].State != live.TrunkUp || !marks["2"].At.Equal(at) {
+		t.Errorf("last states %+v (now %s)", marks, at)
+	}
+	after := &Watcher{DB: db}
+	after.loadTrunks(ctx)
+	// Line 1 is still down, line 2 went down while the server was away.
+	after.Observe(ctx, trunk("1", live.TrunkDown, "Rejected"))
+	after.Observe(ctx, trunk("2", live.TrunkDown, "Rejected"))
+	if got := codes(t, db, Filter{}); !eq(got, []string{CodeTrunkDown, CodeTrunkDown, CodeTrunkUp, CodeTrunkDown}) {
+		t.Errorf("events %v", got)
+	}
+}
+
+// A line's change keeps whether the provider answered Asterisk's checks,
+// so its history tells a provider that does not answer from a refused
+// sign-in, both of which Asterisk calls Rejected (#877).
+func TestATrunkChangeKeepsWhetherTheProviderAnswered(t *testing.T) {
+	db := storetest.Migrated(t)
+	ctx := context.Background()
+	w := &Watcher{DB: db}
+	no := false
+	for _, tr := range []*live.Trunk{
+		{ID: "1", Name: "Line 1", State: live.TrunkUp, Registration: "Registered"},
+		{ID: "1", Name: "Line 1", State: live.TrunkDown, Registration: "Rejected", Reachable: &no},
+	} {
+		w.Observe(ctx, events.Event{Type: live.BusType, Payload: &live.Message{Type: live.TypeTrunk, Trunk: tr}})
+	}
+	list, _, err := List(ctx, db, Filter{Codes: []string{CodeTrunkDown}}, 10, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(list) != 1 || list[0].Details["reachable"] != "false" || list[0].Details["registration"] != "Rejected" {
+		t.Errorf("events %+v", list)
+	}
+}

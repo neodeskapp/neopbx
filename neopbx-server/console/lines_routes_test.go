@@ -2,6 +2,8 @@ package console
 
 import (
 	"context"
+	"fmt"
+	"reflect"
 	"testing"
 	"time"
 
@@ -98,18 +100,32 @@ func TestLineRoutesKeepDepartmentsApart(t *testing.T) {
 		// History: only the line's own changes, only for whoever sees it
 		ctx := context.Background()
 		at := time.Date(2026, 12, 8, 6, 0, 0, 0, time.UTC)
-		for i, ev := range []struct{ code, id, reg string }{
-			{eventlog.CodeTrunkDown, salesLine, "Rejected"},
-			{eventlog.CodeTrunkDown, officeLine, "Unregistered"},
-			{eventlog.CodeTrunkUp, salesLine, "Registered"},
+		// A Rejected whose provider did not answer Asterisk's checks went
+		// down as unreachable, as the line's state says it (#877).
+		for i, ev := range []struct{ code, id, reg, reachable string }{
+			{eventlog.CodeTrunkDown, salesLine, "Rejected", "false"},
+			{eventlog.CodeTrunkDown, officeLine, "Unregistered", ""},
+			{eventlog.CodeTrunkUp, salesLine, "Registered", "true"},
+			{eventlog.CodeTrunkDown, salesLine, "Rejected", "true"},
+			{eventlog.CodeTrunkUp, salesLine, "Registered", ""},
+			{eventlog.CodeTrunkDown, salesLine, "Unregistered", ""},
 		} {
-			if err := eventlog.Write(ctx, db, ev.code, map[string]string{"trunk_id": ev.id, "name": "x", "registration": ev.reg}, at.Add(time.Duration(i)*time.Minute)); err != nil {
+			details := map[string]string{"trunk_id": ev.id, "name": "x", "registration": ev.reg}
+			if ev.reachable != "" {
+				details["reachable"] = ev.reachable
+			}
+			if err := eventlog.Write(ctx, db, ev.code, details, at.Add(time.Duration(i)*time.Minute)); err != nil {
 				t.Fatal(err)
 			}
 		}
 		h := gina.do("GET", "/api/trunks/"+salesLine+"/history", nil).want(t, 200, "history").items()
-		if len(h) != 2 || h[0].(map[string]any)["state"] != "up" || h[1].(map[string]any)["registration"] != "Rejected" {
-			t.Errorf("history of the sales line: %v", h)
+		var said []string
+		for _, it := range h {
+			e := it.(map[string]any)
+			said = append(said, fmt.Sprintf("%s/%s", e["state"], e["reason"]))
+		}
+		if want := []string{"down/not_registered", "up/", "down/rejected", "up/", "down/unreachable"}; !reflect.DeepEqual(said, want) {
+			t.Errorf("history of the sales line: %v, want %v", said, want)
 		}
 		if a := gina.do("GET", "/api/trunks/"+officeLine+"/history", nil); a.status != 404 {
 			t.Errorf("history of another department's line: %d %s", a.status, a.raw)

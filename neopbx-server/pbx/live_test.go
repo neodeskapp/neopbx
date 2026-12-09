@@ -102,3 +102,30 @@ func (r *liveRecorder) TrunkTesting(resource string, testing bool) {
 	}
 	r.testing[resource] = append(r.testing[resource], testing)
 }
+
+// After a connect the live state learns whether Asterisk reaches each
+// line's provider from its contacts, also for a line that sends no change
+// (an address line whose provider never answers), and leaves out a line
+// Asterisk does not qualify (#876, #428).
+func TestAConnectTellsTheLiveStateWhichProvidersAnswer(t *testing.T) {
+	h := newHarness(t)
+	rec := &liveRecorder{devices: map[string]bool{}, trunks: map[string]live.Registration{}}
+	h.svc.o.Live = rec
+	h.svc.o.Control = &commandControl{answers: map[string]string{"pjsip show contacts": contactsOutput +
+		"  Contact:  trk-9/sip:192.0.2.98:5060                       0a1b2c3d4e Unavail         nan\n"}}
+	h.start()
+	h.connect(time.Now())
+	h.eventually("the lines' reachability after the connect", func() bool {
+		reg, ok := rec.trunk("trk-9")
+		return ok && reg.Reachable != nil && !*reg.Reachable
+	})
+	if reg, ok := rec.trunk("trk-2"); !ok || reg.Reachable == nil || !*reg.Reachable {
+		t.Errorf("trk-2: %+v %v", reg, ok)
+	}
+	if reg, ok := rec.trunk("trk-1"); ok && reg.Reachable != nil {
+		t.Errorf("a line Asterisk does not qualify got a reachability: %+v", reg)
+	}
+	if _, heard := rec.trunk("dev-7"); heard {
+		t.Error("a device was reported as a line")
+	}
+}

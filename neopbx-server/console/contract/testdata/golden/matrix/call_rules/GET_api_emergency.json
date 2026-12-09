@@ -118,6 +118,7 @@
         "lines": [
          {
           "caller_id": "<id>",
+          "last_resort": false,
           "trunk_id": "<id>"
          }
         ]
@@ -130,6 +131,7 @@
         "lines": [
          {
           "caller_id": "<id>",
+          "last_resort": false,
           "trunk_id": "<id>"
          }
         ]
@@ -185,6 +187,7 @@
         "lines": [
          {
           "caller_id": "<id>",
+          "last_resort": false,
           "trunk_id": "<id>"
          }
         ]

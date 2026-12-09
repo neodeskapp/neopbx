@@ -238,9 +238,10 @@ When the server is down, no application is connected to ARI. `Stasis` then fails
   `neopbx-failsafe-emergency`, which tries the trunks of an emergency route in turn and moves on
   to the next after any failure, busy and refused included. Each trunk of the route has the caller
   ID that goes out on it, in that trunk's format, made visible. A device with a route of its own
-  (`Device.EmergencyRoute`: its department's emergency trunk first, or its own emergency caller
-  ID) names it on its endpoint in the channel variables `NPBX_EMERGENCY_TRUNK_1`,
-  `NPBX_EMERGENCY_CALLERID_1`, `NPBX_EMERGENCY_TRUNK_2` and so on; the others take the server's
+  (`Device.EmergencyRoute`: its department's emergency trunk first, in multi-company mode its
+  company's own trunks before other companies', or its own emergency caller ID) names it on its
+  endpoint in the channel variables `NPBX_EMERGENCY_TRUNK_1`, `NPBX_EMERGENCY_CALLERID_1`,
+  `NPBX_EMERGENCY_TRUNK_2` and so on; the others take the server's
   route (`Emergency.Route`), which the dialplan sets. A route names at most 16 trunks. When no
   trunk answers the call is refused with cause 34. The other forms of an emergency number in
   `Emergency.Aliases` (`0112`, with an outside-line 0) go out as the number itself. Every other
