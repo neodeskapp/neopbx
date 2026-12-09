@@ -1,6 +1,7 @@
 package console
 
 import (
+	"context"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -80,11 +81,27 @@ func TestThePersonsOwnSettingsDoNotRefuseAnAdminsSave(t *testing.T) {
 		lena.do("PUT", "/api/accessibility", map[string]any{"reduce_motion": "on", "more_contrast": "system",
 			"underline_links": true, "readable_font": false, "no_single_key_shortcuts": false, "pause_live_updates": false}).want(t, 200, "her accessibility")
 		lena.do("PUT", "/api/voicemail/boxes/"+box+"/pin", map[string]any{"pin": "482916"}).want(t, 200, "her PIN")
+		lena.stepUp("lena-password")
+		enrol(t, s, lena)
+		var pin string
+		if err := db.QueryRow(context.Background(), `SELECT pin_hash FROM voicemail_boxes WHERE id = ?`, box).Scan(&pin); err != nil || pin == "" {
+			t.Fatalf("her PIN: %q %v", pin, err)
+		}
 
 		owner.headers = map[string]string{"If-Match": `"` + account + `"`}
 		owner.do("PATCH", "/api/users/"+uid, map[string]any{"last_name": "Hoffmann"}).want(t, 200, "the account on the copy before")
 		owner.headers = map[string]string{"If-Match": `"` + boxLoaded + `"`}
 		owner.do("PATCH", "/api/voicemail/boxes/"+box, map[string]any{"enabled": false}).want(t, 200, "the box on the copy before")
 		owner.headers = nil
+
+		// The saves on the old copies undid nothing the person set herself
+		if u := owner.do("GET", "/api/users/"+uid, nil).want(t, 200, "lena").data(); u["language"] != "de" || u["second_factor"] != "totp" ||
+			u["last_name"] != "Hoffmann" {
+			t.Fatalf("after the admin's saves: %v", u)
+		}
+		var after string
+		if err := db.QueryRow(context.Background(), `SELECT pin_hash FROM voicemail_boxes WHERE id = ?`, box).Scan(&after); err != nil || after != pin {
+			t.Fatalf("the admin's save changed her PIN: %v", err)
+		}
 	})
 }
