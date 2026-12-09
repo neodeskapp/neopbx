@@ -70,6 +70,11 @@ runs:
         key: gradle-${{ runner.os }}-${{ hashFiles('apps/mobile/android/**/*.gradle.kts', 'apps/mobile/android/gradle/wrapper/gradle-wrapper.properties', 'apps/mobile/pubspec.lock') }}
         restore-keys: gradle-${{ runner.os }}-
 
+    - name: The NDK Flutter's builds ask for, tried again when a download breaks
+      if: inputs.save != 'true'
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/ndk.sh"
+
     # The wrapper and local.properties come from Flutter's configuration of
     # the project; "help" resolves the settings' and build scripts' plugins
     - name: Gradle's plugins, tried again when a download breaks
