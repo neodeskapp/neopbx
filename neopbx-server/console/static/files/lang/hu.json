@@ -406,6 +406,7 @@
     "dtmf_invalid": "Megengedett: 0–9, A–D, * és #, legfeljebb 40.",
     "email_invalid": "Ez nem e-mail-cím.",
     "endpoint_invalid": "Egy végpont nem https-URL.",
+    "enrolment_invalid": "Ez a beállítási kód nem működik. Jeleníts meg egy újat a fiókodban, és olvasd be újra.",
     "export_format_invalid": "Válassz CSV-t vagy PDF-et.",
     "extension_not_found": "Ez a mellék nem létezik.",
     "fax_box_in_use": "Ebből a dobozból éppen küldenek vagy fogadnak egy faxot. Próbáld újra egy perc múlva.",

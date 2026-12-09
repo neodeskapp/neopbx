@@ -238,8 +238,15 @@ the same fragment to the server's registered custom scheme.
    at once).
 2. Scan the QR code in the app, open the link, or import the `.enrolment` file.
    All three carry the same URI. The file is the URI as one UTF-8 line.
-3. Confirm the server address and send the `secret` and `install` with a fresh proof
-   to `POST /api/app/sign-in/enrolment`. The server signs the app into the account that
+3. Ask `POST /api/app/enrolment` with `secret` whose account the code signs in. It needs no
+   sign-in and no proof, does not use the code, and answers `username`, `display_name`,
+   `install_name` (the name the link gives the install, empty when the app names it) and
+   `expires_at`. Every code that would not sign in (unknown, used, replaced, withdrawn,
+   expired, or its account was disabled, changed its password or lacks a second factor the
+   server requires) answers `404 enrolment_invalid`. Show the account next to the server
+   address. Show only what the server answers: a name in the link itself proves nothing.
+4. Confirm the server address and the account, and send the `secret` and `install` with a
+   fresh proof to `POST /api/app/sign-in/enrolment`. The server signs the app into the account that
    created the link. The grant works once and expires in five minutes. When redeemed,
    the server publishes `app_enrolment.redeemed` over `/ws/console-events` to that
    person's own browsers ([live-events.md](live-events.md)), which clears the shown code
@@ -352,7 +359,8 @@ How it differs from what an admin could already do:
   ancestor is presented. Serialise refresh calls and store each new pair before using it.
 - **Photographed QR code.** The first person to use the code can sign in. The short expiry,
   single use and ability to replace the link limit that window. Show the code only while
-  setting up a phone and remove an unexpected install from Sessions.
+  setting up a phone and remove an unexpected install from Sessions. Asking whose account a
+  code is for tells its holder nothing more than using it would.
 - **Photographed invitation.** Whoever uses the code first gets the account: they choose its
   password or passkey and the session is theirs. The window is the invitation's lifetime and ends
   at the first use, in the app or a browser. The person notices when their scan or link answers

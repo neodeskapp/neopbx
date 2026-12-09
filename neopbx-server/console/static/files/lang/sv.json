@@ -406,6 +406,7 @@
     "dtmf_invalid": "Tillåtet är 0 till 9, A till D, * och #, högst 40.",
     "email_invalid": "Det här är ingen e-postadress.",
     "endpoint_invalid": "En slutpunkt är ingen https-URL.",
+    "enrolment_invalid": "Den här konfigurationskoden fungerar inte. Visa en ny i ditt konto och skanna den igen.",
     "export_format_invalid": "Välj CSV eller PDF.",
     "extension_not_found": "Anknytningen finns inte.",
     "fax_box_in_use": "Ett fax i den här lådan skickas eller tas emot just nu. Försök igen om en minut.",

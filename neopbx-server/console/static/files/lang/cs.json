@@ -406,6 +406,7 @@
     "dtmf_invalid": "Povoleny jsou 0 až 9, A až D, * a #, nejvýše 40.",
     "email_invalid": "Toto není e-mailová adresa.",
     "endpoint_invalid": "Některý endpoint není URL s https.",
+    "enrolment_invalid": "Tento kód pro nastavení nefunguje. Zobrazte si ve svém účtu nový a naskenujte ho znovu.",
     "export_format_invalid": "Zvol CSV nebo PDF.",
     "extension_not_found": "Tato linka neexistuje.",
     "fax_box_in_use": "Fax z této schránky se právě odesílá nebo přijímá. Zkus to znovu za minutu.",

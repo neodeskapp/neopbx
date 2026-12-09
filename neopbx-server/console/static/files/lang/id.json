@@ -406,6 +406,7 @@
     "dtmf_invalid": "Yang diizinkan 0 sampai 9, A sampai D, * dan #, paling banyak 40.",
     "email_invalid": "Ini bukan alamat email.",
     "endpoint_invalid": "Sebuah endpoint bukan URL https.",
+    "enrolment_invalid": "Kode penyiapan ini tidak berfungsi. Tampilkan kode baru di akun Anda dan pindai lagi.",
     "export_format_invalid": "Pilih CSV atau PDF.",
     "extension_not_found": "Ekstensi ini tidak ada.",
     "fax_box_in_use": "Faks dari kotak ini sedang dikirim atau diterima. Coba lagi dalam satu menit.",

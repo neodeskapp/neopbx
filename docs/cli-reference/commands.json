@@ -29309,6 +29309,10 @@
       "reason": "The native app calls it during sign-in with its install key."
     },
     {
+      "route": "POST /api/app/enrolment",
+      "reason": "The native app calls it with an enrolment code to show whose account it is; neopbx account enrol-app makes one."
+    },
+    {
       "route": "POST /api/app/sign-in/enrolment",
       "reason": "The native app calls it during sign-in with its install key."
     },
@@ -29771,7 +29775,7 @@
   ],
   "counts": {
     "commands": 696,
-    "excluded": 133,
+    "excluded": 134,
     "groups": 75
   }
 }

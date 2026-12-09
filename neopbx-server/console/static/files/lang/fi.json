@@ -406,6 +406,7 @@
     "dtmf_invalid": "Sallittuja ovat 0–9, A–D, * ja #, enintään 40.",
     "email_invalid": "Tämä ei ole sähköpostiosoite.",
     "endpoint_invalid": "Jokin päätepiste ei ole https-URL.",
+    "enrolment_invalid": "Tämä käyttöönottokoodi ei toimi. Näytä uusi tililläsi ja skannaa se uudelleen.",
     "export_format_invalid": "Valitse CSV tai PDF.",
     "extension_not_found": "Tätä alanumeroa ei ole.",
     "fax_box_in_use": "Tämän laatikon faksia lähetetään tai vastaanotetaan juuri nyt. Yritä uudelleen minuutin kuluttua.",

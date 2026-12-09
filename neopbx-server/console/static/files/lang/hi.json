@@ -406,6 +406,7 @@
     "dtmf_invalid": "0 से 9, A से D, * और # की अनुमति है, अधिकतम 40।",
     "email_invalid": "यह ईमेल पता नहीं है।",
     "endpoint_invalid": "कोई endpoint https URL नहीं है।",
+    "enrolment_invalid": "यह सेटअप कोड काम नहीं करता। अपने खाते में नया कोड दिखाएँ और उसे फिर से स्कैन करें।",
     "export_format_invalid": "CSV या PDF चुनें।",
     "extension_not_found": "यह एक्सटेंशन मौजूद नहीं है।",
     "fax_box_in_use": "इस बॉक्स का एक फ़ैक्स अभी भेजा या पाया जा रहा है। एक मिनट बाद फिर कोशिश करें।",

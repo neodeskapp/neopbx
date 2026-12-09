@@ -406,6 +406,7 @@
     "dtmf_invalid": "Se permiten 0 a 9, A a D, * y #, como máximo 40.",
     "email_invalid": "Esto no es una dirección de correo electrónico.",
     "endpoint_invalid": "Un endpoint no es una URL https.",
+    "enrolment_invalid": "Este código de configuración no funciona. Muestra uno nuevo en tu cuenta y escanéalo de nuevo.",
     "export_format_invalid": "Elige CSV o PDF.",
     "extension_not_found": "Esta extensión no existe.",
     "fax_box_in_use": "Un fax de este buzón se está enviando o recibiendo. Inténtalo de nuevo en un minuto.",

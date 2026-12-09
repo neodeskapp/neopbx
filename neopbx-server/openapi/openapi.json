@@ -444,6 +444,77 @@
         }
       }
     },
+    "/api/app/enrolment": {
+      "post": {
+        "operationId": "peekAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whose account an enrolment code signs in",
+        "description": "Needs no sign-in and does not use the code, so the app can show the account next to the server before the person confirms. 404 `enrolment_invalid` for every code that would not sign in, whatever the reason.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppEnrolmentInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/app/invitation": {
       "post": {
         "operationId": "peekAppInvitation",
@@ -62038,6 +62109,33 @@
           "link",
           "expires_at"
         ]
+      },
+      "AppEnrolmentInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "display_name",
+          "install_name",
+          "expires_at"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "install_name": {
+            "type": "string",
+            "description": "The name the code gives the install, empty when the app names it."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
       },
       "AppDiscovery": {
         "type": "object",

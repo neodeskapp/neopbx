@@ -406,6 +406,7 @@
     "dtmf_invalid": "Erlaubt sind 0 bis 9, A bis D, * und #, höchstens 40 Zeichen.",
     "email_invalid": "Das ist keine E-Mail-Adresse.",
     "endpoint_invalid": "Ein Endpunkt ist keine https-URL.",
+    "enrolment_invalid": "Dieser Einrichtungscode funktioniert nicht. Lass dir in deinem Konto einen neuen anzeigen und scanne ihn noch einmal.",
     "export_format_invalid": "Wähle CSV oder PDF.",
     "extension_not_found": "Diese Nebenstelle gibt es nicht.",
     "fax_box_in_use": "Ein Fax dieses Postfachs wird gerade gesendet oder empfangen. Versuch es in einer Minute noch einmal.",

@@ -406,6 +406,7 @@
     "dtmf_invalid": "0-9, A-D, * ve # kullanılabilir, en fazla 40.",
     "email_invalid": "Bu bir e-posta adresi değil.",
     "endpoint_invalid": "Bir uç nokta https URL'si değil.",
+    "enrolment_invalid": "Bu kurulum kodu çalışmıyor. Hesabında yeni bir kod göster ve yeniden tara.",
     "export_format_invalid": "CSV veya PDF seç.",
     "extension_not_found": "Bu dahili hat yok.",
     "fax_box_in_use": "Bu kutudan şu anda bir faks gönderiliyor veya alınıyor. Bir dakika sonra yeniden dene.",

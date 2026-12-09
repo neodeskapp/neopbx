@@ -406,6 +406,7 @@
     "dtmf_invalid": "只允許 0 到 9、A 到 D、* 和 #，最多 40 個。",
     "email_invalid": "這不是電子郵件地址。",
     "endpoint_invalid": "有一個端點不是 https URL。",
+    "enrolment_invalid": "此設定代碼無效。請在你的帳戶中顯示新代碼並重新掃描。",
     "export_format_invalid": "請選擇 CSV 或 PDF。",
     "extension_not_found": "這個分機不存在。",
     "fax_box_in_use": "此傳真箱的一份傳真正在傳送或接收。請一分鐘後再試。",

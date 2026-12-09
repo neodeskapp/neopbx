@@ -406,6 +406,7 @@
     "dtmf_invalid": "使える文字は 0〜9、A〜D、*、# で、40 文字までです。",
     "email_invalid": "メールアドレスではありません。",
     "endpoint_invalid": "エンドポイントの一つが https の URL ではありません。",
+    "enrolment_invalid": "このセットアップコードは使えません。アカウントで新しいコードを表示して、もう一度読み取ってください。",
     "export_format_invalid": "CSV か PDF を選んでください。",
     "extension_not_found": "この内線はありません。",
     "fax_box_in_use": "このボックスのファクスを送受信中です。1 分後にもう一度お試しください。",

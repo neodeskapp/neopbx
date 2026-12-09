@@ -406,6 +406,7 @@
     "dtmf_invalid": "Sunt permise 0–9, A–D, * și #, cel mult 40.",
     "email_invalid": "Aceasta nu este o adresă de e-mail.",
     "endpoint_invalid": "Un endpoint nu este un URL https.",
+    "enrolment_invalid": "Acest cod de configurare nu funcționează. Afișează unul nou în contul tău și scanează-l din nou.",
     "export_format_invalid": "Alege CSV sau PDF.",
     "extension_not_found": "Această extensie nu există.",
     "fax_box_in_use": "Un fax din această căsuță se trimite sau se primește chiar acum. Încearcă din nou peste un minut.",

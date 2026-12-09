@@ -105,6 +105,7 @@ var publicRoutes = map[string]bool{
 	"POST /api/app/sign-in/provider/exchange":     true,
 	"POST /api/app/sign-in/enrolment":             true,
 	"POST /api/app/invitation":                    true,
+	"POST /api/app/enrolment":                     true,
 	"POST /api/app/sign-in/invitation":            true,
 	"POST /api/app/refresh":                       true,
 	"GET /.well-known/apple-app-site-association": true,

@@ -406,6 +406,7 @@
     "dtmf_invalid": "Toegestaan zijn 0 tot 9, A tot D, * en #, hoogstens 40.",
     "email_invalid": "Dit is geen e-mailadres.",
     "endpoint_invalid": "Een endpoint is geen https-URL.",
+    "enrolment_invalid": "Deze installatiecode werkt niet. Toon een nieuwe in je account en scan die opnieuw.",
     "export_format_invalid": "Kies CSV of PDF.",
     "extension_not_found": "Dit toestelnummer bestaat niet.",
     "fax_box_in_use": "Een fax van deze box wordt nu verstuurd of ontvangen. Probeer het over een minuut opnieuw.",

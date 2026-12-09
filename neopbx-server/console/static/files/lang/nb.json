@@ -406,6 +406,7 @@
     "dtmf_invalid": "Tillatt er 0 til 9, A til D, * og #, høyst 40.",
     "email_invalid": "Dette er ikke en e-postadresse.",
     "endpoint_invalid": "Et endepunkt er ikke en https-URL.",
+    "enrolment_invalid": "Denne oppsettskoden virker ikke. Vis en ny i kontoen din, og skann den på nytt.",
     "export_format_invalid": "Velg CSV eller PDF.",
     "extension_not_found": "Dette internnummeret finnes ikke.",
     "fax_box_in_use": "Et faks i denne boksen sendes eller mottas akkurat nå. Prøv igjen om et minutt.",
