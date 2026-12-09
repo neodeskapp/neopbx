@@ -388,6 +388,11 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 				return authn.Account{}, out, err
 			}
 		}
+		if p.Source == authn.SourceOIDC {
+			if err := SignedInAtProvider(ctx, tx, a.ID, now); err != nil {
+				return authn.Account{}, out, err
+			}
+		}
 		if email != a.Email || confirmed != a.EmailConfirmed || first != a.FirstName || last != a.LastName ||
 			(p.Source == authn.SourceLDAP && a.ExternalID != p.ExternalID) {
 			ext := a.ExternalID
@@ -447,6 +452,11 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 			return authn.Account{}, out, err
 		}
 	}
+	if p.Source == authn.SourceOIDC {
+		if err := SignedInAtProvider(ctx, tx, id, now); err != nil {
+			return authn.Account{}, out, err
+		}
+	}
 	a, _, err = authn.GetAccount(ctx, tx, id)
 	if err != nil {
 		return authn.Account{}, out, err
@@ -467,6 +477,13 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 	}
 	a, _, err = authn.GetAccount(ctx, tx, a.ID)
 	return a, out, err
+}
+
+// SignedInAtProvider records that a provider account signed in or
+// stepped up at its provider now (authn.ProviderStale).
+func SignedInAtProvider(ctx context.Context, q store.Querier, id int64, now time.Time) error {
+	_, err := q.Exec(ctx, `UPDATE accounts SET provider_signed_in_at = ? WHERE id = ? AND identity_source = 'oidc'`, store.TimeValue(now), id)
+	return err
 }
 
 // heardOf records a directory sign-in on its account: the entry is there,

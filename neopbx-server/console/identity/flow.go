@@ -261,6 +261,9 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 		if err := s.db.QueryRow(ctx, `SELECT account_id FROM sessions WHERE id = ?`, f.SessionID).Scan(&owner); err != nil || !ok || owner != a.ID {
 			return f, ErrNotYours
 		}
+		if err := SignedInAtProvider(ctx, s.db, a.ID, s.now()); err != nil {
+			return f, err
+		}
 		f.Account = a
 		return f, nil
 	}

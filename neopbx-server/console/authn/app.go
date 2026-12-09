@@ -28,6 +28,9 @@ func (s *Service) appPrincipal(r *http.Request, token string, secure bool, host 
 	if !found || a.Status != "active" {
 		return nil, appsession.ErrInvalid
 	}
+	if s.ProviderStale(ctx, a) {
+		return nil, ErrProviderSignInNeeded
+	}
 	return &Principal{Account: a, App: &sess}, nil
 }
 

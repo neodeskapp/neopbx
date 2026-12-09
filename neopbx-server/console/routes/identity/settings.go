@@ -62,6 +62,7 @@ func settingError(w http.ResponseWriter, r *http.Request, err error) bool {
 		identity.ErrNetworks:        "api_errors.networks_invalid",
 		identity.ErrClaim:           "api_errors.claim_invalid",
 		identity.ErrScopes:          "api_errors.scopes_invalid",
+		identity.ErrFreshSignIn:     "api_errors.fresh_sign_in_invalid",
 		identity.ErrDefaultRole:     "api_errors.default_role_invalid",
 		identity.ErrGroupMap:        "api_errors.group_map_invalid",
 		identity.ErrOwnerOnly:       "api_errors.only_owner_assigns",
@@ -127,6 +128,7 @@ type providerView struct {
 	DefaultRole         string      `json:"default_role"`
 	GroupMap            []groupRule `json:"group_map"`
 	SignOutAtProvider   bool        `json:"sign_out_at_provider"`
+	FreshSignInDays     int         `json:"fresh_sign_in_days"`
 	LinkedAccounts      int         `json:"linked_accounts"`
 	RedirectURL         string      `json:"redirect_url"`
 	CreatedAt           httpx.Time  `json:"created_at"`
@@ -147,7 +149,7 @@ func (h *handlers) view(ctx context.Context, r *http.Request, p identity.Provide
 		ClaimEmail: p.ClaimEmail, ClaimName: p.ClaimName, ClaimGroups: p.ClaimGroups, AutoProvision: p.AutoProvision,
 		LinkByEmail: p.LinkByEmail, DefaultDepartmentID: routeutil.IDText(p.Mapping.DefaultDepartmentID),
 		DefaultRole: p.Mapping.DefaultRole, GroupMap: rulesOut(p.Mapping), SignOutAtProvider: p.SignOutAtProvider,
-		LinkedAccounts: n, RedirectURL: h.registeredRedirectURL(r), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
+		FreshSignInDays: p.FreshSignInDays, LinkedAccounts: n, RedirectURL: h.registeredRedirectURL(r), CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt,
 	}, nil
 }
 
@@ -202,6 +204,7 @@ type providerInput struct {
 	DefaultRole         *string      `json:"default_role"`
 	GroupMap            *[]groupRule `json:"group_map"`
 	SignOutAtProvider   *bool        `json:"sign_out_at_provider"`
+	FreshSignInDays     *int         `json:"fresh_sign_in_days"`
 }
 
 // apply puts the members that were sent onto p and names them.
@@ -272,6 +275,10 @@ func (in providerInput) apply(p *identity.Provider, sealer func(string) (string,
 		changed = append(changed, "group_map")
 	}
 	boolean("sign_out_at_provider", in.SignOutAtProvider, &p.SignOutAtProvider)
+	if in.FreshSignInDays != nil && *in.FreshSignInDays != p.FreshSignInDays {
+		p.FreshSignInDays = *in.FreshSignInDays
+		changed = append(changed, "fresh_sign_in_days")
+	}
 	return changed, nil
 }
 
