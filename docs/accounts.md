@@ -356,6 +356,16 @@ address, a sign-in with this address can then use the account. What a directory 
 vouches for is not checked: such an account is found by its entry or `sub` first. Duplicates from
 before show on the Admin home and in People (below).
 
+**What an admin learns of other accounts.** The rule is the server's: an address links one account
+on the whole server, in every department and company. So when an admin's confirmation is refused,
+or an address they set stays unconfirmed, they learn that some account of the server has that
+address as a confirmed one. Nothing says which: no answer carries its name, id, department or
+company, the 409 says "another account of this server", and the bulk action's `skipped` has only
+the admin's own account and the code. The row **N accounts share a confirmed address** and the
+People flag count an account only when the admin may see the other account too, so a department's
+or company's admin is never told of an account they may not see; the owner and those who see every
+department see every pair. Each such attempt changes an account and is in the audit log.
+
 **Changing one's own address** (`PATCH /api/me` with `email`) needs a step-up and does not change
 the address at once: the server mails the link `/confirm-email#<token>` to the new address
 (`email_confirm`, `console/emailconfirm`) and answers the waiting address in `email_pending`. Until
@@ -373,7 +383,10 @@ confirms the unconfirmed address the account has. One account gets at most one s
 since or not. On top, one recipient address gets at most three such mails an hour from all
 accounts together (in any letter case), and one address of the askers sends at most ten an hour
 (the limiters `ConfirmMailTo` and `ConfirmMailFrom`, same answer), so several accounts cannot
-mail one outside address through the company's mail server once a minute each. Taking the own address away
+mail one outside address through the company's mail server once a minute each. The source is
+counted first, so a request it refuses spends nothing of the recipient's three. A link to the
+account's own stored address counts against three of its own per address an hour: others asking
+for changes to that address cannot keep its holder from getting the link. Taking the own address away
 (an empty `email`) needs the step-up too.
 
 **Addresses from before.** Migration 0050 leaves every address that existed unconfirmed, except
@@ -399,7 +412,7 @@ it: one the admin may manage (never the own, never an owner), with an address no
 account has as a confirmed one. Each confirmation is audited on its own (`account.updated` with
 `many`); the answer lists the others in `skipped` with the reason (`account_not_found`,
 `cannot_manage_account`, `owner_account`, `email_missing`, `email_already_confirmed`,
-`email_confirmed_elsewhere`).
+`email_confirmed_elsewhere`), and the console says how many it left out for each reason.
 
 **When a provider's person takes over an account**, every credential the account had ends in the
 same transaction (`lifecycle.EndCredentials`): console sessions with their step-ups, app sessions

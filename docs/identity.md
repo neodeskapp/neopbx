@@ -20,7 +20,7 @@ An account has an identity source (`accounts.identity_source`):
 | Source | Signs in with | `external_id` | Password here |
 |---|---|---|---|
 | `local` | the password stored here | empty | yes |
-| `ldap` | the directory's password, on the sign-in form | the entry's DN | no |
+| `ldap` | the directory's password, on the sign-in form | the entry's DN (its unique id in `directory_entry_id`) | no |
 | `oidc` | a button for its provider (`identity_provider_id`) | the provider's `sub` | no |
 
 A local account never signs in with a directory password, even when the directory has an entry
@@ -30,7 +30,8 @@ no `reset-password`.
 When a person comes back from the directory or a provider, `identity.Account` decides:
 
 1. The account of that source is the person's: for a provider the account with that provider and
-   `sub`, for the directory the directory account of that entry (its DN, in any spelling). Its
+   `sub`, for the directory the directory account of that entry (its unique id, else its DN in any
+   spelling). Its
    names follow the source, and its e-mail address too, as a confirmed one: a directory's always,
    a provider's only when the provider says it is verified. A disabled account is refused.
 2. Otherwise, for a provider with **Link accounts by e-mail address** on and a verified address,
@@ -46,10 +47,25 @@ When a person comes back from the directory or a provider, `identity.Account` de
    an account by its name.
 4. Otherwise the sign-in is refused with `no_account`.
 
-**Directory entries.** A directory account keeps the DN of the entry it was made for. Another entry
-that the user filter finds for a name and whose name attribute gives the same account name never
-signs into it: the sign-in is refused with `account_signs_in_otherwise` and the audit log says
-`auth.directory_entry_refused` with both DNs. This matters where the name attribute is not unique,
+**Directory entries.** A directory account keeps the DN of the entry it was made for, and the
+entry's unique id where the directory gives one: an attribute the directory sets once for each
+entry and never changes, `entryUUID` (RFC 4530: OpenLDAP, 389 Directory Server and others) or
+`objectGUID` (Active Directory). **Unique ID attribute** in the directory settings names it
+(`attr_entry_id`); empty, the server takes the first of the two an entry has. The id is kept as
+`<attribute>:<value>` in `accounts.directory_entry_id` (a binary `objectGUID` as hex), filled in at
+the first sign-in, or by the job "directory entries" the first time it finds the entry at the
+account's DN. **Test connection** with a name says which attribute it found, or that there is none.
+
+With the id, a sign-in finds the account by the id wherever the entry is now: an entry renamed or
+moved, alone or with its OU, signs in to its account, which takes the new DN
+(`account.directory_entry_moved` with both DNs). An entry at the account's DN with another id is
+another entry, made after the account's was deleted, and never signs into it. Without the id the
+DN alone decides, as below; then a renamed or moved OU looks to the server like entries that are
+gone, and each account needs `forget-directory-entry`.
+
+Another entry that the user filter finds for a name and whose name attribute gives the same account
+name never signs into the account: the sign-in is refused with `account_signs_in_otherwise` and the
+audit log says `auth.directory_entry_refused` with both DNs (and both ids). This matters where the name attribute is not unique,
 such as `uid` in several containers, or a user filter that searches the mail address. No sign-in
 takes an account by its name, not even one without a DN.
 
@@ -69,10 +85,12 @@ neopbx-server forget-directory-entry USERNAME
 ```
 
 With `--dn` the entry must exist, the user filter must find it, and its name attribute must give
-the account's name. Without it the command asks the directory for the entries that would sign in
+the account's name. The account keeps the entry's id. An entry at the account's own DN with
+another id is another entry, so the command gives it to the account as it would one of another
+DN. Without it the command asks the directory for the entries that would sign in
 under the name (the user filter with any name, whose name attribute is that name) and takes the one
 it finds. With none or more than one it refuses, lists the DNs it found and asks for `--dn`. An
-entry another account has is refused. The command reads the directory's settings and the server's
+entry another account has (its DN or its id) is refused. The command reads the directory's settings and the server's
 secret, so it runs where the server runs, like `reset-password`.
 
 The new entry may be another person's (a directory that reuses a name), so a change of entry is a
@@ -88,40 +106,67 @@ tokens again.
 **When the entry is gone.** A directory account signs in only while the directory has its entry,
 also without the password:
 
-- A passkey sign-in or step-up of a directory account asks the directory each time for the entry
-  by its DN, with the user filter, inside the base DN as a password sign-in searches. It passes
-  only when the filter finds the entry and Active Directory does
-  not mark it disabled (`userAccountControl`); otherwise it is refused with `account_disabled`.
+- A passkey sign-in or step-up of a directory account asks the directory each time for the entry,
+  with the user filter, inside the base DN as a password sign-in searches: by its id where it
+  moved, else at its DN. It passes only when the filter finds the entry, it is the account's own
+  (the same id), and Active Directory does not mark it disabled (`userAccountControl`); otherwise
+  it is refused with `account_disabled`.
   While the directory cannot be reached it is refused with `directory_unavailable`, as a password
   is: during a directory outage passkeys do not let directory accounts in. Local and provider
   accounts never ask the directory, and their passkeys work as before.
 - Sessions, app sessions and API tokens do not ask the directory at each request. The job
   "directory entries" (`identity.CheckEntries`) asks every 15 minutes for the entry of every
-  directory account, each by its DN. It disables an account only on a clear answer for that one
-  entry: the directory has no object of that DN (`noSuchObject`), or Active Directory marks it
-  disabled. It acts only when the next run, at least seven and a half minutes later, hears the
-  same, so a directory that answers wrongly for a moment (a replica catching up) disables nobody.
-  An answer that found less than it should proves nothing and changes nothing: an entry the user
-  filter does not find or that is outside the base DN (a filter or base an admin just changed by
-  mistake looks the same), a referral, a malformed DN, a directory that cannot be reached, a
-  search that failed for any entry (a size or time limit, a refusal, an error), which stops the
-  whole run. What an admin does to the account while the job runs wins over the job.
+  directory account. First at its DN; when the DN has no object, or holds an entry of another id,
+  it looks for the account's id under the base DN, with the user filter. An entry found there
+  moved: the account takes the new DN, audited as `account.directory_entry_moved`, and nobody is
+  disabled. So a renamed or moved OU, with any number of people in it, only changes their DNs.
+- It disables an account only on a clear answer for that one entry: the entry is **missing** (no
+  object of the DN, and the id nowhere under the base DN), **disabled** (Active Directory's
+  `userAccountControl`), or **replaced** (the DN holds an entry of another id, and the account's id
+  is nowhere under the base DN). It acts only when the next run, at least seven and a half minutes
+  later, hears the same, so a directory that answers wrongly for a moment (a replica catching up)
+  disables nobody. A replaced entry is another person's, so its account also loses every
+  credential at once (below), and the job never gives it to the new entry: an admin does, with
+  `forget-directory-entry`, and the next run enables it. Without ids the job cannot see an entry
+  deleted and made again between two runs: the new entry's person then signs in to the former
+  holder's account.
+- An answer that found less than it should proves nothing and changes nothing: an entry the user
+  filter does not find or that is outside the base DN and whose id is not found under it (a filter
+  or base an admin just changed by mistake looks the same), a referral, a malformed DN, two entries
+  of one id. A directory that cannot be reached, or does not let the service account bind, stops
+  the run. A search the directory refuses for one entry (a right the service account lacks on one
+  OU, a limit, an error) is that entry's alone: the job checks the others and counts it. What an
+  admin does to the account while the job runs wins over the job.
+- Accounts whose entry the job could not check (a refusal, an unclear answer, a directory that
+  cannot be reached) for longer than **Not checked for (hours)** (`unchecked_alert_hours`, 24 by
+  default) are marked (`accounts.directory_unchecked_late`). The Admin home shows **N directory
+  accounts could not be checked** to those who may change them, leading to People with
+  **Directory entry not checked** (`flag=directory_unchecked`), and the event log says
+  `accounts.directory_unchecked` once when the first account is marked (mailed with the topic
+  `accounts`). The mark goes when the entry answers clearly or the account signs in with its
+  directory password.
 - When the directory says of too many entries at once that they are gone (all of two or more, or
-  at least three and half of them), the job takes that for a fault of the directory or its
-  settings and disables nobody. The Admin home shows **The directory check held back** to those who
-  see the sign-in settings, and the event log says `accounts.directory_check_held` once.
+  at least three and **Hold back from (%)** of them, `hold_back_percent`, 50 by default), the job
+  takes that for a fault of the directory or its settings and disables nobody. The Admin home
+  shows **The directory check held back** to those who see the sign-in settings, and the event log
+  says `accounts.directory_check_held` once. With ids this is a second net; without them it is the
+  only one against a renamed OU, so set it lower than the share of people in your largest OU.
+  When people really left at once, an admin raises it for one run or disables the accounts by
+  hand.
 - A disabled account's sessions and app sessions end and its API tokens are refused. Each one is
-  audited (`account.directory_entry_gone`, with the DN and `missing` or `disabled`), the event log
+  audited (`account.directory_entry_gone`, with the DN and `missing`, `disabled` or `replaced`,
+  and for `replaced` both ids and what ended), the event log
   names them (`accounts.directory_disabled`, mailed with the system notification topic
   `accounts`), and the Admin home shows **N directory accounts were disabled** to those who may
   change accounts, leading to People with **Directory entry gone**.
-- It is reversible: when the entry is back, the next run enables the account again
+- It is reversible: when the account's own entry is back, the next run enables the account again
   (`account.directory_entry_back`, `accounts.directory_enabled`); its sessions stay ended. An
-  entry Active Directory disabled and enabled again is the same object, so its API tokens and
-  passkeys work again. An entry the directory had no object of and has again is a new object,
-  which may be another person's (a directory that reuses a name), so the account comes back as
-  after a change of entry: every credential ends (above), the audit entry counts what ended, and
-  the person signs in with the directory password. An account an admin enabled or disabled
+  entry Active Directory disabled and enabled again is the same object, and so is an entry of the
+  same id (one restored from a recycle bin): its API tokens and passkeys work again. Followed by
+  its DN alone, an entry the directory had no object of and has again may be another person's (a
+  directory that reuses a name), so the account comes back as after a change of entry: every
+  credential ends (above), the audit entry counts what ended, and the person signs in with the
+  directory password. An account an admin enabled or disabled
   meanwhile is the admin's: the job never enables it again. Enabling an account whose entry is
   still gone lasts until the job hears it twice more. Giving the account another entry (`forget-directory-entry`) lets the next run
   enable it.

@@ -273,6 +273,9 @@ export interface DirectoryValues {
 	group_base_dn: string;
 	group_filter: string;
 	attr_group_name: string;
+	attr_entry_id: string;
+	hold_back_percent: number;
+	unchecked_alert_hours: number;
 	timeout_seconds: number;
 	allowed_networks: string[];
 	auto_create: boolean;
@@ -301,6 +304,9 @@ export function directoryValues(s: LdapSettings | null): DirectoryValues {
 		group_base_dn: s?.group_base_dn ?? '',
 		group_filter: s?.group_filter ?? '(member={dn})',
 		attr_group_name: s?.attr_group_name ?? 'cn',
+		attr_entry_id: s?.attr_entry_id ?? '',
+		hold_back_percent: s?.hold_back_percent ?? 50,
+		unchecked_alert_hours: s?.unchecked_alert_hours ?? 24,
 		timeout_seconds: s?.timeout_seconds ?? 10,
 		allowed_networks: [...(s?.allowed_networks ?? [])],
 		auto_create: s?.auto_create ?? false,
@@ -328,6 +334,16 @@ export function directoryProblems(v: DirectoryValues): Partial<Record<string, st
 		out.direct_bind_dn = 'identity.needs_username';
 	if (!Number.isInteger(v.timeout_seconds) || v.timeout_seconds < 1 || v.timeout_seconds > 60)
 		out.timeout_seconds = 'identity.timeout_invalid';
+	if (v.attr_entry_id.trim() && !/^([A-Za-z][A-Za-z0-9-]*|[0-9]+(\.[0-9]+)+)$/.test(v.attr_entry_id.trim()))
+		out.attr_entry_id = 'identity.attr_entry_id_invalid';
+	if (!Number.isInteger(v.hold_back_percent) || v.hold_back_percent < 1 || v.hold_back_percent > 100)
+		out.hold_back_percent = 'identity.hold_back_invalid';
+	if (
+		!Number.isInteger(v.unchecked_alert_hours) ||
+		v.unchecked_alert_hours < 1 ||
+		v.unchecked_alert_hours > 720
+	)
+		out.unchecked_alert_hours = 'identity.unchecked_alert_invalid';
 	if (v.allowed_networks.some((n) => networkProblem(n))) out.allowed_networks = 'identity.network_invalid';
 	return out;
 }
@@ -355,6 +371,8 @@ export function directoryBody(
 				break;
 			case 'port':
 			case 'timeout_seconds':
+			case 'hold_back_percent':
+			case 'unchecked_alert_hours':
 				set(field, Math.round(Number(v[field])));
 				break;
 			case 'enabled':

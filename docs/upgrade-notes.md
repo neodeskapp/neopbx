@@ -3,6 +3,20 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Directory entries followed by their unique id (migration 0052)
+
+Directory accounts now follow their entry by its unique id (`entryUUID`, or `objectGUID` in Active
+Directory), not only by its DN. Nothing needs doing: the job "directory entries" reads the id of
+every directory account at its next run, and each sign-in keeps it. After that, renaming or moving
+an OU only changes the accounts' DNs, and an entry deleted and made again at the same DN is
+noticed: its account is disabled with its passkeys and API tokens ended, until an admin gives it
+the new entry with `forget-directory-entry`. Check under Settings, Directory, with **Test
+connection** and a name, that the server found the id; a directory without one keeps the DN rule,
+and **Hold back from (%)** should then be lower than the share of people in your largest OU
+([identity.md](identity.md#accounts)). Accounts the job could not check for a day show on the
+Admin home as **N directory accounts could not be checked**. With departments or companies,
+**N accounts share a confirmed address** now counts only pairs whose both accounts the admin sees.
+
 ## Addresses that link single sign-on (migration 0050, 0.0.158)
 
 **Link accounts by e-mail address** now links a provider's person only to a local account whose

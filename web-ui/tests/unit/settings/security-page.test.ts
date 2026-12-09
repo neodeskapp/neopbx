@@ -201,7 +201,8 @@ describe('Directory', () => {
 				display_name: 'Lea Brandt',
 				email: '',
 				dn: 'uid=lea',
-				groups: ['reception']
+				groups: ['reception'],
+				entry_id_attribute: 'entryUUID'
 			})
 		);
 		render(SecurityPage);
@@ -213,11 +214,28 @@ describe('Directory', () => {
 		await fireEvent.input(host, { target: { value: 'dc2.fernhill.example' } });
 		await userEvent.type(screen.getByRole('textbox', { name: 'Username to look up' }), 'lea');
 		await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
-		expect(await screen.findByText('Found Lea Brandt. Groups: reception.')).toBeInTheDocument();
+		expect(
+			await screen.findByText('Found Lea Brandt. Groups: reception. Unique ID: entryUUID.')
+		).toBeInTheDocument();
 		expect(server.posted('POST /api/settings/ldap/test')[0]).toEqual({
 			host: 'dc2.fernhill.example',
 			username: 'lea'
 		});
+	});
+
+	test('saves the hold-back share and refuses one over 100', async () => {
+		serve();
+		server.reply('PATCH /api/settings/ldap', ok({ ...ldap.data, hold_back_percent: 10 }));
+		render(SecurityPage);
+		const share = await screen.findByLabelText('Hold back from (%)');
+		expect(share).toHaveValue(50);
+		expect(screen.getByLabelText('Not checked for (hours)')).toHaveValue(24);
+		await fireEvent.input(share, { target: { value: '101' } });
+		expect(await screen.findByText('Type a whole number from 1 to 100.')).toBeInTheDocument();
+		await fireEvent.input(share, { target: { value: '10' } });
+		await userEvent.click(within(await bar()).getByRole('button', { name: 'Save changes' }));
+		await waitFor(() => expect(server.posted('PATCH /api/settings/ldap')).toHaveLength(1));
+		expect(server.posted('PATCH /api/settings/ldap')[0]).toEqual({ hold_back_percent: 10 });
 	});
 
 	test('Test connection comes after the switch, the host and every other setting it tests', async () => {
