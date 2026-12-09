@@ -4,9 +4,12 @@
 # grows.
 #
 # A pull request runs the jobs its changes can affect, and a nightly run on
-# main runs them all again. A failed nightly run opens an issue (or
-# comments on the open one). Nothing runs again on the push to main: the
-# pull request was tested.
+# main runs them all again. A merge to main runs the few jobs that find
+# what breaks when two pull requests meet; a newer merge cancels that run.
+# A failed nightly run opens an issue "Nightly CI failed", a failed run of
+# a merge one "CI on main failed" with the commits since main was last
+# green (or comments on the open one); the next green run of a merge
+# closes the latter.
 #
 # Which jobs a pull request runs: the job "changes" asks .github/ci/jobs.py,
 # which holds the rules; its tests run in the repo checks, and a test there
@@ -65,6 +68,8 @@
 #                           README.md, CHANGELOG.md, CONTRIBUTING.md,
 #                           TRADEMARKS.md, NOTICE.md, LICENSE,
 #                           THIRD_PARTY_NOTICES.md
+#   A merge to main runs:
+#                           checks, go, web, contract
 # path-table-end
 #
 # "CI passed" is the one check that sums the run up. A merge waits for it.
@@ -74,6 +79,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   schedule:
     - cron: '23 2 * * *'
   # By hand on any branch: gh workflow run ci.yml --ref <branch>
@@ -82,7 +89,8 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same pull request replaces a run that is still going
+# A newer push to the same pull request, or to main, replaces a run that is
+# still going
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
@@ -3197,6 +3205,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
+      actions: read
       contents: read
       issues: write
     steps:
@@ -3213,6 +3222,38 @@ jobs:
             gh issue comment "$n" --body "Failed again: $RUN"
           else
             gh issue create --title "$title" --body "The nightly run of CI on main failed: $RUN"
+          fi
+
+      # The run of a merge: an issue names the commits since main's last
+      # green run of a merge, and the next green run closes it
+      - name: Open, update or close the issue of a failed run on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          SHA: ${{ github.sha }}
+        run: |
+          title="CI on main failed"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ "$FAILED" != true ]; then
+            if [ -n "$n" ]; then
+              gh issue close "$n" --comment "Green again at $SHA: $RUN"
+            fi
+            exit 0
+          fi
+          green=$(gh run list --workflow ci.yml --branch main --event push --status success -L 1 --json headSha -q '.[0].headSha')
+          if [ -n "$green" ]; then
+            range="https://github.com/$GH_REPO/compare/$green...$SHA"
+          else
+            range="every commit up to $SHA (no green run of a merge yet)"
+          fi
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Failed again at $SHA: $RUN"
+          else
+            gh issue create --title "$title" --body "The run of CI after a merge to main failed at $SHA: $RUN
+          The first failing commit is in $range."
           fi
 
       # The script comes from the run's own commit
