@@ -153,9 +153,9 @@ func TestAFloodOfChatsReachesTheStaffOnlyUpToTheWidgetsLimit(t *testing.T) {
 				t.Errorf("agent %d got %d pushes", a, f.pushes.per[a])
 			}
 		}
-		// The challenge costs four more bits while the widget is full.
+		// The challenge costs the most extra bits while the widget is full.
 		f.w.Challenge = widget.ChallengeProofOfWork
-		if c, err := f.widgets.Challenge(f.ctx, f.w); err != nil || c.Bits != widget.DefaultPoWBits+4 {
+		if c, err := f.widgets.Challenge(f.ctx, f.w); err != nil || c.Bits != widget.DefaultPoWBits+widget.MaxExtraBits {
 			t.Errorf("the challenge of a full widget: %+v %v", c, err)
 		}
 		f.w.Challenge = widget.ChallengeOff

@@ -364,8 +364,15 @@ func (s *Service) admitChat(ctx context.Context, w Widget, offline bool) error {
 	return nil
 }
 
+// MaxExtraBits is the most work a busy widget's challenge adds: each bit
+// doubles it. With the widget's own solver on a slow phone 18 bits take
+// about a second and 22 bits half a minute or more, while a script solves
+// 22 bits in a fraction of a second: more work would only keep honest
+// visitors waiting. The limits do the work.
+const MaxExtraBits = 2
+
 // extraBits is the work a widget's challenge costs on top of the
-// default: one bit (twice the work) for each quarter of WaitingChats that
+// default: one bit (twice the work) for each half of WaitingChats that
 // waits, so a flood costs more than a visitor of a quiet site pays.
 func (s *Service) extraBits(ctx context.Context, w Widget) int {
 	id, _ := ParseID(w.ID)
@@ -373,11 +380,8 @@ func (s *Service) extraBits(ctx context.Context, w Widget) int {
 	if err != nil || w.Limits.WaitingChats <= 0 {
 		return 0
 	}
-	extra := (4*n + w.Limits.WaitingChats - 1) / w.Limits.WaitingChats
-	if extra > 4 {
-		extra = 4
-	}
-	return extra
+	extra := (MaxExtraBits*n + w.Limits.WaitingChats - 1) / w.Limits.WaitingChats
+	return min(extra, MaxExtraBits)
 }
 
 func (s *Service) open(ctx context.Context, w Widget) bool {

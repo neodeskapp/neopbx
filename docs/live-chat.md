@@ -155,8 +155,10 @@ The built-in one is a proof of work: the browser finds a number whose SHA-256 to
 signed token starts with 18 zero bits, about a quarter of a million hashes, under a second in the
 widget's own hash function. The server keeps no state until the answer comes and takes each token
 once. A script that wants a thousand chats does the work a thousand times, on top of the limits.
-While chats wait on a widget the work grows: one bit more (twice the work) for each quarter of
-`waiting_chats` that waits, up to 22 bits when the widget is full. A challenge issued before the
+While chats wait on a widget the work grows: one bit more (twice the work) for each half of
+`waiting_chats` that waits, up to 20 bits when the widget is full. It grows no further because
+a slow phone already needs several seconds for 20 bits, while a script solves even 22 bits in a
+fraction of a second. A challenge issued before the
 widget got busier counts only with the work it was issued with less one bit, so challenges cannot be
 stocked cheaply before a flood.
 
@@ -252,7 +254,7 @@ defaults: put 20 chats into the agents' list at once, then about 20 more each ha
 earlier ones end, so never more than 20 at a time; make each agent's phone ring for them at most
 once every two minutes, however many widgets the company has; and keep the widget's chat answering
 busy to honest visitors for as long as it keeps 20 chats waiting. Those visitors can still leave a
-message with the offline form. The challenge costs it about four million hashes per chat while the
+message with the offline form. The challenge costs it about a million hashes per chat while the
 widget is full, a fraction of a second for native code, so the limit does the work, not the
 challenge. Offline messages do not end by themselves: 20 of them keep the offline form refusing
 until an agent handles them, and the live chat goes on. Each widget has its own limits, so a
