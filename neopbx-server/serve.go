@@ -7,11 +7,14 @@ import (
 	"fmt"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/discord"
+	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax"
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 	"github.com/neodeskapp/neopbx/neopbx-server/transcripts"
 	"io"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -423,7 +426,21 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	}
 	calls.OnChange(flows.Invalidate)
 	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
-	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService, widgets, lookups)
+	// Discord voice channels: a bot runs only once an admin saved its
+	// token; without one nothing talks to Discord (docs/discord.md).
+	discordService, err := discordcalls.New(discordcalls.Options{DB: db, Secret: secret, Version: version(), I18n: bundle,
+		Manager:  discord.NewManager(discord.Options{Version: version(), Log: slog.Default()}),
+		Language: func() string { return cfg.DefaultLanguage }})
+	if err != nil {
+		log.Printf("FATAL: discord: %v", err)
+		return exitFailed
+	}
+	if err := discordService.Start(ctx); err != nil {
+		log.Printf("WARN: the Discord bots did not start: %v", err)
+	}
+	defer discordService.Manager().Close()
+	calls.OnChange(discordService.Invalidate)
+	link, err := startPBX(ctx, cfg, db, bus, mc, certManager, calls, statuses, pres, sec, registry, mediaFolder.Library(), queueService, hub, vm, notifier, rec, feats, mediaFolder, faxes, sup, points, flowRuntime, meetingService, widgets, lookups, discordService)
 	if err != nil {
 		log.Printf("FATAL: the link to Asterisk: %v", err)
 		return exitFailed
@@ -456,7 +473,7 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	srv, err := console.New(console.Options{
 		Config: cfg, Store: db, Bus: bus, I18n: bundle, WebUI: ui, Metrics: mc, Jobs: registry, PBX: link, Live: hub, Calling: calls, Forwarding: statuses, Presence: pres, Queues: queueService, Supervisor: sup, Voicemail: vm, Fax: faxes, Certs: certManager, Media: mediaFolder, Push: push, MobilePush: mobile, Notifier: notifier, Recording: rec, Lookup: lookups,
 		Security: sec, CallLimits: callLimits, Webhooks: webhookService, RoutePoints: points, Sites: siteSrv.svc, Widgets: widgets,
-		PhoneStore: phones, Meetings: meetingService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
+		PhoneStore: phones, Meetings: meetingService, Discord: discordService, Secret: secret, Version: version(), Commit: Commit, BuildDate: BuildDate, Restart: askRestart,
 	})
 	if err != nil {
 		log.Printf("FATAL: %v", err)

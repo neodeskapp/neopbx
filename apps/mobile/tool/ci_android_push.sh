@@ -103,6 +103,9 @@ export NEOPBX_PORT NEOPBX_PASSWORD
 export NEOPBX_SIP_ADDR="${NEOPBX_SIP_ADDR:-127.0.0.1:5060}"
 export CALL_ENGINE_CONTROL_LISTEN="0.0.0.0:${control_port}"
 export CALL_ENGINE_DRIVER_CMD="bash '$driver_script'"
+# Audio through the emulator drops blocks and wobbles; the checks know its
+# pattern (emulator.go in the harness, #853)
+export CALL_ENGINE_EMULATOR_AUDIO=1
 
 cd "$repo_root/apps/mobile/packages/call_engine/tool/asterisk_test"
 go run .
