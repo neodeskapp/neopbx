@@ -34,9 +34,13 @@ When a person comes back from the directory or a provider, `identity.Account` de
    names follow the source, and its e-mail address too, as a confirmed one: a directory's always,
    a provider's only when the provider says it is verified. A disabled account is refused.
 2. Otherwise, for a provider with **Link accounts by e-mail address** on and a verified address,
-   the one local account with that address becomes the provider's account. Its password ends.
-   An account with a system role is never linked this way. The audit log says
-   `account.identity_linked`.
+   the one local account that has that address as a confirmed one (`email_confirmed`: an admin
+   set it, or the person opened the link mailed to it; [accounts.md](accounts.md#e-mail-addresses))
+   becomes the provider's account. An address someone typed and never confirmed links nothing,
+   so nobody can catch a colleague's first sign-in by typing the colleague's address. Every
+   credential the account had ends, the audit log says `account.identity_linked` with what ended,
+   and the account's address gets the mail `identity_linked`. An account with a system role is
+   never linked this way.
 3. Otherwise, with **Create accounts at sign-in** on, a new account (`account.created_at_sign_in`).
    A name another account has is refused (`account_signs_in_otherwise`); NeoPBX never takes over
    an account by its name.
@@ -76,8 +80,15 @@ secret, so it runs where the server runs, like `reset-password`.
 from another claim (**E-mail claim**) counts as verified only when it is the `email` claim's
 address, and a userinfo answer that names another address than the ID token without its own
 `email_verified` makes it unverified. An unverified address never replaces the address of an
-existing account and never links one (rule 2); a new account starts with it, as the person could
-type it under Your account.
+existing account and never links one (rule 2); a new account starts with it as an unconfirmed one.
+
+**A provider that never verifies addresses.** Link accounts by e-mail address is refused (409
+`link_needs_verified_addresses`) for a provider whose discovery document lists the claims it sends
+without `email_verified`, as Microsoft Entra ID's does: such a provider never says an address is
+verified, so the setting would link nobody, and its `email` claim is one people and tenants can
+set. The check runs when the setting is switched on and when the issuer changes. A provider whose
+document lists no claims, or cannot be read at that moment, passes; each sign-in still links only
+a verified address.
 
 ## Roles from groups
 
