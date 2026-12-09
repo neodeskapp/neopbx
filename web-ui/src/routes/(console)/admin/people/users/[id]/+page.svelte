@@ -1070,36 +1070,12 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.band {
-		position: relative;
 		display: grid;
 		grid-template-columns: minmax(0, 1fr) auto;
 		align-items: center;
 		gap: 16px;
 		margin-bottom: 22px;
-		padding: 14px 18px 14px 20px;
-		overflow: hidden;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-tint);
-	}
-	.band::before {
-		position: absolute;
-		inset: 0 auto 0 0;
-		width: 3px;
-		background: var(--np-lime);
-		content: '';
-	}
-	.band.is-warn {
-		background: var(--np-amber-tint);
-	}
-	.band.is-warn::before {
-		background: var(--np-amber);
-	}
-	.band.is-neutral {
-		background: transparent;
-	}
-	.band.is-neutral::before {
-		background: var(--np-line-strong);
+		padding-block: 14px 14px;
 	}
 	.band-copy {
 		display: grid;

@@ -158,9 +158,11 @@
 	.tab:hover {
 		color: var(--text);
 	}
+	/* The open tab: in ink, underlined in ink, like the tabs under a page's title */
 	.tab[aria-selected='true'] {
-		border-bottom-color: var(--accent);
+		border-bottom-color: var(--text);
 		color: var(--text);
+		font-weight: 600;
 	}
 	.tab:disabled {
 		color: var(--text-muted);
