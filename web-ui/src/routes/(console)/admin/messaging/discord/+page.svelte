@@ -14,10 +14,11 @@
 	import { deleteChannel, endChannel, listChannels, type DiscordChannel } from '#lib/api/discord.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import { accessLines } from '#lib/discord/discord.ts';
+	import EntryTabs from '#lib/shell/EntryTabs.svelte';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
-	import { can, canWrite } from '#lib/state/session.svelte.ts';
+	import { entryTitle } from '#lib/shell/nav-model.ts';
+	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuDivider from '#lib/ui/MenuDivider.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -34,7 +35,6 @@
 	const canEdit = canWrite('discord.edit');
 
 	let rows = $state.raw<DiscordChannel[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let departments = $state.raw<Department[]>([]);
@@ -47,7 +47,6 @@
 			const page = await listChannels({ limit: PAGE_SIZE, offset: 0 });
 			if (gen !== generation) return;
 			rows = page.items;
-			total = page.total;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -152,7 +151,7 @@
 {#if allowed}
 	<div class="page discord-page">
 		<div class="page-head">
-			<h2 class="sr-only">{t('server.nav.discord')}</h2>
+			<h1>{entryTitle(session.nav, 'admin', 'messaging', t('server.nav.discord'))}</h1>
 			{#if canEdit}
 				<div class="page-actions">
 					<Button variant="primary" class="add-channel" icon={ICONS.add} onclick={() => (editing = 'new')}
@@ -161,29 +160,26 @@
 				</div>
 			{/if}
 		</div>
+		<EntryTabs area="admin" entry="messaging" />
 		<section class="section" aria-label={t('discord.channels')}>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('discord.count_one', 'discord.count_other', total))}
-						values={{ count: total }}
+			{#if !loading && !loadError && !rows.length}
+				<p class="empty">{t('discord.no_channels')}</p>
+			{:else}
+				<div class="discord-table">
+					<Table
+						{rows}
+						{columns}
+						key={(c) => c.id}
+						label={t('discord.channels')}
+						loading={loading && !rows.length}
+						loadingText={t('discord.loading')}
+						error={loadError}
+						onretry={() => void load()}
+						emptyText={t('discord.no_channels')}
+						onrowclick={canEdit ? (c) => (editing = c) : undefined}
 					/>
 				</div>
 			{/if}
-			<div class="discord-table">
-				<Table
-					{rows}
-					{columns}
-					key={(c) => c.id}
-					label={t('discord.channels')}
-					loading={loading && !rows.length}
-					loadingText={t('discord.loading')}
-					error={loadError}
-					onretry={() => void load()}
-					emptyText={t('discord.no_channels')}
-					onrowclick={canEdit ? (c) => (editing = c) : undefined}
-				/>
-			</div>
 		</section>
 	</div>
 	{#if editing}
@@ -203,8 +199,9 @@
 {/if}
 
 <style>
-	.list-count {
+	.empty {
 		margin: 0;
+		color: var(--text-muted);
 	}
 	.discord-table :global(.cell-sub),
 	.discord-table :global(.cell-line) {
