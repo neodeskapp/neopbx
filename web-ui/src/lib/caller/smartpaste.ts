@@ -10,7 +10,7 @@
  * - `smartPasteNumber` is what the dial pad offers by itself: only a clear
  *   phone number of six digits and more from a short text, never a date, a
  *   time, an amount, an address on the web, a sign-in code or TAN (four to
- *   eight digits in one run that do not start with 0 or +), and never
+ *   eight digits that do not start with 0 or +, also in groups), and never
  *   anything hidden in a link.
  *
  * Both return the number as the dial pad dials it ("+493023125417"), or
@@ -50,7 +50,7 @@ const SEMVER = /^v?\d{1,3}\.\d{1,3}\.\d{1,3}$/i;
 const CANDIDATE =
 	/(?<![\p{L}\p{N}\p{M}_@])(?:(?:#31#|\*31#|\*67|\*82)\s*)?(?:\+\d{1,3}(?:\s*\(0\))?|\(\d{1,5}\)|\d)[\d\s\-()/.]{1,28}\d(?![\p{L}\p{N}\p{M}_])/gu;
 const MIXED_BEFORE = /(?:\+\s*)?(?:\d\p{L}|\p{L}\d)[\p{L}\d]*[\s\-()/.]*$/u;
-/** A sign-in code or TAN rather than a phone number */
+/** A sign-in code or TAN rather than a phone number, tested on the number as dialled ("482 913" too) */
 const CODE_LIKE = /^[1-9]\d{3,7}$/;
 
 const EMERGENCY = new Set(
@@ -177,7 +177,7 @@ function fromSentence(raw: string, strict: boolean): string | null {
 		if (len > 16) continue;
 		const emergency = EMERGENCY.has(digits) && (!strict || raw.trim() === token);
 		if (len < 6 && !emergency) continue;
-		if (strict && CODE_LIKE.test(token)) continue;
+		if (strict && CODE_LIKE.test(cleaned)) continue;
 		if (cleaned.startsWith('+') && len < 5) continue;
 		let score = len;
 		if (cleaned.startsWith('+')) score += 20;
@@ -217,7 +217,7 @@ export function smartPasteNumber(raw: string): string | null {
 	if (text === null || text.length > 160) return null;
 	if (URI_SCHEME.test(text)) return direct(text, 3, 16);
 	const n = direct(text, 6, 16);
-	if (n) return CODE_LIKE.test(text) ? null : n;
+	if (n) return CODE_LIKE.test(n) ? null : n;
 	if (PHONE_CHARS.test(text) || notAPhoneNumber(text)) return null;
 	return fromSentence(text, true);
 }
