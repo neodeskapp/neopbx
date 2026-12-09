@@ -60,8 +60,12 @@ describe('the email address on Your account', () => {
 		stepUpRequest.finish(true);
 		await waitFor(() => expect(changed).toHaveBeenCalled());
 		expect(calls.filter((c) => c === 'PATCH /api/me')).toHaveLength(2);
-		expect(changed.mock.calls[0][0].email).toBe('erika@fernhill-it.example');
-		expect(changed.mock.calls[0][0].email_pending).toBe('erika.new@fernhill-it.example');
+		expect(changed).toHaveBeenCalledWith(
+			expect.objectContaining({
+				email: 'erika@fernhill-it.example',
+				email_pending: 'erika.new@fernhill-it.example'
+			})
+		);
 	});
 
 	test('names only, with the address as it is, need no step-up', async () => {
