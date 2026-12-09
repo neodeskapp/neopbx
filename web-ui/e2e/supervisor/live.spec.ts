@@ -110,14 +110,20 @@ test('the board loads the people once and keeps them through its reloads (#850)'
 	await signIn(context, 'owner');
 	let boards = 0;
 	let peopleLoads = 0;
-	const withPeople: string[] = [];
-	page.on('response', async (r) => {
+	// The answers are read once the steps are done: a reload that answers as the test ends
+	// must not fail it (#900)
+	const answers: Promise<string | null>[] = [];
+	page.on('response', (r) => {
 		const path = new URL(r.url()).pathname;
 		if (path === '/api/supervisor/live/people') peopleLoads++;
 		if (path !== '/api/supervisor/live' || !r.ok()) return;
 		boards++;
-		const body = (await r.json()) as { data: Record<string, unknown> };
-		if ('people' in body.data) withPeople.push(r.url());
+		answers.push(
+			r
+				.json()
+				.then((body: { data: Record<string, unknown> }) => ('people' in body.data ? r.url() : null))
+				.catch(() => null)
+		);
 	});
 	await open(page, '/supervisor/live', 'Live');
 	await expect.poll(() => peopleLoads).toBe(1);
@@ -136,6 +142,7 @@ test('the board loads the people once and keeps them through its reloads (#850)'
 
 	await endAll(owner);
 	expect(peopleLoads).toBe(1);
+	const withPeople = (await Promise.all(answers)).filter((u) => u !== null);
 	expect(withPeople).toEqual([]);
 });
 

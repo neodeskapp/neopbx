@@ -75,8 +75,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callAddTitle => 'Thêm người vào cuộc gọi';
 
   @override
-  String callCalledYou(String number) {
-    return 'Đã gọi cho bạn từ $number';
+  String callAnd(String first, String second) {
+    return '$first và $second';
   }
 
   @override
@@ -170,15 +170,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callFindColleague => 'Tìm đồng nghiệp';
 
   @override
-  String get callGood => 'Kết nối tốt';
-
-  @override
   String get callHangUp => 'Gác máy';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, đang giữ. Chuyển sang cuộc gọi này';
-  }
 
   @override
   String get callHereNow => 'Cuộc gọi này hiện ở đây';
@@ -273,11 +265,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Đang giữ $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Trên $line từ $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Cuộc gọi với $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Bạn đã gọi $number';
   }
 
   @override
@@ -2290,9 +2272,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsCallWaiting => 'Cuộc gọi chờ';
 
   @override
-  String get settingsCallWaitingHint => 'Cho phép cuộc gọi thứ hai đổ chuông khi bạn đang gọi.';
-
-  @override
   String get settingsCalls => 'Cuộc gọi';
 
   @override
@@ -2373,9 +2352,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Cuộc gọi đến';
-
-  @override
-  String get settingsNotifyCallsHint => 'Luôn bật để bạn không bỏ lỡ cuộc gọi nào.';
 
   @override
   String get settingsNotifyHidePreview => 'Ẩn người gửi và nội dung tin nhắn';
@@ -2506,12 +2482,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get settingsTestSpeaker => 'Phát âm thử';
 
   @override
-  String get settingsTextSize => 'Cỡ chữ';
-
-  @override
-  String get settingsTextSizeHint => 'Theo cài đặt cỡ chữ của điện thoại.';
-
-  @override
   String get settingsTitle => 'Cài đặt';
 
   @override
@@ -2590,11 +2560,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Nhập mã';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Tài khoản: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2701,11 +2666,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Quét mã QR';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Phiên của bạn đã kết thúc trên máy chủ nên bạn cần đăng nhập lại.';
@@ -2896,11 +2856,6 @@ class AppLocalizationsVi extends AppLocalizations {
   String get teamDepartment => 'Phòng ban';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, máy lẻ $number';
-  }
-
-  @override
   String get teamEmptyText => 'Đồng nghiệp và trạng thái của họ sẽ hiện ở đây.';
 
   @override
@@ -2958,11 +2913,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count đang chờ';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active / $total đang hoạt động';
   }
 
   @override
@@ -3148,10 +3098,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Không tải được các lời chào.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Người gọi nghe một lời chào trước tiếng bíp. Nếu bạn không có lời chào riêng, lời nhắc mặc định sẽ phát.';
 
   @override
   String get voicemailGroupAdmin => 'Hộp thư';

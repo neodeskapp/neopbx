@@ -119,6 +119,9 @@ func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link,
 	if err := b.waitReady(ctx); err != nil {
 		return nil, err
 	}
+	if err := b.waitLeft(ctx, req.GuildID); err != nil {
+		return nil, err
+	}
 	b.mu.Lock()
 	busy := b.links[req.GuildID] != nil
 	b.mu.Unlock()
@@ -183,6 +186,25 @@ func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link,
 	go l.nicknames()
 	b.log.Info("joined a Discord voice channel for a call", "guild", req.GuildID, "channel", req.ChannelID)
 	return l, nil
+}
+
+// waitLeft waits until the bot's last link in the guild has left Discord:
+// its leave would otherwise take the bot out of the channel, and reset its
+// nickname, after a new link joined.
+func (b *Bot) waitLeft(ctx context.Context, guild string) error {
+	for {
+		b.mu.Lock()
+		l := b.leaving[guild]
+		b.mu.Unlock()
+		if l == nil {
+			return nil
+		}
+		select {
+		case <-l.done:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
 
 // fail undoes a link that did not get to the channel.
@@ -296,6 +318,9 @@ func (l *Link) endErr(r Reason, err error) {
 	l.once.Do(func() {
 		l.reason, l.err = r, err
 		l.cancel()
+		l.bot.mu.Lock()
+		l.bot.leaving[l.guild] = l
+		l.bot.mu.Unlock()
 		l.unregister()
 		if vc := l.vc.Load(); vc != nil {
 			vc.quiet()
@@ -318,6 +343,11 @@ func (l *Link) endErr(r Reason, err error) {
 		l.bot.log.Info("left a Discord voice channel", "guild", l.guild, "channel", l.channel, "reason", string(r), "err", err,
 			"frames_from_asterisk", l.stats.fromPhone.Load(), "frames_to_discord", l.stats.toDiscord.Load(),
 			"frames_from_discord", l.stats.fromDiscord.Load(), "frames_to_asterisk", l.stats.toPhone.Load())
+		l.bot.mu.Lock()
+		if l.bot.leaving[l.guild] == l {
+			delete(l.bot.leaving, l.guild)
+		}
+		l.bot.mu.Unlock()
 		close(l.done)
 	})
 }

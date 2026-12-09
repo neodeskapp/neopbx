@@ -21,6 +21,20 @@ abstract final class CallSamples {
 
   static const incoming = CallViewState(party: _nordlicht, phase: CallPhase.incoming, line: 'the Support line');
 
+  static const ringingOut = CallViewState(
+    party: _lea,
+    phase: CallPhase.outgoing,
+    outgoing: true,
+    ringingOut: true,
+    devices: _devices,
+    audioRouteItems: _earAndSpeaker,
+  );
+
+  static const _earAndSpeaker = [
+    CallAudioRouteItem(id: 'earpiece', name: '', kind: CallAudioRouteKind.earpiece, active: true),
+    CallAudioRouteItem(id: 'speaker', name: '', kind: CallAudioRouteKind.speaker, active: false),
+  ];
+
   static const active = CallViewState(
     party: _nordlicht,
     phase: CallPhase.active,
@@ -40,7 +54,10 @@ abstract final class CallSamples {
     recording: true,
     recordingFor: Duration(seconds: 12),
     devices: _devices,
-    audioRoutes: _routes,
+    audioRouteItems: [
+      CallAudioRouteItem(id: 'earpiece', name: '', kind: CallAudioRouteKind.earpiece, active: false),
+      CallAudioRouteItem(id: 'speaker', name: '', kind: CallAudioRouteKind.speaker, active: true),
+    ],
   );
 
   static const onHold = CallViewState(
@@ -86,6 +103,15 @@ abstract final class CallSamples {
     audioRoutes: _routes,
   );
 
+  static const joined = CallViewState(
+    party: _lea,
+    phase: CallPhase.active,
+    elapsed: Duration(minutes: 1, seconds: 12),
+    others: ['Lea Brandt', 'Nordlicht Bäckerei'],
+    devices: _devices,
+    audioRouteItems: _earAndSpeaker,
+  );
+
   static const weak = CallViewState(
     party: _nordlicht,
     phase: CallPhase.active,
@@ -118,12 +144,14 @@ abstract final class CallSamples {
   /// Every sample with its name, in the order of the mock-up's table.
   static const all = <String, CallViewState>{
     'incoming': incoming,
+    'ringing-out': ringingOut,
     'in-a-call': active,
-    'muted-and-recording': muted,
+    'muted-recording-speaker': muted,
     'on-hold': onHold,
     'second-call-rings': secondRings,
     'two-calls': twoCalls,
     'transfer-ask-first': transferAskFirst,
+    'joined': joined,
     'weak-connection': weak,
     'reconnecting': reconnecting,
     'call-moved': moved,

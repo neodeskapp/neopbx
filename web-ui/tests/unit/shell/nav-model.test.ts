@@ -7,6 +7,7 @@ import {
 	activeAreaFor,
 	breadcrumb,
 	defaultHref,
+	defaultPage,
 	entryTitle,
 	findEntry,
 	findNavMatch,
@@ -33,6 +34,13 @@ describe('hasRail and defaultHref', () => {
 		expect(defaultHref(supervisor)).toBe('/supervisor/live');
 		expect(defaultHref(user)).toBe('/phone');
 		expect(defaultHref([])).toBe('/phone');
+	});
+
+	test('defaultPage names the start page by its entry', () => {
+		expect(defaultPage(owner)).toEqual({ href: '/admin', text: 'Home' });
+		expect(defaultPage(supervisor)).toEqual({ href: '/supervisor/live', text: 'Live' });
+		expect(defaultPage(user)).toEqual({ href: '/phone', text: 'Phone' });
+		expect(defaultPage([])).toEqual({ href: '/phone', text: '' });
 	});
 });
 

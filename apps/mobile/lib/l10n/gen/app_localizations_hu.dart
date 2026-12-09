@@ -77,8 +77,8 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callAddTitle => 'Személy hozzáadása a híváshoz';
 
   @override
-  String callCalledYou(String number) {
-    return 'Hívott téged innen: $number';
+  String callAnd(String first, String second) {
+    return '$first és $second';
   }
 
   @override
@@ -173,15 +173,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callFindColleague => 'Kolléga keresése';
 
   @override
-  String get callGood => 'Jó kapcsolat';
-
-  @override
   String get callHangUp => 'Hívás bontása';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, tartásban. Váltás erre a hívásra';
-  }
 
   @override
   String get callHereNow => 'Ez a hívás most itt van';
@@ -276,11 +268,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Tartásban $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Itt: $line, innen: $number';
   }
 
   @override
@@ -434,11 +421,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Hívás vele: $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Hívtad: $number';
   }
 
   @override
@@ -2297,9 +2279,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsCallWaiting => 'Hívásvárakoztatás';
 
   @override
-  String get settingsCallWaitingHint => 'Második hívás csörgésének engedélyezése hívás közben.';
-
-  @override
   String get settingsCalls => 'Hívások';
 
   @override
@@ -2379,9 +2358,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Bejövő hívások';
-
-  @override
-  String get settingsNotifyCallsHint => 'Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.';
 
   @override
   String get settingsNotifyHidePreview => 'Feladó és üzenetszöveg elrejtése';
@@ -2513,12 +2489,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get settingsTestSpeaker => 'Teszthang lejátszása';
 
   @override
-  String get settingsTextSize => 'Szövegméret';
-
-  @override
-  String get settingsTextSizeHint => 'A telefon szövegméret-beállítását követi.';
-
-  @override
   String get settingsTitle => 'Beállítások';
 
   @override
@@ -2599,11 +2569,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Add meg a kódot';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Fiók: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2711,11 +2676,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get signInScanQr => 'QR-kód beolvasása';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'A munkameneted véget ért a szerveren, ezért újra be kell jelentkezned.';
@@ -2907,11 +2867,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get teamDepartment => 'Osztály';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, $number mellék';
-  }
-
-  @override
   String get teamEmptyText => 'A kollégáid és az állapotuk itt jelennek meg.';
 
   @override
@@ -2969,11 +2924,6 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count várakozik';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active / $total aktív';
   }
 
   @override
@@ -3160,10 +3110,6 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'A köszöntések betöltése nem sikerült.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'A hívók köszöntést hallanak a hangjelzés előtt. Saját köszöntés nélkül az alapértelmezett bemondás szól.';
 
   @override
   String get voicemailGroupAdmin => 'Hangposta';

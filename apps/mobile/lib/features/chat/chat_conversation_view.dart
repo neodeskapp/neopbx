@@ -684,14 +684,14 @@ class _ConversationHeader extends StatelessWidget {
             const SizedBox(width: NeoSpace.s1),
             NeoIconButton(
               icon: NeoIcons.call,
-              outline: true,
+              disc: true,
               label: l10n.dialCallTarget(cleanTitle),
               onPressed: callDisabled ? null : onCall,
             ),
           ],
           Builder(
             builder: (anchor) => NeoIconButton(
-              icon: ChatIcons.more,
+              icon: NeoIcons.more,
               label: l10n.chatConversationActions,
               onPressed: () => onMore(anchor),
             ),
@@ -715,7 +715,6 @@ class _StatusActionBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s4, NeoSpace.s2, NeoSpace.s3, NeoSpace.s2),
       decoration: BoxDecoration(
-        color: c.fill,
         border: Border(bottom: BorderSide(color: c.line)),
       ),
       child: Row(
@@ -745,13 +744,9 @@ class _InlineBanner extends StatelessWidget {
     final c = context.neo;
     return Semantics(
       liveRegion: true,
-      child: Container(
-        padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s3, NeoSpace.s2, NeoSpace.s1, NeoSpace.s2),
-        decoration: BoxDecoration(
-          color: c.bg,
-          border: Border.all(color: isError ? c.red : c.lineStrong),
-          borderRadius: BorderRadius.circular(NeoRadius.m),
-        ),
+      // A plain row: the sentence (red when something failed) and Close.
+      child: Padding(
+        padding: const EdgeInsetsDirectional.fromSTEB(0, NeoSpace.s1, 0, NeoSpace.s1),
         child: Row(
           children: [
             Expanded(
@@ -817,9 +812,9 @@ class _MessageTile extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
                     decoration: BoxDecoration(
-                      // Quiet monochrome distinction: own messages on fill, others on bg, hairline border.
-                      color: isMine ? c.fill : c.bg,
-                      border: Border.all(color: c.line),
+                      // Filled shapes without a frame ("Flat"); one's own a shade
+                      // darker than the others'.
+                      color: isMine ? Color.alphaBlend(c.ink.withValues(alpha: 0.08), c.bg) : c.fill,
                       borderRadius: BorderRadius.circular(NeoRadius.m),
                     ),
                     child: Column(
@@ -902,21 +897,27 @@ class _ReplyQuote extends StatelessWidget {
     final c = context.neo;
     final l10n = context.l10n;
     return Container(
+      // The quoted message in ink 2 above the reply, without a bar.
       margin: const EdgeInsets.only(bottom: NeoSpace.s2),
-      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s2, 2, NeoSpace.s2, 2),
-      decoration: BoxDecoration(
-        border: BorderDirectional(start: BorderSide(color: c.lineStrong, width: 2)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (replyTo.authorName.isNotEmpty)
-            Text(
-              sanitizeChatSingleLine(replyTo.authorName),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(NeoIcons.reply, size: 14, color: c.ink2),
+                const SizedBox(width: NeoSpace.s1),
+                Flexible(
+                  child: Text(
+                    sanitizeChatSingleLine(replyTo.authorName),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: NeoText.caption.copyWith(color: c.ink2, fontWeight: FontWeight.w500),
+                  ),
+                ),
+              ],
             ),
           Text(
             replyTo.deleted ? l10n.chatMessageDeleted : sanitizeChatSingleLine(replyTo.preview),
@@ -1071,7 +1072,7 @@ class _ImageAttachmentState extends State<_ImageAttachment> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(_failed ? NeoIcons.problem : ChatIcons.photo, size: 20, color: c.ink2),
+        Icon(_failed ? NeoIcons.problem : NeoIcons.photo, size: 20, color: c.ink2),
         const SizedBox(width: NeoSpace.s2),
         Flexible(
           child: Text(
@@ -1099,17 +1100,13 @@ class _FileAttachment extends StatelessWidget {
     final c = context.neo;
     final cleanName = sanitizeChatSingleLine(file.name);
     final canOpen = isSafeToOpenAttachment(fileName: file.name, mimeType: file.mediaType);
-    return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s2, NeoSpace.s1, NeoSpace.s1, NeoSpace.s1),
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border.all(color: c.line),
-        borderRadius: BorderRadius.circular(NeoRadius.s),
-      ),
+    // The file as a row inside its message, without a box of its own.
+    return Padding(
+      padding: const EdgeInsetsDirectional.symmetric(vertical: NeoSpace.s1),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ChatIcons.file, size: 20, color: c.ink2),
+          Icon(NeoIcons.file, size: 20, color: c.ink2),
           const SizedBox(width: NeoSpace.s2),
           Flexible(
             child: Column(
@@ -1127,7 +1124,7 @@ class _FileAttachment extends StatelessWidget {
             ),
           ),
           if (canOpen) NeoIconButton(icon: NeoIcons.openOutside, label: l10n.chatOpenFile, onPressed: onOpen),
-          NeoIconButton(icon: ChatIcons.download, label: l10n.chatSaveFile, onPressed: onSave),
+          NeoIconButton(icon: NeoIcons.download, label: l10n.chatSaveFile, onPressed: onSave),
         ],
       ),
     );
@@ -1167,7 +1164,7 @@ class _OutboxMessageTile extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: NeoSpace.s3, vertical: NeoSpace.s2),
                 decoration: BoxDecoration(
                   color: c.fill,
-                  border: Border.all(color: isFailed ? c.red : c.lineStrong),
+                  border: isFailed ? Border.all(color: c.red) : null,
                   borderRadius: BorderRadius.circular(NeoRadius.m),
                 ),
                 child: Column(
@@ -1189,7 +1186,7 @@ class _OutboxMessageTile extends StatelessWidget {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(isFailed ? NeoIcons.problem : ChatIcons.clock, size: 14, color: isFailed ? c.red : c.ink2),
+                        Icon(isFailed ? NeoIcons.problem : NeoIcons.clock, size: 14, color: isFailed ? c.red : c.ink2),
                         const SizedBox(width: 4),
                         Flexible(
                           child: Text(statusLabel, style: NeoText.caption.copyWith(color: isFailed ? c.red : c.ink2)),
@@ -1319,12 +1316,12 @@ class _Composer extends StatelessWidget {
               if (editing == null && conversation.kind != 'external')
                 Builder(
                   builder: (anchor) =>
-                      NeoIconButton(icon: ChatIcons.attach, label: l10n.chatAttach, onPressed: () => onAttach(anchor)),
+                      NeoIconButton(icon: NeoIcons.attach, label: l10n.chatAttach, onPressed: () => onAttach(anchor)),
                 ),
               if (editing == null && quickReplies.isNotEmpty)
                 Builder(
                   builder: (anchor) => NeoIconButton(
-                    icon: ChatIcons.quickReply,
+                    icon: NeoIcons.quickReply,
                     label: l10n.chatQuickReplies,
                     onPressed: () => onQuickReply(anchor),
                   ),
@@ -1364,7 +1361,7 @@ class _Composer extends StatelessWidget {
               const SizedBox(width: NeoSpace.s1),
               NeoIconButton(
                 icon: editing != null ? NeoIcons.check : NeoIcons.send,
-                outline: true,
+                disc: true,
                 label: editing != null ? l10n.chatSaveEdit : l10n.chatSend,
                 onPressed: canSend ? onSubmit : null,
               ),
@@ -1393,13 +1390,9 @@ class _ComposerBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.neo;
     return Container(
+      // What the reply answers: a plain row over the field, no bar.
       margin: const EdgeInsets.only(bottom: NeoSpace.s2),
-      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s3, NeoSpace.s1, NeoSpace.s1, NeoSpace.s1),
-      decoration: BoxDecoration(
-        color: c.fill,
-        borderRadius: BorderRadius.circular(NeoRadius.s),
-        border: BorderDirectional(start: BorderSide(color: c.ink, width: 2)),
-      ),
+      padding: const EdgeInsetsDirectional.only(start: NeoSpace.s1),
       child: Row(
         children: [
           Expanded(
@@ -1445,19 +1438,14 @@ class _UploadProgressChip extends StatelessWidget {
 
     return Container(
       margin: const EdgeInsets.only(bottom: NeoSpace.s1),
-      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s3, NeoSpace.s1, NeoSpace.s1, NeoSpace.s1),
-      decoration: BoxDecoration(
-        color: c.bg,
-        border: Border.all(color: failed ? c.red : c.line),
-        borderRadius: BorderRadius.circular(NeoRadius.s),
-      ),
+      padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s1, 0, 0, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
             children: [
-              Icon(failed ? NeoIcons.problem : ChatIcons.file, size: 18, color: failed ? c.red : c.ink2),
+              Icon(failed ? NeoIcons.problem : NeoIcons.file, size: 18, color: failed ? c.red : c.ink2),
               const SizedBox(width: NeoSpace.s2),
               Expanded(
                 child: Column(

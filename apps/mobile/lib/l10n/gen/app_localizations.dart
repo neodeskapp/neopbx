@@ -265,11 +265,11 @@ abstract class AppLocalizations {
   /// **'Add a person to the call'**
   String get callAddTitle;
 
-  /// Product key mobile.call.called_you
+  /// Product key mobile.call.and
   ///
   /// In en, this message translates to:
-  /// **'Called you from {number}'**
-  String callCalledYou(String number);
+  /// **'{first} and {second}'**
+  String callAnd(String first, String second);
 
   /// Product key caller.call.controls
   ///
@@ -439,23 +439,11 @@ abstract class AppLocalizations {
   /// **'Find a colleague'**
   String get callFindColleague;
 
-  /// Product key mobile.call.good
-  ///
-  /// In en, this message translates to:
-  /// **'Good connection'**
-  String get callGood;
-
   /// Product key mobile.call.hang_up
   ///
   /// In en, this message translates to:
   /// **'Hang up'**
   String get callHangUp;
-
-  /// Product key mobile.call.held_row
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, on hold. Swap to this call'**
-  String callHeldRow(String name);
 
   /// Product key mobile.call.here_now
   ///
@@ -600,12 +588,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On hold {time}'**
   String callOnHold(String time);
-
-  /// Product key mobile.call.on_line_from
-  ///
-  /// In en, this message translates to:
-  /// **'On {line} from {number}'**
-  String callOnLineFrom(String line, String number);
 
   /// Product key mobile.call.perm_allow
   ///
@@ -882,12 +864,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call with {name}'**
   String callWith(String name);
-
-  /// Product key mobile.call.you_called
-  ///
-  /// In en, this message translates to:
-  /// **'You called {number}'**
-  String callYouCalled(String number);
 
   /// Product key common.cancel
   ///
@@ -4249,12 +4225,6 @@ abstract class AppLocalizations {
   /// **'Call waiting'**
   String get settingsCallWaiting;
 
-  /// Product key mobile.settings.call_waiting_hint
-  ///
-  /// In en, this message translates to:
-  /// **'Allow a second call to ring while you are on a call.'**
-  String get settingsCallWaitingHint;
-
   /// Product key mobile.settings.calls
   ///
   /// In en, this message translates to:
@@ -4410,12 +4380,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Incoming calls'**
   String get settingsNotifyCalls;
-
-  /// Product key mobile.settings.notify_calls_hint
-  ///
-  /// In en, this message translates to:
-  /// **'Always on so you do not miss a call.'**
-  String get settingsNotifyCallsHint;
 
   /// Product key mobile.settings.notify_hide_preview
   ///
@@ -4657,18 +4621,6 @@ abstract class AppLocalizations {
   /// **'Play a test tone'**
   String get settingsTestSpeaker;
 
-  /// Product key mobile.settings.text_size
-  ///
-  /// In en, this message translates to:
-  /// **'Text size'**
-  String get settingsTextSize;
-
-  /// Product key mobile.settings.text_size_hint
-  ///
-  /// In en, this message translates to:
-  /// **'Follows the phone’s text size setting.'**
-  String get settingsTextSizeHint;
-
   /// Product key mobile.settings.title
   ///
   /// In en, this message translates to:
@@ -4818,12 +4770,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the code'**
   String get signInCodeTitle;
-
-  /// Product key mobile.sign_in.enrol_account
-  ///
-  /// In en, this message translates to:
-  /// **'Account: {account}'**
-  String signInEnrolAccount(String account);
 
   /// Product key mobile.sign_in.enrol_account_note
   ///
@@ -4998,12 +4944,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan QR code'**
   String get signInScanQr;
-
-  /// Product key mobile.sign_in.server
-  ///
-  /// In en, this message translates to:
-  /// **'{host}, NeoPBX {version}'**
-  String signInServer(String host, String version);
 
   /// Product key mobile.sign_in.session_ended
   ///
@@ -5353,12 +5293,6 @@ abstract class AppLocalizations {
   /// **'Department'**
   String get teamDepartment;
 
-  /// Product key mobile.team.department_extension
-  ///
-  /// In en, this message translates to:
-  /// **'{department}, extension {number}'**
-  String teamDepartmentExtension(String department, String number);
-
   /// Product key mobile.team.empty_text
   ///
   /// In en, this message translates to:
@@ -5466,12 +5400,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{state}, {count} waiting'**
   String teamQueueWaiting(String count, String state);
-
-  /// Product key mobile.team.queues_summary
-  ///
-  /// In en, this message translates to:
-  /// **'{active} of {total} active'**
-  String teamQueuesSummary(String active, String total);
 
   /// Product key mobile.team.search
   ///
@@ -5820,12 +5748,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The greetings could not be loaded.'**
   String get voicemailGreetingsFailed;
-
-  /// Product key voicemail.greetings_intro
-  ///
-  /// In en, this message translates to:
-  /// **'Callers hear a greeting before the tone. Without one of your own the default prompt plays.'**
-  String get voicemailGreetingsIntro;
 
   /// Product key voicemail.group_admin
   ///

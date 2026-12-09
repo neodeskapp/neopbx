@@ -75,8 +75,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callAddTitle => 'Přidat osobu do hovoru';
 
   @override
-  String callCalledYou(String number) {
-    return 'Volal(a) ti z $number';
+  String callAnd(String first, String second) {
+    return '$first a $second';
   }
 
   @override
@@ -169,15 +169,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callFindColleague => 'Najít kolegu';
 
   @override
-  String get callGood => 'Dobré připojení';
-
-  @override
   String get callHangUp => 'Zavěsit';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, podrženo. Přepnout na tento hovor';
-  }
 
   @override
   String get callHereNow => 'Tento hovor je teď tady';
@@ -272,11 +264,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Podrženo $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Na $line z $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Hovor s $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Volal(a) jsi na $number';
   }
 
   @override
@@ -2286,9 +2268,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsCallWaiting => 'Čekající hovor';
 
   @override
-  String get settingsCallWaitingHint => 'Povolit vyzvánění druhého hovoru během probíhajícího hovoru.';
-
-  @override
   String get settingsCalls => 'Hovory';
 
   @override
@@ -2368,9 +2347,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Příchozí hovory';
-
-  @override
-  String get settingsNotifyCallsHint => 'Vždy zapnuto, aby vám neunikl žádný hovor.';
 
   @override
   String get settingsNotifyHidePreview => 'Skrýt odesílatele a text zprávy';
@@ -2501,12 +2477,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get settingsTestSpeaker => 'Přehrát zkušební tón';
 
   @override
-  String get settingsTextSize => 'Velikost textu';
-
-  @override
-  String get settingsTextSizeHint => 'Řídí se nastavením velikosti textu v telefonu.';
-
-  @override
   String get settingsTitle => 'Nastavení';
 
   @override
@@ -2585,11 +2555,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Zadej kód';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Účet: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2697,11 +2662,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Naskenovat QR kód';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Tvoje relace na serveru skončila, přihlas se prosím znovu.';
@@ -2892,11 +2852,6 @@ class AppLocalizationsCs extends AppLocalizations {
   String get teamDepartment => 'Oddělení';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, klapka $number';
-  }
-
-  @override
   String get teamEmptyText => 'Tví kolegové a jejich stav se zobrazí tady.';
 
   @override
@@ -2954,11 +2909,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count čeká';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active z $total aktivních';
   }
 
   @override
@@ -3144,9 +3094,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Pozdravy se nepodařilo načíst.';
-
-  @override
-  String get voicemailGreetingsIntro => 'Volající uslyší pozdrav před tónem. Bez vlastního hraje výchozí hlášení.';
 
   @override
   String get voicemailGroupAdmin => 'Schránka';

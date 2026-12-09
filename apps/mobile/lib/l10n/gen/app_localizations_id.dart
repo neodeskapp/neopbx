@@ -76,8 +76,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get callAddTitle => 'Tambahkan orang ke panggilan';
 
   @override
-  String callCalledYou(String number) {
-    return 'Menelepon Anda dari $number';
+  String callAnd(String first, String second) {
+    return '$first dan $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get callFindColleague => 'Cari rekan';
 
   @override
-  String get callGood => 'Koneksi baik';
-
-  @override
   String get callHangUp => 'Tutup telepon';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, ditahan. Beralih ke panggilan ini';
-  }
 
   @override
   String get callHereNow => 'Panggilan ini sekarang di sini';
@@ -274,11 +266,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Ditahan $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Di $line dari $number';
   }
 
   @override
@@ -433,11 +420,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Panggilan dengan $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Anda menelepon $number';
   }
 
   @override
@@ -2293,9 +2275,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsCallWaiting => 'Panggilan tunggu';
 
   @override
-  String get settingsCallWaitingHint => 'Izinkan panggilan kedua berdering saat Anda sedang menelepon.';
-
-  @override
   String get settingsCalls => 'Panggilan';
 
   @override
@@ -2376,9 +2355,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Panggilan masuk';
-
-  @override
-  String get settingsNotifyCallsHint => 'Selalu aktif agar Anda tidak melewatkan panggilan.';
 
   @override
   String get settingsNotifyHidePreview => 'Sembunyikan pengirim dan teks pesan';
@@ -2510,12 +2486,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get settingsTestSpeaker => 'Putar nada uji';
 
   @override
-  String get settingsTextSize => 'Ukuran teks';
-
-  @override
-  String get settingsTextSizeHint => 'Mengikuti pengaturan ukuran teks ponsel.';
-
-  @override
   String get settingsTitle => 'Pengaturan';
 
   @override
@@ -2597,11 +2567,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Masukkan kode';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Akun: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2709,11 +2674,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Pindai kode QR';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Sesi Anda berakhir di server, sehingga Anda perlu masuk lagi.';
@@ -2905,11 +2865,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get teamDepartment => 'Departemen';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, ekstensi $number';
-  }
-
-  @override
   String get teamEmptyText => 'Rekan Anda dan status mereka muncul di sini.';
 
   @override
@@ -2967,11 +2922,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count menunggu';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active dari $total aktif';
   }
 
   @override
@@ -3159,10 +3109,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Salam tidak dapat dimuat.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Penelepon mendengar salam sebelum nada. Tanpa salam sendiri, pengumuman default yang diputar.';
 
   @override
   String get voicemailGroupAdmin => 'Kotak pesan suara';

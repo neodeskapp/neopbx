@@ -64,6 +64,8 @@ func init() {
 		contract.Case{Name: "delete-missing", Method: "DELETE", Path: "/api/discord/channels/" + missing},
 		contract.Case{Name: "calls-missing", Path: "/api/discord/channels/" + missing + "/calls"},
 		contract.Case{Name: "end-missing", Method: "POST", Path: "/api/discord/channels/" + missing + "/end"},
+		// The channels one may call: none on the test stack, for every role.
+		contract.Case{Name: "mine", Path: "/api/me/discord-channels"},
 		contract.Case{Name: "token-revoke", Method: "DELETE", Path: "/api/tokens/{token_id}", Roles: owner},
 	)
 }

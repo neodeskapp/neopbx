@@ -75,8 +75,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callAddTitle => '向通话添加人员';
 
   @override
-  String callCalledYou(String number) {
-    return '从 $number 给你打了电话';
+  String callAnd(String first, String second) {
+    return '$first和$second';
   }
 
   @override
@@ -168,15 +168,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callFindColleague => '查找同事';
 
   @override
-  String get callGood => '连接良好';
-
-  @override
   String get callHangUp => '挂断';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name，保持中。切换到此通话';
-  }
 
   @override
   String get callHereNow => '此通话现在在这里';
@@ -270,11 +262,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return '保持中 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '在 $line，来自 $number';
   }
 
   @override
@@ -427,11 +414,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String callWith(String name) {
     return '与 $name 通话';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '你拨打了 $number';
   }
 
   @override
@@ -2265,9 +2247,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsCallWaiting => '呼叫等待';
 
   @override
-  String get settingsCallWaitingHint => '通话时允许第二个来电响铃。';
-
-  @override
   String get settingsCalls => '通话';
 
   @override
@@ -2346,9 +2325,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => '来电';
-
-  @override
-  String get settingsNotifyCallsHint => '始终开启，避免漏接来电。';
 
   @override
   String get settingsNotifyHidePreview => '隐藏发送者和消息正文';
@@ -2479,12 +2455,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTestSpeaker => '播放测试音';
 
   @override
-  String get settingsTextSize => '文字大小';
-
-  @override
-  String get settingsTextSizeHint => '跟随手机的文字大小设置。';
-
-  @override
   String get settingsTitle => '设置';
 
   @override
@@ -2562,11 +2532,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInCodeTitle => '输入验证码';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return '账号：$account';
-  }
 
   @override
   String get signInEnrolAccountNote => '继续前请确认你信任此电话系统。此手机将登录到创建该代码的账号。';
@@ -2666,11 +2631,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInScanQr => '扫描二维码';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host，NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => '你的会话已在服务器上结束，因此需要重新登录。';
@@ -2861,11 +2821,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get teamDepartment => '部门';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department，分机 $number';
-  }
-
-  @override
   String get teamEmptyText => '你的同事及其状态会显示在这里。';
 
   @override
@@ -2923,11 +2878,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state，$count 人等待';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active/$total 已激活';
   }
 
   @override
@@ -3113,9 +3063,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => '无法加载问候语。';
-
-  @override
-  String get voicemailGreetingsIntro => '来电者在提示音前会听到问候语。没有自己的问候语时播放默认提示音。';
 
   @override
   String get voicemailGroupAdmin => '语音信箱';
@@ -3400,8 +3347,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callAddTitle => '在通話中新增人員';
 
   @override
-  String callCalledYou(String number) {
-    return '從 $number 打給你';
+  String callAnd(String first, String second) {
+    return '$first和$second';
   }
 
   @override
@@ -3493,15 +3440,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callFindColleague => '尋找同事';
 
   @override
-  String get callGood => '連線良好';
-
-  @override
   String get callHangUp => '掛斷';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name，保留中。切換到這通電話';
-  }
 
   @override
   String get callHereNow => '這通電話現在在這裡';
@@ -3595,11 +3534,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String callOnHold(String time) {
     return '保留中 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '在 $line，來自 $number';
   }
 
   @override
@@ -3752,11 +3686,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String callWith(String name) {
     return '與 $name 通話';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '你撥打了 $number';
   }
 
   @override
@@ -5590,9 +5519,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsCallWaiting => '插撥';
 
   @override
-  String get settingsCallWaitingHint => '通話時允許第二通來電響鈴。';
-
-  @override
   String get settingsCalls => '通話';
 
   @override
@@ -5671,9 +5597,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsNotifyCalls => '來電';
-
-  @override
-  String get settingsNotifyCallsHint => '一律開啟，避免漏接來電。';
 
   @override
   String get settingsNotifyHidePreview => '隱藏寄件者與訊息內容';
@@ -5804,12 +5727,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsTestSpeaker => '播放測試音';
 
   @override
-  String get settingsTextSize => '文字大小';
-
-  @override
-  String get settingsTextSizeHint => '跟隨手機的文字大小設定。';
-
-  @override
   String get settingsTitle => '設定';
 
   @override
@@ -5887,11 +5804,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInCodeTitle => '輸入驗證碼';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return '帳號：$account';
-  }
 
   @override
   String get signInEnrolAccountNote => '繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。';
@@ -5991,11 +5903,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInScanQr => '掃描 QR 碼';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host，NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => '你的工作階段已在伺服器上結束，因此需要重新登入。';
@@ -6186,11 +6093,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get teamDepartment => '部門';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department，分機 $number';
-  }
-
-  @override
   String get teamEmptyText => '你的同事及其狀態會顯示在這裡。';
 
   @override
@@ -6248,11 +6150,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state，$count 人等待';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active/$total 已啟用';
   }
 
   @override
@@ -6438,9 +6335,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get voicemailGreetingsFailed => '無法載入問候語。';
-
-  @override
-  String get voicemailGreetingsIntro => '來電者在提示音前會聽到問候語。沒有自己的問候語時播放預設提示音。';
 
   @override
   String get voicemailGroupAdmin => '語音信箱';

@@ -75,8 +75,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callAddTitle => 'เพิ่มคนเข้าสาย';
 
   @override
-  String callCalledYou(String number) {
-    return 'โทรหาคุณจาก $number';
+  String callAnd(String first, String second) {
+    return '$first และ $second';
   }
 
   @override
@@ -169,15 +169,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callFindColleague => 'ค้นหาเพื่อนร่วมงาน';
 
   @override
-  String get callGood => 'การเชื่อมต่อดี';
-
-  @override
   String get callHangUp => 'วางสาย';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name พักสายอยู่ สลับไปสายนี้';
-  }
 
   @override
   String get callHereNow => 'สายนี้อยู่ที่นี่แล้ว';
@@ -272,11 +264,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'พักสาย $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'ทาง $line จาก $number';
   }
 
   @override
@@ -429,11 +416,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'สายกับ $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'คุณโทรหา $number';
   }
 
   @override
@@ -2278,9 +2260,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsCallWaiting => 'สายซ้อน';
 
   @override
-  String get settingsCallWaitingHint => 'อนุญาตให้สายที่สองดังขณะกำลังคุยสายอยู่';
-
-  @override
   String get settingsCalls => 'การโทร';
 
   @override
@@ -2360,9 +2339,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'สายเรียกเข้า';
-
-  @override
-  String get settingsNotifyCallsHint => 'เปิดไว้เสมอเพื่อไม่ให้พลาดสายเรียกเข้า';
 
   @override
   String get settingsNotifyHidePreview => 'ซ่อนชื่อผู้ส่งและข้อความ';
@@ -2493,12 +2469,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get settingsTestSpeaker => 'เล่นเสียงทดสอบ';
 
   @override
-  String get settingsTextSize => 'ขนาดข้อความ';
-
-  @override
-  String get settingsTextSizeHint => 'ใช้ตามการตั้งค่าขนาดข้อความของโทรศัพท์';
-
-  @override
   String get settingsTitle => 'การตั้งค่า';
 
   @override
@@ -2576,11 +2546,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'ป้อนรหัส';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'บัญชี: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2685,11 +2650,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInScanQr => 'สแกนคิวอาร์โค้ด';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'เซสชันของคุณสิ้นสุดบนเซิร์ฟเวอร์แล้ว จึงต้องเข้าสู่ระบบอีกครั้ง';
@@ -2880,11 +2840,6 @@ class AppLocalizationsTh extends AppLocalizations {
   String get teamDepartment => 'แผนก';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, ภายใน $number';
-  }
-
-  @override
   String get teamEmptyText => 'เพื่อนร่วมงานและสถานะของพวกเขาจะแสดงที่นี่';
 
   @override
@@ -2942,11 +2897,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, รอสาย $count ราย';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return 'เปิดใช้งาน $active จาก $total';
   }
 
   @override
@@ -3132,10 +3082,6 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'โหลดคำทักทายไม่ได้';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'ผู้โทรจะได้ยินคำทักทายก่อนเสียงสัญญาณ ถ้าไม่มีของคุณเอง จะเล่นข้อความแจ้งเริ่มต้น';
 
   @override
   String get voicemailGroupAdmin => 'กล่องข้อความเสียง';

@@ -223,7 +223,7 @@ export type InvitationHours = (typeof INVITATION_HOURS)[number];
 
 export const AppInvitation = v.object({
 	id: v.string(),
-	state: v.picklist(['open', 'used', 'withdrawn', 'replaced', 'expired']),
+	state: v.picklist(['open', 'unusable', 'used', 'withdrawn', 'replaced', 'expired']),
 	created_at: Time,
 	expires_at: Time,
 	/** The username of the admin who made it */
@@ -322,5 +322,20 @@ export function setUserPanelAccess(id: string, sections: Record<string, Level>):
 	return api(wrapped(PanelAccessRows), `/api/users/${encodeURIComponent(id)}/panel-access`, {
 		method: 'PUT',
 		body: { sections }
+	});
+}
+
+/** What POST /api/users/email-confirmations did: the accounts marked, and the others with the reason */
+export const EmailConfirmations = v.object({
+	confirmed_ids: v.array(v.string()),
+	skipped: v.array(v.object({ user_id: v.string(), code: v.string() }))
+});
+export type EmailConfirmations = v.InferOutput<typeof EmailConfirmations>;
+
+/** Marks the addresses of these accounts as confirmed (a step-up first; each account the admin may manage) */
+export function confirmEmails(userIds: readonly string[]): Promise<EmailConfirmations> {
+	return api(wrapped(EmailConfirmations), '/api/users/email-confirmations', {
+		method: 'POST',
+		body: { user_ids: userIds }
 	});
 }

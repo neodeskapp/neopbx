@@ -8,10 +8,17 @@
  * The first test checks the checker on a page of its own, so it also runs
  * against the fixture server: it must find a bar, a card and an outlined
  * button, and must not flag a row list, a field or a dialog.
+ *
+ * The seeded server has no calls, so the live board is also checked with
+ * calls up, a caller waiting, a parked call and a listen-in of one's own:
+ * live-board-calls.json, recorded from a server with a simulated Asterisk,
+ * goes into the board's answer.
  */
+import fs from 'node:fs';
 import type { Page } from '@playwright/test';
 import { test, expect } from '../fixtures.ts';
-import { UI } from '../roles.ts';
+import { UI, authFile } from '../roles.ts';
+import { keptSession } from '../stack.ts';
 import { ALLOW, findFlatViolations, type FlatAllow, type FlatViolation } from './flat-rules.ts';
 
 /** The web caller is walked on its own below (CALLER_PAGES) */
@@ -64,6 +71,8 @@ async function pagesOf(page: Page, area: string): Promise<string[]> {
 		for (const t of e.tabs) hrefs.add(t.href.split('#')[0]!);
 	}
 	if (area === 'phone') hrefs.add('/account');
+	// A call with its recording's player and a transcript (the first call of the log has neither)
+	if (area === 'supervisor') hrefs.add('/supervisor/calls/seed0103');
 	return [...hrefs].filter((h) => !NOT_CONSOLE.test(h));
 }
 
@@ -215,4 +224,108 @@ test.describe('web caller pages', () => {
 			expect(found, 'looks the Flat rules rule out').toEqual([]);
 		});
 	}
+});
+
+test.describe('the live board with calls', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ allowProblems: /./ });
+
+	const calls = JSON.parse(
+		fs.readFileSync(new URL('./live-board-calls.json', import.meta.url), 'utf8')
+	) as Record<string, unknown>;
+
+	for (const run of [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	]) {
+		test(`at ${run.width} px in ${run.scheme} has no bars, cards or outlined buttons, nor has its transfer sheet`, async ({
+			page
+		}) => {
+			await page.route(
+				(url) => url.pathname === `${UI}/api/supervisor/live`,
+				async (route) => {
+					const res = await route.fetch();
+					const body = (await res.json()) as { data: Record<string, unknown> };
+					await route.fulfill({ response: res, json: { ...body, data: { ...body.data, ...calls } } });
+				}
+			);
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			await page.goto(`${UI}/supervisor/live`);
+			await settle(page);
+			const card = page.locator('.call-card[data-call-id]', { hasText: 'Ben Schulz' });
+			await expect(card.getByRole('button', { name: 'End' })).toBeVisible();
+			const found = (await page.evaluate(findFlatViolations, ALLOW)).map(
+				(v) => `${v.kind}: ${v.path} (${v.why}) "${v.text}"`
+			);
+			await card.getByRole('button', { name: 'Transfer' }).click();
+			await expect(page.getByRole('dialog', { name: 'Transfer call' })).toBeVisible();
+			await page.waitForTimeout(400);
+			for (const v of await page.evaluate(findFlatViolations, ALLOW)) {
+				found.push(`transfer sheet ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+			}
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
+	}
+});
+
+test.describe('pages outside the console', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ role: 'anonymous', allowProblems: /./ });
+
+	/** Signed out: sign-in, a password link, an invitation, the error page, a kiosk and a meeting's guest page */
+	async function pages(baseURL: string): Promise<string[]> {
+		const owner = await keptSession(baseURL, authFile('owner'));
+		const room = (await (await owner.ctx.get('/api/meetings/personal')).json()) as { data: { link: string } };
+		await owner.ctx.dispose();
+		return [
+			'/login',
+			'/set-password',
+			'/invite',
+			'/error/404',
+			'/error/500',
+			'/kiosk',
+			`/meet/${room.data.link}`
+		];
+	}
+
+	for (const run of [
+		{ width: 1440, height: 900, scheme: 'light' as const },
+		{ width: 390, height: 844, scheme: 'dark' as const }
+	]) {
+		test(`at ${run.width} px in ${run.scheme} have no bars, cards or outlined buttons`, async ({
+			page,
+			baseURL
+		}) => {
+			test.setTimeout(3 * 60_000);
+			await page.setViewportSize({ width: run.width, height: run.height });
+			await page.emulateMedia({ colorScheme: run.scheme, reducedMotion: 'reduce' });
+			const found: string[] = [];
+			for (const href of await pages(baseURL!)) {
+				await page.goto(`${UI}${href}`);
+				// The kiosk page without a token has only its sentence, no heading
+				await expect(page.locator('main').first()).toBeVisible({ timeout: 15_000 });
+				await expect(page.locator('main').first()).not.toBeEmpty();
+				await page.waitForTimeout(500);
+				for (const v of await page.evaluate(findFlatViolations, ALLOW)) {
+					found.push(`${href} ${v.kind}: ${v.path} (${v.why}) "${v.text}"`);
+				}
+			}
+			expect(found, 'looks the Flat rules rule out').toEqual([]);
+		});
+	}
+});
+
+test.describe('a page a role may not open', () => {
+	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
+	test.use({ role: 'user', allowProblems: /./ });
+
+	test('names the start page it leads to, and is flat (#791)', async ({ page }) => {
+		await page.goto(`${UI}/admin/people`);
+		await expect(
+			page.getByRole('heading', { level: 1, name: "You don't have access to this page" })
+		).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Go to Phone' })).toHaveAttribute('href', `${UI}/phone`);
+		expect(await page.evaluate(findFlatViolations, ALLOW)).toEqual([]);
+	});
 });

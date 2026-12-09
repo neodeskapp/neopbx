@@ -391,6 +391,29 @@ func (s *Service) SessionOnly(next http.Handler) http.Handler {
 	})
 }
 
+// OwnSignIns is a guard for routes that list or end the signed-in
+// person's own sign-ins: a browser session or the person's own phone app
+// (#763), no API token, and not while signed in as someone else. A session
+// an invitation made never gets here: it may use only its setup routes.
+func (s *Service) OwnSignIns(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := From(r)
+		if p == nil {
+			kit.SignInRequired(w, r)
+			return
+		}
+		if p.Session == nil && p.App == nil {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.token_not_allowed", nil), "token_not_allowed")
+			return
+		}
+		if p.Impersonator != nil {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.not_while_impersonating", nil), "not_while_impersonating")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // StepUpWindow is how long a step-up counts.
 const StepUpWindow = 5 * time.Minute
 

@@ -124,6 +124,16 @@ class InvitationDetails {
   bool get anyMethod => password || passkey;
 }
 
+/// Whose account an enrolment code signs in, as the server answers it
+/// (`POST /api/app/enrolment`). A name in the link itself proves nothing.
+@immutable
+class EnrolmentAccount {
+  const EnrolmentAccount({required this.username, required this.displayName});
+
+  final String username;
+  final String displayName;
+}
+
 /// An identity provider the sign-in page offers.
 @immutable
 class SignInProvider {
@@ -154,6 +164,7 @@ class SignInState {
     this.pendingEnrolment,
     this.existingEnrolAccount = '',
     this.invitation,
+    this.enrolAccount,
     this.recoveryCodes = const [],
   });
 
@@ -195,6 +206,9 @@ class SignInState {
   /// Whose account a pending or used invitation is for.
   final InvitationDetails? invitation;
 
+  /// Whose account [pendingEnrolment] signs in, from the server.
+  final EnrolmentAccount? enrolAccount;
+
   /// Recovery codes to show once after a passkey setup.
   final List<String> recoveryCodes;
 
@@ -222,6 +236,7 @@ class SignInState {
     bool clearPendingEnrolment = false,
     String? existingEnrolAccount,
     InvitationDetails? invitation,
+    EnrolmentAccount? enrolAccount,
     List<String>? recoveryCodes,
   }) => SignInState(
     step: step ?? this.step,
@@ -244,6 +259,7 @@ class SignInState {
     invitation: clearPendingEnrolment && step != SignInStep.setupSignIn && step != SignInStep.setupRecovery
         ? null
         : (invitation ?? this.invitation),
+    enrolAccount: clearPendingEnrolment ? null : (enrolAccount ?? this.enrolAccount),
     recoveryCodes: recoveryCodes ?? this.recoveryCodes,
   );
 }
@@ -707,8 +723,8 @@ class SignInFlow extends Notifier<SignInState> {
   }
 
   /// Validates a `neopbx://enrol#...` URI or an invitation locally and shows
-  /// the confirmation step. An enrolment sends nothing before the person
-  /// confirms; an invitation asks the server it names whose account it is.
+  /// the confirmation step. Before the person confirms, the app only asks the
+  /// server the code names whose account it is; nothing is used or stored.
   Future<void> offerEnrolmentLink(String raw) async {
     final allowHttp = ref.read(appConfigProvider).allowPlainHttp;
     final (link, problem) = parseSetupUri(raw, allowPlainHttp: allowHttp);
@@ -766,10 +782,14 @@ class SignInFlow extends Notifier<SignInState> {
     await _discardPendingKey();
     if (!ref.mounted) return;
     InvitationDetails? invitation;
+    EnrolmentAccount? enrolAccount;
+    state = state.copyWith(busy: true, clearProblem: true);
     if (link.isInvitation) {
-      state = state.copyWith(busy: true, clearProblem: true);
       invitation = await _peekInvitation(link);
       if (invitation == null || !ref.mounted) return;
+    } else {
+      enrolAccount = await _peekEnrolment(link);
+      if (enrolAccount == null || !ref.mounted) return;
     }
     state = state.copyWith(
       step: SignInStep.enrolConfirm,
@@ -777,6 +797,7 @@ class SignInFlow extends Notifier<SignInState> {
       pendingEnrolment: link,
       existingEnrolAccount: existingAccount,
       invitation: invitation,
+      enrolAccount: enrolAccount,
       busy: false,
       clearProblem: true,
     );
@@ -820,6 +841,38 @@ class SignInFlow extends Notifier<SignInState> {
     }
   }
 
+  /// `POST /api/app/enrolment`: whose account the code signs in, without using
+  /// it (#764). Sets the problem and answers null when it does not work.
+  Future<EnrolmentAccount?> _peekEnrolment(EnrolmentLink link) async {
+    final connection = _factory.connectPublic(address: link.server);
+    try {
+      final info = await connection.api.peekAppEnrolment(body: PeekAppEnrolmentBody(secret: link.secret));
+      return EnrolmentAccount(username: info.username, displayName: info.displayName);
+    } on ApiException catch (e) {
+      if (!ref.mounted) return null;
+      state = e.status == 404 && e.code == 'enrolment_invalid'
+          ? state.copyWith(
+              step: SignInStep.address,
+              busy: false,
+              clearPendingEnrolment: true,
+              problem: SignInProblem.enrolExpired,
+            )
+          : _failed(e).copyWith(step: SignInStep.address, clearPendingEnrolment: true);
+      return null;
+    } on Object {
+      if (!ref.mounted) return null;
+      state = state.copyWith(
+        step: SignInStep.address,
+        busy: false,
+        clearPendingEnrolment: true,
+        problem: SignInProblem.notNeoPbx,
+      );
+      return null;
+    } finally {
+      connection.close();
+    }
+  }
+
   /// Cancels an unconfirmed enrolment and discards the secret from memory.
   void cancelEnrolment() {
     _closeConnection();
@@ -834,6 +887,7 @@ class SignInFlow extends Notifier<SignInState> {
     final enrol = state.pendingEnrolment;
     if (enrol == null) return;
     if (enrol.isInvitation) return _redeemInvitation(enrol);
+    final account = state.enrolAccount;
     state = state.copyWith(busy: true, clearProblem: true, address: enrol.server);
     _closeConnection();
     final connection = _factory.connectPublic(address: enrol.server);
@@ -845,7 +899,7 @@ class SignInFlow extends Notifier<SignInState> {
       );
       if (!ref.mounted) return;
       state = state.copyWith(clearPendingEnrolment: true);
-      await _finish(pair, username: enrol.account ?? '');
+      await _finish(pair, username: account?.username ?? '');
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       if (e.status == 404 || e.status == 405 || e.status == 501) {

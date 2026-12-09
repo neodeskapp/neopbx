@@ -75,8 +75,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callAddTitle => 'Додати особу до дзвінка';
 
   @override
-  String callCalledYou(String number) {
-    return 'Дзвонив(-ла) тобі з $number';
+  String callAnd(String first, String second) {
+    return '$first і $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callFindColleague => 'Знайти колегу';
 
   @override
-  String get callGood => 'Добре з’єднання';
-
-  @override
   String get callHangUp => 'Завершити';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, на утриманні. Перейти до цього дзвінка';
-  }
 
   @override
   String get callHereNow => 'Цей дзвінок тепер тут';
@@ -274,11 +266,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'На утриманні $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'На $line з $number';
   }
 
   @override
@@ -432,11 +419,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Дзвінок з $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Ти дзвонив(-ла) на $number';
   }
 
   @override
@@ -2290,9 +2272,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsCallWaiting => 'Очікування виклику';
 
   @override
-  String get settingsCallWaitingHint => 'Дозволити другий вхідний дзвінок під час розмови.';
-
-  @override
   String get settingsCalls => 'Дзвінки';
 
   @override
@@ -2372,9 +2351,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Вхідні дзвінки';
-
-  @override
-  String get settingsNotifyCallsHint => 'Завжди увімкнено, щоб не пропустити жодного дзвінка.';
 
   @override
   String get settingsNotifyHidePreview => 'Приховати відправника та текст повідомлення';
@@ -2505,12 +2481,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsTestSpeaker => 'Відтворити тестовий сигнал';
 
   @override
-  String get settingsTextSize => 'Розмір тексту';
-
-  @override
-  String get settingsTextSizeHint => 'Використовує налаштування розміру тексту телефону.';
-
-  @override
   String get settingsTitle => 'Налаштування';
 
   @override
@@ -2592,11 +2562,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Введи код';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Обліковий запис: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2704,11 +2669,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Сканувати QR-код';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Твою сесію завершено на сервері, тому потрібно увійти ще раз.';
@@ -2899,11 +2859,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get teamDepartment => 'Відділ';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, внутрішній $number';
-  }
-
-  @override
   String get teamEmptyText => 'Тут з’являються твої колеги та їхній статус.';
 
   @override
@@ -2961,11 +2916,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count очікує';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active з $total активні';
   }
 
   @override
@@ -3151,10 +3101,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Не вдалося завантажити привітання.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Абоненти чують привітання перед сигналом. Без власного звучить стандартне оголошення.';
 
   @override
   String get voicemailGroupAdmin => 'Скринька';

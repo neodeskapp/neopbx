@@ -444,6 +444,77 @@
         }
       }
     },
+    "/api/app/enrolment": {
+      "post": {
+        "operationId": "peekAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whose account an enrolment code signs in",
+        "description": "Needs no sign-in and does not use the code, so the app can show the account next to the server before the person confirms. 404 `enrolment_invalid` for every code that would not sign in, whatever the reason.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppEnrolmentInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/app/invitation": {
       "post": {
         "operationId": "peekAppInvitation",
@@ -6935,9 +7006,10 @@
         "operationId": "signOutEverywhere",
         "tags": ["auth"],
         "summary": "End every session of the account",
-        "description": "Browser sessions only.",
+        "description": "Ends every browser and app session of the account, the caller's own too. A browser session or the person's own phone app; API tokens get 403 `token_not_allowed`.",
         "security": [
-          { "session": [] }
+          { "session": [] },
+          { "appAccess": [], "appProof": [] }
         ],
         "responses": {
           "200": {
@@ -7003,7 +7075,7 @@
         "operationId": "confirmEmail",
         "tags": ["auth"],
         "summary": "Confirm an address with the link mailed to it",
-        "description": "Needs no sign-in: the link is the proof that the address is the account's. The address becomes the account's, as a confirmed one, and the old address gets a notice. The link works once (404 `link_invalid`).",
+        "description": "Needs no sign-in: the link is the proof that the address is the account's. The address becomes the account's, as a confirmed one, and the old address gets a notice. The link works once (404 `link_invalid`). An address another local account has as a confirmed one is refused with 409 `email_confirmed_elsewhere`, which names no account, and the link ends.",
         "security": [],
         "parameters": [
           {
@@ -7033,6 +7105,7 @@
           },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
       }
@@ -9375,9 +9448,10 @@
         "operationId": "listMySessions",
         "tags": ["me"],
         "summary": "The own sessions",
-        "description": "",
+        "description": "The browser sessions of the signed-in person, also for their own phone app (no browser session is `current` then). API tokens get 403 `token_not_allowed`.",
         "security": [
-          { "session": [] }
+          { "session": [] },
+          { "appAccess": [], "appProof": [] }
         ],
         "responses": {
           "200": {
@@ -9407,9 +9481,10 @@
         "operationId": "endMySession",
         "tags": ["me"],
         "summary": "End one of the own sessions",
-        "description": "",
+        "description": "Ends one browser session of the signed-in person, also from their own phone app. API tokens get 403 `token_not_allowed`.",
         "security": [
-          { "session": [] }
+          { "session": [] },
+          { "appAccess": [], "appProof": [] }
         ],
         "parameters": [
           {
@@ -10472,6 +10547,16 @@
             "description": "reachable, unreachable or no_device."
           },
           {
+            "name": "flag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["email_unconfirmed", "email_duplicate", "directory_entry_gone"]
+            },
+            "description": "email_unconfirmed: local accounts without a system role whose address nobody confirmed, which links no provider's person; email_duplicate: local accounts whose confirmed address another local account has confirmed too; directory_entry_gone: directory accounts the directory check disabled because their entry is gone."
+          },
+          {
             "name": "limit",
             "in": "query",
             "required": false,
@@ -10872,6 +10957,52 @@
         }
       }
     },
+    "/api/users/email-confirmations": {
+      "post": {
+        "operationId": "confirmUserEmails",
+        "tags": ["users"],
+        "summary": "Mark the addresses of many accounts as confirmed",
+        "description": "For an admin who checked that the addresses belong to their people, such as the addresses from before migration 0050, which link no provider's person until they are confirmed. Needs a step-up in a browser. Each account is checked as `PATCH /api/users/{id}` with `email_confirmed` checks it: one the admin may manage (never the own, never an owner), with an address that no other local account has as a confirmed one. Each confirmation is audited on its own (`account.updated`). The others are answered in `skipped` with the reason: `account_not_found`, `cannot_manage_account`, `owner_account`, `email_missing`, `email_already_confirmed`, `email_confirmed_elsewhere`.",
+        "x-permission": "account.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["user_ids"],
+                "additionalProperties": false,
+                "properties": {
+                  "user_ids": { "type": "array", "items": { "type": "string" }, "maxItems": 200, "description": "The accounts' ids, 1 to 200." }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/EmailConfirmations" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/users/avatars": {
       "get": {
         "operationId": "listAvatars",
@@ -10951,7 +11082,7 @@
         "operationId": "updateUser",
         "tags": ["users"],
         "summary": "Change an account's profile",
-        "description": "Only the members sent change. An address set here counts as confirmed: the admin may manage the account and vouches for it. `email_confirmed` true confirms the address the account has, false takes the confirmation back.",
+        "description": "Only the members sent change. An address set here counts as confirmed: the admin may manage the account and vouches for it. `email_confirmed` true confirms the address the account has, false takes the confirmation back. An address another local account has as a confirmed one is never confirmed twice: `email_confirmed` true is refused with 409 `email_confirmed_elsewhere`, and an address set here stays unconfirmed.",
         "x-permission": "account.edit",
         "security": [
           { "session": [] },
@@ -11018,6 +11149,7 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
           "412": {
             "$ref": "#/components/responses/Error"
           },
@@ -61701,6 +61833,78 @@
           }
         }
       }
+    },
+    "/api/me/discord-channels": {
+      "get": {
+        "operationId": "listMyDiscordChannels",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the Discord channels one may call",
+        "description": "The Discord channels one may dial from one's own extension: those whose inside rules let the extension's department in, when one has discord.use there. Needs no discord.view; an account without an extension gets an empty list.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyDiscordChannelPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -61858,12 +62062,13 @@
             "type": "string",
             "enum": [
               "open",
+              "unusable",
               "used",
               "withdrawn",
               "replaced",
               "expired"
             ],
-            "description": "open until used, withdrawn, replaced by a newer invitation or expired."
+            "description": "open until used, withdrawn, replaced by a newer invitation or expired. unusable: still open, but its use would be refused now, because its maker no longer manages the account or the account cannot take an invitation any more; it works again if that changes back."
           },
           "created_at": {
             "type": "string",
@@ -62175,6 +62380,33 @@
           "link",
           "expires_at"
         ]
+      },
+      "AppEnrolmentInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "display_name",
+          "install_name",
+          "expires_at"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "install_name": {
+            "type": "string",
+            "description": "The name the code gives the install, empty when the app names it."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
       },
       "AppDiscovery": {
         "type": "object",
@@ -64778,6 +65010,25 @@
             "description": "RFC 3339 in UTC with milliseconds."
           }
         }
+      },
+      "EmailConfirmations": {
+        "type": "object",
+        "required": ["confirmed_ids", "skipped"],
+        "additionalProperties": false,
+        "properties": {
+          "confirmed_ids": { "type": "array", "items": { "type": "string" }, "description": "The ids of the accounts whose address is confirmed now." },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["user_id", "code"],
+              "additionalProperties": false,
+              "properties": { "user_id": { "type": "string" }, "code": { "type": "string" } }
+            },
+            "description": "The accounts left as they were, with the reason."
+          }
+        },
+        "description": "What a confirmation of many addresses did."
       },
       "EmailConfirmationInfo": {
         "type": "object",
@@ -73967,7 +74218,11 @@
               "certificate_expired",
               "certificate_expiring",
               "mail_failing",
-              "update_ready"
+              "update_ready",
+              "emails_unconfirmed",
+              "emails_duplicate",
+              "directory_accounts_disabled",
+              "directory_check_held"
             ]
           },
           "severity": {
@@ -87900,7 +88155,8 @@
               "backup_failed",
               "attack",
               "updates",
-              "failover"
+              "failover",
+              "accounts"
             ]
           },
           "on": {
@@ -88577,6 +88833,7 @@
           "name",
           "department_id",
           "capacity",
+          "timeout_seconds",
           "may_retrieve"
         ],
         "additionalProperties": false,
@@ -88597,6 +88854,10 @@
           },
           "capacity": {
             "type": "integer"
+          },
+          "timeout_seconds": {
+            "type": "integer",
+            "description": "How long a call stays parked before it comes back."
           },
           "may_retrieve": {
             "type": "boolean"
@@ -89697,6 +89958,45 @@
               ]
             },
             "description": "The permissions the bot lacks in the channel."
+          }
+        }
+      },
+      "MyDiscordChannelPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyDiscordChannel"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MyDiscordChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A Discord channel one may call: its number and name, without the bot's or the server's details.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number to dial."
+          },
+          "name": {
+            "type": "string"
           }
         }
       }

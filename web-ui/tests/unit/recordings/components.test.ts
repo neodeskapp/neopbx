@@ -19,10 +19,15 @@ describe('Player', () => {
 		const { container } = render(Player, { recording: recording() });
 		const audio = container.querySelector('audio');
 		expect(audio?.getAttribute('src')).toBe('/api/recordings/5eed000000000001/audio');
-		expect(audio?.getAttribute('aria-label')).toBe(
-			'Recording of Caller from Berlin (+49 30 23125 992) to Mira Novak (+49 30 23125 003)'
-		);
-		expect(audio?.hasAttribute('controls')).toBe(true);
+		expect(
+			screen.getByRole('group', {
+				name: 'Recording of Caller from Berlin (+49 30 23125 992) to Mira Novak (+49 30 23125 003)'
+			})
+		).toBeTruthy();
+		// Play, the position and the speed are the player's own keys
+		expect(screen.getByRole('button', { name: 'Play recording' })).toBeTruthy();
+		expect(screen.getByRole('slider', { name: 'Playback position' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: /Playback speed/ })).toBeTruthy();
 	});
 
 	test('says which side is on which channel of a stereo file', () => {

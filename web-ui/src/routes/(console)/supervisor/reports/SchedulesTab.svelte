@@ -67,7 +67,11 @@
 	const reportName = (id: string) => defs.find((d) => d.id === id)?.name ?? id;
 	const when = (s: ReportSchedule) => {
 		const w = whenKey(s);
-		return t(w.key, { weekday: formatWeekday(w.weekday), day: w.day, hour: hourText(w.hour) });
+		return t(w.key, {
+			weekday: formatWeekday(w.weekday, { words: true }),
+			day: w.day,
+			hour: hourText(w.hour)
+		});
 	};
 
 	const columns = $derived<Column<ReportSchedule>[]>([
@@ -96,8 +100,9 @@
 		/>{:else}<Empty />{/if}{/snippet}
 
 <section class="section" aria-labelledby="schedules-title">
-	<div class="section-head">
-		<h2 id="schedules-title">{t('reports.tab_scheduled')}</h2>
+	<div class="section-head schedules-head">
+		<!-- The tab above names the list: the heading is for screen readers -->
+		<h2 id="schedules-title" class="sr-only">{t('reports.tab_scheduled')}</h2>
 		<Button variant="primary" icon="add" onclick={() => (open = 'new')} disabled={defs.length === 0}
 			>{t('reports.schedule_add')}</Button
 		>
@@ -107,7 +112,7 @@
 		<Notice tone="danger" role="alert" message={defsError} />
 		<Button onclick={onretry}>{t('errors.try_again')}</Button>
 	{/if}
-	{#if !loading && !loadError}
+	{#if !loading && !loadError && total > rows.length}
 		<div class="list-count" aria-live="polite">
 			<CountLine
 				text={t(pluralKey('reports.schedules_one', 'reports.schedules_other', total))}
@@ -150,6 +155,9 @@
 		display: block;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
+	}
+	.schedules-head {
+		justify-content: flex-end;
 	}
 	.list-count {
 		margin: 0;

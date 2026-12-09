@@ -5,6 +5,7 @@
   decides who may take it and says why not here.
 -->
 <script lang="ts">
+	import { conversationTitle } from './logic.ts';
 	import { untrack } from 'svelte';
 	import {
 		listPeople,
@@ -76,7 +77,7 @@
 	}
 </script>
 
-<Dialog open title={t('chat.transfer_title', { title: c.title })} {onclose}>
+<Dialog open title={t('chat.transfer_title', { title: conversationTitle(c) })} {onclose}>
 	<div class="transfer">
 		{#if c.destination}
 			<Radio

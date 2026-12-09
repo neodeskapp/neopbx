@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/emailconfirm"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	secroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/security"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
@@ -43,8 +44,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/me/email-confirmation", h.sendConfirmation, own...)
 	d.Router.Delete("/api/me/email-confirmation", h.cancelConfirmation, own...)
 	d.Router.Put("/api/me/password", h.password, d.RequireAuth, a.SessionOnly, d.Limits.PasswordChange.Middleware)
-	d.Router.Get("/api/me/sessions", h.sessions, own...)
-	d.Router.Delete("/api/me/sessions/{id}", h.endSession, own...)
+	d.Router.Get("/api/me/sessions", h.sessions, d.RequireAuth, a.OwnSignIns)
+	d.Router.Delete("/api/me/sessions/{id}", h.endSession, d.RequireAuth, a.OwnSignIns)
 	d.Router.Post("/api/me/second-factor/totp", h.startTOTP, own...)
 	d.Router.Post("/api/me/second-factor/totp/confirm", h.confirmTOTP, d.RequireAuth, a.SessionOnly, d.Limits.SecondFactor.Middleware)
 	d.Router.Delete("/api/me/second-factor", h.removeFactor, d.RequireAuth, a.RequireStepUp)
@@ -167,7 +168,7 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	if change && prof.Email != "" {
 		// One confirmation mail a minute, so a step-up cannot mail any
 		// address again and again
-		if !h.cooledDown(w, r, a.ID, now) {
+		if !h.cooledDown(w, r, a.ID, now) || !h.mailLimits(w, r, prof.Email) {
 			return
 		}
 		var ok bool
@@ -254,6 +255,18 @@ func (h *handlers) cooledDown(w http.ResponseWriter, r *http.Request, account in
 	return true
 }
 
+// mailLimits counts a confirmation mail to email against the limits per
+// recipient address and per address of the asker (limits.Set), so several
+// accounts cannot mail one address, or one source many, once a minute
+// each. It answers 429 itself.
+func (h *handlers) mailLimits(w http.ResponseWriter, r *http.Request, email string) bool {
+	l := h.d.Limits
+	if l == nil || l.ConfirmMailTo == nil || l.ConfirmMailFrom == nil {
+		return true
+	}
+	return l.ConfirmMailTo.Allow(w, limits.ForRecipient(r, email)) && l.ConfirmMailFrom.Allow(w, r)
+}
+
 // queueConfirmation makes the link that gives the account the address and
 // mails it there.
 func (h *handlers) queueConfirmation(r *http.Request, tx *store.Tx, sender *securitymail.Sender, a authn.Account, email, base string,
@@ -297,7 +310,7 @@ func (h *handlers) sendConfirmation(w http.ResponseWriter, r *http.Request) {
 		}
 		email = a.Email
 	}
-	if !h.cooledDown(w, r, a.ID, now) {
+	if !h.cooledDown(w, r, a.ID, now) || !h.mailLimits(w, r, email) {
 		return
 	}
 	base, ok := h.confirmationBase(w, r)
@@ -405,7 +418,12 @@ func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "sessions", err)
 		return
 	}
-	views := users.Sessions(list, p.Session.ID)
+	// The phone app asks with its app session: no browser session is its own.
+	var current int64
+	if p.Session != nil {
+		current = p.Session.ID
+	}
+	views := users.Sessions(list, current)
 	kit.OK(w, r, kit.Page[users.SessionView]{Items: views, Total: len(views), Limit: len(views)})
 }
 

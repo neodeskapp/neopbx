@@ -273,7 +273,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             const SizedBox(height: NeoSpace.s4),
             NeoButton(
               label: l10n.signInSetupSavePassword,
-              kind: (invite?.passkey ?? false) ? NeoButtonKind.outline : NeoButtonKind.primary,
+              kind: (invite?.passkey ?? false) ? NeoButtonKind.text : NeoButtonKind.primary,
               expand: true,
               height: 48,
               onPressed: s.busy ? null : () => flow.setupPassword(_newPassword.text, _repeatPassword.text),
@@ -319,9 +319,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           PageTitle(l10n.signInEnrolTitle),
           const SizedBox(height: NeoSpace.s4),
           if (serverDisplay.isNotEmpty) NoticeBox(text: l10n.signInEnrolServer(serverDisplay), icon: NeoIcons.system),
-          if (enrol?.account != null) ...[
+          if (s.enrolAccount case final account?) ...[
             const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: l10n.signInEnrolAccount(enrol!.account!), icon: NeoIcons.person),
+            NoticeBox(
+              key: const ValueKey('enrol-account'),
+              text: l10n.signInInviteAccount(account.displayName, account.username),
+              icon: NeoIcons.person,
+            ),
           ],
           if (s.existingEnrolAccount.isNotEmpty) ...[
             const SizedBox(height: NeoSpace.s3),
@@ -349,10 +353,8 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       case SignInStep.password:
         final address = s.address!;
         body = [
-          PageTitle(
-            l10n.signInTitle(address.display),
-            subtitle: Text(l10n.signInServer(address.display, s.version), textDirection: TextDirection.ltr),
-          ),
+          // The title names the address; the server's version is in Settings, About.
+          PageTitle(l10n.signInTitle(address.display)),
           if (signedOutNotice != null && problem == null) ...[
             const SizedBox(height: NeoSpace.s3),
             NoticeBox(text: signedOutNotice, icon: NeoIcons.problem),
@@ -408,7 +410,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
             NeoButton(
               label: l10n.signInPasskey,
               icon: NeoIcons.passkey,
-              kind: s.passwordEnabled ? NeoButtonKind.outline : NeoButtonKind.primary,
+              kind: s.passwordEnabled ? NeoButtonKind.text : NeoButtonKind.primary,
               expand: true,
               height: 48,
               onPressed: s.busy ? null : flow.passkey,

@@ -236,7 +236,7 @@
 				onchange={(e) => show({ ...view, state: e.currentTarget.value, page: 1 })}
 			/>
 		</Toolbar>
-		{#if !loading && !loadError}
+		{#if !loading && !loadError && (view.number || view.direction || view.state || total > PAGE_SIZE)}
 			<div class="list-count" aria-live="polite">
 				<CountLine
 					text={t(pluralKey('recordings.count_one', 'recordings.count_other', total))}

@@ -75,8 +75,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callAddTitle => 'إضافة شخص إلى المكالمة';
 
   @override
-  String callCalledYou(String number) {
-    return 'اتصل بك من $number';
+  String callAnd(String first, String second) {
+    return '$first و$second';
   }
 
   @override
@@ -169,15 +169,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callFindColleague => 'البحث عن زميل';
 
   @override
-  String get callGood => 'اتصال جيد';
-
-  @override
   String get callHangUp => 'إنهاء المكالمة';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name، في الانتظار. الانتقال إلى هذه المكالمة';
-  }
 
   @override
   String get callHereNow => 'هذه المكالمة هنا الآن';
@@ -272,11 +264,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'في الانتظار $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'على $line من $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'مكالمة مع $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'اتصلت بـ $number';
   }
 
   @override
@@ -2280,9 +2262,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsCallWaiting => 'انتظار المكالمات';
 
   @override
-  String get settingsCallWaitingHint => 'السماح برنين مكالمة ثانية أثناء وجودك في مكالمة.';
-
-  @override
   String get settingsCalls => 'المكالمات';
 
   @override
@@ -2362,9 +2341,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'المكالمات الواردة';
-
-  @override
-  String get settingsNotifyCallsHint => 'مفعّل دائمًا حتى لا تفوتك أي مكالمة.';
 
   @override
   String get settingsNotifyHidePreview => 'إخفاء المرسل ونص الرسالة';
@@ -2495,12 +2471,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsTestSpeaker => 'تشغيل نغمة اختبار';
 
   @override
-  String get settingsTextSize => 'حجم النص';
-
-  @override
-  String get settingsTextSizeHint => 'يتبع إعداد حجم النص في الهاتف.';
-
-  @override
   String get settingsTitle => 'الإعدادات';
 
   @override
@@ -2580,11 +2550,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'أدخل الرمز';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'الحساب: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2690,11 +2655,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInScanQr => 'مسح رمز QR';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host، NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'انتهت جلستك على الخادم، لذا تحتاج إلى تسجيل الدخول مجددًا.';
@@ -2885,11 +2845,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamDepartment => 'القسم';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department، تحويلة $number';
-  }
-
-  @override
   String get teamEmptyText => 'يظهر هنا زملاؤك وحالاتهم.';
 
   @override
@@ -2947,11 +2902,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state، $count في الانتظار';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active من $total نشطة';
   }
 
   @override
@@ -3137,9 +3087,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'تعذر تحميل التحيات.';
-
-  @override
-  String get voicemailGreetingsIntro => 'يسمع المتصلون تحية قبل النغمة. بدون تحية خاصة بك يُشغَّل الإعلان الافتراضي.';
 
   @override
   String get voicemailGroupAdmin => 'صندوق البريد الصوتي';

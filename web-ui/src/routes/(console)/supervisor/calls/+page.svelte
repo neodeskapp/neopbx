@@ -656,18 +656,18 @@
 					{/if}
 				</div>
 			{:else}
-				<div class="list-meta" aria-live="polite">
-					<span class="num">
-						{t(pluralKey('calls.count_one', 'calls.count_other', total), {
-							count: formatNumber(total)
-						})}
-					</span>
-					{#if filtered}
+				{#if filtered}
+					<div class="list-meta" aria-live="polite">
+						<span class="num">
+							{t(pluralKey('calls.count_one', 'calls.count_other', total), {
+								count: formatNumber(total)
+							})}
+						</span>
 						<button type="button" class="clear-link" onclick={clearAllFilters}>
 							{t('calls.filters_clear')}
 						</button>
-					{/if}
-				</div>
+					</div>
+				{/if}
 
 				<div class="list-rows" bind:this={listEl} tabindex="-1">
 					{#each rows as c (c.id)}
@@ -817,7 +817,7 @@
 					<p>{t('recordings.empty')}</p>
 				</div>
 			{:else}
-				<div class="list-meta" aria-live="polite">
+				<div class="list-meta" aria-live="polite" hidden={recTotal <= PAGE_SIZE}>
 					<span class="num">
 						{t(pluralKey('recordings.count_one', 'recordings.count_other', recTotal), {
 							count: formatNumber(recTotal)

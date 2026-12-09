@@ -76,8 +76,8 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callAddTitle => 'Adicionar uma pessoa à chamada';
 
   @override
-  String callCalledYou(String number) {
-    return 'Ligou-te de $number';
+  String callAnd(String first, String second) {
+    return '$first e $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callFindColleague => 'Procurar um colega';
 
   @override
-  String get callGood => 'Boa ligação';
-
-  @override
   String get callHangUp => 'Desligar';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, em espera. Mudar para esta chamada';
-  }
 
   @override
   String get callHereNow => 'Esta chamada está agora aqui';
@@ -274,11 +266,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Em espera $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Em $line de $number';
   }
 
   @override
@@ -433,11 +420,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Chamada com $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Ligaste a $number';
   }
 
   @override
@@ -2298,9 +2280,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsCallWaiting => 'Chamada em espera';
 
   @override
-  String get settingsCallWaitingHint => 'Permitir que uma segunda chamada toque durante uma chamada.';
-
-  @override
   String get settingsCalls => 'Chamadas';
 
   @override
@@ -2381,9 +2360,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Chamadas recebidas';
-
-  @override
-  String get settingsNotifyCallsHint => 'Sempre ativo para não perderes nenhuma chamada.';
 
   @override
   String get settingsNotifyHidePreview => 'Ocultar remetente e texto da mensagem';
@@ -2516,12 +2492,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsTestSpeaker => 'Reproduzir um som de teste';
 
   @override
-  String get settingsTextSize => 'Tamanho do texto';
-
-  @override
-  String get settingsTextSizeHint => 'Segue a definição de tamanho de texto do telefone.';
-
-  @override
   String get settingsTitle => 'Definições';
 
   @override
@@ -2603,11 +2573,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Introduz o código';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Conta: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2715,11 +2680,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Ler código QR';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'A tua sessão terminou no servidor, por isso tens de iniciar sessão novamente.';
@@ -2912,11 +2872,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get teamDepartment => 'Departamento';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, extensão $number';
-  }
-
-  @override
   String get teamEmptyText => 'Os teus colegas e o estado deles aparecem aqui.';
 
   @override
@@ -2974,11 +2929,6 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count em espera';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active de $total ativas';
   }
 
   @override
@@ -3165,10 +3115,6 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Não foi possível carregar as saudações.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Quem liga ouve uma saudação antes do sinal. Sem uma sua, toca a mensagem padrão.';
 
   @override
   String get voicemailGroupAdmin => 'Caixa postal';

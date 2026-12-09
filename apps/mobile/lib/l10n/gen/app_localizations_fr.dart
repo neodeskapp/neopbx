@@ -78,8 +78,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callAddTitle => 'Ajouter une personne à l’appel';
 
   @override
-  String callCalledYou(String number) {
-    return 'Vous a appelé depuis $number';
+  String callAnd(String first, String second) {
+    return '$first et $second';
   }
 
   @override
@@ -174,15 +174,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callFindColleague => 'Chercher un collègue';
 
   @override
-  String get callGood => 'Bonne connexion';
-
-  @override
   String get callHangUp => 'Raccrocher';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, en attente. Passer à cet appel';
-  }
 
   @override
   String get callHereNow => 'Cet appel est ici maintenant';
@@ -277,11 +269,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'En attente $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Sur $line depuis $number';
   }
 
   @override
@@ -435,11 +422,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Appel avec $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Vous avez appelé $number';
   }
 
   @override
@@ -2303,9 +2285,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsCallWaiting => 'Double appel';
 
   @override
-  String get settingsCallWaitingHint => 'Autoriser un second appel à sonner pendant un appel en cours.';
-
-  @override
   String get settingsCalls => 'Appels';
 
   @override
@@ -2385,9 +2364,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Appels entrants';
-
-  @override
-  String get settingsNotifyCallsHint => 'Toujours activé pour ne manquer aucun appel.';
 
   @override
   String get settingsNotifyHidePreview => 'Masquer l’expéditeur et le texte du message';
@@ -2520,12 +2496,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsTestSpeaker => 'Jouer un son de test';
 
   @override
-  String get settingsTextSize => 'Taille du texte';
-
-  @override
-  String get settingsTextSizeHint => 'Suit le réglage de taille du texte du téléphone.';
-
-  @override
   String get settingsTitle => 'Paramètres';
 
   @override
@@ -2607,11 +2577,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Saisissez le code';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Compte : $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2720,11 +2685,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Scanner le code QR';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Votre session a pris fin sur le serveur, vous devez donc vous reconnecter.';
@@ -2916,11 +2876,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get teamDepartment => 'Service';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, poste $number';
-  }
-
-  @override
   String get teamEmptyText => 'Vos collègues et leur statut apparaissent ici.';
 
   @override
@@ -2978,11 +2933,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count en attente';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active sur $total actives';
   }
 
   @override
@@ -3171,10 +3121,6 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Les annonces n\'ont pas pu être chargées.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Les appelants entendent une annonce avant le bip. Sans annonce personnelle, l\'annonce par défaut est diffusée.';
 
   @override
   String get voicemailGroupAdmin => 'Messagerie';

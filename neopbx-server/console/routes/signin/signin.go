@@ -46,7 +46,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/login", h.login, login)
 	d.Router.Post("/api/auth/login/second-factor", h.secondFactor, second)
 	d.Router.Post("/api/auth/logout", h.logout)
-	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.SessionOnly)
+	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.OwnSignIns)
 	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
 	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly, second)
@@ -563,6 +563,12 @@ func (h *handlers) stepUp(w http.ResponseWriter, r *http.Request) {
 		}
 		if !ok {
 			h.a.RecordFailure(ctx, p.Account.Username, kit.ClientIP(r))
+			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
+			return
+		}
+		// A directory account's passkey passes only while the directory
+		// has its entry, as at sign-in
+		if err := h.a.CheckDirectoryEntry(ctx, p.Account); err != nil {
 			routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_failed", "step_up_failed")
 			return
 		}

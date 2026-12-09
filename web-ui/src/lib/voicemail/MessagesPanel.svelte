@@ -217,7 +217,7 @@
 			onchange={() => (pageNo = 1)}
 		/>
 	</Toolbar>
-	{#if !loading && !loadError}
+	{#if !loading && !loadError && (filter || total > PAGE_SIZE)}
 		<div class="list-count" aria-live="polite">
 			<CountLine
 				text={t(pluralKey('voicemail.count_one', 'voicemail.count_other', total))}

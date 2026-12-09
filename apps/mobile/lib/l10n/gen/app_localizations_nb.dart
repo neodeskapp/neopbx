@@ -76,8 +76,8 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callAddTitle => 'Legg til en person i anropet';
 
   @override
-  String callCalledYou(String number) {
-    return 'Ringte deg fra $number';
+  String callAnd(String first, String second) {
+    return '$first og $second';
   }
 
   @override
@@ -170,15 +170,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callFindColleague => 'Finn en kollega';
 
   @override
-  String get callGood => 'God forbindelse';
-
-  @override
   String get callHangUp => 'Legg på';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, parkert. Bytt til dette anropet';
-  }
 
   @override
   String get callHereNow => 'Dette anropet er her nå';
@@ -273,11 +265,6 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Parkert $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'På $line fra $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Anrop med $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Du ringte $number';
   }
 
   @override
@@ -2287,9 +2269,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsCallWaiting => 'Samtale venter';
 
   @override
-  String get settingsCallWaitingHint => 'Tillat at et nytt anrop ringer mens du er i en samtale.';
-
-  @override
   String get settingsCalls => 'Samtaler';
 
   @override
@@ -2369,9 +2348,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Innkommende anrop';
-
-  @override
-  String get settingsNotifyCallsHint => 'Alltid på så du ikke går glip av et anrop.';
 
   @override
   String get settingsNotifyHidePreview => 'Skjul avsender og meldingstekst';
@@ -2503,12 +2479,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsTestSpeaker => 'Spill av en testtone';
 
   @override
-  String get settingsTextSize => 'Tekststørrelse';
-
-  @override
-  String get settingsTextSizeHint => 'Følger telefonens innstilling for tekststørrelse.';
-
-  @override
   String get settingsTitle => 'Innstillinger';
 
   @override
@@ -2590,11 +2560,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Skriv inn koden';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Konto: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
@@ -2702,11 +2667,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get signInScanQr => 'Skann QR-kode';
-
-  @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
 
   @override
   String get signInSessionEnded => 'Økten din ble avsluttet på serveren, så du må logge inn igjen.';
@@ -2898,11 +2858,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get teamDepartment => 'Avdeling';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, internnummer $number';
-  }
-
-  @override
   String get teamEmptyText => 'Kollegene dine og statusen deres vises her.';
 
   @override
@@ -2960,11 +2915,6 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count venter';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active av $total aktive';
   }
 
   @override
@@ -3151,10 +3101,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Hilsenene kunne ikke lastes inn.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Innringere hører en hilsen før tonen. Uten din egen spilles standardmeldingen.';
 
   @override
   String get voicemailGroupAdmin => 'Talepostkasse';
