@@ -555,12 +555,15 @@ func (e *Engine) findParked(from Extension, slotID, by string) (*parkApp, bool) 
 		if slotID != "" && s.ID != slotID {
 			continue
 		}
+		// A slot the caller may not use refuses whether or not a call
+		// waits there, so the refusal says nothing about the slot (#352);
+		// a retrieval of any slot passes over it
+		if !p.mayUse(from, s) {
+			refused = refused || slotID != ""
+			continue
+		}
 		for _, a := range e.parking().bySlot[s.ID] {
 			if by != "" && a.parker.Number != by {
-				continue
-			}
-			if !p.mayUse(from, s) {
-				refused = true
 				continue
 			}
 			if best == nil || a.parkedAt.Before(best.parkedAt) {
