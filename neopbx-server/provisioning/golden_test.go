@@ -19,6 +19,10 @@ var update = flag.Bool("update", false, "write the golden files from this run")
 // golden files, at least three per vendor.
 var goldenModels = []string{
 	"yealink-t54w", "yealink-t46u", "yealink-t31g",
+	"yealink-t53", "yealink-t54s", "yealink-t52s", "yealink-t48s", "yealink-t46s", "yealink-t42s",
+	"yealink-t41s", "yealink-t48g", "yealink-t46g", "yealink-t42g", "yealink-t41p", "yealink-t40p",
+	"yealink-t40g", "yealink-t33p", "yealink-t31", "yealink-t30p", "yealink-t30", "yealink-t29g",
+	"yealink-t27g", "yealink-t23p", "yealink-t23g", "yealink-t21pe2", "yealink-t19pe2",
 	"snom-d385", "snom-d735", "snom-d140",
 	"fanvil-x303", "fanvil-v64", "fanvil-i63", "fanvil-h5w",
 	"grandstream-grp2602", "grandstream-grp2624", "grandstream-gxp2130",
@@ -99,7 +103,7 @@ func TestGoldenFiles(t *testing.T) {
 			}
 			d := drivers[m.VendorID]
 			mac := macFor(m.VendorID)
-			p := sampleProfile(id, mac, 2)
+			p := sampleProfile(id, mac, min(2, m.Lines))
 			if m.KeyCapacity() > 8 {
 				// A key on the first expansion module, where the model has one
 				if m.Expansion != nil {

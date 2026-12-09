@@ -41,9 +41,13 @@ type phoneView struct {
 	WindowAddress *string `json:"window_address"`
 	// RedirectError is set on an update the redirect service could not
 	// follow; null otherwise.
-	RedirectError *string    `json:"redirect_error"`
-	CreatedAt     httpx.Time `json:"created_at"`
-	UpdatedAt     httpx.Time `json:"updated_at"`
+	RedirectError *string `json:"redirect_error"`
+	// FirmwareNeeded is the oldest firmware the phone needs when its
+	// newest request named an older one; null otherwise, and always in
+	// lists.
+	FirmwareNeeded *string    `json:"firmware_needed"`
+	CreatedAt      httpx.Time `json:"created_at"`
+	UpdatedAt      httpx.Time `json:"updated_at"`
 }
 
 type lastFetchView struct {
@@ -152,7 +156,16 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	kit.OK(w, r, h.viewOf(ph))
+	v := h.viewOf(ph)
+	need, err := h.svc.FirmwareNeeded(r.Context(), ph)
+	if err != nil {
+		routeutil.Internal(w, r, "phone firmware", err)
+		return
+	}
+	if need != "" {
+		v.FirmwareNeeded = &need
+	}
+	kit.OK(w, r, v)
 }
 
 // phoneInput is the body of create and update.

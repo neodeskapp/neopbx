@@ -85,6 +85,7 @@ export const Phone = v.object({
 		v.object({ at: v.string(), address: v.string(), user_agent: v.string(), firmware: v.string() })
 	),
 	redirect_error: v.nullable(v.string()),
+	firmware_needed: v.nullable(v.string()),
 	created_at: v.string(),
 	updated_at: v.string()
 });
@@ -182,7 +183,8 @@ export const PhoneModel = v.object({
 	codecs: v.array(v.picklist(CODECS)),
 	tls_versions: v.array(v.string()),
 	srtp: v.boolean(),
-	files: v.array(v.string())
+	files: v.array(v.string()),
+	min_firmware: v.nullable(v.string())
 });
 export type PhoneModel = v.InferOutput<typeof PhoneModel>;
 export const PhoneModelPage = pageOf(PhoneModel);

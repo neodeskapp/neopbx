@@ -7048,6 +7048,7 @@
     "filter_vendor_any": "所有厂商",
     "filters_clear": "清除筛选",
     "firmware": "固件",
+    "firmware_needed": "此固件过旧，无法安全获取设置：请将电话更新到 {version} 或更高版本。",
     "first_contact": "首次联系",
     "first_contact_hint": "“窗口”模式在话机窗口打开期间提供其文件，之后只提供给它用过的地址。",
     "first_contact_open": "任何拥有 URL 的人",

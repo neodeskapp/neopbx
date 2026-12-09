@@ -61,7 +61,7 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 
 | | Yealink | Snom |
 |---|---|---|
-| Models | T57W, T54W, T53W, T48U, T46U, T43U, T42U, T33G, T31G, T31P | D385, D735, D717, D713, D150, D140, D865 |
+| Models | T57W, T54W, T53W, T53, T54S, T52S, T48U, T46U, T43U, T42U, T48S, T46S, T42S, T41S, T48G, T46G, T42G, T41P, T40P, T40G, T33G, T33P, T31G, T31P, T31, T30P, T30, T29G, T27G, T23P, T23G, T21P E2, T19P E2 | D385, D735, D717, D713, D150, D140, D865 |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
 | Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>` |
 | MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty) |
@@ -76,11 +76,45 @@ The sources, with versions, are in each `vendor.json` and in the comments of the
 every parameter that is not obvious:
 
 - Yealink: Administrator's Guide for SIP-T2, T3, T4, T5, CP92X and CP935W IP Phones, version 86.60
-  (November 2022, the current guide of the V86 firmware line); Auto Provisioning Guide 1.3; API for
-  Yealink Management Cloud Service, guide version 38.10.0.2.
+  (November 2022, the current guide of the V86 firmware line); Administrator Guide V83.10 for the
+  firmware 83 line and the T54S and T52S; Auto Provisioning Guides 1.3 and V83.13 for the common
+  file names; Release Notes of Version 81 for TLS 1.2; API for Yealink Management Cloud Service,
+  guide version 38.10.0.2.
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play.
+
+### Older Yealink phones
+
+The T4G (T48G, T46G, T42G, T41P), T4S, T40, T2 (T29G, T27G, T23P/G, T21P E2, T19P E2) and T5S (T54S,
+T52S) phones take the same files as the current models. What differs comes from the guides and is in
+the model's data and the driver's setting sets (`yealinkSettingSets`, the model's `vars.settings`):
+
+| Firmware line | Models | Language parameter | Languages left out | Codecs |
+|---|---|---|---|---|
+| 83 | T48G, T46G, T42G, T41P (`v83-t4`); T29G (`v83-t2`) | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
+| 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 (`v84-t2`) | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
+| 86 | the T4S, T5S, T27G, T3 and the current models | `lang.gui`, `lang.wui` | none | all |
+
+`TestYealinkFilesUseOnlyTheModelsSettings` holds its own copy of the guides' tables (accounts, line
+keys, module keys, codecs, the language parameter) and fails when a file of any Yealink model
+writes a parameter that model's firmware does not list. The T19P E2, T30P and T30 have no line keys,
+the T42G, T41P, T40P/G, T42S, T41S and the T2 models other than the T29G and T27G take no expansion
+module, and the T29G and T27G use module keys 1 to 20 (the guide skips key 21).
+
+The phones' listener speaks TLS 1.2 and 1.3 with ECDHE cipher suites only (`certs.ServerTLSConfig`).
+TLS 1.2 came with firmware x.81.0.70 (Release Notes of Version 81). The T29G, T46G and T48G before
+x.83.0.136 and the T41P and T42G before x.83.0.145 offer only DHE suites, which Go does not speak
+(3CX's page on these releases): they reach NeoPBX only with that firmware. The model's
+`min_firmware` names it; a phone whose newest request names older firmware (over plain HTTP the
+request still arrives and is refused) gets `firmware_needed` in its answer, and its page says in one
+sentence which version to install. A phone that only tries HTTPS on such firmware fails in the TLS
+handshake and leaves no line in the fetch log. The T27P got no such firmware and is not in the
+catalog: set it up by hand.
+
+`go test -tags calls ./provisioning/` runs a fake T46G on 28.83.0.136 through the listener as the
+server sets it up (TLS 1.2 at most, an ECDSA certificate): it fetches, registers and calls. The same
+phone with only the older suites gets no handshake.
 
 ### Fanvil and Grandstream
 
@@ -217,6 +251,12 @@ owner's acceptance run):
   parameter takes the last value (NeoPBX writes each parameter once, so only the user password is
   left out). The phone's default trust list holds ISRG Root X1, so Let's Encrypt certificates work;
   a self-signed server certificate needs the phone to trust it first, which NeoPBX does not do yet.
+- Older Yealink phones (nobody here has one; the list a person with a T46G checks is in the pull
+  request that added them): that firmware 83 takes `static.lang.gui` (V83.10) and the 84 line
+  `lang.gui`; that 28.83.0.136 completes TLS 1.2 with an ECDSA certificate and AES-GCM (the guide
+  lists only older suites and "ECDHE"); that the T46G's trust list holds ISRG Root X1 or the
+  company CA uploaded to it; that `reboot_force` and `user_agent_mac` behave on these firmware lines
+  as on 86.
 - Yealink device certificates: the guide says each phone has a unique certificate from the Yealink
   CA, but no document names or links the CA file, so `client_ca` is empty and Yealink phones are
   never checked by certificate.

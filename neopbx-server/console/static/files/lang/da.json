@@ -7048,6 +7048,7 @@
     "filter_vendor_any": "Alle producenter",
     "filters_clear": "Ryd filtre",
     "firmware": "Firmware",
+    "firmware_needed": "Denne firmware er for gammel til at hente indstillinger sikkert: opdater telefonen til {version} eller nyere.",
     "first_contact": "Første kontakt",
     "first_contact_hint": "Vindue udleverer en telefons filer, mens dens vindue er åbent, og derefter kun til adresser, den har brugt.",
     "first_contact_open": "Alle med URL'en",

@@ -312,6 +312,9 @@
 		<section class="section" aria-labelledby="phone-facts-title">
 			<h2 id="phone-facts-title">{t('phones.facts_title')}</h2>
 			<Facts items={facts} label={t('phones.facts_title')} />
+			{#if phone.firmware_needed}
+				<p class="firmware-needed">{t('phones.firmware_needed', { version: phone.firmware_needed })}</p>
+			{/if}
 			{#if canEdit}
 				<div class="more-actions">
 					<Button class="reboot" size="sm" busy={busy === 'reboot'} onclick={() => void reboot()}
@@ -443,7 +446,12 @@
 		margin: 0;
 		max-width: var(--measure);
 	}
-	.keys-link {
+	.section .firmware-needed {
+		margin-block-start: var(--space-3);
+		color: var(--np-amber);
+		font-weight: 500;
+	}
+	.keys-link { 
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
