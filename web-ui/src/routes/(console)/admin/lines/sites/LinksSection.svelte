@@ -23,7 +23,6 @@
 	} from '#lib/api/bridges.ts';
 	import { LINK_TEXT, LINK_TONE, MODE_KEY, otherSide, reachLine } from '#lib/bridges/bridges.ts';
 	import { allDepartments } from '#lib/api/departments.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
 	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
@@ -219,14 +218,6 @@
 				</div>
 			{/if}
 		</div>
-		{#if !loading && !loadError}
-			<div class="list-count" aria-live="polite">
-				<CountLine
-					text={t(pluralKey('bridges.count_one', 'bridges.count_other', rows.length))}
-					values={{ count: formatNumber(rows.length) }}
-				/>
-			</div>
-		{/if}
 		<div class="bridges-table">
 			<Table
 				{rows}
@@ -274,9 +265,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.section-actions {
 		display: flex;
 		flex-wrap: wrap;

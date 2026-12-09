@@ -261,3 +261,16 @@ test.describe('Call rules for a department role', () => {
 		await expectNoAxeViolations(page);
 	});
 });
+
+test.describe('Call rules for the group admin of Sales', () => {
+	test.use({ role: 'group_admin' });
+
+	test('offers no move that would shift a server rule (#379)', async ({ page }) => {
+		await open(page, '/admin/lines/outgoing-rules', /^(Lines|Outgoing rules)$/);
+		expect((await ruleOrder(page)).slice(0, 2)).toEqual(['Sales calls', 'Mobile numbers']);
+		// Sales calls is the department's own rule; moving it down would move the server's Mobile numbers up
+		await expect(page.getByRole('button', { name: 'Move Sales calls down' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Move Sales calls up' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Move Mobile numbers up' })).toHaveCount(0);
+	});
+});
