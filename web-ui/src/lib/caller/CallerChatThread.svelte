@@ -318,7 +318,15 @@
 			</div>
 		</header>
 
-		<div class="scroll" bind:this={scroller}>
+		<!-- A region with a tab stop, so the messages scroll by keyboard too -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div
+			class="scroll"
+			bind:this={scroller}
+			role="region"
+			aria-label={t('chat.messages_label', { title })}
+			tabindex="0"
+		>
 			{#if chat.threadLoading && chat.messages.length === 0}
 				<ListState state="loading" />
 			{:else if chat.threadError && chat.messages.length === 0}
@@ -682,6 +690,10 @@
 	.icon-btn:focus-visible {
 		outline: 2px solid var(--np-focus);
 		outline-offset: 2px;
+	}
+	.scroll:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: -2px;
 	}
 	.scroll {
 		flex: 1 1 0;
