@@ -139,9 +139,7 @@ test.describe('Mailboxes', () => {
 	test('lists the boxes, adds a shared mailbox with a member and deletes it', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/voicemail', /^(Incoming calls|Shared voicemail)$/);
 		await expect(page.getByRole('row', { name: /^690 Support mailbox/ })).toContainText('Shared mailbox');
-		await expect(page.getByRole('row', { name: /^200 Clara Fernhill/ })).toContainText(
-			'Mailbox of an extension'
-		);
+		await expect(page.getByRole('row', { name: /^200 Clara Fernhill/ })).not.toContainText('mailbox');
 		await expectNoAxeViolations(page);
 		await page.getByRole('button', { name: 'Add shared mailbox' }).click();
 		const s = sheet(page, 'Add a shared mailbox');

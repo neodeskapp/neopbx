@@ -319,3 +319,16 @@ export function undoPermissions(
 	}
 	return [...back].sort();
 }
+
+/**
+ * A form after the record was loaded again (a live resync): the fresh
+ * values, with each field the person edited since the last load (`mine`
+ * differs from `was`) kept as they typed it, so nothing unsaved is lost.
+ */
+export function keepEdits<T extends object>(fresh: T, mine: T, was: T): T {
+	const out = { ...fresh };
+	for (const key of Object.keys(fresh) as (keyof T)[]) {
+		if (JSON.stringify(mine[key]) !== JSON.stringify(was[key])) out[key] = mine[key];
+	}
+	return out;
+}
