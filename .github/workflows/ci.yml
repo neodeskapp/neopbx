@@ -2610,9 +2610,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Read only in pull requests: main's runs keep it (2.3 GB, one copy)
       - name: Gradle's caches
         if: steps.changed.outputs.run == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: gradle
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
@@ -2622,13 +2624,13 @@ jobs:
 
       - name: Install PulseAudio and Xvfb tools
         if: steps.changed.outputs.run == 'true'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pulseaudio pulseaudio-utils libpulse0 \
-            xvfb libxcb-cursor0 libxkbcommon-x11-0 \
-            libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
-            libxcb-randr0 libxcb-render-util0 libxcb-shape0 \
+        uses: ./.github/actions/apt
+        with:
+          packages: >-
+            pulseaudio pulseaudio-utils libpulse0
+            xvfb libxcb-cursor0 libxkbcommon-x11-0
+            libxcb-icccm4 libxcb-image0 libxcb-keysyms1
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0
             libxcb-xinerama0 libxcb-xkb1
 
       - if: steps.changed.outputs.run == 'true'
@@ -2795,6 +2797,10 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+
+      - name: The emulator and its system image, tried again when a download breaks
+        if: steps.changed.outputs.run == 'true'
+        run: .github/emulator/sdk.sh 34 google_apis x86_64
 
       - name: Car end-to-end test on an Android emulator
         if: steps.changed.outputs.run == 'true'
