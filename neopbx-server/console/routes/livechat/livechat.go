@@ -17,6 +17,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
@@ -30,15 +31,19 @@ import (
 type handlers struct {
 	d *kit.Deps
 	s *widget.Service
+	// chat carries the visitors' conversations; nil without it.
+	chat *chat.Service
 }
 
-// Register adds the console's routes, the housekeeping rule for expired
-// department blocks and the public routes.
-func Register(d *kit.Deps, a *authn.Service, s *widget.Service) {
+// Register adds the console's routes, the housekeeping rules for expired
+// department blocks and old visitor sessions, and the public routes, and
+// connects the widgets to the chat (c, nil without it).
+func Register(d *kit.Deps, a *authn.Service, s *widget.Service, c *chat.Service) {
 	if s == nil || d.Store == nil {
 		return
 	}
-	h := &handlers{d: d, s: s}
+	h := &handlers{d: d, s: s, chat: c}
+	connect(c, s)
 	// Widgets and department visitor blocks are the chat's settings
 	// (chat.edit). Agents read visitors with chat.view, which every
 	// built-in role has, so those routes need a sign-in and check the
@@ -113,8 +118,11 @@ func (h *handlers) widgetOf(w http.ResponseWriter, r *http.Request, need string)
 		fail(w, r, "read widget", err)
 		return x, false
 	}
+	// Only need (chat.edit) lists widgets, so a widget it does not reach
+	// is missing, whatever else the caller holds there (#742).
 	dept, _ := widget.ParseID(x.DepartmentID)
-	if !reach(w, r, need, dept, widget.ErrNotFound) {
+	if !authn.Grants(r).HasIn(need, dept) {
+		fail(w, r, "", widget.ErrNotFound)
 		return x, false
 	}
 	return x, true
@@ -534,10 +542,30 @@ func (h *handlers) conversationVisitor(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "read visitor", err)
 		return
 	}
-	if !reach(w, r, "chat.view", dept, widget.ErrVisitorNotFound) {
+	// Whoever reads the conversation in the chat (the agent it is offered
+	// to or who took it, a supervisor of its department) sees who they
+	// chat with; so does chat.view in the widget's department, which
+	// lists the widget's visitors. Everyone else gets 404.
+	if !authn.Grants(r).HasIn("chat.view", dept) && !h.readsConversation(r, id) {
+		fail(w, r, "", widget.ErrVisitorNotFound)
 		return
 	}
 	kit.OK(w, r, v)
+}
+
+// readsConversation reports whether the caller may read the chat's
+// conversation.
+func (h *handlers) readsConversation(r *http.Request, id int64) bool {
+	p := authn.From(r)
+	if h.chat == nil || p == nil {
+		return false
+	}
+	v, err := chat.ViewerOf(r.Context(), h.d.Store, p.Account.ID, authn.Grants(r))
+	if err != nil {
+		return false
+	}
+	c, err := h.chat.Get(r.Context(), v, id)
+	return err == nil && c.Channel == chat.ChannelWeb
 }
 
 func (h *handlers) visitors(w http.ResponseWriter, r *http.Request) {

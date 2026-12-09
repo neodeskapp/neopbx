@@ -31,8 +31,13 @@ type Inbox interface {
 	// conversation it went into, which waits for the widget's
 	// destination by the rules of docs/chat.md.
 	Deliver(ctx context.Context, d Delivery) (conversationID int64, err error)
-	// Ended tells the agents that the visitor ended the session.
-	Ended(ctx context.Context, conversationID, sessionID int64) error
+	// Ended tells the agents that the session ended: the visitor left, or
+	// an agent ended it on the Live chat page (byAgent).
+	Ended(ctx context.Context, conversationID, sessionID int64, byAgent bool) error
+	// Staffed reports whether a chat to the destination reaches an agent
+	// now. A widget whose destination nobody answers shows its offline
+	// form.
+	Staffed(ctx context.Context, departmentID int64, d calling.Destination) bool
 }
 
 // Delivery is one message of a visitor for the agents.
@@ -41,7 +46,9 @@ type Delivery struct {
 	DepartmentID   int64
 	Destination    *calling.Destination
 	WidgetID       int64
-	SessionID      int64
+	// WidgetName names the conversation while the visitor gave no name.
+	WidgetName string
+	SessionID  int64
 	// VisitorName is what the visitor typed, or "" for none.
 	VisitorName string
 	Text        string
@@ -117,6 +124,9 @@ func NewService(o Options) *Service {
 // SetInbox sets the inbox once the chat exists.
 func (s *Service) SetInbox(in Inbox) { s.o.Inbox = in }
 
+// HasInbox reports whether the service has an inbox.
+func (s *Service) HasInbox() bool { return s.o.Inbox != nil }
+
 // SetMail sets the mailer.
 func (s *Service) SetMail(m Mailer) { s.o.Mail = m }
 
@@ -159,15 +169,17 @@ func (s *Service) Public(ctx context.Context, key, origin string) (Widget, error
 }
 
 // Online reports whether a widget takes chats now: the server has the
-// chat that carries them (Inbox), the widget has a destination and its
-// office hours are open. A schedule that cannot be read counts as open,
-// so a broken schedule never hides the company. Without the chat the
-// widget offers its offline form, which still reaches the company.
+// chat that carries them (Inbox), the widget has a destination, its
+// office hours are open and an agent answers the destination now
+// (Inbox.Staffed). A schedule that cannot be read counts as open, so a
+// broken schedule never hides the company. Otherwise the widget offers
+// its offline form, which still reaches the company.
 func (s *Service) Online(ctx context.Context, w Widget) bool {
-	if w.Destination == nil || s.o.Inbox == nil {
+	if w.Destination == nil || s.o.Inbox == nil || !s.open(ctx, w) {
 		return false
 	}
-	return s.open(ctx, w)
+	dept, _ := ParseID(w.DepartmentID)
+	return s.o.Inbox.Staffed(ctx, dept, *w.Destination)
 }
 
 func (s *Service) open(ctx context.Context, w Widget) bool {
@@ -533,7 +545,7 @@ func (s *Service) Send(ctx context.Context, w Widget, x Session, text string) (M
 	dept, _ := ParseID(w.DepartmentID)
 	conv, _ := ParseID(x.ConversationID)
 	newConv, err := s.o.Inbox.Deliver(ctx, Delivery{ConversationID: conv, DepartmentID: dept, Destination: w.Destination, WidgetID: wid,
-		SessionID: sid, VisitorName: x.Name, Text: text, Offline: x.Offline})
+		WidgetName: w.Name, SessionID: sid, VisitorName: x.Name, Text: text, Offline: x.Offline})
 	if err != nil {
 		return Message{}, err
 	}
@@ -708,7 +720,7 @@ func (s *Service) End(ctx context.Context, x Session) error {
 		return err
 	}
 	if conv, ok := ParseID(x.ConversationID); ok && s.o.Inbox != nil {
-		if err := s.o.Inbox.Ended(ctx, conv, sid); err != nil {
+		if err := s.o.Inbox.Ended(ctx, conv, sid, false); err != nil {
 			logging.Logf("widget", "WARN: tell the chat that session %d ended: %v", sid, err)
 		}
 	}
@@ -833,8 +845,8 @@ func (s *Service) Offline(ctx context.Context, w Widget, v Visitor, in StartInpu
 	}
 	if s.o.Inbox != nil {
 		dept, _ := ParseID(w.DepartmentID)
-		conv, err := s.o.Inbox.Deliver(ctx, Delivery{DepartmentID: dept, Destination: w.Destination, WidgetID: id, SessionID: sid,
-			VisitorName: in.Name, Text: text, Offline: true})
+		conv, err := s.o.Inbox.Deliver(ctx, Delivery{DepartmentID: dept, Destination: w.Destination, WidgetID: id, WidgetName: w.Name,
+			SessionID: sid, VisitorName: in.Name, Text: text, Offline: true})
 		if err != nil {
 			logging.Logf("widget", "WARN: hand an offline message of widget %d to the chat: %v", id, err)
 		} else {
@@ -921,7 +933,7 @@ func (s *Service) AgentEnd(ctx context.Context, x Session) error {
 		return err
 	}
 	if conv, ok := ParseID(x.ConversationID); ok && s.o.Inbox != nil {
-		if err := s.o.Inbox.Ended(ctx, conv, sid); err != nil {
+		if err := s.o.Inbox.Ended(ctx, conv, sid, true); err != nil {
 			logging.Logf("widget", "WARN: tell the chat that session %d ended: %v", sid, err)
 		}
 	}

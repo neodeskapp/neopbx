@@ -295,8 +295,12 @@ func (s *Service) view(ctx context.Context, q store.Querier, v Viewer, c convers
 				return cv, err
 			}
 			cv.Contact = &ct
-			cv.Title = ct.Name
-			if cv.Title == "" {
+			// A website visitor who gave no name is the widget's name
+			// (the stored title); an SMS sender is their number.
+			switch {
+			case ct.Name != "":
+				cv.Title = ct.Name
+			case c.Title == "":
 				cv.Title = ct.Address
 			}
 		}
@@ -653,6 +657,7 @@ func (s *Service) Delete(ctx context.Context, v Viewer, act auditlog.Actor, id i
 	}
 	s.removeFiles(tokens)
 	s.publish(ctx, []event{conversationEventTo(c, lost)})
+	s.channelClosed(ctx, c)
 	return nil
 }
 
