@@ -11,6 +11,17 @@ import 'package:neopbx/features/calls/call_state.dart';
 
 import '../support/golden_frame.dart';
 
+const _routes = CallViewState(
+  party: CallParty(name: 'Nordlicht Bäckerei'),
+  phase: CallPhase.active,
+  audioRouteItems: [
+    CallAudioRouteItem(id: 'earpiece', name: '', kind: CallAudioRouteKind.earpiece, active: false),
+    CallAudioRouteItem(id: 'speaker', name: '', kind: CallAudioRouteKind.speaker, active: false),
+    CallAudioRouteItem(id: 'bt', name: 'AirPods Pro', kind: CallAudioRouteKind.bluetooth, active: true),
+    CallAudioRouteItem(id: 'car', name: '', kind: CallAudioRouteKind.car, active: false),
+  ],
+);
+
 /// Records what the call screens ask for.
 class _Actions implements CallActions {
   final asked = <String>[];
@@ -19,19 +30,26 @@ class _Actions implements CallActions {
   void noSuchMethod(Invocation invocation) => asked.add(invocation.memberName.toString().split('"')[1]);
 }
 
+/// The three screens every call state is drawn on: the smallest phone, a
+/// large phone, and a phone on its side.
+const screens = <String, Size>{'small': Size(320, 568), 'large': Size(430, 932), 'landscape': Size(740, 360)};
+
 void main() {
   for (final e in CallSamples.all.entries) {
-    for (final look in Look.values) {
-      testWidgets('${e.key}, ${look.name}', (tester) async {
-        final frame = await pumpLook(
-          tester,
-          CallView(state: e.value, actions: CallActions.none),
-          look: look,
-          height: 780,
-          padding: EdgeInsets.zero,
-        );
-        await expectLater(frame, matchesGoldenFile('goldens/${e.key}-${look.name}.png'));
-      });
+    for (final screen in screens.entries) {
+      for (final look in Look.values) {
+        testWidgets('${e.key}, ${screen.key}, ${look.name}', (tester) async {
+          final frame = await pumpLook(
+            tester,
+            CallView(state: e.value, actions: CallActions.none),
+            look: look,
+            width: screen.value.width,
+            height: screen.value.height,
+            padding: EdgeInsets.zero,
+          );
+          await expectLater(frame, matchesGoldenFile('goldens/${e.key}-${screen.key}-${look.name}.png'));
+        });
+      }
     }
   }
 
@@ -56,6 +74,7 @@ void main() {
     'sheet-move': () => MoveSheet(state: CallSamples.active, actions: CallActions.none),
     'sheet-keypad': () => KeypadSheet(actions: CallActions.none),
     'sheet-reply': () => ReplySheet(name: 'Nordlicht Bäckerei', actions: CallActions.none),
+    'sheet-audio': () => AudioSheet(live: ValueNotifier(_routes), actions: CallActions.none),
   };
   for (final e in sheets.entries) {
     for (final look in [Look.light, Look.dark]) {
@@ -65,69 +84,6 @@ void main() {
       });
     }
   }
-
-  // Responsive size checks: smallest phone, largest phone, landscape and tablet column.
-  for (final look in [Look.light, Look.dark]) {
-    testWidgets('in-a-call small-phone, ${look.name}', (tester) async {
-      final frame = await pumpLook(
-        tester,
-        CallView(state: CallSamples.active, actions: CallActions.none),
-        look: look,
-        width: 320,
-        height: 568,
-        padding: EdgeInsets.zero,
-      );
-      await expectLater(frame, matchesGoldenFile('goldens/in-a-call-small-phone-${look.name}.png'));
-    });
-
-    testWidgets('in-a-call large-phone, ${look.name}', (tester) async {
-      final frame = await pumpLook(
-        tester,
-        CallView(state: CallSamples.active, actions: CallActions.none),
-        look: look,
-        width: 430,
-        height: 932,
-        padding: EdgeInsets.zero,
-      );
-      await expectLater(frame, matchesGoldenFile('goldens/in-a-call-large-phone-${look.name}.png'));
-    });
-  }
-
-  testWidgets('incoming large-phone, light', (tester) async {
-    final frame = await pumpLook(
-      tester,
-      CallView(state: CallSamples.incoming, actions: CallActions.none),
-      look: Look.light,
-      width: 430,
-      height: 932,
-      padding: EdgeInsets.zero,
-    );
-    await expectLater(frame, matchesGoldenFile('goldens/incoming-large-phone-light.png'));
-  });
-
-  testWidgets('in-a-call landscape, light', (tester) async {
-    final frame = await pumpLook(
-      tester,
-      CallView(state: CallSamples.active, actions: CallActions.none),
-      look: Look.light,
-      width: 667,
-      height: 375,
-      padding: EdgeInsets.zero,
-    );
-    await expectLater(frame, matchesGoldenFile('goldens/in-a-call-landscape-light.png'));
-  });
-
-  testWidgets('in-a-call tablet, light', (tester) async {
-    final frame = await pumpLook(
-      tester,
-      CallView(state: CallSamples.active, actions: CallActions.none),
-      look: Look.light,
-      width: 640,
-      height: 712,
-      padding: EdgeInsets.zero,
-    );
-    await expectLater(frame, matchesGoldenFile('goldens/in-a-call-tablet-light.png'));
-  });
 
   testWidgets('the screens call the actions: answer, decline, hang up, mute, hold, resume, swap', (tester) async {
     final actions = _Actions();

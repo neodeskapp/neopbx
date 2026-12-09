@@ -22,6 +22,10 @@ abstract final class NeoIcons {
   static const hold = Icons.pause;
   static const resume = Icons.play_arrow;
   static const audio = Icons.volume_up_outlined;
+  static const speaker = Icons.volume_up;
+  static const bluetooth = Icons.bluetooth_audio;
+  static const headset = Icons.headset_mic_outlined;
+  static const car = Icons.directions_car_outlined;
   static const transfer = Icons.phone_forwarded_outlined;
   static const addPerson = Icons.person_add_alt;
   static const record = Icons.fiber_manual_record;

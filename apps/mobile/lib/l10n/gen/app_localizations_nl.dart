@@ -77,8 +77,8 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callAddTitle => 'Een persoon aan het gesprek toevoegen';
 
   @override
-  String callCalledYou(String number) {
-    return 'Belde je vanaf $number';
+  String callAnd(String first, String second) {
+    return '$first en $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callFindColleague => 'Collega zoeken';
 
   @override
-  String get callGood => 'Goede verbinding';
-
-  @override
   String get callHangUp => 'Ophangen';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, in de wacht. Naar dit gesprek wisselen';
-  }
 
   @override
   String get callHereNow => 'Dit gesprek is nu hier';
@@ -274,11 +266,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'In de wacht $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Op $line van $number';
   }
 
   @override
@@ -432,11 +419,6 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Gesprek met $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Je belde $number';
   }
 
   @override

@@ -5710,14 +5710,12 @@
       "add_now": "Lisää puheluun",
       "add_person": "Lisää henkilö",
       "add_title": "Lisää henkilö puheluun",
-      "called_you": "Soitti sinulle numerosta {number}",
+      "and": "{first} ja {second}",
       "emergency_open": "Avaa puhelinsovellus",
       "emergency_text": "Hätänumerot soitetaan aina puhelimen omalla puhelinsovelluksella, ei koskaan NeoPBX:n kautta.",
       "emergency_title": "Hätäpuhelu",
       "find_colleague": "Etsi kollega",
-      "good": "Hyvä yhteys",
       "hang_up": "Lopeta puhelu",
-      "held_row": "{name}, pidossa. Vaihda tähän puheluun",
       "here_now": "Tämä puhelu on nyt täällä",
       "hold_answer": "Pito ja vastaa",
       "incoming_from": "Saapuva puhelu: {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Kohinanvaimennus",
       "now_on": "Nyt laitteella {device}",
       "on_hold": "Pidossa {time}",
-      "on_line_from": "Linjalla {line} numerosta {number}",
       "perm_allow": "Salli",
       "perm_bluetooth_reason": "NeoPBX tarvitsee Bluetooth-oikeuden ohjatakseen puhelut kuulokkeisiin.",
       "perm_mic_reason": "NeoPBX tarvitsee mikrofonin, jotta toinen osapuoli kuulee sinut.",
@@ -5764,8 +5761,7 @@
       "video": "Video",
       "weak": "Heikko yhteys",
       "weak_note": "Heikko yhteys: verkkosi menettää ääntä",
-      "with": "Puhelu: {name}",
-      "you_called": "Soitit numeroon {number}"
+      "with": "Puhelu: {name}"
     },
     "car": {
       "add_person": "Lisää joku",

@@ -14,7 +14,7 @@
 	import States from '#lib/ui/States.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import type { ChatState } from './chat.svelte.ts';
-	import { conversationSub, previewText, SHOW_KEY, STATE_KEY } from './logic.ts';
+	import { conversationSub, conversationTitle, previewText, SHOW_KEY, STATE_KEY } from './logic.ts';
 
 	interface Props {
 		chat: ChatState;
@@ -77,7 +77,7 @@
 		<RowList label={t('chat.conversations')}>
 			{#each chat.conversations as c (c.id)}
 				<ListRow
-					title={c.title}
+					title={conversationTitle(c)}
 					sub={sub(c)}
 					count={c.unread_count > 0 ? c.unread_count : undefined}
 					mark={c.kind === 'external' && c.state === 'waiting' ? 'warning' : undefined}

@@ -26,7 +26,7 @@
 	import Status from '#lib/ui/Status.svelte';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import ConversationVisitorSheet from '#lib/livechat/ConversationVisitorSheet.svelte';
-	import { conversationSub, STATE_KEY, STATE_TONE } from './logic.ts';
+	import { conversationSub, conversationTitle, STATE_KEY, STATE_TONE } from './logic.ts';
 
 	interface Props {
 		conversation: ChatConversation;
@@ -71,7 +71,7 @@
 
 	async function close() {
 		const to = await prompt({
-			title: t('chat.close_title', { title: c.title }),
+			title: t('chat.close_title', { title: conversationTitle(c) }),
 			message: t('chat.close_text'),
 			label: t('chat.transcript_to'),
 			hint: t('chat.transcript_hint'),
@@ -133,7 +133,7 @@
 <header class="conversation-head">
 	{#if back}<IconButton icon="arrow_back" label={t('chat.back_to_list')} onclick={back} />{/if}
 	<div class="titles">
-		<h2 id="conversation-title">{c.title}</h2>
+		<h2 id="conversation-title">{conversationTitle(c)}</h2>
 		<p class="sub">
 			{#if c.kind === 'external' && STATE_KEY[c.state]}<Status
 					tone={STATE_TONE[c.state] ?? 'neutral'}
@@ -146,7 +146,7 @@
 	<div class="actions">
 		{#if c.can.take}
 			<Button
-				variant="primary"
+				variant={c.can.write ? 'secondary' : 'primary'}
 				icon="check"
 				{busy}
 				onclick={() => void run(() => takeConversation(c.id), t('chat.taken'))}>{t('chat.take')}</Button

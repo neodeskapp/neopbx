@@ -5710,14 +5710,12 @@
       "add_now": "Añadir a la llamada",
       "add_person": "Añadir persona",
       "add_title": "Añadir una persona a la llamada",
-      "called_you": "Te llamó desde {number}",
+      "and": "{first} y {second}",
       "emergency_open": "Abrir marcador del teléfono",
       "emergency_text": "Los números de emergencia se llaman desde el marcador del teléfono, nunca desde NeoPBX.",
       "emergency_title": "Llamada de emergencia",
       "find_colleague": "Buscar un compañero",
-      "good": "Buena conexión",
       "hang_up": "Colgar",
-      "held_row": "{name}, en espera. Cambiar a esta llamada",
       "here_now": "Esta llamada está aquí ahora",
       "hold_answer": "Poner en espera y responder",
       "incoming_from": "Llamada entrante de {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Supresión de ruido",
       "now_on": "Ahora en {device}",
       "on_hold": "En espera {time}",
-      "on_line_from": "En {line} desde {number}",
       "perm_allow": "Permitir",
       "perm_bluetooth_reason": "NeoPBX necesita acceso a Bluetooth para enviar las llamadas a tus auriculares.",
       "perm_mic_reason": "NeoPBX necesita el micrófono para que la otra persona pueda oírte.",
@@ -5764,8 +5761,7 @@
       "video": "Vídeo",
       "weak": "Conexión débil",
       "weak_note": "Conexión débil: tu red está perdiendo audio",
-      "with": "Llamada con {name}",
-      "you_called": "Llamaste a {number}"
+      "with": "Llamada con {name}"
     },
     "car": {
       "add_person": "Añadir a alguien",

@@ -8,127 +8,149 @@ import 'call_quality.dart';
 import 'call_sheets.dart';
 import 'call_state.dart';
 
-/// Responsive geometry for call screens so controls, avatars and typography use
-/// the available screen size across small phones (320x568), large phones
-/// (430x932), landscape phones and tablet call columns without overflowing or
-/// floating in empty space.
+/// The call screens never draw text larger than this factor of the design's
+/// sizes: at the system's largest setting the name, the time and the words
+/// under the keys are half again as large, and Hang up, Answer and Decline
+/// still fit on the smallest phone. Sheets and every other page follow the
+/// system setting in full.
+const callTextScaleLimit = 1.5;
+
+/// The sizes of a call screen, from the space it has. Every number follows
+/// the screen: the round keys grow with the width and shrink when the height
+/// is short (two calls, a small phone, landscape), Answer and Decline grow on
+/// a large phone, and the name steps down a size on a short screen.
 @immutable
-class CallLayoutMetrics {
-  const CallLayoutMetrics({
+class CallLayout {
+  const CallLayout._({
     required this.landscape,
-    required this.maxContentWidth,
-    required this.sidePadding,
-    required this.bottomPadding,
-    required this.topPadding,
-    required this.sectionGap,
-    required this.avatarSize,
-    required this.incomingAvatarSize,
-    required this.showActiveAvatar,
-    required this.controlSize,
-    required this.controlRowGap,
-    required this.answerActionSize,
+    required this.contentWidth,
+    required this.side,
+    required this.columns,
+    required this.keySize,
+    required this.columnWidth,
+    required this.rowGap,
+    required this.answerSize,
     required this.hangUpHeight,
-    required this.nameFontSize,
-    required this.metaFontSize,
-    required this.timerFontSize,
-    required this.resumeMinWidth,
-    required this.resumeHeight,
+    required this.nameSize,
+    required this.top,
+    required this.gap,
+    required this.bottom,
   });
 
-  factory CallLayoutMetrics.compute({required double maxWidth, required double maxHeight, required bool compact}) {
-    final safeW = maxWidth.isFinite ? math.max(240.0, maxWidth) : 390.0;
-    final safeH = maxHeight.isFinite ? math.max(240.0, maxHeight) : 780.0;
-    final landscape = safeW >= 500 && safeW > safeH && safeH < 500;
-    final contentWidth = landscape ? math.min(safeW, 760.0) : math.min(safeW, 480.0);
-    final sidePadding = contentWidth < 340 ? NeoSpace.s4 : (contentWidth >= 420 ? NeoSpace.s6 : NeoSpace.s5);
+  /// [keyCount] is the number of round keys, [headerHeight] the height of the
+  /// name, number and time as drawn, [otherHeight] the height of the other
+  /// call's rows above them and [textScale] the clamped text scale.
+  factory CallLayout.compute({
+    required double width,
+    required double height,
+    required int keyCount,
+    double textScale = 1,
+    double headerHeight = 120,
+    double otherHeight = 0,
+  }) {
+    final w = width.isFinite ? math.max(240.0, width) : 390.0;
+    final h = height.isFinite ? math.max(200.0, height) : 780.0;
+    final landscape = w > h && h < 500 && w >= 480;
+    final short = h < 640;
+    final labelHeight = NeoType.line1 * textScale * 2 + NeoSpace.s2;
 
     if (landscape) {
-      final colWidth = math.max(160.0, (contentWidth - sidePadding * 2 - NeoSpace.s5) / 2);
-      final sh = ((safeH - 280.0) / (460.0 - 280.0)).clamp(0.0, 1.0);
-      final maxCtrlByWidth = math.max(44.0, (colWidth - 24.0) / 4);
-      final maxCtrlByHeight = math.max(44.0, (safeH - 160.0) / 2.6);
-      final controlSize = math.min(64.0, math.min(maxCtrlByWidth, maxCtrlByHeight)).clamp(44.0, 64.0).toDouble();
-      final shortScale = maxHeight.isFinite ? ((maxHeight - 200.0) / 80.0).clamp(0.0, 1.0) : 1.0;
-      final landscapeAnswerSize = maxHeight.isFinite && maxHeight < 280 ? _lerp(48, 60, shortScale) : _lerp(60, 74, sh);
-      return CallLayoutMetrics(
+      final contentWidth = math.min(w, 860.0);
+      final side = h < 340 ? NeoSpace.s4 : NeoSpace.s5;
+      final column = (contentWidth - side * 2 - NeoSpace.s5) / 2;
+      final columns = keyCount <= 8 ? 4 : 5;
+      final rows = (keyCount / columns).ceil().clamp(1, 3);
+      final colWidth = column / columns;
+      final pad = h < 340 ? NeoSpace.s2 : NeoSpace.s3;
+      final rowGap = h < 340 ? NeoSpace.s2 : NeoSpace.s3;
+      final byHeight = (h - otherHeight - pad * 2 - rows * labelHeight - (rows - 1) * rowGap) / rows;
+      final key = _clampKey(math.min(math.min(colWidth * 0.8, colWidth - 8), byHeight), colWidth, max: 72);
+      return CallLayout._(
         landscape: true,
-        maxContentWidth: contentWidth,
-        sidePadding: sidePadding,
-        bottomPadding: safeH < 340 ? NeoSpace.s2 : NeoSpace.s3,
-        topPadding: safeH < 340 ? NeoSpace.s2 : NeoSpace.s3,
-        sectionGap: safeH < 340 ? NeoSpace.s2 : NeoSpace.s3,
-        avatarSize: 0,
-        incomingAvatarSize: _lerp(52, 68, sh),
-        showActiveAvatar: false,
-        controlSize: controlSize,
-        controlRowGap: _lerp(8, 14, sh),
-        answerActionSize: landscapeAnswerSize,
-        hangUpHeight: _lerp(46, 54, sh),
-        nameFontSize: _lerp(20, 26, sh),
-        metaFontSize: _lerp(12, 14, sh),
-        timerFontSize: _lerp(18, 22, sh),
-        resumeMinWidth: math.min(180.0, colWidth),
-        resumeHeight: 44,
+        contentWidth: contentWidth,
+        side: side,
+        columns: columns,
+        keySize: key,
+        columnWidth: colWidth,
+        rowGap: rowGap,
+        answerSize: (h * 0.2).clamp(56.0, 72.0).toDouble(),
+        hangUpHeight: h < 340 ? 44 : 48,
+        nameSize: NeoType.size4,
+        top: pad,
+        gap: pad,
+        bottom: pad,
       );
     }
 
-    final innerWidth = math.max(200.0, contentWidth - sidePadding * 2);
-    final sw = ((contentWidth - 320.0) / (430.0 - 320.0)).clamp(0.0, 1.2);
-    final sh = ((safeH - 460.0) / (860.0 - 460.0)).clamp(0.0, 1.15);
-    final scale = math.min(sw, sh).clamp(0.0, 1.15);
-    final sizeScale = (sw * 0.6 + sh * 0.4).clamp(0.0, 1.15);
-
-    final maxControlByWidth = (innerWidth - 30.0) / 4;
-    final controlSize = math.min(maxControlByWidth, _lerp(50, 74, sizeScale)).clamp(48.0, 76.0).toDouble();
-
-    final showActiveAvatar = !compact && safeH >= 500;
-    final avatarSize = showActiveAvatar ? _lerp(56, 88, scale).clamp(52.0, 92.0).toDouble() : 0.0;
-    final incomingAvatarSize = _lerp(64, 96, sizeScale).clamp(56.0, 100.0).toDouble();
-    final answerActionSize = _lerp(64, 84, sizeScale).clamp(60.0, 88.0).toDouble();
-    final hangUpHeight = _lerp(48, 60, sizeScale).clamp(48.0, 62.0).toDouble();
-
-    return CallLayoutMetrics(
+    final contentWidth = math.min(w, 480.0);
+    final side = w < 360 ? NeoSpace.s4 : (w >= 420 ? NeoSpace.s6 : NeoSpace.s5);
+    final inner = contentWidth - side * 2;
+    // Four to a row as in the web caller; three when four would leave one
+    // or two alone in the last row, on the narrowest phones and with large
+    // text, so the words under the keys keep their room.
+    final columns = (inner < 300 || textScale >= 1.3 || keyCount % 3 == 0 || keyCount == 5) ? 3 : 4;
+    final rows = (keyCount / columns).ceil();
+    final colWidth = inner / columns;
+    final top = short ? NeoSpace.s2 : ((h - 560) / 8).clamp(NeoSpace.s4, NeoSpace.s7).toDouble();
+    final gap = short ? NeoSpace.s3 : NeoSpace.s5;
+    final bottom = short ? NeoSpace.s3 : NeoSpace.s4;
+    final hangUpHeight = short ? 48.0 : NeoSize.callButton;
+    final rowGap = short ? NeoSpace.s3 : NeoSpace.s5;
+    final gridSpace = h - otherHeight - top - headerHeight - gap * 2 - hangUpHeight - bottom;
+    final byHeight = (gridSpace - rows * labelHeight - (rows - 1) * rowGap) / math.max(1, rows);
+    // The largest key grows with the width: 60 on the smallest phone, 80
+    // from 430 on.
+    final largest = (60 + (w - 320) / 110 * 20).clamp(60.0, 80.0).toDouble();
+    final key = _clampKey(math.min(math.min(colWidth * 0.75, colWidth - 16), byHeight), colWidth, max: largest);
+    return CallLayout._(
       landscape: false,
-      maxContentWidth: contentWidth,
-      sidePadding: sidePadding,
-      bottomPadding: _lerp(NeoSpace.s3, NeoSpace.s5, sh),
-      topPadding: compact ? _lerp(NeoSpace.s2, NeoSpace.s4, sh) : _lerp(NeoSpace.s3, NeoSpace.s6, sh),
-      sectionGap: _lerp(NeoSpace.s2, NeoSpace.s5, sh),
-      avatarSize: avatarSize,
-      incomingAvatarSize: incomingAvatarSize,
-      showActiveAvatar: showActiveAvatar,
-      controlSize: controlSize,
-      controlRowGap: _lerp(NeoSpace.s2, NeoSpace.s5, sh),
-      answerActionSize: answerActionSize,
+      contentWidth: contentWidth,
+      side: side,
+      columns: columns,
+      keySize: key,
+      columnWidth: colWidth,
+      rowGap: rowGap,
+      answerSize: math.min(w * 0.19, h * 0.09).clamp(64.0, 84.0).toDouble(),
       hangUpHeight: hangUpHeight,
-      nameFontSize: _lerp(23, 32, sizeScale).clamp(22.0, 34.0).toDouble(),
-      metaFontSize: _lerp(13, 15.5, sizeScale).clamp(13.0, 16.0).toDouble(),
-      timerFontSize: _lerp(19, 26, sizeScale).clamp(18.0, 28.0).toDouble(),
-      resumeMinWidth: _lerp(180, 232, sw).clamp(160.0, 240.0).toDouble(),
-      resumeHeight: _lerp(44, 52, sizeScale).clamp(44.0, 52.0).toDouble(),
+      nameSize: short ? NeoType.size4 : NeoType.size5,
+      top: top,
+      gap: gap,
+      bottom: bottom,
     );
   }
 
-  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+  /// At least a touch target, never wider than its column allows.
+  static double _clampKey(double size, double colWidth, {required double max}) =>
+      size.clamp(math.min(NeoSize.touch, colWidth - 4), max).toDouble();
 
+  /// Phones turned on their side: the call on the left, the keys on the right.
   final bool landscape;
-  final double maxContentWidth;
-  final double sidePadding;
-  final double bottomPadding;
-  final double topPadding;
-  final double sectionGap;
-  final double avatarSize;
-  final double incomingAvatarSize;
-  final bool showActiveAvatar;
-  final double controlSize;
-  final double controlRowGap;
-  final double answerActionSize;
+
+  /// The call's width: the whole screen up to 480 (860 in landscape).
+  final double contentWidth;
+
+  /// The space at the start and end.
+  final double side;
+
+  /// Round keys to a row.
+  final int columns;
+
+  /// The diameter of a round key.
+  final double keySize;
+
+  /// The width of a key's column, which its word may fill.
+  final double columnWidth;
+  final double rowGap;
+
+  /// The diameter of Answer and Decline.
+  final double answerSize;
   final double hangUpHeight;
-  final double nameFontSize;
-  final double metaFontSize;
-  final double timerFontSize;
-  final double resumeMinWidth;
-  final double resumeHeight;
+  final double nameSize;
+
+  /// Space above the name, between the parts, and under Hang up.
+  final double top;
+  final double gap;
+  final double bottom;
 }
 
 /// "01:38", "1:02:05".
@@ -149,108 +171,123 @@ class CallView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SafeArea(
-    child: state.phase == CallPhase.incoming
-        ? IncomingCallScreen(state: state, actions: actions)
-        : ActiveCallScreen(state: state, actions: actions),
+    child: MediaQuery.withClampedTextScaling(
+      maxScaleFactor: callTextScaleLimit,
+      child: state.phase == CallPhase.incoming
+          ? IncomingCallScreen(state: state, actions: actions)
+          : ActiveCallScreen(state: state, actions: actions),
+    ),
   );
 }
 
-/// A column that fills the screen and scrolls when the text is large, with
-/// [bottom] kept at the foot. When [pinBottom] is true, [bottom] stays pinned
-/// in the viewport even when the upper content scrolls (for example Hang up on
-/// very short screens or at 200 % text).
-class _CallFrame extends StatelessWidget {
-  const _CallFrame({
-    required this.metrics,
-    required this.children,
-    required this.bottom,
-    this.label,
-    this.bottomFlex = 2,
-    this.pinBottom = false,
-  });
+/// The height [text] takes in [style] at [width], with the context's text
+/// scale.
+double _textHeight(BuildContext context, String text, TextStyle style, double width) {
+  if (text.isEmpty) return 0;
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: Directionality.of(context),
+    textScaler: MediaQuery.textScalerOf(context),
+  )..layout(maxWidth: math.max(1, width));
+  final height = painter.height;
+  painter.dispose();
+  return height;
+}
 
-  final CallLayoutMetrics metrics;
-  final List<Widget> children;
+/// The screen's parts in a column that fills the space: [top] (the other
+/// call), [body] (with Spacers, scrolling only when nothing else helps) and
+/// [bottom] pinned at the foot.
+class _Frame extends StatelessWidget {
+  const _Frame({required this.layout, required this.body, required this.bottom, this.top = const [], this.label});
+
+  final CallLayout layout;
+  final List<Widget> top;
+  final List<Widget> body;
   final Widget bottom;
   final String? label;
-  final int bottomFlex;
-  final bool pinBottom;
 
   @override
-  Widget build(BuildContext context) {
-    final padding = EdgeInsetsDirectional.fromSTEB(metrics.sidePadding, 0, metrics.sidePadding, metrics.bottomPadding);
-    return Semantics(
-      container: true,
-      label: label,
-      explicitChildNodes: true,
-      child: pinBottom
-          ? Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: metrics.maxContentWidth),
-                child: Padding(
-                  padding: padding,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: LayoutBuilder(
-                          builder: (context, bodyBox) => SingleChildScrollView(
-                            child: ConstrainedBox(
-                              constraints: BoxConstraints(
-                                minHeight: bodyBox.maxHeight.isFinite ? bodyBox.maxHeight : 0,
-                              ),
-                              child: IntrinsicHeight(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    ...children,
-                                    Spacer(flex: bottomFlex),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      SizedBox(height: metrics.sectionGap),
-                      bottom,
-                    ],
-                  ),
-                ),
-              ),
-            )
-          : LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight.isFinite ? constraints.maxHeight : 0),
-                  child: IntrinsicHeight(
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: BoxConstraints(maxWidth: metrics.maxContentWidth),
-                        child: Padding(
-                          padding: padding,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              ...children,
-                              Spacer(flex: bottomFlex),
-                              SizedBox(height: metrics.sectionGap),
-                              bottom,
-                            ],
-                          ),
-                        ),
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    label: label,
+    explicitChildNodes: true,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: layout.contentWidth),
+        child: Padding(
+          padding: EdgeInsetsDirectional.fromSTEB(layout.side, 0, layout.side, layout.bottom),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              ...top,
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, box) => SingleChildScrollView(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: box.maxHeight.isFinite ? box.maxHeight : 0),
+                      child: IntrinsicHeight(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
+              SizedBox(height: layout.gap),
+              bottom,
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// The name, large, and under it one quiet line.
+class _Who extends StatelessWidget {
+  const _Who({required this.name, required this.meta, required this.nameSize, this.dim = false});
+
+  final String name;
+  final String meta;
+  final double nameSize;
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Semantics(
+          header: true,
+          child: Text(
+            name,
+            textAlign: TextAlign.center,
+            style: NeoText.callName.copyWith(color: dim ? c.ink2 : c.ink, fontSize: nameSize, height: 1.2),
+          ),
+        ),
+        if (meta.isNotEmpty) ...[
+          const SizedBox(height: NeoSpace.s1),
+          Text(
+            meta,
+            textAlign: TextAlign.center,
+            style: NeoText.body.copyWith(color: c.ink2),
+          ),
+        ],
+      ],
     );
   }
 }
 
-/// The incoming call: the line it came in on, the caller, Send to voicemail
-/// and Reply with a message, and Decline and Answer.
+/// "+49 30 23125 417, Greta Hansen": the number when it is not the name,
+/// and the contact person.
+String _partyMeta(CallParty party) =>
+    [if (party.number.isNotEmpty && party.number != party.name) party.number, ?party.detail].join(', ');
+
+TextStyle _nameStyle(double size) => NeoText.callName.copyWith(fontSize: size, height: 1.2);
+
+/// The incoming call: the caller's name and number, the line it came in on,
+/// Send to voicemail and Reply as two quiet words, and Decline and Answer
+/// large at the foot, where the thumb is.
 class IncomingCallScreen extends StatelessWidget {
   const IncomingCallScreen({required this.state, required this.actions, super.key});
 
@@ -262,22 +299,29 @@ class IncomingCallScreen extends StatelessWidget {
     final l10n = context.l10n;
     final c = context.neo;
     final party = state.party;
-    final meta = [if (party.number.isNotEmpty) party.number, ?party.detail].join(', ');
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final metrics = CallLayoutMetrics.compute(
-          maxWidth: constraints.maxWidth,
-          maxHeight: constraints.maxHeight,
-          compact: false,
+      builder: (context, box) {
+        final layout = CallLayout.compute(
+          width: box.maxWidth,
+          height: box.maxHeight,
+          keyCount: 0,
+          textScale: MediaQuery.textScalerOf(context).scale(1),
         );
-        final nameStyle = NeoText.callName.copyWith(color: c.ink, fontSize: metrics.nameFontSize, height: 1.15);
-        final metaStyle = NeoText.body.copyWith(color: c.ink2, fontSize: metrics.metaFontSize);
-        final lineWidget = Text(
-          state.line == null ? '' : l10n.callIncomingOn(state.line!),
-          textAlign: TextAlign.center,
-          style: NeoText.rowTitle.copyWith(color: c.ink),
+        final who = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Who(name: party.name, meta: _partyMeta(party), nameSize: layout.nameSize),
+            if (state.line != null) ...[
+              const SizedBox(height: NeoSpace.s1),
+              Text(
+                l10n.callIncomingOn(state.line!),
+                textAlign: TextAlign.center,
+                style: NeoText.body.copyWith(color: c.ink2),
+              ),
+            ],
+          ],
         );
-        final quickActions = Wrap(
+        final words = Wrap(
           alignment: WrapAlignment.center,
           spacing: NeoSpace.s2,
           children: [
@@ -290,14 +334,14 @@ class IncomingCallScreen extends StatelessWidget {
             ),
           ],
         );
-        final primaryDecisionRow = Row(
+        final decide = Row(
           children: [
             Expanded(
               child: Center(
                 child: RoundCallAction(
                   label: l10n.decline,
                   tone: CallTone.red,
-                  size: metrics.answerActionSize,
+                  size: layout.answerSize,
                   onPressed: actions.decline,
                 ),
               ),
@@ -307,75 +351,37 @@ class IncomingCallScreen extends StatelessWidget {
                 child: RoundCallAction(
                   label: l10n.answer,
                   tone: CallTone.lime,
-                  size: metrics.answerActionSize,
+                  size: layout.answerSize,
                   onPressed: actions.answer,
                 ),
               ),
             ),
           ],
         );
-        final actionsBlock = Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            quickActions,
-            SizedBox(height: metrics.sectionGap),
-            primaryDecisionRow,
-          ],
-        );
 
-        if (metrics.landscape) {
+        if (layout.landscape) {
           return Semantics(
             container: true,
             label: l10n.callIncomingFrom(party.name),
             explicitChildNodes: true,
             child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: metrics.maxContentWidth),
+                constraints: BoxConstraints(maxWidth: layout.contentWidth),
                 child: Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    metrics.sidePadding,
-                    metrics.topPadding,
-                    metrics.sidePadding,
-                    metrics.bottomPadding,
-                  ),
+                  padding: EdgeInsetsDirectional.fromSTEB(layout.side, layout.top, layout.side, layout.bottom),
                   child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
-                        child: Center(
-                          child: SingleChildScrollView(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (state.line != null) ...[lineWidget, SizedBox(height: metrics.sectionGap)],
-                                Avatar(
-                                  name: party.name,
-                                  size: AvatarSize.call,
-                                  diameter: metrics.incomingAvatarSize,
-                                  ringing: true,
-                                ),
-                                const SizedBox(height: NeoSpace.s3),
-                                Semantics(
-                                  header: true,
-                                  child: Text(party.name, textAlign: TextAlign.center, style: nameStyle),
-                                ),
-                                if (meta.isNotEmpty) ...[
-                                  const SizedBox(height: NeoSpace.s1),
-                                  Text(meta, textAlign: TextAlign.center, style: metaStyle),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ),
+                        child: Center(child: SingleChildScrollView(child: who)),
                       ),
                       const SizedBox(width: NeoSpace.s5),
                       Expanded(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Flexible(child: SingleChildScrollView(child: quickActions)),
-                            SizedBox(height: metrics.sectionGap),
-                            primaryDecisionRow,
+                            Flexible(child: SingleChildScrollView(child: words)),
+                            SizedBox(height: layout.gap),
+                            decide,
                           ],
                         ),
                       ),
@@ -387,36 +393,17 @@ class IncomingCallScreen extends StatelessWidget {
           );
         }
 
-        return _CallFrame(
-          metrics: metrics,
+        return _Frame(
+          layout: layout,
           label: l10n.callIncomingFrom(party.name),
-          bottomFlex: 1,
-          pinBottom: true,
-          bottom: actionsBlock,
-          children: [
-            Padding(
-              padding: EdgeInsets.only(top: metrics.topPadding),
-              child: lineWidget,
-            ),
+          bottom: decide,
+          body: [
+            SizedBox(height: layout.top),
             const Spacer(),
-            SizedBox(height: metrics.sectionGap),
-            Center(
-              child: Avatar(
-                name: party.name,
-                size: AvatarSize.call,
-                diameter: metrics.incomingAvatarSize,
-                ringing: true,
-              ),
-            ),
-            const SizedBox(height: NeoSpace.s4),
-            Semantics(
-              header: true,
-              child: Text(party.name, textAlign: TextAlign.center, style: nameStyle),
-            ),
-            if (meta.isNotEmpty) ...[
-              const SizedBox(height: NeoSpace.s2),
-              Text(meta, textAlign: TextAlign.center, style: metaStyle),
-            ],
+            who,
+            SizedBox(height: layout.gap),
+            words,
+            const Spacer(flex: 2),
           ],
         );
       },
@@ -424,224 +411,316 @@ class IncomingCallScreen extends StatelessWidget {
   }
 }
 
-/// The call: in a call, on hold, two calls, a second call ringing, weak
-/// connection, reconnecting and call moved, all from [state].
-class ActiveCallScreen extends StatelessWidget {
+/// One round key of the call: what it shows and what it does.
+class _Key {
+  const _Key({
+    required this.icon,
+    required this.label,
+    required this.enabled,
+    required this.onPressed,
+    this.on,
+    this.labelWidget,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool? on;
+
+  /// False draws it dimmed in its place: it works again in a moment.
+  final bool enabled;
+
+  /// Gets the key's own context, for a sheet that opens beside it.
+  final void Function(BuildContext anchor) onPressed;
+  final Widget? labelWidget;
+}
+
+/// The call: ringing out, in a call, on hold, two calls, a second call
+/// ringing, weak connection, reconnecting and call moved, all from [state].
+class ActiveCallScreen extends StatefulWidget {
   const ActiveCallScreen({required this.state, required this.actions, super.key});
 
   final CallViewState state;
   final CallActions actions;
 
   @override
+  State<ActiveCallScreen> createState() => _ActiveCallScreenState();
+}
+
+class _ActiveCallScreenState extends State<ActiveCallScreen> {
+  /// The call as it is now, for sheets that stay open while it changes
+  /// (Audio follows a headset that is plugged in or a route the car takes).
+  late final ValueNotifier<CallViewState> _live = ValueNotifier(widget.state);
+
+  @override
+  void didUpdateWidget(ActiveCallScreen old) {
+    super.didUpdateWidget(old);
+    // After this frame: the sheet is in another route, and marking it dirty
+    // while this screen builds fails in a debug build.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _live.value = widget.state;
+    });
+  }
+
+  @override
+  void dispose() {
+    _live.dispose();
+    super.dispose();
+  }
+
+  List<_Key> _keys(BuildContext context) {
+    final l10n = context.l10n;
+    final state = widget.state;
+    final actions = widget.actions;
+    final phase = state.phase;
+    final reconnecting = phase == CallPhase.reconnecting;
+    final talking = phase == CallPhase.active;
+    final answered = talking || phase == CallPhase.held;
+    final two = state.onHoldCall != null;
+    final route = audioKeyFor(l10n, state);
+    final otherDevices = state.devices.any((d) => !d.current);
+    return [
+      _Key(
+        icon: state.muted ? NeoIcons.micOff : NeoIcons.mic,
+        label: l10n.mute,
+        on: state.muted,
+        enabled: talking,
+        onPressed: (_) => actions.setMuted(!state.muted),
+      ),
+      _Key(
+        icon: NeoIcons.hold,
+        label: l10n.hold,
+        on: phase == CallPhase.held,
+        enabled: answered,
+        onPressed: (_) => actions.setHeld(phase != CallPhase.held),
+      ),
+      _Key(
+        icon: NeoIcons.dialPad,
+        label: l10n.keypad,
+        enabled: talking,
+        onPressed: (anchor) => showKeypadSheet(context, actions: actions, anchor: anchor),
+      ),
+      _Key(
+        icon: route.icon,
+        label: route.label,
+        on: route.on,
+        enabled: !reconnecting && (state.audioRouteItems.isNotEmpty || state.audioRoutes.isNotEmpty),
+        onPressed: (anchor) {
+          final toggle = speakerToggleTarget(state);
+          if (toggle != null) {
+            actions.setAudioRoute(toggle);
+          } else {
+            showAudioSheet(context, live: _live, actions: actions, anchor: anchor);
+          }
+        },
+      ),
+      // After Ask first the same key hands the held call over: one Transfer,
+      // in its place, rather than a second one on the other call's row. As
+      // in the web caller, also while the colleague's phone still rings.
+      _Key(
+        icon: NeoIcons.transfer,
+        label: l10n.callTransfer,
+        enabled: state.consulting ? !reconnecting : answered && state.transferAllowed && !two,
+        onPressed: (anchor) => state.consulting
+            ? actions.completeTransfer()
+            : showTransferSheet(context, name: state.party.name, actions: actions, anchor: anchor),
+      ),
+      _Key(
+        icon: NeoIcons.addPerson,
+        label: l10n.callAddPerson,
+        enabled: answered && !two,
+        onPressed: (anchor) => showAddPersonSheet(context, actions: actions, anchor: anchor),
+      ),
+      if (state.recordAllowed)
+        _Key(
+          icon: NeoIcons.record,
+          label: l10n.record,
+          on: state.recording,
+          labelWidget: state.recording ? RecordingLabel(time: formatClock(state.recordingFor)) : null,
+          enabled: talking,
+          onPressed: (_) => actions.setRecording(!state.recording),
+        ),
+      if (state.moveAllowed && otherDevices)
+        _Key(
+          icon: NeoIcons.move,
+          label: l10n.callMove,
+          enabled: answered,
+          onPressed: (anchor) => showMoveSheet(context, state: state, actions: actions, anchor: anchor),
+        ),
+      _Key(
+        icon: NeoIcons.noise,
+        label: l10n.callNoise,
+        on: state.noiseSuppression,
+        enabled: !reconnecting,
+        onPressed: (_) => actions.setNoiseSuppression(!state.noiseSuppression),
+      ),
+      if (state.videoAllowed)
+        _Key(
+          icon: NeoIcons.video,
+          label: l10n.callVideo,
+          on: state.video,
+          enabled: talking,
+          onPressed: (_) => actions.setVideo(!state.video),
+        ),
+    ];
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
+    final state = widget.state;
+    final actions = widget.actions;
     final party = state.party;
     final reconnecting = state.phase == CallPhase.reconnecting;
     final held = state.phase == CallPhase.held;
     final moved = state.phase == CallPhase.moved;
-    final compact = state.onHoldCall != null || state.waiting != null;
-    final number = party.number;
+    final outgoing = state.phase == CallPhase.outgoing;
+    final weak = state.quality == CallQuality.weak && !reconnecting && !held && !outgoing && !moved;
+    final keys = moved ? const <_Key>[] : _keys(context);
+    // A call of three or more is named by everyone in it.
+    final name = state.others.length >= 2 ? joinNames(l10n, state.others) : party.name;
+    final meta = state.others.length >= 2 ? '' : _partyMeta(party);
 
-    final String meta;
-    if (state.line != null) {
-      meta = l10n.callOnLineFrom(state.line!, number);
-    } else if (number.isEmpty || number == party.name) {
-      meta = '';
+    final String timeText;
+    if (reconnecting) {
+      timeText = l10n.callReconnecting('${state.reconnectingFor.inSeconds}');
+    } else if (held) {
+      timeText = l10n.callOnHold(formatClock(state.heldFor));
+    } else if (outgoing) {
+      timeText = state.ringingOut ? l10n.callStateRingingOut : l10n.callStateDialing;
     } else {
-      meta = state.outgoing ? l10n.callYouCalled(number) : l10n.callCalledYou(number);
+      timeText = formatClock(state.elapsed);
     }
-
-    final outgoingPhase = state.phase == CallPhase.outgoing;
-    final weakText = _weakQualityText(l10n, state);
+    final notes = [
+      if (state.remoteHeld && !reconnecting && !held && !outgoing) (l10n.callStateRemoteHeld, c.ink2),
+      if (weak) (weakQualityText(l10n, state), c.amber),
+      if (state.notice != null && state.notice!.isNotEmpty) (state.notice!, c.ink2),
+    ];
 
     return LayoutBuilder(
-      builder: (context, constraints) {
-        final metrics = CallLayoutMetrics.compute(
-          maxWidth: constraints.maxWidth,
-          maxHeight: constraints.maxHeight,
-          compact: compact,
+      builder: (context, box) {
+        final scale = MediaQuery.textScalerOf(context).scale(1);
+        final probe = CallLayout.compute(width: box.maxWidth, height: box.maxHeight, keyCount: keys.length);
+        final textWidth = probe.landscape
+            ? (probe.contentWidth - probe.side * 2 - NeoSpace.s5) / 2
+            : probe.contentWidth - probe.side * 2;
+        double lines(String t, TextStyle s) => _textHeight(context, t, s, textWidth);
+        final headerHeight =
+            lines(name, _nameStyle(probe.nameSize)) +
+            (meta.isEmpty ? 0 : NeoSpace.s1 + lines(meta, NeoText.body)) +
+            NeoSpace.s3 +
+            lines(timeText, NeoText.timer) +
+            notes.fold<double>(0, (sum, n) => sum + NeoSpace.s1 + lines(n.$1, NeoText.body)) +
+            (held && !moved ? NeoSpace.s4 + 48 : 0) +
+            (moved ? 120 : 0);
+        final wide = probe.landscape;
+        final others = [
+          if (state.waiting != null) _OtherCall.waiting(state: state, actions: actions, wide: wide),
+          if (state.onHoldCall != null) _OtherCall.held(state: state, actions: actions, wide: wide),
+        ];
+        final otherHeight = wide
+            ? others.length * (NeoSpace.s3 * 2 + math.max(NeoSize.touch, (NeoType.line3 + NeoType.line2) * scale))
+            : others.fold<double>(0, (sum, o) => sum + o.heightIn(context, textWidth));
+        final layout = CallLayout.compute(
+          width: box.maxWidth,
+          height: box.maxHeight,
+          keyCount: keys.length,
+          textScale: scale,
+          headerHeight: headerHeight,
+          otherHeight: otherHeight,
         );
-        final timerStyle = NeoText.timer.copyWith(fontSize: metrics.timerFontSize, height: 1.2);
-        final Widget timeLine;
-        if (reconnecting) {
-          timeLine = Text(
-            l10n.callReconnecting('${state.reconnectingFor.inSeconds}'),
-            style: timerStyle.copyWith(color: c.ink2),
-          );
-        } else if (held) {
-          timeLine = Text(l10n.callOnHold(formatClock(state.heldFor)), style: timerStyle.copyWith(color: c.ink));
-        } else if (outgoingPhase) {
-          timeLine = Text(
-            state.ringingOut ? l10n.callStateRingingOut : l10n.callStateDialing,
-            style: timerStyle.copyWith(color: c.ink2),
-          );
-        } else {
-          timeLine = Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(formatClock(state.elapsed), style: timerStyle.copyWith(color: c.ink)),
-              const SizedBox(width: NeoSpace.s3),
-              QualityBars(
-                weak: state.quality == CallQuality.weak,
-                semanticLabel: state.quality == CallQuality.weak ? l10n.callWeak : l10n.callGood,
-              ),
-            ],
-          );
-        }
 
-        final nameStyle = NeoText.callName.copyWith(
-          color: held ? c.ink2 : c.ink,
-          fontSize: metrics.nameFontSize,
-          height: 1.15,
-        );
-        final metaStyle = NeoText.body.copyWith(color: c.ink2, fontSize: metrics.metaFontSize);
-
-        final headerBlock = Column(
+        final timeLine = Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (metrics.showActiveAvatar) ...[
-              Avatar(name: party.name, size: AvatarSize.call, diameter: metrics.avatarSize),
-              SizedBox(height: metrics.sectionGap < NeoSpace.s3 ? NeoSpace.s2 : NeoSpace.s4),
-            ],
-            Semantics(
-              header: true,
-              child: Text(party.name, textAlign: TextAlign.center, style: nameStyle),
+            Flexible(
+              child: Text(
+                timeText,
+                textAlign: TextAlign.center,
+                style: NeoText.timer.copyWith(color: outgoing || reconnecting ? c.ink2 : c.ink),
+              ),
             ),
-            if (meta.isNotEmpty) ...[
-              const SizedBox(height: NeoSpace.s1),
-              Text(meta, textAlign: TextAlign.center, style: metaStyle),
-            ],
-            SizedBox(height: metrics.sectionGap < NeoSpace.s3 ? NeoSpace.s2 : NeoSpace.s3),
+            if (weak) ...[const SizedBox(width: NeoSpace.s3), QualityBars(weak: true, semanticLabel: l10n.callWeak)],
+          ],
+        );
+        final header = Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Who(name: name, meta: meta, nameSize: layout.nameSize, dim: held),
+            const SizedBox(height: NeoSpace.s3),
             Semantics(liveRegion: reconnecting, child: timeLine),
-            if (state.remoteHeld && !reconnecting && !held && !outgoingPhase) ...[
-              const SizedBox(height: NeoSpace.s1),
-              Text(l10n.callStateRemoteHeld, textAlign: TextAlign.center, style: metaStyle),
-            ],
-            if (state.quality == CallQuality.weak && !reconnecting && !held && !outgoingPhase) ...[
+            for (final (text, color) in notes) ...[
               const SizedBox(height: NeoSpace.s1),
               Text(
-                weakText,
+                text,
                 textAlign: TextAlign.center,
-                style: metaStyle.copyWith(color: c.amber),
+                style: NeoText.body.copyWith(color: color),
               ),
             ],
-            if (state.notice != null && state.notice!.isNotEmpty) ...[
-              const SizedBox(height: NeoSpace.s2),
-              Text(state.notice!, textAlign: TextAlign.center, style: metaStyle),
+            if (held && !moved) ...[
+              const SizedBox(height: NeoSpace.s4),
+              CallPillButton(
+                label: l10n.callResume,
+                icon: NeoIcons.resume,
+                tone: CallTone.lime,
+                height: 48,
+                minWidth: 200,
+                onPressed: () => actions.setHeld(false),
+              ),
             ],
           ],
         );
+        final grid = moved
+            ? _Moved(state: state, actions: actions)
+            : _Keys(
+                keys: keys,
+                columns: layout.columns,
+                size: layout.keySize,
+                // The full column: intrinsic heights are measured at it.
+                labelWidth: layout.columnWidth,
+                rowGap: layout.rowGap,
+              );
+        // Hang up stays where it is in every state, also while the call
+        // reconnects.
+        final hangUp = HangUpButton(label: l10n.callHangUp, height: layout.hangUpHeight, onPressed: actions.hangUp);
 
-        final resumeBlock = held && !moved
-            ? Padding(
-                padding: EdgeInsets.only(top: metrics.sectionGap < NeoSpace.s3 ? NeoSpace.s2 : NeoSpace.s4),
-                child: Center(
-                  child: CallPillButton(
-                    label: l10n.callResume,
-                    icon: NeoIcons.resume,
-                    tone: CallTone.lime,
-                    height: metrics.resumeHeight,
-                    minWidth: metrics.resumeMinWidth,
-                    onPressed: () => actions.setHeld(false),
-                  ),
-                ),
-              )
-            : null;
-
-        final optionsRows = [
-          const Hairline(),
-          LineRow(
-            icon: NeoIcons.noise,
-            label: l10n.callNoise,
-            switchValue: state.noiseSuppression,
-            onPressed: reconnecting ? null : () => actions.setNoiseSuppression(!state.noiseSuppression),
-          ),
-          Builder(
-            builder: (anchor) => LineRow(
-              icon: NeoIcons.move,
-              label: l10n.callMove,
-              onPressed: reconnecting || !state.moveAllowed || state.devices.isEmpty
-                  ? null
-                  : () => showMoveSheet(context, state: state, actions: actions, anchor: anchor),
-            ),
-          ),
-        ];
-
-        final textScale = MediaQuery.textScalerOf(context).scale(1);
-        final waitingContainerWidth = metrics.landscape
-            ? (metrics.maxContentWidth - metrics.sidePadding * 2 - NeoSpace.s5) / 2
-            : metrics.maxContentWidth - metrics.sidePadding * 2;
-        final stackWaitingButtons = textScale >= 1.35 || waitingContainerWidth < 296;
-        final hangUp = HangUpButton(label: l10n.callHangUp, height: metrics.hangUpHeight, onPressed: actions.hangUp);
-
-        if (metrics.landscape) {
+        if (layout.landscape) {
           return Semantics(
             container: true,
             label: l10n.callWith(party.name),
             explicitChildNodes: true,
             child: Center(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxWidth: metrics.maxContentWidth),
+                constraints: BoxConstraints(maxWidth: layout.contentWidth),
                 child: Padding(
-                  padding: EdgeInsetsDirectional.fromSTEB(
-                    metrics.sidePadding,
-                    metrics.topPadding,
-                    metrics.sidePadding,
-                    metrics.bottomPadding,
-                  ),
-                  child: Row(
+                  padding: EdgeInsetsDirectional.fromSTEB(layout.side, layout.top, layout.side, layout.bottom),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // The other call across the top, on one line, so both
+                      // columns keep their height.
+                      ...others,
                       Expanded(
-                        child: Column(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             Expanded(
-                              child: SingleChildScrollView(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                                  children: [
-                                    if (state.waiting != null)
-                                      _Waiting(state: state, actions: actions, stackButtons: stackWaitingButtons),
-                                    if (state.onHoldCall != null) ...[
-                                      _HeldRow(state: state, actions: actions),
-                                      _PairBar(state: state, actions: actions),
-                                    ],
-                                    SizedBox(height: metrics.sectionGap),
-                                    headerBlock,
-                                    ?resumeBlock,
-                                  ],
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: Center(child: SingleChildScrollView(child: header)),
+                                  ),
+                                  SizedBox(height: layout.gap),
+                                  hangUp,
+                                ],
                               ),
                             ),
-                            SizedBox(height: metrics.sectionGap),
-                            hangUp,
+                            const SizedBox(width: NeoSpace.s5),
+                            Expanded(
+                              child: Center(child: SingleChildScrollView(child: grid)),
+                            ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: NeoSpace.s5),
-                      Expanded(
-                        child: Center(
-                          child: SingleChildScrollView(
-                            child: moved
-                                ? _Moved(state: state, actions: actions)
-                                : Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                                    children: [
-                                      _Controls(
-                                        state: state,
-                                        actions: actions,
-                                        disabled: reconnecting,
-                                        controlSize: metrics.controlSize,
-                                        rowGap: metrics.controlRowGap,
-                                      ),
-                                      SizedBox(height: metrics.sectionGap),
-                                      ...optionsRows,
-                                    ],
-                                  ),
-                          ),
                         ),
                       ),
                     ],
@@ -652,41 +731,20 @@ class ActiveCallScreen extends StatelessWidget {
           );
         }
 
-        return _CallFrame(
-          metrics: metrics,
+        return _Frame(
+          layout: layout,
           label: l10n.callWith(party.name),
-          pinBottom: true,
-          // Hang up stays where it is, also while the call reconnects.
+          top: others,
           bottom: hangUp,
-          children: [
-            if (state.waiting != null) _Waiting(state: state, actions: actions, stackButtons: stackWaitingButtons),
-            if (state.onHoldCall != null) ...[
-              _HeldRow(state: state, actions: actions),
-              _PairBar(state: state, actions: actions),
-            ],
-            if (!compact) const Spacer(),
-            Padding(
-              padding: EdgeInsets.only(top: metrics.topPadding),
-              child: headerBlock,
-            ),
-            ?resumeBlock,
-            if (moved) ...[
-              const Spacer(),
-              _Moved(state: state, actions: actions),
-            ] else ...[
-              const Spacer(flex: 2),
-              SizedBox(height: metrics.sectionGap),
-              _Controls(
-                state: state,
-                actions: actions,
-                disabled: reconnecting,
-                controlSize: metrics.controlSize,
-                rowGap: metrics.controlRowGap,
-              ),
-              const Spacer(),
-              SizedBox(height: metrics.sectionGap),
-              ...optionsRows,
-            ],
+          body: [
+            SizedBox(height: layout.top),
+            // On a tall phone the name sits a third of the way into the free
+            // space and the keys stay low, within reach of the thumb.
+            const Spacer(),
+            header,
+            const Spacer(flex: 3),
+            SizedBox(height: layout.gap),
+            grid,
           ],
         );
       },
@@ -694,103 +752,102 @@ class ActiveCallScreen extends StatelessWidget {
   }
 }
 
-class _Controls extends StatelessWidget {
-  const _Controls({
-    required this.state,
-    required this.actions,
-    required this.disabled,
-    required this.controlSize,
+/// "Lukas Meyer and Lea Brandt", "Lukas Meyer, Lea Brandt and Jonas Weber".
+String joinNames(AppLocalizations l10n, List<String> names) {
+  if (names.length < 2) return names.join();
+  return l10n.callAnd(names.sublist(0, names.length - 1).join(', '), names.last);
+}
+
+/// What the Audio key shows: "Audio" while the sound is at the ear, and the
+/// route on, with its name, when it is anywhere else.
+({IconData icon, String label, bool on}) audioKeyFor(AppLocalizations l10n, CallViewState state) {
+  final active = state.audioRouteItems.where((r) => r.active).firstOrNull;
+  if (active == null) return (icon: NeoIcons.audio, label: l10n.audio, on: false);
+  return switch (active.kind) {
+    CallAudioRouteKind.earpiece => (icon: NeoIcons.audio, label: l10n.audio, on: false),
+    CallAudioRouteKind.speaker => (icon: NeoIcons.speaker, label: l10n.settingsRouteSpeaker, on: true),
+    CallAudioRouteKind.bluetooth => (
+      icon: NeoIcons.bluetooth,
+      label: active.name.isNotEmpty ? active.name : l10n.settingsRouteBluetooth,
+      on: true,
+    ),
+    CallAudioRouteKind.wired => (icon: NeoIcons.headset, label: l10n.callRouteWired, on: true),
+    CallAudioRouteKind.car => (
+      icon: NeoIcons.car,
+      label: active.name.isNotEmpty ? active.name : l10n.callRouteCar,
+      on: true,
+    ),
+  };
+}
+
+/// With only the earpiece and the speaker, the Audio key switches between
+/// the two in one tap: the id of the route it switches to. Null when there
+/// is more to choose from, and the key opens the Audio sheet.
+String? speakerToggleTarget(CallViewState state) {
+  final items = state.audioRouteItems;
+  if (items.length != 2) return null;
+  final kinds = {for (final r in items) r.kind};
+  if (!kinds.containsAll(const {CallAudioRouteKind.earpiece, CallAudioRouteKind.speaker})) return null;
+  // To the speaker unless it is on, also when the phone names no route yet.
+  final speakerOn = items.any((r) => r.kind == CallAudioRouteKind.speaker && r.active);
+  final want = speakerOn ? CallAudioRouteKind.earpiece : CallAudioRouteKind.speaker;
+  return items.firstWhere((r) => r.kind == want).id;
+}
+
+/// The round keys, [columns] to a row. Every cell keeps its place, so a key
+/// that is dimmed for a moment does not move the others.
+class _Keys extends StatelessWidget {
+  const _Keys({
+    required this.keys,
+    required this.columns,
+    required this.size,
+    required this.labelWidth,
     required this.rowGap,
   });
 
-  final CallViewState state;
-  final CallActions actions;
-  final bool disabled;
-  final double controlSize;
+  final List<_Key> keys;
+  final int columns;
+  final double size;
+  final double labelWidth;
   final double rowGap;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    VoidCallback? on(VoidCallback f) => disabled ? null : f;
-    final controls = <Widget>[
-      CallControl(
-        icon: state.muted ? NeoIcons.micOff : NeoIcons.mic,
-        label: l10n.mute,
-        size: controlSize,
-        on: state.muted,
-        onPressed: on(() => actions.setMuted(!state.muted)),
-      ),
-      CallControl(
-        icon: NeoIcons.hold,
-        label: l10n.hold,
-        size: controlSize,
-        on: state.phase == CallPhase.held,
-        onPressed: on(() => actions.setHeld(state.phase != CallPhase.held)),
-      ),
-      Builder(
-        builder: (anchor) => CallControl(
-          icon: NeoIcons.dialPad,
-          label: l10n.keypad,
-          size: controlSize,
-          onPressed: on(() => showKeypadSheet(context, actions: actions, anchor: anchor)),
-        ),
-      ),
-      Builder(
-        builder: (anchor) => CallControl(
-          icon: NeoIcons.audio,
-          label: l10n.audio,
-          size: controlSize,
-          onPressed: state.audioRouteItems.isEmpty && state.audioRoutes.isEmpty
-              ? null
-              : on(() => showAudioSheet(context, state: state, actions: actions, anchor: anchor)),
-        ),
-      ),
-      Builder(
-        builder: (anchor) => CallControl(
-          icon: NeoIcons.transfer,
-          label: l10n.callTransfer,
-          size: controlSize,
-          onPressed: state.transferAllowed
-              ? on(() => showTransferSheet(context, name: state.party.name, actions: actions, anchor: anchor))
-              : null,
-        ),
-      ),
-      Builder(
-        builder: (anchor) => CallControl(
-          icon: NeoIcons.addPerson,
-          label: l10n.callAddPerson,
-          size: controlSize,
-          onPressed: on(() => showAddPersonSheet(context, actions: actions, anchor: anchor)),
-        ),
-      ),
-      CallControl(
-        icon: NeoIcons.record,
-        label: l10n.record,
-        size: controlSize,
-        on: state.recording,
-        labelWidget: state.recording ? RecordingLabel(time: formatClock(state.recordingFor)) : null,
-        onPressed: state.recordAllowed ? on(() => actions.setRecording(!state.recording)) : null,
-      ),
-      CallControl(
-        icon: NeoIcons.video,
-        label: l10n.callVideo,
-        size: controlSize,
-        on: state.video,
-        onPressed: state.videoAllowed ? on(() => actions.setVideo(!state.video)) : null,
-      ),
-    ];
+    final rows = (keys.length / columns).ceil();
     return Semantics(
       container: true,
-      label: l10n.callControls,
+      label: context.l10n.callControls,
       explicitChildNodes: true,
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         children: [
-          for (var row = 0; row < 2; row++) ...[
+          for (var row = 0; row < rows; row++) ...[
             if (row > 0) SizedBox(height: rowGap),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [for (var i = 0; i < 4; i++) Expanded(child: Center(child: controls[row * 4 + i]))],
+              children: [
+                for (var i = row * columns; i < (row + 1) * columns; i++)
+                  Expanded(
+                    child: i >= keys.length
+                        ? const SizedBox.shrink()
+                        : Builder(
+                            builder: (anchor) {
+                              final k = keys[i];
+                              return Center(
+                                child: CallControl(
+                                  icon: k.icon,
+                                  label: k.label,
+                                  size: size,
+                                  labelWidth: labelWidth,
+                                  on: k.on,
+                                  labelWidget: k.labelWidget,
+                                  onPressed: k.enabled ? () => k.onPressed(anchor) : null,
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+              ],
             ),
           ],
         ],
@@ -799,177 +856,192 @@ class _Controls extends StatelessWidget {
   }
 }
 
-/// A second call ringing during this one: Decline and Hold and answer.
-class _Waiting extends StatelessWidget {
-  const _Waiting({required this.state, required this.actions, this.stackButtons = false});
+/// The other call above this one, as a plain row with a hairline under it:
+/// a call ringing during this one (Decline, Hold and answer) or the call on
+/// hold (Swap, Join; after Ask first the round Transfer key hands it over).
+class _OtherCall extends StatelessWidget {
+  const _OtherCall._({
+    required this.name,
+    required this.detail,
+    required this.label,
+    required this.pills,
+    required this.wide,
+  });
 
-  final CallViewState state;
-  final CallActions actions;
-  final bool stackButtons;
+  factory _OtherCall.waiting({required CallViewState state, required CallActions actions, bool wide = false}) =>
+      _OtherCall._(
+        wide: wide,
+        name: state.waiting!.name,
+        detail: (l10n) => [
+          if (state.waitingLine != null) l10n.callIncomingOn(state.waitingLine!),
+          if (state.waiting!.number.isNotEmpty && state.waiting!.number != state.waiting!.name) state.waiting!.number,
+        ].join(', '),
+        label: (l10n) => l10n.callSecondCall,
+        pills: (l10n) => [
+          CallPillButton(label: l10n.decline, icon: NeoIcons.end, tone: CallTone.red, onPressed: actions.decline),
+          CallPillButton(
+            label: l10n.callHoldAnswer,
+            icon: NeoIcons.call,
+            tone: CallTone.lime,
+            onPressed: actions.holdAndAnswer,
+          ),
+        ],
+      );
+
+  factory _OtherCall.held({required CallViewState state, required CallActions actions, bool wide = false}) =>
+      _OtherCall._(
+        wide: wide,
+        name: state.onHoldCall!.name,
+        detail: (l10n) => l10n.callOnHold(formatClock(state.onHoldFor)),
+        label: (l10n) => l10n.callWith(state.onHoldCall!.name),
+        pills: (l10n) => [
+          _PlainPill(label: l10n.callSwap, icon: NeoIcons.swap, onPressed: actions.swap),
+          if (state.joinAllowed) _PlainPill(label: l10n.callJoin, icon: NeoIcons.join, onPressed: actions.join),
+        ],
+      );
+
+  /// The height of the row as drawn: two lines of text and its pills, which
+  /// wrap to a second line when they do not fit.
+  double heightIn(BuildContext context, double width) {
+    final l10n = context.l10n;
+    final scaler = MediaQuery.textScalerOf(context);
+    final scale = scaler.scale(1);
+    final pillHeight = math.max(NeoSize.touch, NeoType.line2 * scale);
+    var lines = 1;
+    var x = 0.0;
+    for (final pill in pills(l10n)) {
+      final text = switch (pill) {
+        CallPillButton(:final label) => label,
+        _PlainPill(:final label) => label,
+        _ => '',
+      };
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: NeoText.bodyStrong.copyWith(fontWeight: FontWeight.w600),
+        ),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      final w = painter.width + 20 + NeoSpace.s2 + NeoSpace.s4 * 2;
+      painter.dispose();
+      if (x > 0 && x + NeoSpace.s2 + w > width) {
+        lines++;
+        x = w;
+      } else {
+        x += (x > 0 ? NeoSpace.s2 : 0) + w;
+      }
+    }
+    return NeoSpace.s3 * 3 + (NeoType.line3 + NeoType.line2) * scale + lines * pillHeight + (lines - 1) * NeoSpace.s2;
+  }
+
+  final String name;
+  final String Function(AppLocalizations) detail;
+  final String Function(AppLocalizations) label;
+  final List<Widget> Function(AppLocalizations) pills;
+
+  /// Across a phone on its side: the name and the pills on one line.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
-    final waiting = state.waiting!;
-    final line = [
-      if (state.waitingLine != null) l10n.callIncomingOn(state.waitingLine!),
-      if (waiting.number.isNotEmpty) waiting.number,
-    ].join(', ');
-    final declineButton = CallPillButton(
-      label: l10n.decline,
-      icon: NeoIcons.end,
-      tone: CallTone.red,
-      onPressed: actions.decline,
-    );
-    final answerButton = CallPillButton(
-      label: l10n.callHoldAnswer,
-      icon: NeoIcons.call,
-      tone: CallTone.lime,
-      onPressed: actions.holdAndAnswer,
+    final sub = detail(l10n);
+    final info = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: NeoText.rowTitle.copyWith(color: c.ink),
+        ),
+        if (sub.isNotEmpty)
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: NeoText.body.copyWith(color: c.ink2),
+          ),
+      ],
     );
     return Semantics(
       container: true,
-      label: l10n.callSecondCall,
+      label: label(l10n),
       explicitChildNodes: true,
       child: Container(
-        margin: const EdgeInsets.only(top: NeoSpace.s3),
-        padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s4, NeoSpace.s3, NeoSpace.s4, NeoSpace.s4),
+        padding: const EdgeInsets.symmetric(vertical: NeoSpace.s3),
         decoration: BoxDecoration(
-          border: Border.all(color: c.lineStrong),
-          borderRadius: BorderRadius.circular(NeoRadius.l),
+          border: Border(bottom: BorderSide(color: c.line)),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(waiting.name, style: NeoText.rowTitle.copyWith(color: c.ink)),
-            if (line.isNotEmpty) Text(line, style: NeoText.body.copyWith(color: c.ink2)),
-            const SizedBox(height: NeoSpace.s3),
-            if (stackButtons)
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+        child: wide
+            ? Row(
                 children: [
-                  declineButton,
-                  const SizedBox(height: NeoSpace.s2),
-                  answerButton,
+                  Expanded(child: info),
+                  const SizedBox(width: NeoSpace.s3),
+                  Wrap(spacing: NeoSpace.s2, runSpacing: NeoSpace.s2, children: pills(l10n)),
                 ],
               )
-            else
-              Row(
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(flex: 3, child: declineButton),
-                  const SizedBox(width: NeoSpace.s2),
-                  Expanded(flex: 5, child: answerButton),
+                  info,
+                  const SizedBox(height: NeoSpace.s3),
+                  Wrap(spacing: NeoSpace.s2, runSpacing: NeoSpace.s2, children: pills(l10n)),
                 ],
               ),
-          ],
-        ),
       ),
     );
   }
 }
 
-/// The call on hold while another is up: tap to swap.
-class _HeldRow extends StatelessWidget {
-  const _HeldRow({required this.state, required this.actions});
+/// A pill for the other call's actions: the same filled face as the round
+/// keys, no frame.
+class _PlainPill extends StatelessWidget {
+  const _PlainPill({required this.label, required this.icon, required this.onPressed});
 
-  final CallViewState state;
-  final CallActions actions;
+  final String label;
+  final IconData icon;
+  final VoidCallback onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final c = context.neo;
-    final held = state.onHoldCall!;
     return NeoPressable(
-      onPressed: actions.swap,
-      semanticLabel: l10n.callHeldRow(held.name),
-      builder: (context, s) => Container(
-        margin: const EdgeInsets.only(top: NeoSpace.s2),
-        constraints: const BoxConstraints(minHeight: 64),
-        padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s1),
-        decoration: BoxDecoration(
-          color: s.pressed ? c.pressed : null,
-          border: s.focused ? Border.all(color: c.focus, width: 2) : Border(bottom: BorderSide(color: c.line)),
-        ),
-        child: Row(
-          children: [
-            Avatar(name: held.name, size: AvatarSize.small),
-            const SizedBox(width: NeoSpace.s3),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    held.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: NeoText.rowTitle.copyWith(color: c.ink),
-                  ),
-                  Text(l10n.callOnHold(formatClock(state.onHoldFor)), style: NeoText.body.copyWith(color: c.ink2)),
-                ],
-              ),
-            ),
-            Icon(NeoIcons.hold, color: c.ink2),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Swap, Join and, during Ask first, Transfer.
-class _PairBar extends StatelessWidget {
-  const _PairBar({required this.state, required this.actions});
-
-  final CallViewState state;
-  final CallActions actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final c = context.neo;
-    Widget pair(String label, IconData icon, VoidCallback onPressed) => NeoPressable(
       onPressed: onPressed,
+      pressScale: NeoMotion.pressScale,
       builder: (context, s) => Container(
         constraints: const BoxConstraints(minHeight: NeoSize.touch),
         padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s4),
         decoration: BoxDecoration(
-          color: s.pressed ? c.pressed : null,
+          color: Color.alphaBlend(c.ink.withValues(alpha: s.pressed ? 0.16 : 0.08), c.bg),
           borderRadius: BorderRadius.circular(NeoRadius.round),
-          border: Border.all(color: s.focused ? c.focus : c.lineStrong, width: s.focused ? 2 : 1),
         ),
+        foregroundDecoration: s.focused
+            ? BoxDecoration(
+                borderRadius: BorderRadius.circular(NeoRadius.round),
+                border: Border.all(color: c.focus, width: 2),
+              )
+            : null,
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 20, color: c.ink),
             const SizedBox(width: NeoSpace.s2),
-            Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
+            Flexible(
+              child: Text(label, style: NeoText.bodyStrong.copyWith(color: c.ink)),
+            ),
           ],
         ),
-      ),
-    );
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: NeoSpace.s3),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: c.line)),
-      ),
-      child: Wrap(
-        alignment: WrapAlignment.center,
-        spacing: NeoSpace.s2,
-        runSpacing: NeoSpace.s2,
-        children: [
-          pair(l10n.callSwap, NeoIcons.swap, actions.swap),
-          if (state.joinAllowed) pair(l10n.callJoin, NeoIcons.join, actions.join),
-          if (state.consulting) pair(l10n.callTransfer, NeoIcons.transfer, actions.completeTransfer),
-        ],
       ),
     );
   }
 }
 
-/// "Now on Desktop app" and "Move back to this phone".
+/// "Now on Desktop app" and "Move back to this phone", in place of the keys.
 class _Moved extends StatelessWidget {
   const _Moved({required this.state, required this.actions});
 
@@ -980,36 +1052,35 @@ class _Moved extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final c = context.neo;
-    return Container(
-      margin: const EdgeInsets.only(top: NeoSpace.s6),
-      padding: const EdgeInsets.symmetric(vertical: NeoSpace.s5),
-      decoration: BoxDecoration(
-        border: Border.symmetric(horizontal: BorderSide(color: c.line)),
-      ),
-      child: Column(
-        children: [
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(NeoIcons.desktop, color: c.ink),
-              const SizedBox(width: NeoSpace.s2),
-              Flexible(
-                child: Text(l10n.callNowOn(state.movedTo ?? ''), style: NeoText.rowTitle.copyWith(color: c.ink)),
-              ),
-            ],
-          ),
-          const SizedBox(height: NeoSpace.s4),
-          NeoButton(label: l10n.callMoveBack, onPressed: actions.moveBack),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(NeoIcons.move, color: c.ink2),
+            const SizedBox(width: NeoSpace.s2),
+            Flexible(
+              child: Text(l10n.callNowOn(state.movedTo ?? ''), style: NeoText.rowTitle.copyWith(color: c.ink)),
+            ),
+          ],
+        ),
+        const SizedBox(height: NeoSpace.s4),
+        CallPillButton(
+          label: l10n.callMoveBack,
+          icon: NeoIcons.call,
+          tone: CallTone.lime,
+          height: 48,
+          onPressed: actions.moveBack,
+        ),
+      ],
     );
   }
 }
 
-/// Formats the call quality level and reason in words when a real quality
-/// stretch is available, falling back to [AppLocalizations.callWeakNote] for
-/// static samples.
-String _weakQualityText(AppLocalizations l10n, CallViewState state) {
+/// The call quality's level and reason in words when the call service
+/// measured them, and [AppLocalizations.callWeakNote] for samples.
+String weakQualityText(AppLocalizations l10n, CallViewState state) {
   final reason = state.qualityReason;
   if (reason == null) return l10n.callWeakNote;
   final levelText = state.qualityLevel == QualityLevel.fair ? l10n.callQualityFair : l10n.callQualityPoor;

@@ -5710,14 +5710,12 @@
       "add_now": "Zum Anruf hinzufügen",
       "add_person": "Person hinzufügen",
       "add_title": "Eine Person zum Anruf hinzufügen",
-      "called_you": "Hat dich angerufen von {number}",
+      "and": "{first} und {second}",
       "emergency_open": "Telefon-App öffnen",
       "emergency_text": "Notrufe gehen immer über die Telefon-App deines Geräts, nie über NeoPBX.",
       "emergency_title": "Notruf",
       "find_colleague": "Kollegen suchen",
-      "good": "Gute Verbindung",
       "hang_up": "Auflegen",
-      "held_row": "{name}, gehalten. Zu diesem Anruf wechseln",
       "here_now": "Dieser Anruf ist jetzt hier",
       "hold_answer": "Halten und annehmen",
       "incoming_from": "Eingehender Anruf von {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Rauschunterdrückung",
       "now_on": "Jetzt auf {device}",
       "on_hold": "Gehalten {time}",
-      "on_line_from": "Auf {line} von {number}",
       "perm_allow": "Erlauben",
       "perm_bluetooth_reason": "NeoPBX braucht Bluetooth, um Anrufe auf dein Headset zu leiten.",
       "perm_mic_reason": "NeoPBX braucht das Mikrofon, damit dich dein Gesprächspartner hört.",
@@ -5764,8 +5761,7 @@
       "video": "Video",
       "weak": "Schwache Verbindung",
       "weak_note": "Schwache Verbindung: dein Netz verliert Ton",
-      "with": "Anruf mit {name}",
-      "you_called": "Du hast {number} angerufen"
+      "with": "Anruf mit {name}"
     },
     "car": {
       "add_person": "Jemanden hinzufügen",

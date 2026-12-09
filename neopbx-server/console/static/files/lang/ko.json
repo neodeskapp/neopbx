@@ -5710,14 +5710,12 @@
       "add_now": "통화에 추가",
       "add_person": "사람 추가",
       "add_title": "통화에 사람 추가",
-      "called_you": "{number}에서 전화함",
+      "and": "{first}, {second}",
       "emergency_open": "전화 앱 열기",
       "emergency_text": "긴급 전화번호는 NeoPBX가 아니라 휴대전화의 기본 전화 앱으로 연결됩니다.",
       "emergency_title": "긴급 통화",
       "find_colleague": "동료 찾기",
-      "good": "연결 좋음",
       "hang_up": "통화 종료",
-      "held_row": "{name}, 보류 중. 이 통화로 전환",
       "here_now": "이 통화는 이제 여기 있습니다",
       "hold_answer": "보류하고 받기",
       "incoming_from": "{name}의 수신 전화",
@@ -5732,7 +5730,6 @@
       "noise": "소음 억제",
       "now_on": "지금 {device}",
       "on_hold": "보류 중 {time}",
-      "on_line_from": "{line}에서 {number}",
       "perm_allow": "허용",
       "perm_bluetooth_reason": "헤드셋으로 통화 오디오를 연결하려면 NeoPBX에 Bluetooth 권한이 필요합니다.",
       "perm_mic_reason": "상대방이 내 목소리를 들을 수 있도록 NeoPBX에 마이크 권한이 필요합니다.",
@@ -5764,8 +5761,7 @@
       "video": "영상",
       "weak": "연결 약함",
       "weak_note": "연결 약함: 네트워크에서 소리가 끊깁니다",
-      "with": "{name}과(와) 통화",
-      "you_called": "{number}에 전화함"
+      "with": "{name}과(와) 통화"
     },
     "car": {
       "add_person": "사람 추가",

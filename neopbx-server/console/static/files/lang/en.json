@@ -5710,14 +5710,12 @@
       "add_now": "Add to call",
       "add_person": "Add person",
       "add_title": "Add a person to the call",
-      "called_you": "Called you from {number}",
+      "and": "{first} and {second}",
       "emergency_open": "Open phone dialer",
       "emergency_text": "Emergency numbers go through your phone's own dialer, never through NeoPBX.",
       "emergency_title": "Emergency call",
       "find_colleague": "Find a colleague",
-      "good": "Good connection",
       "hang_up": "Hang up",
-      "held_row": "{name}, on hold. Swap to this call",
       "here_now": "This call is here now",
       "hold_answer": "Hold and answer",
       "incoming_from": "Incoming call from {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Noise suppression",
       "now_on": "Now on {device}",
       "on_hold": "On hold {time}",
-      "on_line_from": "On {line} from {number}",
       "perm_allow": "Allow",
       "perm_bluetooth_reason": "NeoPBX needs Bluetooth access to route calls to your headset.",
       "perm_mic_reason": "NeoPBX needs the microphone so the other person can hear you.",
@@ -5764,8 +5761,7 @@
       "video": "Video",
       "weak": "Weak connection",
       "weak_note": "Weak connection: your network is losing audio",
-      "with": "Call with {name}",
-      "you_called": "You called {number}"
+      "with": "Call with {name}"
     },
     "car": {
       "add_person": "Add someone",

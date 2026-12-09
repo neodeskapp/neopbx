@@ -5710,14 +5710,12 @@
       "add_now": "Legg til i anropet",
       "add_person": "Legg til person",
       "add_title": "Legg til en person i anropet",
-      "called_you": "Ringte deg fra {number}",
+      "and": "{first} og {second}",
       "emergency_open": "Åpne telefonappen",
       "emergency_text": "Nødnumre ringes alltid gjennom telefonens egen telefonapp, aldri gjennom NeoPBX.",
       "emergency_title": "Nødanrop",
       "find_colleague": "Finn en kollega",
-      "good": "God forbindelse",
       "hang_up": "Legg på",
-      "held_row": "{name}, parkert. Bytt til dette anropet",
       "here_now": "Dette anropet er her nå",
       "hold_answer": "Parker og svar",
       "incoming_from": "Innkommende anrop fra {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Støydemping",
       "now_on": "Nå på {device}",
       "on_hold": "Parkert {time}",
-      "on_line_from": "På {line} fra {number}",
       "perm_allow": "Tillat",
       "perm_bluetooth_reason": "NeoPBX trenger Bluetooth-tilgang for å sende anrop til hodesettet ditt.",
       "perm_mic_reason": "NeoPBX trenger mikrofonen slik at den andre personen kan høre deg.",
@@ -5764,8 +5761,7 @@
       "video": "Video",
       "weak": "Svak forbindelse",
       "weak_note": "Svak forbindelse: nettverket ditt mister lyd",
-      "with": "Anrop med {name}",
-      "you_called": "Du ringte {number}"
+      "with": "Anrop med {name}"
     },
     "car": {
       "add_person": "Legg til noen",

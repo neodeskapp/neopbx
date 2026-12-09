@@ -5710,14 +5710,12 @@
       "add_now": "Lägg till i samtalet",
       "add_person": "Lägg till person",
       "add_title": "Lägg till en person i samtalet",
-      "called_you": "Ringde dig från {number}",
+      "and": "{first} och {second}",
       "emergency_open": "Öppna telefonappen",
       "emergency_text": "Nödnummer rings alltid via telefonens egen uppringare, aldrig via NeoPBX.",
       "emergency_title": "Nödsamtal",
       "find_colleague": "Hitta en kollega",
-      "good": "Bra anslutning",
       "hang_up": "Lägg på",
-      "held_row": "{name}, parkerat. Byt till det här samtalet",
       "here_now": "Det här samtalet är här nu",
       "hold_answer": "Parkera och svara",
       "incoming_from": "Inkommande samtal från {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Brusreducering",
       "now_on": "Nu på {device}",
       "on_hold": "Parkerat {time}",
-      "on_line_from": "På {line} från {number}",
       "perm_allow": "Tillåt",
       "perm_bluetooth_reason": "NeoPBX behöver Bluetooth-åtkomst för att skicka samtal till ditt headset.",
       "perm_mic_reason": "NeoPBX behöver mikrofonen så att den andra personen hör dig.",
@@ -5764,8 +5761,7 @@
       "video": "Video",
       "weak": "Svag anslutning",
       "weak_note": "Svag anslutning: ditt nätverk tappar ljud",
-      "with": "Samtal med {name}",
-      "you_called": "Du ringde {number}"
+      "with": "Samtal med {name}"
     },
     "car": {
       "add_person": "Lägg till någon",

@@ -5710,14 +5710,12 @@
       "add_now": "Ajouter à l’appel",
       "add_person": "Ajouter une personne",
       "add_title": "Ajouter une personne à l’appel",
-      "called_you": "Vous a appelé depuis {number}",
+      "and": "{first} et {second}",
       "emergency_open": "Ouvrir l'application Téléphone",
       "emergency_text": "Les numéros d'urgence passent toujours par l'application Téléphone de l'appareil, jamais par NeoPBX.",
       "emergency_title": "Appel d'urgence",
       "find_colleague": "Chercher un collègue",
-      "good": "Bonne connexion",
       "hang_up": "Raccrocher",
-      "held_row": "{name}, en attente. Passer à cet appel",
       "here_now": "Cet appel est ici maintenant",
       "hold_answer": "Mettre en attente et répondre",
       "incoming_from": "Appel entrant de {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Réduction du bruit",
       "now_on": "Maintenant sur {device}",
       "on_hold": "En attente {time}",
-      "on_line_from": "Sur {line} depuis {number}",
       "perm_allow": "Autoriser",
       "perm_bluetooth_reason": "NeoPBX a besoin du Bluetooth pour acheminer les appels vers votre casque.",
       "perm_mic_reason": "NeoPBX a besoin du microphone pour que votre correspondant vous entende.",
@@ -5764,8 +5761,7 @@
       "video": "Vidéo",
       "weak": "Connexion faible",
       "weak_note": "Connexion faible : votre réseau perd du son",
-      "with": "Appel avec {name}",
-      "you_called": "Vous avez appelé {number}"
+      "with": "Appel avec {name}"
     },
     "car": {
       "add_person": "Ajouter quelqu'un",

@@ -77,8 +77,8 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callAddTitle => 'Dodaj osobę do połączenia';
 
   @override
-  String callCalledYou(String number) {
-    return 'Dzwonił(a) do ciebie z $number';
+  String callAnd(String first, String second) {
+    return '$first i $second';
   }
 
   @override
@@ -173,15 +173,7 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callFindColleague => 'Znajdź współpracownika';
 
   @override
-  String get callGood => 'Dobre połączenie';
-
-  @override
   String get callHangUp => 'Rozłącz';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, wstrzymane. Przełącz na to połączenie';
-  }
 
   @override
   String get callHereNow => 'To połączenie jest teraz tutaj';
@@ -276,11 +268,6 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Wstrzymane $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Na $line z $number';
   }
 
   @override
@@ -435,11 +422,6 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Połączenie z $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Dzwoniono do $number';
   }
 
   @override

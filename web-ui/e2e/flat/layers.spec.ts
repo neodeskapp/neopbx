@@ -182,8 +182,21 @@ const MORE_LAYERS: Record<string, Layer> = {
 	'Scheduled reports: schedule a report': {
 		page: '/supervisor/reports?tab=scheduled',
 		open: button('Schedule a report')
-	}
+	},
+	'Chat: new conversation': { page: '/phone/chat/manage', open: button('New conversation') },
+	'Meetings: new meeting': { page: '/phone/meetings', open: button('New meeting') },
+	'Voicemail: a message': { page: '/phone/voicemail/manage', open: viaRowButton(/^Lena Brandt/) },
+	"Recordings: a recording's menu": { page: '/phone/recordings', open: button(/^Actions for the recording/) },
+	'Status: add an exception': { page: '/phone/status', open: button('Add exception') },
+	'Status: add a time': { page: '/phone/status', open: button('Add time') }
 };
+
+/** Opens a sheet by its row's name button (a voicemail message, a recording) */
+function viaRowButton(row: RegExp) {
+	return async (page: Page): Promise<void> => {
+		await page.locator('main').getByRole('button', { name: row }).first().click();
+	};
+}
 
 test.describe('layers over the Supervisor and Phone pages', () => {
 	test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');

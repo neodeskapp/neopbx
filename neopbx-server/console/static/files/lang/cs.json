@@ -5710,14 +5710,12 @@
       "add_now": "Přidat do hovoru",
       "add_person": "Přidat osobu",
       "add_title": "Přidat osobu do hovoru",
-      "called_you": "Volal(a) ti z {number}",
+      "and": "{first} a {second}",
       "emergency_open": "Otevřít aplikaci Telefon",
       "emergency_text": "Tísňová čísla volá přímo telefon, nikdy NeoPBX.",
       "emergency_title": "Tísňové volání",
       "find_colleague": "Najít kolegu",
-      "good": "Dobré připojení",
       "hang_up": "Zavěsit",
-      "held_row": "{name}, podrženo. Přepnout na tento hovor",
       "here_now": "Tento hovor je teď tady",
       "hold_answer": "Podržet a přijmout",
       "incoming_from": "Příchozí hovor od {name}",
@@ -5732,7 +5730,6 @@
       "noise": "Potlačení šumu",
       "now_on": "Teď na {device}",
       "on_hold": "Podrženo {time}",
-      "on_line_from": "Na {line} z {number}",
       "perm_allow": "Povolit",
       "perm_bluetooth_reason": "NeoPBX potřebuje Bluetooth k přesměrování hovorů do sluchátek.",
       "perm_mic_reason": "NeoPBX potřebuje mikrofon, aby tě druhá strana slyšela.",
@@ -5764,8 +5761,7 @@
       "video": "Video",
       "weak": "Slabé připojení",
       "weak_note": "Slabé připojení: tvoje síť ztrácí zvuk",
-      "with": "Hovor s {name}",
-      "you_called": "Volal(a) jsi na {number}"
+      "with": "Hovor s {name}"
     },
     "car": {
       "add_person": "Přidat někoho",
