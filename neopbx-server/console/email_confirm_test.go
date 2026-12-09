@@ -372,3 +372,64 @@ func TestLinkByEmailIsRefusedForAProviderThatNeverVerifiesAddresses(t *testing.T
 		}
 	})
 }
+
+// A click to call pairing approved before a link hands out no token
+// after it: the extension would act as the account for a year.
+func TestAClickToCallPairingApprovedBeforeALinkGivesNoToken(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, owner, p, id, _ := confirmingServer(t, db, nil)
+		miraID := s.addUser(owner, "mira", defaultDepartment(t, owner), "user")
+		owner.do("PATCH", "/api/users/"+miraID, map[string]any{"email": mira.Email}).want(t, 200, "admin sets the address")
+		owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Mira", "account_id": miraID}).want(t, 201, "extension")
+		old := s.login("mira", "mira-password", "192.0.2.170")
+		ext := extensionClient(s, pollSecret)
+		st := ext.do("POST", "/api/clicktocall/pairings", map[string]any{"client_name": "Firefox"}).want(t, 201, "start").data()
+		pid, code := st["id"].(string), st["code"].(string)
+		old.do("POST", "/api/clicktocall/pairings/approve", map[string]any{"code": code}).want(t, 200, "approve")
+
+		providerSignIn(t, s.client("192.0.2.171"), p, id, mira)
+		if u := owner.do("GET", "/api/users/"+miraID, nil).data(); u["identity_source"] != "oidc" {
+			t.Fatalf("not linked: %v", u)
+		}
+		a := ext.do("POST", "/api/clicktocall/pairings/"+pid+"/token", nil)
+		if tok, _ := a.data()["token"].(string); strings.HasPrefix(tok, "npt_") {
+			t.Fatalf("a pairing approved before the link got a token after it: %s", a.raw)
+		}
+	})
+}
+
+// Two accounts with the same confirmed address: linking is ambiguous and
+// must link neither.
+func TestTwoAccountsWithOneConfirmedAddressLinkNeither(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, owner, p, id, _ := confirmingServer(t, db, nil)
+		dept := defaultDepartment(t, owner)
+		a1 := s.addUser(owner, "mira", dept, "user")
+		a2 := s.addUser(owner, "eve", dept, "user")
+		owner.do("PATCH", "/api/users/"+a1, map[string]any{"email": mira.Email}).want(t, 200, "a1")
+		owner.do("PATCH", "/api/users/"+a2, map[string]any{"email": strings.ToUpper(mira.Email)}).want(t, 200, "a2")
+		mc := s.client("192.0.2.180")
+		providerSignIn(t, mc, p, id, mira)
+		for _, x := range []string{a1, a2} {
+			if u := owner.do("GET", "/api/users/"+x, nil).data(); u["identity_source"] != "local" {
+				t.Fatalf("an ambiguous address linked %s: %v", x, u)
+			}
+		}
+	})
+}
+
+// An admin cannot vouch for their own address.
+func TestAnAdminCannotConfirmTheirOwnAddress(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, owner, _, _, _ := confirmingServer(t, db, nil)
+		dept := defaultDepartment(t, owner)
+		adm := s.addUser(owner, "ada", dept, "group_admin")
+		ac := s.login("ada", "ada-password", "192.0.2.190")
+		if a := ac.do("PATCH", "/api/users/"+adm, map[string]any{"email": mira.Email}); a.status == 200 {
+			t.Fatalf("an admin set and confirmed their own address: %s", a.raw)
+		}
+		if a := ac.do("PATCH", "/api/users/"+adm, map[string]any{"email_confirmed": true}); a.status == 200 {
+			t.Fatalf("an admin confirmed their own address: %s", a.raw)
+		}
+	})
+}

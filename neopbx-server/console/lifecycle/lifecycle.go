@@ -133,7 +133,8 @@ type Ended struct {
 // sign-in challenges, impersonations that speak for it, API tokens,
 // passkeys, the second factor and recovery codes, the password and the
 // links that set one, app invitations, an address change that waits,
-// web push subscriptions and the secret of faxes sent by mail. An
+// web push subscriptions, the secret of faxes sent by mail and click to
+// call pairings that were approved but have no token yet. An
 // identity provider's person who takes over a local account
 // (console/identity) gets it with nothing of its former holder's left.
 func EndCredentials(ctx context.Context, tx *store.Tx, id int64, now time.Time) (Ended, error) {
@@ -182,6 +183,8 @@ func EndCredentials(ctx context.Context, tx *store.Tx, id int64, now time.Time) 
 		`DELETE FROM email_confirmations WHERE account_id = ?`,
 		`DELETE FROM push_subscriptions WHERE account_id = ?`,
 		`DELETE FROM fax_mail_secrets WHERE account_id = ?`,
+		// A pairing approved but not yet polled would make a token
+		`DELETE FROM click_to_call_pairings WHERE account_id = ?`,
 	} {
 		if _, err := tx.Exec(ctx, query, id); err != nil {
 			return e, err
