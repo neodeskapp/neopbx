@@ -6056,7 +6056,6 @@
       "code": "驗證碼",
       "code_text": "開啟你的驗證器 App，輸入它為這個電話系統顯示的六位數字。",
       "code_title": "輸入驗證碼",
-      "enrol_account": "帳號：{account}",
       "enrol_account_note": "繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。",
       "enrol_camera_denied": "請在手機設定中允許相機權限以掃描 QR 碼，或改為匯入設定檔。",
       "enrol_camera_unavailable": "這個裝置沒有可用的相機。請改為匯入設定檔。",

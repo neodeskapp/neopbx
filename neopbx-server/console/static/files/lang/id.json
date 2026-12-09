@@ -6056,7 +6056,6 @@
       "code": "Kode",
       "code_text": "Buka aplikasi autentikator dan masukkan enam angka yang ditampilkannya untuk sistem telepon ini.",
       "code_title": "Masukkan kode",
-      "enrol_account": "Akun: {account}",
       "enrol_account_note": "Pastikan Anda memercayai sistem telepon ini sebelum melanjutkan. Ponsel ini akan masuk ke akun yang membuat kode tersebut.",
       "enrol_camera_denied": "Izinkan akses kamera di pengaturan ponsel untuk memindai kode QR, atau impor file pengaturan sebagai gantinya.",
       "enrol_camera_unavailable": "Tidak ada kamera di perangkat ini. Impor file pengaturan sebagai gantinya.",

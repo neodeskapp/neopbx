@@ -2601,11 +2601,6 @@ class AppLocalizationsHu extends AppLocalizations {
   String get signInCodeTitle => 'Add meg a kódot';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Fiók: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. A telefon abba a fiókba jelentkezik be, amely a kódot létrehozta.';
 

@@ -6056,7 +6056,6 @@
       "code": "Código",
       "code_text": "Abre tu app de autenticación y escribe los seis dígitos que muestra para esta centralita.",
       "code_title": "Escribe el código",
-      "enrol_account": "Cuenta: {account}",
       "enrol_account_note": "Asegúrate de confiar en esta centralita antes de continuar. Este teléfono iniciará sesión en la cuenta que creó el código.",
       "enrol_camera_denied": "Permite el acceso a la cámara en los ajustes del teléfono para escanear un código QR o importa un archivo de configuración.",
       "enrol_camera_unavailable": "No hay ninguna cámara disponible en este dispositivo. Importa un archivo de configuración en su lugar.",

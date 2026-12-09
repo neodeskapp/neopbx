@@ -6056,7 +6056,6 @@
       "code": "Kod",
       "code_text": "Kimlik doğrulama uygulamanı aç ve bu telefon sistemi için gösterdiği altı haneyi gir.",
       "code_title": "Kodu gir",
-      "enrol_account": "Hesap: {account}",
       "enrol_account_note": "Devam etmeden önce bu telefon sistemine güvendiğinden emin ol. Bu telefon, kodu oluşturan hesapta oturum açar.",
       "enrol_camera_denied": "QR kod taramak için telefon ayarlarından kamera izni ver veya bunun yerine bir kurulum dosyası içe aktar.",
       "enrol_camera_unavailable": "Bu cihazda kullanılabilir kamera yok. Bunun yerine bir kurulum dosyası içe aktar.",

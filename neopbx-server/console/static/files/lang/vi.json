@@ -6056,7 +6056,6 @@
       "code": "Mã",
       "code_text": "Mở ứng dụng xác thực và nhập sáu chữ số nó hiển thị cho hệ thống điện thoại này.",
       "code_title": "Nhập mã",
-      "enrol_account": "Tài khoản: {account}",
       "enrol_account_note": "Hãy chắc chắn rằng bạn tin cậy hệ thống điện thoại này trước khi tiếp tục. Điện thoại này sẽ đăng nhập vào tài khoản đã tạo mã.",
       "enrol_camera_denied": "Cho phép truy cập máy ảnh trong cài đặt điện thoại để quét mã QR, hoặc nhập tệp thiết lập thay thế.",
       "enrol_camera_unavailable": "Thiết bị này không có máy ảnh. Hãy nhập tệp thiết lập thay thế.",

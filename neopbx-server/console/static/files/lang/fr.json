@@ -6056,7 +6056,6 @@
       "code": "Code",
       "code_text": "Ouvrez votre application d’authentification et saisissez les six chiffres qu’elle affiche pour ce standard.",
       "code_title": "Saisissez le code",
-      "enrol_account": "Compte : {account}",
       "enrol_account_note": "Vérifiez que vous faites confiance à ce standard avant de continuer. Ce téléphone sera connecté au compte ayant créé le code.",
       "enrol_camera_denied": "Autorisez l’accès à l’appareil photo dans les réglages du téléphone pour scanner un code QR, ou importez un fichier de configuration.",
       "enrol_camera_unavailable": "Aucun appareil photo n’est disponible sur cet appareil. Importez un fichier de configuration à la place.",

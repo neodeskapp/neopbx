@@ -6056,7 +6056,6 @@
       "code": "Kode",
       "code_text": "Åpne autentiseringsappen din og skriv inn de seks sifrene den viser for dette telefonsystemet.",
       "code_title": "Skriv inn koden",
-      "enrol_account": "Konto: {account}",
       "enrol_account_note": "Kontroller at du stoler på dette telefonsystemet før du fortsetter. Telefonen logges inn på kontoen som opprettet koden.",
       "enrol_camera_denied": "Tillat kameratilgang i telefoninnstillingene for å skanne en QR-kode, eller importer en oppsettsfil i stedet.",
       "enrol_camera_unavailable": "Ingen kamera er tilgjengelig på denne enheten. Importer en oppsettsfil i stedet.",

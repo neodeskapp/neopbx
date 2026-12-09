@@ -6056,7 +6056,6 @@
       "code": "Kód",
       "code_text": "Nyisd meg a hitelesítő alkalmazást, és írd be a hat számjegyet, amelyet ehhez a telefonrendszerhez mutat.",
       "code_title": "Add meg a kódot",
-      "enrol_account": "Fiók: {account}",
       "enrol_account_note": "Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. A telefon abba a fiókba jelentkezik be, amely a kódot létrehozta.",
       "enrol_camera_denied": "Engedélyezd a kamera hozzáférését a telefon beállításaiban a QR-kód beolvasásához, vagy importálj inkább beállítási fájlt.",
       "enrol_camera_unavailable": "Ezen az eszközön nincs elérhető kamera. Importálj inkább beállítási fájlt.",

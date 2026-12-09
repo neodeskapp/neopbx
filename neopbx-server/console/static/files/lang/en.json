@@ -6056,7 +6056,6 @@
       "code": "Code",
       "code_text": "Open your authenticator app and enter the six digits it shows for this phone system.",
       "code_title": "Enter the code",
-      "enrol_account": "Account: {account}",
       "enrol_account_note": "Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.",
       "enrol_camera_denied": "Allow camera access in your phone settings to scan a QR code, or import a setup file instead.",
       "enrol_camera_unavailable": "No camera is available on this device. Import a setup file instead.",

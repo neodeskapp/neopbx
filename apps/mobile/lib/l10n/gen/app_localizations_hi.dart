@@ -2588,11 +2588,6 @@ class AppLocalizationsHi extends AppLocalizations {
   String get signInCodeTitle => 'कोड डालें';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'खाता: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'आगे बढ़ने से पहले पक्का करें कि आप इस फ़ोन सिस्टम पर भरोसा करते हैं. यह फ़ोन उस खाते में साइन इन होगा जिसने कोड बनाया था.';
 

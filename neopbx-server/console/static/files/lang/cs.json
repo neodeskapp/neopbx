@@ -6056,7 +6056,6 @@
       "code": "Kód",
       "code_text": "Otevři ověřovací aplikaci a zadej šest číslic, které ukazuje pro tuto ústřednu.",
       "code_title": "Zadej kód",
-      "enrol_account": "Účet: {account}",
       "enrol_account_note": "Než budeš pokračovat, ujisti se, že téhle ústředně důvěřuješ. Telefon se přihlásí k účtu, který kód vytvořil.",
       "enrol_camera_denied": "Povol v nastavení telefonu přístup ke kameře pro skenování QR kódu, nebo místo toho importuj soubor nastavení.",
       "enrol_camera_unavailable": "V tomhle zařízení není dostupná kamera. Importuj místo toho soubor nastavení.",

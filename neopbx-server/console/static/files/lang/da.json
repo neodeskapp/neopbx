@@ -6056,7 +6056,6 @@
       "code": "Kode",
       "code_text": "Åbn din godkendelsesapp, og indtast de seks cifre, den viser for dette telefonsystem.",
       "code_title": "Indtast koden",
-      "enrol_account": "Konto: {account}",
       "enrol_account_note": "Sørg for, at du stoler på dette telefonsystem, før du fortsætter. Telefonen logges ind på den konto, der oprettede koden.",
       "enrol_camera_denied": "Giv adgang til kameraet i telefonens indstillinger for at scanne en QR-kode, eller importer en opsætningsfil i stedet.",
       "enrol_camera_unavailable": "Der er intet kamera på denne enhed. Importer en opsætningsfil i stedet.",

@@ -194,8 +194,7 @@ void main() {
 
   testWidgets('enrolment confirmation shows server and account before sending and never shows secret', (tester) async {
     const secret = 'never_show_this_enrolment_secret_12345';
-    // The link's own account field is not what the page shows.
-    final enrol = EnrolmentLink(server: _address, secret: secret, account: 'Ben Schulz');
+    final enrol = EnrolmentLink(server: _address, secret: secret);
     await pumpApp(
       tester,
       systems: [],
@@ -216,7 +215,6 @@ void main() {
     expect(find.text('Confirm setup'), findsOneWidget);
     expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
     expect(find.text('Account: Clara Fernhill (e2e_owner)'), findsOneWidget);
-    expect(find.textContaining('Ben Schulz'), findsNothing);
     expect(find.textContaining('Ada Kim'), findsOneWidget);
     expect(find.textContaining(secret), findsNothing);
     expect(find.text('Sign in to this phone system'), findsOneWidget);

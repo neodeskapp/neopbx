@@ -780,7 +780,6 @@
   "signInCode": "Kode",
   "signInCodeText": "Buka aplikasi autentikator dan masukkan enam angka yang ditampilkannya untuk sistem telepon ini.",
   "signInCodeTitle": "Masukkan kode",
-  "signInEnrolAccount": "Akun: {account}",
   "signInEnrolAccountNote": "Pastikan Anda memercayai sistem telepon ini sebelum melanjutkan. Ponsel ini akan masuk ke akun yang membuat kode tersebut.",
   "signInEnrolCameraDenied": "Izinkan akses kamera di pengaturan ponsel untuk memindai kode QR, atau impor file pengaturan sebagai gantinya.",
   "signInEnrolCameraUnavailable": "Tidak ada kamera di perangkat ini. Impor file pengaturan sebagai gantinya.",

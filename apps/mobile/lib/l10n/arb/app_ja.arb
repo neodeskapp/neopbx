@@ -780,7 +780,6 @@
   "signInCode": "コード",
   "signInCodeText": "認証アプリを開き、この電話システム用に表示される 6 桁を入力してください。",
   "signInCodeTitle": "コードを入力",
-  "signInEnrolAccount": "アカウント: {account}",
   "signInEnrolAccountNote": "続行する前に、この電話システムを信頼できるか確認してください。コードを作成したアカウントでこの端末にサインインします。",
   "signInEnrolCameraDenied": "QR コードをスキャンするには端末の設定でカメラへのアクセスを許可するか、代わりに設定ファイルを読み込んでください。",
   "signInEnrolCameraUnavailable": "この端末ではカメラを利用できません。代わりに設定ファイルを読み込んでください。",

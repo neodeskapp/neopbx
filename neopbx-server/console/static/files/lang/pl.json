@@ -6056,7 +6056,6 @@
       "code": "Kod",
       "code_text": "Otwórz aplikację uwierzytelniającą i wpisz sześć cyfr, które pokazuje dla tej centrali.",
       "code_title": "Wpisz kod",
-      "enrol_account": "Konto: {account}",
       "enrol_account_note": "Zanim przejdziesz dalej, upewnij się, że ufasz tej centrali. Telefon zostanie zalogowany na konto, które utworzyło kod.",
       "enrol_camera_denied": "Zezwól na dostęp do aparatu w ustawieniach telefonu, aby zeskanować kod QR, lub zaimportuj plik konfiguracji.",
       "enrol_camera_unavailable": "Na tym urządzeniu nie ma dostępnego aparatu. Zamiast tego zaimportuj plik konfiguracji.",
