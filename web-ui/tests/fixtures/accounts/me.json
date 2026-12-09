@@ -5,6 +5,7 @@
 		"username": "erika",
 		"display_name": "Erika Mustermann",
 		"email": "erika@fernhill-it.example",
+		"email_confirmed": true,
 		"first_name": "Erika",
 		"last_name": "Mustermann",
 		"language": "en",
@@ -37,6 +38,8 @@
 		"must_enrol": false,
 		"second_factor_methods": [],
 		"passkeys_available": false,
-		"passkey_rp_id": ""
+		"passkey_rp_id": "",
+		"email_pending": "",
+		"email_pending_until": null
 	}
 }

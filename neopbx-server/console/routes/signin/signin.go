@@ -54,6 +54,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/passkey", h.passkeySignIn, stepLimit(d.Limits.Login, d.Limits.SecondFactor))
 	d.Router.Get("/api/auth/password-links/{token}", h.peekLink, login)
 	d.Router.Post("/api/auth/password-links/{token}", h.useLink, login)
+	d.Router.Get("/api/auth/email-confirmations/{token}", h.peekConfirmation, login)
+	d.Router.Post("/api/auth/email-confirmations/{token}", h.confirm, login)
 	d.Router.Post("/api/auth/invitation", h.peekInvitation, login)
 	d.Router.Post("/api/auth/invitation/password", h.useInvitation, login)
 	d.Router.Post("/api/auth/password-reset", h.requestReset, login)

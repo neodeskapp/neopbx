@@ -240,9 +240,20 @@ func readable(e Entry, bound string) bool {
 	return false
 }
 
+// sameDN compares two DNs as a directory does, letter case and spaces
+// between the parts aside.
+func sameDN(a, b string) bool {
+	pa, errA := ldapv3.ParseDN(a)
+	pb, errB := ldapv3.ParseDN(b)
+	if errA != nil || errB != nil {
+		return strings.EqualFold(a, b)
+	}
+	return pa.EqualFold(pb)
+}
+
 func (s *Server) find(dn string) *Entry {
 	for i := range s.entries {
-		if strings.EqualFold(s.entries[i].DN, dn) {
+		if sameDN(s.entries[i].DN, dn) {
 			return &s.entries[i]
 		}
 	}
@@ -251,7 +262,7 @@ func (s *Server) find(dn string) *Entry {
 
 func inScope(e Entry, base string, scope int64) bool {
 	if scope == ldapv3.ScopeBaseObject {
-		return strings.EqualFold(e.DN, base)
+		return sameDN(e.DN, base)
 	}
 	return base == "" || strings.HasSuffix(strings.ToLower(e.DN), strings.ToLower(base))
 }

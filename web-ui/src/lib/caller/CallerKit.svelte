@@ -41,7 +41,7 @@
 		name: 'Nordlicht Bäckerei',
 		second: 'Praxis Dr. Albrecht',
 		meta: 'Called you from +49 30 23125 417',
-		line: 'Incoming call',
+		line: 'Incoming on the Support line',
 		detail: '+49 30 23125 417',
 		mute: 'Mute',
 		hold: 'Hold',
@@ -110,7 +110,8 @@
 		noise: { on: true },
 		move: true,
 		mini: true,
-		tips: true
+		tips: true,
+		keypad: true
 	};
 	const ringing: RingingView = { id: 'r1', name: S.second, detail: S.detail, line: S.line };
 	const noop = () => undefined;
@@ -279,7 +280,7 @@
 				onreply={noop}
 			/>
 		</div>
-		<div class="frame column live">
+		<div class="frame column">
 			<IncomingPanel
 				call={ringing}
 				panel
@@ -291,7 +292,7 @@
 				onreply={noop}
 			/>
 		</div>
-		<div class="frame column live np-live-col">
+		<div class="frame column np-live-col">
 			<CallPanel call={{ ...base, id: 'column' }} {features} column {on} />
 		</div>
 	</div>
@@ -384,17 +385,11 @@
 		width: 390px;
 		max-width: 100%;
 		height: 760px;
-		background: var(--np-tint);
-		box-shadow: inset 0 2px 0 var(--np-lime);
 	}
 	.column {
 		width: 364px;
 		max-width: 100%;
 		height: 700px;
-	}
-	.live {
-		background: var(--np-tint);
-		box-shadow: inset 0 2px 0 var(--np-lime);
 	}
 	.mini {
 		width: 320px;

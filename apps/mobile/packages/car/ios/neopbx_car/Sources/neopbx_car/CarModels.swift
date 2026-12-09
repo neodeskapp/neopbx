@@ -1,11 +1,5 @@
 import Foundation
 
-public enum CarCallDirectionKind: Equatable, Sendable {
-    case incoming
-    case outgoing
-    case missed
-}
-
 public enum CarOriginKind: Equatable, Sendable {
     case carPlay
     case androidAuto
@@ -19,198 +13,163 @@ public enum CarPlatformKind: Equatable, Sendable {
     case androidAuto
 }
 
-public struct CarPhoneNumberItem: Equatable, Sendable {
-    public let label: String
-    public let number: String
+/// The symbol a row, tab or button shows. CarPlay draws an SF Symbol for it.
+public enum CarIconKind: Equatable, Sendable {
+    case none, call, callMissed, callIncoming, callOutgoing, favourite, person, team, recent
+    case voicemail, play, stop, conference, meeting, status, queue, phoneSystem, more
+    case mute, unmute, hold, resume, swap, transfer, addPerson, hangUp, answer, decline
+    case delete, heard, contacts, available, onCall, away, doNotDisturb, offline, selected
+}
 
-    public init(label: String, number: String) {
-        self.label = label
-        self.number = number
+public enum CarScreenKindItem: Equatable, Sendable {
+    case list
+    case pane
+    case message
+}
+
+/// One row: tapping it sends [actionId] to Dart or opens [screenId].
+public struct CarRowItem: Equatable, Sendable {
+    public let id: String
+    public let title: String
+    public let texts: [String]
+    public let icon: CarIconKind
+    public let actionId: String?
+    public let screenId: String?
+    public let selected: Bool
+
+    public init(
+        id: String,
+        title: String,
+        texts: [String] = [],
+        icon: CarIconKind = .none,
+        actionId: String? = nil,
+        screenId: String? = nil,
+        selected: Bool = false
+    ) {
+        self.id = id
+        self.title = title
+        self.texts = texts
+        self.icon = icon
+        self.actionId = actionId
+        self.screenId = screenId
+        self.selected = selected
     }
 }
 
+public struct CarSectionItem: Equatable, Sendable {
+    public let title: String?
+    public let rows: [CarRowItem]
+
+    public init(title: String? = nil, rows: [CarRowItem]) {
+        self.title = title
+        self.rows = rows
+    }
+}
+
+public struct CarButtonItem: Equatable, Sendable {
+    public let actionId: String
+    public let title: String
+    public let icon: CarIconKind
+    public let primary: Bool
+
+    public init(actionId: String, title: String, icon: CarIconKind = .none, primary: Bool = false) {
+        self.actionId = actionId
+        self.title = title
+        self.icon = icon
+        self.primary = primary
+    }
+}
+
+public struct CarScreenItem: Equatable, Sendable {
+    public let id: String
+    public let kind: CarScreenKindItem
+    public let title: String
+    public let sections: [CarSectionItem]
+    public let buttons: [CarButtonItem]
+    public let message: String?
+    public let emptyText: String
+
+    public init(
+        id: String,
+        kind: CarScreenKindItem = .list,
+        title: String,
+        sections: [CarSectionItem] = [],
+        buttons: [CarButtonItem] = [],
+        message: String? = nil,
+        emptyText: String = ""
+    ) {
+        self.id = id
+        self.kind = kind
+        self.title = title
+        self.sections = sections
+        self.buttons = buttons
+        self.message = message
+        self.emptyText = emptyText
+    }
+
+    public var rows: [CarRowItem] { sections.flatMap(\.rows) }
+}
+
+public struct CarTabItem: Equatable, Sendable {
+    public let title: String
+    public let icon: CarIconKind
+    public let screenId: String
+    public let badge: Bool
+
+    public init(title: String, icon: CarIconKind, screenId: String, badge: Bool = false) {
+        self.title = title
+        self.icon = icon
+        self.screenId = screenId
+        self.badge = badge
+    }
+}
+
+/// Everything the car shows, as Dart built it (packages/car/lib/src/screens.dart).
+public struct CarModelItem: Equatable, Sendable {
+    public let tabs: [CarTabItem]
+    public let rootScreenId: String
+    public let screens: [CarScreenItem]
+    public let blocked: Bool
+    public let languageCode: String
+
+    public init(
+        tabs: [CarTabItem] = [],
+        rootScreenId: String,
+        screens: [CarScreenItem],
+        blocked: Bool = false,
+        languageCode: String = "en"
+    ) {
+        self.tabs = tabs
+        self.rootScreenId = rootScreenId
+        self.screens = screens
+        self.blocked = blocked
+        self.languageCode = languageCode
+    }
+
+    public func screen(_ id: String) -> CarScreenItem? {
+        screens.first { $0.id == id }
+    }
+
+    /// What the car shows before Dart sent anything: the app's name while it starts.
+    public static let starting = CarModelItem(
+        rootScreenId: "notice",
+        screens: [CarScreenItem(id: "notice", kind: .message, title: "NeoPBX")],
+        blocked: true
+    )
+}
+
+/// A person Siri may call ("Call Lea with NeoPBX").
 public struct CarFavouriteItem: Equatable, Sendable {
     public let id: String
     public let name: String
     public let number: String
-    public let additionalNumbers: [CarPhoneNumberItem]
     public let phoneSystemId: String
-    public let phoneSystemName: String
-    public let subtitle: String?
 
-    public init(
-        id: String,
-        name: String,
-        number: String,
-        additionalNumbers: [CarPhoneNumberItem],
-        phoneSystemId: String,
-        phoneSystemName: String,
-        subtitle: String?
-    ) {
+    public init(id: String, name: String, number: String, phoneSystemId: String) {
         self.id = id
         self.name = name
         self.number = number
-        self.additionalNumbers = additionalNumbers
         self.phoneSystemId = phoneSystemId
-        self.phoneSystemName = phoneSystemName
-        self.subtitle = subtitle
-    }
-}
-
-public struct CarRecentCallItem: Equatable, Sendable {
-    public let id: String
-    public let name: String
-    public let number: String
-    public let time: String
-    public let duration: String?
-    public let direction: CarCallDirectionKind
-    public let phoneSystemId: String
-    public let phoneSystemName: String
-    public let contactId: String?
-    public let additionalNumbers: [CarPhoneNumberItem]
-
-    public init(
-        id: String,
-        name: String,
-        number: String,
-        time: String,
-        duration: String?,
-        direction: CarCallDirectionKind,
-        phoneSystemId: String,
-        phoneSystemName: String,
-        contactId: String?,
-        additionalNumbers: [CarPhoneNumberItem]
-    ) {
-        self.id = id
-        self.name = name
-        self.number = number
-        self.time = time
-        self.duration = duration
-        self.direction = direction
-        self.phoneSystemId = phoneSystemId
-        self.phoneSystemName = phoneSystemName
-        self.contactId = contactId
-        self.additionalNumbers = additionalNumbers
-    }
-}
-
-public struct CarVoicemailItem: Equatable, Sendable {
-    public let id: String
-    public let name: String
-    public let number: String
-    public let time: String
-    public let duration: String
-    public let phoneSystemId: String
-    public let phoneSystemName: String
-    public let heard: Bool
-
-    public init(
-        id: String,
-        name: String,
-        number: String,
-        time: String,
-        duration: String,
-        phoneSystemId: String,
-        phoneSystemName: String,
-        heard: Bool
-    ) {
-        self.id = id
-        self.name = name
-        self.number = number
-        self.time = time
-        self.duration = duration
-        self.phoneSystemId = phoneSystemId
-        self.phoneSystemName = phoneSystemName
-        self.heard = heard
-    }
-}
-
-public struct CarStringsItem: Equatable, Sendable {
-    public let favouritesTab: String
-    public let recentCallsTab: String
-    public let voicemailTab: String
-    public let emptyFavourites: String
-    public let emptyRecentCalls: String
-    public let emptyVoicemail: String
-    public let signInRequiredTitle: String
-    public let signInRequiredBody: String
-    public let lockedTitle: String
-    public let lockedBody: String
-    public let missedLabel: String
-    public let incomingLabel: String
-    public let outgoingLabel: String
-    public let callAction: String
-    public let playVoicemailAction: String
-    public let newVoicemailLabel: String
-    public let numbersSection: String
-    public let voiceCallPrompt: String
-
-    public init(
-        favouritesTab: String,
-        recentCallsTab: String,
-        voicemailTab: String,
-        emptyFavourites: String,
-        emptyRecentCalls: String,
-        emptyVoicemail: String,
-        signInRequiredTitle: String,
-        signInRequiredBody: String,
-        lockedTitle: String = "NeoPBX is locked",
-        lockedBody: String = "Open NeoPBX on your phone when parked to unlock.",
-        missedLabel: String,
-        incomingLabel: String,
-        outgoingLabel: String,
-        callAction: String,
-        playVoicemailAction: String,
-        newVoicemailLabel: String,
-        numbersSection: String,
-        voiceCallPrompt: String
-    ) {
-        self.favouritesTab = favouritesTab
-        self.recentCallsTab = recentCallsTab
-        self.voicemailTab = voicemailTab
-        self.emptyFavourites = emptyFavourites
-        self.emptyRecentCalls = emptyRecentCalls
-        self.emptyVoicemail = emptyVoicemail
-        self.signInRequiredTitle = signInRequiredTitle
-        self.signInRequiredBody = signInRequiredBody
-        self.lockedTitle = lockedTitle
-        self.lockedBody = lockedBody
-        self.missedLabel = missedLabel
-        self.incomingLabel = incomingLabel
-        self.outgoingLabel = outgoingLabel
-        self.callAction = callAction
-        self.playVoicemailAction = playVoicemailAction
-        self.newVoicemailLabel = newVoicemailLabel
-        self.numbersSection = numbersSection
-        self.voiceCallPrompt = voiceCallPrompt
-    }
-}
-
-public struct CarSnapshotItem: Equatable, Sendable {
-    public let favourites: [CarFavouriteItem]
-    public let recentCalls: [CarRecentCallItem]
-    public let voicemails: [CarVoicemailItem]
-    public let languageCode: String
-    public let signedIn: Bool
-    public let locked: Bool
-    public let strings: CarStringsItem
-
-    public init(
-        favourites: [CarFavouriteItem],
-        recentCalls: [CarRecentCallItem],
-        voicemails: [CarVoicemailItem],
-        languageCode: String,
-        signedIn: Bool,
-        locked: Bool = false,
-        strings: CarStringsItem
-    ) {
-        self.favourites = favourites
-        self.recentCalls = recentCalls
-        self.voicemails = voicemails
-        self.languageCode = languageCode
-        self.signedIn = signedIn
-        self.locked = locked
-        self.strings = strings
     }
 }
 
@@ -236,18 +195,12 @@ public struct CarCallRequestItem: Equatable, Sendable {
     }
 }
 
-public struct CarVoicemailRequestItem: Equatable, Sendable {
-    public let voicemailId: String
-    public let phoneSystemId: String
+public struct CarActionRequestItem: Equatable, Sendable {
+    public let actionId: String
     public let origin: CarOriginKind
 
-    public init(
-        voicemailId: String,
-        phoneSystemId: String,
-        origin: CarOriginKind
-    ) {
-        self.voicemailId = voicemailId
-        self.phoneSystemId = phoneSystemId
+    public init(actionId: String, origin: CarOriginKind) {
+        self.actionId = actionId
         self.origin = origin
     }
 }
@@ -275,91 +228,97 @@ public struct CarDrivingStateItem: Equatable, Sendable {
 }
 
 enum CarWireMapper {
-    static func fromWire(_ item: WirePhoneNumber) -> CarPhoneNumberItem {
-        CarPhoneNumberItem(label: item.label, number: item.number)
-    }
-
-    static func fromWire(_ item: WireFavourite) -> CarFavouriteItem {
-        CarFavouriteItem(
-            id: item.id,
-            name: item.name,
-            number: item.number,
-            additionalNumbers: item.additionalNumbers.map(fromWire),
-            phoneSystemId: item.phoneSystemId,
-            phoneSystemName: item.phoneSystemName,
-            subtitle: item.subtitle
-        )
-    }
-
-    static func fromWire(_ direction: WireCallDirection) -> CarCallDirectionKind {
-        switch direction {
-        case .incoming: return .incoming
-        case .outgoing: return .outgoing
-        case .missed: return .missed
+    static func fromWire(_ icon: WireCarIcon) -> CarIconKind {
+        switch icon {
+        case .none: return .none
+        case .call: return .call
+        case .callMissed: return .callMissed
+        case .callIncoming: return .callIncoming
+        case .callOutgoing: return .callOutgoing
+        case .favourite: return .favourite
+        case .person: return .person
+        case .team: return .team
+        case .recent: return .recent
+        case .voicemail: return .voicemail
+        case .play: return .play
+        case .stop: return .stop
+        case .conference: return .conference
+        case .meeting: return .meeting
+        case .status: return .status
+        case .queue: return .queue
+        case .phoneSystem: return .phoneSystem
+        case .more: return .more
+        case .mute: return .mute
+        case .unmute: return .unmute
+        case .hold: return .hold
+        case .resume: return .resume
+        case .swap: return .swap
+        case .transfer: return .transfer
+        case .addPerson: return .addPerson
+        case .hangUp: return .hangUp
+        case .answer: return .answer
+        case .decline: return .decline
+        case .delete: return .delete
+        case .heard: return .heard
+        case .contacts: return .contacts
+        case .available: return .available
+        case .onCall: return .onCall
+        case .away: return .away
+        case .doNotDisturb: return .doNotDisturb
+        case .offline: return .offline
+        case .selected: return .selected
         }
     }
 
-    static func fromWire(_ item: WireRecentCall) -> CarRecentCallItem {
-        CarRecentCallItem(
-            id: item.id,
-            name: item.name,
-            number: item.number,
-            time: item.time,
-            duration: item.duration,
-            direction: fromWire(item.direction),
-            phoneSystemId: item.phoneSystemId,
-            phoneSystemName: item.phoneSystemName,
-            contactId: item.contactId,
-            additionalNumbers: item.additionalNumbers.map(fromWire)
+    static func fromWire(_ model: WireCarModel) -> CarModelItem {
+        CarModelItem(
+            tabs: model.tabs.map {
+                CarTabItem(title: $0.title, icon: fromWire($0.icon), screenId: $0.screenId, badge: $0.badge)
+            },
+            rootScreenId: model.rootScreenId,
+            screens: model.screens.map(fromWire),
+            blocked: model.blocked,
+            languageCode: model.languageCode
         )
     }
 
-    static func fromWire(_ item: WireVoicemail) -> CarVoicemailItem {
-        CarVoicemailItem(
-            id: item.id,
-            name: item.name,
-            number: item.number,
-            time: item.time,
-            duration: item.duration,
-            phoneSystemId: item.phoneSystemId,
-            phoneSystemName: item.phoneSystemName,
-            heard: item.heard
+    static func fromWire(_ screen: WireCarScreen) -> CarScreenItem {
+        let kind: CarScreenKindItem
+        switch screen.kind {
+        case .list: kind = .list
+        case .pane: kind = .pane
+        case .message: kind = .message
+        }
+        return CarScreenItem(
+            id: screen.id,
+            kind: kind,
+            title: screen.title,
+            sections: screen.sections.map { section in
+                CarSectionItem(
+                    title: section.title,
+                    rows: section.items.map { item in
+                        CarRowItem(
+                            id: item.id,
+                            title: item.title,
+                            texts: item.texts,
+                            icon: fromWire(item.icon),
+                            actionId: item.actionId,
+                            screenId: item.screenId,
+                            selected: item.selected
+                        )
+                    }
+                )
+            },
+            buttons: screen.buttons.map {
+                CarButtonItem(actionId: $0.actionId, title: $0.title, icon: fromWire($0.icon), primary: $0.primary)
+            },
+            message: screen.message,
+            emptyText: screen.emptyText
         )
     }
 
-    static func fromWire(_ item: WireCarStrings) -> CarStringsItem {
-        CarStringsItem(
-            favouritesTab: item.favouritesTab,
-            recentCallsTab: item.recentCallsTab,
-            voicemailTab: item.voicemailTab,
-            emptyFavourites: item.emptyFavourites,
-            emptyRecentCalls: item.emptyRecentCalls,
-            emptyVoicemail: item.emptyVoicemail,
-            signInRequiredTitle: item.signInRequiredTitle,
-            signInRequiredBody: item.signInRequiredBody,
-            lockedTitle: item.lockedTitle,
-            lockedBody: item.lockedBody,
-            missedLabel: item.missedLabel,
-            incomingLabel: item.incomingLabel,
-            outgoingLabel: item.outgoingLabel,
-            callAction: item.callAction,
-            playVoicemailAction: item.playVoicemailAction,
-            newVoicemailLabel: item.newVoicemailLabel,
-            numbersSection: item.numbersSection,
-            voiceCallPrompt: item.voiceCallPrompt
-        )
-    }
-
-    static func fromWire(_ item: WireCarSnapshot) -> CarSnapshotItem {
-        CarSnapshotItem(
-            favourites: item.favourites.map(fromWire),
-            recentCalls: item.recentCalls.map(fromWire),
-            voicemails: item.voicemails.map(fromWire),
-            languageCode: item.languageCode,
-            signedIn: item.signedIn,
-            locked: item.locked,
-            strings: fromWire(item.strings)
-        )
+    static func fromWire(_ contact: WireVoiceContact) -> CarFavouriteItem {
+        CarFavouriteItem(id: contact.id, name: contact.name, number: contact.number, phoneSystemId: contact.phoneSystemId)
     }
 
     static func toWire(_ origin: CarOriginKind) -> WireCarOrigin {
@@ -385,16 +344,15 @@ enum CarWireMapper {
             personName: item.personName,
             contactId: item.contactId,
             phoneSystemId: item.phoneSystemId,
-            origin: toWire(item.origin)
+            origin: toWire(item.origin),
+            // On iOS only Siri asks for calls (INStartCallIntent, delivered by the system); the
+            // app takes no call URL, so every request is the person's own.
+            trusted: true
         )
     }
 
-    static func toWire(_ item: CarVoicemailRequestItem) -> WireVoicemailRequest {
-        WireVoicemailRequest(
-            voicemailId: item.voicemailId,
-            phoneSystemId: item.phoneSystemId,
-            origin: toWire(item.origin)
-        )
+    static func toWire(_ item: CarActionRequestItem) -> WireCarActionRequest {
+        WireCarActionRequest(actionId: item.actionId, origin: toWire(item.origin))
     }
 
     static func toWire(_ item: CarDrivingStateItem) -> WireDrivingState {
