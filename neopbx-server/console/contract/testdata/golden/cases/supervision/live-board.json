@@ -242,7 +242,8 @@
         "id": "{dept}",
         "may_retrieve": true,
         "name": "Front desk",
-        "number": "770"
+        "number": "770",
+        "timeout_seconds": 120
        },
        {
         "capacity": 2,
@@ -250,7 +251,8 @@
         "id": "{ext201}",
         "may_retrieve": true,
         "name": "Workshop",
-        "number": "771"
+        "number": "771",
+        "timeout_seconds": 180
        }
       ],
       "parked": [],
@@ -809,7 +811,8 @@
         "id": "<id>",
         "may_retrieve": true,
         "name": "Support hand-over",
-        "number": "780"
+        "number": "780",
+        "timeout_seconds": 90
        }
       ],
       "parked": [],
@@ -1258,7 +1261,8 @@
         "id": "{dept}",
         "may_retrieve": true,
         "name": "Front desk",
-        "number": "770"
+        "number": "770",
+        "timeout_seconds": 120
        },
        {
         "capacity": 2,
@@ -1266,7 +1270,8 @@
         "id": "{ext201}",
         "may_retrieve": true,
         "name": "Workshop",
-        "number": "771"
+        "number": "771",
+        "timeout_seconds": 180
        },
        {
         "capacity": 1,
@@ -1274,7 +1279,8 @@
         "id": "{board}",
         "may_retrieve": true,
         "name": "Support hand-over",
-        "number": "780"
+        "number": "780",
+        "timeout_seconds": 90
        }
       ],
       "parked": [],
@@ -1781,7 +1787,8 @@
         "id": "{dept}",
         "may_retrieve": true,
         "name": "Front desk",
-        "number": "770"
+        "number": "770",
+        "timeout_seconds": 120
        },
        {
         "capacity": 2,
@@ -1789,7 +1796,8 @@
         "id": "{ext201}",
         "may_retrieve": true,
         "name": "Workshop",
-        "number": "771"
+        "number": "771",
+        "timeout_seconds": 180
        },
        {
         "capacity": 1,
@@ -1797,7 +1805,8 @@
         "id": "<id>",
         "may_retrieve": true,
         "name": "Support hand-over",
-        "number": "780"
+        "number": "780",
+        "timeout_seconds": 90
        }
       ],
       "parked": [],

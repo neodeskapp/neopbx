@@ -235,7 +235,7 @@ test.describe('Supervisor live board: receptionist agents and own queues', () =>
 		await expect(list.getByText('Clara Fernhill')).toBeVisible();
 		await expect(list.getByText('Lukas Meyer')).toBeVisible();
 		await expect(list.getByText('Meeting room')).toHaveCount(0);
-		await expect(page.getByText('No callers waiting')).toBeVisible();
+		await expect(page.locator('.figure', { hasText: 'Waiting' })).toContainText('0');
 		await expectNoAxeViolations(page);
 
 		// Every extension, as the old switchboard and statuses listed them
