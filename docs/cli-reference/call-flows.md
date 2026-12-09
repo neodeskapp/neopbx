@@ -97,6 +97,28 @@ Needs the permission callflow.edit; changes something, so the token needs read a
 neopbx call-flows delete-secret 3 api_key --yes
 ```
 
+### neopbx call-flows from-menu
+
+Make a call flow that does what a voice menu does, publish it when it checks clean, and optionally move the menu's numbers to it.
+
+```sh
+neopbx call-flows from-menu --menu MENU --number NUMBER [flags]
+```
+
+| Flag | What it is |
+|---|---|
+| `--menu MENU` | the voice menu's id, from neopbx ivr-menus list (required) |
+| `--number NUMBER` | the flow's internal number (required) |
+| `--name NAME` | a name; empty takes the menu's |
+| `--move-numbers` | send the numbers that point at the menu to the flow |
+
+Needs the permission callflow.edit; changes something, so the token needs read and write access. Calls `POST /api/call-flows/from-menu`.
+
+```sh
+neopbx call-flows from-menu --menu 3 --number 702
+neopbx call-flows from-menu --menu 3 --number 702 --move-numbers
+```
+
 ### neopbx call-flows list
 
 List the call flows.

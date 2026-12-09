@@ -17,7 +17,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [account](account.md) | You: the account the token acts as. | 5 |
 | [api-tokens](api-tokens.md) | API tokens for scripts, this command line and AI agents. | 3 |
 | [audit](audit.md) | The audit log: who changed what, when and from where. | 1 |
-| [call-flows](call-flows.md) | Call flows: voice applications built from components, with drafts, versions and test runs. | 21 |
+| [call-flows](call-flows.md) | Call flows: voice applications built from components, with drafts, versions and test runs. | 22 |
 | [certificates](certificates.md) | The server's certificate for HTTPS and SIP over TLS: its source, uploads and Let's Encrypt. | 6 |
 | [departments](departments.md) | Departments and their members, with each member's role. | 10 |
 | [ldap](ldap.md) | Sign-in with the password of an LDAP directory or Active Directory: its settings and a connection test. | 3 |

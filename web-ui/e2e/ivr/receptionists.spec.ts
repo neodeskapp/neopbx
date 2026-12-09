@@ -120,6 +120,28 @@ test.describe('IVR menus as the owner', () => {
 		await expect(greeting.locator('audio')).toHaveCount(0);
 	});
 
+	test('the main menu turns into a call flow on a number of its own and the menu stays', async ({ page }) => {
+		await openMain(page);
+		const menuUrl = page.url();
+		await page.getByRole('button', { name: 'Turn into a call flow' }).click();
+		const sheet = dialog(page, 'Turn into a call flow');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('811');
+		// The seeded numbers stay with the menu for the other tests
+		await sheet.getByRole('checkbox', { name: "Send the menu's numbers to the call flow" }).uncheck();
+		const req = nextRequest(page, 'POST', /\/api\/call-flows\/from-menu$/);
+		await sheet.getByRole('button', { name: 'Turn into a call flow' }).click();
+		expect(bodyOf(await req)).toMatchObject({ number: '811', move_numbers: false });
+		await expect(page.getByText(/^The call flow is published\./)).toBeVisible();
+		await expect(page.getByText(/Left out: .*dialling an extension during the menu/)).toBeVisible();
+		await expect(page.getByRole('list', { name: 'The flow, step by step' })).toBeVisible();
+		await expect(page.getByText(/^Number 811\./)).toBeVisible();
+		await page.getByRole('button', { name: 'More' }).click();
+		await page.getByRole('menuitem', { name: 'Delete call flow…' }).click();
+		await confirm(page, /^Delete .*\?$/, 'Delete');
+		await page.goto(menuUrl);
+		await expect(page.getByRole('button', { name: 'Turn into a call flow' })).toBeVisible();
+	});
+
 	test('a new menu takes a free number and is deleted again', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/menus', /^(Incoming calls|Menus)$/);
 		await page.getByRole('button', { name: 'Add menu' }).click();

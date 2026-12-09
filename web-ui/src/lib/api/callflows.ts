@@ -234,6 +234,23 @@ export function createFlow(
 	return api(wrapped(CallFlowDetail), '/api/call-flows', { method: 'POST', body });
 }
 
+/** A flow made from a voice menu: what it leaves out, and how many numbers it took over */
+export const FromMenu = v.object({
+	id: v.string(),
+	published: v.boolean(),
+	left: v.array(v.string()),
+	moved: v.number()
+});
+export type FromMenu = v.InferOutput<typeof FromMenu>;
+
+export function flowFromMenu(body: {
+	menu_id: string;
+	number: string;
+	move_numbers: boolean;
+}): Promise<FromMenu> {
+	return api(wrapped(FromMenu), '/api/call-flows/from-menu', { method: 'POST', body });
+}
+
 export function updateFlow(id: string, body: FlowFields): Promise<CallFlowDetail> {
 	return api(wrapped(CallFlowDetail), path(id), { method: 'PATCH', body });
 }

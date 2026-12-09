@@ -10051,6 +10051,46 @@
       ]
     },
     {
+      "name": "call-flows from-menu",
+      "summary": "Make a call flow that does what a voice menu does, publish it when it checks clean, and optionally move the menu's numbers to it.",
+      "route": "POST /api/call-flows/from-menu",
+      "permission": "callflow.edit",
+      "flags": [
+        {
+          "name": "menu",
+          "in": "body",
+          "type": "string",
+          "help": "the voice menu's id, from neopbx ivr-menus list",
+          "required": true,
+          "field": "menu_id"
+        },
+        {
+          "name": "number",
+          "in": "body",
+          "type": "string",
+          "help": "the flow's internal number",
+          "required": true
+        },
+        {
+          "name": "name",
+          "in": "body",
+          "type": "string",
+          "help": "a name; empty takes the menu's"
+        },
+        {
+          "name": "move-numbers",
+          "in": "body",
+          "type": "bool",
+          "help": "send the numbers that point at the menu to the flow",
+          "field": "move_numbers"
+        }
+      ],
+      "examples": [
+        "neopbx call-flows from-menu --menu 3 --number 702",
+        "neopbx call-flows from-menu --menu 3 --number 702 --move-numbers"
+      ]
+    },
+    {
       "name": "call-flows show",
       "summary": "Show a call flow with its draft and the draft's problems.",
       "route": "GET /api/call-flows/{id}",

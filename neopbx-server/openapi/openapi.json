@@ -27962,6 +27962,107 @@
         }
       }
     },
+    "/api/call-flows/from-menu": {
+      "post": {
+        "operationId": "createCallFlowFromMenu",
+        "tags": [
+          "callFlows"
+        ],
+        "summary": "Make a call flow from a voice menu",
+        "description": "Makes a flow that does what a voice menu does (its office hours, greeting, keys and destinations) on a number of its own, and publishes it when it checks clean. With move_numbers, the numbers that send calls to the menu send them to the flow, those the person may change with number.edit. The menu stays. A menu ivr.view does not reach answers ivr_menu_not_found.",
+        "x-permission": "callflow.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "menu_id",
+                  "number"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "menu_id": {
+                    "type": "string"
+                  },
+                  "number": {
+                    "type": "string",
+                    "description": "The flow's number, free in the number space."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Empty takes the menu's name."
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "department_id": {
+                    "type": "string",
+                    "description": "Empty takes the menu's department."
+                  },
+                  "move_numbers": {
+                    "type": "boolean",
+                    "description": "Move the numbers that send calls to the menu to the flow, once it is published."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Made.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/CallFlowFromMenu"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "409": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/call-flows/check": {
       "post": {
         "operationId": "checkCallFlow",
@@ -75779,6 +75880,44 @@
           },
           "max_limits": {
             "$ref": "#/components/schemas/CallFlowLimits"
+          }
+        }
+      },
+      "CallFlowFromMenu": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A flow made from a voice menu.",
+        "required": [
+          "id",
+          "published",
+          "left",
+          "moved"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "published": {
+            "type": "boolean",
+            "description": "The flow checked clean and calls run it."
+          },
+          "left": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "recording",
+                "direct_dial",
+                "language_rule",
+                "greeting",
+                "back"
+              ]
+            },
+            "description": "What the menu has that the flow leaves out: an uploaded greeting, direct dialling, the language by the caller's number, greetings of other languages, a key that went back."
+          },
+          "moved": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The numbers that send calls to the flow now."
           }
         }
       },

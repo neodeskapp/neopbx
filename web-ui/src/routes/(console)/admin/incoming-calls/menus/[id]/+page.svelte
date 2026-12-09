@@ -30,7 +30,9 @@
 		type IVROption
 	} from '#lib/api/ivr.ts';
 	import { allSchedules, type Schedule } from '#lib/api/schedules.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatWords } from '#lib/i18n/format.ts';
+	import type { FromMenu } from '#lib/api/callflows.ts';
+	import FlowFromMenuSheet from './FlowFromMenuSheet.svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import DestinationPicker from '#lib/ivr/DestinationPicker.svelte';
 	import HoursRouting from '#lib/ivr/HoursRouting.svelte';
@@ -72,6 +74,7 @@
 	const allowed = can('ivr.view');
 	const id = $derived(page.params.id ?? '');
 	const canEdit = canWrite('ivr.edit');
+	const canFlow = canWrite('callflow.edit');
 
 	let menu = $state.raw<IVRMenu | null>(null);
 	let loadError = $state<string | null>(null);
@@ -290,6 +293,27 @@
 		form.values.language_rules = form.values.language_rules.filter((_, j) => j !== i);
 	}
 
+	/* ── Turn into a call flow ── */
+
+	const LEFT_KEY: Readonly<Record<string, string>> = {
+		recording: 'ivr.left_recording',
+		direct_dial: 'ivr.left_direct_dial',
+		language_rule: 'ivr.left_language_rule',
+		greeting: 'ivr.left_greeting',
+		back: 'ivr.left_back'
+	};
+	let toFlow = $state(false);
+	function flowMade(made: FromMenu) {
+		toFlow = false;
+		const said = [made.published ? t('ivr.to_flow_done') : t('ivr.to_flow_draft')];
+		if (made.moved) said.push(t('ivr.to_flow_moved', { count: formatNumber(made.moved) }));
+		if (made.left.length)
+			said.push(t('ivr.to_flow_left', { list: formatWords(made.left.map((x) => t(LEFT_KEY[x] ?? x))) }));
+		toast.success(said.join(' '));
+		// eslint-disable-next-line svelte/no-navigation-without-resolve
+		void goto(link(`/admin/incoming-calls/call-flows/${made.id}`));
+	}
+
 	/* ── Delete ── */
 
 	let busy = $state('');
@@ -352,7 +376,13 @@
 		<div class="page-head">
 			<h1>{menu.name}</h1>
 			<p class="page-description">{t('ivr.detail_description', { number: menu.number })}</p>
+			{#if canFlow}
+				<Button icon={ICONS.open} onclick={() => (toFlow = true)}>{t('ivr.to_flow')}</Button>
+			{/if}
 		</div>
+		{#if toFlow}
+			<FlowFromMenuSheet {menu} onclose={() => (toFlow = false)} ondone={flowMade} />
+		{/if}
 		<section class="section" aria-labelledby="menu-facts-title">
 			<h2 id="menu-facts-title" class="sr-only">{t('ivr.facts_title')}</h2>
 			<Facts items={facts} />
