@@ -136,7 +136,8 @@ export const TOPIC_KEY: Readonly<Record<AlertTopicKey, { label: string; hint?: s
 	},
 	attack: { label: 'system.alerts.topic_attack', hint: 'system.alerts.topic_attack_hint' },
 	updates: { label: 'system.alerts.topic_updates', hint: 'system.alerts.topic_updates_hint' },
-	failover: { label: 'system.alerts.topic_failover', hint: 'system.alerts.topic_failover_hint' }
+	failover: { label: 'system.alerts.topic_failover', hint: 'system.alerts.topic_failover_hint' },
+	accounts: { label: 'system.alerts.topic_accounts', hint: 'system.alerts.topic_accounts_hint' }
 };
 
 /** The extra recipients typed one per line or separated by commas, each once */
