@@ -90,10 +90,11 @@
 	.is-side .toc a {
 		width: 100%;
 		padding-inline-start: var(--space-3);
-		border-inline-start: 2px solid var(--rule);
+		border-inline-start: 1px solid var(--rule);
 	}
 	.is-side .toc a[aria-current='true'] {
-		border-inline-start-color: var(--accent);
+		border-inline-start-color: var(--text);
+		color: var(--text);
 		font-weight: 600;
 	}
 	@media (pointer: coarse) {

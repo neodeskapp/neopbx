@@ -4,6 +4,7 @@ package calls_test
 
 import (
 	"context"
+	"slices"
 	"strconv"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
@@ -223,4 +225,108 @@ func TestFailsafeFromTheStorePlacesEmergencyCalls(t *testing.T) {
 		t.Fatalf("main's call through the server's trunk: %+v", recs)
 	}
 	pbx.AssertIdle(ctx)
+}
+
+// Emergency calls of two companies, set up in the store, with the engine
+// running and then stopped (the failsafe): the address trunk is the main
+// company's, the registration trunk Sales', and the registration trunk
+// refuses every emergency call. In single-company mode both companies try
+// the trunks in id order, so the address trunk takes every call; in
+// multi-company mode Sales tries its own trunk first and the main
+// company's last (decision P71, #884). The engine and the failsafe try
+// the same trunks in the same order.
+func TestEmergencyCallsOfTwoCompaniesFromTheStore(t *testing.T) {
+	t.Parallel()
+	for _, multi := range []bool{false, true} {
+		t.Run(map[bool]string{false: "single company", true: "multi company"}[multi], func(t *testing.T) {
+			t.Parallel()
+			f, exts := newStoreFailsafe(t)
+			exts[0].DepartmentID = strconv.FormatInt(f.main, 10)
+			exts[1].DepartmentID = strconv.FormatInt(f.sales, 10)
+			p := calls.Start(t, calls.Setup{
+				Extensions: exts,
+				Carrier:    &carriersim.Options{RefuseEmergency: carriersim.Registration, RefuseEmergencyCode: 503},
+				Configure: func(p *calls.PBX, cfg *astconf.Config) error {
+					if err := f.configure(p, cfg); err != nil {
+						return err
+					}
+					f.tx(func(tx *store.Tx) error {
+						if err := access.SetMultiCompany(f.ctx, tx, multi); err != nil {
+							return err
+						}
+						// No line chosen for emergency calls: only the
+						// companies' lines decide the order.
+						if err := f.s.SetDepartmentEmergency(f.ctx, tx, calling.DepartmentEmergency{DepartmentID: f.sales,
+							CallerID: storeSalesCallerID}); err != nil {
+							return err
+						}
+						if err := f.s.SetTrunkDepartments(f.ctx, tx, f.addr, []calling.TrunkDepartment{{DepartmentID: f.main}}); err != nil {
+							return err
+						}
+						return f.s.SetTrunkDepartments(f.ctx, tx, f.reg, []calling.TrunkDepartment{{DepartmentID: f.sales}})
+					})
+					f.s.Changed()
+					next, err := f.model()
+					*cfg = next
+					return err
+				},
+				Routing: func(*calls.PBX) *engine.Routing {
+					view, err := f.s.Directory().Fresh(f.ctx)
+					must(t, err)
+					r, err := view.Routing(f.ctx)
+					must(t, err)
+					return r
+				},
+			})
+			ctx := p.WaitRegistered()
+			seen := 0
+			tried := func() []carriersim.Trunk {
+				t.Helper()
+				_, err := p.Carrier.WaitRecord(ctx, func(carriersim.Record) bool {
+					recs, err := p.Carrier.Records(ctx)
+					if err != nil {
+						return false
+					}
+					for _, r := range recs {
+						if r.Emergency() && !r.Ended() {
+							return false
+						}
+					}
+					return true
+				})
+				must(t, err)
+				all, err := p.Carrier.Records(ctx)
+				must(t, err)
+				var out []carriersim.Trunk
+				n := 0
+				for _, r := range all {
+					if r.Emergency() {
+						if n++; n > seen {
+							out = append(out, r.Trunk)
+						}
+					}
+				}
+				seen = n
+				return out
+			}
+			want := map[string][]carriersim.Trunk{f.mainDev: {carriersim.Address}, f.salesDev: {carriersim.Address}}
+			if multi {
+				want[f.salesDev] = []carriersim.Trunk{carriersim.Registration, carriersim.Address}
+			}
+			for _, failsafe := range []bool{false, true} {
+				if failsafe {
+					p.StopEngine()
+				}
+				for _, dev := range []string{f.mainDev, f.salesDev} {
+					for _, number := range []string{"112", "110"} {
+						emergencyCall(t, p, dev, number)
+						if got := tried(); !slices.Equal(got, want[dev]) {
+							t.Errorf("failsafe %v: device %s dialled %s and tried %v, want %v", failsafe, dev, number, got, want[dev])
+						}
+					}
+				}
+			}
+			p.AssertIdle(ctx)
+		})
+	}
 }

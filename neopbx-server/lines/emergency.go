@@ -1,6 +1,7 @@
 package lines
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -60,6 +61,11 @@ type EmergencyHop struct {
 	// a line the person may not see when the route has no number of its
 	// own (it would be that line's main number).
 	CallerID string `json:"caller_id"`
+	// LastResort marks, in multi-company mode, a line only other companies
+	// may use: the call takes it after every line its company may use, and
+	// the emergency service may then see that line's number (decision
+	// P71). Lines the person may not see carry it too.
+	LastResort bool `json:"last_resort"`
 }
 
 // EmergencyRoute is what an emergency call of one kind of caller does:
@@ -138,11 +144,11 @@ func Plan(in PlanInput) EmergencyPlanAnswer {
 		er := EmergencyRoute{DepartmentID: department, Lines: []EmergencyHop{}, CallerID: r.EmergencyCallerID(u, engine.Device{})}
 		for _, c := range r.EmergencyTrunks(u, engine.Device{}, "") {
 			if in.SeesLine(c.TrunkID) {
-				er.Lines = append(er.Lines, EmergencyHop{TrunkID: c.TrunkID, CallerID: c.CallerIDE164})
+				er.Lines = append(er.Lines, EmergencyHop{TrunkID: c.TrunkID, CallerID: c.CallerIDE164, LastResort: c.LastResort})
 				continue
 			}
 			er.HiddenLines++
-			hop := EmergencyHop{}
+			hop := EmergencyHop{LastResort: c.LastResort}
 			if er.CallerID != "" {
 				hop.CallerID = er.CallerID
 			}
@@ -156,8 +162,10 @@ func Plan(in PlanInput) EmergencyPlanAnswer {
 		return er
 	}
 	// Department "" has no entry of its own, so it takes the server's
-	// route: the route of every department that set nothing.
-	out.Routes = append(out.Routes, route(""))
+	// route: the route of every department that set nothing (in
+	// multi-company mode, and that no line is assigned to).
+	server := route("")
+	out.Routes = append(out.Routes, server)
 	depts := make([]string, 0, len(r.DepartmentEmergency))
 	for d, own := range r.DepartmentEmergency {
 		if (own.TrunkID != "" || own.CallerID != "") && in.SeesDepartment(d) {
@@ -167,6 +175,21 @@ func Plan(in PlanInput) EmergencyPlanAnswer {
 	sort.Slice(depts, func(i, j int) bool { return idLess(depts[i], depts[j]) })
 	for _, d := range depts {
 		out.Routes = append(out.Routes, route(d))
+	}
+	// In multi-company mode a company with lines of its own tries them
+	// first, so its calls take another route than the server's even when
+	// it set nothing.
+	for _, d := range companiesWithLines(r) {
+		if slices.Contains(depts, d) || !in.SeesDepartment(d) {
+			continue
+		}
+		if own := route(d); !sameLines(own, server) {
+			out.Routes = append(out.Routes, own)
+		}
+	}
+	if len(out.Routes) > 2 {
+		rest := out.Routes[1:]
+		sort.SliceStable(rest, func(i, j int) bool { return idLess(rest[i].DepartmentID, rest[j].DepartmentID) })
 	}
 	for _, c := range in.Callers {
 		u := c.Extension
@@ -189,6 +212,31 @@ func Plan(in PlanInput) EmergencyPlanAnswer {
 		}
 	}
 	return out
+}
+
+// companiesWithLines are, in multi-company mode, the departments some
+// line is assigned to.
+func companiesWithLines(r *engine.Routing) []string {
+	if !r.MultiCompany {
+		return nil
+	}
+	seen := map[string]bool{}
+	var out []string
+	for _, t := range r.Trunks {
+		for d := range t.Departments {
+			if !seen[d] {
+				seen[d] = true
+				out = append(out, d)
+			}
+		}
+	}
+	return out
+}
+
+// sameLines reports whether two routes try the same lines in the same
+// order with the same flags.
+func sameLines(a, b EmergencyRoute) bool {
+	return slices.Equal(a.Lines, b.Lines) && a.CallerID == b.CallerID
 }
 
 // idLess orders ids the way the database numbers them: shorter first,

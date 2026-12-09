@@ -19845,7 +19845,7 @@
           "trunks"
         ],
         "summary": "Send a trunk's registration again",
-        "description": "Asterisk sends the trunk's REGISTER now. The answer comes before the provider's; GET /api/trunks/{id}/status shows the result once Asterisk has it. A trunk that is off or does not register is refused (trunk_not_registering).",
+        "description": "Asterisk sends the trunk's REGISTER now. The answer comes before the provider's; GET /api/trunks/{id}/status shows the result once Asterisk has it. The server then watches the sign-in for up to 3 minutes and sends it again when Asterisk dropped it. A trunk that is off or does not register is refused (trunk_not_registering).",
         "x-permission": "trunk.edit",
         "security": [
           {
@@ -68990,6 +68990,7 @@
           "state",
           "reason",
           "since",
+          "since_at_least",
           "host",
           "port",
           "transport",
@@ -69048,7 +69049,11 @@
               "null"
             ],
             "format": "date-time",
-            "description": "When the server first saw the line in this state since it started; null for off, waiting, testing and no_engine."
+            "description": "When the line's state began: when the server saw it change, or, for the state it found at its start, when the event log says it began; null for off, waiting, testing and no_engine."
+          },
+          "since_at_least": {
+            "type": "boolean",
+            "description": "True when nothing tells when the state began: since is then when the server first saw it, and the state began then or earlier."
           },
           "host": {
             "type": "string",
@@ -69074,6 +69079,7 @@
           "state",
           "reason",
           "since",
+          "since_at_least",
           "calls_up"
         ],
         "additionalProperties": false,
@@ -69114,7 +69120,11 @@
               "null"
             ],
             "format": "date-time",
-            "description": "When the server first saw the line in this state since it started (RFC 3339 UTC with milliseconds); null for off, waiting and no_engine."
+            "description": "When the line's state began (RFC 3339 UTC with milliseconds): when the server saw it change, or, for the state it found at its start, when the event log says it began; null for off, waiting, testing and no_engine."
+          },
+          "since_at_least": {
+            "type": "boolean",
+            "description": "True when nothing tells when the state began: since is then when the server first saw it, and the state began then or earlier."
           },
           "calls_up": {
             "type": "integer",
@@ -69166,7 +69176,7 @@
               "no_answer",
               "still_trying"
             ],
-            "description": "The first thing that failed, or how far the test looked: signed_in, answers (a line that does not sign in) and not_checked (it does not sign in and nothing measures whether the provider answers) when nothing failed; still_trying when the provider answers Asterisk's checks but has not answered the new sign-in within 30 seconds (the line keeps trying)."
+            "description": "The first thing that failed, or how far the test looked: signed_in, answers (a line that does not sign in) and not_checked (it does not sign in and nothing measures whether the provider answers) when nothing failed; still_trying when the provider answers Asterisk's checks but has not answered the new sign-in within 30 seconds (the server then watches the sign-in and sends it again for up to 3 minutes)."
           },
           "registration": {
             "type": "string",
@@ -69204,7 +69214,8 @@
         "required": [
           "at",
           "state",
-          "registration"
+          "registration",
+          "reason"
         ],
         "additionalProperties": false,
         "properties": {
@@ -69223,6 +69234,16 @@
           "registration": {
             "type": "string",
             "description": "Asterisk's word for the sign-in then; empty for a line that does not sign in."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "",
+              "rejected",
+              "unreachable",
+              "not_registered"
+            ],
+            "description": "Why the line went down, by the rule of its state: unreachable when the provider did not answer Asterisk's checks (Asterisk also says Rejected then), rejected when it refused the sign-in, not_registered when the sign-in lapsed; empty for up."
           }
         }
       },
@@ -69869,7 +69890,7 @@
       },
       "DryRunTrunk": {
         "type": "object",
-        "required": ["trunk_id", "trunk_name", "number", "caller_id", "caller_id_e164", "skipped", "carries_caller_id"],
+        "required": ["trunk_id", "trunk_name", "number", "caller_id", "caller_id_e164", "skipped", "carries_caller_id", "last_resort"],
         "additionalProperties": false,
         "properties": {
           "trunk_id": { "type": "string", "description": "An id: digits as text." },
@@ -69881,6 +69902,10 @@
           "carries_caller_id": {
             "type": "boolean",
             "description": "False when the trunk sends its own number whatever caller ID the call asks for (it sets the From user and sends no P-Asserted-Identity)."
+          },
+          "last_resort": {
+            "type": "boolean",
+            "description": "True for a trunk of an emergency call that only other companies may use (multi-company mode): it is tried after every trunk the caller's company may use, and the emergency service may then see its number."
           }
         }
       },
@@ -70009,7 +70034,7 @@
           "routes": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/EmergencyRoute" },
-            "description": "What an emergency call does, from the engine's own decision (the emergency dry run gives the same): first the route of calls without one of their own (department_id empty), then each department the person may see with route.view that set its own line or number."
+            "description": "What an emergency call does, from the engine's own decision (the emergency dry run gives the same): first the route of calls without one of their own (department_id empty), then each department the person may see with route.view that set its own line or number, and in multi-company mode each such company whose own lines give it another order, in id order."
           },
           "callers": {
             "type": "array",
@@ -70028,7 +70053,7 @@
           "lines": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/EmergencyHop" },
-            "description": "The lines the call tries, in the engine's order: the department's chosen line, the server's, then every other line that is on, those that carry the caller ID first. A line GET /api/trunks does not list for the person keeps its place with an empty trunk_id."
+            "description": "The lines the call tries, in the engine's order: the department's chosen line, the server's, then every other line that is on, those that carry the caller ID first; in multi-company mode the lines the company may use, then the lines of no company, then other companies' lines. A line GET /api/trunks does not list for the person keeps its place with an empty trunk_id."
           },
           "hidden_lines": { "type": "integer", "description": "How many of the lines the person does not see." },
           "caller_id": { "type": "string", "description": "The number (E.164) the call shows on every line; empty when each line shows its own main number." },
@@ -70041,11 +70066,15 @@
       },
       "EmergencyHop": {
         "type": "object",
-        "required": ["trunk_id", "caller_id"],
+        "required": ["trunk_id", "caller_id", "last_resort"],
         "additionalProperties": false,
         "properties": {
           "trunk_id": { "type": "string", "description": "The line; empty for a line the person may not see." },
-          "caller_id": { "type": "string", "description": "The number (E.164) the call shows on this line; empty on a line the person may not see when the route has no number of its own." }
+          "caller_id": { "type": "string", "description": "The number (E.164) the call shows on this line; empty on a line the person may not see when the route has no number of its own." },
+          "last_resort": {
+            "type": "boolean",
+            "description": "True in multi-company mode for a line only other companies may use: the call takes it after every line its company may use, and the emergency service may then see that line's number. Lines the person may not see carry it too."
+          }
         }
       },
       "EmergencyCaller": {

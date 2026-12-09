@@ -104,9 +104,13 @@ Look:
 - Sentence case everywhere; no uppercase or letter-spaced labels.
 - No pills, badges, counter bubbles or "beta" tags. Status is a word with a mark (`Status`, tones
   good, waiting, neutral, warning, danger with fixed meanings). Categories use the one quiet `Tag`.
-- No cards, no cards in cards, no stat tiles. Tables, row lists, facts and plain text. Numbers in
-  sentences, never the same number twice.
-- One primary button per view. Destructive actions apart (`danger-quiet` on the page, `danger`
+- Flat ([design/console/README.md](../design/console/README.md#flat)): a page is one surface. No
+  cards, panels, tinted boxes or bars at an element's edge; tables, row lists, facts and plain
+  text, with one hairline between rows. Something that needs attention is an `AttentionRow`, a
+  message a `Notice`. `e2e/flat/flat.spec.ts` walks the pages and fails on the ruled-out looks.
+  Numbers in sentences, never the same number twice.
+- One primary button per view, filled; every other button is a text button (the default
+  `Button`), never an outlined box. Destructive actions apart (`danger-quiet` on the page, `danger`
   only as a dialog's answer). A button that asks first ends in "…".
 - Icons only where they help scanning; icon-only buttons only for close, row menu, copy and
   chevron (`IconButton` with a `label`). Menu items and common verbs get an icon before the label,

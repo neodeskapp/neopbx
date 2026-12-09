@@ -23,6 +23,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/live"
 )
 
 // The levels of an event.
@@ -227,6 +228,34 @@ func List(ctx context.Context, q store.Querier, f Filter, limit, offset int) ([]
 		out = append(out, e)
 	}
 	return out, total, rows.Err()
+}
+
+// lastTrunkChanges is how many of the newest trunk.up and trunk.down
+// events LastTrunkStates reads.
+const lastTrunkChanges = 10000
+
+// LastTrunkStates reads the last change of each trunk's state the event
+// log holds, by trunk id: up for trunk.up, down for trunk.down, and when.
+// The live hub and the watcher start from it, so a server restart neither
+// moves a line's since nor writes its state again.
+func LastTrunkStates(ctx context.Context, q store.Querier) (map[string]live.TrunkMark, error) {
+	events, _, err := List(ctx, q, Filter{Codes: []string{CodeTrunkUp, CodeTrunkDown}}, lastTrunkChanges, 0)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]live.TrunkMark{}
+	for _, e := range events {
+		id := e.Details["trunk_id"]
+		if _, seen := out[id]; seen || id == "" {
+			continue
+		}
+		m := live.TrunkMark{State: live.TrunkUp, At: e.At.Time}
+		if e.Code == CodeTrunkDown {
+			m.State = live.TrunkDown
+		}
+		out[id] = m
+	}
+	return out, nil
 }
 
 // Purge deletes every event and answers how many there were.

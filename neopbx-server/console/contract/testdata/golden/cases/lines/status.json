@@ -107,6 +107,7 @@
       "registers": true,
       "registration": "",
       "since": null,
+      "since_at_least": false,
       "state": "no_engine",
       "transport": "udp",
       "trunk_id": "{line}"

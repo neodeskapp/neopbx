@@ -89,6 +89,7 @@
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import NewEntries from '#lib/ui/NewEntries.svelte';
+	import Status from '#lib/ui/Status.svelte';
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { initials } from '#lib/util/display.ts';
@@ -1008,6 +1009,10 @@
 											<article class={['call-card', c.emergency && 'emergency-card']} data-call-id={c.id}>
 												<div class="call-card-top">
 													<div class="call-parties">
+														{#if c.emergency}<Status
+																tone="danger"
+																label={t('calls.direction_emergency')}
+															/>{/if}
 														<strong>{callTitle(c)}</strong>
 														<span class="num">{callSubtitle(c)}</span>
 													</div>
@@ -1768,47 +1773,18 @@
 	}
 
 	/* Call cards (Waiting, Active, Parked) */
+	/* Calls are rows with a hairline between them */
 	.call-stack {
 		display: grid;
-		gap: 10px;
 		margin-top: 12px;
 	}
+	.call-stack > :global(.call-card + .call-card) {
+		border-top: 1px solid var(--np-line);
+	}
 	.call-card {
-		position: relative;
-		overflow: hidden;
 		display: grid;
 		gap: 10px;
-		padding: 13px 16px 13px 19px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-tint);
-	}
-	.call-card::before {
-		content: '';
-		position: absolute;
-		inset-inline-start: 0;
-		top: 0;
-		bottom: 0;
-		width: 3px;
-		background: var(--np-lime);
-	}
-	.call-card.waiting-card {
-		background: var(--np-amber-tint);
-	}
-	.call-card.waiting-card::before {
-		background: var(--np-amber);
-	}
-	.call-card.parked-card {
-		background: var(--np-bg);
-	}
-	.call-card.parked-card::before {
-		background: var(--np-line-strong);
-	}
-	.call-card.emergency-card {
-		background: var(--np-red-tint);
-	}
-	.call-card.emergency-card::before {
-		background: var(--np-red);
+		padding-block: 13px 13px;
 	}
 	.call-card-top {
 		display: flex;
@@ -1890,9 +1866,9 @@
 		gap: 7px;
 		min-height: 36px;
 		padding: 0 14px;
-		border: 1px solid var(--np-line-strong);
+		border: 1px solid transparent;
 		border-radius: 10px;
-		background: var(--np-bg);
+		background: transparent;
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 14px;
@@ -1931,10 +1907,9 @@
 	}
 	.rail-btn.danger {
 		color: var(--np-red-ink);
-		border-color: color-mix(in srgb, var(--np-red) 35%, var(--np-line-strong));
 	}
 	.rail-btn.danger:hover:not(:disabled) {
-		background: var(--np-red-tint);
+		background: var(--np-hover);
 		color: var(--np-red-ink);
 	}
 	.rail-btn.ghost {
@@ -2151,10 +2126,8 @@
 	/* Signed-in agent's own queue membership bar */
 	.own-agent-bar {
 		margin-top: 12px;
-		padding: 10px 12px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-fill);
+		padding-top: 10px;
+		border-top: 1px solid var(--np-line);
 		display: grid;
 		gap: 8px;
 	}

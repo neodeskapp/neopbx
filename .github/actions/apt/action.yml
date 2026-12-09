@@ -1,0 +1,77 @@
+# Installs Ubuntu packages from a cache of their .deb files, so a job does
+# not wait for the archive mirror. The mirror of the runners sends at times
+# 45 kB/s, and a list of 35 MB then takes 13 minutes or ends the job.
+#
+# The cache is saved by runs on main (the nightly run, a run by hand) and
+# only read by pull requests, so their runs do not fill the repository's
+# 10 GB of caches. Its key is the package list, the system and the week:
+# a new week starts from last week's files and downloads what changed.
+name: apt install from a cache
+description: apt-get install with the .deb files kept in the Actions cache
+inputs:
+  packages:
+    description: The packages, separated by spaces or new lines
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Name the cache
+      id: key
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        list="$RUNNER_TEMP/apt-packages.txt"
+        tr -s ' \t' '\n\n' <<<"$PACKAGES" | sed '/^$/d' | sort -u >"$list"
+        if [ ! -s "$list" ]; then
+          echo "::error::No packages given"
+          exit 1
+        fi
+        . /etc/os-release
+        prefix="apt-$ID-$VERSION_ID-$(uname -m)-$(sha256sum <"$list" | cut -c1-16)-"
+        {
+          echo "prefix=$prefix"
+          echo "key=$prefix$(date -u +%G-%V)"
+        } >>"$GITHUB_OUTPUT"
+
+    - name: Get the packages' files from the cache
+      id: restore
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/apt-archives
+        key: ${{ steps.key.outputs.key }}
+        restore-keys: ${{ steps.key.outputs.prefix }}
+
+    - name: Install
+      shell: bash
+      env:
+        RETRY: ${{ github.action_path }}/../../retry.sh
+      run: |
+        dir="$RUNNER_TEMP/apt-archives"
+        sudo mkdir -p "$dir/partial"
+        echo "$(find "$dir" -maxdepth 1 -name '*.deb' | wc -l) package files from the cache"
+        # The man page index is rebuilt after every package otherwise
+        sudo rm -f /var/lib/man-db/auto-update
+        opts=(-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o "Dir::Cache::Archives=$dir")
+        "$RETRY" 3 180 sudo apt-get "${opts[@]}" -q update
+        # shellcheck disable=SC2046
+        "$RETRY" 2 900 sudo DEBIAN_FRONTEND=noninteractive apt-get "${opts[@]}" -q install -y --no-install-recommends \
+          $(cat "$RUNNER_TEMP/apt-packages.txt")
+        # Keep only the files of the versions now installed
+        sudo rm -rf "$dir/partial" "$dir/lock"
+        for f in "$dir"/*.deb; do
+          [ -e "$f" ] || continue
+          p="$(dpkg-deb -f "$f" Package)"
+          v="$(dpkg-deb -f "$f" Version)"
+          if [ "$(dpkg-query -W -f '${Version}' "$p" 2>/dev/null)" != "$v" ]; then
+            sudo rm -f "$f"
+          fi
+        done
+        sudo chmod -R a+rX "$dir"
+
+    - name: Keep the packages' files for the next runs
+      if: github.event_name != 'pull_request' && steps.restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ runner.temp }}/apt-archives
+        key: ${{ steps.key.outputs.key }}
