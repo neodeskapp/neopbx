@@ -55,7 +55,8 @@ async function pagesOf(page: Page, area: string): Promise<string[]> {
 }
 
 async function settle(page: Page): Promise<void> {
-	await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible({ timeout: 15_000 });
+	// A page names itself with its first heading (a tab under Messaging starts with its own h2)
+	await expect(page.locator('main').getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
 	// Loading states end; a page that waits for the phone engine keeps one, and is checked as it is
 	await page
 		.waitForFunction(() => !document.querySelector('[aria-busy="true"]'), undefined, { timeout: 5_000 })
