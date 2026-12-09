@@ -61701,6 +61701,78 @@
           }
         }
       }
+    },
+    "/api/me/discord-channels": {
+      "get": {
+        "operationId": "listMyDiscordChannels",
+        "tags": [
+          "discord"
+        ],
+        "summary": "List the Discord channels one may call",
+        "description": "The Discord channels one may dial from one's own extension: those whose inside rules let the extension's department in, when one has discord.use there. Needs no discord.view; an account without an extension gets an empty list.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MyDiscordChannelPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -89688,6 +89760,45 @@
               ]
             },
             "description": "The permissions the bot lacks in the channel."
+          }
+        }
+      },
+      "MyDiscordChannelPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MyDiscordChannel"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "MyDiscordChannel": {
+        "type": "object",
+        "required": [
+          "id",
+          "number",
+          "name"
+        ],
+        "additionalProperties": false,
+        "description": "A Discord channel one may call: its number and name, without the bot's or the server's details.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "number": {
+            "type": "string",
+            "description": "The internal number to dial."
+          },
+          "name": {
+            "type": "string"
           }
         }
       }

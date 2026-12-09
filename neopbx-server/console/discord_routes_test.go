@@ -252,3 +252,84 @@ func TestEveryDiscordRefusalHasAText(t *testing.T) {
 		}
 	}
 }
+
+// A person lists the channels they may dial from their extension without
+// discord.view (#945): the channels whose inside rules let the
+// extension's department in, when the person has discord.use there. In
+// multi-company mode a channel stays in its company.
+func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, _ := discordServer(t, db)
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		bot := connectBot(t, owner)
+		support := owner.do("POST", "/api/discord/channels", supportInput(bot, main, "850")).want(t, 201, "support").data()["id"].(string)
+		owner.do("POST", "/api/discord/channels", map[string]any{"bot_id": bot, "guild_id": discordfake.GuildID,
+			"channel_id": discordfake.ChannelLounge, "number": "851", "name": "Sales room", "department_id": sales}).want(t, 201, "lounge")
+		// A role without discord.use: its people may not dial a channel.
+		owner.do("POST", "/api/roles", map[string]any{"key": "no_discord", "name": "No Discord", "base_role": "user",
+			"permissions": []string{"presence.view"}}).want(t, 201, "role")
+		person := func(name, member, extDept, number string) *client {
+			role := "user"
+			if name == "una" {
+				role = "no_discord"
+			}
+			id := s.addUser(owner, name, member, role)
+			if extDept != "" {
+				owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "department_id": extDept, "account_id": id}).
+					want(t, 201, "extension of "+name)
+			}
+			return s.login(name, name+"-password", "192.0.2.19"+number[len(number)-1:])
+		}
+		uma := person("uma", main, main, "201")
+		sam := person("sam", sales, sales, "202")
+		// una is in Sales without discord.use.
+		una := person("una", sales, sales, "203")
+		ned := person("ned", main, "", "204")
+		mine := func(c *client, who string) []string {
+			t.Helper()
+			d := c.do("GET", "/api/me/discord-channels", nil).want(t, 200, who).data()
+			var out []string
+			for _, it := range d["items"].([]any) {
+				m := it.(map[string]any)
+				if len(m) != 3 || m["bot_id"] != nil || m["guild_id"] != nil {
+					t.Errorf("%s gets %v", who, m)
+				}
+				out = append(out, m["number"].(string)+" "+m["name"].(string))
+			}
+			if int(d["total"].(float64)) != len(out) {
+				t.Errorf("%s: total %v for %v", who, d["total"], out)
+			}
+			return out
+		}
+		want := func(got []string, want ...string) {
+			t.Helper()
+			if strings.Join(got, ", ") != strings.Join(want, ", ") {
+				t.Errorf("got %q, want %q", got, want)
+			}
+		}
+		want(mine(uma, "uma"), "850 Support on Discord")
+		want(mine(sam, "sam"), "851 Sales room")
+		want(mine(una, "una"))
+		want(mine(ned, "ned"))
+		if a := uma.do("GET", "/api/discord/channels", nil); a.status != 403 {
+			t.Errorf("a user lists the channels with their settings: %d %s", a.status, a.raw)
+		}
+		owner.do("PATCH", "/api/discord/channels/"+support, map[string]any{"inside_department_ids": []string{main, sales}}).want(t, 200, "inside")
+		want(mine(sam, "sam"), "850 Support on Discord", "851 Sales room")
+		want(mine(uma, "uma"), "850 Support on Discord")
+		want(mine(una, "una"))
+		if a := s.client("192.0.2.199").do("GET", "/api/me/discord-channels", nil); a.status != 401 {
+			t.Errorf("nobody signed in: %d %s", a.status, a.raw)
+		}
+
+		// Multi-company mode: Support lets in its own company only.
+		if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+			access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		want(mine(sam, "sam in multi-company mode"), "851 Sales room")
+		want(mine(uma, "uma in multi-company mode"), "850 Support on Discord")
+	})
+}
