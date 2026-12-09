@@ -44,7 +44,7 @@ import { SoftphoneState } from '#lib/softphone/softphone.svelte.ts';
 import type { SoftphoneDeps } from '#lib/softphone/softphone.ts';
 import type { CallSnapshot, Snapshot } from '#lib/softphone/types.ts';
 import { readPref, writePref } from '#lib/util/storage.ts';
-import { engineCallFor } from './callmatch.ts';
+import { callDeviceId, engineCallFor } from './callmatch.ts';
 import { favouriteIds, toggleFavourite } from './favourites.ts';
 import { afterProfile } from './profile-gate.ts';
 
@@ -276,13 +276,22 @@ class Caller {
 		}
 	}
 
-	/** The web device's id: from the profile, else from the credentials. */
+	/**
+	 * The device this browser's calls run on: the one it registered as, which
+	 * the engine names in its live calls. Join, transfer and record match
+	 * calls by it.
+	 */
 	get deviceId(): string | null {
+		return callDeviceId(this.phone?.snapshot.device_id, this.profile?.web_device_id);
+	}
+
+	/** The device whose BLF keys are the favourites: the person's web device, the same in every browser */
+	get favouritesDeviceId(): string | null {
 		return this.profile?.web_device_id ?? null;
 	}
 
 	async loadFavourites(): Promise<void> {
-		const id = this.deviceId;
+		const id = this.favouritesDeviceId;
 		if (!id) return;
 		try {
 			const keys = await getDeviceKeys(id);
@@ -312,7 +321,7 @@ class Caller {
 
 	/** Adds or removes a favourite; throws the server's refusal. */
 	async toggleFavourite(c: PresenceEntry): Promise<boolean> {
-		const id = this.deviceId;
+		const id = this.favouritesDeviceId;
 		if (!id) throw new ApiError('', 0, { code: 'no_device' });
 		const next = toggleFavourite(this.favKeys, c.extension_id, c.name, this.favMax || 36);
 		const saved = await setDeviceKeys(id, next);

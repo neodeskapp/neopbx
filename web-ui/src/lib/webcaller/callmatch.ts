@@ -51,6 +51,19 @@ function involves(c: LiveCall, deviceId: string): boolean {
 	);
 }
 
+/**
+ * The device a softphone call runs on, for matching it in the engine: the
+ * device this browser registered as (every browser and app install is a
+ * device of its own, docs/own-devices.md), and only before it registered
+ * the profile's web device.
+ */
+export function callDeviceId(
+	registered: string | null | undefined,
+	profileDevice: string | null | undefined
+): string | null {
+	return registered || profileDevice || null;
+}
+
 /** The engine's call for a softphone call, or null when none matches for sure. */
 export function engineCallFor(
 	call: CallSnapshot,
