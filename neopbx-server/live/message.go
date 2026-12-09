@@ -286,9 +286,13 @@ type Trunk struct {
 	// Reachable is whether Asterisk reaches the provider, nil when it does
 	// not check.
 	Reachable *bool `json:"reachable"`
-	// Since is when the hub first saw the trunk in this state (since the
-	// server started), nil while the state is unknown.
-	Since *httpx.Time `json:"since"`
+	// Since is when the trunk's state began, nil while it is unknown: when
+	// the hub saw it change, or, for the first state it sees after the
+	// server started, when the event log says it began (Hub.SeedTrunks).
+	// SinceAtLeast is true when nothing tells that time: Since is then
+	// when the hub first saw the state, and it began then or earlier.
+	Since        *httpx.Time `json:"since"`
+	SinceAtLeast bool        `json:"-"`
 	// CallsUp counts the live calls on the trunk.
 	CallsUp int `json:"calls_up"`
 	// Testing is true while a connection test of the trunk runs (left out

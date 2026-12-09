@@ -67,9 +67,9 @@
 		max-width: 100%;
 		height: 36px;
 		padding: 0 10px 0 12px;
-		border: 1px solid var(--np-line-strong);
+		border: 0;
 		border-radius: 10px;
-		background: var(--np-bg);
+		background: var(--np-fill);
 		color: var(--np-ink-2);
 		font: inherit;
 		font-size: 13px;
@@ -96,10 +96,8 @@
 		min-width: 20px;
 		height: 20px;
 		padding: 0 5px;
-		border: 1px solid var(--np-line-strong);
-		border-bottom-width: 2px;
-		border-radius: 5px;
-		background: var(--np-bg);
+		border: 0;
+		background: transparent;
 		color: var(--np-ink-2);
 		font-family: var(--np-font-text);
 		font-size: 11px;
@@ -114,7 +112,12 @@
 	}
 	@media (hover: hover) {
 		.search-trigger:hover {
-			background: var(--np-hover);
+			background: var(--np-pressed);
+		}
+	}
+	@media (forced-colors: active) {
+		.search-trigger {
+			border: 1px solid ButtonText;
 		}
 	}
 	@media (pointer: coarse) {

@@ -60,7 +60,7 @@ func (w *Watcher) write(ctx context.Context, code string, details map[string]str
 // Run writes the start, follows the bus and the certificates until ctx
 // ends, then writes the stop.
 func (w *Watcher) Run(ctx context.Context) {
-	w.trunks = map[string]string{}
+	w.loadTrunks(ctx)
 	w.write(ctx, CodeServerStarted, map[string]string{"version": w.Version})
 	var sub *events.Subscriber
 	if w.Bus != nil {
@@ -90,6 +90,22 @@ func (w *Watcher) Run(ctx context.Context) {
 		case <-tick.C:
 			w.checkCerts(ctx)
 		}
+	}
+}
+
+// loadTrunks starts from each line's state as the log last wrote it: a
+// line that is still down after a restart did not go down again (#876).
+func (w *Watcher) loadTrunks(ctx context.Context) {
+	w.trunks = map[string]string{}
+	marks, err := LastTrunkStates(ctx, w.DB)
+	if err != nil {
+		if ctx.Err() == nil {
+			logging.Logf("eventlog", "WARN: could not read the lines' last states: %v", err)
+		}
+		return
+	}
+	for id, m := range marks {
+		w.trunks[id] = m.State
 	}
 }
 
@@ -134,6 +150,12 @@ func (w *Watcher) Observe(ctx context.Context, ev events.Event) {
 				return
 			}
 			details := map[string]string{"trunk_id": t.ID, "name": t.Name, "registration": t.Registration}
+			// Whether the provider answered Asterisk's checks, so the
+			// line's history tells a refused sign-in from a provider that
+			// does not answer, as its state does (#877).
+			if t.Reachable != nil {
+				details["reachable"] = strconv.FormatBool(*t.Reachable)
+			}
 			if t.State == live.TrunkDown {
 				w.write(ctx, CodeTrunkDown, details)
 			} else if known {

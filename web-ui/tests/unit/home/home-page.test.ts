@@ -60,9 +60,17 @@ describe('Admin Home page', () => {
 		const Page = (await import('../../../src/routes/(console)/admin/+page.svelte')).default;
 		const { container } = render(Page);
 
-		expect(await screen.findByText('Last backup failed')).toBeInTheDocument();
-		expect(screen.getByText('2 people cannot be reached')).toBeInTheDocument();
-		expect(screen.getByText('2 items')).toBeInTheDocument();
+		// Each item is a plain row: its severity in a mark and in words, its action a text button
+		const backup = (await screen.findByText('Last backup failed')).closest('.attention-row');
+		expect(backup).toHaveClass('is-critical');
+		expect(backup?.querySelector('.attention-title')).toHaveTextContent(/^Error: Last backup failed$/);
+		const people = screen.getByText('2 people cannot be reached').closest('.attention-row');
+		expect(people).toHaveClass('is-warning');
+		expect(people?.querySelector('.attention-title')).toHaveTextContent(
+			/^Warning: 2 people cannot be reached$/
+		);
+		expect(screen.queryByText(/^\d+ items?$/)).toBeNull();
+		expect(screen.getByRole('link', { name: 'Open backups' })).not.toHaveClass('btn-primary');
 		expect(screen.getByRole('link', { name: 'Open backups' })).toHaveAttribute(
 			'href',
 			'/app/admin/settings/backup'
@@ -87,13 +95,13 @@ describe('Admin Home page', () => {
 		expect(homeBadge.count).toBe(2);
 	});
 
-	test('renders healthy band when there are no attention items', async () => {
+	test('renders one line when there are no attention items', async () => {
 		getConsoleHomeMock.mockResolvedValueOnce(healthyFixture.data as ConsoleHome);
 		const Page = (await import('../../../src/routes/(console)/admin/+page.svelte')).default;
 		render(Page);
 
 		expect(await screen.findByText('Everything is running normally')).toBeInTheDocument();
-		expect(screen.getByText('Lines, backups and devices are up to date.')).toBeInTheDocument();
+		expect(screen.queryByRole('heading', { name: 'Needs attention' })).toBeNull();
 		expect(screen.getByText('Up to date')).toBeInTheDocument();
 		expect(screen.getByText('No recent changes yet.')).toBeInTheDocument();
 		expect(homeBadge.count).toBe(0);
@@ -106,10 +114,9 @@ describe('Admin Home page', () => {
 
 		expect(await screen.findByText('Set up Fernhill IT')).toBeInTheDocument();
 		expect(screen.getByText('1 of 4 steps done')).toBeInTheDocument();
-		expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '25');
 		expect(screen.getByText('Main line is connected.')).toBeInTheDocument();
 
-		const primaryButtons = container.querySelectorAll('.home-btn-primary');
+		const primaryButtons = container.querySelectorAll('.btn-primary');
 		expect(primaryButtons).toHaveLength(1);
 		expect(primaryButtons[0]?.textContent?.trim()).toBe('Add numbers');
 		expect(screen.getByRole('link', { name: 'Add numbers' })).toHaveAttribute(

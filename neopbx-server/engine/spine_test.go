@@ -129,3 +129,113 @@ func TestEmergencyCallsTryTrunksThatHideTheCallerIDLast(t *testing.T) {
 		t.Errorf("order with trunk 3 chosen %q, want 3,2,1", got)
 	}
 }
+
+// In multi-company mode an emergency call tries the department's emergency
+// trunk, the server's, the trunks its company may use that are on, the
+// trunks of no company, and last the trunks of other companies (decision
+// P71, #884). Each group keeps the trunks that hide the caller ID at its
+// end (P42), and every trunk that is on stays in the order, so no call has
+// fewer ways out than in single-company mode.
+func TestEmergencyCallsTryOtherCompaniesTrunksLast(t *testing.T) {
+	const main = "+493023125000"
+	trunk := func(id string, on, hides bool, depts ...string) Trunk {
+		t := Trunk{ID: id, Enabled: on, Outbound: true, MainNumber: main, HidesCallerID: hides, Departments: map[string]int{}}
+		for _, d := range depts {
+			t.Departments[d] = 0
+		}
+		return t
+	}
+	routing := func() *Routing {
+		return &Routing{
+			Plan:         germany(t),
+			MultiCompany: true,
+			Trunks: map[string]Trunk{
+				"1": trunk("1", true, false, "d2"),
+				"2": trunk("2", true, true, "d1"),
+				"3": trunk("3", true, false, "d1", "d2"),
+				"4": trunk("4", true, false),
+				"5": trunk("5", true, true, "d2"),
+				"6": trunk("6", true, false, "d3"),
+				"7": trunk("7", false, false, "d1"),
+				"8": {ID: "8", Enabled: true, Outbound: true, Bridge: &BridgeLink{Prefix: "95"}},
+			},
+		}
+	}
+	order := func(r *Routing, dept string) (string, string) {
+		t.Helper()
+		u := Extension{ID: "x", Number: "201", DepartmentID: dept}
+		d, err := Decide(context.Background(), NewMemoryDirectory(), r, u, Device{}, "112", false)
+		if err != nil || d.Kind != DecideEmergency {
+			t.Fatalf("decide %+v %v", d, err)
+		}
+		var ids, last []string
+		for _, c := range d.Trunks {
+			ids = append(ids, c.TrunkID)
+			if c.LastResort {
+				last = append(last, c.TrunkID)
+			}
+		}
+		if got := strings.Join(r.EmergencyOrder(dept), ","); got != strings.Join(ids, ",") {
+			t.Errorf("EmergencyOrder %q and Decide %q differ", got, strings.Join(ids, ","))
+		}
+		return strings.Join(ids, ","), strings.Join(last, ",")
+	}
+	for _, c := range []struct {
+		name, dept     string
+		change         func(r *Routing)
+		want, wantLast string
+	}{
+		// d1 uses 2 (hides the caller ID) and 3; 4 is no company's;
+		// 1, 5 and 6 belong to other companies.
+		{name: "own lines on", dept: "d1", want: "3,2,4,1,6,5", wantLast: "1,6,5"},
+		{name: "own lines off", dept: "d1", change: func(r *Routing) {
+			for _, id := range []string{"2", "3"} {
+				t := r.Trunks[id]
+				t.Enabled = false
+				r.Trunks[id] = t
+			}
+		}, want: "4,1,6,5", wantLast: "1,6,5"},
+		{name: "department with its own line", dept: "d1", change: func(r *Routing) {
+			r.DepartmentEmergency = map[string]EmergencyRoute{"d1": {TrunkID: "6"}}
+		}, want: "6,3,2,4,1,5", wantLast: "1,5"},
+		{name: "server line of another company", dept: "d1", change: func(r *Routing) {
+			r.Emergency = EmergencyRoute{TrunkID: "1"}
+		}, want: "1,3,2,4,6,5", wantLast: "6,5"},
+		{name: "no company lines at all", dept: "d4", want: "4,1,3,6,2,5", wantLast: "1,3,6,2,5"},
+		{name: "server route", dept: "", want: "4,1,3,6,2,5", wantLast: "1,3,6,2,5"},
+	} {
+		r := routing()
+		if c.change != nil {
+			c.change(r)
+		}
+		got, last := order(r, c.dept)
+		if got != c.want || last != c.wantLast {
+			t.Errorf("%s: order %q last resort %q, want %q and %q", c.name, got, last, c.want, c.wantLast)
+		}
+		// The same trunks as single-company mode, only in another order.
+		r.MultiCompany = false
+		single, singleLast := order(r, c.dept)
+		if !sameSet(strings.Split(got, ","), strings.Split(single, ",")) || singleLast != "" {
+			t.Errorf("%s: multi-company tries %q, single-company %q (last resort %q)", c.name, got, single, singleLast)
+		}
+	}
+}
+
+func sameSet(a, b []string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	seen := map[string]int{}
+	for _, x := range a {
+		seen[x]++
+	}
+	for _, x := range b {
+		seen[x]--
+	}
+	for _, n := range seen {
+		if n != 0 {
+			return false
+		}
+	}
+	return true
+}

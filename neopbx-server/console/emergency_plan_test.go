@@ -1,17 +1,22 @@
 package console
 
 import (
+	"context"
 	"fmt"
 	"reflect"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
-// emergencyHop is one line an emergency call tries and the number it
-// shows there.
-type emergencyHop struct{ Trunk, CallerID string }
+// emergencyHop is one line an emergency call tries, the number it shows
+// there, and whether it is another company's line tried as a last resort.
+type emergencyHop struct {
+	Trunk, CallerID string
+	LastResort      bool
+}
 
 // emergencyDryRun is what the emergency dry run (the engine's decision)
 // says a call to 112 of an extension, from one of its devices when dev is
@@ -26,7 +31,7 @@ func emergencyDryRun(t *testing.T, c *client, ext, dev string) []emergencyHop {
 	out := []emergencyHop{}
 	for _, it := range got["trunks"].([]any) {
 		h := it.(map[string]any)
-		out = append(out, emergencyHop{h["trunk_id"].(string), h["caller_id_e164"].(string)})
+		out = append(out, emergencyHop{h["trunk_id"].(string), h["caller_id_e164"].(string), h["last_resort"].(bool)})
 	}
 	return out
 }
@@ -68,7 +73,7 @@ func emergencyPagePlan(t *testing.T, ans map[string]any, dept, ext, dev string) 
 		if own != "" {
 			cid = own
 		}
-		out = append(out, emergencyHop{h["trunk_id"].(string), cid})
+		out = append(out, emergencyHop{h["trunk_id"].(string), cid, h["last_resort"].(bool)})
 	}
 	return out
 }
@@ -160,10 +165,35 @@ func TestEmergencyAnswerSaysWhatTheEngineDoes(t *testing.T) {
 			t.Fatal(err)
 		}
 		check("multi-company mode")
+		// A company with a line of its own and no emergency setting tries
+		// it as its own, and the Sales line last, while for the calls
+		// without a route of their own both are other companies' lines:
+		// the answer gives it a route of its own (decision P71).
+		owner.do("PUT", "/api/trunks/"+backup+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": main}}}).
+			want(t, 200, "assign the backup line")
+		check("multi-company mode, a company with a line of its own")
+		ans := owner.do("GET", "/api/emergency", nil).want(t, 200, "emergency").data()
+		var mainRoute map[string]any
+		for _, it := range ans["routes"].([]any) {
+			if r := it.(map[string]any); r["department_id"] == main {
+				mainRoute = r
+			}
+		}
+		if mainRoute == nil {
+			t.Fatalf("no route of the main company in %v", ans["routes"])
+		}
+		var marks []string
+		for _, it := range mainRoute["lines"].([]any) {
+			h := it.(map[string]any)
+			marks = append(marks, fmt.Sprintf("%s:%v", h["trunk_id"], h["last_resort"]))
+		}
+		if want := []string{mainLine + ":false", backup + ":false", salesLine + ":true"}; !reflect.DeepEqual(marks, want) {
+			t.Errorf("the main company's route %v, want %v", marks, want)
+		}
 
 		// What a department role learns: its own department's route and
 		// callers, the lines it sees by id, the others counted in place.
-		ans := gina.do("GET", "/api/emergency", nil).want(t, 200, "sales' emergency").data()
+		ans = gina.do("GET", "/api/emergency", nil).want(t, 200, "sales' emergency").data()
 		routes := ans["routes"].([]any)
 		if len(routes) != 2 || routes[1].(map[string]any)["department_id"] != sales {
 			t.Fatalf("sales sees the routes %v", routes)
@@ -241,6 +271,46 @@ func TestEmergencyCallersNeedTheRightToSeeExtensionsAndPhones(t *testing.T) {
 				t.Errorf("%s learns of %d extensions and %d devices (total %v), want %v: %v", key, exts, devs,
 					ans["callers_total"], want[key], ans["callers"])
 			}
+		}
+	})
+}
+
+// Switching multi-company mode in the settings reaches the calling
+// directory at once, so the emergency order follows it: another company's
+// line becomes a last resort, without any other change on the server.
+func TestMultiCompanyModeChangesTheEmergencyOrderAtOnce(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, func(o *Options) {
+			// The directory's job runs as on a server: it reads again only
+			// after a change.
+			c, err := calling.New(o.Store, o.Secret)
+			if err != nil {
+				t.Fatal(err)
+			}
+			o.Calling = c
+			ctx, cancel := context.WithCancel(context.Background())
+			t.Cleanup(cancel)
+			go c.Directory().Run(ctx)
+		})
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		sales := s.department(owner, "Sales")
+		line := owner.do("POST", "/api/trunks", map[string]any{"name": "Sales line", "template_id": "generic", "transport": "udp",
+			"main_number": "+493023125100", "numbers": []string{"+493023125100"},
+			"settings": map[string]any{"mode": "address", "host": "192.0.2.20", "caller_id_mode": "pai"}}).want(t, 201, "line").data()["id"].(string)
+		owner.do("PUT", "/api/trunks/"+line+"/departments", map[string]any{"departments": []any{map[string]any{"department_id": sales}}}).
+			want(t, 200, "assign the line")
+		lastResort := func() bool {
+			ans := owner.do("GET", "/api/emergency", nil).want(t, 200, "emergency").data()
+			hop := ans["routes"].([]any)[0].(map[string]any)["lines"].([]any)[0].(map[string]any)
+			return hop["last_resort"].(bool)
+		}
+		if lastResort() {
+			t.Fatal("a last resort in single-company mode")
+		}
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"multi_company": true}).want(t, 200, "multi-company on")
+		if !lastResort() {
+			t.Error("after multi-company mode was switched on, the Sales line is no last resort for the other calls")
 		}
 	})
 }

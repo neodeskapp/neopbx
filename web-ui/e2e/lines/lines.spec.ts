@@ -58,6 +58,18 @@ test.describe('Providers', () => {
 		await expectNoAxeViolations(page);
 	});
 
+	test('the provider rows keep to the content column, as the mock-up has them', async ({ page }) => {
+		await open(page, '/admin/lines', LIST);
+		await expect(row(page, 'Plusnet main line')).toBeVisible();
+		const list = await page.getByRole('list', { name: 'Providers' }).boundingBox();
+		const heading = await page.getByRole('heading', { level: 1 }).boundingBox();
+		const tabs = await page.locator('nav.page-tabs').boundingBox();
+		expect(list && heading && tabs).toBeTruthy();
+		// #881: the rows hung 12 px out of the column on each side
+		expect(Math.abs(list!.x - heading!.x)).toBeLessThanOrEqual(1);
+		expect(Math.abs(list!.x + list!.width - (tabs!.x + tabs!.width))).toBeLessThanOrEqual(1);
+	});
+
 	test('a list that sits idle does not ask the server again and again', async ({ page }) => {
 		const asked = countRequests(page);
 		await open(page, '/admin/lines', LIST);
@@ -86,6 +98,7 @@ test.describe('Providers', () => {
 			state: 'up',
 			reason: 'registered',
 			since: new Date().toISOString(),
+			since_at_least: false,
 			calls_up: 0
 		};
 		await page.route('**/api/trunks/states*', async (route) => {

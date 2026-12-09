@@ -364,6 +364,9 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 				details["reason"] = downStates[0].Reason
 				if downStates[0].Since != nil {
 					details["since"] = httpx.ISOTime(downStates[0].Since.Time)
+					if downStates[0].SinceAtLeast {
+						details["since_at_least"] = "true"
+					}
 				}
 			}
 			attention = append(attention, AttentionItem{

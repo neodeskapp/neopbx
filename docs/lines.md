@@ -19,9 +19,20 @@ Admin home read it from there, so they say the same thing. The pages are describ
 | `testing` | | Testing | a connection test of the line runs; the line still carries calls |
 | `no_engine` | `engine_off`, `engine_lost` | Not known | the phone engine is off (`NEOPBX_ASTERISK`) or not connected; an old registration is not shown as the line's state |
 
-`since` is when the server first saw the line in its state since it started (the live hub keeps
-it); it is null for `off`, `waiting`, `testing` and `no_engine`. A server restart starts it again. `calls_up`
-counts the live calls on the line.
+`since` is when the line's state began (the live hub keeps it); it is null for `off`, `waiting`,
+`testing` and `no_engine`. For a change the server sees, that is when it saw it. For the state a
+line is in when the server starts, it is the time of the line's last `trunk.up` or `trunk.down` in
+the event log when that is the same state (`eventlog.LastTrunkStates`, `live.Hub.SeedTrunks`), so
+a restart does not move it. Otherwise nothing tells when the state began: `since` is when the
+server first saw it, `since_at_least` is true, and the console says "since at least". A line made
+while the server runs starts when the server first sees it. The event log's watcher starts from
+the same last states, so a line still down after a restart writes no second `trunk.down`.
+`calls_up` counts the live calls on the line.
+
+After every connect the server reads from Asterisk's contacts whether it reaches each line's
+provider (`pbx.Service.seedTrunkReach`), as it reads the devices' registrations: Asterisk reports
+reachability only when it changes, so an address line whose provider never answers would stay
+`waiting` after a restart. A line Asterisk does not qualify (NonQual) gets no reachability.
 
 A number whose line is off or carries no incoming calls refuses its calls
 (`lines.RefusesIncoming`); `GET /api/incoming-paths` shows that as "line off".
@@ -31,7 +42,7 @@ A number whose line is off or carries no incoming calls refuses its calls
 | `GET /api/trunks/states` | trunk.view | the state of every line `GET /api/trunks` lists |
 | `GET /api/trunks/{id}/status` | trunk.view | the state with Asterisk's own words and the line's address |
 | `POST /api/trunks/{id}/test` | trunk.edit (system role) | the connection test |
-| `GET /api/trunks/{id}/history` | trunk.view | when the line went down and came back up, from the event log |
+| `GET /api/trunks/{id}/history` | trunk.view | when the line went down and came back up, from the event log, with why it went down (`reason`, the rule of its state: `lines.DownReason`) |
 
 The live events `trunk.state`, `trunk.testing` and `trunk.calls` ([live-events.md](live-events.md))
 carry each change; the pages load the states again on `trunk.state`, `trunk.testing`, `pbx.link`
@@ -55,7 +66,9 @@ and `resync` and take the calls from `trunk.calls`. They never ask on a timer.
 6. For a line that signs in, Asterisk sends the sign-in again (`pjsip send register`) and the test
    waits for the provider's answer to it, up to 30 seconds: `signed_in`, `rejected` (refused while
    the provider answers its checks), `no_answer` (the provider does not answer its checks), or
-   `still_trying` when no answer came in time; the line keeps trying and its state says when the
+   `still_trying` when no answer came in time.
+7. After `still_trying`, `no_answer` or `rejected` the server watches the line's sign-in once the
+   test is over (`pbx.Service.WatchRegistration`, see below), and the line's state says when the
    answer comes.
 
 Asterisk 24 has no command that sends a registration without unregistering first
@@ -65,18 +78,37 @@ auth change re-registers only lines that were refused for good). So the test hol
 it runs (`pbx.Service.HoldTrunk`): the engine keeps using it, its state reads `testing` (the live
 event `trunk.testing` says when a test starts and ends), and what Asterisk says meanwhile reaches neither the
 line's state, its since, its history nor Admin home's lines down. When the test ends, what Asterisk
-says then counts as usual. The page says before the click that new incoming calls may not reach the
-line for a few seconds; calls that are up stay up.
+says then counts as usual. For those seconds the provider may refuse calls on the line as it does
+for a line that is not signed in: an outside call the provider rejects on a held line (401, 403
+or 407; busy, no answer and a number the provider does not know end the call as usual) tries the
+outgoing rule's next line, as it would for a line that is down
+(`engine.Config.TrunkHeld`, #899). The page says before the click that new incoming calls may not
+reach the line for a few seconds and new outgoing calls may go out over the next line; calls that
+are up stay up.
 
 The answer to the new sign-in is told from a stale state two ways: Asterisk first answers
 Unregistered (the unregister) and then Registered or Rejected, and each answer sets the time of the
 next registration (the provider's expiry, or the retry after a refusal) later than the 1 to 11
 seconds Asterisk waits before it sends the sign-in (`lines.freshness`).
 
+While the unregister still waits for the provider's answer (a slow provider, or a lossy link
+with retransmissions), Asterisk drops the sign-in it scheduled and schedules none: the line would
+stay unregistered with its registration overdue (#898). So after a test that got no answer, and
+after Register again (`POST /api/trunks/{id}/register`), the server looks at the registration
+every 2 seconds for up to 3 minutes. When it is more than 5 seconds overdue it sends the sign-in
+again, at most 5 times and 15 seconds apart; it stops once Asterisk has the provider's answer (the
+next registration more than 12 seconds away: the provider's expiry, or Asterisk's own retry after
+a refusal or a timeout). Each look updates the line's state as the background poll does. One
+watch runs per line.
+
 One test of a line runs at a time (409 `trunk_test_running`); a line is tested again only 10
 seconds after its last test started, and at most 4 tests run on the server at once (429
 `trunk_test_too_soon`, with `Retry-After`). Nothing is dialled. The test writes
 `trunk.connection_tested` to the audit log.
+
+A `trunk.down` keeps Asterisk's word and whether the provider answered Asterisk's checks
+(`reachable`), so the history tells a provider that does not answer from a refused sign-in, as the
+state does; an event written before it kept that says the refusal by Asterisk's word alone.
 
 The event log leaves out a line's first state while it is Unregistered (a new line, or every line
 after a start, before the provider first answers), so a new line does not start with "Went down".
@@ -93,6 +125,14 @@ by `lines.Plan`:
   server's route has no chosen line, `trunk_off` when the chosen one is off or gone.
 - Then one route per department that set its own line or number, for the departments the person
   sees with route.view. Its gap is `trunk_off` when its own line is off (`lines.DepartmentGap`).
+  In multi-company mode also one per company the person sees whose own lines give its calls
+  another order than `routes[0]`, since a company's own lines come before other companies'.
+- In multi-company mode `last_resort` marks a line only other companies may use, which a call
+  takes after every line of its company ([calling.md](calling.md#emergency-calls), decision
+  P71). A line the person may not see carries the mark too, without its id or number. The page
+  says, under the route's sentence, that the call takes such lines as a last resort and that the
+  emergency service may then see that line's number, or that it takes only other companies'
+  lines when no line of the caller's company is on.
 - `callers` are the extensions and devices whose emergency calls show another number than their
   department's (at most 200, `callers_total` counts them all), in the departments the person sees.
   Only extensions the person may also see with extension.view are named, and their devices only
