@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" non è un fuso orario.",
         "too_many_nodes": "Un flusso ha al massimo {max} componenti.",
         "too_many_variables": "Un flusso ha al massimo {max} variabili.",
+        "transfer_to_itself": "Questo rimanda la chiamata in questo flusso, che ricomincia dall'inizio. Dopo 20 giri la destinazione di riserva prende la chiamata.",
         "type_unknown": "Non esiste un componente \"{type}\".",
         "unreachable": "Nessuna chiamata raggiunge questo componente.",
         "variable_duplicate": "Ci sono due variabili \"{name}\".",

@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" はタイムゾーンではありません。",
         "too_many_nodes": "1つのフローのコンポーネントは最大 {max} 個です。",
         "too_many_variables": "1つのフローの変数は最大 {max} 個です。",
+        "transfer_to_itself": "通話をこのフローに戻し、最初からやり直します。20 回繰り返すと、予備の転送先が通話を受けます。",
         "type_unknown": "コンポーネント \"{type}\" はありません。",
         "unreachable": "どの通話もこのコンポーネントに到達できません。",
         "variable_duplicate": "変数 \"{name}\" が2つあります。",

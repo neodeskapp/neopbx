@@ -8385,6 +8385,7 @@
         "time_zone_invalid": "„{value}“ není časové pásmo.",
         "too_many_nodes": "Tok má nejvýše {max} prvků.",
         "too_many_variables": "Tok má nejvýše {max} proměnných.",
+        "transfer_to_itself": "Tohle pošle hovor zpět do tohoto toku, který začne znovu od začátku. Po 20 kolech převezme hovor náhradní cíl.",
         "type_unknown": "Prvek „{type}“ neexistuje.",
         "unreachable": "Žádný hovor se k tomuto prvku nedostane.",
         "variable_duplicate": "Jsou dvě proměnné „{name}“.",

@@ -88,6 +88,13 @@ func (a *app) Enter(c *engine.Call) {
 	c.OpenSegment(SegmentCallFlow, a.ref)
 	if visits > MaxVisits {
 		c.CloseSegmentWith(ResultLoopLimit, "")
+		// Flows that send the call round end at the fallback (#1013)
+		if a.run != nil && a.run.Program != nil {
+			if fb := a.run.Program.Doc.Fallback; fb != nil && !(fb.Kind == Kind && fb.ID == a.ref.ID) {
+				c.SendTo(engine.Ref{Kind: engine.DestinationKind(fb.Kind), ID: fb.ID})
+				return
+			}
+		}
 		c.End(engine.OutcomeNoRoute, engine.EndedBySystem, asterisk.CauseNormal)
 		return
 	}

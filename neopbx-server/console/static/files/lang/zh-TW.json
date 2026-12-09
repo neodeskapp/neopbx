@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" 不是時區。",
         "too_many_nodes": "一個流程最多有 {max} 個元件。",
         "too_many_variables": "一個流程最多有 {max} 個變數。",
+        "transfer_to_itself": "這會把通話送回本流程，流程從頭開始。轉 20 圈後，備用目的地接手通話。",
         "type_unknown": "沒有元件 \"{type}\"。",
         "unreachable": "沒有通話能到達這個元件。",
         "variable_duplicate": "有兩個變數 \"{name}\"。",

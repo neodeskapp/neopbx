@@ -157,6 +157,12 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 			x, err := calling.GetExtension(ctx, q, n)
 			return err == nil && (!multi || x.DepartmentID == dept)
 		},
+		Self: func() string {
+			if flowID == 0 {
+				return ""
+			}
+			return strconv.FormatInt(flowID, 10)
+		}(),
 		Language: func(code string) bool {
 			base, _, _ := strings.Cut(code, "-")
 			if base == "en" || h.d.Media == nil || h.d.Media.Library() == nil {

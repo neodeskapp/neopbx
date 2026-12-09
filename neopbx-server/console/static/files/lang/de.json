@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "„{value}“ ist keine Zeitzone.",
         "too_many_nodes": "Ein Ablauf hat höchstens {max} Bausteine.",
         "too_many_variables": "Ein Ablauf hat höchstens {max} Variablen.",
+        "transfer_to_itself": "Das schickt den Anruf zurück in diesen Call Flow, der dann von vorn beginnt. Nach 20 Runden übernimmt das Ersatzziel den Anruf.",
         "type_unknown": "Es gibt keinen Baustein „{type}“.",
         "unreachable": "Kein Anruf erreicht diesen Baustein.",
         "variable_duplicate": "Es gibt zwei Variablen „{name}“.",

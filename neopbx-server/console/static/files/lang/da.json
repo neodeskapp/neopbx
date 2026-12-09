@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" er ikke en tidszone.",
         "too_many_nodes": "Et flow har højst {max} komponenter.",
         "too_many_variables": "Et flow har højst {max} variabler.",
+        "transfer_to_itself": "Dette sender opkaldet tilbage til dette flow, som starter forfra. Efter 20 runder tager reservemålet opkaldet.",
         "type_unknown": "Der er ingen komponent \"{type}\".",
         "unreachable": "Intet opkald når denne komponent.",
         "variable_duplicate": "Der er to variabler \"{name}\".",

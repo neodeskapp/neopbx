@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" ei ole aikavyöhyke.",
         "too_many_nodes": "Kulussa on enintään {max} osaa.",
         "too_many_variables": "Kulussa on enintään {max} muuttujaa.",
+        "transfer_to_itself": "Tämä lähettää puhelun takaisin tähän kulkuun, joka alkaa alusta. 20 kierroksen jälkeen varakohde ottaa puhelun.",
         "type_unknown": "Osaa \"{type}\" ei ole.",
         "unreachable": "Mikään puhelu ei saavu tähän osaan.",
         "variable_duplicate": "Muuttujia \"{name}\" on kaksi.",

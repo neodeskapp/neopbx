@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "«{value}» no es una zona horaria.",
         "too_many_nodes": "Un flujo tiene como máximo {max} componentes.",
         "too_many_variables": "Un flujo tiene como máximo {max} variables.",
+        "transfer_to_itself": "Esto devuelve la llamada a este flujo, que vuelve a empezar desde el principio. Tras 20 vueltas, el destino de respaldo toma la llamada.",
         "type_unknown": "No hay ningún componente «{type}».",
         "unreachable": "Ninguna llamada llega a este componente.",
         "variable_duplicate": "Hay dos variables «{name}».",

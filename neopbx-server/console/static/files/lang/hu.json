@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "A(z) „{value}” nem időzóna.",
         "too_many_nodes": "Egy folyamban legfeljebb {max} elem lehet.",
         "too_many_variables": "Egy folyamban legfeljebb {max} változó lehet.",
+        "transfer_to_itself": "Ez visszaküldi a hívást ebbe a folyamatba, amely elölről kezdődik. 20 kör után a tartalék cél veszi át a hívást.",
         "type_unknown": "Nincs „{type}” elem.",
         "unreachable": "Egyetlen hívás sem éri el ezt az elemet.",
         "variable_duplicate": "Két „{name}” változó van.",

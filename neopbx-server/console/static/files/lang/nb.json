@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "«{value}» er ikke en tidssone.",
         "too_many_nodes": "En flyt har høyst {max} komponenter.",
         "too_many_variables": "En flyt har høyst {max} variabler.",
+        "transfer_to_itself": "Dette sender samtalen tilbake til denne flyten, som begynner på nytt. Etter 20 runder tar reservemålet samtalen.",
         "type_unknown": "Det finnes ingen komponent «{type}».",
         "unreachable": "Ingen samtale når denne komponenten.",
         "variable_duplicate": "Det finnes to variabler «{name}».",

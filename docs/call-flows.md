@@ -47,7 +47,9 @@ The defaults and maximums of the limits:
 | Calls placed | 2 | 5 |
 
 A call also stops after 100 steps in a row without waiting for the caller, and after it entered
-flows 20 times (a flow that sends the call to itself).
+flows 20 times (a flow that sends the call to itself, or flows that send it to each other): then
+the flow's fallback takes the call, or it ends. The check warns at a transfer or a fallback that
+sends the call into the flow itself (`transfer_to_itself`).
 
 ## Components
 

@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" não é um fuso horário.",
         "too_many_nodes": "Um fluxo tem no máximo {max} componentes.",
         "too_many_variables": "Um fluxo tem no máximo {max} variáveis.",
+        "transfer_to_itself": "Isto devolve a chamada a este fluxo, que recomeça do início. Após 20 voltas, o destino de recurso fica com a chamada.",
         "type_unknown": "Não existe o componente \"{type}\".",
         "unreachable": "Nenhuma chamada chega a este componente.",
         "variable_duplicate": "Há duas variáveis \"{name}\".",

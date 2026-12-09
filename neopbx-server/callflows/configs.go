@@ -291,6 +291,9 @@ func (c *checker) configs() {
 			switch x.Target {
 			case "destination":
 				c.destination("destination", x.Destination)
+				if c.toSelf(x.Destination) {
+					c.add(SeverityWarning, FindSelfTransfer, "destination", nil)
+				}
 			case "number":
 				if c.required("number", x.Number) {
 					c.template("number", x.Number, false)

@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" is no time zone.",
         "too_many_nodes": "A flow has at most {max} components.",
         "too_many_variables": "A flow has at most {max} variables.",
+        "transfer_to_itself": "This sends the call back into this flow, which starts again from the top. After 20 rounds the fallback takes the call.",
         "type_unknown": "There is no component \"{type}\".",
         "unreachable": "No call can reach this component.",
         "variable_duplicate": "There are two variables \"{name}\".",

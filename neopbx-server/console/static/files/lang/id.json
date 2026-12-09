@@ -8384,6 +8384,7 @@
         "time_zone_invalid": "\"{value}\" bukan zona waktu.",
         "too_many_nodes": "Satu alur memiliki paling banyak {max} komponen.",
         "too_many_variables": "Satu alur memiliki paling banyak {max} variabel.",
+        "transfer_to_itself": "Ini mengirim panggilan kembali ke alur ini, yang mulai lagi dari awal. Setelah 20 putaran, tujuan cadangan mengambil panggilan.",
         "type_unknown": "Tidak ada komponen \"{type}\".",
         "unreachable": "Tidak ada panggilan yang dapat mencapai komponen ini.",
         "variable_duplicate": "Ada dua variabel \"{name}\".",
