@@ -96,6 +96,13 @@ describe('sentence', () => {
 		);
 	});
 
+	test('the recording step says whether the call is recorded', () => {
+		expect(sentence(node('record_call', { record: 'yes' }), names, t)).toBe(
+			'Record the call once someone answers'
+		);
+		expect(sentence(node('record_call', { record: 'no' }), names, t)).toBe('Record nothing on this call');
+	});
+
 	test('the language step names the language', () => {
 		expect(sentence(node('set_language', { language: 'de' }), names, t)).toBe('Speak German from here');
 	});

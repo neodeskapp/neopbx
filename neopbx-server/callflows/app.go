@@ -330,6 +330,10 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.makeCall(c, cfg)
 	case *QueueStatusConfig:
 		a.queueStatus(c, cfg)
+	case *RecordCallConfig:
+		// The recording part reads it once the call is answered
+		c.SetValue(engine.ValueRecording, cfg.Record)
+		a.leave(c, "next", cfg.Record)
 	case *SetLanguageConfig:
 		// The call speaks this language from here: this flow's prompts, and
 		// the menus and queues it goes on to.

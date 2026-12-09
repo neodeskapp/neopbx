@@ -72,7 +72,8 @@ export const TYPE_KEY: Readonly<Record<string, string>> = {
 	make_call: 'callflows.type.make_call',
 	extension_status: 'callflows.type.extension_status',
 	set_language: 'callflows.type.set_language',
-	queue_status: 'callflows.type.queue_status'
+	queue_status: 'callflows.type.queue_status',
+	record_call: 'callflows.type.record_call'
 };
 
 /** What each component type does, in one sentence */
@@ -97,7 +98,8 @@ export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
 	make_call: 'callflows.type_about.make_call',
 	extension_status: 'callflows.type_about.extension_status',
 	set_language: 'callflows.type_about.set_language',
-	queue_status: 'callflows.type_about.queue_status'
+	queue_status: 'callflows.type_about.queue_status',
+	record_call: 'callflows.type_about.record_call'
 };
 
 /** The text of a key a table gives for a word, or the fallback when the table has none */
@@ -164,7 +166,8 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	language: 'callflows.field.language',
 	queue_id: 'callflows.field.queue_id',
 	waiting_variable: 'callflows.field.waiting_variable',
-	longest_variable: 'callflows.field.longest_variable'
+	longest_variable: 'callflows.field.longest_variable',
+	record: 'callflows.field.record'
 };
 
 /** Hints under some settings */
@@ -191,7 +194,9 @@ export const CHOICE_KEY: Readonly<Record<string, string>> = {
 	number: 'callflows.choice.number',
 	now: 'callflows.choice.now',
 	after_call: 'callflows.choice.after_call',
-	phonebook: 'callflows.choice.phonebook'
+	phonebook: 'callflows.choice.phonebook',
+	yes: 'callflows.choice.yes',
+	no: 'callflows.choice.no'
 };
 
 export const choiceLabel = (v: string) => textOf(CHOICE_KEY, v);
@@ -255,5 +260,6 @@ export const ADD_KEY: Readonly<Record<string, string>> = {
 	extension_status: 'callflows.story.add.extension_status',
 	log: 'callflows.story.add.log',
 	set_language: 'callflows.story.add.set_language',
-	queue_status: 'callflows.story.add.queue_status'
+	queue_status: 'callflows.story.add.queue_status',
+	record_call: 'callflows.story.add.record_call'
 };

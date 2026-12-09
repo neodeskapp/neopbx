@@ -105,6 +105,8 @@ type recorder struct {
 	// parties does not start it again.
 	stopped   bool
 	autoTried bool
+	// flowTried is set once the recording a call flow asked for began
+	flowTried bool
 	reason    string
 	ruleID    string
 	by        string
@@ -179,7 +181,8 @@ func (r *recorder) Changed(c *engine.Call) {
 		// (or still let whoever started it on demand go on), and they hear
 		// the announcement first, as the first parties did.
 		reason, by, account, ruleID := r.reason, r.by, r.account, r.ruleID
-		if reason == ReasonRule {
+		switch {
+		case reason == ReasonRule:
 			if !r.decision.Auto {
 				r.autoTried = false
 				return
@@ -187,7 +190,9 @@ func (r *recorder) Changed(c *engine.Call) {
 			if r.decision.Rule != nil {
 				ruleID = r.decision.Rule.ID
 			}
-		} else if !r.decision.MayStart(by) {
+		case reason == ReasonFlow:
+			// The caller agreed to this call being recorded
+		case !r.decision.MayStart(by):
 			return
 		}
 		r.announced = false
@@ -195,6 +200,21 @@ func (r *recorder) Changed(c *engine.Call) {
 		return
 	}
 	if r.pending != nil || r.stopped || r.objected {
+		return
+	}
+	// What the caller said in a call flow wins over the rules
+	switch c.StringValue(engine.ValueRecording) {
+	case "no":
+		return
+	case "yes":
+		if !r.flowTried {
+			r.flowTried = true
+			if !r.svc.MayRecord() {
+				r.svc.storageFullHit()
+				return
+			}
+			r.begin(c, ReasonFlow, "", 0, "")
+		}
 		return
 	}
 	if !r.autoTried && r.decision.Auto {

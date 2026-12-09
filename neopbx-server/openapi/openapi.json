@@ -76251,6 +76251,20 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigRecordCall": {
+        "additionalProperties": false,
+        "description": "The settings of a record call component.",
+        "properties": {
+          "record": {
+            "enum": [
+              "yes",
+              "no"
+            ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigSet": {
         "additionalProperties": false,
         "description": "The settings of a set component.",
@@ -76787,6 +76801,9 @@
                 "$ref": "#/components/schemas/CallFlowConfigMakeCall"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigRecordCall"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigQueueStatus"
               },
               {
@@ -76824,6 +76841,7 @@
               "lookup",
               "email",
               "make_call",
+              "record_call",
               "queue_status",
               "extension_status"
             ]
@@ -78705,7 +78723,8 @@
             "type": "string",
             "enum": [
               "rule",
-              "on_demand"
+              "on_demand",
+              "call_flow"
             ]
           },
           "rule_id": {

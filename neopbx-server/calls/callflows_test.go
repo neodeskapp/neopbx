@@ -21,6 +21,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
+	"github.com/neodeskapp/neopbx/neopbx-server/recording"
 )
 
 // A call flow through the real Asterisk: a caller from the simulator hears
@@ -479,5 +480,82 @@ func TestCallFlowAsksForASurveyAfterTheOtherSideHangsUp(t *testing.T) {
 	if len(flowSegs) != 2 || flowSegs[0].Result != callflows.ResultTransfer || flowSegs[1].Result != callflows.ResultDisconnect ||
 		!strings.HasSuffix(flowSegs[1].Detail, "survey,bye") {
 		t.Errorf("flow segments %+v", flowSegs)
+	}
+}
+
+// Recording by the caller's answer in a call flow, through the real
+// Asterisk and the recording part: Alice dials the flow's number 700, the
+// flow says "record" or "do not record" and puts her through to Bob. With
+// "yes" and no rule the call is recorded (reason call_flow) with both
+// voices in it; with "no" and a rule that records always nothing is.
+func TestCallFlowRecordsTheCallByTheCallersAnswer(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		answer string
+		rules  []recording.RuleRow
+		want   int
+	}{
+		{"yes without a rule", "yes", nil, 1},
+		{"no under an always rule", "no", []recording.RuleRow{{Name: "All", AppliesTo: recording.AppliesServer, Mode: recording.ModeAlways}}, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+			d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+				Nodes: []callflows.Node{
+					{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+					{ID: "answer", Type: callflows.TypeRecordCall, Config: cfg(callflows.RecordCallConfig{Record: tc.answer})},
+					{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+						Destination: &calling.Destination{Kind: calling.KindExtension, ID: "2"}})},
+				},
+				Edges: []callflows.Edge{{From: "start", Port: "next", To: "answer"}, {From: "answer", Port: "next", To: "bob"}}}
+			prog, fs := callflows.Check(d, callflows.Env{})
+			if callflows.HasErrors(fs) {
+				t.Fatalf("the flow has problems: %+v", fs)
+			}
+			rt := &callflows.Runtime{Flows: flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1},
+				Program: prog}}}
+			pbx, svc := recordingPBXWith(t, []calls.Extension{
+				{ID: "1", Number: "201", Name: "Alice", Devices: []calls.Device{{ID: "a1"}}},
+				{ID: "2", Number: "202", Name: "Bob", Devices: []calls.Device{{ID: "b1"}}},
+			}, tc.rules, nil, func(s *calls.Setup) {
+				s.Resolve = func(number string) (engine.Destination, bool) {
+					if number == "700" {
+						return engine.Destination{Kind: callflows.Kind, ID: "1", Number: number}, true
+					}
+					return engine.Destination{}, false
+				}
+				s.Extend = func(_ *calls.PBX, dests *engine.Destinations, dir engine.Directory) engine.Directory {
+					dests.Register(callflows.Kind, rt)
+					return dir
+				}
+			})
+			t.Cleanup(rt.Wait)
+			ctx := pbx.Context()
+			out, err := pbx.Phone("a1").Dial(ctx, "700")
+			must(t, err)
+			in, err := pbx.Phone("b1").WaitCall(ctx)
+			must(t, err)
+			must(t, in.Answer(ctx))
+			must(t, out.WaitAnswered(ctx))
+			talk(t, pbx, out, in, pbx.Phone("a1").Tone(), pbx.Phone("b1").Tone(), 3*time.Second)
+			must(t, out.Hangup(ctx))
+			_, err = pbx.WaitEnded(ctx, "c1")
+			must(t, err)
+			if tc.want == 1 {
+				r := waitReady(t, svc, "c1")
+				if r.Reason != recording.ReasonFlow {
+					t.Errorf("reason %q, want %q", r.Reason, recording.ReasonFlow)
+				}
+				return
+			}
+			time.Sleep(3 * time.Second)
+			svc.Changed()
+			rows, _, err := recording.List(context.Background(), svc.db, recording.Filter{Scope: "1=1", CallID: "c1", Limit: 10})
+			must(t, err)
+			if len(rows) != 0 {
+				t.Errorf("recorded although the caller said no: %+v", rows)
+			}
+		})
 	}
 }

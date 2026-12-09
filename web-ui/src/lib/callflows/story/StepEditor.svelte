@@ -96,7 +96,8 @@
 		make_call: ['extension_id', 'number', 'when'],
 		extension_status: ['extension_id', 'variable'],
 		set_language: ['language'],
-		queue_status: ['queue_id']
+		queue_status: ['queue_id'],
+		record_call: ['record']
 	};
 
 	const comp = $derived(componentOf(catalogue, node.type));

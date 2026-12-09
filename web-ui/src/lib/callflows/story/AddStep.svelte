@@ -36,7 +36,7 @@
 			types: ['office_hours', 'queue_status', 'date_time', 'condition', 'loop']
 		},
 		{ key: 'callflows.story.group.systems', types: ['http_request', 'lookup', 'email'] },
-		{ key: 'callflows.story.group.keep', types: ['set', 'extension_status', 'log'] }
+		{ key: 'callflows.story.group.keep', types: ['record_call', 'set', 'extension_status', 'log'] }
 	];
 
 	let query = $state('');

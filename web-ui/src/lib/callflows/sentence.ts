@@ -198,6 +198,8 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 				? t('callflows.story.make_call_now', { number, extension: ext })
 				: t('callflows.story.make_call_after', { number, extension: ext });
 		}
+		case 'record_call':
+			return c.record === 'no' ? t('callflows.story.record_call_no') : t('callflows.story.record_call_yes');
 		case 'queue_status': {
 			const id = str(c.queue_id);
 			return id

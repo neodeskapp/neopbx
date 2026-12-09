@@ -32,6 +32,10 @@ const (
 	// in a call of two, the caller goes there (once) instead of the call
 	// ending. A call flow sets it to go on after a transfer, for a survey.
 	ValueAfterCall = "after_call"
+	// ValueRecording is what the caller said about recording this call,
+	// as a call flow asked them: "yes" records the call once it is
+	// answered, "no" records nothing on it, whatever the rules say.
+	ValueRecording = "recording"
 )
 
 // StringValue returns a text value kept with the call (Value), "" when
