@@ -5983,7 +5983,6 @@
       "app_unlock": "解锁",
       "appearance": "外观",
       "call_waiting": "呼叫等待",
-      "call_waiting_hint": "通话时允许第二个来电响铃。",
       "calls": "通话",
       "close": "关闭设置",
       "default_route": "默认音频路由",
@@ -6009,7 +6008,6 @@
       "move_up": "上移",
       "noise_default": "默认开启降噪",
       "notify_calls": "来电",
-      "notify_calls_hint": "始终开启，避免漏接来电。",
       "notify_hide_preview": "隐藏发送者和消息正文",
       "notify_hide_preview_hint": "仅显示 NeoPBX 和新消息，不提供快捷回复。",
       "notify_messages": "消息",
@@ -6045,8 +6043,6 @@
       "sign_out_phone_confirm": "在重新登录之前，此手机将不再接收来自 {name} 的来电。",
       "smart_paste": "智能粘贴",
       "smart_paste_hint": "剪贴板中有电话号码时，提供拨打或粘贴选项。",
-      "text_size": "文字大小",
-      "text_size_hint": "跟随手机的文字大小设置。",
       "title": "设置",
       "version": "版本 {version}",
       "vibration": "振动"
@@ -6098,7 +6094,6 @@
       "recovery_text": "如果丢失此手机，每个代码可让你登录一次。请妥善保管。它们只在此刻显示。",
       "recovery_title": "保存恢复码",
       "scan_qr": "扫描二维码",
-      "server": "{host}，NeoPBX {version}",
       "session_ended": "你的会话已在服务器上结束，因此需要重新登录。",
       "session_migrated": "应用已更新登录方式，因此需要重新登录。",
       "setup_new_password": "新密码",
@@ -6146,7 +6141,6 @@
       "voicemail": "语音信箱"
     },
     "team": {
-      "department_extension": "{department}，分机 {number}",
       "empty_text": "你的同事及其状态会显示在这里。",
       "empty_title": "没有可显示的同事",
       "extension_line": "分机 {number}",
@@ -6158,7 +6152,6 @@
       "queue_break": "休息中",
       "queue_none_waiting": "{state}，无人等待",
       "queue_waiting": "{state}，{count} 人等待",
-      "queues_summary": "{active}/{total} 已激活",
       "search": "搜索团队",
       "status_note": "状态"
     },

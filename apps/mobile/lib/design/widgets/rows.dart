@@ -136,7 +136,14 @@ class NeoRow extends StatelessWidget {
 /// A 48 px row with an icon, a label and a chevron or a switch: "Move this
 /// call", "Noise suppression".
 class LineRow extends StatelessWidget {
-  const LineRow({required this.icon, required this.label, super.key, this.onPressed, this.switchValue});
+  const LineRow({
+    required this.icon,
+    required this.label,
+    super.key,
+    this.onPressed,
+    this.switchValue,
+    this.opens = true,
+  });
 
   final IconData icon;
   final String label;
@@ -144,6 +151,10 @@ class LineRow extends StatelessWidget {
 
   /// A switch at the end instead of the chevron.
   final bool? switchValue;
+
+  /// The row opens a page or sheet: the chevron. False for a row that does
+  /// its thing at once (Copy number).
+  final bool opens;
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +180,7 @@ class LineRow extends StatelessWidget {
               ),
               if (switchValue != null)
                 NeoSwitch(value: switchValue!)
-              else
+              else if (opens)
                 Icon(
                   Directionality.of(context) == TextDirection.rtl ? Icons.chevron_left : NeoIcons.next,
                   color: c.ink2,
@@ -331,43 +342,42 @@ class FilterChips<T> extends StatelessWidget {
     final c = context.neo;
     return Padding(
       padding: const EdgeInsets.only(top: NeoSpace.s3, bottom: NeoSpace.s1),
-      child: Wrap(
-        spacing: NeoSpace.s1,
-        runSpacing: NeoSpace.s1,
-        children: [
-          for (final value in values)
-            NeoPressable(
-              onPressed: () => onChanged(value),
-              selected: value == selected,
-              semanticLabel: labelOf(value),
-              builder: (context, state) {
-                final on = value == selected;
-                return ConstrainedBox(
-                  constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: NeoSize.touch),
-                  child: Center(
-                    widthFactor: 1,
-                    heightFactor: 1,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: 36),
-                      padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s3),
-                      decoration: BoxDecoration(
-                        color: on ? c.bg : (state.pressed ? c.pressed : null),
-                        borderRadius: BorderRadius.circular(NeoRadius.round),
-                        border: state.focused
-                            ? Border.all(color: c.focus, width: 2)
-                            : (on ? Border.all(color: c.lineStrong) : null),
-                      ),
-                      child: Center(
-                        widthFactor: 1,
-                        heightFactor: 1,
-                        child: Text(labelOf(value), style: NeoText.bodyStrong.copyWith(color: on ? c.ink : c.ink2)),
+      // One line of words; more than fit scroll sideways rather than wrap.
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final value in values)
+              NeoPressable(
+                onPressed: () => onChanged(value),
+                selected: value == selected,
+                semanticLabel: labelOf(value),
+                builder: (context, state) {
+                  final on = value == selected;
+                  // The chosen one in ink and underlined, the others in ink 2:
+                  // words, as the web caller's filters.
+                  return Container(
+                    constraints: const BoxConstraints(minWidth: NeoSize.touch, minHeight: NeoSize.touch),
+                    padding: const EdgeInsetsDirectional.symmetric(horizontal: NeoSpace.s2, vertical: NeoSpace.s3),
+                    decoration: BoxDecoration(
+                      color: state.pressed ? c.pressed : null,
+                      borderRadius: BorderRadius.circular(NeoRadius.m),
+                      border: state.focused ? Border.all(color: c.focus, width: 2) : null,
+                    ),
+                    child: Text(
+                      labelOf(value),
+                      style: NeoText.bodyStrong.copyWith(
+                        color: on ? c.ink : c.ink2,
+                        decoration: on ? TextDecoration.underline : null,
+                        decorationColor: c.ink,
+                        decorationThickness: 2,
                       ),
                     ),
-                  ),
-                );
-              },
-            ),
-        ],
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }

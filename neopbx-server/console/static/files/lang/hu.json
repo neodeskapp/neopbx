@@ -5983,7 +5983,6 @@
       "app_unlock": "Feloldás",
       "appearance": "Megjelenés",
       "call_waiting": "Hívásvárakoztatás",
-      "call_waiting_hint": "Második hívás csörgésének engedélyezése hívás közben.",
       "calls": "Hívások",
       "close": "Beállítások bezárása",
       "default_route": "Alapértelmezett hangút",
@@ -6009,7 +6008,6 @@
       "move_up": "Mozgatás felfelé",
       "noise_default": "Zajcsökkentés alapértelmezés szerint",
       "notify_calls": "Bejövő hívások",
-      "notify_calls_hint": "Mindig be van kapcsolva, hogy ne maradj le egy hívásról sem.",
       "notify_hide_preview": "Feladó és üzenetszöveg elrejtése",
       "notify_hide_preview_hint": "Csak a NeoPBX és az Új üzenet jelenik meg, gyors válasz nélkül.",
       "notify_messages": "Üzenetek",
@@ -6045,8 +6043,6 @@
       "sign_out_phone_confirm": "Amíg újra be nem jelentkezel, nem kapsz hívásokat innen: {name}.",
       "smart_paste": "Intelligens beillesztés",
       "smart_paste_hint": "Hívás vagy beillesztés felajánlása, ha telefonszám van a vágólapon.",
-      "text_size": "Szövegméret",
-      "text_size_hint": "A telefon szövegméret-beállítását követi.",
       "title": "Beállítások",
       "version": "Verzió: {version}",
       "vibration": "Rezgés"
@@ -6098,7 +6094,6 @@
       "recovery_text": "Ha elveszíted ezt a telefont, minden kód egyszer bejelentkeztet. Tartsd őket biztonságos helyen. Csak most látod őket.",
       "recovery_title": "Mentsd el a helyreállító kódokat",
       "scan_qr": "QR-kód beolvasása",
-      "server": "{host}, NeoPBX {version}",
       "session_ended": "A munkameneted véget ért a szerveren, ezért újra be kell jelentkezned.",
       "session_migrated": "Az alkalmazás frissítette a bejelentkezés módját, ezért újra be kell jelentkezned.",
       "setup_new_password": "Új jelszó",
@@ -6146,7 +6141,6 @@
       "voicemail": "Hangposta"
     },
     "team": {
-      "department_extension": "{department}, {number} mellék",
       "empty_text": "A kollégáid és az állapotuk itt jelennek meg.",
       "empty_title": "Nincs megjeleníthető kolléga",
       "extension_line": "{number} mellék",
@@ -6158,7 +6152,6 @@
       "queue_break": "Szüneten",
       "queue_none_waiting": "{state}, senki sem várakozik",
       "queue_waiting": "{state}, {count} várakozik",
-      "queues_summary": "{active} / {total} aktív",
       "search": "Keresés a csapatban",
       "status_note": "Állapot"
     },

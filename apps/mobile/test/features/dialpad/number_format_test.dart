@@ -1,7 +1,41 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/features/dialpad/number_format.dart';
 
 void main() {
+  // The cases the web caller's smart paste is tested with too (#973).
+  group('the shared smart paste cases', () {
+    final cases =
+        jsonDecode(File('../../web-ui/tests/fixtures/smart-paste.json').readAsStringSync()) as Map<String, Object?>;
+    List<(String, String?)> pairs(String key) => [
+      for (final p in (cases[key]! as List<Object?>).cast<List<Object?>>()) (p[0]! as String, p[1] as String?),
+    ];
+    List<String> refused(String key) => [for (final s in cases[key]! as List<Object?>) s! as String];
+
+    test('Paste takes these', () {
+      for (final (input, want) in pairs('paste')) {
+        expect(extractPastedPhoneNumber(input), want, reason: 'Paste of "$input"');
+      }
+    });
+    test('Paste refuses these', () {
+      for (final input in refused('pasteRefused')) {
+        expect(extractPastedPhoneNumber(input), isNull, reason: 'Paste of "$input"');
+      }
+    });
+    test('the dial pad offers these by itself', () {
+      for (final (input, want) in pairs('offer')) {
+        expect(extractSmartPastePhoneNumber(input), want, reason: 'offer of "$input"');
+      }
+    });
+    test('and never these, such as a sign-in code', () {
+      for (final input in refused('offerRefused')) {
+        expect(extractSmartPastePhoneNumber(input), isNull, reason: 'offer of "$input"');
+      }
+    });
+  });
+
   test('numbers are written in groups with one space', () {
     expect(formatNumber('+493023125417'), '+49 30 23125 417');
     expect(formatNumber('03023125417'), '030 23125 417');

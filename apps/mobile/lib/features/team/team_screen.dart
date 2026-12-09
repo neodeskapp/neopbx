@@ -149,7 +149,6 @@ class _TeamListPane extends ConsumerWidget {
                 NeoIconButton(
                   icon: team.favouritesOnly ? NeoIcons.starFilled : NeoIcons.star,
                   label: l10n.teamFavouritesOnly,
-                  outline: true,
                   on: team.favouritesOnly,
                   onPressed: notifier.toggleFavouritesOnly,
                 ),
@@ -225,9 +224,8 @@ class _TeamRow extends StatelessWidget {
     final extFormatted = formatNumber(person.number);
     final subtitle = person.statusMessage.isNotEmpty
         ? person.statusMessage
-        : person.departmentName.isNotEmpty
-        ? l10n.teamDepartmentExtension(person.departmentName, extFormatted)
-        : l10n.teamExtensionLine(extFormatted);
+        // "Support, 201": the number is the extension.
+        : [if (person.departmentName.isNotEmpty) person.departmentName, extFormatted].join(', ');
 
     return Builder(
       builder: (rowContext) => NeoRow(
@@ -263,13 +261,12 @@ class _MyQueuesSection extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         GroupLabel(l10n.queuesTitle),
-        Padding(
-          padding: const EdgeInsets.only(bottom: NeoSpace.s2),
-          child: Text(
-            '${l10n.teamQueuesSummary('${queues.loggedInQueues}', '${queues.totalQueues}')}$breakSince',
-            style: NeoText.body.copyWith(color: c.ink2),
+        // The rows say which queues are on; only a break needs a line.
+        if (breakSince.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: NeoSpace.s2),
+            child: Text(breakSince.trim(), style: NeoText.body.copyWith(color: c.ink2)),
           ),
-        ),
         const Hairline(),
         for (final q in queues.queues)
           _QueueRow(
@@ -286,27 +283,29 @@ class _MyQueuesSection extends ConsumerWidget {
           children: [
             NeoButton(
               label: queues.onBreak ? l10n.queuesEndBreak : l10n.queuesTakeBreak,
-              kind: queues.onBreak ? NeoButtonKind.primary : NeoButtonKind.outline,
+              kind: queues.onBreak ? NeoButtonKind.primary : NeoButtonKind.text,
               onPressed: busy
                   ? null
                   : () => unawaited(
                       notifier.setAgentState(onBreak: !queues.onBreak, errorMessage: l10n.queuesActionFailed),
                     ),
             ),
-            if (queues.queues.length > 1) ...[
+            // Only what does something: Log in to all while one is out, Log
+            // out of all while one is in.
+            if (queues.queues.length > 1 && queues.queues.any((q) => !q.loggedIn))
               NeoButton(
                 label: l10n.queuesLogInAll,
                 onPressed: busy
                     ? null
                     : () => unawaited(notifier.setAgentState(loggedIn: true, errorMessage: l10n.queuesActionFailed)),
               ),
+            if (queues.queues.length > 1 && queues.queues.any((q) => q.loggedIn))
               NeoButton(
                 label: l10n.queuesLogOutAll,
                 onPressed: busy
                     ? null
                     : () => unawaited(notifier.setAgentState(loggedIn: false, errorMessage: l10n.queuesActionFailed)),
               ),
-            ],
           ],
         ),
       ],

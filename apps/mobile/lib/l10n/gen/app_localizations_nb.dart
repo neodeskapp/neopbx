@@ -2269,9 +2269,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get settingsCallWaiting => 'Samtale venter';
 
   @override
-  String get settingsCallWaitingHint => 'Tillat at et nytt anrop ringer mens du er i en samtale.';
-
-  @override
   String get settingsCalls => 'Samtaler';
 
   @override
@@ -2351,9 +2348,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Innkommende anrop';
-
-  @override
-  String get settingsNotifyCallsHint => 'Alltid på så du ikke går glip av et anrop.';
 
   @override
   String get settingsNotifyHidePreview => 'Skjul avsender og meldingstekst';
@@ -2483,12 +2477,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Spill av en testtone';
-
-  @override
-  String get settingsTextSize => 'Tekststørrelse';
-
-  @override
-  String get settingsTextSizeHint => 'Følger telefonens innstilling for tekststørrelse.';
 
   @override
   String get settingsTitle => 'Innstillinger';
@@ -2681,11 +2669,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get signInScanQr => 'Skann QR-kode';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Økten din ble avsluttet på serveren, så du må logge inn igjen.';
 
   @override
@@ -2875,11 +2858,6 @@ class AppLocalizationsNb extends AppLocalizations {
   String get teamDepartment => 'Avdeling';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, internnummer $number';
-  }
-
-  @override
   String get teamEmptyText => 'Kollegene dine og statusen deres vises her.';
 
   @override
@@ -2937,11 +2915,6 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count venter';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active av $total aktive';
   }
 
   @override
@@ -3128,10 +3101,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Hilsenene kunne ikke lastes inn.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Innringere hører en hilsen før tonen. Uten din egen spilles standardmeldingen.';
 
   @override
   String get voicemailGroupAdmin => 'Talepostkasse';

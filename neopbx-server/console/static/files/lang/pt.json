@@ -5983,7 +5983,6 @@
       "app_unlock": "Desbloquear",
       "appearance": "Aspeto",
       "call_waiting": "Chamada em espera",
-      "call_waiting_hint": "Permitir que uma segunda chamada toque durante uma chamada.",
       "calls": "Chamadas",
       "close": "Fechar definições",
       "default_route": "Saída de áudio predefinida",
@@ -6009,7 +6008,6 @@
       "move_up": "Mover para cima",
       "noise_default": "Redução de ruído por predefinição",
       "notify_calls": "Chamadas recebidas",
-      "notify_calls_hint": "Sempre ativo para não perderes nenhuma chamada.",
       "notify_hide_preview": "Ocultar remetente e texto da mensagem",
       "notify_hide_preview_hint": "Mostra apenas NeoPBX e Nova mensagem, sem resposta rápida.",
       "notify_messages": "Mensagens",
@@ -6045,8 +6043,6 @@
       "sign_out_phone_confirm": "Deixas de receber chamadas de {name} neste telefone até iniciares sessão novamente.",
       "smart_paste": "Colagem inteligente",
       "smart_paste_hint": "Sugerir ligar ou colar quando a área de transferência tiver um número de telefone.",
-      "text_size": "Tamanho do texto",
-      "text_size_hint": "Segue a definição de tamanho de texto do telefone.",
       "title": "Definições",
       "version": "Versão {version}",
       "vibration": "Vibração"
@@ -6098,7 +6094,6 @@
       "recovery_text": "Cada código permite entrar uma vez se perder este telefone. Guarde-os num lugar seguro. Só os vê agora.",
       "recovery_title": "Guarde os seus códigos de recuperação",
       "scan_qr": "Ler código QR",
-      "server": "{host}, NeoPBX {version}",
       "session_ended": "A tua sessão terminou no servidor, por isso tens de iniciar sessão novamente.",
       "session_migrated": "Esta app atualizou o início de sessão, por isso tens de iniciar sessão novamente.",
       "setup_new_password": "Nova senha",
@@ -6146,7 +6141,6 @@
       "voicemail": "Correio de voz"
     },
     "team": {
-      "department_extension": "{department}, extensão {number}",
       "empty_text": "Os teus colegas e o estado deles aparecem aqui.",
       "empty_title": "Sem colegas para mostrar",
       "extension_line": "Extensão {number}",
@@ -6158,7 +6152,6 @@
       "queue_break": "Em pausa",
       "queue_none_waiting": "{state}, ninguém em espera",
       "queue_waiting": "{state}, {count} em espera",
-      "queues_summary": "{active} de {total} ativas",
       "search": "Pesquisar na equipa",
       "status_note": "Estado"
     },
