@@ -96,7 +96,9 @@
     "kind": "json",
     "json": {
      "data": {
-      "aliases": [],
+      "aliases": [
+       "QSC"
+      ],
       "country": "DE",
       "id": "<id>",
       "product": "IPfonie Extended",

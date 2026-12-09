@@ -5,7 +5,7 @@
 		"country": "DE",
 		"provider": "Plusnet",
 		"product": "IPfonie Basic",
-		"aliases": [],
+		"aliases": ["QSC"],
 		"sources": ["https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"],
 		"variants": [
 			{

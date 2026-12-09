@@ -167,3 +167,24 @@ func TestSourceURLsAreEverySourceOnce(t *testing.T) {
 		}
 	}
 }
+
+func TestUnpublishedCodecsTakeTheGenericPair(t *testing.T) {
+	noCodecs := strings.Replace(testTemplate, `"media": {"codecs":["alaw"],"codec_order":"listed"},`, `"media": {},`, 1)
+	noCodecs = strings.Replace(noCodecs, `      "/media":["https://example.invalid/settings"]`+"\n", "", 1)
+	noCodecs = strings.Replace(noCodecs, `"/transports":["https://example.invalid/settings"],`, `"/transports":["https://example.invalid/settings"]`, 1)
+	checkError(t, noCodecs, "or /media/codecs in unknown")
+	known := strings.Replace(noCodecs, `"unknown": []`, `"unknown": ["/media/codecs"]`, 1)
+	tpl, err := Decode([]byte(known))
+	if err != nil {
+		t.Fatalf("a template whose codecs are unknown: %v", err)
+	}
+	in := accountInput()
+	trunk, unsupported, err := tpl.ToTrunk(in)
+	if err != nil || len(unsupported) != 0 {
+		t.Fatalf("ToTrunk: %v %v", err, unsupported)
+	}
+	if strings.Join(trunk.Codecs, ",") != "alaw,ulaw" {
+		t.Fatalf("codecs %v, want the generic pair", trunk.Codecs)
+	}
+	checkError(t, strings.Replace(testTemplate, `"unknown": []`, `"unknown": ["/media/codecs"]`, 1), "or /media/codecs in unknown")
+}

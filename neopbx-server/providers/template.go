@@ -125,8 +125,10 @@ type Emergency struct {
 }
 
 type Media struct {
-	Codecs     []string `json:"codecs"`
-	CodecOrder string   `json:"codec_order"`
+	// Codecs is empty when the provider publishes none (/media/codecs in
+	// unknown): the trunk then offers the generic G.711 pair.
+	Codecs     []string `json:"codecs,omitempty"`
+	CodecOrder string   `json:"codec_order,omitempty"`
 	G722       *bool    `json:"g722,omitempty"`
 	Opus       *bool    `json:"opus,omitempty"`
 	T38        *bool    `json:"t38,omitempty"`

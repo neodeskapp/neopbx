@@ -46,11 +46,25 @@ const catalogue: Provider[] = [
 		product: 'CompanyFlex SIP-Trunk',
 		aliases: ['Telekom', 'T-Online']
 	},
-	{ ...plusnet, aliases: ['QSC'] },
-	{ ...plusnet, id: 'sipgate-trunking', provider: 'sipgate', product: 'trunking' },
-	{ ...plusnet, id: 'dusnet-dustel', provider: 'dus.net', product: 'DUStel' },
-	{ ...plusnet, id: 'acme-at', country: 'AT', provider: 'Acme Telefonie', product: 'Österreich' },
-	{ ...plusnet, id: 'acme-at-trunk', country: 'AT', provider: 'Acme Telefonie', product: 'SIP-Trunk' }
+	plusnet,
+	{ ...plusnet, id: 'sipgate-trunking', provider: 'sipgate', product: 'trunking', aliases: [] },
+	{ ...plusnet, id: 'dusnet-dustel', provider: 'dus.net', product: 'DUStel', aliases: [] },
+	{
+		...plusnet,
+		id: 'acme-at',
+		country: 'AT',
+		provider: 'Acme Telefonie',
+		product: 'Österreich',
+		aliases: []
+	},
+	{
+		...plusnet,
+		id: 'acme-at-trunk',
+		country: 'AT',
+		provider: 'Acme Telefonie',
+		product: 'SIP-Trunk',
+		aliases: []
+	}
 ];
 
 describe('the provider catalogue', () => {

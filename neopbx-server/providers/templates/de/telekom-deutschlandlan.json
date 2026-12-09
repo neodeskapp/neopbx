@@ -4,6 +4,10 @@
   "country": "DE",
   "provider": "Deutsche Telekom",
   "product": "DeutschlandLAN SIP-Trunk",
+  "aliases": [
+    "Telekom",
+    "T-Online"
+  ],
   "sources": [
     {
       "url": "https://geschaeftskunden.telekom.de/hilfe-und-service/festnetz-internet/deutschlandlan-sip-trunk-hilfe/sip-trunk-schritt-fuer-schritt",

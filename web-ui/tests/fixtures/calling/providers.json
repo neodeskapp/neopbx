@@ -7,7 +7,7 @@
 				"country": "DE",
 				"provider": "1&1 Versatel",
 				"product": "1&1 Voice SIP",
-				"aliases": [],
+				"aliases": ["Versatel", "1und1 Versatel"],
 				"sources": [
 					"https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf",
 					"https://www.1und1.net/hilfe/sip"

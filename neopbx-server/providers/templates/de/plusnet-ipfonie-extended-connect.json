@@ -4,6 +4,9 @@
   "country": "DE",
   "provider": "Plusnet",
   "product": "IPfonie Extended Connect",
+  "aliases": [
+    "QSC"
+  ],
   "sources": [
     {
       "url": "https://www.plusnet.de/go/ipfonie.extendedconnect.installationshinweise",

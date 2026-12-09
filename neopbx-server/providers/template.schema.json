@@ -331,7 +331,7 @@
           "enum": ["rfc4733", "inband", "info", "auto", "auto_info"]
         }
       },
-      "required": ["codecs", "codec_order"],
+      "required": [],
       "additionalProperties": false
     },
     "registration": {

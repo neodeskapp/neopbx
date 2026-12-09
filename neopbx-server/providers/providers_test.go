@@ -187,8 +187,9 @@ func TestListByCountryAndGetReturnIndependentValues(t *testing.T) {
 			t.Fatalf("unexpected country %q", template.Country)
 		}
 	}
-	id := catalog[0].ID
-	catalog[0].Variants[0].Media.Codecs[0] = "changed"
+	i := slices.IndexFunc(catalog, func(t Template) bool { return len(t.Variants[0].Media.Codecs) > 0 })
+	id := catalog[i].ID
+	catalog[i].Variants[0].Media.Codecs[0] = "changed"
 	reloaded, err := Get(id)
 	if err != nil || reloaded.Variants[0].Media.Codecs[0] == "changed" {
 		t.Fatalf("Get returned mutated catalog data: %v", err)
