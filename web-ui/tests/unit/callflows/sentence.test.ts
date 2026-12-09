@@ -58,7 +58,7 @@ describe('sentence', () => {
 			'Put the call through (no destination chosen yet)'
 		);
 		expect(sentence(node('office_hours', { schedule_id: '1' }), names, t)).toBe(
-			'Check the office hours Head office'
+			'Check the office hours: Head office'
 		);
 		expect(
 			sentence(

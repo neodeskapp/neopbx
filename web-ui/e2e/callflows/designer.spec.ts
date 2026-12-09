@@ -41,6 +41,10 @@ test.describe('call flows as the owner', () => {
 		await expect(story(page).getByText('Go on at: Put the call through to 200')).toHaveCount(2);
 		await step(page, 'If the entry fits').click();
 		await expect(step(page, 'If the entry fits')).toHaveAttribute('aria-expanded', 'false');
+		// A screen reader hears whose way a branch is (#1016)
+		await expect(
+			story(page).getByRole('button', { name: /^If the entry fits \(after: Ask for .+\)$/ })
+		).toBeVisible();
 		await expect(step(page, /One moment, please/)).toHaveCount(0);
 		await step(page, 'If the entry fits').click();
 		await expect(step(page, /One moment, please/)).toBeVisible();
@@ -180,6 +184,9 @@ test.describe('call flows as the owner', () => {
 		await d.getByRole('button', { name: 'Publish' }).click();
 		await expect(page.getByText('Version 2 published. Calls run it from now on.').first()).toBeVisible();
 		await expect(page.getByText('Calls run version 2.')).toBeVisible();
+		// Nothing left to publish: Publish is no filled action and does nothing (#1018)
+		await expect(page.getByRole('button', { name: 'Publish…' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Publish…' })).not.toHaveClass(/primary/);
 		await more(page, 'Versions');
 		const sheet = dialog(page, 'Versions');
 		await expect(sheet.getByRole('row', { name: /Label of the wait/ })).toContainText('Calls run it');
@@ -250,8 +257,8 @@ test.describe('call flows as the owner', () => {
 		await sheet.getByRole('textbox', { name: 'Number' }).fill('878');
 		await sheet.getByRole('button', { name: 'Add call flow' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'E2E closed' })).toBeVisible();
-		await expect(step(page, /^Check the office hours (?!\(none)/)).toBeVisible();
-		await expect(step(page, /^When closed, on a break,? or on a holiday$/)).toBeVisible();
+		await expect(step(page, /^Check the office hours: /)).toBeVisible();
+		await expect(step(page, /^When closed, on a break,? or on a holiday/)).toBeVisible();
 		await expect(step(page, /^Put the call through \(no destination chosen yet\)/)).toBeVisible();
 		await expect(step(page, /^Send a mail \(no address yet\)/)).toBeVisible();
 		await more(page, 'Delete call flow…');
@@ -271,7 +278,7 @@ test.describe('call flows as the owner', () => {
 		await add.getByRole('button', { name: 'Go on there' }).click();
 		await expect(step(page, 'Nothing set here yet')).toHaveCount(0);
 		// Both ways now lead to the goodbye, so they head one branch
-		await expect(step(page, /^If no key comes,? or if a wrong key comes$/)).toBeVisible();
+		await expect(step(page, /^If no key comes,? or if a wrong key comes/)).toBeVisible();
 		await saveDraft(page);
 		await expect(page.getByText('The output Invalid leads nowhere.')).toHaveCount(0);
 	});

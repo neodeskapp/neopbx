@@ -62,6 +62,11 @@ type app struct {
 	token     int
 	cancel    context.CancelFunc
 	recorded  int
+	// recordStart is when the running recording started.
+	recordStart time.Time
+	// hungUp is set while the flow goes on after the caller hung up
+	// during a recording: only the steps that need no caller run.
+	hungUp bool
 }
 
 func (a *app) Name() string { return "call_flow" }
@@ -84,6 +89,13 @@ func (a *app) Enter(c *engine.Call) {
 	c.OpenSegment(SegmentCallFlow, a.ref)
 	if visits > MaxVisits {
 		c.CloseSegmentWith(ResultLoopLimit, "")
+		// Flows that send the call round end at the fallback (#1013)
+		if a.run != nil && a.run.Program != nil {
+			if fb := a.run.Program.Doc.Fallback; fb != nil && !(fb.Kind == Kind && fb.ID == a.ref.ID) {
+				c.SendTo(engine.Ref{Kind: engine.DestinationKind(fb.Kind), ID: fb.ID})
+				return
+			}
+		}
 		c.End(engine.OutcomeNoRoute, engine.EndedBySystem, asterisk.CauseNormal)
 		return
 	}
@@ -239,6 +251,11 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.limit(c, "quick_steps")
 		return
 	}
+	if a.hungUp && needsCaller(n) {
+		// The caller is gone: the flow ends where it would talk to them,
+		// as "left"
+		return
+	}
 	a.node, a.st, a.noInput, a.invalid, a.digits = n, stIdle, 0, 0, ""
 	a.path = append(a.path, id)
 	a.trace(c, "entered", "", "")
@@ -252,7 +269,13 @@ func (a *app) goTo(c *engine.Call, id string) {
 	case *InputConfig:
 		a.prompt(c, cfg.Prompts)
 	case *RecordConfig:
-		a.prompt(c, cfg.Prompts)
+		prompts := cfg.Prompts
+		if cfg.Beep {
+			// The beep is the catalogue's: Asterisk's own sounds are not
+			// in NeoPBX's image (#1021)
+			prompts = append(slices.Clone(prompts), Item{Prompt: "tone.beep"})
+		}
+		a.prompt(c, prompts)
 	case *SpeechInputConfig:
 		if !a.r.canRecognize() {
 			a.leave(c, "error", "no speech engine")
@@ -534,6 +557,7 @@ func (a *app) afterPrompt(c *engine.Call) {
 	case *MenuConfig:
 		a.st = stWaiting
 		c.After("input", seconds(cfg.TimeoutSeconds, 5))
+		a.waiting(c)
 	case *InputConfig:
 		a.st = stWaiting
 		if a.digits == "" {
@@ -541,13 +565,14 @@ func (a *app) afterPrompt(c *engine.Call) {
 		} else {
 			c.After("digit", seconds(cfg.DigitTimeoutSeconds, 3))
 		}
+		a.waiting(c)
 	case *RecordConfig:
 		terminate := "none"
 		if cfg.StopKey != "" {
 			terminate = cfg.StopKey
 		}
 		a.startRecording(c, asterisk.RecordRequest{Format: "wav", MaxDuration: seconds(cfg.MaxSeconds, 120),
-			MaxSilence: time.Duration(cfg.SilenceSeconds) * time.Second, Beep: cfg.Beep, TerminateOn: terminate})
+			MaxSilence: time.Duration(cfg.SilenceSeconds) * time.Second, TerminateOn: terminate})
 	case *SpeechInputConfig:
 		a.startRecording(c, asterisk.RecordRequest{Format: "wav", MaxDuration: seconds(cfg.TimeoutSeconds, 5) + 10*time.Second,
 			MaxSilence: 2 * time.Second, Beep: false, TerminateOn: "none"})
@@ -589,8 +614,11 @@ func (a *app) startRecording(c *engine.Call, req asterisk.RecordRequest) {
 		a.recordingDone(c, "", 0)
 		return
 	}
-	a.recording, a.st = req.Name, stRecording
+	a.recording, a.st, a.recordStart = req.Name, stRecording, c.Now()
 	a.waited()
+	if _, ok := a.node.Config.(*RecordConfig); ok {
+		a.waiting(c)
+	}
 }
 
 func safeName(s string) string {
@@ -806,14 +834,24 @@ func (a *app) stopPlayback(c *engine.Call) {
 
 func (a *app) Leave(c *engine.Call) {
 	a.stopPlayback(c)
+	kept := ""
 	if a.recording != "" && a.st == stRecording {
 		name := a.recording
 		_ = c.Do("stop recording", func(ctx context.Context, p asterisk.Port) error { return p.StopRecording(ctx, name) })
+		// A caller who hangs up ends their message: what they said counts
+		// once it lasted a second (#1021)
+		if _, ok := a.node.Config.(*RecordConfig); ok && c.Caller() != nil && c.Caller().Gone && c.Now().Sub(a.recordStart) >= time.Second {
+			kept = name
+		}
 	}
 	a.token++
 	if a.cancel != nil {
 		a.cancel()
 		a.cancel = nil
+	}
+	if kept != "" && a.st != stDone {
+		a.recording, a.hungUp = "", true
+		a.recordingDone(c, kept, c.Now().Sub(a.recordStart))
 	}
 	if a.st != stDone && a.p != nil {
 		// The caller hung up, or something else took the call.
@@ -1548,4 +1586,21 @@ func (a *app) queueStatus(c *engine.Call, cfg *QueueStatusConfig) {
 			a.leave(c, "nobody", detail)
 		}
 	})
+}
+
+// waiting tells the runtime's Waiting that the call waits for the caller.
+func (a *app) waiting(c *engine.Call) {
+	if a.r.Waiting != nil && a.node != nil {
+		a.r.Waiting(c.ID, a.node.ID, a.node.Type)
+	}
+}
+
+// needsCaller reports whether a step talks to the caller or sends them
+// on, so it cannot run once they hung up.
+func needsCaller(n *CompiledNode) bool {
+	switch n.Config.(type) {
+	case *PlayConfig, *MenuConfig, *InputConfig, *RecordConfig, *SpeechInputConfig, *DisconnectConfig, *TransferConfig:
+		return true
+	}
+	return false
 }
