@@ -919,10 +919,7 @@
 					"max": null,
 					"min": null,
 					"name": "record",
-					"options": [
-						"yes",
-						"no"
-					],
+					"options": ["yes", "no"],
 					"required": true
 				}
 			],
