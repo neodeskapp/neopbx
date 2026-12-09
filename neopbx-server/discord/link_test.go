@@ -20,15 +20,68 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/discord/discordfake"
 )
 
-func testLog() *slog.Logger {
-	if os.Getenv("DISCORD_TEST_LOG") != "" {
-		return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+// testLogs are the tests' logs: the bridge's and the fake's in one, so a
+// failure shows both sides of the DAVE group in order.
+var testLogs sync.Map // *testing.T -> *slog.Logger
+
+// testLog is a test's log. It is printed when the test fails;
+// DISCORD_TEST_LOG prints it as it comes, with the bridge's debug lines.
+func testLog(t *testing.T) *slog.Logger {
+	if l, ok := testLogs.Load(t); ok {
+		return l.(*slog.Logger)
 	}
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	var l *slog.Logger
+	if os.Getenv("DISCORD_TEST_LOG") != "" {
+		l = slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	} else {
+		buf := &logBuffer{}
+		testBuffers.Store(t, buf)
+		t.Cleanup(func() { testBuffers.Delete(t) })
+		l = slog.New(slog.NewTextHandler(buf, nil))
+		t.Cleanup(func() {
+			if t.Failed() {
+				t.Logf("the bridge's and the fake's log:\n%s", buf.String())
+			}
+		})
+	}
+	t.Cleanup(func() { testLogs.Delete(t) })
+	testLogs.Store(t, l)
+	return l
+}
+
+// testBuffers hold the tests' logs while DISCORD_TEST_LOG is unset.
+var testBuffers sync.Map // *testing.T -> *logBuffer
+
+// logged is what a test logged so far; "" with DISCORD_TEST_LOG set.
+func logged(t *testing.T) string {
+	if b, ok := testBuffers.Load(t); ok {
+		return b.(*logBuffer).String()
+	}
+	return ""
+}
+
+type logBuffer struct {
+	mu  sync.Mutex
+	buf strings.Builder
+}
+
+func (b *logBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *logBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
 }
 
 func startFake(t *testing.T, o discordfake.Options) *discordfake.Fake {
 	t.Helper()
+	if o.Log == nil {
+		o.Log = testLog(t)
+	}
 	f, err := discordfake.New(o)
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +92,7 @@ func startFake(t *testing.T, o discordfake.Options) *discordfake.Fake {
 
 func startManager(t *testing.T, f *discordfake.Fake, token string) *discord.Manager {
 	t.Helper()
-	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: testLog(), Version: "test"})
+	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: testLog(t), Version: "test"})
 	m.SetBots([]discord.BotConfig{{ID: 1, Token: token}})
 	t.Cleanup(m.Close)
 	return m
@@ -68,6 +121,7 @@ type phone struct {
 	amp   float64 // the tone's peak, 8000 when 0
 	muted bool
 	stop  chan struct{}
+	once  sync.Once
 }
 
 func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
@@ -86,8 +140,17 @@ func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
 	p := &phone{conn: conn, hz: hz, stop: make(chan struct{}), diag: func() string { return "" }}
 	go p.send()
 	go p.recv()
-	t.Cleanup(func() { close(p.stop); conn.Close() })
+	t.Cleanup(p.hangup)
 	return p
+}
+
+// hangup ends the phone's call, as Asterisk does when the media channel
+// goes.
+func (p *phone) hangup() {
+	p.once.Do(func() {
+		close(p.stop)
+		p.conn.Close()
+	})
 }
 
 func (p *phone) setMuted(m bool) {
@@ -484,5 +547,37 @@ func TestALinkOpenedWhileTheLastLeavesWaitsForIt(t *testing.T) {
 	case <-second.l.Done():
 		t.Errorf("the second link ended: %s", second.l.Reason())
 	default:
+	}
+}
+
+// Discord confirms a leave only after the bot gave up waiting for it, and
+// the confirmation comes while the channel's next link joins: it is the
+// old leave's, not a removal of the new link (#1048).
+func TestALateLeaveConfirmationDoesNotEndTheNextLink(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	m := startManager(t, f, discordfake.Token)
+	first := open(t, m, discordfake.ChannelSupport)
+	f.DelayLeaveConfirmations(6 * time.Second)
+	first.Close()
+	f.DelayLeaveConfirmations(0)
+	second := open(t, m, discordfake.ChannelSupport)
+	waitFor(t, "the bot to be in the channel", 5*time.Second, func() bool {
+		return f.BotChannel(discordfake.GuildID) == discordfake.ChannelSupport
+	})
+	time.Sleep(500 * time.Millisecond)
+	select {
+	case <-second.Done():
+		t.Fatalf("the next link ended: %s %v", second.Reason(), second.Err())
+	default:
+	}
+	// A removal after the next link joined still ends it.
+	f.KickBot(discordfake.GuildID)
+	select {
+	case <-second.Done():
+	case <-time.After(10 * time.Second):
+		t.Fatal("the link did not end after the bot was removed")
+	}
+	if second.Reason() != discord.ReasonBotRemoved {
+		t.Fatalf("the link ended with %q", second.Reason())
 	}
 }

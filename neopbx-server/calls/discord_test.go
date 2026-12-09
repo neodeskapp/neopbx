@@ -54,9 +54,6 @@ type discordWorld struct {
 func newDiscordWorld(t *testing.T) *discordWorld {
 	t.Helper()
 	ctx := context.Background()
-	f, err := discordfake.New(discordfake.Options{})
-	must(t, err)
-	t.Cleanup(f.Close)
 	db := storetest.SQLite(t)
 	if _, err := db.Migrate(ctx); err != nil {
 		t.Fatal(err)
@@ -76,11 +73,17 @@ func newDiscordWorld(t *testing.T) *discordWorld {
 		out = kept
 		t.Cleanup(func() {
 			if t.Failed() {
-				t.Logf("the Discord bridge's log:\n%s", kept.String())
+				t.Logf("the Discord bridge's and the fake Discord's log:\n%s", kept.String())
 			}
 		})
 	}
-	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: slog.New(slog.NewTextHandler(out, nil))})
+	// The fake's account of the DAVE group goes into the same log, so a
+	// failure shows both sides in order.
+	log := slog.New(slog.NewTextHandler(out, nil))
+	f, err := discordfake.New(discordfake.Options{Log: log})
+	must(t, err)
+	t.Cleanup(f.Close)
+	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: log})
 	t.Cleanup(m.Close)
 	w := &discordWorld{fake: f, devOf: map[string]string{}}
 	var exts []calls.Extension

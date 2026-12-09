@@ -17,6 +17,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -56,6 +57,10 @@ type Options struct {
 	Modes []string
 	// HeartbeatMillis is the gateways' heartbeat interval; zero is 1000.
 	HeartbeatMillis int
+	// Log takes the fake's account of each voice channel's DAVE group
+	// (proposals, commits, welcomes, transitions) and its speakers' DAVE
+	// sessions' warnings; nil logs nothing.
+	Log *slog.Logger
 }
 
 // Fake is a running fake Discord.
@@ -78,6 +83,82 @@ type Fake struct {
 	// nickHold, when set, holds the bot's requests to clear its nickname.
 	nickHold chan struct{}
 	nickHeld int
+	// bends change how the next voice gateway messages reach the bot.
+	bends []Bend
+	bent  []Bend
+	// leaveDelay holds the confirmations of the bot's leaves; voiceQ
+	// keeps a guild's voice events in order behind them.
+	leaveDelay time.Duration
+	voiceQ     map[string]chan struct{}
+	// ignore counts the bot's voice gateway messages to ignore, by
+	// opcode.
+	ignore map[int]int
+}
+
+// Bend changes how the voice gateway delivers one message to the bot, to
+// stage what a slow or confused gateway does to its DAVE messages: a
+// commit or welcome that comes late, twice or after the transition it
+// belongs to, a proposal for someone the bot was not told about.
+type Bend struct {
+	// Op is the voice gateway opcode of the message: 11 clients
+	// connect, 21 prepare transition, 22 execute transition, 24 prepare
+	// epoch, 25 external sender, 27 proposals, 29 announce commit, 30
+	// welcome.
+	Op int
+	// Skip lets that many messages with the opcode pass first.
+	Skip int
+	// Delay holds the message back; the messages after it overtake it.
+	Delay time.Duration
+	// Twice sends it twice.
+	Twice bool
+	// Drop does not send it.
+	Drop bool
+}
+
+// BendBot bends the next message with b.Op the voice gateway sends the
+// bot (after b.Skip of them). Bends wait in order, one per message.
+func (f *Fake) BendBot(b Bend) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.bends = append(f.bends, b)
+}
+
+// Bent lists the bends that were applied, in order.
+func (f *Fake) Bent() []Bend {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]Bend(nil), f.bent...)
+}
+
+func (f *Fake) takeBend(op int) (Bend, bool) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for i, b := range f.bends {
+		if b.Op != op {
+			continue
+		}
+		if b.Skip > 0 {
+			f.bends[i].Skip--
+			return Bend{}, false
+		}
+		f.bends = append(f.bends[:i], f.bends[i+1:]...)
+		f.bent = append(f.bent, b)
+		return b, true
+	}
+	return Bend{}, false
+}
+
+// RecreateGroup makes the voice server of a server's channel start a new
+// DAVE group while the call goes on, as Discord does when the protocol
+// version changes: every member resets, sends a new key package and is
+// added again.
+func (f *Fake) RecreateGroup(guild string) {
+	f.mu.Lock()
+	idx := f.voiceOf[guild]
+	f.mu.Unlock()
+	if c := f.voices[idx].call(guild); c != nil {
+		c.recreate()
+	}
 }
 
 // Guild is a server of the fake.
@@ -119,10 +200,13 @@ func New(o Options) (*Fake, error) {
 	if o.HeartbeatMillis == 0 {
 		o.HeartbeatMillis = 1000
 	}
+	if o.Log == nil {
+		o.Log = slog.New(slog.DiscardHandler)
+	}
 	if o.Modes == nil {
 		o.Modes = []string{"aead_aes256_gcm_rtpsize", "aead_xchacha20_poly1305_rtpsize"}
 	}
-	f := &Fake{o: o, guilds: map[string]*Guild{}, gateways: map[*gwConn]bool{}, voiceOf: map[string]int{}}
+	f := &Fake{o: o, guilds: map[string]*Guild{}, gateways: map[*gwConn]bool{}, voiceOf: map[string]int{}, voiceQ: map[string]chan struct{}{}}
 	f.guilds[GuildID] = &Guild{ID: GuildID, Name: "Fernhill IT", BotPerms: permBot, voice: map[string]string{},
 		Channels: []*Channel{{ID: ChannelSupport, Name: "Support"}, {ID: ChannelLounge, Name: "Lounge"}}}
 	ln, err := net.Listen("tcp", net.JoinHostPort(o.Host, "0"))
@@ -346,11 +430,17 @@ func (f *Fake) botPerms(guild, channel string) uint64 {
 
 // setVoice records a user's voice state and tells the gateways.
 func (f *Fake) setVoice(guild, user, channel, session string) {
+	f.storeVoice(guild, user, channel, session)()
+}
+
+// storeVoice changes a voice state and returns the function that tells
+// the gateways.
+func (f *Fake) storeVoice(guild, user, channel, session string) func() {
 	f.mu.Lock()
 	g := f.guilds[guild]
 	if g == nil {
 		f.mu.Unlock()
-		return
+		return func() {}
 	}
 	if channel == "" {
 		delete(g.voice, user)
@@ -363,8 +453,10 @@ func (f *Fake) setVoice(guild, user, channel, session string) {
 	if channel != "" {
 		ch = channel
 	}
-	for _, gw := range gws {
-		gw.dispatch("VOICE_STATE_UPDATE", map[string]any{"guild_id": guild, "channel_id": ch, "user_id": user, "session_id": session})
+	return func() {
+		for _, gw := range gws {
+			gw.dispatch("VOICE_STATE_UPDATE", map[string]any{"guild_id": guild, "channel_id": ch, "user_id": user, "session_id": session})
+		}
 	}
 }
 
@@ -678,9 +770,11 @@ func (f *Fake) voiceState(g *gwConn, guild string, channel *string) {
 	if channel == nil || *channel == "" {
 		f.mu.Lock()
 		idx := f.voiceOf[guild]
+		delay := f.leaveDelay
 		f.mu.Unlock()
-		f.setVoice(guild, BotUserID, "", g.session)
+		send := f.storeVoice(guild, BotUserID, "", g.session)
 		f.voices[idx].botLeft(guild)
+		f.inOrder(guild, delay, send)
 		return
 	}
 	f.mu.Lock()
@@ -693,6 +787,73 @@ func (f *Fake) voiceState(g *gwConn, guild string, channel *string) {
 	v := f.voices[idx]
 	f.joins.Add(1)
 	v.expect(guild, *channel)
-	f.setVoice(guild, BotUserID, *channel, g.session)
-	g.dispatch("VOICE_SERVER_UPDATE", map[string]any{"guild_id": guild, "token": v.issueToken(guild), "endpoint": v.endpoint()})
+	send := f.storeVoice(guild, BotUserID, *channel, g.session)
+	token := v.issueToken(guild)
+	f.inOrder(guild, 0, func() {
+		send()
+		g.dispatch("VOICE_SERVER_UPDATE", map[string]any{"guild_id": guild, "token": token, "endpoint": v.endpoint()})
+	})
+}
+
+// inOrder sends a guild's voice events after the ones still held, d
+// later; like Discord, the answers to the bot's voice requests keep their
+// order.
+func (f *Fake) inOrder(guild string, d time.Duration, send func()) {
+	f.mu.Lock()
+	prev := f.voiceQ[guild]
+	if prev == nil && d <= 0 {
+		f.mu.Unlock()
+		send()
+		return
+	}
+	mine := make(chan struct{})
+	f.voiceQ[guild] = mine
+	f.mu.Unlock()
+	go func() {
+		if prev != nil {
+			<-prev
+		}
+		if d > 0 {
+			time.Sleep(d)
+		}
+		send()
+		f.mu.Lock()
+		if f.voiceQ[guild] == mine {
+			delete(f.voiceQ, guild)
+		}
+		f.mu.Unlock()
+		close(mine)
+	}()
+}
+
+// DelayLeaveConfirmations makes Discord confirm the bot's leaves (the
+// VOICE_STATE_UPDATE without a channel) d late; the bot is out of the
+// channel at once, and later answers to its voice requests wait behind
+// the confirmation.
+func (f *Fake) DelayLeaveConfirmations(d time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.leaveDelay = d
+}
+
+// IgnoreFromBot makes the voice gateway ignore the next n messages with
+// opcode op from the bot (23 ready for transition, 26 key package, 28
+// commit and welcome, 31 invalid commit or welcome).
+func (f *Fake) IgnoreFromBot(op, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.ignore == nil {
+		f.ignore = map[int]int{}
+	}
+	f.ignore[op] += n
+}
+
+func (f *Fake) ignored(op int) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.ignore[op] > 0 {
+		f.ignore[op]--
+		return true
+	}
+	return false
 }

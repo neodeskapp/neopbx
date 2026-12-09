@@ -3,9 +3,9 @@ package discordfake
 import (
 	"encoding/binary"
 	"encoding/json"
-	"log/slog"
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/darui3018823/opus"
@@ -21,8 +21,10 @@ type Speaker struct {
 	UserID string
 	Hz     float64
 
-	mu      sync.Mutex
-	c       *call
+	mu sync.Mutex
+	c  *call
+	// cur is c for the DAVE session's callbacks.
+	cur     atomic.Pointer[call]
 	ssrc    uint32
 	dave    *davesession.Session
 	enc     *opus.Encoder
@@ -76,8 +78,9 @@ func (s *Speaker) rejoin(c *call) {
 		_ = s.dave.Close()
 	}
 	s.c = c
+	s.cur.Store(c)
 	s.ssrc = c.v.nextSSRC()
-	d := davesession.New(godave.UserID(s.UserID), speakerCallbacks{s}, davesession.WithLogger(slog.New(slog.DiscardHandler)))
+	d := davesession.New(godave.UserID(s.UserID), speakerCallbacks{s}, davesession.WithLogger(s.f.o.Log.With("speaker", s.UserID)))
 	s.dave = d
 	s.mu.Unlock()
 	id := mustUint(c.channel)
@@ -109,6 +112,7 @@ func (s *Speaker) Leave() {
 	s.mu.Lock()
 	c := s.c
 	s.c = nil
+	s.cur.Store(nil)
 	s.mu.Unlock()
 	if c != nil {
 		c.leave(s.UserID)
@@ -127,9 +131,8 @@ func (s *Speaker) Leave() {
 
 // Ready reports whether the speaker's DAVE session is up.
 func (s *Speaker) Ready() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.dave != nil && s.dave.Ready() && s.dave.State().EpochID > 0
+	d := s.session()
+	return d != nil && d.Ready() && d.State().EpochID > 0
 }
 
 // Heard returns the last d of what the speaker heard from the bot, at
@@ -258,11 +261,10 @@ func (s *Speaker) sendBinary(op int, payload []byte) {
 
 type speakerCallbacks struct{ s *Speaker }
 
-func (cb speakerCallbacks) call() *call {
-	cb.s.mu.Lock()
-	defer cb.s.mu.Unlock()
-	return cb.s.c
-}
+// call is the speaker's call. The DAVE session calls back with its own
+// lock held, so this must not take the speaker's lock, which is held
+// while the speaker calls into the session.
+func (cb speakerCallbacks) call() *call { return cb.s.cur.Load() }
 
 func (cb speakerCallbacks) SendMLSKeyPackage(kp []byte) error {
 	if c := cb.call(); c != nil {
@@ -324,12 +326,14 @@ func (s *Speaker) audio() {
 		frame := s.tone[s.toneAt%len(s.tone)]
 		s.toneAt++
 		frame = append([]byte(nil), frame...)
-		enc := make([]byte, d.MaxEncryptedFrameSize(len(frame)))
-		n, err := d.Encrypt(s.ssrc, frame, enc)
 		seq, ts, ssrc := s.seq, s.ts, s.ssrc
 		s.seq++
 		s.ts += SampleRate / 50
 		s.mu.Unlock()
+		// Not under the speaker's lock: the session's callbacks run under
+		// its own lock (speakerCallbacks.call).
+		enc := make([]byte, d.MaxEncryptedFrameSize(len(frame)))
+		n, err := d.Encrypt(ssrc, frame, enc)
 		if err != nil {
 			continue
 		}
