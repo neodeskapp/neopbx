@@ -1495,6 +1495,23 @@ jobs:
         working-directory: apps/mobile/packages/car/example/android
         run: ./gradlew :neopbx_car:testDebugUnitTest --no-daemon
 
+      # The test host that drives the car in the end-to-end test is in debug
+      # builds only (docs/mobile-car.md): a release build has no class of it.
+      - name: Release build of the car plugin has no test host
+        if: steps.changed.outputs.run == 'true'
+        working-directory: apps/mobile/packages/car/example/android
+        run: |
+          ./gradlew :neopbx_car:compileReleaseKotlin --no-daemon
+          plugin=$(find .. ../../android -path '*release*' -name 'NeopbxCarPlugin.class' | head -n1)
+          if [ -z "$plugin" ]; then
+            echo "No release classes of the car plugin."
+            exit 1
+          fi
+          if find "$(dirname "$plugin")" -name 'CarTestHost*.class' | grep -q .; then
+            echo "The release build of the car plugin has the test host: $(dirname "$plugin")"
+            exit 1
+          fi
+
   # CarPlay and Siri plugin on iOS: verifies the default build omits the
   # CarPlay scene, runs Swift unit tests on an iOS Simulator, and builds the
   # unsigned example app with NEOPBX_ENABLE_CARPLAY=0 and =1.
