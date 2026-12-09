@@ -42,7 +42,7 @@
 		width: var(--np-avatar-call);
 		height: var(--np-avatar-call);
 		margin-bottom: var(--np-space-2);
-		border: 1px solid var(--np-line-strong);
+		border: 0;
 		border-radius: 50%;
 		color: var(--np-ink-2);
 	}

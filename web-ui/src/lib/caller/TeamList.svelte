@@ -52,7 +52,7 @@
 	{@const p = presenceOf(c)}
 	<Row
 		title={c.name}
-		detail={t('caller.dial.extension', { number: c.number })}
+		detail={c.number}
 		selected={viewport.layout === 'wide' && selectedId === c.extension_id}
 		onclick={() => (ui.selected = { kind: 'person', extensionId: c.extension_id })}
 	>
@@ -123,7 +123,7 @@
 		width: var(--np-touch);
 		height: var(--np-touch);
 		padding: 0;
-		border: 1px solid var(--np-line-strong);
+		border: 0;
 		border-radius: var(--np-radius-round);
 		background: none;
 		color: var(--np-ink);

@@ -59,7 +59,7 @@ func PutGreeting(ctx context.Context, tx *store.Tx, boxID int64, kind, folder, e
 		return "", err
 	}
 	if kind == GreetingTemporary {
-		if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 1, updated_at = ? WHERE id = ?`, store.TimeValue(now), boxID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 1 WHERE id = ?`, boxID); err != nil {
 			return "", err
 		}
 	}
@@ -74,7 +74,7 @@ func DeleteGreeting(ctx context.Context, tx *store.Tx, boxID int64, kind string,
 		return "", err
 	}
 	if kind == GreetingTemporary {
-		if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 0, updated_at = ? WHERE id = ?`, store.TimeValue(now), boxID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE voicemail_boxes SET temporary_greeting = 0 WHERE id = ?`, boxID); err != nil {
 			return "", err
 		}
 	}
