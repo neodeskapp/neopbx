@@ -265,11 +265,11 @@ abstract class AppLocalizations {
   /// **'Add a person to the call'**
   String get callAddTitle;
 
-  /// Product key mobile.call.called_you
+  /// Product key mobile.call.and
   ///
   /// In en, this message translates to:
-  /// **'Called you from {number}'**
-  String callCalledYou(String number);
+  /// **'{first} and {second}'**
+  String callAnd(String first, String second);
 
   /// Product key caller.call.controls
   ///
@@ -439,23 +439,11 @@ abstract class AppLocalizations {
   /// **'Find a colleague'**
   String get callFindColleague;
 
-  /// Product key mobile.call.good
-  ///
-  /// In en, this message translates to:
-  /// **'Good connection'**
-  String get callGood;
-
   /// Product key mobile.call.hang_up
   ///
   /// In en, this message translates to:
   /// **'Hang up'**
   String get callHangUp;
-
-  /// Product key mobile.call.held_row
-  ///
-  /// In en, this message translates to:
-  /// **'{name}, on hold. Swap to this call'**
-  String callHeldRow(String name);
 
   /// Product key mobile.call.here_now
   ///
@@ -600,12 +588,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'On hold {time}'**
   String callOnHold(String time);
-
-  /// Product key mobile.call.on_line_from
-  ///
-  /// In en, this message translates to:
-  /// **'On {line} from {number}'**
-  String callOnLineFrom(String line, String number);
 
   /// Product key mobile.call.perm_allow
   ///
@@ -882,12 +864,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Call with {name}'**
   String callWith(String name);
-
-  /// Product key mobile.call.you_called
-  ///
-  /// In en, this message translates to:
-  /// **'You called {number}'**
-  String callYouCalled(String number);
 
   /// Product key common.cancel
   ///
@@ -4818,12 +4794,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter the code'**
   String get signInCodeTitle;
-
-  /// Product key mobile.sign_in.enrol_account
-  ///
-  /// In en, this message translates to:
-  /// **'Account: {account}'**
-  String signInEnrolAccount(String account);
 
   /// Product key mobile.sign_in.enrol_account_note
   ///

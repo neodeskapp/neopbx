@@ -444,6 +444,77 @@
         }
       }
     },
+    "/api/app/enrolment": {
+      "post": {
+        "operationId": "peekAppEnrolment",
+        "tags": [
+          "apps"
+        ],
+        "summary": "Whose account an enrolment code signs in",
+        "description": "Needs no sign-in and does not use the code, so the app can show the account next to the server before the person confirms. 404 `enrolment_invalid` for every code that would not sign in, whatever the reason.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/AppEnrolmentInfo"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "415": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/app/invitation": {
       "post": {
         "operationId": "peekAppInvitation",
@@ -6935,9 +7006,10 @@
         "operationId": "signOutEverywhere",
         "tags": ["auth"],
         "summary": "End every session of the account",
-        "description": "Browser sessions only.",
+        "description": "Ends every browser and app session of the account, the caller's own too. A browser session or the person's own phone app; API tokens get 403 `token_not_allowed`.",
         "security": [
-          { "session": [] }
+          { "session": [] },
+          { "appAccess": [], "appProof": [] }
         ],
         "responses": {
           "200": {
@@ -9375,9 +9447,10 @@
         "operationId": "listMySessions",
         "tags": ["me"],
         "summary": "The own sessions",
-        "description": "",
+        "description": "The browser sessions of the signed-in person, also for their own phone app (no browser session is `current` then). API tokens get 403 `token_not_allowed`.",
         "security": [
-          { "session": [] }
+          { "session": [] },
+          { "appAccess": [], "appProof": [] }
         ],
         "responses": {
           "200": {
@@ -9407,9 +9480,10 @@
         "operationId": "endMySession",
         "tags": ["me"],
         "summary": "End one of the own sessions",
-        "description": "",
+        "description": "Ends one browser session of the signed-in person, also from their own phone app. API tokens get 403 `token_not_allowed`.",
         "security": [
-          { "session": [] }
+          { "session": [] },
+          { "appAccess": [], "appProof": [] }
         ],
         "parameters": [
           {
@@ -61930,12 +62004,13 @@
             "type": "string",
             "enum": [
               "open",
+              "unusable",
               "used",
               "withdrawn",
               "replaced",
               "expired"
             ],
-            "description": "open until used, withdrawn, replaced by a newer invitation or expired."
+            "description": "open until used, withdrawn, replaced by a newer invitation or expired. unusable: still open, but its use would be refused now, because its maker no longer manages the account or the account cannot take an invitation any more; it works again if that changes back."
           },
           "created_at": {
             "type": "string",
@@ -62247,6 +62322,33 @@
           "link",
           "expires_at"
         ]
+      },
+      "AppEnrolmentInfo": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "username",
+          "display_name",
+          "install_name",
+          "expires_at"
+        ],
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "display_name": {
+            "type": "string"
+          },
+          "install_name": {
+            "type": "string",
+            "description": "The name the code gives the install, empty when the app names it."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        }
       },
       "AppDiscovery": {
         "type": "object",

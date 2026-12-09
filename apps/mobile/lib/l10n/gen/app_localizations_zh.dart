@@ -75,8 +75,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callAddTitle => '向通话添加人员';
 
   @override
-  String callCalledYou(String number) {
-    return '从 $number 给你打了电话';
+  String callAnd(String first, String second) {
+    return '$first和$second';
   }
 
   @override
@@ -168,15 +168,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callFindColleague => '查找同事';
 
   @override
-  String get callGood => '连接良好';
-
-  @override
   String get callHangUp => '挂断';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name，保持中。切换到此通话';
-  }
 
   @override
   String get callHereNow => '此通话现在在这里';
@@ -270,11 +262,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return '保持中 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '在 $line，来自 $number';
   }
 
   @override
@@ -427,11 +414,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String callWith(String name) {
     return '与 $name 通话';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '你拨打了 $number';
   }
 
   @override
@@ -2564,11 +2546,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInCodeTitle => '输入验证码';
 
   @override
-  String signInEnrolAccount(String account) {
-    return '账号：$account';
-  }
-
-  @override
   String get signInEnrolAccountNote => '继续前请确认你信任此电话系统。此手机将登录到创建该代码的账号。';
 
   @override
@@ -3400,8 +3377,8 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callAddTitle => '在通話中新增人員';
 
   @override
-  String callCalledYou(String number) {
-    return '從 $number 打給你';
+  String callAnd(String first, String second) {
+    return '$first和$second';
   }
 
   @override
@@ -3493,15 +3470,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callFindColleague => '尋找同事';
 
   @override
-  String get callGood => '連線良好';
-
-  @override
   String get callHangUp => '掛斷';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name，保留中。切換到這通電話';
-  }
 
   @override
   String get callHereNow => '這通電話現在在這裡';
@@ -3595,11 +3564,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String callOnHold(String time) {
     return '保留中 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '在 $line，來自 $number';
   }
 
   @override
@@ -3752,11 +3716,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   @override
   String callWith(String name) {
     return '與 $name 通話';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '你撥打了 $number';
   }
 
   @override
@@ -5887,11 +5846,6 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInCodeTitle => '輸入驗證碼';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return '帳號：$account';
-  }
 
   @override
   String get signInEnrolAccountNote => '繼續前請確認你信任這個電話系統。這支手機會登入建立該代碼的帳號。';

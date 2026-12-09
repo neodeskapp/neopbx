@@ -75,8 +75,8 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callAddTitle => 'Přidat osobu do hovoru';
 
   @override
-  String callCalledYou(String number) {
-    return 'Volal(a) ti z $number';
+  String callAnd(String first, String second) {
+    return '$first a $second';
   }
 
   @override
@@ -169,15 +169,7 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callFindColleague => 'Najít kolegu';
 
   @override
-  String get callGood => 'Dobré připojení';
-
-  @override
   String get callHangUp => 'Zavěsit';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, podrženo. Přepnout na tento hovor';
-  }
 
   @override
   String get callHereNow => 'Tento hovor je teď tady';
@@ -272,11 +264,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Podrženo $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Na $line z $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsCs extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Hovor s $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Volal(a) jsi na $number';
   }
 
   @override
@@ -2585,11 +2567,6 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Zadej kód';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Účet: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

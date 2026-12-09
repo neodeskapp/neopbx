@@ -3,9 +3,10 @@ import 'package:material_ui/material_ui.dart';
 import '../theme.dart';
 import 'pressable.dart';
 
-/// A round call control, 64 px by default, with a 12 px label under it. Its
-/// on-state (muted, held, recording) fills it with ink and reverses the icon
-/// in 120 ms.
+/// A round call control, 64 px by default, with a 12 px label under it: a
+/// filled disc without a frame, as the web caller's keys. Its on-state
+/// (muted, held, recording, speaker) fills it with ink and reverses the icon
+/// in 120 ms. The label wraps to a second line rather than cutting a word.
 class CallControl extends StatelessWidget {
   const CallControl({
     required this.icon,
@@ -15,6 +16,7 @@ class CallControl extends StatelessWidget {
     this.on,
     this.labelWidget,
     this.size = NeoSize.control,
+    this.labelWidth,
   });
 
   final IconData icon;
@@ -29,6 +31,9 @@ class CallControl extends StatelessWidget {
 
   /// Diameter of the round button; scales with the screen size on call screens.
   final double size;
+
+  /// The room for the word under it: the key's column in a grid.
+  final double? labelWidth;
 
   @override
   Widget build(BuildContext context) {
@@ -57,13 +62,14 @@ class CallControl extends StatelessWidget {
                     curve: NeoMotion.easeOut,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: isOn ? c.ink : (state.pressed ? c.pressed : Colors.transparent),
-                      border: Border.all(color: isOn ? c.ink : c.lineStrong),
+                      color: isOn
+                          ? c.ink
+                          : Color.alphaBlend(c.ink.withValues(alpha: state.pressed ? 0.16 : 0.08), c.bg),
                     ),
                     foregroundDecoration: state.focused
                         ? BoxDecoration(
                             shape: BoxShape.circle,
-                            border: Border.all(color: c.focus, width: 2),
+                            border: Border.all(color: c.focus, width: 2, strokeAlign: BorderSide.strokeAlignOutside),
                           )
                         : null,
                     child: TweenAnimationBuilder<Color?>(
@@ -76,11 +82,9 @@ class CallControl extends StatelessWidget {
               ),
               SizedBox(height: size < 56 ? NeoSpace.s1 : NeoSpace.s2),
               labelWidget ??
-                  Text(
+                  KeyLabel(
                     label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
+                    width: labelWidth ?? size + NeoSpace.s5,
                     style: NeoText.caption.copyWith(
                       color: isOn ? c.ink : c.ink2,
                       fontWeight: isOn ? FontWeight.w500 : FontWeight.w400,
@@ -90,6 +94,37 @@ class CallControl extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+/// The word under a round key: up to two lines in [width], and a word
+/// longer than that ("Rauschunterdrückung") drawn smaller rather than cut.
+class KeyLabel extends StatelessWidget {
+  const KeyLabel(this.label, {required this.style, required this.width, super.key});
+
+  final String label;
+  final TextStyle style;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final scaler = MediaQuery.textScalerOf(context);
+    var widest = 0.0;
+    for (final word in label.split(RegExp(r'\s+'))) {
+      final painter = TextPainter(
+        text: TextSpan(text: word, style: style),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        maxLines: 1,
+      )..layout();
+      if (painter.width > widest) widest = painter.width;
+      painter.dispose();
+    }
+    final fitted = widest > width ? style.copyWith(fontSize: (style.fontSize ?? 12) * width / widest) : style;
+    return SizedBox(
+      width: width,
+      child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: fitted),
     );
   }
 }

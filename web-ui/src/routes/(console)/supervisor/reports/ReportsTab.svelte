@@ -254,7 +254,8 @@
 			</div>
 		</div>
 		<FormStatus message={exportMessage} tone="ok" />
-		<h2 id="report-title" class="report-title">{def?.name ?? ''}</h2>
+		<!-- The picker above names the report: the heading is for screen readers -->
+		<h2 id="report-title" class="sr-only">{def?.name ?? ''}</h2>
 		<Toolbar class="report-filters">
 			{@render periodControls()}
 			{#each shown as name (name)}
@@ -292,7 +293,7 @@
 		{#if result?.note}
 			<Notice tone="info" message={result.note} />
 		{/if}
-		{#if !loading && !loadError && result}
+		{#if !loading && !loadError && result && result.total > PAGE_SIZE}
 			<div class="list-count" aria-live="polite">
 				<CountLine
 					text={t(pluralKey('reports.rows_one', 'reports.rows_other', result.total))}
@@ -358,10 +359,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: var(--space-2);
-	}
-	.report-title {
-		margin: var(--space-3) 0 0;
-		font-size: var(--text-lg);
 	}
 	.day-filter {
 		display: inline-flex;

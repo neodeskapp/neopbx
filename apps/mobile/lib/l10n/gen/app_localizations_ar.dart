@@ -75,8 +75,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callAddTitle => 'إضافة شخص إلى المكالمة';
 
   @override
-  String callCalledYou(String number) {
-    return 'اتصل بك من $number';
+  String callAnd(String first, String second) {
+    return '$first و$second';
   }
 
   @override
@@ -169,15 +169,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callFindColleague => 'البحث عن زميل';
 
   @override
-  String get callGood => 'اتصال جيد';
-
-  @override
   String get callHangUp => 'إنهاء المكالمة';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name، في الانتظار. الانتقال إلى هذه المكالمة';
-  }
 
   @override
   String get callHereNow => 'هذه المكالمة هنا الآن';
@@ -272,11 +264,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'في الانتظار $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'على $line من $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'مكالمة مع $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'اتصلت بـ $number';
   }
 
   @override
@@ -2580,11 +2562,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'أدخل الرمز';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'الحساب: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"sync"
 	"time"
 
@@ -36,9 +37,16 @@ type Rule struct {
 	// change it; zero or less keeps every row.
 	Keep func(ctx context.Context) time.Duration
 	// Key is the table's key column, by which rows are deleted in
-	// batches; empty means "id". Rows of other tables that reference a
-	// deleted row go with it through ON DELETE CASCADE.
+	// batches; empty means "id". A key of several columns lists them
+	// with commas ("account_id, browser_hash"). Rows of other tables that
+	// reference a deleted row go with it through ON DELETE CASCADE.
 	Key string
+	// Removed, when set, is called after a run that deleted rows of the
+	// rule, for whoever must hear that rows went (Asterisk's endpoints of
+	// expired app sessions).
+	Removed func()
+
+	keyRow string
 }
 
 // BatchSize is how many rows one delete statement removes. Each batch
@@ -68,7 +76,20 @@ func (s *Service) Add(r Rule) {
 	if r.Key == "" {
 		r.Key = "id"
 	}
-	if !plainName.MatchString(r.Table) || !plainName.MatchString(r.Column) || !plainName.MatchString(r.Key) || r.Keep == nil {
+	keys := strings.Split(r.Key, ",")
+	for i, k := range keys {
+		keys[i] = strings.TrimSpace(k)
+		if !plainName.MatchString(keys[i]) {
+			panic(fmt.Sprintf("housekeeping: rule %q needs plain key columns", r.Name))
+		}
+	}
+	r.Key = strings.Join(keys, ", ")
+	if len(keys) > 1 {
+		r.keyRow = "(" + r.Key + ")"
+	} else {
+		r.keyRow = r.Key
+	}
+	if !plainName.MatchString(r.Table) || !plainName.MatchString(r.Column) || r.Keep == nil {
 		panic(fmt.Sprintf("housekeeping: rule %q needs a plain table, a plain column and Keep", r.Name))
 	}
 	s.mu.Lock()
@@ -111,7 +132,7 @@ func (s *Service) RunOnce(ctx context.Context) ([]Result, error) {
 		var err error
 		for {
 			var res sql.Result
-			res, err = s.db.Exec(ctx, `DELETE FROM `+r.Table+` WHERE `+r.Key+` IN (SELECT `+r.Key+` FROM `+r.Table+
+			res, err = s.db.Exec(ctx, `DELETE FROM `+r.Table+` WHERE `+r.keyRow+` IN (SELECT `+r.Key+` FROM `+r.Table+
 				` WHERE `+r.Column+` < ? LIMIT ?)`, store.TimeValue(cutoff), BatchSize)
 			if err != nil {
 				break
@@ -129,6 +150,11 @@ func (s *Service) RunOnce(ctx context.Context) ([]Result, error) {
 			if err != nil {
 				break
 			}
+		}
+		// Rows a failed later batch left are no reason to keep quiet
+		// about the ones already gone.
+		if deleted > 0 && r.Removed != nil {
+			r.Removed()
 		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("housekeeping %s: %w", r.Name, err))

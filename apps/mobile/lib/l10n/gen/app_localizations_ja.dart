@@ -75,8 +75,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callAddTitle => '通話に人を追加';
 
   @override
-  String callCalledYou(String number) {
-    return '$number から着信';
+  String callAnd(String first, String second) {
+    return '$firstと$second';
   }
 
   @override
@@ -168,15 +168,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callFindColleague => '同僚を検索';
 
   @override
-  String get callGood => '良好な接続';
-
-  @override
   String get callHangUp => '通話終了';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name、保留中。この通話に切り替え';
-  }
 
   @override
   String get callHereNow => 'この通話は今ここにあります';
@@ -270,11 +262,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return '保留中 $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '$line で $number から';
   }
 
   @override
@@ -427,11 +414,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String callWith(String name) {
     return '$name との通話';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '$number に発信';
   }
 
   @override
@@ -2562,11 +2544,6 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'コードを入力';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'アカウント: $account';
-  }
 
   @override
   String get signInEnrolAccountNote => '続行する前に、この電話システムを信頼できるか確認してください。コードを作成したアカウントでこの端末にサインインします。';

@@ -102,7 +102,10 @@ least recently used install. A new sign-in using an existing install key replace
 that install's tokens. Disable, account removal, password change and signing out
 everywhere end the app sessions. Changing a password in the browser still keeps the
 browser that made the change. Remove the app's own session with
-`DELETE /api/me/app-sessions/{session_id}` when signing out. Wipe the token pair,
+`DELETE /api/me/app-sessions/{session_id}` when signing out. The app also lists and ends the
+person's browser sessions with `GET /api/me/sessions` and `DELETE /api/me/sessions/{id}`, and
+`POST /api/auth/logout-everywhere` ends every browser and app session of the account,
+this install's too. Wipe the token pair,
 install key, any pending handoffs, the SIP credential and cached account data.
 Also wipe them if the server refuses renewal.
 
@@ -235,8 +238,15 @@ the same fragment to the server's registered custom scheme.
    at once).
 2. Scan the QR code in the app, open the link, or import the `.enrolment` file.
    All three carry the same URI. The file is the URI as one UTF-8 line.
-3. Confirm the server address and send the `secret` and `install` with a fresh proof
-   to `POST /api/app/sign-in/enrolment`. The server signs the app into the account that
+3. Ask `POST /api/app/enrolment` with `secret` whose account the code signs in. It needs no
+   sign-in and no proof, does not use the code, and answers `username`, `display_name`,
+   `install_name` (the name the link gives the install, empty when the app names it) and
+   `expires_at`. Every code that would not sign in (unknown, used, replaced, withdrawn,
+   expired, or its account was disabled, changed its password or lacks a second factor the
+   server requires) answers `404 enrolment_invalid`. Show the account next to the server
+   address. Show only what the server answers: a name in the link itself proves nothing.
+4. Confirm the server address and the account, and send the `secret` and `install` with a
+   fresh proof to `POST /api/app/sign-in/enrolment`. The server signs the app into the account that
    created the link. The grant works once and expires in five minutes. When redeemed,
    the server publishes `app_enrolment.redeemed` over `/ws/console-events` to that
    person's own browsers ([live-events.md](live-events.md)), which clears the shown code
@@ -307,10 +317,13 @@ Rules the server holds:
 - It works once. A new invitation for the account ends the open one (`replaced`) and ends a setup
   session an earlier invitation left unfinished. An admin can withdraw an open one with
   `DELETE /api/users/{id}/app-invitations/{invitation_id}`.
-- `GET /api/users/{id}/app-invitations` lists the newest 20 with their state (`open`, `used`,
-  `withdrawn`, `replaced`, `expired`), who made each, and for a used one where (`app` or
+- `GET /api/users/{id}/app-invitations` lists the newest 20 with their state (`open`, `unusable`,
+  `used`, `withdrawn`, `replaced`, `expired`), who made each, and for a used one where (`app` or
   `browser`), from which address and which install. `possible` says whether the account can get
-  one now. The audit log has `app_invitation.created`, `.withdrawn`, `.expired`, `.used` (with
+  one now. `unusable` is an open invitation its use would refuse now (its maker no longer
+  manages the account, or the account cannot take an invitation any more); the list computes it
+  with the same check as the use, and it turns `open` again if that changes back, until it is
+  withdrawn, replaced or expires. The audit log has `app_invitation.created`, `.withdrawn`, `.expired`, `.used` (with
   the person as actor and their address) and `.setup_finished`.
 - An invitation that is unknown, used, withdrawn, replaced, expired or whose account cannot take
   it any more answers `404 invitation_invalid` with the same sentence. Every request counts
@@ -341,7 +354,11 @@ How it differs from what an admin could already do:
 - **Stolen phone.** The operating system protects the key and token storage. A thief who
   can use the unlocked app can act as the person until the install is removed. Revoke
   it in the console. New API requests and socket upgrades fail immediately. Open sockets
-  check the session again and close when it is gone.
+  check the session again and close when it is gone. Like a browser, the app can list the
+  person's browser sessions with their addresses, end them and sign out everywhere without a
+  step-up, so a thief can end the browser the person signs in with to remove the install. An
+  administrator with `account.sessions` then ends it from the person's Sessions section. The
+  app lock asks for biometrics or the device passcode after the chosen timeout.
 - **Stolen refresh token.** The private key is also needed, and a request without a valid
   proof from the install key fails before spent tokens are checked and never ends the
   session. A valid proof with a spent token revokes the family and records reuse whenever
@@ -349,7 +366,8 @@ How it differs from what an admin could already do:
   ancestor is presented. Serialise refresh calls and store each new pair before using it.
 - **Photographed QR code.** The first person to use the code can sign in. The short expiry,
   single use and ability to replace the link limit that window. Show the code only while
-  setting up a phone and remove an unexpected install from Sessions.
+  setting up a phone and remove an unexpected install from Sessions. Asking whose account a
+  code is for tells its holder nothing more than using it would.
 - **Photographed invitation.** Whoever uses the code first gets the account: they choose its
   password or passkey and the session is theirs. The window is the invitation's lifetime and ends
   at the first use, in the app or a browser. The person notices when their scan or link answers
@@ -400,6 +418,9 @@ Renaming the device via `PATCH /api/me/devices/{id}` or `PATCH /api/devices/{id}
 `app_sessions.name` in the same transaction. Removing the app session cascades to its
 device, and removing the device via `DELETE /api/me/devices/{id}` or
 `DELETE /api/devices/{id}` ends the linked app session and writes `app_session.removed`.
+Every way the session or device goes closes the install's open `/ws/sip` socket at once and
+takes the endpoint out of Asterisk's configuration. That includes housekeeping, which removes
+an expired app session with its device.
 An administrator deleting another person's app-linked device via `DELETE /api/devices/{id}`
 needs the same `account.sessions` permission and rank check as ending that person's
 sessions.

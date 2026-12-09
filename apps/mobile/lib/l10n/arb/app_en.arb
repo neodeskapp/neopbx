@@ -89,11 +89,14 @@
   "@callAddTitle": {
     "description": "Product key mobile.call.add_title"
   },
-  "callCalledYou": "Called you from {number}",
-  "@callCalledYou": {
-    "description": "Product key mobile.call.called_you",
+  "callAnd": "{first} and {second}",
+  "@callAnd": {
+    "description": "Product key mobile.call.and",
     "placeholders": {
-      "number": {
+      "first": {
+        "type": "String"
+      },
+      "second": {
         "type": "String"
       }
     }
@@ -220,22 +223,9 @@
   "@callFindColleague": {
     "description": "Product key mobile.call.find_colleague"
   },
-  "callGood": "Good connection",
-  "@callGood": {
-    "description": "Product key mobile.call.good"
-  },
   "callHangUp": "Hang up",
   "@callHangUp": {
     "description": "Product key mobile.call.hang_up"
-  },
-  "callHeldRow": "{name}, on hold. Swap to this call",
-  "@callHeldRow": {
-    "description": "Product key mobile.call.held_row",
-    "placeholders": {
-      "name": {
-        "type": "String"
-      }
-    }
   },
   "callHereNow": "This call is here now",
   "@callHereNow": {
@@ -384,18 +374,6 @@
     "description": "Product key mobile.call.on_hold",
     "placeholders": {
       "time": {
-        "type": "String"
-      }
-    }
-  },
-  "callOnLineFrom": "On {line} from {number}",
-  "@callOnLineFrom": {
-    "description": "Product key mobile.call.on_line_from",
-    "placeholders": {
-      "line": {
-        "type": "String"
-      },
-      "number": {
         "type": "String"
       }
     }
@@ -624,15 +602,6 @@
     "description": "Product key mobile.call.with",
     "placeholders": {
       "name": {
-        "type": "String"
-      }
-    }
-  },
-  "callYouCalled": "You called {number}",
-  "@callYouCalled": {
-    "description": "Product key mobile.call.you_called",
-    "placeholders": {
-      "number": {
         "type": "String"
       }
     }
@@ -3723,15 +3692,6 @@
   "signInCodeTitle": "Enter the code",
   "@signInCodeTitle": {
     "description": "Product key mobile.sign_in.code_title"
-  },
-  "signInEnrolAccount": "Account: {account}",
-  "@signInEnrolAccount": {
-    "description": "Product key mobile.sign_in.enrol_account",
-    "placeholders": {
-      "account": {
-        "type": "String"
-      }
-    }
   },
   "signInEnrolAccountNote": "Make sure you trust this phone system before continuing. It will sign this phone into the account that created the code.",
   "@signInEnrolAccountNote": {

@@ -492,15 +492,26 @@ func TestAppInvitationFollowsTheMakersReach(t *testing.T) {
 		_, secret := invite(t, mia, nora, nil)
 		app := newPhoneApp(s)
 		app.peekInvitation(secret).want(t, 200, "the manager's invitation works")
+		// The list says what the code does now (#836).
+		listed := func(want, what string) {
+			t.Helper()
+			list := invitationStates(t, owner, nora)
+			if len(list) != 1 || list[0]["state"] != want {
+				t.Fatalf("%s: listed %v, want state %s", what, list, want)
+			}
+		}
+		listed("open", "the manager's invitation")
 		// The owner makes the newcomer a system admin before they ever
 		// signed in: the manager's code must not hand over that account.
 		owner.do("PUT", "/api/users/"+nora+"/system-role", map[string]any{"role": "system_admin"}).want(t, 200, "promote")
 		app.peekInvitation(secret).want(t, 404, "an invitation for an account above its maker")
+		listed("unusable", "an invitation for an account above its maker")
 		app.redeemInvitation(secret).want(t, 404, "no session for an account above the maker")
 		secureClient(s, "203.0.113.10").do("POST", "/api/auth/invitation/password",
 			map[string]any{"secret": secret, "password": "a-new-password-1"}).want(t, 404, "and no password in a browser")
 		owner.do("PUT", "/api/users/"+nora+"/system-role", map[string]any{"role": ""}).want(t, 200, "demote")
 		app.peekInvitation(secret).want(t, 200, "back in the manager's reach")
+		listed("open", "back in the manager's reach")
 
 		// A maker who is disabled no longer reaches anyone
 		mid := mia.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"]
@@ -509,6 +520,23 @@ func TestAppInvitationFollowsTheMakersReach(t *testing.T) {
 		}
 		owner.do("POST", fmt.Sprintf("/api/users/%v/disable", mid), nil).want(t, 200, "disable the maker")
 		app.peekInvitation(secret).want(t, 404, "an invitation of a disabled maker")
+		listed("unusable", "an invitation of a disabled maker")
+		// It is still open underneath, so it can be withdrawn for good.
+		id := invitationStates(t, owner, nora)[0]["id"].(string)
+		owner.do("DELETE", "/api/users/"+nora+"/app-invitations/"+id, nil).want(t, 200, "withdraw an unusable invitation")
+		listed("withdrawn", "a withdrawn unusable invitation")
+
+		// An account that got a password since cannot take its invitation:
+		// the list says so too.
+		_, again := invite(t, owner, nora, nil)
+		app.peekInvitation(again).want(t, 200, "the owner's invitation works")
+		link := owner.do("POST", "/api/users/"+nora+"/password-link", nil).want(t, 201, "password link").data()["url"].(string)
+		secureClient(s, "203.0.113.11").do("POST", "/api/auth/password-links/"+link[strings.Index(link, "#")+1:],
+			map[string]any{"password": "nora-link-password-1"}).want(t, 200, "nora sets a password with the link")
+		app.peekInvitation(again).want(t, 404, "an invitation of an account with a password")
+		if list := invitationStates(t, owner, nora); list[0]["state"] != "unusable" {
+			t.Fatalf("an account with a password: listed %v", list[0])
+		}
 	})
 }
 

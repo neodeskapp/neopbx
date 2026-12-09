@@ -76,8 +76,8 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callAddTitle => 'Legg til en person i anropet';
 
   @override
-  String callCalledYou(String number) {
-    return 'Ringte deg fra $number';
+  String callAnd(String first, String second) {
+    return '$first og $second';
   }
 
   @override
@@ -170,15 +170,7 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callFindColleague => 'Finn en kollega';
 
   @override
-  String get callGood => 'God forbindelse';
-
-  @override
   String get callHangUp => 'Legg på';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, parkert. Bytt til dette anropet';
-  }
 
   @override
   String get callHereNow => 'Dette anropet er her nå';
@@ -273,11 +265,6 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Parkert $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'På $line fra $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsNb extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Anrop med $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Du ringte $number';
   }
 
   @override
@@ -2590,11 +2572,6 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Skriv inn koden';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Konto: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

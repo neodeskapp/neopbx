@@ -77,8 +77,8 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callAddTitle => 'Añadir una persona a la llamada';
 
   @override
-  String callCalledYou(String number) {
-    return 'Te llamó desde $number';
+  String callAnd(String first, String second) {
+    return '$first y $second';
   }
 
   @override
@@ -172,15 +172,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callFindColleague => 'Buscar un compañero';
 
   @override
-  String get callGood => 'Buena conexión';
-
-  @override
   String get callHangUp => 'Colgar';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, en espera. Cambiar a esta llamada';
-  }
 
   @override
   String get callHereNow => 'Esta llamada está aquí ahora';
@@ -275,11 +267,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'En espera $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'En $line desde $number';
   }
 
   @override
@@ -434,11 +421,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Llamada con $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Llamaste a $number';
   }
 
   @override
@@ -2601,11 +2583,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Escribe el código';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Cuenta: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

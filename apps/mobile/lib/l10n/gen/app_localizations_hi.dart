@@ -76,8 +76,8 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callAddTitle => 'कॉल में एक व्यक्ति जोड़ें';
 
   @override
-  String callCalledYou(String number) {
-    return '$number से आपको कॉल किया';
+  String callAnd(String first, String second) {
+    return '$first और $second';
   }
 
   @override
@@ -170,15 +170,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callFindColleague => 'सहकर्मी खोजें';
 
   @override
-  String get callGood => 'अच्छा कनेक्शन';
-
-  @override
   String get callHangUp => 'कॉल काटें';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, होल्ड पर. इस कॉल पर जाएँ';
-  }
 
   @override
   String get callHereNow => 'यह कॉल अब यहाँ है';
@@ -273,11 +265,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'होल्ड पर $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '$line पर $number से';
   }
 
   @override
@@ -431,11 +418,6 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String callWith(String name) {
     return '$name के साथ कॉल';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'आपने $number को कॉल किया';
   }
 
   @override
@@ -2586,11 +2568,6 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'कोड डालें';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'खाता: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
