@@ -169,7 +169,7 @@ func (h *handlers) me(w http.ResponseWriter, r *http.Request) {
 		Move:       h.hasRoute(RouteMove) && h.d.Moves != nil,
 		PickupCode: presence.PickupCode,
 	}}
-	x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "extension", err)
 		return

@@ -339,7 +339,7 @@ func (h *handlers) answerPending(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.move_target_missing", "move_target_missing")
 		return
 	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "answer", err)
 		return
@@ -412,7 +412,7 @@ func (h *handlers) start(w http.ResponseWriter, r *http.Request, take bool) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.move_target_missing", "move_target_missing")
 		return
 	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "move", err)
 		return
@@ -618,7 +618,7 @@ func (h *handlers) screenReplyNumber(ctx context.Context, raw, ext string) (stri
 // sendVoicemail diverts a call ringing at the person's own extension to
 // their own enabled voicemail box.
 func (h *handlers) sendVoicemail(w http.ResponseWriter, r *http.Request) {
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "voicemail", err)
 		return
@@ -705,7 +705,7 @@ func (h *handlers) replyCall(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.reply_body_invalid", "reply_body_invalid")
 		return
 	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, accountOf(r))
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "reply", err)
 		return

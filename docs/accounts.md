@@ -390,6 +390,14 @@ permissions chosen at creation that the creator still holds; a read-only token o
 of a disabled account, a revoked and an expired one answer 401 `token_invalid`. Tokens cannot make
 tokens or change the account's own sign-in data.
 
+A person acts on their own extension without a permission: their calls (placing, the live list,
+hanging up, holding, transferring, parking), their phones and their keys, their status and
+forwarding, voicemail, recordings and queue log-ins. A browser session, the phone app and a full
+token do that. A scoped token does not: it reaches the account's extension only through the
+permissions it carries, as it would anyone's (call.control in the extension's department places
+and ends its calls, device.edit sets its keys). Code asks `routeutil.OwnExtension`, which finds no
+extension for a scoped token (`access.Grants.ActsForSelf`).
+
 A token can also be made for one purpose. The browser extension's token (purpose `click_to_call`,
 made by its pairing, [apps.md](apps.md)) holds no permission and reaches only the routes that place
 calls from the account's own extension; any other route answers 403 `token_purpose`.
