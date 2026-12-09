@@ -41,10 +41,13 @@ Numbers:
 Sizes:
 
 - Type scale: 12, 14, 16, 24, 32, 44 px (`--np-size-1` to `--np-size-6`). Nothing else.
-- Dial pad keys 72 px; Mute, Hold and (on a phone) Keypad as 64 px round keys without words,
-  because everyone reads their icons; every other action of a call is one word in one row under
-  them, without an icon, and only while it can work. Answer and Decline 72 px, the Call button 56 px high and as wide as the key grid, Hang up 56 px high and the full width
-  of the call area.
+- Dial pad keys 72 px. Every action of a call is a 64 px round key, a filled disc without a
+  frame, with its word under it, four to a row (three below 360 px). A key that works again in a
+  moment (while the call rings out or reconnects, Transfer and Add person during a second call)
+  stays in its place, dimmed, so the grid never jumps; one this server or device cannot do is not
+  drawn. The other call's actions (Swap, Join, Transfer, Decline, Hold and answer) are pills.
+  Answer and Decline 72 px, the Call button 56 px high and as wide as the key grid, Hang up 56 px
+  high and the full width of the call area.
 - Touch targets at least 44 px. Rows 56 px. Radius 8 (inputs), 12 (buttons), 16 (sheets), round
   (keys, pills).
 - The on-state of a control: filled with ink, icon reversed, 120 ms. Recording shows a red dot and
@@ -131,13 +134,13 @@ yet, so the controls stay hidden until they set it.
 | Part | Prop | Where it comes from | Shown as |
 |---|---|---|---|
 | Several devices | `CallView.movedTo: string \| null` | the device the call moved to | "Now on {device}" with Move back instead of the controls |
-| Several devices | `CallFeatures.move: boolean` | the person has another device that can take the call | the word "Move this call" in the row of actions |
+| Several devices | `CallFeatures.move: boolean` | the person has another device that can take the call | the round key "Move this call" |
 | Several devices | `on.move(anchor)`, `on.moveBack()` in `CallArea` | open `MoveCallSheet` with `devices: MoveDevice[]` and `picked`; call the move route | the sheet; `SheetHost` keeps the kind `move` for it |
 | Several devices | `DeskCallStrip` props `device`, `name`, `busy`, `ontake` | a call of another device of the person | the strip above the screen ("In a call on your desk phone, take it here") |
 | Call quality | `CallView.quality: 'unknown' \| 'good' \| 'weak'`, `CallView.weakText` | `quality.ts` from the softphone's numbers (round trip, jitter, loss); the part may replace the thresholds there | the bars, amber with the sentence |
 | Reconnecting | `CallView.reconnectingSeconds: number \| null` | today the softphone's `recovering` state, timed by `ui.recoveringSince` | "Reconnecting, 4 s", controls dimmed, Hang up live |
 | Noise suppression | `CallFeatures.noise: { on: boolean } \| null`, `on.noise()` | the media's suppression setting (#671) | the switch row |
-| Video | not yet | | a word in the row of actions |
+| Video | not yet | | a round key in the grid |
 
 ## The phone apps
 

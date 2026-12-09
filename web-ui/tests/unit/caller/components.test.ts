@@ -248,21 +248,15 @@ describe('the call screen', () => {
 		expect(screen.queryByRole('button', { name: 'Resume' })).toBeNull();
 	});
 
-	test('mute, hold and keypad are icons without words; the other actions are words without icons', () => {
+	test('every action is a round key with its word under it; no avatar repeats the name', () => {
 		const { container } = render(CallPanel, { call: base, features, on: handlers() });
-		for (const name of ['Mute', 'Hold', 'Keypad']) {
+		for (const name of ['Mute', 'Hold', 'Keypad', 'Transfer', 'Add person', 'Record', 'Audio']) {
 			const b = screen.getByRole('button', { name });
 			expect(b).toHaveClass('np-control');
-			expect(b.querySelector('.label')).toBeNull();
-			expect(b).not.toHaveTextContent(name);
+			expect(b.querySelector('.face .np-glyph, .face svg')).not.toBeNull();
+			expect(b.querySelector('.label')).toHaveTextContent(name);
 		}
-		for (const name of ['Transfer', 'Add person', 'Record', 'Audio']) {
-			const b = screen.getByRole('button', { name });
-			expect(b).toHaveTextContent(name);
-			expect(b.querySelector('.np-glyph')).toBeNull();
-		}
-		// Nine controls became three keys and a row of words; no avatar repeats the name
-		expect(container.querySelectorAll('.np-control')).toHaveLength(3);
+		expect(container.querySelectorAll('.controls .np-control')).toHaveLength(7);
 		expect(container.querySelector('.np-avatar')).toBeNull();
 	});
 
@@ -278,19 +272,29 @@ describe('the call screen', () => {
 		expect(screen.getByText('Weak connection: your network is losing audio')).toHaveClass('weak');
 	});
 
-	test('ringing out: the name, the word, Audio and Hang up; nothing that cannot work yet', () => {
-		render(CallPanel, {
+	test('ringing out: the keys stay in their places, dimmed until the answer, Audio works', () => {
+		const { container } = render(CallPanel, {
 			call: { ...base, seconds: null, stateWord: 'Ringing', talking: false },
 			features,
 			on: handlers()
 		});
 		expect(screen.getByText('Ringing')).toBeVisible();
 		const controls = screen.getByRole('group', { name: 'Call controls' });
+		const keys = within(controls).getAllByRole('button');
+		// The same seven keys as in the call, so nothing moves when it is answered
+		expect(keys.map((b) => b.getAttribute('aria-label'))).toEqual([
+			'Mute',
+			'Hold',
+			'Keypad',
+			'Transfer',
+			'Add person',
+			'Record',
+			'Audio'
+		]);
 		expect(
-			within(controls)
-				.getAllByRole('button')
-				.map((b) => b.getAttribute('aria-label') ?? b.textContent)
+			keys.filter((b) => !(b as HTMLButtonElement).disabled).map((b) => b.getAttribute('aria-label'))
 		).toEqual(['Audio']);
+		expect(container.querySelectorAll('.controls .np-control')).toHaveLength(7);
 		expect(screen.getByRole('button', { name: 'Hang up' })).toBeVisible();
 	});
 
@@ -375,10 +379,13 @@ describe('the call screen', () => {
 		expect(on.join).toHaveBeenCalledOnce();
 		await fireEvent.click(within(row).getByRole('button', { name: 'Transfer' }));
 		expect(on.completeTransfer).toHaveBeenCalledOnce();
-		// No second transfer or added person while two calls are up: not shown at all
+		// No second transfer or added person while two calls are up: dimmed in their places
 		const controls = screen.getByRole('group', { name: 'Call controls' });
-		expect(within(controls).queryByRole('button', { name: 'Transfer' })).toBeNull();
-		expect(within(controls).queryByRole('button', { name: 'Add person' })).toBeNull();
+		expect(within(controls).getByRole('button', { name: 'Transfer' })).toBeDisabled();
+		expect(within(controls).getByRole('button', { name: 'Add person' })).toBeDisabled();
+		// The other call's actions are pills a thumb can hit, not small words
+		for (const name of ['Swap', 'Join', 'Transfer'])
+			expect(within(row).getByRole('button', { name })).toHaveClass('np-pill');
 	});
 
 	test('a second call that rings: a row with Decline and Hold and answer', async () => {
@@ -395,6 +402,7 @@ describe('the call screen', () => {
 		expect(on.answerWaiting).toHaveBeenCalledOnce();
 		await fireEvent.click(within(row).getByRole('button', { name: 'Decline' }));
 		expect(on.declineWaiting).toHaveBeenCalledOnce();
+		expect(within(row).getByRole('button', { name: 'Decline' })).toHaveClass('np-pill', 'red');
 	});
 
 	test('a call that moved to another device says where, with Move back instead of the controls', async () => {

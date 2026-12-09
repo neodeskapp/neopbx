@@ -1,17 +1,14 @@
 <!--
   The call screen, drawn flat: the name large, the number under it, the
   timer (with the quality bars and their sentence only when the call goes
-  bad), then the controls. Mute, Hold and, where the dial pad is not on the
-  screen, Keypad are round keys without words, because everyone reads
-  their icons; every other action is one word in one row under them,
-  shown only when it can work now. Hang up is at the bottom, the widest
-  thing on the screen. On hold the time says "On hold 00:42" and Resume is
-  the lime action. The other call (on hold, or ringing during this one)
-  is a plain row at the top with its actions at the end. While a call
-  rings out only the name, the word "Ringing", Audio and Hang up show.
-  While reconnecting the controls are dimmed and Hang up still works.
-  Everything comes in through props (types.ts); the component keeps no
-  call state.
+  bad), then every action of the call as a round key with its word under
+  it, four to a row, and Hang up at the bottom, the widest thing on the
+  screen. On hold the time says "On hold 00:42" and Resume is the lime
+  action. The other call (on hold, or ringing during this one) is a plain
+  row at the top with its actions as pills. While a call rings out or
+  reconnects, the keys that will work again stay in place, dimmed, and
+  Hang up works. Everything comes in through props (types.ts); the
+  component keeps no call state.
 -->
 <script lang="ts">
 	import type { LookupContact } from '#lib/api/lookup.ts';
@@ -92,23 +89,6 @@
 	}
 </script>
 
-{#snippet action(
-	label: string,
-	onclick: (e: MouseEvent) => void,
-	opts: { disabled?: boolean; haspopup?: boolean; pressed?: boolean; timer?: string } = {}
-)}
-	<button
-		type="button"
-		class="act"
-		aria-pressed={opts.pressed === undefined ? undefined : opts.pressed}
-		aria-haspopup={opts.haspopup ? 'dialog' : undefined}
-		disabled={opts.disabled}
-		{onclick}
-		>{#if opts.timer}<span class="dot" aria-hidden="true"></span>{/if}<span>{label}</span
-		>{#if opts.timer}<span class="rec-time" role="timer">{opts.timer}</span>{/if}</button
-	>
-{/snippet}
-
 <section
 	class={['np-call', column && 'column', two && 'two']}
 	aria-label={t('caller.call.label', { name: call.name })}
@@ -119,9 +99,7 @@
 				<strong>{waiting.name}</strong>{#if waiting.detail}<span>{waiting.detail}</span>{/if}
 			</p>
 			<div class="other-actions">
-				<button type="button" class="act end" onclick={on.declineWaiting}
-					>{t('webcaller.incoming.decline')}</button
-				>
+				<Pill tone="red" glyph="end" label={t('webcaller.incoming.decline')} onclick={on.declineWaiting} />
 				<Pill tone="lime" glyph="call" label={t('caller.call.hold_and_answer')} onclick={on.answerWaiting} />
 			</div>
 		</div>
@@ -135,9 +113,19 @@
 				>
 			</p>
 			<div class="other-actions">
-				{@render action(t('caller.call.swap'), on.swap)}
-				{#if features.join}{@render action(t('caller.call.join'), on.join)}{/if}
-				{#if transferring}{@render action(t('caller.call.transfer'), on.completeTransfer)}{/if}
+				<Pill tone="plain" glyph="swap" label={t('caller.call.swap')} onclick={on.swap} />
+				{#if features.join}<Pill
+						tone="plain"
+						glyph="merge"
+						label={t('caller.call.join')}
+						onclick={on.join}
+					/>{/if}
+				{#if transferring}<Pill
+						tone="plain"
+						glyph="transfer"
+						label={t('caller.call.transfer')}
+						onclick={on.completeTransfer}
+					/>{/if}
 			</div>
 		</div>
 	{/if}
@@ -180,72 +168,92 @@
 			>
 		</div>
 	{:else}
+		<!--
+		  Every action of the call as a round key with its word. An action that
+		  comes back by itself (while the call rings out or reconnects, Transfer
+		  and Add person while a second call is up) stays in its place, dimmed,
+		  so the grid never jumps; one the server or this device cannot do
+		  (Record, Move this call, Mini window, Keypad beside a dial pad) is not
+		  drawn at all.
+		-->
 		<div class="controls" role="group" aria-label={t('caller.call.controls')}>
-			{#if answered}
-				<div class="keys">
-					<Control
-						bare
-						label={t('caller.call.mute')}
-						glyph={call.muted ? 'mic_off' : 'mic'}
-						pressed={call.muted}
-						disabled={off}
-						tip={tip('mute', 'M')}
-						onclick={on.mute}
-					/>
-					<Control
-						bare
-						label={t('caller.call.hold')}
-						glyph="pause"
-						pressed={call.held}
-						disabled={reconnecting}
-						tip={tip('hold', 'H')}
-						onclick={on.hold}
-					/>
-					{#if features.keypad}
-						<Control
-							bare
-							label={t('caller.call.keypad')}
-							glyph="dialpad"
-							haspopup
-							disabled={off}
-							onclick={(e) => on.keypad(anchor(e))}
-						/>
-					{/if}
-				</div>
+			<Control
+				label={t('caller.call.mute')}
+				glyph={call.muted ? 'mic_off' : 'mic'}
+				pressed={call.muted}
+				disabled={off}
+				tip={tip('mute', 'M')}
+				onclick={on.mute}
+			/>
+			<Control
+				label={t('caller.call.hold')}
+				glyph="pause"
+				pressed={call.held}
+				disabled={reconnecting || !answered}
+				tip={tip('hold', 'H')}
+				onclick={on.hold}
+			/>
+			{#if features.keypad}
+				<Control
+					label={t('caller.call.keypad')}
+					glyph="dialpad"
+					haspopup
+					disabled={off}
+					onclick={(e) => on.keypad(anchor(e))}
+				/>
 			{/if}
-			<div class="acts">
-				{#if answered && !two}
-					{@render action(t('caller.call.transfer'), (e) => on.transfer(anchor(e)), {
-						disabled: off,
-						haspopup: true
-					})}
-					{@render action(t('caller.call.add'), (e) => on.add(anchor(e)), { disabled: off, haspopup: true })}
-				{/if}
-				{#if answered && features.record}
-					{@render action(t('caller.call.record'), on.record, {
-						disabled: off,
-						pressed: call.recordingSeconds !== null,
-						timer: call.recordingSeconds !== null ? clock(call.recordingSeconds) : ''
-					})}
-				{/if}
-				{@render action(t('caller.call.audio'), (e) => on.audio(anchor(e)), {
-					disabled: reconnecting,
-					haspopup: true
-				})}
-				{#if answered && features.move}
-					{@render action(t('caller.move.title'), (e) => on.move(anchor(e)), {
-						disabled: off || moveBusy,
-						haspopup: true
-					})}
-				{/if}
-				{#if features.noise}
-					{@render action(t('caller.call.noise'), on.noise, {
-						disabled: reconnecting,
-						pressed: features.noise.on
-					})}
-				{/if}
-				{#if features.mini}{@render action(t('caller.mini.open'), on.mini)}{/if}
-			</div>
+			<Control
+				label={t('caller.call.transfer')}
+				glyph="transfer"
+				haspopup
+				disabled={off || two}
+				onclick={(e) => on.transfer(anchor(e))}
+			/>
+			<Control
+				label={t('caller.call.add')}
+				glyph="person_add"
+				haspopup
+				disabled={off || two}
+				onclick={(e) => on.add(anchor(e))}
+			/>
+			{#if features.record}
+				<Control
+					label={t('caller.call.record')}
+					glyph="record"
+					pressed={call.recordingSeconds !== null}
+					recording={call.recordingSeconds !== null ? clock(call.recordingSeconds) : ''}
+					disabled={off}
+					onclick={on.record}
+				/>
+			{/if}
+			<Control
+				label={t('caller.call.audio')}
+				glyph="audio"
+				haspopup
+				disabled={reconnecting}
+				onclick={(e) => on.audio(anchor(e))}
+			/>
+			{#if features.move}
+				<Control
+					label={t('caller.move.title')}
+					glyph="move"
+					haspopup
+					disabled={off || moveBusy}
+					onclick={(e) => on.move(anchor(e))}
+				/>
+			{/if}
+			{#if features.mini}
+				<Control label={t('caller.mini.open')} glyph="mini" onclick={on.mini} />
+			{/if}
+			{#if features.noise}
+				<Control
+					label={t('caller.call.noise')}
+					glyph="noise"
+					pressed={features.noise.on}
+					disabled={reconnecting}
+					onclick={on.noise}
+				/>
+			{/if}
 		</div>
 		{#if moveNote}
 			<p class={['move-note', moveNote.error && 'err']} role="status">{moveNote.message}</p>
@@ -340,66 +348,21 @@
 	.resume:active {
 		transform: scale(var(--np-press-scale));
 	}
+	/*
+	 * The keys: four to a row (three on the narrowest phones), each a 64 px
+	 * disc with its word; the grid keeps its place between states
+	 */
 	.controls {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		gap: var(--np-space-4);
+		display: grid;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		row-gap: var(--np-space-4);
+		justify-items: center;
 		margin-top: var(--np-space-6);
 	}
 	.column .controls,
 	.two .controls {
 		margin-top: var(--np-space-5);
 	}
-	.keys {
-		display: flex;
-		justify-content: center;
-		gap: var(--np-space-5);
-	}
-	/* The rest: one row of words, wrapping on narrow screens */
-	.acts {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0 var(--np-space-1);
-	}
-	.act {
-		display: inline-flex;
-		align-items: center;
-		gap: 6px;
-		min-height: var(--np-touch);
-		padding: 0 var(--np-space-3);
-		border: 0;
-		border-radius: var(--np-radius-m);
-		background: none;
-		color: var(--np-ink);
-		font: inherit;
-		font-weight: 500;
-		white-space: nowrap;
-		cursor: pointer;
-	}
-	.act:disabled {
-		color: var(--np-ink-3);
-		cursor: default;
-	}
-	.act[aria-pressed='true'] {
-		text-decoration: underline;
-		text-decoration-thickness: 2px;
-		text-underline-offset: 6px;
-	}
-	.act.end {
-		color: var(--np-red);
-	}
-	.dot {
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: var(--np-red);
-	}
-	.rec-time {
-		font-variant-numeric: var(--np-numbers);
-	}
-	.act:focus-visible,
 	.resume:focus-visible {
 		outline: 2px solid var(--np-focus);
 		outline-offset: 2px;
@@ -437,14 +400,14 @@
 		font-size: var(--np-size-3);
 		font-weight: 500;
 	}
-	/* The other call: a plain row with a hairline under it, its actions at the end */
+	/*
+	 * The other call: a plain row with a hairline under it, its name and
+	 * state, then its actions as pills a thumb can hit
+	 */
 	.other {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		justify-content: space-between;
-		gap: var(--np-space-2) var(--np-space-3);
-		padding: var(--np-space-3) 0;
+		display: grid;
+		gap: var(--np-space-3);
+		padding: var(--np-space-3) 0 var(--np-space-4);
 		border-bottom: 1px solid var(--np-line);
 	}
 	.other-who {
@@ -464,17 +427,17 @@
 		color: var(--np-ink-2);
 		font-variant-numeric: var(--np-numbers);
 	}
+	/* Side by side, as wide as they can be; long words (German) wrap to a second line */
 	.other-actions {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: var(--np-space-1);
-		margin-inline-start: auto;
+		gap: var(--np-space-2);
+	}
+	.other-actions > :global(.np-pill) {
+		flex: 1 1 0;
+		min-width: max-content;
 	}
 	@media (hover: hover) {
-		.act:not(:disabled):hover {
-			background: var(--np-hover);
-		}
 		.resume:hover {
 			background: var(--np-lime-hover);
 		}
@@ -483,8 +446,8 @@
 		.np-call {
 			padding-inline: var(--np-space-4);
 		}
-		.keys {
-			gap: var(--np-space-4);
+		.controls {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
 		}
 	}
 </style>
