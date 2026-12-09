@@ -51,6 +51,17 @@ test('an idle caller does not ask the server again and again', async ({ page }) 
 	const counts = [...asked.values()];
 	expect(counts.length).toBeGreaterThan(0);
 	for (const n of counts) expect(n).toBeLessThanOrEqual(3);
+
+	// Once loaded, the page only polls slowly (presence every 15 s): no request
+	// of any kind goes out more than twice in six seconds
+	await page.waitForTimeout(2000);
+	const idle = new Map<string, number>();
+	page.on('request', (r) => {
+		const path = new URL(r.url()).pathname;
+		if (path.includes('/api/')) idle.set(path, (idle.get(path) ?? 0) + 1);
+	});
+	await page.waitForTimeout(6000);
+	expect([...idle].filter(([, n]) => n > 2)).toEqual([]);
 });
 
 test.describe('a person without an extension', () => {
