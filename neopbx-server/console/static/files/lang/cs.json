@@ -50,6 +50,13 @@
     "clock_24": "24 hodin",
     "clock_auto": "Podle formátů",
     "description": "Tvoje jméno, jazyk, heslo, druhý faktor a relace.",
+    "email_confirm_send": "Poslat potvrzovací odkaz",
+    "email_confirm_sent": "Odkaz šel na {email}. Otevřete ho a adresu tím potvrdíte.",
+    "email_pending": "{email} se stane vaší adresou, až otevřete odkaz, který na ni přišel.",
+    "email_pending_cancel": "Zrušit změnu",
+    "email_pending_cancelled": "Změna byla zrušena.",
+    "email_pending_resend": "Poslat znovu",
+    "email_unconfirmed": "Tato adresa ještě není potvrzená.",
     "factor": "Druhý faktor",
     "factor_app_off": "Ověřovací aplikace vypnutá",
     "factor_app_on": "Ověřovací aplikace zapnutá",
@@ -404,7 +411,10 @@
     "discord_user_token": "Tohle je token účtu Discordu, ne bota. Discord dovoluje programům používat jen boty.",
     "discovery_failed": "Dokument discovery ani klíče poskytovatele se nepodařilo načíst. Zkontrolujte URL vydavatele.",
     "dtmf_invalid": "Povoleny jsou 0 až 9, A až D, * a #, nejvýše 40.",
+    "email_confirmation_recent": "Potvrzovací e-mail právě odešel. Počkejte minutu, než požádáte o další.",
+    "email_confirmation_unavailable": "Tento server zatím nemůže odeslat e-mail, který potvrzuje novou adresu. Požádejte správce, aby vaši adresu nastavil.",
     "email_invalid": "Toto není e-mailová adresa.",
+    "email_nothing_to_confirm": "Není co potvrdit.",
     "endpoint_invalid": "Některý endpoint není URL s https.",
     "export_format_invalid": "Zvol CSV nebo PDF.",
     "extension_not_found": "Tato linka neexistuje.",
@@ -492,6 +502,7 @@
     "last_owner": "Server musí mít alespoň jednoho aktivního vlastníka.",
     "limit_invalid": "Limit je číslo od 0 do 10000, jednou pro každé oddělení.",
     "link_invalid": "Tento odkaz je neznámý, použitý nebo jeho platnost vypršela.",
+    "link_needs_verified_addresses": "Tento poskytovatel nikdy neuvádí, zda je adresa ověřená, takže propojení účtů podle e-mailové adresy by nepropojilo nikoho. Pro tohoto poskytovatele to nechte vypnuté.",
     "login_rate_limited": "Příliš mnoho pokusů o přihlášení. Zkuste to později.",
     "login_required": "Zadejte uživatelské jméno nebo e-mailovou adresu.",
     "logout_time_invalid": "Čas odhlášení je denní doba jako 18:00.",
@@ -1796,9 +1807,7 @@
       "title": "Nastavení"
     },
     "setup": {
-      "skip": "Přeskočit",
       "start": "Začít",
-      "step": "Krok {n} z {total}",
       "test_sound": "Přehrát zkušební zvuk",
       "text": "Něco řekněte. Pruh se pohne, když vás mikrofon slyší.",
       "title": "Vyzkoušejte zvuk"
@@ -3231,6 +3240,13 @@
     "wait_for_moderator": "Účastníci čekají na moderátora",
     "wait_for_moderator_hint": "Slyší hudbu, dokud nepřijde moderátor."
   },
+  "confirm_email": {
+    "action": "Potvrdit adresu",
+    "done": "{email} je nyní adresou účtu {username}.",
+    "invalid": "Tento odkaz je neznámý, použitý nebo vypršel. Změňte adresu znovu v části Váš účet a dostanete nový.",
+    "question": "Použít {email} jako adresu účtu {username}?",
+    "title": "Potvrďte svou e-mailovou adresu"
+  },
   "departments": {
     "account": "Účet",
     "action_failed": "Nepovedlo se.",
@@ -4465,7 +4481,7 @@
     "ldap_test_not_found": "Připojeno, ale {name} nebyl nalezen.",
     "ldap_test_ok": "Připojeno a přihlášeno servisním účtem.",
     "link_by_email": "Propojovat účty podle e-mailu",
-    "link_by_email_hint": "První přihlášení osoby s ověřeným e-mailem převezme místní účet s touto adresou. Jeho heslo tím přestane platit. Nikdy pro vlastníky a správce systému.",
+    "link_by_email_hint": "První přihlášení osoby s ověřenou e-mailovou adresou převezme místní účet, který má tuto adresu jako potvrzenou. Vše, co bylo k tomuto účtu dříve přihlášeno, skončí. Nikdy pro vlastníky a správce systému.",
     "linked_one": "1 účet se přihlašuje přes adresář.",
     "linked_other": "Účty přihlášené přes adresář: {count}.",
     "list_failed": "Poskytovatele se nepodařilo načíst.",
@@ -7887,7 +7903,6 @@
     "loading": "Načítám role…",
     "loading_one": "Načítám roli…",
     "name": "Název",
-    "name_letters": "Použij v názvu písmena nebo číslice.",
     "name_required": "Zadej název.",
     "name_taken": "Role s tímto názvem už existuje.",
     "not_found": "Tato role neexistuje.",
@@ -8352,6 +8367,16 @@
         "subject": "Záloha se nezdařila",
         "targets": "Cíle bez kopie"
       },
+      "email_changed": {
+        "lead": "E-mailová adresa účtu {username} je nyní {email}. E-maily o účtu už na tuto adresu nechodí.",
+        "subject": "Vaše e-mailová adresa se změnila"
+      },
+      "email_confirm": {
+        "action": "Potvrdit adresu",
+        "ignore": "Pokud to není váš účet, tento e-mail ignorujte. Adresa se pak nepoužije.",
+        "lead": "Někdo požádal o použití {email} jako e-mailové adresy účtu {username}. Pokud je to váš účet, potvrďte adresu tímto odkazem.",
+        "subject": "Potvrďte svou e-mailovou adresu"
+      },
       "fact_address": "Adresa",
       "fact_attempts": "Pokusy",
       "fact_browser": "Prohlížeč",
@@ -8397,6 +8422,12 @@
       "footer_auto": "Tento e-mail byl odeslán automaticky. Odpovědi se nečtou.",
       "footer_sent": "Odesláno z NeoPBX na adrese {url}.",
       "greeting": "Dobrý den, {name},",
+      "identity_linked": {
+        "ended": "Každý dřívější přístup k účtu skončil: relace, aplikace, tokeny API, přístupové klíče, heslo a druhý faktor.",
+        "lead": "{username} se nyní přihlašuje přes {provider}, s adresou, na kterou šel tento e-mail.",
+        "not_you": "Pokud jste se nepřihlásili přes {provider}, ihned to řekněte svému správci.",
+        "subject": "Váš účet se nyní přihlašuje přes {provider}"
+      },
       "link_expires": "Odkaz funguje jednou, do {time}.",
       "link_hint": "Pokud tlačítko nefunguje, otevřete tuto adresu:",
       "live_chat": {
@@ -10469,6 +10500,11 @@
     "done": "Hotovo",
     "email": "E-mail",
     "email_invalid": "Zadej e-mailovou adresu jako name@example.com.",
+    "email_mark_confirmed": "Označit jako potvrzenou",
+    "email_mark_confirmed_body": "Udělejte to jen tehdy, když víte, že adresa patří uživateli {name}. Potvrzená adresa může propojit účet s poskytovatelem přihlášení.",
+    "email_mark_confirmed_title": "Označit {email} jako potvrzenou?",
+    "email_marked_confirmed": "Adresa označena jako potvrzená.",
+    "email_unconfirmed": "Nepotvrzeno",
     "enable": "Povolit účet",
     "enable_consequence": "Účet se může znovu přihlásit.",
     "enabled_done": "Povoleno: {name}.",
@@ -11010,7 +11046,6 @@
       "chat_title": "Nová zpráva v chatu",
       "denied": "Prohlížeč blokuje oznámení pro tento web. Povolte je v nastavení webu.",
       "dismissed": "Oznámení nebyla povolena.",
-      "explain": "Dostávejte oznámení o příchozích hovorech, když není otevřená žádná karta telefonu. Kliknutí otevře telefon a přijme hovor, pokud ještě zvoní.",
       "failed": "Push se nepodařilo přepnout. Zkuste to znovu.",
       "install_first": "Na iPhonu a iPadu nejprve přidejte telefon na plochu (Sdílet, pak Přidat na plochu) a otevírejte ho odtud.",
       "missed": "Zmeškaný hovor",

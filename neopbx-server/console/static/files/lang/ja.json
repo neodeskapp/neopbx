@@ -50,6 +50,13 @@
     "clock_24": "24 時間制",
     "clock_auto": "形式に従う",
     "description": "名前、言語、パスワード、2 要素目、セッション。",
+    "email_confirm_send": "確認リンクを送る",
+    "email_confirm_sent": "{email} にリンクを送りました。開いてアドレスを確認してください。",
+    "email_pending": "{email} に送ったリンクを開くと、そのアドレスがあなたのアドレスになります。",
+    "email_pending_cancel": "変更を取り消す",
+    "email_pending_cancelled": "変更を取り消しました。",
+    "email_pending_resend": "もう一度送る",
+    "email_unconfirmed": "このアドレスはまだ確認されていません。",
     "factor": "2 要素目",
     "factor_app_off": "認証アプリ オフ",
     "factor_app_on": "認証アプリ オン",
@@ -404,7 +411,10 @@
     "discord_user_token": "これはボットではなく Discord アカウントのトークンです。Discord がプログラムに許可しているのはボットだけです。",
     "discovery_failed": "プロバイダーの discovery ドキュメントまたはキーを読み込めませんでした。発行者 URL を確認してください。",
     "dtmf_invalid": "使える文字は 0〜9、A〜D、*、# で、40 文字までです。",
+    "email_confirmation_recent": "確認メールを先ほど送りました。次を依頼する前に 1 分お待ちください。",
+    "email_confirmation_unavailable": "このサーバーは新しいアドレスを確認するメールをまだ送れません。管理者にアドレスの設定を依頼してください。",
     "email_invalid": "メールアドレスではありません。",
+    "email_nothing_to_confirm": "確認するアドレスがありません。",
     "endpoint_invalid": "エンドポイントの一つが https の URL ではありません。",
     "export_format_invalid": "CSV か PDF を選んでください。",
     "extension_not_found": "この内線はありません。",
@@ -492,6 +502,7 @@
     "last_owner": "サーバーには有効なオーナーが少なくとも1人必要です。",
     "limit_invalid": "上限は0〜10000の数値で、部署ごとに1回です。",
     "link_invalid": "このリンクは不明、使用済み、または期限切れです。",
+    "link_needs_verified_addresses": "このプロバイダーはアドレスが確認済みかどうかを一切伝えないため、メールアドレスでアカウントを結び付けても誰も結び付きません。このプロバイダーではオフのままにしてください。",
     "login_rate_limited": "サインインの試行回数が多すぎます。しばらくしてから再試行してください。",
     "login_required": "ユーザー名またはメールアドレスを入力してください。",
     "logout_time_invalid": "ログアウト時刻は 18:00 のような時刻です。",
@@ -1796,9 +1807,7 @@
       "title": "設定"
     },
     "setup": {
-      "skip": "スキップ",
       "start": "開始",
-      "step": "ステップ {n}/{total}",
       "test_sound": "テスト音を再生",
       "text": "何か話してください。マイクが音を拾うとバーが動きます。",
       "title": "オーディオをテスト"
@@ -3231,6 +3240,13 @@
     "wait_for_moderator": "参加者は司会者を待つ",
     "wait_for_moderator_hint": "司会者が入室するまで保留音を聞きます。"
   },
+  "confirm_email": {
+    "action": "アドレスを確認",
+    "done": "{email} が {username} のアドレスになりました。",
+    "invalid": "このリンクは不明、使用済み、または期限切れです。新しいリンクを受け取るには、アカウント設定でアドレスをもう一度変更してください。",
+    "question": "{email} を {username} のアドレスにしますか?",
+    "title": "メールアドレスの確認"
+  },
   "departments": {
     "account": "アカウント",
     "action_failed": "うまくいきませんでした。",
@@ -4465,7 +4481,7 @@
     "ldap_test_not_found": "接続しましたが、{name} は見つかりませんでした。",
     "ldap_test_ok": "接続し、サービスアカウントでサインインしました。",
     "link_by_email": "メールアドレスでアカウントを結び付ける",
-    "link_by_email_hint": "確認済みメールアドレスを持つ人の最初のサインインで、同じアドレスのローカルアカウントを引き継ぎます。そのパスワードは使えなくなります。オーナーとシステム管理者には適用しません。",
+    "link_by_email_hint": "確認済みメールアドレスを持つ人の最初のサインインで、そのアドレスを確認済みとして持つローカルアカウントを引き継ぎます。そのアカウントにそれまでサインインしていたものはすべて終了します。オーナーとシステム管理者には適用しません。",
     "linked_one": "{count} 件のアカウントがディレクトリでサインインします。",
     "linked_other": "{count} 件のアカウントがディレクトリでサインインします。",
     "list_failed": "プロバイダーを読み込めませんでした。",
@@ -7887,7 +7903,6 @@
     "loading": "ロールを読み込んでいます…",
     "loading_one": "ロールを読み込んでいます…",
     "name": "名前",
-    "name_letters": "名前には英字か数字を使ってください。",
     "name_required": "名前を入力してください。",
     "name_taken": "この名前のロールはすでにあります。",
     "not_found": "このロールは存在しません。",
@@ -8351,6 +8366,16 @@
         "subject": "バックアップに失敗しました",
         "targets": "コピーできなかった保存先"
       },
+      "email_changed": {
+        "lead": "{username} のメールアドレスは {email} になりました。アカウントに関するメールはこのアドレスには届かなくなります。",
+        "subject": "メールアドレスが変更されました"
+      },
+      "email_confirm": {
+        "action": "アドレスを確認する",
+        "ignore": "ご自身のアカウントでない場合は、このメールを無視してください。このアドレスは使われません。",
+        "lead": "{email} をアカウント {username} のメールアドレスとして使うよう依頼がありました。ご自身のアカウントであれば、このリンクでアドレスを確認してください。",
+        "subject": "メールアドレスの確認"
+      },
       "fact_address": "アドレス",
       "fact_attempts": "試行回数",
       "fact_browser": "ブラウザー",
@@ -8396,6 +8421,12 @@
       "footer_auto": "このメールは自動送信です。返信は読まれません。",
       "footer_sent": "{url} の NeoPBX から送信されました。",
       "greeting": "{name} 様",
+      "identity_linked": {
+        "ended": "アカウントへのこれまでのアクセスはすべて終了しました。セッション、アプリ、API トークン、パスキー、パスワード、2 要素目です。",
+        "lead": "{username} は、このメールの宛先のアドレスで {provider} からサインインするようになりました。",
+        "not_you": "{provider} でサインインした覚えがない場合は、すぐに管理者に知らせてください。",
+        "subject": "アカウントは {provider} でサインインするようになりました"
+      },
       "link_expires": "このリンクは {time} まで 1 回だけ使えます。",
       "link_hint": "ボタンが動かない場合は、次のアドレスを開いてください:",
       "live_chat": {
@@ -10466,6 +10497,11 @@
     "done": "完了",
     "email": "メール",
     "email_invalid": "name@example.com のようなメールアドレスを入力してください。",
+    "email_mark_confirmed": "確認済みにする",
+    "email_mark_confirmed_body": "アドレスが {name} のものだと分かっている場合だけにしてください。確認済みのアドレスは、アカウントをサインインプロバイダーに結び付けることがあります。",
+    "email_mark_confirmed_title": "{email} を確認済みにしますか?",
+    "email_marked_confirmed": "アドレスを確認済みにしました。",
+    "email_unconfirmed": "未確認",
     "enable": "アカウントを有効化",
     "enable_consequence": "アカウントは再びサインインできます。",
     "enabled_done": "{name} を有効にしました。",
@@ -11007,7 +11043,6 @@
       "chat_title": "新しいチャットメッセージ",
       "denied": "ブラウザがこのサイトの通知をブロックしています。サイトの設定で許可してください。",
       "dismissed": "通知は許可されませんでした。",
-      "explain": "電話のタブが開いていないときに、着信の通知を受け取ります。クリックすると電話が開き、まだ鳴っていれば応答します。",
       "failed": "プッシュを切り替えられませんでした。もう一度試してください。",
       "install_first": "iPhone と iPad では、先に電話をホーム画面に追加し（共有、ホーム画面に追加）、そこから開いてください。",
       "missed": "不在着信",

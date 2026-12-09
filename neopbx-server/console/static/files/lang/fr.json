@@ -50,6 +50,13 @@
     "clock_24": "24 heures",
     "clock_auto": "Selon les formats",
     "description": "Votre nom, votre langue, votre mot de passe, votre second facteur et vos sessions.",
+    "email_confirm_send": "Envoyer un lien de confirmation",
+    "email_confirm_sent": "Un lien est parti à {email}. Ouvrez-le pour confirmer l'adresse.",
+    "email_pending": "{email} devient votre adresse lorsque vous ouvrez le lien qui lui a été envoyé.",
+    "email_pending_cancel": "Annuler le changement",
+    "email_pending_cancelled": "Le changement a été annulé.",
+    "email_pending_resend": "Renvoyer",
+    "email_unconfirmed": "Cette adresse n'est pas encore confirmée.",
     "factor": "Second facteur",
     "factor_app_off": "Application d'authentification désactivée",
     "factor_app_on": "Application d'authentification activée",
@@ -404,7 +411,10 @@
     "discord_user_token": "C'est le jeton d'un compte Discord, pas d'un bot. Discord ne permet aux programmes que d'utiliser des bots.",
     "discovery_failed": "Le document de découverte ou les clés du fournisseur n'ont pas pu être lus. Vérifiez l'URL de l'émetteur.",
     "dtmf_invalid": "Les chiffres autorisés sont 0 à 9, A à D, * et #, 40 au plus.",
+    "email_confirmation_recent": "Un message de confirmation vient de partir. Attendez une minute avant d'en demander un autre.",
+    "email_confirmation_unavailable": "Ce serveur ne peut pas encore envoyer le message qui confirme une nouvelle adresse. Demandez à un administrateur de saisir votre adresse.",
     "email_invalid": "Ce n'est pas une adresse e-mail.",
+    "email_nothing_to_confirm": "Il n'y a aucune adresse à confirmer.",
     "endpoint_invalid": "Un point de terminaison n'est pas une URL https.",
     "export_format_invalid": "Choisis CSV ou PDF.",
     "extension_not_found": "Ce poste n'existe pas.",
@@ -492,6 +502,7 @@
     "last_owner": "Le serveur doit avoir au moins un propriétaire actif.",
     "limit_invalid": "Une limite est un nombre de 0 à 10000, une fois par service.",
     "link_invalid": "Ce lien est inconnu, déjà utilisé ou expiré.",
+    "link_needs_verified_addresses": "Ce fournisseur n'indique jamais si une adresse est vérifiée : lier les comptes par adresse e-mail ne lierait donc personne. Laissez ce réglage désactivé pour ce fournisseur.",
     "login_rate_limited": "Trop de tentatives de connexion. Réessayez plus tard.",
     "login_required": "Saisissez votre nom d'utilisateur ou votre adresse e-mail.",
     "logout_time_invalid": "L'heure de déconnexion est une heure du jour comme 18:00.",
@@ -1796,9 +1807,7 @@
       "title": "Paramètres"
     },
     "setup": {
-      "skip": "Passer",
       "start": "Commencer",
-      "step": "Étape {n} sur {total}",
       "test_sound": "Jouer un son de test",
       "text": "Dites quelque chose. La barre bouge quand le microphone vous entend.",
       "title": "Tester votre audio"
@@ -3231,6 +3240,13 @@
     "wait_for_moderator": "Les participants attendent un animateur",
     "wait_for_moderator_hint": "Ils entendent de la musique jusqu'à l'arrivée d'un animateur."
   },
+  "confirm_email": {
+    "action": "Confirmer l'adresse",
+    "done": "{email} est maintenant l'adresse de {username}.",
+    "invalid": "Ce lien est inconnu, déjà utilisé ou expiré. Modifiez à nouveau l'adresse dans Votre compte pour en recevoir un nouveau.",
+    "question": "Utiliser {email} comme adresse de {username} ?",
+    "title": "Confirmez votre adresse e-mail"
+  },
   "departments": {
     "account": "Compte",
     "action_failed": "Cela n'a pas fonctionné.",
@@ -4465,7 +4481,7 @@
     "ldap_test_not_found": "Connecté, mais {name} est introuvable.",
     "ldap_test_ok": "Connecté et identifié avec le compte de service.",
     "link_by_email": "Lier les comptes par adresse e-mail",
-    "link_by_email_hint": "La première connexion d'une personne avec une adresse e-mail vérifiée reprend le compte local ayant cette adresse. Son mot de passe prend alors fin. Jamais pour les propriétaires et les administrateurs système.",
+    "link_by_email_hint": "La première connexion d'une personne avec une adresse e-mail vérifiée reprend le compte local qui a cette adresse comme adresse confirmée. Tout ce qui était connecté à ce compte auparavant prend fin. Jamais pour les propriétaires et les administrateurs système.",
     "linked_one": "{count} compte se connecte via l'annuaire.",
     "linked_other": "{count} comptes se connectent via l'annuaire.",
     "list_failed": "Impossible de charger les fournisseurs.",
@@ -7887,7 +7903,6 @@
     "loading": "Chargement des rôles…",
     "loading_one": "Chargement du rôle…",
     "name": "Nom",
-    "name_letters": "Utilisez des lettres ou des chiffres dans le nom.",
     "name_required": "Saisissez un nom.",
     "name_taken": "Un rôle portant ce nom existe déjà.",
     "not_found": "Ce rôle n'existe pas.",
@@ -8351,6 +8366,16 @@
         "subject": "Une sauvegarde a échoué",
         "targets": "Cibles sans copie"
       },
+      "email_changed": {
+        "lead": "L'adresse e-mail de {username} est maintenant {email}. Les messages sur le compte n'arrivent plus à cette adresse.",
+        "subject": "Votre adresse e-mail a changé"
+      },
+      "email_confirm": {
+        "action": "Confirmer l'adresse",
+        "ignore": "Si ce n'est pas votre compte, ignorez ce message. L'adresse ne sera alors pas utilisée.",
+        "lead": "Quelqu'un a demandé à utiliser {email} comme adresse e-mail du compte {username}. Si c'est votre compte, confirmez l'adresse avec ce lien.",
+        "subject": "Confirmez votre adresse e-mail"
+      },
       "fact_address": "Adresse",
       "fact_attempts": "Tentatives",
       "fact_browser": "Navigateur",
@@ -8396,6 +8421,12 @@
       "footer_auto": "Ce message a été envoyé automatiquement. Les réponses ne sont pas lues.",
       "footer_sent": "Envoyé par NeoPBX à l'adresse {url}.",
       "greeting": "Bonjour {name},",
+      "identity_linked": {
+        "ended": "Tous les accès antérieurs au compte ont pris fin : sessions, applications, jetons d'API, passkeys, le mot de passe et le second facteur.",
+        "lead": "{username} se connecte maintenant via {provider}, avec l'adresse à laquelle ce message a été envoyé.",
+        "not_you": "Si vous ne vous êtes pas connecté via {provider}, prévenez votre administrateur maintenant.",
+        "subject": "Votre compte se connecte maintenant via {provider}"
+      },
       "link_expires": "Le lien fonctionne une seule fois, jusqu'au {time}.",
       "link_hint": "Si le bouton ne fonctionne pas, ouvrez cette adresse :",
       "live_chat": {
@@ -10466,6 +10497,11 @@
     "done": "Terminé",
     "email": "E-mail",
     "email_invalid": "Saisissez une adresse e-mail comme name@example.com.",
+    "email_mark_confirmed": "Marquer comme confirmée",
+    "email_mark_confirmed_body": "Ne le faites que si vous savez que l'adresse appartient à {name}. Une adresse confirmée peut lier le compte à un fournisseur de connexion.",
+    "email_mark_confirmed_title": "Marquer {email} comme confirmée ?",
+    "email_marked_confirmed": "Adresse marquée comme confirmée.",
+    "email_unconfirmed": "Non confirmée",
     "enable": "Activer le compte",
     "enable_consequence": "Le compte peut de nouveau se connecter.",
     "enabled_done": "{name} activé.",
@@ -11007,7 +11043,6 @@
       "chat_title": "Nouveau message de chat",
       "denied": "Le navigateur bloque les notifications pour ce site. Autorisez-les dans les paramètres du site.",
       "dismissed": "Les notifications n'ont pas été autorisées.",
-      "explain": "Recevez une notification pour les appels entrants quand aucun onglet du téléphone n'est ouvert. Un clic ouvre le téléphone et prend l'appel s'il sonne encore.",
       "failed": "Le push n'a pas pu être modifié. Réessayez.",
       "install_first": "Sur iPhone et iPad, ajoutez d'abord le téléphone à l'écran d'accueil (Partager, puis Sur l'écran d'accueil), puis ouvrez-le depuis là.",
       "missed": "Appel manqué",
