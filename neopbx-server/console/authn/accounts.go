@@ -261,10 +261,12 @@ func UpdateProfile(ctx context.Context, tx *store.Tx, id int64, p Profile, now t
 	return err
 }
 
-// SetPassword stores a new password hash.
+// SetPassword stores a new password hash. It does not move updated_at:
+// the password is no field of the person page, whose saves updated_at
+// guards (#891).
 func SetPassword(ctx context.Context, tx *store.Tx, id int64, hash string, now time.Time) error {
-	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
-		hash, store.TimeValue(now), store.TimeValue(now), id); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ? WHERE id = ?`,
+		hash, store.TimeValue(now), id); err != nil {
 		return err
 	}
 	_, err := appsession.EndAccount(ctx, tx, id)

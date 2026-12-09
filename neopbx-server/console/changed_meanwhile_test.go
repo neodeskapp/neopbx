@@ -81,7 +81,10 @@ func TestThePersonsOwnSettingsDoNotRefuseAnAdminsSave(t *testing.T) {
 		lena.do("PUT", "/api/accessibility", map[string]any{"reduce_motion": "on", "more_contrast": "system",
 			"underline_links": true, "readable_font": false, "no_single_key_shortcuts": false, "pause_live_updates": false}).want(t, 200, "her accessibility")
 		lena.do("PUT", "/api/voicemail/boxes/"+box+"/pin", map[string]any{"pin": "482916"}).want(t, 200, "her PIN")
-		lena.stepUp("lena-password")
+		lena.do("PUT", "/api/me/password", map[string]any{"current_password": "lena-password", "new_password": "lena-new-password-1"}).
+			want(t, 200, "her password")
+		lena = s.login("lena", "lena-new-password-1", "192.0.2.183")
+		lena.stepUp("lena-new-password-1")
 		enrol(t, s, lena)
 		var pin string
 		if err := db.QueryRow(context.Background(), `SELECT pin_hash FROM voicemail_boxes WHERE id = ?`, box).Scan(&pin); err != nil || pin == "" {
