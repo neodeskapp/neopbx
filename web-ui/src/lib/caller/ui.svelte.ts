@@ -16,8 +16,8 @@ import type { MoveTarget } from '#lib/api/owndevices.ts';
 import type { Message } from '#lib/api/voicemail.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
 import { formatClock } from '#lib/i18n/format.ts';
-import { ERROR_KEY } from '#lib/softphone/labels.ts';
-import { SoftphoneError, type CallSnapshot, type Snapshot } from '#lib/softphone/types.ts';
+import { END_KEY, ERROR_KEY } from '#lib/softphone/labels.ts';
+import { SoftphoneError, type CallSnapshot, type EndReason, type Snapshot } from '#lib/softphone/types.ts';
 import { readPref, writePref } from '#lib/util/storage.ts';
 import { caller } from '#lib/webcaller/caller.svelte.ts';
 import { engineCallFor } from '#lib/webcaller/callmatch.ts';
@@ -391,6 +391,8 @@ class CallerUi {
 		for (const c of s.calls) {
 			if (this.seen.get(c.id) === c.state) continue;
 			this.seen.set(c.id, c.state);
+			const why = c.state === 'ended' ? failedText(c) : '';
+			if (why) this.say(why);
 			held = c.state === 'held' ? { ...held, [c.id]: now } : without(held, c.id);
 			recovering =
 				c.state === 'recovering'
@@ -423,6 +425,26 @@ class CallerUi {
 		const ended = Object.keys(this.recordingSince).filter((id) => !up.some((x) => x.id === id));
 		if (ended.length) this.recordingSince = without(this.recordingSince, ...ended);
 	}
+}
+
+/** Ends of a call one placed that the person must hear about: it never came about */
+const PLACED_FAILED: readonly EndReason[] = [
+	'busy',
+	'declined',
+	'not_found',
+	'unavailable',
+	'no_answer',
+	'failed'
+];
+/** Ends that cut any call short */
+const CUT_SHORT: readonly EndReason[] = ['network', 'microphone'];
+
+/** Why a call failed, in plain words, or '' for an end that needs no word (hung up, answered elsewhere) */
+export function failedText(c: Pick<CallSnapshot, 'direction' | 'end'>): string {
+	if (!c.end) return '';
+	if (CUT_SHORT.includes(c.end) || (c.direction === 'outgoing' && PLACED_FAILED.includes(c.end)))
+		return t(END_KEY[c.end]);
+	return '';
 }
 
 export const ui = new CallerUi();
