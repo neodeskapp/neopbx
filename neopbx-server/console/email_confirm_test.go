@@ -443,3 +443,35 @@ func TestAnAdminCannotConfirmTheirOwnAddress(t *testing.T) {
 		}
 	})
 }
+
+// The confirmation belongs to the address, not to the account: an
+// address an admin sets as not confirmed, or one the person takes away,
+// does not keep the flag of the address before, and links nobody.
+func TestTheFlagDoesNotOutliveItsAddress(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, owner, p, id, _ := confirmingServer(t, db, nil)
+		dept := defaultDepartment(t, owner)
+		eve := s.addUser(owner, "eve", dept, "user")
+		owner.do("PATCH", "/api/users/"+eve, map[string]any{"email": "eve@fernhill-it.example"}).want(t, 200, "admin sets")
+		u := owner.do("PATCH", "/api/users/"+eve, map[string]any{"email": mira.Email, "email_confirmed": false}).want(t, 200, "unconfirmed").data()
+		if u["email"] != mira.Email || u["email_confirmed"] != false {
+			t.Fatalf("a new address kept the old one's confirmation: %v", u)
+		}
+		if a := providerSignIn(t, s.client("192.0.2.200"), p, id, mira); a.header.Get("Location") != "/login?error=no_account" {
+			t.Fatalf("the address linked: %d %s", a.status, a.header.Get("Location"))
+		}
+
+		ben := s.addUser(owner, "ben", dept, "user")
+		owner.do("PATCH", "/api/users/"+ben, map[string]any{"email": "ben@fernhill-it.example"}).want(t, 200, "admin sets")
+		bc := s.login("ben", "ben-password", "192.0.2.201")
+		bc.stepUp("ben-password")
+		if me := bc.do("PATCH", "/api/me", map[string]any{"email": ""}).want(t, 200, "take it away").data(); me["email"] != "" ||
+			me["email_confirmed"] != false {
+			t.Fatalf("an empty address is confirmed: %v", me)
+		}
+		var flag int
+		if err := db.QueryRow(context.Background(), `SELECT email_confirmed FROM accounts WHERE username = 'ben'`).Scan(&flag); err != nil || flag != 0 {
+			t.Fatalf("stored flag %d %v", flag, err)
+		}
+	})
+}
