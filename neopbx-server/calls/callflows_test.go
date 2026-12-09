@@ -18,7 +18,11 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
 	"github.com/neodeskapp/neopbx/neopbx-server/calls/sandbox"
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	"github.com/neodeskapp/neopbx/neopbx-server/internal/fakeneodesk"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 	"github.com/neodeskapp/neopbx/neopbx-server/recording"
@@ -139,7 +143,15 @@ func startFlow(t *testing.T) (*calls.PBX, *shop) {
 // flows, with the speaker's tone files in Asterisk.
 func startFlowWith(t *testing.T, flows flowStore, speaker callflows.ToneSpeaker) *calls.PBX {
 	t.Helper()
-	rt := &callflows.Runtime{Flows: flows, Speaker: speaker, Requests: callflows.HTTPRequester{
+	return startFlowWithLookups(t, flows, speaker, nil)
+}
+
+// startFlowWithLookups is startFlowWith with lookup providers for the
+// flows' lookup steps.
+func startFlowWithLookups(t *testing.T, flows flowStore, speaker callflows.ToneSpeaker,
+	lookups map[string]callflows.LookupProvider) *calls.PBX {
+	t.Helper()
+	rt := &callflows.Runtime{Lookups: lookups, Flows: flows, Speaker: speaker, Requests: callflows.HTTPRequester{
 		Settings: func(context.Context) (callflows.Settings, error) {
 			return callflows.Settings{AllowedNetworks: []string{"127.0.0.1"}, AllowHTTP: true}, nil
 		}}}
@@ -555,6 +567,89 @@ func TestCallFlowRecordsTheCallByTheCallersAnswer(t *testing.T) {
 			must(t, err)
 			if len(rows) != 0 {
 				t.Errorf("recorded although the caller said no: %+v", rows)
+			}
+		})
+	}
+}
+
+// The lookup step with the server's lookup providers, through the real
+// Asterisk and the real lookup part asking a fake NeoDesk: a number the
+// NeoDesk knows puts the caller through to Bob, one it does not know takes
+// the "not found" way and its prompt.
+func TestCallFlowLooksTheCallerUpWithTheLookupProviders(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		number string
+		found  bool
+	}{
+		{"a number the NeoDesk knows", "+493023125700", true},
+		{"a number nobody knows", "+493023125799", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			nd := fakeneodesk.Start("nd-token", fakeneodesk.People...)
+			t.Cleanup(nd.Close)
+			db := storetest.Migrated(t)
+			lk, err := lookup.New(lookup.Options{DB: db, Secret: "test-only-secret-0123456789"})
+			must(t, err)
+			tpl, _ := lookup.Shipped(lookup.TemplateNeoDesk)
+			sealed, err := lk.SealSecret("nd-token", nd.URL)
+			must(t, err)
+			p := lookup.Provider{Name: "NeoDesk", Template: tpl.ID, Enabled: true, BaseURL: nd.URL, AuthKind: tpl.AuthKind,
+				AllowedNetworks: []string{"127.0.0.0/8"}, TimeoutMS: 2000, CacheSeconds: 300, Mapping: tpl.Mapping,
+				Departments: []int64{}, SealedSecret: sealed}
+			must(t, p.Check())
+			must(t, db.InTx(context.Background(), func(tx *store.Tx) error {
+				_, err := lookup.Create(context.Background(), tx, p, time.Now())
+				return err
+			}))
+			lk.Invalidate()
+			cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+			d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+				Variables: []callflows.Variable{{Name: "name", Type: "string"}},
+				Nodes: []callflows.Node{
+					{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+					{ID: "who", Type: callflows.TypeLookup, Config: cfg(callflows.LookupConfig{Provider: callflows.ProvidersName,
+						Number: "'" + tc.number + "'", NameVariable: "name"})},
+					{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+						Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+					{ID: "bye", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+				},
+				Edges: []callflows.Edge{{From: "start", Port: "next", To: "who"}, {From: "who", Port: "found", To: "bob"},
+					{From: "who", Port: "not_found", To: "bye"}}}
+			prog, fs := callflows.Check(d, callflows.Env{Providers: []string{"phonebook", callflows.ProvidersName}})
+			if callflows.HasErrors(fs) {
+				t.Fatalf("the flow has problems: %+v", fs)
+			}
+			flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}, Program: prog}}
+			speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"general.goodbye": flowByeTone}}
+			pbx := startFlowWithLookups(t, flows, speaker, map[string]callflows.LookupProvider{
+				callflows.ProvidersName: callflows.LookupProviders{Service: lk}})
+			ctx := pbx.Context()
+			outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+			must(t, err)
+			out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+			must(t, err)
+			if tc.found {
+				in, err := pbx.Phone("b1").WaitCall(ctx)
+				must(t, err)
+				must(t, in.Answer(ctx))
+				must(t, out.WaitAnswered(ctx))
+				must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+				must(t, in.HearsOnly(ctx, outside.Tone()))
+				must(t, out.Hangup(ctx))
+			} else {
+				must(t, out.WaitAnswered(ctx))
+				must(t, out.Hears(ctx, flowByeTone))
+			}
+			rec, err := pbx.WaitEnded(ctx, "c1")
+			must(t, err)
+			want := map[bool]string{true: "start,who,bob", false: "start,who,bye"}[tc.found]
+			if seg := flowSegment(t, rec); seg.Detail != want {
+				t.Errorf("path %q, want %q", seg.Detail, want)
+			}
+			if q := nd.Queries(); len(q) != 1 {
+				t.Errorf("the NeoDesk was asked %v", q)
 			}
 		})
 	}

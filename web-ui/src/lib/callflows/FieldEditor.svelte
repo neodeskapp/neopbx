@@ -526,7 +526,13 @@
 		>
 	</fieldset>
 {:else}
-	<Field {label} hint={fieldHint(field.name)} error={errorText} required={field.required}>
+	<!-- The number hint is about the transfer's template, not a lookup's expression -->
+	<Field
+		{label}
+		hint={field.name === 'number' && field.kind === 'expression' ? undefined : fieldHint(field.name)}
+		error={errorText}
+		required={field.required}
+	>
 		{#snippet children(f)}
 			{#if multiline}
 				<Textarea

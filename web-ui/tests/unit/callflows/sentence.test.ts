@@ -103,6 +103,15 @@ describe('sentence', () => {
 		expect(sentence(node('record_call', { record: 'no' }), names, t)).toBe('Record nothing on this call');
 	});
 
+	test('a lookup names where it looks', () => {
+		expect(sentence(node('lookup', { provider: 'phonebook', number: 'caller.number' }), names, t)).toBe(
+			'Look up caller.number in the phonebook'
+		);
+		expect(sentence(node('lookup', { provider: 'providers', number: 'caller.number' }), names, t)).toBe(
+			'Look up caller.number with the lookup providers'
+		);
+	});
+
 	test('the language step names the language', () => {
 		expect(sentence(node('set_language', { language: 'de' }), names, t)).toBe('Speak German from here');
 	});

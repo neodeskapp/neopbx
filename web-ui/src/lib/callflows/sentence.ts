@@ -184,7 +184,9 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 				: t('callflows.story.http_none');
 		}
 		case 'lookup':
-			return t('callflows.story.lookup', { number: str(c.number) || 'caller.number' });
+			return c.provider === 'providers'
+				? t('callflows.story.lookup_providers', { number: str(c.number) || 'caller.number' })
+				: t('callflows.story.lookup', { number: str(c.number) || 'caller.number' });
 		case 'email': {
 			const to = str(c.to);
 			return to

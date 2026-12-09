@@ -9,6 +9,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
 )
 
 // MailQueue is the Mailer of the server: it puts a flow's mail into the
@@ -82,4 +83,27 @@ func (p PhonebookLookup) Lookup(ctx context.Context, departmentID int64, number 
 		name = company
 	}
 	return LookupResult{Name: name, Company: company}, true, nil
+}
+
+// ProvidersName is the lookup provider of a flow that asks the server's
+// lookup providers (docs/lookup.md) of the flow's department, such as
+// NeoDesk and the REST template, the first in their order that knows the
+// number winning. Each provider keeps its own address guard and cache.
+const ProvidersName = "providers"
+
+// LookupProviders answers the lookup step from the lookup part.
+type LookupProviders struct {
+	Service *lookup.Service
+}
+
+// Lookup asks the providers of the department for a number in E.164.
+func (p LookupProviders) Lookup(ctx context.Context, departmentID int64, number string) (LookupResult, bool, error) {
+	if p.Service == nil || !strings.HasPrefix(number, "+") {
+		return LookupResult{}, false, nil
+	}
+	c, err := p.Service.Providers(ctx, []int64{departmentID}, number)
+	if err != nil || c == nil {
+		return LookupResult{}, false, err
+	}
+	return LookupResult{Name: c.Name, Company: c.Company}, true, nil
 }
