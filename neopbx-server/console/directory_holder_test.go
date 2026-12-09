@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -213,6 +214,15 @@ func TestADirectoryAccountWithoutItsEntryStopsSigningIn(t *testing.T) {
 		// waits for a second answer, then disables her
 		if a := passkeySignIn(t, secureClient(s, "192.0.2.149"), key, ""); a.status != 403 || a.code() != "account_disabled" {
 			t.Errorf("a passkey of a gone entry: %d %s", a.status, a.raw)
+		}
+		// A step-up with the passkey asks the directory too
+		token, opts := ceremonyOf(t, lea.do("POST", "/api/auth/step-up/passkey", map[string]any{}).want(t, 200, "step-up options"))
+		cred, err := key.Get(opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a := lea.do("POST", "/api/auth/step-up", map[string]any{"passkey": map[string]any{"ceremony": token, "credential": json.RawMessage(cred)}}); a.status != 403 {
+			t.Errorf("a step-up with the passkey of a gone entry: %d %s", a.status, a.raw)
 		}
 		if got := run("first"); got.Held || len(got.Waiting) != 1 || len(got.Disabled) != 0 {
 			t.Fatalf("the first answer: %+v", got)

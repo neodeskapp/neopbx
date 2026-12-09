@@ -550,18 +550,26 @@ func (s *Service) CheckPasskeySignIn(ctx context.Context, a Account, ip string) 
 		s.record(ctx, a.Username, addr, false)
 		return ErrDisabled
 	}
-	// A passkey proves the person to this server only: a directory
-	// account signs in while the directory still has its entry, as with
-	// its password. With the directory switched off nothing is asked.
-	if dir := s.directory; dir != nil && a.IdentitySource == SourceLDAP && dir.Enabled(ctx) {
-		if err := dir.Holds(ctx, a); err != nil {
-			if errors.Is(err, ErrEntryGone) {
-				s.record(ctx, a.Username, addr, false)
-			}
-			return err
+	if err := s.CheckDirectoryEntry(ctx, a); err != nil {
+		if errors.Is(err, ErrEntryGone) {
+			s.record(ctx, a.Username, addr, false)
 		}
+		return err
 	}
 	s.record(ctx, a.Username, addr, true)
+	return nil
+}
+
+// CheckDirectoryEntry is the directory's part of a proof without the
+// password (a passkey's sign-in or step-up). A passkey proves the person
+// to this server only: a directory account passes while the directory
+// still has its entry, as with its password; ErrEntryGone or
+// ErrDirectoryDown otherwise. Other accounts, and every account with the
+// directory switched off, pass without asking.
+func (s *Service) CheckDirectoryEntry(ctx context.Context, a Account) error {
+	if dir := s.directory; dir != nil && a.IdentitySource == SourceLDAP && dir.Enabled(ctx) {
+		return dir.Holds(ctx, a)
+	}
 	return nil
 }
 
