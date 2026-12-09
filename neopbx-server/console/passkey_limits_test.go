@@ -1,8 +1,10 @@
 package console
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -34,6 +36,19 @@ func TestPasskeyStepsCountOnTheLimitersOfTheirCodeRoutes(t *testing.T) {
 		}
 		if a := c.do("POST", "/api/auth/login/second-factor", map[string]any{"challenge": "a-challenge", "code": "000000"}); a.status != 429 {
 			t.Errorf("a code after two passkey answers: %d %s", a.status, a.raw)
+		}
+
+		// Spaces before the challenge don't move a passkey answer to another
+		// limiter: the limiter reads the whole body, as the route does
+		c = s.client("192.0.2.144")
+		padded := []byte(`{"ceremony":"a-ceremony","credential":{},` + strings.Repeat(" ", signin.MaxCredentialBytes+8192) + `"challenge":"a-challenge"}`)
+		for i := range 2 {
+			if a := c.do("POST", "/api/auth/login/second-factor", map[string]any{"challenge": "a-challenge", "code": "000000"}); a.status == 429 {
+				t.Fatalf("code %d before the padded answer: 429", i+1)
+			}
+		}
+		if a := c.do("POST", "/api/auth/passkey", padded); a.status != 429 {
+			t.Errorf("a padded passkey answer as the third second step: %d %s", a.status, a.raw)
 		}
 
 		// A passkey sign-in without a username is a first step: it counts on

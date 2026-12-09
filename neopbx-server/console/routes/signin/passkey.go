@@ -1,10 +1,8 @@
 package signin
 
 import (
-	"bytes"
 	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
@@ -12,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/middleware"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/passkeys"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
@@ -71,23 +70,18 @@ func credentialOK(raw json.RawMessage) bool {
 // stepLimit puts the limiter of the step in front of a passkey answer:
 // second for the second step of a password sign-in (a body with a
 // challenge), the one /api/auth/login/second-factor counts on, else login.
-// A body it cannot read counts on login; the handler refuses it.
+// It reads the whole body the pipeline read for the handler, so that
+// nothing in front of the challenge hides it. A body it cannot read
+// counts on login; the handler refuses it.
 func stepLimit(login, second *limits.Limiter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			l := login
-			if r.Body != nil {
-				body, err := io.ReadAll(io.LimitReader(r.Body, MaxCredentialBytes+4096))
-				r.Body = struct {
-					io.Reader
-					io.Closer
-				}{io.MultiReader(bytes.NewReader(body), r.Body), r.Body}
-				var in struct {
-					Challenge string `json:"challenge"`
-				}
-				if err == nil && json.Unmarshal(body, &in) == nil && in.Challenge != "" {
-					l = second
-				}
+			var in struct {
+				Challenge string `json:"challenge"`
+			}
+			if body := middleware.Body(r); body != nil && json.Unmarshal(body, &in) == nil && in.Challenge != "" {
+				l = second
 			}
 			l.Middleware(next).ServeHTTP(w, r)
 		})
