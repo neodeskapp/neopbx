@@ -125,10 +125,10 @@ type Runtime struct {
 	// recording folder; "" is "callflows".
 	RecordingPrefix string
 
-	mu      sync.Mutex
+	mu sync.Mutex
 	// recordings reads and deletes finished recordings (SetRecordings).
 	recordings asterisk.Recordings
-	pending sync.WaitGroup
+	pending    sync.WaitGroup
 }
 
 // SetRecordings sets where finished recordings are read and deleted (the
