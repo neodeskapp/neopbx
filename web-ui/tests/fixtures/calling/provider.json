@@ -5,28 +5,35 @@
 		"country": "DE",
 		"provider": "Plusnet",
 		"product": "IPfonie Basic",
+		"aliases": [],
 		"sources": ["https://www.plusnet.de/go/ipfoniebasic.extended.installationshinweise"],
 		"variants": [
 			{
 				"id": "registration",
+				"label_key": "",
 				"mode": "register",
+				"login_per_number": false,
 				"transports": ["udp"],
+				"srtp_transports": [],
 				"recommended_transport": "",
 				"fields": [
 					{
 						"id": "login",
 						"label_key": "providers.fields.sip_login",
-						"required": true
+						"required": true,
+						"per_number": false
 					},
 					{
 						"id": "password",
 						"label_key": "providers.fields.sip_password",
-						"required": true
+						"required": true,
+						"per_number": false
 					},
 					{
 						"id": "numbers",
 						"label_key": "providers.fields.numbers",
-						"required": true
+						"required": true,
+						"per_number": false
 					}
 				],
 				"profile": {
