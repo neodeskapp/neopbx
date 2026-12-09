@@ -294,6 +294,29 @@ describe('the call screen', () => {
 		expect(screen.getByRole('button', { name: 'Hang up' })).toBeVisible();
 	});
 
+	test('by keyboard the call goes from the keys to the words to Hang up, in one order', () => {
+		const { container } = render(CallPanel, {
+			call: { ...base, recordingSeconds: null },
+			features: { ...features, record: true, move: true, mini: true },
+			on: handlers()
+		});
+		const order = [...container.querySelectorAll<HTMLButtonElement>('.np-call button')].map(
+			(b) => b.getAttribute('aria-label') ?? b.textContent?.trim()
+		);
+		expect(order).toEqual([
+			'Mute',
+			'Hold',
+			'Keypad',
+			'Transfer',
+			'Add person',
+			'Record',
+			'Audio',
+			'Move this call',
+			'Mini window',
+			'Hang up'
+		]);
+	});
+
 	test('the desktop has no Keypad control, because its dial pad is on the screen', () => {
 		render(CallPanel, { call: base, features: { ...features, keypad: false }, on: handlers() });
 		expect(screen.queryByRole('button', { name: 'Keypad' })).toBeNull();

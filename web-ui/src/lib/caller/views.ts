@@ -105,6 +105,15 @@ export function moveTargetName(m: CallMove, deviceName: (id: string) => string):
 	return m.to_mobile ? t('webcaller.move.mobile') : deviceName(m.to_device_id) || m.to_device_id;
 }
 
+/**
+ * The move of a call away from this device, or null. A move that brought
+ * the call here from another device of the person is not one: on the
+ * device that took it, the call is an ordinary call with its controls.
+ */
+export function moveAway(m: CallMove | null, here: string | null): CallMove | null {
+	return m && here && m.from_device_id === here ? m : null;
+}
+
 /** One line about a move of this device's call, null while none is under way */
 export function moveStatus(
 	m: CallMove | null,
