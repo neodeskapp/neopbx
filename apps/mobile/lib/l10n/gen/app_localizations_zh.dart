@@ -438,6 +438,247 @@ class AppLocalizationsZh extends AppLocalizations {
   String get cancel => '取消';
 
   @override
+  String get carAddPerson => '添加他人';
+
+  @override
+  String get carAddTo => '加入通话';
+
+  @override
+  String get carAnswer => '接听';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => '空闲';
+
+  @override
+  String get carAway => '离开';
+
+  @override
+  String get carCall => '呼叫';
+
+  @override
+  String get carCallBack => '回拨';
+
+  @override
+  String carCalledLine(String line) {
+    return '呼叫了 $line';
+  }
+
+  @override
+  String get carCalling => '正在呼叫';
+
+  @override
+  String get carContacts => '联系人';
+
+  @override
+  String get carDecline => '拒接';
+
+  @override
+  String get carDelete => '删除';
+
+  @override
+  String get carDoNotDisturb => '勿扰';
+
+  @override
+  String get carEmptyRoom => '会议室里没有人';
+
+  @override
+  String get carFavourites => '收藏';
+
+  @override
+  String get carHangUp => '挂断';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name，保持中';
+  }
+
+  @override
+  String get carHold => '保持';
+
+  @override
+  String get carInUse => '正在使用';
+
+  @override
+  String get carIncoming => '来电';
+
+  @override
+  String get carIncomingCall => '来电';
+
+  @override
+  String get carLockedText => '停车后再解锁 NeoPBX。';
+
+  @override
+  String get carLockedTitle => 'NeoPBX 已锁定';
+
+  @override
+  String get carLoggedIn => '已登录';
+
+  @override
+  String get carLoggedOut => '已退出';
+
+  @override
+  String get carMarkHeard => '标为已听';
+
+  @override
+  String get carMarkNew => '标为新留言';
+
+  @override
+  String get carMeetings => '会议和会议室';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX 不能使用麦克风。停车后在设置中允许。';
+
+  @override
+  String get carMissed => '未接';
+
+  @override
+  String get carMore => '更多';
+
+  @override
+  String get carMute => '静音';
+
+  @override
+  String get carMuted => '已静音';
+
+  @override
+  String get carNeedsPin => '需要 PIN 码';
+
+  @override
+  String get carNewMessage => '新';
+
+  @override
+  String get carNoCalls => '还没有通话';
+
+  @override
+  String get carNoColleagues => '没有同事';
+
+  @override
+  String get carNoContacts => '没有联系人';
+
+  @override
+  String get carNoFavourites => '还没有收藏';
+
+  @override
+  String get carNoMeetings => '今天没有会议';
+
+  @override
+  String get carNoNumber => '没有号码';
+
+  @override
+  String get carNoQueues => '你不在任何队列中';
+
+  @override
+  String get carNoVoicemail => '没有语音留言';
+
+  @override
+  String get carNotByPhone => '不能通过电话';
+
+  @override
+  String get carOffline => '离线';
+
+  @override
+  String get carOfflineText => '没有网络。NeoPBX 会自动重新连接。';
+
+  @override
+  String get carOnCall => '通话中';
+
+  @override
+  String get carOnHold => '保持中';
+
+  @override
+  String get carOtherCalls => '其他通话';
+
+  @override
+  String get carOutgoing => '去电';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '会议室里有 $count 人';
+  }
+
+  @override
+  String get carPhoneSystem => '电话系统';
+
+  @override
+  String get carPlay => '播放';
+
+  @override
+  String get carQueues => '队列';
+
+  @override
+  String get carRecent => '最近';
+
+  @override
+  String get carReconnecting => '正在重新连接';
+
+  @override
+  String get carResume => '恢复';
+
+  @override
+  String get carRinging => '响铃中';
+
+  @override
+  String get carRooms => '电话会议室';
+
+  @override
+  String get carRunningNow => '正在进行';
+
+  @override
+  String get carSignedOutText => '停车后再登录 NeoPBX。';
+
+  @override
+  String get carSignedOutTitle => '未登录';
+
+  @override
+  String carStartsAt(String time) {
+    return '$time 开始';
+  }
+
+  @override
+  String get carStatus => '状态';
+
+  @override
+  String get carStop => '停止';
+
+  @override
+  String get carSwap => '切换';
+
+  @override
+  String get carTalking => '通话中';
+
+  @override
+  String get carTeam => '团队';
+
+  @override
+  String get carToday => '今天';
+
+  @override
+  String get carTransfer => '转接';
+
+  @override
+  String get carTransferTo => '转接给';
+
+  @override
+  String get carUnmute => '取消静音';
+
+  @override
+  String get carUnreachableText => '电话系统没有响应。NeoPBX 会自动重试。';
+
+  @override
+  String get carVoicemail => '语音信箱';
+
+  @override
+  String carWaiting(String count) {
+    return '$count 人在等待';
+  }
+
+  @override
+  String get carYourRoom => '你的会议室';
+
+  @override
   String get chatActionFailed => '操作失败，请重试。';
 
   @override
@@ -3514,6 +3755,247 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get cancel => '取消';
+
+  @override
+  String get carAddPerson => '新增其他人';
+
+  @override
+  String get carAddTo => '加入通話';
+
+  @override
+  String get carAnswer => '接聽';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => '有空';
+
+  @override
+  String get carAway => '離開';
+
+  @override
+  String get carCall => '撥打';
+
+  @override
+  String get carCallBack => '回撥';
+
+  @override
+  String carCalledLine(String line) {
+    return '撥打了 $line';
+  }
+
+  @override
+  String get carCalling => '正在撥號';
+
+  @override
+  String get carContacts => '聯絡人';
+
+  @override
+  String get carDecline => '拒接';
+
+  @override
+  String get carDelete => '刪除';
+
+  @override
+  String get carDoNotDisturb => '勿擾';
+
+  @override
+  String get carEmptyRoom => '會議室裡沒有人';
+
+  @override
+  String get carFavourites => '我的最愛';
+
+  @override
+  String get carHangUp => '掛斷';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name，保留中';
+  }
+
+  @override
+  String get carHold => '保留';
+
+  @override
+  String get carInUse => '使用中';
+
+  @override
+  String get carIncoming => '來電';
+
+  @override
+  String get carIncomingCall => '來電';
+
+  @override
+  String get carLockedText => '停車後再解鎖 NeoPBX。';
+
+  @override
+  String get carLockedTitle => 'NeoPBX 已鎖定';
+
+  @override
+  String get carLoggedIn => '已登入';
+
+  @override
+  String get carLoggedOut => '已登出';
+
+  @override
+  String get carMarkHeard => '標為已聽';
+
+  @override
+  String get carMarkNew => '標為新留言';
+
+  @override
+  String get carMeetings => '會議和會議室';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX 無法使用麥克風。停車後在設定中允許。';
+
+  @override
+  String get carMissed => '未接';
+
+  @override
+  String get carMore => '更多';
+
+  @override
+  String get carMute => '靜音';
+
+  @override
+  String get carMuted => '已靜音';
+
+  @override
+  String get carNeedsPin => '需要 PIN 碼';
+
+  @override
+  String get carNewMessage => '新';
+
+  @override
+  String get carNoCalls => '還沒有通話';
+
+  @override
+  String get carNoColleagues => '沒有同事';
+
+  @override
+  String get carNoContacts => '沒有聯絡人';
+
+  @override
+  String get carNoFavourites => '還沒有我的最愛';
+
+  @override
+  String get carNoMeetings => '今天沒有會議';
+
+  @override
+  String get carNoNumber => '沒有號碼';
+
+  @override
+  String get carNoQueues => '你不在任何佇列中';
+
+  @override
+  String get carNoVoicemail => '沒有語音留言';
+
+  @override
+  String get carNotByPhone => '無法透過電話';
+
+  @override
+  String get carOffline => '離線';
+
+  @override
+  String get carOfflineText => '沒有網路。NeoPBX 會自動重新連線。';
+
+  @override
+  String get carOnCall => '通話中';
+
+  @override
+  String get carOnHold => '保留中';
+
+  @override
+  String get carOtherCalls => '其他通話';
+
+  @override
+  String get carOutgoing => '撥出';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '會議室裡有 $count 人';
+  }
+
+  @override
+  String get carPhoneSystem => '電話系統';
+
+  @override
+  String get carPlay => '播放';
+
+  @override
+  String get carQueues => '佇列';
+
+  @override
+  String get carRecent => '最近';
+
+  @override
+  String get carReconnecting => '正在重新連線';
+
+  @override
+  String get carResume => '繼續通話';
+
+  @override
+  String get carRinging => '響鈴中';
+
+  @override
+  String get carRooms => '電話會議室';
+
+  @override
+  String get carRunningNow => '正在進行';
+
+  @override
+  String get carSignedOutText => '停車後再登入 NeoPBX。';
+
+  @override
+  String get carSignedOutTitle => '未登入';
+
+  @override
+  String carStartsAt(String time) {
+    return '$time 開始';
+  }
+
+  @override
+  String get carStatus => '狀態';
+
+  @override
+  String get carStop => '停止';
+
+  @override
+  String get carSwap => '切換';
+
+  @override
+  String get carTalking => '通話中';
+
+  @override
+  String get carTeam => '團隊';
+
+  @override
+  String get carToday => '今天';
+
+  @override
+  String get carTransfer => '轉接';
+
+  @override
+  String get carTransferTo => '轉接給';
+
+  @override
+  String get carUnmute => '取消靜音';
+
+  @override
+  String get carUnreachableText => '電話系統沒有回應。NeoPBX 會自動重試。';
+
+  @override
+  String get carVoicemail => '語音信箱';
+
+  @override
+  String carWaiting(String count) {
+    return '$count 人在等候';
+  }
+
+  @override
+  String get carYourRoom => '你的會議室';
 
   @override
   String get chatActionFailed => '操作失敗，請再試一次。';

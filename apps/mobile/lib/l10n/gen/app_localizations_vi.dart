@@ -441,6 +441,247 @@ class AppLocalizationsVi extends AppLocalizations {
   String get cancel => 'Hủy bỏ';
 
   @override
+  String get carAddPerson => 'Thêm người';
+
+  @override
+  String get carAddTo => 'Thêm vào cuộc gọi';
+
+  @override
+  String get carAnswer => 'Trả lời';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Rảnh';
+
+  @override
+  String get carAway => 'Vắng mặt';
+
+  @override
+  String get carCall => 'Gọi';
+
+  @override
+  String get carCallBack => 'Gọi lại';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Đã gọi $line';
+  }
+
+  @override
+  String get carCalling => 'Đang gọi';
+
+  @override
+  String get carContacts => 'Danh bạ';
+
+  @override
+  String get carDecline => 'Từ chối';
+
+  @override
+  String get carDelete => 'Xóa';
+
+  @override
+  String get carDoNotDisturb => 'Không làm phiền';
+
+  @override
+  String get carEmptyRoom => 'Không có ai trong phòng';
+
+  @override
+  String get carFavourites => 'Yêu thích';
+
+  @override
+  String get carHangUp => 'Gác máy';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, đang giữ máy';
+  }
+
+  @override
+  String get carHold => 'Giữ máy';
+
+  @override
+  String get carInUse => 'Đang dùng';
+
+  @override
+  String get carIncoming => 'Đến';
+
+  @override
+  String get carIncomingCall => 'Cuộc gọi đến';
+
+  @override
+  String get carLockedText => 'Mở khóa NeoPBX khi bạn đã đỗ xe.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX đang bị khóa';
+
+  @override
+  String get carLoggedIn => 'Đã đăng nhập';
+
+  @override
+  String get carLoggedOut => 'Đã đăng xuất';
+
+  @override
+  String get carMarkHeard => 'Đánh dấu đã nghe';
+
+  @override
+  String get carMarkNew => 'Đánh dấu là mới';
+
+  @override
+  String get carMeetings => 'Cuộc họp và phòng';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX không được dùng micrô. Hãy cho phép trong cài đặt khi bạn đã đỗ xe.';
+
+  @override
+  String get carMissed => 'Nhỡ';
+
+  @override
+  String get carMore => 'Thêm';
+
+  @override
+  String get carMute => 'Tắt tiếng';
+
+  @override
+  String get carMuted => 'Đã tắt tiếng';
+
+  @override
+  String get carNeedsPin => 'Cần mã PIN';
+
+  @override
+  String get carNewMessage => 'Mới';
+
+  @override
+  String get carNoCalls => 'Chưa có cuộc gọi';
+
+  @override
+  String get carNoColleagues => 'Không có đồng nghiệp';
+
+  @override
+  String get carNoContacts => 'Không có danh bạ';
+
+  @override
+  String get carNoFavourites => 'Chưa có mục yêu thích';
+
+  @override
+  String get carNoMeetings => 'Hôm nay không có cuộc họp';
+
+  @override
+  String get carNoNumber => 'Không có số';
+
+  @override
+  String get carNoQueues => 'Bạn không ở hàng đợi nào';
+
+  @override
+  String get carNoVoicemail => 'Không có thư thoại';
+
+  @override
+  String get carNotByPhone => 'Không qua điện thoại';
+
+  @override
+  String get carOffline => 'Ngoại tuyến';
+
+  @override
+  String get carOfflineText => 'Không có mạng. NeoPBX sẽ tự kết nối lại.';
+
+  @override
+  String get carOnCall => 'Đang gọi';
+
+  @override
+  String get carOnHold => 'Đang giữ máy';
+
+  @override
+  String get carOtherCalls => 'Cuộc gọi khác';
+
+  @override
+  String get carOutgoing => 'Đi';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count người trong phòng';
+  }
+
+  @override
+  String get carPhoneSystem => 'Hệ thống điện thoại';
+
+  @override
+  String get carPlay => 'Phát';
+
+  @override
+  String get carQueues => 'Hàng đợi';
+
+  @override
+  String get carRecent => 'Gần đây';
+
+  @override
+  String get carReconnecting => 'Đang kết nối lại';
+
+  @override
+  String get carResume => 'Tiếp tục';
+
+  @override
+  String get carRinging => 'Đang đổ chuông';
+
+  @override
+  String get carRooms => 'Phòng hội nghị';
+
+  @override
+  String get carRunningNow => 'Đang diễn ra';
+
+  @override
+  String get carSignedOutText => 'Đăng nhập vào NeoPBX khi bạn đã đỗ xe.';
+
+  @override
+  String get carSignedOutTitle => 'Chưa đăng nhập';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Bắt đầu lúc $time';
+  }
+
+  @override
+  String get carStatus => 'Trạng thái';
+
+  @override
+  String get carStop => 'Dừng';
+
+  @override
+  String get carSwap => 'Hoán đổi';
+
+  @override
+  String get carTalking => 'Trong cuộc gọi';
+
+  @override
+  String get carTeam => 'Nhóm';
+
+  @override
+  String get carToday => 'Hôm nay';
+
+  @override
+  String get carTransfer => 'Chuyển tiếp';
+
+  @override
+  String get carTransferTo => 'Chuyển tiếp đến';
+
+  @override
+  String get carUnmute => 'Bật tiếng';
+
+  @override
+  String get carUnreachableText => 'Hệ thống điện thoại không phản hồi. NeoPBX sẽ tự thử lại.';
+
+  @override
+  String get carVoicemail => 'Hộp thư thoại';
+
+  @override
+  String carWaiting(String count) {
+    return '$count đang chờ';
+  }
+
+  @override
+  String get carYourRoom => 'Phòng của bạn';
+
+  @override
   String get chatActionFailed => 'Không thực hiện được. Thử lại.';
 
   @override

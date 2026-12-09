@@ -445,6 +445,248 @@ class AppLocalizationsHu extends AppLocalizations {
   String get cancel => 'Mégse';
 
   @override
+  String get carAddPerson => 'Valaki hozzáadása';
+
+  @override
+  String get carAddTo => 'Hozzáadás a híváshoz';
+
+  @override
+  String get carAnswer => 'Fogadás';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Szabad';
+
+  @override
+  String get carAway => 'Távol';
+
+  @override
+  String get carCall => 'Hívás';
+
+  @override
+  String get carCallBack => 'Visszahívás';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Hívta: $line';
+  }
+
+  @override
+  String get carCalling => 'Hívás folyamatban';
+
+  @override
+  String get carContacts => 'Névjegyek';
+
+  @override
+  String get carDecline => 'Elutasítás';
+
+  @override
+  String get carDelete => 'Törlés';
+
+  @override
+  String get carDoNotDisturb => 'Ne zavarjanak';
+
+  @override
+  String get carEmptyRoom => 'Senki sincs a teremben';
+
+  @override
+  String get carFavourites => 'Kedvencek';
+
+  @override
+  String get carHangUp => 'Hívás bontása';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, tartva';
+  }
+
+  @override
+  String get carHold => 'Tartás';
+
+  @override
+  String get carInUse => 'Használatban';
+
+  @override
+  String get carIncoming => 'Bejövő';
+
+  @override
+  String get carIncomingCall => 'Bejövő hívás';
+
+  @override
+  String get carLockedText => 'Oldd fel a NeoPBX-et, amikor parkolsz.';
+
+  @override
+  String get carLockedTitle => 'A NeoPBX zárolva van';
+
+  @override
+  String get carLoggedIn => 'Bejelentkezve';
+
+  @override
+  String get carLoggedOut => 'Kijelentkezve';
+
+  @override
+  String get carMarkHeard => 'Megjelölés meghallgatottként';
+
+  @override
+  String get carMarkNew => 'Megjelölés újként';
+
+  @override
+  String get carMeetings => 'Megbeszélések és termek';
+
+  @override
+  String get carMicrophoneText =>
+      'A NeoPBX nem használhatja a mikrofont. Engedélyezd a beállításokban, amikor parkolsz.';
+
+  @override
+  String get carMissed => 'Nem fogadott';
+
+  @override
+  String get carMore => 'Továbbiak';
+
+  @override
+  String get carMute => 'Némítás';
+
+  @override
+  String get carMuted => 'Némítva';
+
+  @override
+  String get carNeedsPin => 'PIN szükséges';
+
+  @override
+  String get carNewMessage => 'Új';
+
+  @override
+  String get carNoCalls => 'Még nincsenek hívások';
+
+  @override
+  String get carNoColleagues => 'Nincsenek kollégák';
+
+  @override
+  String get carNoContacts => 'Nincsenek névjegyek';
+
+  @override
+  String get carNoFavourites => 'Még nincsenek kedvencek';
+
+  @override
+  String get carNoMeetings => 'Ma nincs megbeszélés';
+
+  @override
+  String get carNoNumber => 'Nincs szám';
+
+  @override
+  String get carNoQueues => 'Egyik várólistában sem vagy';
+
+  @override
+  String get carNoVoicemail => 'Nincs hangüzenet';
+
+  @override
+  String get carNotByPhone => 'Telefonon nem';
+
+  @override
+  String get carOffline => 'Offline';
+
+  @override
+  String get carOfflineText => 'Nincs hálózat. A NeoPBX magától újra csatlakozik.';
+
+  @override
+  String get carOnCall => 'Hívásban';
+
+  @override
+  String get carOnHold => 'Tartva';
+
+  @override
+  String get carOtherCalls => 'Egyéb hívások';
+
+  @override
+  String get carOutgoing => 'Kimenő';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count a teremben';
+  }
+
+  @override
+  String get carPhoneSystem => 'Telefonközpont';
+
+  @override
+  String get carPlay => 'Lejátszás';
+
+  @override
+  String get carQueues => 'Várólisták';
+
+  @override
+  String get carRecent => 'Legutóbbi';
+
+  @override
+  String get carReconnecting => 'Újracsatlakozás';
+
+  @override
+  String get carResume => 'Folytatás';
+
+  @override
+  String get carRinging => 'Csörög';
+
+  @override
+  String get carRooms => 'Konferenciatermek';
+
+  @override
+  String get carRunningNow => 'Most zajlik';
+
+  @override
+  String get carSignedOutText => 'Jelentkezz be a NeoPBX-be, amikor parkolsz.';
+
+  @override
+  String get carSignedOutTitle => 'Nincs bejelentkezve';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Kezdés: $time';
+  }
+
+  @override
+  String get carStatus => 'Állapot';
+
+  @override
+  String get carStop => 'Leállítás';
+
+  @override
+  String get carSwap => 'Váltás';
+
+  @override
+  String get carTalking => 'Hívásban';
+
+  @override
+  String get carTeam => 'Csapat';
+
+  @override
+  String get carToday => 'Ma';
+
+  @override
+  String get carTransfer => 'Átadás';
+
+  @override
+  String get carTransferTo => 'Átadás neki';
+
+  @override
+  String get carUnmute => 'Némítás ki';
+
+  @override
+  String get carUnreachableText => 'A telefonközpont nem válaszol. A NeoPBX magától újra próbálkozik.';
+
+  @override
+  String get carVoicemail => 'Hangposta';
+
+  @override
+  String carWaiting(String count) {
+    return '$count vár';
+  }
+
+  @override
+  String get carYourRoom => 'A te termed';
+
+  @override
   String get chatActionFailed => 'Ez nem sikerült. Próbáld meg újra.';
 
   @override

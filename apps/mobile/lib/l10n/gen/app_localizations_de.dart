@@ -445,6 +445,248 @@ class AppLocalizationsDe extends AppLocalizations {
   String get cancel => 'Abbrechen';
 
   @override
+  String get carAddPerson => 'Jemanden hinzufügen';
+
+  @override
+  String get carAddTo => 'Zum Anruf hinzufügen';
+
+  @override
+  String get carAnswer => 'Annehmen';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Frei';
+
+  @override
+  String get carAway => 'Abwesend';
+
+  @override
+  String get carCall => 'Anrufen';
+
+  @override
+  String get carCallBack => 'Zurückrufen';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Anruf für $line';
+  }
+
+  @override
+  String get carCalling => 'Wählt';
+
+  @override
+  String get carContacts => 'Kontakte';
+
+  @override
+  String get carDecline => 'Ablehnen';
+
+  @override
+  String get carDelete => 'Löschen';
+
+  @override
+  String get carDoNotDisturb => 'Nicht stören';
+
+  @override
+  String get carEmptyRoom => 'Niemand im Raum';
+
+  @override
+  String get carFavourites => 'Favoriten';
+
+  @override
+  String get carHangUp => 'Auflegen';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, gehalten';
+  }
+
+  @override
+  String get carHold => 'Halten';
+
+  @override
+  String get carInUse => 'In Benutzung';
+
+  @override
+  String get carIncoming => 'Eingehend';
+
+  @override
+  String get carIncomingCall => 'Eingehender Anruf';
+
+  @override
+  String get carLockedText => 'Entsperre NeoPBX, wenn du parkst.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX ist gesperrt';
+
+  @override
+  String get carLoggedIn => 'Angemeldet';
+
+  @override
+  String get carLoggedOut => 'Abgemeldet';
+
+  @override
+  String get carMarkHeard => 'Als gehört markieren';
+
+  @override
+  String get carMarkNew => 'Als neu markieren';
+
+  @override
+  String get carMeetings => 'Meetings und Räume';
+
+  @override
+  String get carMicrophoneText =>
+      'NeoPBX darf das Mikrofon nicht nutzen. Erlaube es in den Einstellungen, wenn du parkst.';
+
+  @override
+  String get carMissed => 'Verpasst';
+
+  @override
+  String get carMore => 'Mehr';
+
+  @override
+  String get carMute => 'Stummschalten';
+
+  @override
+  String get carMuted => 'Stummgeschaltet';
+
+  @override
+  String get carNeedsPin => 'Braucht eine PIN';
+
+  @override
+  String get carNewMessage => 'Neu';
+
+  @override
+  String get carNoCalls => 'Noch keine Anrufe';
+
+  @override
+  String get carNoColleagues => 'Keine Kollegen';
+
+  @override
+  String get carNoContacts => 'Keine Kontakte';
+
+  @override
+  String get carNoFavourites => 'Noch keine Favoriten';
+
+  @override
+  String get carNoMeetings => 'Heute keine Meetings';
+
+  @override
+  String get carNoNumber => 'Keine Nummer';
+
+  @override
+  String get carNoQueues => 'Du bist in keiner Warteschlange';
+
+  @override
+  String get carNoVoicemail => 'Keine Nachrichten';
+
+  @override
+  String get carNotByPhone => 'Nicht per Telefon';
+
+  @override
+  String get carOffline => 'Offline';
+
+  @override
+  String get carOfflineText => 'Kein Netz. NeoPBX verbindet sich von selbst wieder.';
+
+  @override
+  String get carOnCall => 'Im Gespräch';
+
+  @override
+  String get carOnHold => 'Gehalten';
+
+  @override
+  String get carOtherCalls => 'Andere Anrufe';
+
+  @override
+  String get carOutgoing => 'Ausgehend';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count im Raum';
+  }
+
+  @override
+  String get carPhoneSystem => 'Telefonanlage';
+
+  @override
+  String get carPlay => 'Abspielen';
+
+  @override
+  String get carQueues => 'Warteschlangen';
+
+  @override
+  String get carRecent => 'Letzte';
+
+  @override
+  String get carReconnecting => 'Verbindet neu';
+
+  @override
+  String get carResume => 'Fortsetzen';
+
+  @override
+  String get carRinging => 'Klingelt';
+
+  @override
+  String get carRooms => 'Konferenzräume';
+
+  @override
+  String get carRunningNow => 'Läuft gerade';
+
+  @override
+  String get carSignedOutText => 'Melde dich bei NeoPBX an, wenn du parkst.';
+
+  @override
+  String get carSignedOutTitle => 'Nicht angemeldet';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Beginnt um $time';
+  }
+
+  @override
+  String get carStatus => 'Status';
+
+  @override
+  String get carStop => 'Stopp';
+
+  @override
+  String get carSwap => 'Wechseln';
+
+  @override
+  String get carTalking => 'Im Gespräch';
+
+  @override
+  String get carTeam => 'Team';
+
+  @override
+  String get carToday => 'Heute';
+
+  @override
+  String get carTransfer => 'Weiterleiten';
+
+  @override
+  String get carTransferTo => 'Weiterleiten an';
+
+  @override
+  String get carUnmute => 'Stummschaltung aus';
+
+  @override
+  String get carUnreachableText => 'Die Telefonanlage antwortet nicht. NeoPBX versucht es von selbst wieder.';
+
+  @override
+  String get carVoicemail => 'Mailbox';
+
+  @override
+  String carWaiting(String count) {
+    return '$count warten';
+  }
+
+  @override
+  String get carYourRoom => 'Dein Raum';
+
+  @override
   String get chatActionFailed => 'Das hat nicht geklappt. Versuch es noch einmal.';
 
   @override

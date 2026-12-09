@@ -443,6 +443,247 @@ class AppLocalizationsFi extends AppLocalizations {
   String get cancel => 'Peruuta';
 
   @override
+  String get carAddPerson => 'Lisää joku';
+
+  @override
+  String get carAddTo => 'Lisää puheluun';
+
+  @override
+  String get carAnswer => 'Vastaa';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Vapaa';
+
+  @override
+  String get carAway => 'Poissa';
+
+  @override
+  String get carCall => 'Soita';
+
+  @override
+  String get carCallBack => 'Soita takaisin';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Soitti numeroon $line';
+  }
+
+  @override
+  String get carCalling => 'Soitetaan';
+
+  @override
+  String get carContacts => 'Yhteystiedot';
+
+  @override
+  String get carDecline => 'Hylkää';
+
+  @override
+  String get carDelete => 'Poista';
+
+  @override
+  String get carDoNotDisturb => 'Älä häiritse';
+
+  @override
+  String get carEmptyRoom => 'Huoneessa ei ole ketään';
+
+  @override
+  String get carFavourites => 'Suosikit';
+
+  @override
+  String get carHangUp => 'Lopeta puhelu';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, pidossa';
+  }
+
+  @override
+  String get carHold => 'Aseta pitoon';
+
+  @override
+  String get carInUse => 'Käytössä';
+
+  @override
+  String get carIncoming => 'Saapuvat';
+
+  @override
+  String get carIncomingCall => 'Saapuva puhelu';
+
+  @override
+  String get carLockedText => 'Avaa NeoPBX:n lukitus, kun olet pysäköinyt.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX on lukittu';
+
+  @override
+  String get carLoggedIn => 'Kirjautunut';
+
+  @override
+  String get carLoggedOut => 'Kirjautunut ulos';
+
+  @override
+  String get carMarkHeard => 'Merkitse kuunnelluksi';
+
+  @override
+  String get carMarkNew => 'Merkitse uudeksi';
+
+  @override
+  String get carMeetings => 'Kokoukset ja huoneet';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX ei saa käyttää mikrofonia. Salli se asetuksista, kun olet pysäköinyt.';
+
+  @override
+  String get carMissed => 'Vastaamattomat';
+
+  @override
+  String get carMore => 'Lisää';
+
+  @override
+  String get carMute => 'Mykistä';
+
+  @override
+  String get carMuted => 'Mykistetty';
+
+  @override
+  String get carNeedsPin => 'Vaatii PIN-koodin';
+
+  @override
+  String get carNewMessage => 'Uusi';
+
+  @override
+  String get carNoCalls => 'Ei vielä puheluita';
+
+  @override
+  String get carNoColleagues => 'Ei kollegoita';
+
+  @override
+  String get carNoContacts => 'Ei yhteystietoja';
+
+  @override
+  String get carNoFavourites => 'Ei vielä suosikkeja';
+
+  @override
+  String get carNoMeetings => 'Ei kokouksia tänään';
+
+  @override
+  String get carNoNumber => 'Ei numeroa';
+
+  @override
+  String get carNoQueues => 'Et ole missään jonossa';
+
+  @override
+  String get carNoVoicemail => 'Ei vastaajaviestejä';
+
+  @override
+  String get carNotByPhone => 'Ei puhelimitse';
+
+  @override
+  String get carOffline => 'Ei yhteyttä';
+
+  @override
+  String get carOfflineText => 'Ei verkkoa. NeoPBX yhdistää uudelleen itse.';
+
+  @override
+  String get carOnCall => 'Puhelussa';
+
+  @override
+  String get carOnHold => 'Pidossa';
+
+  @override
+  String get carOtherCalls => 'Muut puhelut';
+
+  @override
+  String get carOutgoing => 'Lähtevät';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count huoneessa';
+  }
+
+  @override
+  String get carPhoneSystem => 'Puhelinjärjestelmä';
+
+  @override
+  String get carPlay => 'Toista';
+
+  @override
+  String get carQueues => 'Jonot';
+
+  @override
+  String get carRecent => 'Viimeisimmät';
+
+  @override
+  String get carReconnecting => 'Yhdistetään uudelleen';
+
+  @override
+  String get carResume => 'Jatka';
+
+  @override
+  String get carRinging => 'Soi';
+
+  @override
+  String get carRooms => 'Neuvotteluhuoneet';
+
+  @override
+  String get carRunningNow => 'Käynnissä nyt';
+
+  @override
+  String get carSignedOutText => 'Kirjaudu NeoPBX:ään, kun olet pysäköinyt.';
+
+  @override
+  String get carSignedOutTitle => 'Ei kirjautunut';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Alkaa klo $time';
+  }
+
+  @override
+  String get carStatus => 'Tila';
+
+  @override
+  String get carStop => 'Pysäytä';
+
+  @override
+  String get carSwap => 'Vaihda';
+
+  @override
+  String get carTalking => 'Puhelussa';
+
+  @override
+  String get carTeam => 'Tiimi';
+
+  @override
+  String get carToday => 'Tänään';
+
+  @override
+  String get carTransfer => 'Siirrä';
+
+  @override
+  String get carTransferTo => 'Siirrä kohteeseen';
+
+  @override
+  String get carUnmute => 'Poista mykistys';
+
+  @override
+  String get carUnreachableText => 'Puhelinjärjestelmä ei vastaa. NeoPBX yrittää uudelleen itse.';
+
+  @override
+  String get carVoicemail => 'Vastaaja';
+
+  @override
+  String carWaiting(String count) {
+    return '$count jonossa';
+  }
+
+  @override
+  String get carYourRoom => 'Oma huoneesi';
+
+  @override
   String get chatActionFailed => 'Toiminto ei onnistunut. Yritä uudelleen.';
 
   @override

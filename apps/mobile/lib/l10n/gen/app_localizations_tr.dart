@@ -443,6 +443,247 @@ class AppLocalizationsTr extends AppLocalizations {
   String get cancel => 'İptal';
 
   @override
+  String get carAddPerson => 'Birini ekle';
+
+  @override
+  String get carAddTo => 'Görüşmeye ekle';
+
+  @override
+  String get carAnswer => 'Yanıtla';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Müsait';
+
+  @override
+  String get carAway => 'Uzakta';
+
+  @override
+  String get carCall => 'Ara';
+
+  @override
+  String get carCallBack => 'Geri ara';
+
+  @override
+  String carCalledLine(String line) {
+    return '$line aradı';
+  }
+
+  @override
+  String get carCalling => 'Aranıyor';
+
+  @override
+  String get carContacts => 'Kişiler';
+
+  @override
+  String get carDecline => 'Reddet';
+
+  @override
+  String get carDelete => 'Sil';
+
+  @override
+  String get carDoNotDisturb => 'Rahatsız etmeyin';
+
+  @override
+  String get carEmptyRoom => 'Odada kimse yok';
+
+  @override
+  String get carFavourites => 'Favoriler';
+
+  @override
+  String get carHangUp => 'Kapat';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, beklemede';
+  }
+
+  @override
+  String get carHold => 'Beklemeye al';
+
+  @override
+  String get carInUse => 'Kullanımda';
+
+  @override
+  String get carIncoming => 'Gelen';
+
+  @override
+  String get carIncomingCall => 'Gelen arama';
+
+  @override
+  String get carLockedText => 'Park ettiğinde NeoPBX\'in kilidini aç.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX kilitli';
+
+  @override
+  String get carLoggedIn => 'Oturum açık';
+
+  @override
+  String get carLoggedOut => 'Oturum kapalı';
+
+  @override
+  String get carMarkHeard => 'Dinlendi olarak işaretle';
+
+  @override
+  String get carMarkNew => 'Yeni olarak işaretle';
+
+  @override
+  String get carMeetings => 'Toplantılar ve odalar';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX mikrofonu kullanamıyor. Park ettiğinde ayarlardan izin ver.';
+
+  @override
+  String get carMissed => 'Cevapsız';
+
+  @override
+  String get carMore => 'Daha fazla';
+
+  @override
+  String get carMute => 'Sesi kapat';
+
+  @override
+  String get carMuted => 'Sessiz';
+
+  @override
+  String get carNeedsPin => 'PIN gerekli';
+
+  @override
+  String get carNewMessage => 'Yeni';
+
+  @override
+  String get carNoCalls => 'Henüz arama yok';
+
+  @override
+  String get carNoColleagues => 'İş arkadaşı yok';
+
+  @override
+  String get carNoContacts => 'Kişi yok';
+
+  @override
+  String get carNoFavourites => 'Henüz favori yok';
+
+  @override
+  String get carNoMeetings => 'Bugün toplantı yok';
+
+  @override
+  String get carNoNumber => 'Numara yok';
+
+  @override
+  String get carNoQueues => 'Hiçbir kuyrukta değilsin';
+
+  @override
+  String get carNoVoicemail => 'Sesli mesaj yok';
+
+  @override
+  String get carNotByPhone => 'Telefonla değil';
+
+  @override
+  String get carOffline => 'Çevrimdışı';
+
+  @override
+  String get carOfflineText => 'Ağ yok. NeoPBX kendiliğinden yeniden bağlanır.';
+
+  @override
+  String get carOnCall => 'Görüşmede';
+
+  @override
+  String get carOnHold => 'Beklemede';
+
+  @override
+  String get carOtherCalls => 'Diğer aramalar';
+
+  @override
+  String get carOutgoing => 'Giden';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return 'Odada $count kişi';
+  }
+
+  @override
+  String get carPhoneSystem => 'Santral';
+
+  @override
+  String get carPlay => 'Oynat';
+
+  @override
+  String get carQueues => 'Kuyruklar';
+
+  @override
+  String get carRecent => 'Son aramalar';
+
+  @override
+  String get carReconnecting => 'Yeniden bağlanıyor';
+
+  @override
+  String get carResume => 'Devam et';
+
+  @override
+  String get carRinging => 'Çalıyor';
+
+  @override
+  String get carRooms => 'Konferans odaları';
+
+  @override
+  String get carRunningNow => 'Şu anda sürüyor';
+
+  @override
+  String get carSignedOutText => 'Park ettiğinde NeoPBX\'te oturum aç.';
+
+  @override
+  String get carSignedOutTitle => 'Oturum açılmadı';
+
+  @override
+  String carStartsAt(String time) {
+    return '$time saatinde başlıyor';
+  }
+
+  @override
+  String get carStatus => 'Durum';
+
+  @override
+  String get carStop => 'Durdur';
+
+  @override
+  String get carSwap => 'Değiştir';
+
+  @override
+  String get carTalking => 'Görüşmede';
+
+  @override
+  String get carTeam => 'Ekip';
+
+  @override
+  String get carToday => 'Bugün';
+
+  @override
+  String get carTransfer => 'Aktar';
+
+  @override
+  String get carTransferTo => 'Şuna aktar';
+
+  @override
+  String get carUnmute => 'Sesi aç';
+
+  @override
+  String get carUnreachableText => 'Santral yanıt vermiyor. NeoPBX kendiliğinden yeniden dener.';
+
+  @override
+  String get carVoicemail => 'Sesli mesaj';
+
+  @override
+  String carWaiting(String count) {
+    return '$count bekliyor';
+  }
+
+  @override
+  String get carYourRoom => 'Senin odan';
+
+  @override
   String get chatActionFailed => 'İşlem başarısız oldu. Yeniden dene.';
 
   @override

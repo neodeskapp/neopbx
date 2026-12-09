@@ -1,0 +1,297 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/features/calls/call_providers.dart';
+import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/car/car_wiring.dart';
+import 'package:neopbx/features/recent/recent_providers.dart';
+import 'package:neopbx/features/recent/recent_repository.dart';
+import 'package:neopbx/features/settings/app_lock_guard.dart';
+import 'package:neopbx/features/status/status_repository.dart';
+import 'package:neopbx/features/team/team_providers.dart';
+import 'package:neopbx/features/team/team_repository.dart';
+import 'package:neopbx/features/voicemail/voicemail_player.dart';
+import 'package:neopbx/features/voicemail/voicemail_providers.dart';
+import 'package:neopbx/features/voicemail/voicemail_repository.dart';
+import 'package:neopbx_car/neopbx_car.dart';
+
+import '../../support/harness.dart';
+
+class _Calls implements CallStarter {
+  final dialled = <String>[];
+
+  @override
+  Future<void> call(String target) async => dialled.add(target);
+}
+
+class _Actions implements CallActions {
+  final done = <String>[];
+
+  @override
+  void noSuchMethod(Invocation invocation) => done.add(
+    '${invocation.memberName.toString().split('"')[1]}${invocation.positionalArguments.isEmpty ? '' : invocation.positionalArguments}',
+  );
+}
+
+class _Source implements CallStateSource {
+  final _changes = StreamController<CallViewState?>.broadcast();
+  final actionsDone = _Actions();
+
+  @override
+  CallViewState? current;
+
+  void emit(CallViewState? s) {
+    current = s;
+    _changes.add(s);
+  }
+
+  @override
+  Stream<CallViewState?> get changes => _changes.stream;
+
+  @override
+  CallActions get actions => actionsDone;
+
+  @override
+  bool get microphoneAllowed => true;
+}
+
+const _connected = CarDrivingState(
+  connected: true,
+  platform: CarPlatform.androidAuto,
+  driving: false,
+  phoneLocked: false,
+  maxListItems: 12,
+);
+
+void main() {
+  late FakeCarBridge car;
+  late _Calls calls;
+  late _Source source;
+  late FakeStatusRepository status;
+
+  Future<ProviderContainer> start(WidgetTester tester, {Locale? locale}) async {
+    car = FakeCarBridge();
+    calls = _Calls();
+    source = _Source();
+    status = FakeStatusRepository();
+    addTearDown(status.dispose);
+    final container = await pumpApp(
+      tester,
+      locale: locale,
+      statusRepository: status,
+      overrides: [
+        carBridgeProvider.overrideWithValue(car),
+        callStarterProvider.overrideWithValue(calls),
+        callStateSourceProvider.overrideWithValue(source),
+        teamRepositoryProvider.overrideWithValue(FakeTeamRepository.sample()),
+        recentRepositoryProvider.overrideWithValue(FakeRecentRepository.sample()),
+        voicemailRepositoryProvider.overrideWith((ref) {
+          final repo = FakeVoicemailRepository.fernhill();
+          ref.onDispose(() => unawaited(repo.dispose()));
+          return repo;
+        }),
+      ],
+    );
+    container.listen(carServiceProvider, (_, _) {});
+    await tester.pumpAndSettle();
+    return container;
+  }
+
+  Future<void> connect(WidgetTester tester) async {
+    car.simulateDrivingState(_connected);
+    for (var i = 0; i < 5; i++) {
+      await tester.pumpAndSettle();
+    }
+  }
+
+  testWidgets('without a car only what decides the car is read; with one the lists come', (tester) async {
+    await start(tester);
+    expect(car.started, isTrue);
+    expect(car.latest!.signedIn, isTrue);
+    expect(car.latest!.favourites, isEmpty);
+    expect(car.latest!.systems.single.name, 'Fernhill IT');
+
+    await connect(tester);
+    final s = car.latest!;
+    expect(s.team, isNotEmpty);
+    expect(s.recent, isNotEmpty);
+    expect(s.voicemails, isNotEmpty);
+    expect(s.status, isNotNull);
+    expect(car.model!.tabs.map((t) => t.title), ['Favourites', 'Recent', 'Voicemail', 'More']);
+    expect(car.donations.last.map((c) => c.name), contains('Jonas Weber'));
+  });
+
+  testWidgets('a person tapped on the car is called through the app', (tester) async {
+    await start(tester);
+    await connect(tester);
+    final row = car.model!.screen(CarScreenIds.team)!.items.firstWhere((i) => i.title == 'Mira Novak');
+    expect(car.tap(CarScreenIds.team, row.id), isTrue);
+    await tester.pumpAndSettle();
+    expect(calls.dialled, ['300']);
+  });
+
+  testWidgets('a missed call is called back from the car', (tester) async {
+    final container = await start(tester);
+    await connect(tester);
+    final missed = car.model!.screen(CarScreenIds.recent)!.sections.first;
+    expect(missed.title, 'Missed');
+    car.tap(CarScreenIds.recent, missed.items.first.id);
+    await tester.pumpAndSettle();
+    final recent = container.read(recentListProvider).value!.items;
+    expect(calls.dialled.single, recent.firstWhere((c) => c.id == missed.items.first.id.substring(2)).callbackNumber);
+  });
+
+  testWidgets('an incoming call is answered and the call controlled from the car', (tester) async {
+    await start(tester);
+    await connect(tester);
+    source.emit(
+      const CallViewState(
+        party: CallParty(name: 'Jonas Weber', number: '201'),
+        phase: CallPhase.incoming,
+        line: 'Support',
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    final pane = car.model!.screen(CarScreenIds.incoming)!;
+    expect(pane.message, 'Jonas Weber, Called Support');
+    expect(car.tap(CarScreenIds.incoming, 'call.answer'), isTrue);
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(source.actionsDone.done, ['answer']);
+
+    source.emit(
+      const CallViewState(
+        party: CallParty(name: 'Jonas Weber', number: '201'),
+        phase: CallPhase.active,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    car.tap(CarScreenIds.call, 'mute');
+    car.tap(CarScreenIds.call, 'hold');
+    final target = car.model!.screen(CarScreenIds.transfer)!.items.first;
+    car.tap(CarScreenIds.transfer, target.id);
+    car.tap(CarScreenIds.call, 'hangup');
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(source.actionsDone.done, [
+      'answer',
+      'setMuted[true]',
+      'setHeld[true]',
+      'transfer[${target.id.substring(2)}]',
+      'hangUp',
+    ]);
+  });
+
+  testWidgets('a voicemail is played over the car, marked and deleted', (tester) async {
+    final container = await start(tester);
+    await connect(tester);
+    final row = car.model!.screen(CarScreenIds.voicemail)!.items.first;
+    final id = row.id.substring(2);
+    car.tap(row.screenId!, 'play');
+    for (var i = 0; i < 5; i++) {
+      await tester.pumpAndSettle();
+    }
+    final playback = container.read(voicemailPlayerProvider).current;
+    expect(playback.sourceKey, 'msg:$id');
+    expect(playback.status, VoicemailPlaybackStatus.playing);
+    expect(playback.activeRoute.kind.name, isNot('earpiece'));
+    expect(car.latest!.playingVoicemailId, id);
+    expect(car.model!.screen(CarScreenIds.message(id))!.item('play')!.title, 'Stop');
+
+    car.tap(CarScreenIds.message(id), 'delete');
+    for (var i = 0; i < 5; i++) {
+      await tester.pumpAndSettle();
+    }
+    expect(container.read(voicemailControllerProvider).value!.messages.map((m) => m.id), isNot(contains(id)));
+    expect(car.model!.screen(CarScreenIds.message(id)), isNull);
+  });
+
+  testWidgets('the status is set from the car', (tester) async {
+    await start(tester);
+    await connect(tester);
+    expect(car.tap(CarScreenIds.status, 's:dnd'), isTrue);
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpAndSettle();
+    }
+    expect(car.latest!.status!.currentId, 'dnd');
+  });
+
+  testWidgets('queues are logged into and out of from the car', (tester) async {
+    final container = await start(tester);
+    await connect(tester);
+    final queue = car.latest!.queues.first;
+    car.tap(CarScreenIds.queues, 'q:${queue.id}');
+    for (var i = 0; i < 3; i++) {
+      await tester.pumpAndSettle();
+    }
+    final now = container.read(teamProvider).value!.snapshot.queues.queues.firstWhere((q) => q.queueId == queue.id);
+    expect(now.loggedIn, !queue.loggedIn);
+  });
+
+  testWidgets('the app lock leaves one sentence and no data on the car', (tester) async {
+    final container = await start(tester);
+    await connect(tester);
+    container.read(appLockGuardProvider).setLockState(locked: true, covered: true);
+    await tester.pumpAndSettle();
+    expect(car.latest!.locked, isTrue);
+    expect(car.latest!.favourites, isEmpty);
+    expect(car.model!.blocked, isTrue);
+    expect(car.model!.root.message, 'Unlock NeoPBX when you are parked.');
+    car.send(const CallNumber('201'));
+    car.simulateCallRequest(const CarCallRequest(personName: 'Jonas Weber', origin: CarOrigin.googleAssistant));
+    await tester.pumpAndSettle();
+    expect(calls.dialled, ['201'], reason: 'the bridge drops taps while locked; a command sent anyway still dials');
+  });
+
+  testWidgets('"Call Jonas with NeoPBX" calls the one Jonas', (tester) async {
+    await start(tester);
+    await connect(tester);
+    car.simulateCallRequest(const CarCallRequest(personName: 'jonas', origin: CarOrigin.googleAssistant));
+    await tester.pumpAndSettle();
+    expect(calls.dialled, ['201']);
+  });
+
+  testWidgets('the car speaks the language the app speaks', (tester) async {
+    await start(tester, locale: const Locale('de'));
+    await connect(tester);
+    expect(car.latest!.languageCode, 'de');
+    expect(car.strings('de')[CarText.signedOutText], 'Melde dich bei NeoPBX an, wenn du parkst.');
+  });
+
+  test('every language of the app has every car text, and they are its own', () {
+    for (final code in [
+      'ar',
+      'cs',
+      'da',
+      'de',
+      'es',
+      'fi',
+      'fr',
+      'hi',
+      'hu',
+      'id',
+      'it',
+      'ja',
+      'ko',
+      'nb',
+      'nl',
+      'pl',
+      'pt',
+      'ro',
+      'sv',
+      'th',
+      'tr',
+      'uk',
+      'vi',
+      'zh',
+      'zh_TW',
+    ]) {
+      final s = carStringsFor(code);
+      expect(s[CarText.lockedText], isNot(CarText.lockedText.english), reason: code);
+      expect(s[CarText.favourites], isNot('Favourites'), reason: code);
+      expect(s.format(CarText.waiting, {'count': 3}), contains('3'), reason: code);
+    }
+    expect(carStringsFor('zh_TW')[CarText.favourites], '我的最愛');
+    expect(carStringsFor('xx')[CarText.favourites], 'Favourites');
+  });
+}

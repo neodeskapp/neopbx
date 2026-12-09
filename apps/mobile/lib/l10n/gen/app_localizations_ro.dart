@@ -445,6 +445,247 @@ class AppLocalizationsRo extends AppLocalizations {
   String get cancel => 'Anulează';
 
   @override
+  String get carAddPerson => 'Adaugă pe cineva';
+
+  @override
+  String get carAddTo => 'Adaugă la apel';
+
+  @override
+  String get carAnswer => 'Răspunde';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Liber';
+
+  @override
+  String get carAway => 'Plecat';
+
+  @override
+  String get carCall => 'Sună';
+
+  @override
+  String get carCallBack => 'Sună înapoi';
+
+  @override
+  String carCalledLine(String line) {
+    return 'A sunat la $line';
+  }
+
+  @override
+  String get carCalling => 'Se apelează';
+
+  @override
+  String get carContacts => 'Contacte';
+
+  @override
+  String get carDecline => 'Respinge';
+
+  @override
+  String get carDelete => 'Șterge';
+
+  @override
+  String get carDoNotDisturb => 'Nu deranja';
+
+  @override
+  String get carEmptyRoom => 'Nimeni în sală';
+
+  @override
+  String get carFavourites => 'Favorite';
+
+  @override
+  String get carHangUp => 'Închide';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, în așteptare';
+  }
+
+  @override
+  String get carHold => 'Pune în așteptare';
+
+  @override
+  String get carInUse => 'În uz';
+
+  @override
+  String get carIncoming => 'Primite';
+
+  @override
+  String get carIncomingCall => 'Apel primit';
+
+  @override
+  String get carLockedText => 'Deblochează NeoPBX când ești parcat.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX este blocat';
+
+  @override
+  String get carLoggedIn => 'Conectat';
+
+  @override
+  String get carLoggedOut => 'Deconectat';
+
+  @override
+  String get carMarkHeard => 'Marchează ca ascultat';
+
+  @override
+  String get carMarkNew => 'Marchează ca nou';
+
+  @override
+  String get carMeetings => 'Ședințe și săli';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX nu poate folosi microfonul. Permite-l în setări când ești parcat.';
+
+  @override
+  String get carMissed => 'Pierdute';
+
+  @override
+  String get carMore => 'Mai mult';
+
+  @override
+  String get carMute => 'Oprește microfonul';
+
+  @override
+  String get carMuted => 'Microfon oprit';
+
+  @override
+  String get carNeedsPin => 'Necesită un PIN';
+
+  @override
+  String get carNewMessage => 'Nou';
+
+  @override
+  String get carNoCalls => 'Încă nu există apeluri';
+
+  @override
+  String get carNoColleagues => 'Niciun coleg';
+
+  @override
+  String get carNoContacts => 'Niciun contact';
+
+  @override
+  String get carNoFavourites => 'Încă nu există favorite';
+
+  @override
+  String get carNoMeetings => 'Nicio ședință azi';
+
+  @override
+  String get carNoNumber => 'Fără număr';
+
+  @override
+  String get carNoQueues => 'Nu ești în nicio coadă';
+
+  @override
+  String get carNoVoicemail => 'Niciun mesaj vocal';
+
+  @override
+  String get carNotByPhone => 'Nu prin telefon';
+
+  @override
+  String get carOffline => 'Offline';
+
+  @override
+  String get carOfflineText => 'Fără rețea. NeoPBX se reconectează singur.';
+
+  @override
+  String get carOnCall => 'Într-un apel';
+
+  @override
+  String get carOnHold => 'În așteptare';
+
+  @override
+  String get carOtherCalls => 'Alte apeluri';
+
+  @override
+  String get carOutgoing => 'Efectuate';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count în sală';
+  }
+
+  @override
+  String get carPhoneSystem => 'Centrală telefonică';
+
+  @override
+  String get carPlay => 'Redă';
+
+  @override
+  String get carQueues => 'Cozi';
+
+  @override
+  String get carRecent => 'Recente';
+
+  @override
+  String get carReconnecting => 'Se reconectează';
+
+  @override
+  String get carResume => 'Reia';
+
+  @override
+  String get carRinging => 'Sună';
+
+  @override
+  String get carRooms => 'Săli de conferință';
+
+  @override
+  String get carRunningNow => 'În desfășurare';
+
+  @override
+  String get carSignedOutText => 'Conectează-te la NeoPBX când ești parcat.';
+
+  @override
+  String get carSignedOutTitle => 'Neconectat';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Începe la $time';
+  }
+
+  @override
+  String get carStatus => 'Stare';
+
+  @override
+  String get carStop => 'Oprește';
+
+  @override
+  String get carSwap => 'Comută';
+
+  @override
+  String get carTalking => 'În apel';
+
+  @override
+  String get carTeam => 'Echipă';
+
+  @override
+  String get carToday => 'Azi';
+
+  @override
+  String get carTransfer => 'Transferă';
+
+  @override
+  String get carTransferTo => 'Transferă către';
+
+  @override
+  String get carUnmute => 'Pornește microfonul';
+
+  @override
+  String get carUnreachableText => 'Centrala telefonică nu răspunde. NeoPBX încearcă din nou singur.';
+
+  @override
+  String get carVoicemail => 'Mesagerie vocală';
+
+  @override
+  String carWaiting(String count) {
+    return '$count așteaptă';
+  }
+
+  @override
+  String get carYourRoom => 'Sala ta';
+
+  @override
   String get chatActionFailed => 'Nu a funcționat. Încearcă din nou.';
 
   @override

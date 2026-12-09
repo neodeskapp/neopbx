@@ -895,6 +895,468 @@ abstract class AppLocalizations {
   /// **'Cancel'**
   String get cancel;
 
+  /// Product key mobile.car.add_person
+  ///
+  /// In en, this message translates to:
+  /// **'Add someone'**
+  String get carAddPerson;
+
+  /// Product key mobile.car.add_to
+  ///
+  /// In en, this message translates to:
+  /// **'Add to the call'**
+  String get carAddTo;
+
+  /// Product key mobile.car.answer
+  ///
+  /// In en, this message translates to:
+  /// **'Answer'**
+  String get carAnswer;
+
+  /// Product key mobile.car.app_name
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX'**
+  String get carAppName;
+
+  /// Product key mobile.car.available
+  ///
+  /// In en, this message translates to:
+  /// **'Free'**
+  String get carAvailable;
+
+  /// Product key mobile.car.away
+  ///
+  /// In en, this message translates to:
+  /// **'Away'**
+  String get carAway;
+
+  /// Product key mobile.car.call
+  ///
+  /// In en, this message translates to:
+  /// **'Call'**
+  String get carCall;
+
+  /// Product key mobile.car.call_back
+  ///
+  /// In en, this message translates to:
+  /// **'Call back'**
+  String get carCallBack;
+
+  /// Product key mobile.car.called_line
+  ///
+  /// In en, this message translates to:
+  /// **'Called {line}'**
+  String carCalledLine(String line);
+
+  /// Product key mobile.car.calling
+  ///
+  /// In en, this message translates to:
+  /// **'Calling'**
+  String get carCalling;
+
+  /// Product key mobile.car.contacts
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get carContacts;
+
+  /// Product key mobile.car.decline
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get carDecline;
+
+  /// Product key mobile.car.delete
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get carDelete;
+
+  /// Product key mobile.car.do_not_disturb
+  ///
+  /// In en, this message translates to:
+  /// **'Do not disturb'**
+  String get carDoNotDisturb;
+
+  /// Product key mobile.car.empty_room
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody in the room'**
+  String get carEmptyRoom;
+
+  /// Product key mobile.car.favourites
+  ///
+  /// In en, this message translates to:
+  /// **'Favourites'**
+  String get carFavourites;
+
+  /// Product key mobile.car.hang_up
+  ///
+  /// In en, this message translates to:
+  /// **'Hang up'**
+  String get carHangUp;
+
+  /// Product key mobile.car.held_call
+  ///
+  /// In en, this message translates to:
+  /// **'{name}, on hold'**
+  String carHeldCall(String name);
+
+  /// Product key mobile.car.hold
+  ///
+  /// In en, this message translates to:
+  /// **'Hold'**
+  String get carHold;
+
+  /// Product key mobile.car.in_use
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get carInUse;
+
+  /// Product key mobile.car.incoming
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming'**
+  String get carIncoming;
+
+  /// Product key mobile.car.incoming_call
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get carIncomingCall;
+
+  /// Product key mobile.car.locked_text
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock NeoPBX when you are parked.'**
+  String get carLockedText;
+
+  /// Product key mobile.car.locked_title
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX is locked'**
+  String get carLockedTitle;
+
+  /// Product key mobile.car.logged_in
+  ///
+  /// In en, this message translates to:
+  /// **'Logged in'**
+  String get carLoggedIn;
+
+  /// Product key mobile.car.logged_out
+  ///
+  /// In en, this message translates to:
+  /// **'Logged out'**
+  String get carLoggedOut;
+
+  /// Product key mobile.car.mark_heard
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as heard'**
+  String get carMarkHeard;
+
+  /// Product key mobile.car.mark_new
+  ///
+  /// In en, this message translates to:
+  /// **'Mark as new'**
+  String get carMarkNew;
+
+  /// Product key mobile.car.meetings
+  ///
+  /// In en, this message translates to:
+  /// **'Meetings and rooms'**
+  String get carMeetings;
+
+  /// Product key mobile.car.microphone_text
+  ///
+  /// In en, this message translates to:
+  /// **'NeoPBX may not use the microphone. Allow it in the settings when you are parked.'**
+  String get carMicrophoneText;
+
+  /// Product key mobile.car.missed
+  ///
+  /// In en, this message translates to:
+  /// **'Missed'**
+  String get carMissed;
+
+  /// Product key mobile.car.more
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get carMore;
+
+  /// Product key mobile.car.mute
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get carMute;
+
+  /// Product key mobile.car.muted
+  ///
+  /// In en, this message translates to:
+  /// **'Muted'**
+  String get carMuted;
+
+  /// Product key mobile.car.needs_pin
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a PIN'**
+  String get carNeedsPin;
+
+  /// Product key mobile.car.new_message
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get carNewMessage;
+
+  /// Product key mobile.car.no_calls
+  ///
+  /// In en, this message translates to:
+  /// **'No calls yet'**
+  String get carNoCalls;
+
+  /// Product key mobile.car.no_colleagues
+  ///
+  /// In en, this message translates to:
+  /// **'No colleagues'**
+  String get carNoColleagues;
+
+  /// Product key mobile.car.no_contacts
+  ///
+  /// In en, this message translates to:
+  /// **'No contacts'**
+  String get carNoContacts;
+
+  /// Product key mobile.car.no_favourites
+  ///
+  /// In en, this message translates to:
+  /// **'No favourites yet'**
+  String get carNoFavourites;
+
+  /// Product key mobile.car.no_meetings
+  ///
+  /// In en, this message translates to:
+  /// **'No meetings today'**
+  String get carNoMeetings;
+
+  /// Product key mobile.car.no_number
+  ///
+  /// In en, this message translates to:
+  /// **'No number'**
+  String get carNoNumber;
+
+  /// Product key mobile.car.no_queues
+  ///
+  /// In en, this message translates to:
+  /// **'You are in no queue'**
+  String get carNoQueues;
+
+  /// Product key mobile.car.no_voicemail
+  ///
+  /// In en, this message translates to:
+  /// **'No voicemail'**
+  String get carNoVoicemail;
+
+  /// Product key mobile.car.not_by_phone
+  ///
+  /// In en, this message translates to:
+  /// **'Not by phone'**
+  String get carNotByPhone;
+
+  /// Product key mobile.car.offline
+  ///
+  /// In en, this message translates to:
+  /// **'Offline'**
+  String get carOffline;
+
+  /// Product key mobile.car.offline_text
+  ///
+  /// In en, this message translates to:
+  /// **'No network. NeoPBX connects again by itself.'**
+  String get carOfflineText;
+
+  /// Product key mobile.car.on_call
+  ///
+  /// In en, this message translates to:
+  /// **'On a call'**
+  String get carOnCall;
+
+  /// Product key mobile.car.on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'On hold'**
+  String get carOnHold;
+
+  /// Product key mobile.car.other_calls
+  ///
+  /// In en, this message translates to:
+  /// **'Other calls'**
+  String get carOtherCalls;
+
+  /// Product key mobile.car.outgoing
+  ///
+  /// In en, this message translates to:
+  /// **'Outgoing'**
+  String get carOutgoing;
+
+  /// Product key mobile.car.people_in_room
+  ///
+  /// In en, this message translates to:
+  /// **'{count} in the room'**
+  String carPeopleInRoom(String count);
+
+  /// Product key mobile.car.phone_system
+  ///
+  /// In en, this message translates to:
+  /// **'Phone system'**
+  String get carPhoneSystem;
+
+  /// Product key mobile.car.play
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get carPlay;
+
+  /// Product key mobile.car.queues
+  ///
+  /// In en, this message translates to:
+  /// **'Queues'**
+  String get carQueues;
+
+  /// Product key mobile.car.recent
+  ///
+  /// In en, this message translates to:
+  /// **'Recent'**
+  String get carRecent;
+
+  /// Product key mobile.car.reconnecting
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting'**
+  String get carReconnecting;
+
+  /// Product key mobile.car.resume
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get carResume;
+
+  /// Product key mobile.car.ringing
+  ///
+  /// In en, this message translates to:
+  /// **'Ringing'**
+  String get carRinging;
+
+  /// Product key mobile.car.rooms
+  ///
+  /// In en, this message translates to:
+  /// **'Conference rooms'**
+  String get carRooms;
+
+  /// Product key mobile.car.running_now
+  ///
+  /// In en, this message translates to:
+  /// **'Running now'**
+  String get carRunningNow;
+
+  /// Product key mobile.car.signed_out_text
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to NeoPBX when you are parked.'**
+  String get carSignedOutText;
+
+  /// Product key mobile.car.signed_out_title
+  ///
+  /// In en, this message translates to:
+  /// **'Not signed in'**
+  String get carSignedOutTitle;
+
+  /// Product key mobile.car.starts_at
+  ///
+  /// In en, this message translates to:
+  /// **'Starts at {time}'**
+  String carStartsAt(String time);
+
+  /// Product key mobile.car.status
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get carStatus;
+
+  /// Product key mobile.car.stop
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get carStop;
+
+  /// Product key mobile.car.swap
+  ///
+  /// In en, this message translates to:
+  /// **'Swap'**
+  String get carSwap;
+
+  /// Product key mobile.car.talking
+  ///
+  /// In en, this message translates to:
+  /// **'In a call'**
+  String get carTalking;
+
+  /// Product key mobile.car.team
+  ///
+  /// In en, this message translates to:
+  /// **'Team'**
+  String get carTeam;
+
+  /// Product key mobile.car.today
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get carToday;
+
+  /// Product key mobile.car.transfer
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get carTransfer;
+
+  /// Product key mobile.car.transfer_to
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer to'**
+  String get carTransferTo;
+
+  /// Product key mobile.car.unmute
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get carUnmute;
+
+  /// Product key mobile.car.unreachable_text
+  ///
+  /// In en, this message translates to:
+  /// **'The phone system does not answer. NeoPBX tries again by itself.'**
+  String get carUnreachableText;
+
+  /// Product key mobile.car.voicemail
+  ///
+  /// In en, this message translates to:
+  /// **'Voicemail'**
+  String get carVoicemail;
+
+  /// Product key mobile.car.waiting
+  ///
+  /// In en, this message translates to:
+  /// **'{count} waiting'**
+  String carWaiting(String count);
+
+  /// Product key mobile.car.your_room
+  ///
+  /// In en, this message translates to:
+  /// **'Your room'**
+  String get carYourRoom;
+
   /// Product key chat.action_failed
   ///
   /// In en, this message translates to:
