@@ -168,7 +168,7 @@ class CarVoiceAndPluginTest {
 
         // A forged token is not trusted either.
         val forged = Intent(Intent.ACTION_VIEW, Uri.parse("neopbx://call?name=Lea")).apply {
-            putExtra(CarContactShortcuts.EXTRA_SHORTCUT_TOKEN, "00112233445566778899aabbccddeeff")
+            putExtra(CarContactShortcuts.EXTRA_SHORTCUT_TOKEN, "forged")
         }
         assertTrue(plugin.handleActivityIntent(forged, context))
         assertFalse(store.takePendingCallRequests().single().trusted)

@@ -18,6 +18,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:audio_session/audio_session.dart';
 import 'package:call_engine/call_engine.dart' as ce;
@@ -26,6 +27,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:just_audio/just_audio.dart' as ja;
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
 import 'package:neopbx/core/platform/install_key.dart';
@@ -36,6 +38,7 @@ import 'package:neopbx/features/car/car_wiring.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
 import 'package:neopbx/features/voicemail/voicemail_player.dart';
 import 'package:neopbx/features/voicemail/voicemail_providers.dart';
+import 'package:neopbx/features/voicemail/wav_encoder.dart';
 
 const _serverUrl = String.fromEnvironment('NEOPBX_TEST_URL');
 const _password = String.fromEnvironment('NEOPBX_TEST_PASSWORD');
@@ -241,6 +244,31 @@ void main() {
     expect(await tapShown(tester, car, 'call', 'hangup'), 'action');
     await waitFor(tester, () async => calls.current == null, 'left the room');
 
+    // A loud 1 kHz tone through the same media player, for the log only: it
+    // tells the emulator's media output apart from the voicemail's playback.
+    {
+      final pcm = ByteData(8000 * 2 * 4);
+      for (var i = 0; i < 8000 * 4; i++) {
+        pcm.setInt16(i * 2, (16000 * math.sin(2 * math.pi * 1000 * i / 8000)).round(), Endian.little);
+      }
+      final tone = ja.AudioPlayer();
+      await tone.setAudioSource(MemoryWavAudioSource(encodePcm16Wav(pcm.buffer.asUint8List(), sampleRate: 8000)));
+      String? toneHeard;
+      var toneAsked = false;
+      unawaited(
+        control
+            .post('/step/verify-speaker-audio')
+            .then((_) => toneHeard = 'heard', onError: (Object e) => toneHeard = 'not heard: $e')
+            .whenComplete(() => toneAsked = true),
+      );
+      unawaited(tone.play());
+      while (!toneAsked) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      await tone.dispose();
+      debugPrint('car voicemail: a 1 kHz tone through just_audio was $toneHeard');
+    }
+
     // 8. Play the newest voicemail from the car: it is heard on the phone's
     // speaker, where media goes without a car (#967). The emulator starts
     // with media below full; a driver turns the car up.
@@ -259,7 +287,12 @@ void main() {
       'the voicemail playing',
     );
     debugPrint(
-      'car voicemail: mode ${await audio.getMode()}, media '
+      'car voicemail: mode ${switch (await audio.getMode()) {
+        AndroidAudioHardwareMode.normal => 'normal',
+        AndroidAudioHardwareMode.inCommunication => 'in communication',
+        AndroidAudioHardwareMode.inCall => 'in call',
+        _ => 'other',
+      }}, media '
       '${await audio.getStreamVolume(AndroidStreamType.music)} of $maxMedia, call '
       '${await audio.getStreamVolume(AndroidStreamType.voiceCall)} of '
       '${await audio.getStreamMaxVolume(AndroidStreamType.voiceCall)}',
