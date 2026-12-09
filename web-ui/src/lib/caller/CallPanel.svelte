@@ -173,8 +173,8 @@
 		  comes back by itself (while the call rings out or reconnects, Transfer
 		  and Add person while a second call is up) stays in its place, dimmed,
 		  so the grid never jumps; one the server or this device cannot do
-		  (Record, Move this call, Mini window, Keypad beside a dial pad) is not
-		  drawn at all.
+		  (Record, Move this call, Keypad beside a dial pad) is not drawn at
+		  all.
 		-->
 		<div class="controls" role="group" aria-label={t('caller.call.controls')}>
 			<Control
@@ -242,9 +242,6 @@
 					onclick={(e) => on.move(anchor(e))}
 				/>
 			{/if}
-			{#if features.mini}
-				<Control label={t('caller.mini.open')} glyph="mini" onclick={on.mini} />
-			{/if}
 			{#if features.noise}
 				<Control
 					label={t('caller.call.noise')}
@@ -255,6 +252,12 @@
 				/>
 			{/if}
 		</div>
+		{#if features.mini}
+			<!-- The mini window shows the call somewhere else rather than doing anything to it: one quiet line, so the grid stays at two rows on a phone -->
+			<button type="button" class="mini-line" onclick={on.mini}
+				><Glyph name="mini" size={20} /><span>{t('caller.mini.open')}</span></button
+			>
+		{/if}
 		{#if moveNote}
 			<p class={['move-note', moveNote.error && 'err']} role="status">{moveNote.message}</p>
 		{/if}
@@ -363,9 +366,32 @@
 	.two .controls {
 		margin-top: var(--np-space-5);
 	}
-	.resume:focus-visible {
+	.mini-line {
+		display: inline-flex;
+		align-self: center;
+		align-items: center;
+		gap: var(--np-space-2);
+		min-height: var(--np-touch);
+		margin-top: var(--np-space-3);
+		padding: 0 var(--np-space-4);
+		border: 0;
+		border-radius: var(--np-radius-round);
+		background: none;
+		color: var(--np-ink-2);
+		font: inherit;
+		font-weight: 500;
+		cursor: pointer;
+	}
+	.resume:focus-visible,
+	.mini-line:focus-visible {
 		outline: 2px solid var(--np-focus);
 		outline-offset: 2px;
+	}
+	@media (hover: hover) {
+		.mini-line:hover {
+			background: var(--np-hover);
+			color: var(--np-ink);
+		}
 	}
 	.move-note {
 		margin: var(--np-space-3) 0 0;

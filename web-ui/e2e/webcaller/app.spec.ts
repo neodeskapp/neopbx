@@ -341,6 +341,11 @@ test.describe('on a phone', () => {
 		await openDemo(page, 'waiting');
 		const card = page.getByRole('group', { name: 'Second call' });
 		await expect(card).toContainText('Praxis Dr. Albrecht');
+		// With the waiting call on top, Hang up still sits above both tab bars
+		const end = await page.getByRole('button', { name: 'Hang up' }).boundingBox();
+		const tabs = await page.getByRole('navigation', { name: 'Sections' }).boundingBox();
+		expect(end && tabs).toBeTruthy();
+		expect(end!.y + end!.height).toBeLessThanOrEqual(tabs!.y);
 		await card.getByRole('button', { name: 'Hold and answer' }).click();
 		const parked = page.getByRole('group', { name: 'Call with Nordlicht Bäckerei' });
 		await expect(parked).toContainText(/On hold 00:\d\d/);
