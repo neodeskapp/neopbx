@@ -321,3 +321,109 @@ func TestPasskeysOfOtherAccountsDoNotAskTheDirectory(t *testing.T) {
 		passkeySignIn(t, secureClient(s, "192.0.2.157"), provider, "").want(t, 200, "a provider account while the directory is down")
 	})
 }
+
+// The job acts only on a clear answer for the entry it asked for. A
+// directory that answers a search with a referral, a size or time limit
+// or an error, for that entry or for another one, disables nobody; nor
+// does a base DN that no longer holds the entry, which refuses the
+// passkey as it refuses the password. An admin who disables the account
+// while the job asks the directory keeps it disabled.
+func TestTheDirectoryCheckActsOnlyOnAClearAnswerForTheEntry(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		d, _, key, _, id := twoLeas(t, s, owner)
+		d.Remove(leaContractors)
+		const tomDN = "uid=tom,ou=people,dc=fernhill,dc=test"
+		tom := s.client("192.0.2.160")
+		tom.do("POST", "/api/auth/login", map[string]any{"username": "tom.berg@fernhill.test", "password": "tom-directory-pass"}).want(t, 200, "tom")
+		sealer, err := auth.NewSealer("a-test-secret-of-length")
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx := context.Background()
+		run := func() (identity.Checked, error) {
+			got, err := identity.CheckEntries(ctx, db, sealer, s.clock.Now())
+			s.clock.Add(identity.EntryInterval/2 + time.Second)
+			return got, err
+		}
+		status := func() string {
+			t.Helper()
+			return owner.do("GET", "/api/users/"+id, nil).want(t, 200, "user").data()["status"].(string)
+		}
+		settings := func(base string) {
+			t.Helper()
+			owner.stepUp(ownerPassword)
+			owner.do("PATCH", "/api/settings/ldap", directorySettings(t, owner, d, map[string]any{
+				"base_dn": base, "user_filter": "(&(objectClass=person)(|(mail={username})(uid={username})))", "group_map": []any{},
+				"default_role": "manager",
+			})).want(t, 200, "settings")
+		}
+
+		// A base DN that no longer holds Lea's entry: her passkey is
+		// refused, as her password is, and the job proves nothing by it
+		settings("ou=contractors,dc=fernhill,dc=test")
+		if a := passkeySignIn(t, secureClient(s, "192.0.2.161"), key, ""); a.status == 200 {
+			t.Errorf("a passkey of an entry outside the base DN signed in")
+		}
+		d.Remove(leaStaff)
+		for i := range 2 {
+			if got, err := run(); err != nil || len(got.Waiting)+len(got.Disabled) != 0 {
+				t.Fatalf("outside the base DN, run %d: %+v %v", i, got, err)
+			}
+		}
+		settings("dc=fernhill,dc=test")
+
+		// Lea's entry is gone; the first run hears it
+		if got, err := run(); err != nil || len(got.Waiting) != 1 {
+			t.Fatalf("the first answer: %+v %v", got, err)
+		}
+		// Then every kind of unclear answer for her entry; one that fails
+		// the search (all but the referral) for Tom's entry stops the run
+		for _, code := range []int64{10, 3, 4, 11, 50, 51, 52, 53, 80} {
+			for _, dn := range []string{leaStaff, tomDN} {
+				if code == 10 && dn == tomDN {
+					continue
+				}
+				d.AnswerSearches(func(base string) int64 {
+					if ldapSame(base, dn) {
+						return code
+					}
+					return 0
+				})
+				got, _ := run()
+				if len(got.Disabled) != 0 || status() != "active" {
+					t.Fatalf("result %d for %s disabled lea: %+v", code, dn, got)
+				}
+			}
+		}
+		d.AnswerSearches(nil)
+
+		// An admin disables Lea while the job asks the directory: when her
+		// entry is back, the job leaves her disabled
+		d.AnswerSearches(func(base string) int64 {
+			if ldapSame(base, leaStaff) {
+				d.AnswerSearches(nil)
+				owner.do("POST", "/api/users/"+id+"/disable", nil)
+			}
+			return 0
+		})
+		got, err := run()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if status() != "disabled" {
+			t.Fatalf("lea after the admin's disable: %s, %+v", status(), got)
+		}
+		d.Put(fakeldap.Entry{DN: leaStaff, Password: "lea-directory-pass", Attrs: map[string][]string{
+			"uid": {"lea"}, "mail": {"lea.brandt@fernhill.test"}, "objectClass": {"person"}}})
+		if got, err := run(); err != nil || len(got.Enabled) != 0 || status() != "disabled" {
+			t.Errorf("the job undid the admin's disable: %+v %v %s", got, err, status())
+		}
+	})
+}
+
+func ldapSame(a, b string) bool {
+	return strings.EqualFold(strings.ReplaceAll(a, " ", ""), strings.ReplaceAll(b, " ", ""))
+}

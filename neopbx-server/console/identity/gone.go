@@ -197,6 +197,12 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 				if a.active || !a.disabledByUs {
 					return nil
 				}
+				// Only while the account is still the job's: an admin may
+				// have enabled or disabled it since the list was read
+				if ok, err := claim(ctx, tx, `UPDATE accounts SET updated_at = ? WHERE id = ? AND status = ? AND directory_disabled_at IS NOT NULL`,
+					store.TimeValue(now), a.id, access.StatusDisabled); err != nil || !ok {
+					return err
+				}
 				if err := lifecycle.Enable(ctx, tx, a.id, now); err != nil {
 					return err
 				}
@@ -217,7 +223,15 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 			if st == ldap.EntryDisabled {
 				reason = "disabled"
 			}
+			disabled := false
 			err = db.InTx(ctx, func(tx *store.Tx) error {
+				// Only while the account is as the list was read: an
+				// admin who disabled it meanwhile keeps it
+				if ok, err := claim(ctx, tx, `UPDATE accounts SET directory_gone_since = NULL WHERE id = ? AND status = ? AND directory_gone_since IS NOT NULL`,
+					a.id, access.StatusActive); err != nil || !ok {
+					return err
+				}
+				disabled = true
 				if err := lifecycle.Disable(ctx, tx, a.id, now); err != nil {
 					return err
 				}
@@ -232,7 +246,7 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 				err = nil
 				continue
 			}
-			if err == nil {
+			if err == nil && disabled {
 				out.Disabled = append(out.Disabled, a.name)
 			}
 		}
@@ -261,6 +275,18 @@ func CheckEntries(ctx context.Context, db *store.DB, sealer *auth.Sealer, now ti
 		}
 	}
 	return out, nil
+}
+
+// claim runs a conditional UPDATE of one account and says whether it
+// matched, so the job acts on an account only while it is as the job read
+// it.
+func claim(ctx context.Context, tx *store.Tx, query string, args ...any) (bool, error) {
+	res, err := tx.Exec(ctx, query, args...)
+	if err != nil {
+		return false, err
+	}
+	n, err := res.RowsAffected()
+	return n == 1, err
 }
 
 // nameList is up to ten names, for an event's sentence.

@@ -123,12 +123,31 @@ const (
 	EntryDisabled
 	// EntryUnclear: the search found nothing without saying the entry is
 	// gone: the user filter does not find it (a filter changed by mistake
-	// looks the same), a referral that is not followed, a malformed DN.
+	// looks the same), the entry is outside the base DN (as when the base
+	// DN changed), a referral that is not followed, a malformed DN.
 	EntryUnclear
 )
 
+// underBase reports whether dn is the base DN or below it, where a
+// password sign-in searches; an empty base holds everything.
+func underBase(base, dn string) bool {
+	if strings.TrimSpace(base) == "" {
+		return true
+	}
+	b, err := ldapv3.ParseDN(base)
+	if err != nil {
+		return false
+	}
+	d, err := ldapv3.ParseDN(dn)
+	if err != nil {
+		return false
+	}
+	return b.EqualFold(d) || b.AncestorOfFold(d)
+}
+
 // EntryStates asks the directory for each DN, by a search of that object
-// with the user filter, over one connection. ErrDirectory (wrapped) when
+// with the user filter, over one connection. A DN outside the base DN is
+// EntryUnclear without a search. ErrDirectory (wrapped) when
 // the directory failed, so a directory that cannot be reached never counts
 // as an answer.
 func EntryStates(ctx context.Context, c Config, d Dialer, dns []string) ([]EntryState, error) {
@@ -150,7 +169,9 @@ func EntryStates(ctx context.Context, c Config, d Dialer, dns []string) ([]Entry
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		if strings.TrimSpace(dn) == "" {
+		// Outside the base DN a password sign-in finds no one; that the
+		// entry is gone is not said by it
+		if strings.TrimSpace(dn) == "" || (c.DirectBindDN == "" && !underBase(c.BaseDN, dn)) {
 			out[i] = EntryUnclear
 			continue
 		}
