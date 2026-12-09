@@ -465,6 +465,29 @@ func ReachOf(disabled, extensionEnabled bool, devicesOn, devicesOnline int, engi
 	}
 }
 
+// The address filters of the list (?email=), which the Admin home's
+// rows open: EmailUnconfirmed, the local accounts whose address links no
+// provider's person because nobody confirmed it (only accounts without a
+// system role link); EmailDuplicate, the local accounts whose confirmed
+// address another local account has confirmed too, which links neither.
+const (
+	EmailUnconfirmed = "unconfirmed"
+	EmailDuplicate   = "duplicate"
+)
+
+// EmailFilter is the condition of an address filter on accounts a, false
+// for an unknown one.
+func EmailFilter(filter string) (string, bool) {
+	switch filter {
+	case EmailUnconfirmed:
+		return `(a.identity_source = 'local' AND a.system_role = '' AND a.email <> '' AND a.email_confirmed = 0)`, true
+	case EmailDuplicate:
+		return `(a.identity_source = 'local' AND a.email_confirmed = 1 AND EXISTS (SELECT 1 FROM accounts o WHERE o.id <> a.id
+			AND o.identity_source = 'local' AND o.email_confirmed = 1 AND lower(o.email) = lower(a.email)))`, true
+	}
+	return "", false
+}
+
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 500)
 	if !ok {
@@ -500,6 +523,14 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	if s := q.Get("status"); s != "" {
 		conds = append(conds, `a.status = ?`)
 		args = append(args, s)
+	}
+	if e := q.Get("email"); e != "" {
+		cond, ok := EmailFilter(e)
+		if !ok {
+			routeutil.Fail(w, r, http.StatusBadRequest, "api_errors.filter_invalid", "filter_invalid")
+			return
+		}
+		conds = append(conds, cond)
 	}
 	text := strings.ToLower(strings.TrimSpace(q.Get("q")))
 	where := "1=1"

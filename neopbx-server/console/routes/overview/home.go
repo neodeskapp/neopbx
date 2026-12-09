@@ -97,6 +97,10 @@ const (
 	AttentionCertificateExpiring = "certificate_expiring"
 	AttentionMailFailing         = "mail_failing"
 	AttentionUpdateReady         = "update_ready"
+	// AttentionEmailsUnconfirmed and AttentionEmailsDuplicate: addresses
+	// that link no provider's person (emails.go).
+	AttentionEmailsUnconfirmed = "emails_unconfirmed"
+	AttentionEmailsDuplicate   = "emails_duplicate"
 )
 
 // Setup step keys.
@@ -438,6 +442,15 @@ func (h *homeHandlers) get(w http.ResponseWriter, r *http.Request) {
 		if item != nil {
 			attention = append(attention, *item)
 		}
+	}
+
+	if editScope := g.Scope("account.edit"); !editScope.None() {
+		items, err := h.emailAttention(ctx, editScope)
+		if err != nil {
+			routeutil.Internal(w, r, "home addresses", err)
+			return
+		}
+		attention = append(attention, items...)
 	}
 
 	peopleStepDone := false

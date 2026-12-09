@@ -413,6 +413,8 @@
     "dtmf_invalid": "Digits may be 0 to 9, A to D, * and #, at most 40.",
     "email_confirmation_recent": "A confirmation mail went out a moment ago. Wait a minute before you ask for another one.",
     "email_confirmation_unavailable": "This server cannot send the mail that confirms a new address yet. Ask an administrator to set your address.",
+    "email_confirmed_elsewhere": "Another account has this address as a confirmed one. An address is confirmed on one account only, else single sign-on links neither.",
+    "email_confirmed_elsewhere_link": "This address is confirmed for another account already, so it cannot be confirmed for this one. Ask an administrator.",
     "email_invalid": "This is not an email address.",
     "email_nothing_to_confirm": "There is no address to confirm.",
     "endpoint_invalid": "An endpoint is no https URL.",
@@ -3242,6 +3244,7 @@
     "done": "{email} is now the address of {username}.",
     "invalid": "This link is unknown, used or expired. Change the address under Your account again to get a new one.",
     "question": "Use {email} as the address of {username}?",
+    "single_sign_on": "Confirm only if the account is yours: where single sign-on links accounts by address, a sign-in with this address can then use the account.",
     "title": "Confirm your email address"
   },
   "departments": {
@@ -8369,6 +8372,7 @@
         "action": "Confirm the address",
         "ignore": "If it is not your account, ignore this mail. The address is then not used.",
         "lead": "Someone asked to use {email} as the email address of the account {username}. If it is your account, confirm the address with this link.",
+        "single_sign_on": "Confirm only if the account is yours: where single sign-on links accounts by address, a sign-in with this address can then use the account.",
         "subject": "Confirm your email address"
       },
       "fact_address": "Address",

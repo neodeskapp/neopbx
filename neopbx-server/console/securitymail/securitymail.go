@@ -267,7 +267,8 @@ func (s *Sender) Render(n Notice) (pbxmail.Mail, error) {
 		c.Note = []string{t("server.mail.token_created.not_you", nil)}
 	case KindEmailConfirm:
 		subject = t("server.mail.email_confirm.subject", nil)
-		c.Paragraphs = []string{t("server.mail.email_confirm.lead", i18n.Vars{"username": n.Account.Username, "email": n.Address})}
+		c.Paragraphs = []string{t("server.mail.email_confirm.lead", i18n.Vars{"username": n.Account.Username, "email": n.Address}),
+			t("server.mail.email_confirm.single_sign_on", nil)}
 		c.Button, c.URL = t("server.mail.email_confirm.action", nil), n.Link
 		c.Note = []string{t("server.mail.link_expires", i18n.Vars{"time": s.when(n.Account, n.LinkExpires)}),
 			t("server.mail.email_confirm.ignore", nil)}

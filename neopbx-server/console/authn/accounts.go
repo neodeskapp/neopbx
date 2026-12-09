@@ -294,6 +294,27 @@ func SetEmail(ctx context.Context, tx *store.Tx, id int64, email string, confirm
 	return err
 }
 
+// ErrEmailConfirmedElsewhere: another local account has the address as a
+// confirmed one.
+var ErrEmailConfirmedElsewhere = errors.New("authn: another account has this address as a confirmed one")
+
+// ConfirmedElsewhere reports whether a local account other than id has
+// email, in any letter case, as a confirmed address. One address confirmed
+// on two local accounts links neither to a provider's person
+// (console/identity, rule 2), so an admin or a mailed link never confirms
+// an address a second time. What a directory or provider vouches for is
+// not checked: such an account is found by its entry or sub first.
+func ConfirmedElsewhere(ctx context.Context, q store.Querier, id int64, email string) (bool, error) {
+	email = strings.TrimSpace(email)
+	if email == "" {
+		return false, nil
+	}
+	var n int
+	err := q.QueryRow(ctx, `SELECT COUNT(*) FROM accounts WHERE id <> ? AND identity_source = 'local' AND email_confirmed = 1
+		AND lower(email) = lower(?)`, id, email).Scan(&n)
+	return n > 0, err
+}
+
 // SetPassword stores a new password hash.
 func SetPassword(ctx context.Context, tx *store.Tx, id int64, hash string, now time.Time) error {
 	if _, err := tx.Exec(ctx, `UPDATE accounts SET password_hash = ?, password_changed_at = ?, updated_at = ? WHERE id = ?`,
