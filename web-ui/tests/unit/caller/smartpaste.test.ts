@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { offeredNumber, pastedNumber } from '#lib/caller/smartpaste.ts';
+import { pastedNumber, smartPasteNumber } from '#lib/caller/smartpaste.ts';
 
 /** The cases the phone app's smart paste is tested with too (#973) */
 const cases = JSON.parse(
@@ -23,10 +23,10 @@ describe('smart paste, the same rules as the phone app', () => {
 	});
 
 	it('the dial pad offers a clear phone number by itself', () => {
-		for (const [input, want] of cases.offer) expect(offeredNumber(input), input).toBe(want);
+		for (const [input, want] of cases.offer) expect(smartPasteNumber(input), input).toBe(want);
 	});
 
 	it('and never a sign-in code, a date, a link or a short number', () => {
-		for (const input of cases.offerRefused) expect(offeredNumber(input), input).toBeNull();
+		for (const input of cases.offerRefused) expect(smartPasteNumber(input), input).toBeNull();
 	});
 });

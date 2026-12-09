@@ -7,7 +7,7 @@
  * - `pastedNumber` is what Paste takes: a number written any way people
  *   write one, a tel: or sip: link, a number in a sentence, an emergency
  *   number or an extension.
- * - `offeredNumber` is what the dial pad offers by itself: only a clear
+ * - `smartPasteNumber` is what the dial pad offers by itself: only a clear
  *   phone number of six digits and more from a short text, never a date, a
  *   time, an amount, an address on the web, a sign-in code or TAN (four to
  *   eight digits in one run that do not start with 0 or +), and never
@@ -212,7 +212,7 @@ export function pastedNumber(raw: string): string | null {
 }
 
 /** The number the dial pad offers by itself for `raw`, or null */
-export function offeredNumber(raw: string): string | null {
+export function smartPasteNumber(raw: string): string | null {
 	const text = usable(raw, MAX_OFFER_CHARS);
 	if (text === null || text.length > 160) return null;
 	if (URI_SCHEME.test(text)) return direct(text, 3, 16);
