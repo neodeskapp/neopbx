@@ -4,11 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/auth/ldap"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
@@ -192,24 +194,64 @@ func usableEmail(s string) string {
 	return s
 }
 
-// findExternal finds the account of a person by source, provider and
-// external id.
-func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account, bool, error) {
+// ErrEntryChanged is a directory sign-in whose name belongs to a
+// directory account of another entry (another DN). It is an
+// authn.ErrCollision.
+var ErrEntryChanged = fmt.Errorf("%w: the account belongs to another directory entry", authn.ErrCollision)
+
+// EntryError is ErrEntryChanged with the account and both entries, for the
+// audit entry of the refusal.
+type EntryError struct {
+	AccountID          int64
+	Username           string
+	StoredDN, SignInDN string
+}
+
+func (e *EntryError) Error() string { return ErrEntryChanged.Error() }
+func (e *EntryError) Unwrap() error { return ErrEntryChanged }
+
+// accountID reads one account id, false when there is none.
+func accountID(ctx context.Context, q store.Querier, query string, args ...any) (int64, bool, error) {
 	var id int64
-	var err error
-	if p.Source == authn.SourceOIDC {
-		err = q.QueryRow(ctx, `SELECT id FROM accounts WHERE identity_source = 'oidc' AND identity_provider_id = ? AND external_id = ?`,
-			p.ProviderID, p.ExternalID).Scan(&id)
-	} else {
-		err = q.QueryRow(ctx, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND username = ?`, p.Username).Scan(&id)
-	}
+	err := q.QueryRow(ctx, query, args...).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
-		return authn.Account{}, false, nil
+		return 0, false, nil
 	}
+	return id, err == nil, err
+}
+
+// findExternal finds the account of a person: a provider's by provider
+// and sub; a directory account by its entry's DN, else by its name when
+// that account has no entry yet. A directory account of the name whose
+// entry is another one is an *EntryError: in a directory whose name
+// attribute is not unique, another entry of the same name never gets in.
+func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account, bool, error) {
+	if p.Source == authn.SourceOIDC {
+		id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'oidc' AND identity_provider_id = ? AND external_id = ?`,
+			p.ProviderID, p.ExternalID)
+		if !ok {
+			return authn.Account{}, false, err
+		}
+		return authn.GetAccount(ctx, q, id)
+	}
+	id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND external_id <> '' AND lower(external_id) = lower(?)`,
+		p.ExternalID)
 	if err != nil {
 		return authn.Account{}, false, err
 	}
-	return authn.GetAccount(ctx, q, id)
+	if !ok {
+		if id, ok, err = accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND username = ?`, p.Username); !ok {
+			return authn.Account{}, false, err
+		}
+	}
+	a, found, err := authn.GetAccount(ctx, q, id)
+	if err != nil || !found {
+		return a, found, err
+	}
+	if a.ExternalID != "" && !ldap.SameDN(a.ExternalID, p.ExternalID) {
+		return authn.Account{}, false, &EntryError{AccountID: a.ID, Username: a.Username, StoredDN: a.ExternalID, SignInDN: p.ExternalID}
+	}
+	return a, true, nil
 }
 
 // Outcome says what Account did, for the audit entry of the sign-in.
@@ -221,8 +263,10 @@ type Outcome struct {
 // rules, inside tx:
 //
 //  1. The account of this source, provider and id (a directory account by
-//     its name) is the person's. Its e-mail address and name follow the
-//     source; with a group map its roles follow the groups.
+//     its entry's DN, else by its name while it has no entry; findExternal)
+//     is the person's. Its e-mail address (a provider's only when
+//     verified) and name follow the source; with a group map its roles
+//     follow the groups.
 //  2. Else with LinkByEmail and a verified address: the one local account
 //     with that address becomes the provider's account (its password
 //     ends). An account with a system role is never linked this way.
@@ -301,6 +345,16 @@ func Account(ctx context.Context, tx *store.Tx, p Person, rules Rules, actor aud
 			}
 			if _, err := tx.Exec(ctx, `UPDATE accounts SET email = ?, first_name = ?, last_name = ?, external_id = ?, updated_at = ? WHERE id = ?`,
 				email, first, last, ext, store.TimeValue(now), a.ID); err != nil {
+				return authn.Account{}, out, err
+			}
+		}
+		if p.Source == authn.SourceLDAP && a.ExternalID == "" {
+			// An account without an entry (its entry was forgotten on
+			// purpose, neopbx-server forget-directory-entry) takes the
+			// entry that signed in
+			actor.ID, actor.Name = a.ID, a.Username
+			if err := auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_changed", TargetType: "account",
+				TargetID: itoa(a.ID), Details: map[string]any{"dn": p.ExternalID}}); err != nil {
 				return authn.Account{}, out, err
 			}
 		}
