@@ -183,6 +183,9 @@ func (s *Service) take(ctx context.Context, state string) (pending, error) {
 	if err != nil {
 		return p, err
 	}
+	if s.taking != nil {
+		s.taking()
+	}
 	res, err := s.db.Exec(ctx, `DELETE FROM oidc_sign_ins WHERE state_hash = ?`, hash)
 	if err != nil {
 		return p, err
