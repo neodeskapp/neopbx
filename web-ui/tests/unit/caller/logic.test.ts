@@ -355,13 +355,13 @@ describe('call views', () => {
 		...over
 	});
 
-	test('names the caller and says how the call came, with the number written one way', () => {
+	test('names the caller with the number under the name, written one way, whichever way the call came', () => {
 		const v = callView(call({}), ctx());
 		expect(v.name).toBe('Nordlicht Bäckerei');
-		expect(v.meta).toBe('Called you from +49 30 23125 417');
+		expect(v.meta).toBe('+49 30 23125 417');
 		expect(v.seconds).toBe(97);
 		expect(v.talking).toBe(true);
-		expect(callView(call({ direction: 'outgoing' }), ctx()).meta).toBe('You called +49 30 23125 417');
+		expect(callView(call({ direction: 'outgoing' }), ctx()).meta).toBe('+49 30 23125 417');
 	});
 
 	test('without a name the number is the name; before the answer a word says where the call is', () => {
@@ -370,7 +370,8 @@ describe('call views', () => {
 			ctx({ nameOf: () => '' })
 		);
 		expect(v.name).toBe('+49 30 23125 417');
-		expect(v.meta).toBe('Outgoing call');
+		// The number is the name: no line under it repeats it or says "Outgoing call"
+		expect(v.meta).toBe('');
 		expect(v.stateWord).toBe('Ringing');
 		expect(v.seconds).toBeNull();
 	});
@@ -482,7 +483,8 @@ describe('call views', () => {
 		expect(r).toMatchObject({
 			name: 'Praxis Dr. Albrecht',
 			detail: '+49 30 23125 417',
-			line: 'Incoming call'
+			// The generic "Incoming call" said nothing; the called line is not known yet
+			line: ''
 		});
 		expect(ringingView(call({ remote: { number: '', name: '' } }), () => '').name).toBe('Hidden number');
 	});

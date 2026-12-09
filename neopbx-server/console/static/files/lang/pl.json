@@ -1631,7 +1631,6 @@
     "call": {
       "add": "Dodaj osobę",
       "audio": "Dźwięk",
-      "called_you": "Dzwonił(a) do ciebie z {number}",
       "controls": "Przyciski rozmowy",
       "duration": "Czas rozmowy",
       "ended_after": "Rozmowa zakończona po {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "Rozłącz",
       "hold": "Zawieś",
       "hold_and_answer": "Zawieś i odbierz",
-      "incoming_call": "Połączenie przychodzące",
       "join": "Połącz",
       "joined": "{name} dołączył(a) do rozmowy",
       "keypad": "Klawiatura",
@@ -1648,7 +1646,6 @@
       "mute": "Wycisz",
       "noise": "Tłumienie szumów",
       "on_hold": "Zawieszona {time}",
-      "outgoing_call": "Połączenie wychodzące",
       "reconnecting": "Ponowne łączenie, {seconds} s",
       "record": "Nagrywaj",
       "resume": "Wznów",
@@ -1657,8 +1654,7 @@
       "transfer": "Przekaż",
       "weak_connection": "Słabe połączenie",
       "weak_delay": "Słabe połączenie: twój głos dociera z opóźnieniem",
-      "weak_loss": "Słabe połączenie: twoja sieć gubi dźwięk",
-      "you_called": "Dzwoniłeś(-aś) do {number}"
+      "weak_loss": "Słabe połączenie: twoja sieć gubi dźwięk"
     },
     "chat": {
       "write": "Napisz wiadomość"

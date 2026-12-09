@@ -112,7 +112,7 @@ test('an incoming call shows Answer and Decline; Answer takes it, the keypad sen
 	const ben = phone('b1');
 	const benTone = await ben.tone();
 	const out = await ben.dial('201');
-	await expect(page.getByText('Incoming call', { exact: true })).toBeVisible();
+	await expect(page.locator('.np-incoming')).toBeVisible();
 	const answer = page.getByRole('button', { name: 'Answer' });
 	await expect(answer).toBeFocused();
 	await expect(page.getByRole('button', { name: 'Decline' })).toBeVisible();
@@ -124,14 +124,23 @@ test('an incoming call shows Answer and Decline; Answer takes it, the keypad sen
 	await browserHearsOnly(page, id, benTone);
 	await out.do('hears-only', { hz: BROWSER_TONE });
 
-	// On the desktop the keypad is the left column: its keys send tones to the call
-	await page.getByRole('button', { name: 'Keypad' }).click();
+	// On the desktop the keypad is the left column, always on the screen: its keys send tones to the call
+	await expect(page.getByRole('button', { name: 'Keypad' })).toHaveCount(0);
 	await expect(page.getByText(/^Keys send tones to /)).toBeVisible();
 	const pad = page.locator('.np-dial-col').getByRole('group', { name: 'Keys' });
 	for (const key of ['1', '5', 'Hash']) await pad.getByRole('button', { name: key, exact: true }).click();
 	await out.do('wait-dtmf', { keys: '15#' });
 	await out.do('hangup');
 	await expectCallState(page, id, 'ended');
+});
+
+test('a call to a number nobody has ends at once and says why', async ({ page }) => {
+	await openApp(page);
+	const pad = page.getByRole('group', { name: 'Keys' });
+	for (const key of '2999') await pad.getByRole('button', { name: key, exact: true }).click();
+	await page.locator('.np-call-button').click();
+	await expect(page.locator('.np-notice')).toHaveText('This number does not exist.');
+	await expect(page.locator('.np-call-button')).toBeVisible();
 });
 
 test('Decline refuses a ringing call', async ({ page }) => {
@@ -212,7 +221,7 @@ test.fixme('Ask first calls the target while the first call waits, then Transfer
 	await expectCallState(page, id, 'held');
 	await far.do('hears-other');
 	await browserHearsOnly(page, consult, cleoTone);
-	await page.locator('.pair', { hasText: 'Transfer' }).click();
+	await page.locator('.np-call .other').getByRole('button', { name: 'Transfer' }).click();
 	await far.do('hears-only', { hz: cleoTone });
 	await toCleo.do('hears-only', { hz: farTone });
 	await expectCallState(page, id, 'ended');
@@ -220,13 +229,16 @@ test.fixme('Ask first calls the target while the first call waits, then Transfer
 	await far.do('wait-ended');
 });
 
-test('the call screen shows how good the connection is, and how long a call has been reconnecting', async ({
+test('the call screen shows the connection only when it goes bad, and how long a call has been reconnecting', async ({
 	page
 }) => {
 	await openApp(page);
 	const { id, far, farTone } = await dialFromPad(page, '202', 'b1');
-	const good = page.getByRole('img', { name: 'Good connection' });
-	await expect(good).toBeVisible({ timeout: 15_000 });
+	// A good call shows its timer and nothing about the connection
+	const bars = page.locator('.np-call .np-bars');
+	const timer = page.getByRole('timer', { name: 'Call duration' });
+	await expect(timer).toBeVisible();
+	await expect(bars).toHaveCount(0);
 	await shot(page, 'phone-call-good');
 
 	// The far end's audio drops in bursts: the connection turns weak
@@ -235,12 +247,12 @@ test('the call screen shows how good the connection is, and how long a call has 
 	await expect(page.getByText('Weak connection: your network is losing audio')).toBeVisible();
 	await shot(page, 'phone-call-poor');
 	await far.do('loss-stop');
-	await expect(good).toBeVisible({ timeout: 15_000 });
+	await expect(bars).toHaveCount(0, { timeout: 15_000 });
 
 	expect(await cutSockets(8)).toBe(1);
 	const recovering = page.getByText(/^Reconnecting, \d+ s$/);
 	await expect(recovering).toBeVisible();
-	await expect(good).toHaveCount(0);
+	await expect(timer).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Mute' })).toBeDisabled();
 	await expect(page.getByRole('button', { name: 'Hang up' })).toBeEnabled();
 	await expectNoAxeViolations(page);
@@ -248,7 +260,8 @@ test('the call screen shows how good the connection is, and how long a call has 
 
 	await expect(recovering).toHaveCount(0, { timeout: 20_000 });
 	await expectCallState(page, id, 'active');
-	await expect(good).toBeVisible({ timeout: 10_000 });
+	await expect(timer).toBeVisible({ timeout: 10_000 });
+	await expect(bars).toHaveCount(0);
 	await browserHearsOnly(page, id, farTone);
 	await far.do('hangup');
 	await expectCallState(page, id, 'ended');

@@ -1631,7 +1631,6 @@
     "call": {
       "add": "新增人員",
       "audio": "音訊",
-      "called_you": "從 {number} 打給你",
       "controls": "通話控制",
       "duration": "通話時間",
       "ended_after": "通話已結束，時間 {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "掛斷",
       "hold": "保留",
       "hold_and_answer": "保留並接聽",
-      "incoming_call": "來電",
       "join": "合併",
       "joined": "{name} 加入了通話",
       "keypad": "撥號鍵盤",
@@ -1648,7 +1646,6 @@
       "mute": "靜音",
       "noise": "降噪",
       "on_hold": "保留中 {time}",
-      "outgoing_call": "撥出電話",
       "reconnecting": "正在重新連線，{seconds} 秒",
       "record": "錄音",
       "resume": "繼續",
@@ -1657,8 +1654,7 @@
       "transfer": "轉接",
       "weak_connection": "連線較弱",
       "weak_delay": "連線較弱：你的聲音延遲抵達",
-      "weak_loss": "連線較弱：你的網路正在遺失音訊",
-      "you_called": "你撥打了 {number}"
+      "weak_loss": "連線較弱：你的網路正在遺失音訊"
     },
     "chat": {
       "write": "輸入訊息"

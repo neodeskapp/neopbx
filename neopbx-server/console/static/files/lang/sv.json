@@ -1631,7 +1631,6 @@
     "call": {
       "add": "Lägg till person",
       "audio": "Ljud",
-      "called_you": "Ringde dig från {number}",
       "controls": "Samtalsknappar",
       "duration": "Samtalets längd",
       "ended_after": "Samtalet avslutades efter {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "Lägg på",
       "hold": "Parkera",
       "hold_and_answer": "Parkera och svara",
-      "incoming_call": "Inkommande samtal",
       "join": "Koppla ihop",
       "joined": "{name} anslöt till samtalet",
       "keypad": "Knappsats",
@@ -1648,7 +1646,6 @@
       "mute": "Tyst",
       "noise": "Brusreducering",
       "on_hold": "Parkerat {time}",
-      "outgoing_call": "Utgående samtal",
       "reconnecting": "Återansluter, {seconds} s",
       "record": "Spela in",
       "resume": "Återuppta",
@@ -1657,8 +1654,7 @@
       "transfer": "Koppla vidare",
       "weak_connection": "Svag anslutning",
       "weak_delay": "Svag anslutning: din röst kommer fram sent",
-      "weak_loss": "Svag anslutning: ditt nätverk tappar ljud",
-      "you_called": "Du ringde {number}"
+      "weak_loss": "Svag anslutning: ditt nätverk tappar ljud"
     },
     "chat": {
       "write": "Skriv ett meddelande"

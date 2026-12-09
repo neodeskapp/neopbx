@@ -1631,7 +1631,6 @@
     "call": {
       "add": "Tambah orang",
       "audio": "Audio",
-      "called_you": "Menelepon Anda dari {number}",
       "controls": "Kontrol panggilan",
       "duration": "Durasi panggilan",
       "ended_after": "Panggilan berakhir setelah {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "Tutup",
       "hold": "Tahan",
       "hold_and_answer": "Tahan dan jawab",
-      "incoming_call": "Panggilan masuk",
       "join": "Gabungkan",
       "joined": "{name} bergabung ke panggilan",
       "keypad": "Papan tombol",
@@ -1648,7 +1646,6 @@
       "mute": "Bisukan",
       "noise": "Peredam bising",
       "on_hold": "Ditahan {time}",
-      "outgoing_call": "Panggilan keluar",
       "reconnecting": "Menyambung ulang, {seconds} dtk",
       "record": "Rekam",
       "resume": "Lanjutkan",
@@ -1657,8 +1654,7 @@
       "transfer": "Alihkan",
       "weak_connection": "Koneksi lemah",
       "weak_delay": "Koneksi lemah: suara Anda tiba terlambat",
-      "weak_loss": "Koneksi lemah: jaringan Anda kehilangan audio",
-      "you_called": "Anda menelepon {number}"
+      "weak_loss": "Koneksi lemah: jaringan Anda kehilangan audio"
     },
     "chat": {
       "write": "Tulis pesan"

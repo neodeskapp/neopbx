@@ -1,6 +1,5 @@
 <!--
-  The dial pad, the caller's home: on the phone the status and one's own
-  extension at the top; the typed number, large; under it up to three
+  The dial pad, the caller's home: on the phone the status at the top; the typed number, large; under it up to three
   matches from the colleagues, the phonebooks and the recent calls, the
   best one shaded (Enter calls it), or with nothing typed the last number
   dialled as a quiet redial row; the keys; the lime Call button. In the
@@ -110,9 +109,6 @@
 		{#if !column}
 			<div class="top">
 				<StatusButton />
-				{#if caller.profile?.extension}<span class="caption"
-						>{t('caller.dial.extension', { number: caller.profile.extension.number })}</span
-					>{/if}
 			</div>
 		{/if}
 		<TypedNumber
@@ -188,11 +184,6 @@
 		justify-content: space-between;
 		height: 48px;
 		margin-inline-start: calc(var(--np-space-2) * -1);
-	}
-	.caption {
-		color: var(--np-ink-2);
-		font-size: var(--np-size-1);
-		line-height: var(--np-line-1);
 	}
 	.note {
 		position: absolute;
@@ -288,9 +279,15 @@
 			column-gap: var(--np-space-4);
 		}
 	}
-	@media (max-height: 700px) and (max-width: 719px) {
+	/*
+	 * Phones up to 900 px high (390 by 844, with the console's area bar under
+	 * the tabs for people who manage): two matches instead of three, so the
+	 * Call button stays above the tab bars without scrolling
+	 */
+	@media (max-height: 900px) and (max-width: 719px) {
 		.assist {
 			height: 92px;
+			overflow: hidden;
 		}
 	}
 </style>

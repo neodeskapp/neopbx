@@ -1,5 +1,6 @@
 <!--
-  A control of the call screen: a 64 px round key with its label under it.
+  A control of the call screen: a 64 px round key with its label under it,
+  or only the key (`bare`) for an icon everyone reads.
   A toggle (mute, hold, record) passes `pressed`; its on-state fills the
   key with ink and reverses the icon (120 ms). `recording` replaces the
   label with a red dot and the recording's own timer. `tip` adds the
@@ -18,6 +19,8 @@
 		recording?: string;
 		tip?: { id: string; key: string } | null;
 		haspopup?: boolean;
+		/** Only the icon: for icons everyone reads (mute, hold, keypad); the label stays its name and tooltip */
+		bare?: boolean;
 		onclick: (e: MouseEvent) => void;
 	}
 
@@ -29,6 +32,7 @@
 		recording = '',
 		tip = null,
 		haspopup = false,
+		bare = false,
 		onclick
 	}: Props = $props();
 </script>
@@ -49,7 +53,7 @@
 		<span class="label rec"
 			><span class="dot" aria-hidden="true"></span><span role="timer">{recording}</span></span
 		>
-	{:else}
+	{:else if !bare}
 		<span class="label">{label}</span>
 	{/if}
 	{#if tip}<KeyTip id={tip.id} {label} keys={[tip.key]} below />{/if}

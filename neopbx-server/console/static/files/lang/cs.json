@@ -1631,7 +1631,6 @@
     "call": {
       "add": "Přidat osobu",
       "audio": "Zvuk",
-      "called_you": "Volal(a) vám z {number}",
       "controls": "Ovládání hovoru",
       "duration": "Délka hovoru",
       "ended_after": "Hovor skončil po {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "Zavěsit",
       "hold": "Podržet",
       "hold_and_answer": "Podržet a přijmout",
-      "incoming_call": "Příchozí hovor",
       "join": "Spojit",
       "joined": "{name} se připojil(a) k hovoru",
       "keypad": "Klávesnice",
@@ -1648,7 +1646,6 @@
       "mute": "Ztlumit",
       "noise": "Potlačení šumu",
       "on_hold": "Podrženo {time}",
-      "outgoing_call": "Odchozí hovor",
       "reconnecting": "Znovu se připojuje, {seconds} s",
       "record": "Nahrávat",
       "resume": "Pokračovat",
@@ -1657,8 +1654,7 @@
       "transfer": "Přepojit",
       "weak_connection": "Slabé spojení",
       "weak_delay": "Slabé spojení: váš hlas přichází pozdě",
-      "weak_loss": "Slabé spojení: vaše síť ztrácí zvuk",
-      "you_called": "Volali jste na {number}"
+      "weak_loss": "Slabé spojení: vaše síť ztrácí zvuk"
     },
     "chat": {
       "write": "Napište zprávu"

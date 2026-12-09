@@ -64,7 +64,8 @@
 		noise: null,
 		move: caller.profile?.features.move ?? false,
 		mini: mini.kind !== null && !mini.open,
-		tips: viewport.layout !== 'phone'
+		tips: viewport.layout !== 'phone',
+		keypad: viewport.layout === 'phone'
 	});
 
 	const transferring = $derived(
@@ -123,10 +124,7 @@
 		on={{
 			mute: () => ui.toggleMute(),
 			hold: () => ui.toggleHold(current),
-			keypad: (a) =>
-				viewport.layout === 'phone'
-					? ui.openSheet('keypad', a)
-					: document.querySelector<HTMLElement>('.np-dial-col .np-key')?.focus(),
+			keypad: (a) => ui.openSheet('keypad', a),
 			audio: (a) => ui.openSheet('audio', a),
 			transfer: (a) => ui.openSheet('transfer', a),
 			add: (a) => ui.openSheet('add', a),

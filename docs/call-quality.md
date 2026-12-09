@@ -67,9 +67,10 @@ measure. It is an estimate, not a listening test.
 
 ## What the person sees
 
-The call screen of the web caller shows three bars (three for good, two for fair, one for poor)
-with the level and the reason in words: "Poor connection: high packet loss". While a call
-recovers after a network change, the screen says how long it has been trying instead. The state
+The call screen of the web caller shows nothing about the connection while it is good. When the
+call turns weak, amber bars appear next to the timer with the reason in words under it ("Weak
+connection: your network is losing audio"), and they go again when the call recovers. While a
+call recovers after a network change, the screen says how long it has been trying instead. The state
 module is `SoftphoneState`; every `CallSnapshot` carries `quality` (the last stretch) and
 `recovering_since`.
 

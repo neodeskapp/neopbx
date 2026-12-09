@@ -564,7 +564,7 @@
 				<span class="fill"></span>
 				{#if !ui.firstRun}
 					{#if viewport.layout !== 'phone'}<StatusButton />{/if}
-					<SystemButton />
+					{#if desktopSystems.list.length > 1 || desktopSystems.canManage}<SystemButton />{/if}
 					<a
 						class="icon-link"
 						href={link(settingsOpen ? '/phone' : '/phone/settings')}
@@ -944,11 +944,6 @@
 	}
 	.np-dial-col {
 		overflow: auto;
-	}
-	.np-live-col.live,
-	.screen.live {
-		background: var(--np-tint);
-		box-shadow: inset 0 2px 0 var(--np-lime);
 	}
 	.list-tabs {
 		display: flex;

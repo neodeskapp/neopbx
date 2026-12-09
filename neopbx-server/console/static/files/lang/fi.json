@@ -1631,7 +1631,6 @@
     "call": {
       "add": "Lisää henkilö",
       "audio": "Ääni",
-      "called_you": "Soitti sinulle numerosta {number}",
       "controls": "Puhelun painikkeet",
       "duration": "Puhelun kesto",
       "ended_after": "Puhelu päättyi, kesto {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "Lopeta puhelu",
       "hold": "Pito",
       "hold_and_answer": "Laita pitoon ja vastaa",
-      "incoming_call": "Saapuva puhelu",
       "join": "Yhdistä",
       "joined": "{name} liittyi puheluun",
       "keypad": "Näppäimistö",
@@ -1648,7 +1646,6 @@
       "mute": "Mykistä",
       "noise": "Kohinanvaimennus",
       "on_hold": "Pidossa {time}",
-      "outgoing_call": "Lähtevä puhelu",
       "reconnecting": "Yhdistetään uudelleen, {seconds} s",
       "record": "Nauhoita",
       "resume": "Jatka",
@@ -1657,8 +1654,7 @@
       "transfer": "Siirrä",
       "weak_connection": "Heikko yhteys",
       "weak_delay": "Heikko yhteys: äänesi tulee perille myöhässä",
-      "weak_loss": "Heikko yhteys: verkkosi kadottaa ääntä",
-      "you_called": "Soitit numeroon {number}"
+      "weak_loss": "Heikko yhteys: verkkosi kadottaa ääntä"
     },
     "chat": {
       "write": "Kirjoita viesti"

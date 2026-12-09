@@ -48,11 +48,8 @@ export function callView(c: CallSnapshot, x: ViewContext): CallView {
 	const number = shownNumber(c.remote.number);
 	const held = c.state === 'held';
 	const talking = ['active', 'held', 'remote_held', 'recovering'].includes(c.state);
-	const meta = name
-		? t(c.direction === 'incoming' ? 'caller.call.called_you' : 'caller.call.you_called', {
-				number: inSentence(number)
-			})
-		: t(c.direction === 'incoming' ? 'caller.call.incoming_call' : 'caller.call.outgoing_call');
+	// The number under the name; nothing when the name is the number
+	const meta = name && c.remote.number ? number : '';
 	const reason = weakReason(c.quality);
 	return {
 		id: c.id,
@@ -89,7 +86,9 @@ export function ringingView(c: CallSnapshot, nameOf: (call: CallSnapshot) => str
 		id: c.id,
 		name: name || shownNumber(c.remote.number),
 		detail: name && c.remote.number ? formatPhone(c.remote.number) : '',
-		line: t('webcaller.incoming.title')
+		// Which number or queue was called is not known to the softphone yet; the
+		// generic "Incoming call" said nothing the ringing screen does not
+		line: ''
 	};
 }
 

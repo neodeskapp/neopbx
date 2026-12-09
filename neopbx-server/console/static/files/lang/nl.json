@@ -1631,7 +1631,6 @@
     "call": {
       "add": "Persoon toevoegen",
       "audio": "Audio",
-      "called_you": "Belde je vanaf {number}",
       "controls": "Gespreksknoppen",
       "duration": "Gespreksduur",
       "ended_after": "Gesprek beëindigd na {time}",
@@ -1640,7 +1639,6 @@
       "hangup": "Ophangen",
       "hold": "In de wacht",
       "hold_and_answer": "In de wacht zetten en opnemen",
-      "incoming_call": "Inkomend gesprek",
       "join": "Samenvoegen",
       "joined": "{name} doet mee aan het gesprek",
       "keypad": "Toetsenblok",
@@ -1648,7 +1646,6 @@
       "mute": "Dempen",
       "noise": "Ruisonderdrukking",
       "on_hold": "In de wacht {time}",
-      "outgoing_call": "Uitgaand gesprek",
       "reconnecting": "Opnieuw verbinden, {seconds} s",
       "record": "Opnemen",
       "resume": "Hervatten",
@@ -1657,8 +1654,7 @@
       "transfer": "Doorverbinden",
       "weak_connection": "Zwakke verbinding",
       "weak_delay": "Zwakke verbinding: je stem komt te laat aan",
-      "weak_loss": "Zwakke verbinding: je netwerk verliest geluid",
-      "you_called": "Je belde {number}"
+      "weak_loss": "Zwakke verbinding: je netwerk verliest geluid"
     },
     "chat": {
       "write": "Schrijf een bericht"
