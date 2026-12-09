@@ -177,11 +177,10 @@
 </script>
 
 {#snippet numberCell(b: Box)}<span class="number">{b.number}</span>{/snippet}
-{#snippet nameCell(b: Box)}{b.name}<span class="cell-sub"
-		>{#if !b.enabled}{t('voicemail.box_off')}{:else if b.kind === 'shared'}{t(
-				'voicemail.kind_shared_one'
-			)}{:else}{t('voicemail.kind_extension_one')}{/if}</span
-	>{/snippet}
+<!-- An extension's box is the usual kind: only a shared box and a box that is off say so -->
+{#snippet nameCell(b: Box)}{b.name}{#if !b.enabled}<span class="cell-sub">{t('voicemail.box_off')}</span
+		>{:else if b.kind === 'shared'}<span class="cell-sub">{t('voicemail.kind_shared_one')}</span
+		>{/if}{/snippet}
 {#snippet messagesCell(b: Box)}{#if b.total_messages}{tn(
 			'voicemail.messages_count_one',
 			'voicemail.messages_count_other',
@@ -248,7 +247,7 @@
 						onchange={(k) => show({ kind: k, page: null })}
 					/>
 				</Toolbar>
-				{#if !loading && !loadError}
+				{#if !loading && !loadError && (q || total > PAGE_SIZE)}
 					<div class="list-count" aria-live="polite">
 						<CountLine
 							text={t(pluralKey('voicemail.box_count_one', 'voicemail.box_count_other', total))}
