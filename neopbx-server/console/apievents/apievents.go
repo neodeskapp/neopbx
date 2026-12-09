@@ -165,7 +165,7 @@ func (s *Service) serve(u *ws.Upgrade) {
 		u.Refuse(http.StatusServiceUnavailable)
 		return
 	}
-	ext, err := s.o.Extension(ctx, ts.AccountID)
+	ext, err := s.ownExtension(ctx, g, ts.AccountID)
 	if err != nil {
 		u.Refuse(http.StatusServiceUnavailable)
 		return
@@ -230,7 +230,11 @@ func (s *Service) watch(conn *ws.Conn, c *client, ts authn.TokenSocket) {
 			return
 		}
 		g, gerr := s.o.Auth.TokenSocketGrants(ctx, now)
-		ext, eerr := s.o.Extension(ctx, now.AccountID)
+		var ext string
+		var eerr error
+		if gerr == nil {
+			ext, eerr = s.ownExtension(ctx, g, now.AccountID)
+		}
 		cancel()
 		if gerr == nil && eerr == nil {
 			c.mu.Lock()
@@ -276,6 +280,16 @@ func (s *Service) Run(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// ownExtension is the extension whose events the socket gets without a
+// permission: none for a scoped token, which sees only what its
+// permissions reach (#354).
+func (s *Service) ownExtension(ctx context.Context, g *access.Grants, accountID int64) (string, error) {
+	if !g.ActsForSelf() {
+		return "", nil
+	}
+	return s.o.Extension(ctx, accountID)
 }
 
 // Handle offers an event to every socket that may see it.

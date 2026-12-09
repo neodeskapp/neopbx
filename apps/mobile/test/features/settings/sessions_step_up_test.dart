@@ -1,0 +1,184 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' show AppSession;
+import 'package:neopbx/features/settings/account_security_repository.dart';
+import 'package:neopbx/features/sign_in/app_step_up.dart';
+
+import '../../support/harness.dart';
+
+const _stepUpRequired = ApiException(ApiFailure.refused, status: 403, code: 'step_up_required');
+
+/// A server that ends another sign-in of the person only after the app's
+/// step-up (#1026).
+class _StepUpServer extends FakeAccountSecurityRepository {
+  _StepUpServer({super.initial});
+
+  bool steppedUp = false;
+
+  @override
+  Future<void> endSession(String sessionId) {
+    if (!steppedUp) throw _stepUpRequired;
+    return super.endSession(sessionId);
+  }
+
+  @override
+  Future<void> endAppSession(String sessionId) {
+    if (!steppedUp && sessionId != 'app-this') throw _stepUpRequired;
+    return super.endAppSession(sessionId);
+  }
+
+  @override
+  Future<void> signOutEverywhere() {
+    if (!steppedUp) throw _stepUpRequired;
+    return super.signOutEverywhere();
+  }
+}
+
+class _FakeStepUp implements AppStepUp {
+  _FakeStepUp(this.server, {this.code = false});
+
+  final _StepUpServer server;
+  final bool code;
+  final List<(String, String)> passwords = [];
+
+  @override
+  Future<AppStepUpNeeds> needs() async => AppStepUpNeeds(password: true, code: code);
+
+  @override
+  Future<void> withPassword(String password, String code) async {
+    passwords.add((password, code));
+    if (password != 'right') {
+      throw const ApiException(ApiFailure.refused, status: 403, code: 'step_up_failed');
+    }
+    server.steppedUp = true;
+  }
+
+  @override
+  Future<bool> withPasskey() async => false;
+}
+
+SessionsAndDevicesSnapshot _snapshot() => FakeAccountSecurityRepository.defaultSnapshot(
+  currentAppSessionId: 'app-this',
+  appSessions: const [
+    AppSession(
+      id: 'app-this',
+      name: 'NeoPBX on Pixel 9',
+      kind: 'mobile',
+      createdAt: '2026-12-01T08:00:00.000Z',
+      lastUsedAt: '2026-12-07T09:15:00.000Z',
+      expiresAt: '2027-03-01T08:00:00.000Z',
+    ),
+    AppSession(
+      id: 'app-tablet',
+      name: 'NeoPBX on a tablet',
+      kind: 'mobile',
+      createdAt: '2026-12-02T10:00:00.000Z',
+      lastUsedAt: '2026-12-06T17:40:00.000Z',
+      expiresAt: '2027-03-02T10:00:00.000Z',
+    ),
+  ],
+);
+
+Future<void> _openSessions(WidgetTester tester) async {
+  await tester.tap(find.bySemanticsLabel('Settings'));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(find.text('Sessions and devices'), 250);
+  await tester.tap(find.text('Sessions and devices'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> _confirmEnd(WidgetTester tester, Key key) async {
+  await tester.tap(find.byKey(key));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('End').last);
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('ending a browser session asks for the step-up, then ends it', (tester) async {
+    final server = _StepUpServer(initial: _snapshot());
+    final stepUp = _FakeStepUp(server);
+    await pumpApp(tester, accountSecurityRepository: server, overrides: [appStepUpProvider.overrideWithValue(stepUp)]);
+    await _openSessions(tester);
+    expect(find.text('Firefox on Linux'), findsOneWidget);
+
+    // The list shows without a step-up; ending asks for the password.
+    await _confirmEnd(tester, const ValueKey('end-browser-session-sess-desktop'));
+    expect(find.text('Confirm it is you'), findsOneWidget);
+    expect(server.endedSessionIds, isEmpty);
+
+    // A wrong password keeps the sheet open and ends nothing.
+    await tester.enterText(find.byKey(const ValueKey('step-up-password')), 'wrong');
+    await tester.tap(find.byKey(const ValueKey('step-up-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('The password or code is wrong.'), findsOneWidget);
+    expect(server.endedSessionIds, isEmpty);
+
+    await tester.enterText(find.byKey(const ValueKey('step-up-password')), 'right');
+    await tester.tap(find.byKey(const ValueKey('step-up-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Confirm it is you'), findsNothing);
+    expect(server.endedSessionIds, ['sess-desktop']);
+    expect(find.text('Firefox on Linux'), findsNothing);
+    expect(stepUp.passwords, [('wrong', ''), ('right', '')]);
+  });
+
+  testWidgets('a cancelled step-up ends nothing and says so', (tester) async {
+    final server = _StepUpServer(initial: _snapshot());
+    await pumpApp(
+      tester,
+      accountSecurityRepository: server,
+      overrides: [appStepUpProvider.overrideWithValue(_FakeStepUp(server))],
+    );
+    await _openSessions(tester);
+
+    await _confirmEnd(tester, const ValueKey('end-app-session-app-tablet'));
+    expect(find.text('Confirm it is you'), findsOneWidget);
+    await tester.tap(find.text('Cancel').last);
+    await tester.pumpAndSettle();
+    expect(server.endedAppSessionIds, isEmpty);
+    expect(find.text('NeoPBX on a tablet'), findsOneWidget);
+    expect(find.text('Could not end the session.'), findsOneWidget);
+  });
+
+  testWidgets('the code field shows for a second factor and the code goes along', (tester) async {
+    final server = _StepUpServer(initial: _snapshot());
+    final stepUp = _FakeStepUp(server, code: true);
+    await pumpApp(tester, accountSecurityRepository: server, overrides: [appStepUpProvider.overrideWithValue(stepUp)]);
+    await _openSessions(tester);
+
+    await tester.scrollUntilVisible(find.text('Sign out everywhere…'), 250);
+    await tester.tap(find.text('Sign out everywhere…'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sign out everywhere…').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('step-up-code')), findsOneWidget);
+
+    await tester.enterText(find.byKey(const ValueKey('step-up-password')), 'right');
+    await tester.tap(find.byKey(const ValueKey('step-up-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter the code.'), findsOneWidget);
+    expect(server.signOutEverywhereCount, 0);
+
+    await tester.enterText(find.byKey(const ValueKey('step-up-code')), '123456');
+    await tester.tap(find.byKey(const ValueKey('step-up-confirm')));
+    await tester.pumpAndSettle();
+    expect(stepUp.passwords, [('right', '123456')]);
+    expect(server.signOutEverywhereCount, 1);
+  });
+
+  testWidgets('ending this phone needs no step-up', (tester) async {
+    final server = _StepUpServer(initial: _snapshot());
+    await pumpApp(
+      tester,
+      accountSecurityRepository: server,
+      overrides: [appStepUpProvider.overrideWithValue(_FakeStepUp(server))],
+    );
+    await _openSessions(tester);
+
+    await _confirmEnd(tester, const ValueKey('end-app-session-app-this'));
+    expect(find.text('Confirm it is you'), findsNothing);
+    expect(server.endedAppSessionIds, ['app-this']);
+  });
+}

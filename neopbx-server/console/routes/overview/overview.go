@@ -91,8 +91,7 @@ func (h *handlers) get(w http.ResponseWriter, r *http.Request) {
 			out.Asterisk = AsteriskConnected
 		}
 	}
-	p := authn.From(r)
-	own, hasOwn, err := calling.ExtensionOfAccount(ctx, h.d.Store, p.Account.ID)
+	own, hasOwn, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil {
 		routeutil.Internal(w, r, "overview", err)
 		return

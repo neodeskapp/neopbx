@@ -2768,6 +2768,39 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => '앱의 코드';
+
+  @override
+  String get stepUpCodeHint => '또는 복구 코드 중 하나.';
+
+  @override
+  String get stepUpCodeRequired => '코드를 입력하세요.';
+
+  @override
+  String get stepUpConfirm => '확인';
+
+  @override
+  String get stepUpFailed => '비밀번호나 코드가 틀렸습니다.';
+
+  @override
+  String get stepUpMessage => '이 변경에는 비밀번호가 다시 필요합니다.';
+
+  @override
+  String get stepUpPasskey => '패스키 사용';
+
+  @override
+  String get stepUpPasskeyFailed => '실패했습니다. PIN이 없는 보안 키는 비밀번호도 필요합니다.';
+
+  @override
+  String get stepUpPassword => '비밀번호';
+
+  @override
+  String get stepUpPasswordRequired => '비밀번호를 입력하세요.';
+
+  @override
+  String get stepUpTitle => '본인 확인';
+
+  @override
   String get stop => '중지';
 
   @override

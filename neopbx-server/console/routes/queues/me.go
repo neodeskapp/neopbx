@@ -21,9 +21,8 @@ import (
 // own is the signed-in account's extension; without one the request is
 // refused with queue_no_extension.
 func (h *handlers) own(w http.ResponseWriter, r *http.Request) (calling.Extension, bool) {
-	p := authn.From(r)
-	if p != nil {
-		x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	if authn.From(r) != nil {
+		x, found, err := routeutil.OwnExtension(r, h.d.Store)
 		if err != nil {
 			routeutil.Internal(w, r, "extension", err)
 			return x, false
