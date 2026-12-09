@@ -28,6 +28,7 @@
 				"name": "Front desk",
 				"department_id": "1",
 				"capacity": 1,
+				"timeout_seconds": 120,
 				"may_retrieve": true
 			}
 		],

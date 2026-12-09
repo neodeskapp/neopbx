@@ -476,12 +476,12 @@
 								onclick={togglePlay}
 							>
 								{#if playing}
-									<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 										<rect x="6" y="5" width="4" height="14" rx="1" />
 										<rect x="14" y="5" width="4" height="14" rx="1" />
 									</svg>
 								{:else}
-									<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
 										<polygon points="7 5 19 12 7 19 7 5" />
 									</svg>
 								{/if}
@@ -608,6 +608,7 @@
 									<button
 										type="button"
 										class={['tr-line', idx === activeLineIndex && 'is-active']}
+										aria-current={idx === activeLineIndex ? 'true' : undefined}
 										onclick={() => jumpToLine(line.start_ms)}
 									>
 										<span class="tr-time num">{formatCallClock(line.start_ms / 1000)}</span>
@@ -1005,31 +1006,42 @@
 	}
 
 	/* Audio player */
+	/* Play and seek are large: a round key and a tall track to grab */
 	.audio-player {
 		display: flex;
 		align-items: center;
-		gap: 14px;
-		padding: 14px 16px;
-		border: 1px solid var(--np-line);
-		border-radius: 12px;
-		background: var(--np-bg);
+		gap: 16px;
 		flex-wrap: wrap;
 	}
 	.play-circle {
-		width: 40px;
-		height: 40px;
+		width: 56px;
+		height: 56px;
 		border-radius: 50%;
-		border: 1px solid var(--np-line-strong);
-		background: var(--np-bg);
-		color: var(--np-ink);
+		border: 0;
+		background: var(--np-ink);
+		color: var(--np-inverse);
 		display: grid;
 		place-items: center;
 		cursor: pointer;
 		flex: none;
-		transition: background 0.12s ease;
+		transition:
+			background-color var(--np-motion-fill) var(--np-ease-out),
+			transform var(--np-motion-press) var(--np-ease-out);
 	}
 	.play-circle:hover {
-		background: var(--np-fill);
+		background: var(--np-ink-2);
+	}
+	.play-circle:active {
+		transform: scale(var(--np-press-scale));
+	}
+	.play-circle:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
+	}
+	@media (forced-colors: active) {
+		.play-circle {
+			border: 1px solid ButtonText;
+		}
 	}
 	.scrubber-col {
 		flex: 1 1 200px;
@@ -1041,31 +1053,37 @@
 		-webkit-appearance: none;
 		appearance: none;
 		width: 100%;
-		height: 6px;
+		/* The track is 6 px, drawn in the middle of a 32 px tall target */
+		height: 32px;
 		border-radius: 999px;
 		background: linear-gradient(
-			to right,
-			var(--np-ink) 0%,
-			var(--np-ink) var(--prog, 0%),
-			var(--np-line-strong) var(--prog, 0%),
-			var(--np-line-strong) 100%
-		);
+				to right,
+				var(--np-ink) 0%,
+				var(--np-ink) var(--prog, 0%),
+				var(--np-line-strong) var(--prog, 0%),
+				var(--np-line-strong) 100%
+			)
+			center / 100% 6px no-repeat;
 		cursor: pointer;
-		margin: 4px 0;
+		margin: 0;
+	}
+	.scrubber:focus-visible {
+		outline: 2px solid var(--np-focus);
+		outline-offset: 2px;
 	}
 	.scrubber::-webkit-slider-thumb {
 		-webkit-appearance: none;
 		appearance: none;
-		width: 14px;
-		height: 14px;
+		width: 20px;
+		height: 20px;
 		border-radius: 50%;
 		background: var(--np-ink);
 		border: 2px solid var(--np-bg);
 		box-shadow: 0 0 0 1px var(--np-ink);
 	}
 	.scrubber::-moz-range-thumb {
-		width: 14px;
-		height: 14px;
+		width: 20px;
+		height: 20px;
 		border-radius: 50%;
 		background: var(--np-ink);
 		border: 2px solid var(--np-bg);
@@ -1131,8 +1149,22 @@
 	.tr-line:hover {
 		background: var(--np-fill);
 	}
+	/* The line playing now: filled, and its time and words in bold, so it is not colour alone (#928) */
 	.tr-line.is-active {
-		background: var(--np-surface);
+		background: var(--np-fill);
+	}
+	.tr-line.is-active .tr-time {
+		color: var(--np-ink);
+		font-weight: 600;
+	}
+	.tr-line.is-active .tr-text {
+		font-weight: 500;
+	}
+	@media (forced-colors: active) {
+		.tr-line.is-active {
+			outline: 2px solid Highlight;
+			outline-offset: -2px;
+		}
 	}
 	.tr-time {
 		font-size: 12px;
@@ -1156,12 +1188,9 @@
 		overflow-wrap: anywhere;
 	}
 	.summary-box {
-		padding: 12px 14px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
-		background: var(--np-surface);
 		display: grid;
 		gap: 6px;
+		margin-top: 12px;
 	}
 	.summary-heading {
 		margin: 0;
@@ -1428,16 +1457,10 @@
 		}
 
 		.audio-player {
-			flex-wrap: nowrap;
-			gap: 8px;
-			padding: 12px;
+			gap: 8px 12px;
 		}
 		.scrubber-col {
 			flex: 1 1 0;
-		}
-		.play-circle {
-			width: 40px;
-			height: 40px;
 		}
 		.rail-btn.sm {
 			min-height: 36px;
