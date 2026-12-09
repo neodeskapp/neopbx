@@ -451,6 +451,28 @@
 		}
 	}
 
+	/** The admin vouches that the address is the person's, so single sign-on may link it */
+	async function confirmAddress() {
+		if (!person) return;
+		const u = person.user;
+		const ok = await confirm({
+			title: t('users.email_mark_confirmed_title', { email: u.email }),
+			message: t('users.email_mark_confirmed_body', { name: u.display_name }),
+			confirmLabel: t('users.email_mark_confirmed')
+		});
+		if (!ok) return;
+		actionBusy = 'email';
+		try {
+			const saved = await updateUser(u.id, { email_confirmed: true });
+			if (person) person = { ...person, user: saved };
+			toast.success(t('users.email_marked_confirmed'));
+		} catch (err) {
+			failed(err);
+		} finally {
+			actionBusy = '';
+		}
+	}
+
 	async function dropFactor() {
 		if (!person) return;
 		const u = person.user;
@@ -760,13 +782,24 @@
 					</div>
 					<div class="row">
 						<label for="p-email">{t('users.email')}</label>
-						<Input
-							id="p-email"
-							type="email"
-							autocomplete="off"
-							readonly={!canEditAccount}
-							bind:value={values.email}
-						/>
+						<span class="inline">
+							<Input
+								id="p-email"
+								type="email"
+								autocomplete="off"
+								readonly={!canEditAccount}
+								aria-describedby={p.user.email && !p.user.email_confirmed ? 'p-email-unconfirmed' : undefined}
+								bind:value={values.email}
+							/>
+							{#if p.user.email && !p.user.email_confirmed && values.email === p.user.email}
+								<span id="p-email-unconfirmed" class="muted">{t('users.email_unconfirmed')}</span>
+								{#if canEditAccount}
+									<Button size="sm" busy={actionBusy === 'email'} onclick={() => void confirmAddress()}
+										>{t('users.email_mark_confirmed')}</Button
+									>
+								{/if}
+							{/if}
+						</span>
 					</div>
 					<div class="row">
 						<label for="p-language">{t('users.language')}</label>
