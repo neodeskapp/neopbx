@@ -9,7 +9,7 @@ import type { PhonebookEntry } from '../../../src/lib/api/phonebook.ts';
 import type { DeviceKey, PresenceEntry } from '../../../src/lib/api/presence.ts';
 import type { CallSnapshot } from '../../../src/lib/softphone/types.ts';
 import { levelOf } from '../../../src/lib/webcaller/audio.ts';
-import { callDeviceId, engineCallFor } from '../../../src/lib/webcaller/callmatch.ts';
+import { callDeviceId, conferenceParties, engineCallFor } from '../../../src/lib/webcaller/callmatch.ts';
 import { firstNumber } from '../../../src/lib/webcaller/contacts.ts';
 import {
 	appendKey,
@@ -340,6 +340,35 @@ describe('the engine id of a softphone call', () => {
 		// Before the first registration only the profile knows a device
 		expect(callDeviceId(null, '2')).toBe('2');
 		expect(callDeviceId('', null)).toBeNull();
+	});
+});
+
+describe('the others of a call of three (#975)', () => {
+	test('a call of three names the two others, once each, not this device', () => {
+		const c = live({
+			parties: [
+				party({ extension: '201', device_id: 'web1' }),
+				party({ extension: '202', name: 'Lea Brandt', device_id: 'b1' }),
+				party({ extension: '203', name: 'Lukas Meyer', device_id: 'c1' }),
+				party({ extension: '203', name: 'Lukas Meyer', device_id: 'c2' })
+			]
+		});
+		expect(conferenceParties(c, 'web1')).toEqual([
+			{ number: '202', name: 'Lea Brandt' },
+			{ number: '203', name: 'Lukas Meyer' }
+		]);
+	});
+
+	test('a call of two, or one that ended, has no list: its name is the other party', () => {
+		const two = live({
+			parties: [party({ extension: '201', device_id: 'web1' }), party({ extension: '202' })]
+		});
+		expect(conferenceParties(two, 'web1')).toEqual([]);
+		const ended = live({
+			state: 'ended',
+			parties: [party({ extension: '202' }), party({ extension: '203' })]
+		});
+		expect(conferenceParties(ended, 'web1')).toEqual([]);
 	});
 });
 

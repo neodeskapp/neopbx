@@ -15,11 +15,14 @@
 	import IncomingPanel from './IncomingPanel.svelte';
 	import { mini } from './mini.svelte.ts';
 	import { secondNow } from './tick.svelte.ts';
+	import type { CallSnapshot } from '#lib/softphone/types.ts';
 	import type { CallFeatures } from './types.ts';
 	import { ringingCalls, ui, upCalls } from './ui.svelte.ts';
 	import {
 		callView,
 		moveAway,
+		withFarParty,
+		conferenceName,
 		moveStatus,
 		moveTargetName,
 		parkedView,
@@ -34,10 +37,15 @@
 	const snap = $derived(phone?.snapshot ?? null);
 	const up = $derived(upCalls(snap));
 	const ringing = $derived(ringingCalls(snap));
+	/** A call moved here from another device of the person is named by its far party (#970) */
+	const named = (c: CallSnapshot) =>
+		withFarParty(c, caller.own.calls, snap?.device_id ?? null, caller.profile?.extension?.number ?? null);
 	const current = $derived(
 		phone?.currentCall && up.some((c) => c.id === phone.currentCall?.id) ? phone.currentCall : (up[0] ?? null)
 	);
 	const other = $derived(up.find((c) => c.id !== current?.id) ?? null);
+	/** The others of a call of three or more this browser joined (#975) */
+	const conference = $derived(current ? caller.conferences[current.id] : undefined);
 	const nameOf = (c: { remote: { number: string; name: string } }) =>
 		caller.nameOf(c.remote.number, c.remote.name);
 
@@ -112,11 +120,17 @@
 {#if current}
 	{@const waitingCall = ringing[0]}
 	<CallPanel
-		call={{ ...callView(current, ctx), movedTo }}
+		call={{
+			...callView(named(current), ctx),
+			movedTo,
+			...(conference
+				? { name: conferenceName(conference.parties, (n, f) => caller.nameOf(n, f)), meta: '' }
+				: {})
+		}}
 		{features}
 		{column}
 		here={viewport.layout === 'phone' ? 'phone' : 'computer'}
-		parked={other ? parkedView(other, ctx) : null}
+		parked={other ? parkedView(named(other), ctx) : null}
 		{transferring}
 		contact={contactOf(caller.names[current.remote.number])}
 		waiting={waitingCall ? ringingView(waitingCall, nameOf) : null}

@@ -20,14 +20,17 @@ import { tabOf } from '../../../src/lib/caller/tabs.ts';
 import { layoutFor } from '../../../src/lib/caller/viewport.svelte.ts';
 import {
 	callView,
+	conferenceName,
 	inSentence,
 	MOVE_MOBILE_ID,
 	moveAway,
 	moveDevices,
 	moveStatus,
 	ringingView,
+	withFarParty,
 	type ViewContext
 } from '../../../src/lib/caller/views.ts';
+import type { OwnCall } from '../../../src/lib/api/owndevices.ts';
 import { formatClock, formatPhone } from '../../../src/lib/i18n/format.ts';
 import { t } from '../../../src/lib/i18n/i18n.svelte.ts';
 import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
@@ -597,5 +600,66 @@ describe('recent call contact helpers', () => {
 			}
 		} as unknown as ChatConversation;
 		expect(callerChatPreview(agentReply, t)).toBe('Ben Schulz: Ready for pickup today.');
+	});
+});
+
+describe('who a call is with', () => {
+	const sip = (number: string, name = ''): CallSnapshot =>
+		({
+			id: 's1',
+			direction: 'incoming',
+			state: 'active',
+			remote: { number, name }
+		}) as unknown as CallSnapshot;
+	const own = (over: Partial<OwnCall>): OwnCall =>
+		({
+			id: 'e1',
+			state: 'talking',
+			direction: 'outgoing',
+			device_id: 'web2',
+			device_name: 'Chrome',
+			ringing_device_ids: [],
+			remote: {
+				extension_id: '2',
+				extension: '201',
+				name: 'Jonas Weber',
+				device_id: '',
+				number: '201',
+				trunk_id: ''
+			},
+			on_hold: false,
+			emergency: false,
+			movable: true,
+			move: null,
+			started_at: '2026-12-09T09:00:00.000Z',
+			answered_at: '2026-12-09T09:00:02.000Z',
+			...over
+		}) as OwnCall;
+
+	test('a call moved here from another browser is named by its far party, not by the person (#970)', () => {
+		// The move rings this browser from the person's own extension, 200
+		const c = withFarParty(sip('200', 'Clara Fernhill'), [own({})], 'web2', '200');
+		expect(c.remote).toMatchObject({ number: '201', name: 'Jonas Weber' });
+	});
+
+	test('a call from someone else, or one this device cannot tell apart, keeps its name', () => {
+		expect(withFarParty(sip('202', 'Lea Brandt'), [own({})], 'web2', '200').remote.number).toBe('202');
+		const two = [
+			own({ id: 'e1' }),
+			own({ id: 'e2', remote: { ...own({}).remote, extension: '203', number: '203' } })
+		];
+		expect(withFarParty(sip('200'), two, 'web2', '200').remote.number).toBe('200');
+		expect(withFarParty(sip('200'), [own({ device_id: 'desk1' })], 'web2', '200').remote.number).toBe('200');
+	});
+
+	test('a call of three is named by the others in it', () => {
+		const name = conferenceName(
+			[
+				{ number: '201', name: 'Jonas Weber' },
+				{ number: '+493023125417', name: '' }
+			],
+			(_n, f) => f
+		);
+		expect(name).toBe('Jonas Weber and +49 30 23125 417');
 	});
 });

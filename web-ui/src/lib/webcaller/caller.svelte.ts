@@ -44,7 +44,7 @@ import { SoftphoneState } from '#lib/softphone/softphone.svelte.ts';
 import type { SoftphoneDeps } from '#lib/softphone/softphone.ts';
 import type { CallSnapshot, Snapshot } from '#lib/softphone/types.ts';
 import { readPref, writePref } from '#lib/util/storage.ts';
-import { callDeviceId, engineCallFor } from './callmatch.ts';
+import { callDeviceId, conferenceParties, engineCallFor } from './callmatch.ts';
 import { favouriteIds, toggleFavourite } from './favourites.ts';
 import { afterProfile } from './profile-gate.ts';
 
@@ -80,6 +80,14 @@ class Caller {
 	prefill = $state<string | null>(null);
 	/** The person's live calls on all their devices (docs/own-devices.md) */
 	own = $state.raw<OwnCallsSnapshot>({ calls: [], elsewhere: [], moves: {}, failed: false });
+	/**
+	 * Calls of three or more that this browser joined, by the softphone's
+	 * call id: the engine's call and the others in it, read again on the
+	 * console's call events while one is up
+	 */
+	conferences = $state.raw<Record<string, { engineId: string; parties: { number: string; name: string }[] }>>(
+		{}
+	);
 	/** The person's devices, for "Move this call" */
 	myDevices = $state.raw<OwnDevice[]>([]);
 	/** The person has a mobile number a call can move to */
@@ -223,12 +231,40 @@ class Caller {
 		return replyMyCall(id, body);
 	}
 
+	/**
+	 * Reads who is in each call of three or more again; a call that ended,
+	 * or is back to two, leaves the list. Only runs while there is one.
+	 */
+	async readConferences(): Promise<void> {
+		const device = this.deviceId;
+		const ids = Object.keys(this.conferences);
+		if (!device || !ids.length) return;
+		let live: Awaited<ReturnType<typeof liveCalls>>['items'];
+		try {
+			live = (await liveCalls()).items;
+		} catch {
+			return;
+		}
+		const sip = new Set(
+			(this.phone?.snapshot.calls ?? []).filter((c) => c.state !== 'ended').map((c) => c.id)
+		);
+		const next: typeof this.conferences = {};
+		for (const id of ids) {
+			const conf = this.conferences[id];
+			const call = live.find((c) => c.id === conf?.engineId);
+			const parties = call ? conferenceParties(call, device) : [];
+			if (conf && sip.has(id) && parties.length) next[id] = { engineId: conf.engineId, parties };
+		}
+		this.conferences = next;
+	}
+
 	/** Reads the live calls of every device again, once for a burst of events. */
 	private refreshOwnSoon(): void {
 		if (this.ownTimer) return;
 		this.ownTimer = setTimeout(() => {
 			this.ownTimer = null;
 			void this.ownCalls?.refresh();
+			if (Object.keys(this.conferences).length) void this.readConferences();
 		}, 250);
 	}
 
@@ -384,6 +420,8 @@ class Caller {
 		if (!a || !b) throw new ApiError('', 404, { code: 'call_not_found' });
 		await mergeCalls(a, b);
 		this.phone?.phone.resume(first.id);
+		this.conferences = { ...this.conferences, [first.id]: { engineId: a, parties: [] } };
+		await this.readConferences();
 	}
 
 	/**
