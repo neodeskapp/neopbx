@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -461,11 +462,11 @@ func TestAnAnswerPressedOnAWokenPhoneOutlastsTheRingTime(t *testing.T) {
 			if !a1.TalksTo(bApp) || !bApp.TalksTo(a1) {
 				t.Fatal("the woken phone does not talk to the caller")
 			}
-			if rec := h.call(id); rec.Outcome != "" && rec.Outcome != OutcomeAnswered {
-				t.Fatalf("outcome = %q", rec.Outcome)
-			}
 			bApp.HangUp()
 			h.settle()
+			if rec := h.call(id); rec.Outcome != OutcomeAnswered {
+				t.Fatalf("outcome = %q, want %q", rec.Outcome, OutcomeAnswered)
+			}
 			bApp.SetOnline(false)
 			continue
 		}
@@ -481,6 +482,62 @@ func TestAnAnswerPressedOnAWokenPhoneOutlastsTheRingTime(t *testing.T) {
 		if rec := h.call(id); rec.Outcome != OutcomeNoAnswer {
 			t.Fatalf("outcome = %q, want %q", rec.Outcome, OutcomeNoAnswer)
 		}
+	}
+	h.assertClean()
+}
+
+// A second woken phone of the same person that presses Answer after the
+// ring time ended is refused: the call waits only for the phone that
+// pressed Answer in time, so two phones taking turns cannot keep it
+// ringing without end.
+func TestAnAnswerPressedAfterTheRingTimeDoesNotKeepTheCallRinging(t *testing.T) {
+	h := newHarness(t, func(c *Config) {
+		c.Wakeable = func(id string) bool { return id == "b-app" || id == "b-tablet" }
+	})
+	alice := Extension{ID: "alice", Number: "201", Name: "Alice", DepartmentID: "d1"}
+	bob := Extension{ID: "bob", Number: "202", Name: "Bob", DepartmentID: "d1"}
+	h.dir.AddExtension(alice)
+	h.dir.AddExtension(bob)
+	a1 := h.device(alice, "a1", fake.Behaviour{})
+	bApp := h.device(bob, "b-app", fake.Behaviour{})
+	bTablet := h.device(bob, "b-tablet", fake.Behaviour{})
+	bApp.SetOnline(false)
+	bTablet.SetOnline(false)
+
+	a1.Dial("202")
+	h.settle()
+	live := h.liveCalls()
+	if len(live) != 1 {
+		t.Fatalf("live calls = %+v", live)
+	}
+	id := live[0].ID
+	h.advance(28 * time.Second)
+	bApp.SetOnline(true)
+	bTablet.SetOnline(true)
+	if _, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: id, ExtensionID: "bob", DeviceID: "b-app"}); err != nil {
+		t.Fatalf("AnswerPending: %v", err)
+	}
+	h.settle()
+
+	// 55 s after the call started: the ring time is over, the call waits
+	// for the phone's leg.
+	h.advance(27 * time.Second)
+	_, err := h.eng.AnswerPending(t.Context(), AnswerPendingRequest{CallID: id, ExtensionID: "bob", DeviceID: "b-tablet"})
+	if !errors.Is(err, ErrCallNotRinging) {
+		t.Fatalf("AnswerPending after the ring time: %v, want %v", err, ErrCallNotRinging)
+	}
+	h.settle()
+
+	// 58 s: the first phone's leg ran out, nothing else holds the call.
+	h.advance(3 * time.Second)
+	if live := h.liveCalls(); len(live) != 0 {
+		t.Fatalf("the call rings on: %+v", live)
+	}
+	if bApp.Ringing() || bTablet.Ringing() || a1.Calls() != 0 {
+		t.Fatal("a leg is left after the call gave up")
+	}
+	if rec := h.call(id); rec.Outcome != OutcomeNoAnswer {
+		t.Fatalf("outcome = %q, want %q", rec.Outcome, OutcomeNoAnswer)
 	}
 	h.assertClean()
 }

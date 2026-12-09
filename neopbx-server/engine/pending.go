@@ -108,6 +108,11 @@ func (c *Call) startPendingAnswer(req AnswerPendingRequest) (AnswerPendingState,
 	if c.state == CallEnded || c.app == nil {
 		return AnswerPendingState{}, ErrCallNotFound
 	}
+	if c.heldGiveUp != nil {
+		// The ring time is over and the call waits only for the phones
+		// that pressed Answer in time; a later one would keep it ringing.
+		return AnswerPendingState{}, ErrCallNotRinging
+	}
 
 	// Device authorization: either this specific device holds an active wake
 	// offer for this call, or this call currently has a ringing callee leg on
