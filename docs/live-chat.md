@@ -217,6 +217,10 @@ channel "web" for the session, and its messages). Agents see nothing else of a v
 `chat.visitor_retention_days` (30 by default, 1 to 3650, under Messaging in the console) says how
 long after a visitor was last seen both are deleted: a job runs every hour, deletes the chat's
 contact with its conversations and messages first and the session with its messages after it.
+Deleting a widget deletes its sessions at once; the chat's conversations with its visitors go when
+they were quiet that long. Each run that deletes something writes one audit entry
+`live_chat.visitors_deleted` with the numbers of sessions and chat contacts and the days kept,
+nothing of who the visitors were or what they wrote.
 The visitor's token stops working after a day without a request (`SessionIdle`) anyway.
 `chat.retention_days` can delete the chat's messages earlier; it does not keep visitors longer.
 Department blocks are deleted when they expire.

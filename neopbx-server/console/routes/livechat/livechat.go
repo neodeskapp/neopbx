@@ -765,28 +765,63 @@ func (h *handlers) deleteBlock(w http.ResponseWriter, r *http.Request) {
 // PurgeVisitors deletes the website visitors last seen longer ago than
 // the chat's visitor retention (chat.visitor_retention_days): each
 // session with its messages, and the chat's conversation with them (c,
-// nil without the chat). It answers how many sessions went.
+// nil without the chat). The chat's visitors whose session went with its
+// widget go once their conversations were quiet that long. One audit
+// entry counts what went, without who or what was written. It answers
+// how many sessions went.
 func PurgeVisitors(ctx context.Context, db *store.DB, c *chat.Service, now time.Time) (int, error) {
 	st, err := chat.ReadSettings(ctx, db)
 	if err != nil {
 		return 0, err
 	}
 	before := now.Add(-time.Duration(st.VisitorRetentionDays) * 24 * time.Hour)
-	total := 0
-	for {
-		ids, err := widget.OldSessions(ctx, db, before, 200)
-		if err != nil || len(ids) == 0 {
-			return total, err
-		}
-		if c != nil {
-			if _, err := c.ForgetWeb(ctx, ids); err != nil {
-				return total, err
+	sessions, contacts := 0, 0
+	err = func() error {
+		for {
+			ids, err := widget.OldSessions(ctx, db, before, 200)
+			if err != nil || len(ids) == 0 {
+				return err
+			}
+			if c != nil {
+				k, err := c.ForgetWeb(ctx, ids)
+				contacts += k
+				if err != nil {
+					return err
+				}
+			}
+			n, err := widget.PurgeSessions(ctx, db, ids)
+			sessions += n
+			if err != nil {
+				return err
 			}
 		}
-		n, err := widget.PurgeSessions(ctx, db, ids)
-		total += n
-		if err != nil {
-			return total, err
+	}()
+	if err == nil {
+		var k int
+		k, err = forgetOrphanVisitors(ctx, db, before)
+		contacts += k
+	}
+	if sessions+contacts > 0 {
+		if aerr := auditlog.Write(ctx, db, auditlog.Actor{Via: auditlog.ViaSystem}, auditlog.Entry{Action: "live_chat.visitors_deleted",
+			TargetType: "chat_widget_session", Details: map[string]any{"sessions": sessions, "chat_contacts": contacts,
+				"retention_days": st.VisitorRetentionDays}}); aerr != nil && err == nil {
+			err = aerr
 		}
 	}
+	return sessions, err
+}
+
+// forgetOrphanVisitors deletes the chat's website visitors whose session
+// is gone (its widget or department was deleted), with their
+// conversations, once none of those changed since before.
+func forgetOrphanVisitors(ctx context.Context, db *store.DB, before time.Time) (int, error) {
+	res, err := db.Exec(ctx, `DELETE FROM chat_contacts WHERE channel = 'web'
+		AND NOT EXISTS (SELECT 1 FROM chat_widget_sessions s WHERE 'session-' || CAST(s.id AS TEXT) = chat_contacts.address)
+		AND NOT EXISTS (SELECT 1 FROM chat_conversations c WHERE c.contact_id = chat_contacts.id AND c.updated_at >= ?)`,
+		store.TimeValue(before))
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
 }

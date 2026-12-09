@@ -2,6 +2,8 @@ package console
 
 import (
 	"context"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -285,15 +287,31 @@ func TestLiveChatVisitorsAreDeletedAfterTheRetention(t *testing.T) {
 			}
 			return n
 		}
-		// An SMS contact of the same department stays.
-		if _, err := db.Exec(context.Background(), `INSERT INTO chat_contacts (department_id, channel, address, created_at, updated_at)
-			VALUES (?, 'sms', '+493023125831', ?, ?)`, head, store.TimeValue(time.Now()), store.TimeValue(time.Now())); err != nil {
+		// An SMS contact of the same department stays, even with the
+		// visitor's address.
+		var sid int64
+		if err := db.QueryRow(context.Background(), `SELECT id FROM chat_widget_sessions`).Scan(&sid); err != nil {
 			t.Fatal(err)
 		}
+		if _, err := db.Exec(context.Background(), `INSERT INTO chat_contacts (department_id, channel, address, created_at, updated_at)
+			VALUES (?, 'sms', ?, ?, ?)`, head, fmt.Sprintf("session-%d", sid), store.TimeValue(time.Now()), store.TimeValue(time.Now())); err != nil {
+			t.Fatal(err)
+		}
+		// A visitor of a widget that is deleted: the session goes with it,
+		// the chat's conversation with the retention.
+		lc.owner.stepUp(ownerPassword)
+		gone, goneKey := lc.widget(t, map[string]any{"name": "Old site", "destination": map[string]any{"kind": "extension", "id": ext}})
+		lc.session(t, lc.visitor("198.51.100.45"), goneKey, map[string]any{"name": "Gone", "text": "Anyone?"})
+		lc.owner.do("DELETE", "/api/live-chat/widgets/"+gone, nil).want(t, 200, "delete the widget")
 		if n := purge(29); n != 0 {
 			t.Errorf("29 days later %d visitors went", n)
 		}
-		lc.owner.stepUp(ownerPassword)
+		if n := count(`SELECT COUNT(*) FROM chat_contacts WHERE channel = 'web'`); n != 2 {
+			t.Errorf("29 days later %d visitors are left in the chat", n)
+		}
+		if n := count(`SELECT COUNT(*) FROM audit_log WHERE action = 'live_chat.visitors_deleted'`); n != 0 {
+			t.Errorf("%d audit entries before anything went", n)
+		}
 		if a := lc.owner.do("PATCH", "/api/chat/settings", map[string]any{"visitor_retention_days": 0}); a.status != 400 {
 			t.Errorf("a retention of 0 days: %d %s", a.status, a.raw)
 		}
@@ -319,6 +337,15 @@ func TestLiveChatVisitorsAreDeletedAfterTheRetention(t *testing.T) {
 		}
 		if a := ben.do("GET", "/api/chat/conversations/"+team, nil); a.status != 200 {
 			t.Errorf("a team conversation went with the visitors: %d", a.status)
+		}
+		// The audit log says how many went, not who or what they wrote.
+		var details string
+		if err := db.QueryRow(context.Background(), `SELECT details FROM audit_log WHERE action = 'live_chat.visitors_deleted'`).Scan(&details); err != nil {
+			t.Fatalf("the audit entry: %v", err)
+		}
+		if !strings.Contains(details, `"sessions":1`) || !strings.Contains(details, `"chat_contacts":2`) ||
+			strings.Contains(details, "Old") || strings.Contains(details, "Hello") || strings.Contains(details, "198.51.100") {
+			t.Errorf("the audit entry %s", details)
 		}
 	})
 }
