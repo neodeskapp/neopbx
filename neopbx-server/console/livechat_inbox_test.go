@@ -229,3 +229,19 @@ func TestLiveChatTheAnsweringDepartmentSeesTheVisitor(t *testing.T) {
 		}
 	})
 }
+
+// #627: deleting a widget's call destination turns its calls off, so the
+// widget can still be changed.
+func TestLiveChatCallsGoOffWithTheirDestination(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		lc := newLiveChat(t, db)
+		rg := lc.owner.do("POST", "/api/ring-groups", map[string]any{"number": "600", "name": "Front desk"}).want(t, 201, "ring group").data()["id"].(string)
+		id, _ := lc.widget(t, map[string]any{"call_enabled": true, "call_destination": map[string]any{"kind": "ring_group", "id": rg}})
+		lc.owner.do("DELETE", "/api/ring-groups/"+rg, nil).want(t, 200, "delete the ring group")
+		w := lc.owner.do("GET", "/api/live-chat/widgets/"+id, nil).want(t, 200, "read").data()
+		if w["call_enabled"] != false || w["call_destination"] != nil {
+			t.Errorf("after its call destination went: %v", w)
+		}
+		lc.owner.do("PATCH", "/api/live-chat/widgets/"+id, map[string]any{"name": "Shop"}).want(t, 200, "a change after the delete")
+	})
+}

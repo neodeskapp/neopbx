@@ -289,20 +289,16 @@ func Delete(ctx context.Context, tx *store.Tx, id int64) error {
 	return nil
 }
 
-// UsesSchedule lists the widgets that follow a schedule.
-func UsesSchedule(ctx context.Context, q store.Querier, scheduleID string) ([]string, error) {
-	rows, err := q.Query(ctx, `SELECT name FROM chat_widgets WHERE schedule_id = ? ORDER BY name`, scheduleID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []string
-	for rows.Next() {
-		var n string
-		if err := rows.Scan(&n); err != nil {
-			return nil, err
+func init() {
+	// A widget whose call destination goes offers no call any more: the
+	// column pair is cleared (calling/kinds.go), and a widget with calls on
+	// and no destination could not be saved again (#627).
+	calling.RegisterDestinationRelease(func(ctx context.Context, tx *store.Tx, _ calling.Destination) (calling.Released, error) {
+		res, err := tx.Exec(ctx, `UPDATE chat_widgets SET call_enabled = 0 WHERE call_enabled = 1 AND call_destination_kind = ''`)
+		if err != nil {
+			return calling.Released{}, err
 		}
-		out = append(out, n)
-	}
-	return out, rows.Err()
+		n, _ := res.RowsAffected()
+		return calling.Released{Cleared: int(n)}, nil
+	})
 }

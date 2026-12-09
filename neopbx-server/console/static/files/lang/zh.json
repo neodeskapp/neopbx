@@ -6469,6 +6469,7 @@
     "use_menu": "菜单",
     "use_name": "名称",
     "use_rule": "呼入规则",
+    "use_widget": "实时聊天小组件",
     "used_by": "使用者：{numbers}",
     "uses_empty": "目前尚无项目使用此营业时间。",
     "uses_note": "在此营业时间未开放时，将来电转往别处的号码、呼入规则和菜单。",

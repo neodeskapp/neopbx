@@ -6469,6 +6469,7 @@
     "use_menu": "Meny",
     "use_name": "Navn",
     "use_rule": "Innkommende regel",
+    "use_widget": "Livechat-widget",
     "used_by": "Brukes av {numbers}.",
     "uses_empty": "Ingenting følger disse åpningstidene ennå.",
     "uses_note": "Numre, innkommende regler og menyer som sender samtaler et annet sted når disse åpningstidene ikke er åpne.",

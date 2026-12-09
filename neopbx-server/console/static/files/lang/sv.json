@@ -6469,6 +6469,7 @@
     "use_menu": "Meny",
     "use_name": "Namn",
     "use_rule": "Inkommande regel",
+    "use_widget": "Livechattwidget",
     "used_by": "Används av {numbers}.",
     "uses_empty": "Inget följer de här öppettiderna ännu.",
     "uses_note": "Nummer, inkommande regler och menyer som skickar samtal någon annanstans när de här öppettiderna inte är öppna.",

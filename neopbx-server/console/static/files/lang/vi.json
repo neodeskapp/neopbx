@@ -6469,6 +6469,7 @@
     "use_menu": "Menu",
     "use_name": "Tên",
     "use_rule": "Quy tắc gọi đến",
+    "use_widget": "Tiện ích trò chuyện trực tiếp",
     "used_by": "Được dùng bởi {numbers}.",
     "uses_empty": "Chưa có mục nào dùng giờ làm việc này.",
     "uses_note": "Các số, quy tắc gọi đến và menu chuyển cuộc gọi đi nơi khác khi giờ làm việc này không mở.",

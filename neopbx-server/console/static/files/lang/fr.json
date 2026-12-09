@@ -6469,6 +6469,7 @@
     "use_menu": "Menu",
     "use_name": "Nom",
     "use_rule": "Règle entrante",
+    "use_widget": "Widget de chat en direct",
     "used_by": "Utilisé par {numbers}.",
     "uses_empty": "Rien ne suit encore ces horaires.",
     "uses_note": "Numéros, règles entrantes et menus qui envoient les appels ailleurs tant que ces horaires sont fermés.",

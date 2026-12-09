@@ -6469,6 +6469,7 @@
     "use_menu": "Menu",
     "use_name": "Name",
     "use_rule": "Inbound rule",
+    "use_widget": "Live chat widget",
     "used_by": "Used by {numbers}.",
     "uses_empty": "Nothing follows these office hours yet.",
     "uses_note": "Numbers, inbound rules and menus that send calls elsewhere while these office hours are not open.",

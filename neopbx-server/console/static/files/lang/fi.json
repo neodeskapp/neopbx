@@ -6469,6 +6469,7 @@
     "use_menu": "Valikko",
     "use_name": "Nimi",
     "use_rule": "Saapuvan puhelun sääntö",
+    "use_widget": "Live-chat-widget",
     "used_by": "Käytössä: {numbers}.",
     "uses_empty": "Mikään ei noudata vielä näitä aukioloaikoja.",
     "uses_note": "Numerot, saapuvien puhelujen säännöt ja valikot, jotka ohjaavat puhelut muualle näiden aukioloaikojen ulkopuolella.",

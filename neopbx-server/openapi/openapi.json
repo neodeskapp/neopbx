@@ -72003,7 +72003,8 @@
             "enum": [
               "did",
               "inbound_rule",
-              "ivr_menu"
+              "ivr_menu",
+              "live_chat_widget"
             ]
           },
           "id": {

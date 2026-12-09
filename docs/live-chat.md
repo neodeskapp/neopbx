@@ -24,8 +24,8 @@ country). What one holds:
 |---|---|
 | `allowed_origins` | The sites the widget answers, up to 20, as origins (`https://www.example.com`, a port if not 443). https only; http only for `localhost`, `127.0.0.1` and `[::1]`. No wildcards: each site is listed. |
 | `destination` | Where chats go: `{kind, id}` of an extension, a ring group or a queue of the department. None: the widget shows only the form for a message. |
-| `call_enabled`, `call_destination` | The call button and the one destination its calls reach. |
-| `schedule_id` | Office hours ([office-hours.md](office-hours.md)). Outside them the widget shows the form for a message and offers no call. Empty is always open. |
+| `call_enabled`, `call_destination` | The call button and the one destination its calls reach. Deleting that destination turns the calls off. |
+| `schedule_id` | Office hours ([office-hours.md](office-hours.md)). Outside them the widget shows the form for a message and offers no call. Empty is always open. Office hours a widget follows cannot be deleted. |
 | `language` | A fixed language, or empty for the visitor's browser language. |
 | `look` | Colour, side of the page (`end` or `start`, mirrored on right-to-left pages), `bubble` or `bar`, theme `auto`, `light` or `dark`, on phones or not, and the agent's own name or one name for everyone (inventory CHAT-12, CHAT-14). |
 | `texts` | Title, greetings while agents are there and when nobody is, and a privacy notice, per language. Empty fields take the widget's own texts in the visitor's language (CHAT-13). |
