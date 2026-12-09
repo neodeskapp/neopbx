@@ -6,6 +6,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/chat/channel"
@@ -261,6 +262,22 @@ func TestTheVisitorsEndClosesTheirConversationOnly(t *testing.T) {
 func TestAWidgetIsStaffedOnlyWhenAnAgentWouldBeOffered(t *testing.T) {
 	storetest.Each(t, func(t *testing.T, db *store.DB) {
 		w := newWebWorld(t, db)
+		// Nobody is there: no tab open, no session used lately (#1030).
+		if w.s.WebStaffed(w.ctx, w.main, *w.rg(w.ringGroup)) {
+			t.Error("the front desk is staffed while its agents are away")
+		}
+		w.note.online[w.carl] = true
+		if !w.s.WebStaffed(w.ctx, w.main, *w.rg(w.ringGroup)) {
+			t.Error("the front desk with carl's tab open is not staffed")
+		}
+		w.note.online[w.carl] = false
+		// ben's app used its session a minute ago.
+		w.tx(func(tx *store.Tx) error {
+			_, err := tx.Exec(w.ctx, `INSERT INTO sessions (token_hash, account_id, created_at, last_seen_at, expires_at) VALUES ('h1', ?, ?, ?, ?)`,
+				w.ben, store.TimeValue(w.clock.now().Add(-time.Hour)), store.TimeValue(w.clock.now().Add(-time.Minute)),
+				store.TimeValue(w.clock.now().Add(time.Hour)))
+			return err
+		})
 		if !w.s.WebStaffed(w.ctx, w.main, *w.rg(w.ringGroup)) {
 			t.Error("the front desk with two agents is not staffed")
 		}
@@ -288,10 +305,52 @@ func TestAWidgetIsStaffedOnlyWhenAnAgentWouldBeOffered(t *testing.T) {
 				SELECT ?, id, 0 FROM extensions WHERE number = '301'`, noRights)
 			return err
 		})
+		w.note.online[w.eve] = true
 		for name, rg := range map[string]int64{"empty": empty, "without chat.view": noRights} {
 			if w.s.WebStaffed(w.ctx, w.main, *w.rg(rg)) {
 				t.Errorf("the %s ring group is staffed", name)
 			}
 		}
+	})
+}
+
+// Pushes of website chats are coalesced: one per agent and widget in
+// WebPushWindow unless the agent opened the list since; more messages of
+// a chat nobody answered push nobody; an answered chat pushes as usual.
+func TestWebChatPushesAreCoalesced(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		w := newWebWorld(t, db)
+		chat := func(widget, session int64, conv int64, text string) int64 {
+			return w.visitor(WebMessage{ConversationID: conv, SessionID: session, WidgetID: widget, DepartmentID: w.main,
+				Destination: w.rg(w.ringGroup), Title: "Website", VisitorName: "V" + idText(session), Text: text})
+		}
+		want := func(what string, accounts ...int64) {
+			t.Helper()
+			got := w.note.take()
+			slices.Sort(accounts)
+			if !slices.Equal(got, accounts) {
+				t.Errorf("%s: pushed %v, want %v", what, got, accounts)
+			}
+		}
+		first := chat(1, 1, 0, "Hello")
+		want("the first chat", w.ben, w.carl)
+		second := chat(1, 2, 0, "Hello too")
+		want("a second chat of the same widget")
+		chat(2, 3, 0, "Hi from the shop")
+		want("a chat of another widget", w.ben, w.carl)
+		chat(1, 1, first, "Anyone there?")
+		want("another message of a chat nobody answered")
+		must2(t, w.s.List, w.ctx, w.viewer(w.ben))
+		chat(1, 4, 0, "Hello again")
+		want("a new chat after ben opened his list", w.ben)
+		must(w.s.Send(w.ctx, w.viewer(w.ben), act, first, SendInput{Body: "Ben here."}))
+		w.note.take()
+		chat(1, 1, first, "Thanks")
+		want("a message of a chat ben answered", w.ben)
+		w.clock.add(WebPushWindow)
+		chat(1, 2, second, "Still waiting")
+		want("a message of a chat nobody answered, after the window")
+		chat(1, 5, 0, "Late")
+		want("a new chat after the window", w.ben, w.carl)
 	})
 }

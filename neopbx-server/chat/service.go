@@ -51,6 +51,11 @@ type Service struct {
 
 	mu       sync.Mutex
 	typingAt map[string]time.Time
+	// pushedAt and listedAt coalesce the pushes of new website chats
+	// (webPushes): the last push per account and widget, and when each
+	// account last opened its conversation list.
+	pushedAt map[string]time.Time
+	listedAt map[int64]time.Time
 }
 
 // New returns the service.

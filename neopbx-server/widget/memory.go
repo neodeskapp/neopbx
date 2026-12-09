@@ -43,7 +43,7 @@ func (m *MemoryInbox) Staffed(context.Context, int64, calling.Destination) bool 
 }
 
 // Ended keeps the conversation that ended.
-func (m *MemoryInbox) Ended(_ context.Context, conversationID, _ int64, _ bool) error {
+func (m *MemoryInbox) Ended(_ context.Context, conversationID, _ int64, _ string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.EndedIDs = append(m.EndedIDs, conversationID)

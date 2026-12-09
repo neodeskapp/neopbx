@@ -28,14 +28,18 @@ func connect(c *chat.Service, w *widget.Service) {
 type inbox struct{ c *chat.Service }
 
 func (in inbox) Deliver(ctx context.Context, d widget.Delivery) (int64, error) {
-	return in.c.ReceiveWeb(ctx, chat.WebMessage{ConversationID: d.ConversationID, SessionID: d.SessionID, DepartmentID: d.DepartmentID,
-		Destination: d.Destination, Title: d.WidgetName, VisitorName: d.VisitorName, Text: d.Text, Offline: d.Offline})
+	return in.c.ReceiveWeb(ctx, chat.WebMessage{ConversationID: d.ConversationID, SessionID: d.SessionID, WidgetID: d.WidgetID,
+		DepartmentID: d.DepartmentID,
+		Destination:  d.Destination, Title: d.WidgetName, VisitorName: d.VisitorName, Text: d.Text, Offline: d.Offline})
 }
 
-func (in inbox) Ended(ctx context.Context, conversationID, sessionID int64, byAgent bool) error {
+func (in inbox) Ended(ctx context.Context, conversationID, sessionID int64, how string) error {
 	code := chat.WebEndedByVisitor
-	if byAgent {
+	switch how {
+	case widget.EndedAgent:
 		code = chat.WebEndedByAgent
+	case widget.EndedMissed:
+		code = chat.WebMissed
 	}
 	return in.c.WebEnded(ctx, conversationID, sessionID, code)
 }
@@ -47,6 +51,15 @@ func (in inbox) Staffed(ctx context.Context, departmentID int64, d calling.Desti
 // webChannel is the chat's channel "web": an agent's answer goes to the
 // visitor's session, and a conversation an agent closes ends it.
 type webChannel struct{ w *widget.Service }
+
+// firstName is the first name of the account that wrote a message of
+// the chat, for widgets that show agents by their first name.
+func (c webChannel) firstName(ctx context.Context, messageID int64) string {
+	var first string
+	_ = c.w.DB().QueryRow(ctx, `SELECT COALESCE(a.first_name, '') FROM chat_messages m JOIN accounts a ON a.id = m.author_id
+		WHERE m.id = ?`, messageID).Scan(&first)
+	return first
+}
 
 func (webChannel) Name() string               { return chat.ChannelWeb }
 func (webChannel) Ready(context.Context) bool { return true }
@@ -72,7 +85,7 @@ func (c webChannel) Send(ctx context.Context, m channel.Outbound) (string, error
 		return "", channel.Permanent(errors.New("visitor_left"))
 	}
 	sid, _ := widget.ParseID(x.ID)
-	err := c.w.Reply(ctx, sid, m.AuthorName, m.Text, m.MessageID)
+	err := c.w.Reply(ctx, sid, m.AuthorName, c.firstName(ctx, m.MessageID), m.Text, m.MessageID)
 	if errors.Is(err, widget.ErrSessionEnded) || errors.Is(err, widget.ErrSessionNotFound) {
 		return "", channel.Permanent(errors.New("visitor_left"))
 	}

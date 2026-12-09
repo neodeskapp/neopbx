@@ -171,6 +171,7 @@ func (s *Service) ensureDepartments(ctx context.Context, v Viewer) error {
 
 // List lists the conversations the viewer may read, the newest first.
 func (s *Service) List(ctx context.Context, v Viewer, f Filter, limit, offset int) ([]Conversation, int, error) {
+	s.listed(v.AccountID)
 	if err := s.ensureDepartments(ctx, v); err != nil {
 		return nil, 0, err
 	}

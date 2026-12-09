@@ -57,6 +57,7 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service, c *chat.Service)
 	d.Router.Delete("/api/live-chat/widgets/{id}", h.remove, edit)
 	d.Router.Post("/api/live-chat/widgets/{id}/key", h.newKey, edit)
 	d.Router.Get("/api/live-chat/widgets/{id}/embed", h.embed, edit)
+	d.Router.Get("/api/live-chat/busy", h.busy, signedIn)
 	d.Router.Get("/api/live-chat/visitors", h.visitors, signedIn)
 	d.Router.Get("/api/live-chat/visitors/{id}", h.visitor, signedIn)
 	d.Router.Get("/api/live-chat/conversations/{id}/visitor", h.conversationVisitor, signedIn)
@@ -71,6 +72,11 @@ func Register(d *kit.Deps, a *authn.Service, s *widget.Service, c *chat.Service)
 		})
 	}
 	if d.Jobs != nil {
+		d.Jobs.Every("live chat unanswered", time.Minute, func(ctx context.Context) {
+			if _, err := s.EndUnanswered(ctx); err != nil && ctx.Err() == nil {
+				logging.Logf("live-chat", "ERROR: end unanswered chats: %v", err)
+			}
+		})
 		d.Jobs.Every("live chat visitors", housekeeping.Interval, func(ctx context.Context) {
 			if _, err := PurgeVisitors(ctx, d.Store, c, s.Now()); err != nil && ctx.Err() == nil {
 				logging.Logf("live-chat", "ERROR: delete old visitors: %v", err)
@@ -496,6 +502,11 @@ func (h *handlers) visitorOf(r *http.Request, x widget.Session) (Visitor, int64,
 	}
 	dept, _ := widget.ParseID(wg.DepartmentID)
 	v := Visitor{Session: x, WidgetName: wg.Name, Active: x.EndedAt == nil && time.Since(x.LastSeenAt.Time) < time.Minute}
+	// The address is for blocking it, which takes chat.edit in the
+	// widget's department; agents answer without it (#1032).
+	if !authn.Grants(r).HasIn("chat.edit", dept) {
+		v.Address = ""
+	}
 	if x.PageURL != "" {
 		if u, err := urlOrigin(x.PageURL); err == nil {
 			v.PageOnSite = wg.AllowsOrigin(u)
@@ -824,4 +835,61 @@ func forgetOrphanVisitors(ctx context.Context, db *store.DB, before time.Time) (
 	}
 	n, _ := res.RowsAffected()
 	return int(n), nil
+}
+
+// Busy is a widget that holds as many chats nobody answered as it may,
+// for the agents' list: new visitors are asked to try later.
+type Busy struct {
+	WidgetID   string `json:"widget_id"`
+	WidgetName string `json:"widget_name"`
+	Waiting    int    `json:"waiting"`
+	// WaitingChats is the widget's limit.
+	WaitingChats int `json:"waiting_chats"`
+}
+
+// busy lists the full widgets whose chats the caller may see: chat.view in
+// the widget's department or in its destination's.
+func (h *handlers) busy(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	g := authn.Grants(r)
+	all, _, err := widget.List(r.Context(), h.d.Store, access.Scope{All: true}, widget.Filter{}, 1000, 0)
+	if err != nil {
+		routeutil.Internal(w, r, "list widgets", err)
+		return
+	}
+	items := []Busy{}
+	for _, x := range all {
+		dept, _ := widget.ParseID(x.DepartmentID)
+		sees := g.HasIn("chat.view", dept)
+		if !sees && x.Destination != nil {
+			if dd, err := calling.DestinationDepartment(r.Context(), h.d.Store, *x.Destination); err == nil {
+				sees = g.HasIn("chat.view", dd)
+			}
+		}
+		if !sees {
+			continue
+		}
+		id, _ := widget.ParseID(x.ID)
+		n, err := h.s.Waiting(r.Context(), id)
+		if err != nil {
+			routeutil.Internal(w, r, "count waiting chats", err)
+			return
+		}
+		if n >= x.Limits.WaitingChats {
+			items = append(items, Busy{WidgetID: x.ID, WidgetName: x.Name, Waiting: n, WaitingChats: x.Limits.WaitingChats})
+		}
+	}
+	total := len(items)
+	if offset >= len(items) {
+		items = []Busy{}
+	} else {
+		items = items[offset:]
+		if len(items) > limit {
+			items = items[:limit]
+		}
+	}
+	kit.OK(w, r, kit.Page[Busy]{Items: items, Total: total, Limit: limit, Offset: offset})
 }

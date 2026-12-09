@@ -1,0 +1,148 @@
+package widget
+
+import (
+	"context"
+	"errors"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+)
+
+// A widget's bucket takes WaitingChats new chats at once, then refills
+// one every BucketRefill / WaitingChats.
+func TestAWidgetsNewChatsComeInABurstThenSlowly(t *testing.T) {
+	now := time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC)
+	s := NewService(Options{Now: func() time.Time { return now }})
+	w := New()
+	w.ID, w.Limits.WaitingChats = "1", 4
+	for i := 0; i < 4; i++ {
+		if !s.takeBucket(w) {
+			t.Fatalf("new chat %d of the burst was refused", i+1)
+		}
+	}
+	if s.takeBucket(w) {
+		t.Error("a fifth new chat at once was let in")
+	}
+	// Another widget has a bucket of its own.
+	other := w
+	other.ID = "2"
+	if !s.takeBucket(other) {
+		t.Error("another widget's chat was refused")
+	}
+	now = now.Add(BucketRefill/4 - time.Second)
+	if s.takeBucket(w) {
+		t.Error("a token came back before its time")
+	}
+	now = now.Add(2 * time.Second)
+	if !s.takeBucket(w) {
+		t.Error("a token did not come back after BucketRefill / WaitingChats")
+	}
+	if s.takeBucket(w) {
+		t.Error("two tokens came back")
+	}
+}
+
+// A challenge costs more while chats wait, and one issued cheaper than
+// the widget now asks is refused.
+func TestAHarderChallengeIsRefusedWithLessWork(t *testing.T) {
+	p := NewProofOfWork(4)
+	easy, err := p.IssueHarder(7, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	hard, _ := p.IssueHarder(7, 3)
+	if easy.Bits != 4 || hard.Bits != 7 {
+		t.Fatalf("bits %d and %d", easy.Bits, hard.Bits)
+	}
+	if err := p.VerifyHarder(7, easy.Token, SolveProofOfWork(easy.Token, easy.Bits), 2); !errors.Is(err, ErrChallengeFailed) {
+		t.Errorf("an easy answer while the widget asks for more: %v", err)
+	}
+	if err := p.VerifyHarder(7, hard.Token, SolveProofOfWork(hard.Token, hard.Bits), 2); err != nil {
+		t.Errorf("a hard answer: %v", err)
+	}
+	other, _ := p.IssueHarder(7, 0)
+	if err := p.Verify(7, other.Token, SolveProofOfWork(other.Token, other.Bits)); err != nil {
+		t.Errorf("an easy answer of a quiet widget: %v", err)
+	}
+}
+
+// staffInbox answers Staffed by destination and counts the questions.
+type staffInbox struct {
+	MemoryInbox
+	mu    sync.Mutex
+	asked int
+	yes   map[string]bool
+}
+
+func (s *staffInbox) Staffed(_ context.Context, _ int64, d calling.Destination) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.asked++
+	return s.yes[d.ID]
+}
+
+// The public config asks the chat at most once in staffedTTL per widget,
+// and never answers one widget with another's state (#1033).
+func TestOnlineIsKeptBrieflyPerWidgetAndDestination(t *testing.T) {
+	now := time.Date(2026, 12, 9, 9, 0, 0, 0, time.UTC)
+	in := &staffInbox{yes: map[string]bool{"10": true, "20": false}}
+	s := NewService(Options{Inbox: in, Now: func() time.Time { return now }})
+	a, b := New(), New()
+	a.ID, a.DepartmentID, a.Destination = "1", "1", &calling.Destination{Kind: "ring_group", ID: "10"}
+	b.ID, b.DepartmentID, b.Destination = "2", "1", &calling.Destination{Kind: "ring_group", ID: "20"}
+	ctx := context.Background()
+	for i := 0; i < 5; i++ {
+		if !s.Online(ctx, a) || s.Online(ctx, b) {
+			t.Fatalf("round %d: a %v, b %v", i, s.Online(ctx, a), s.Online(ctx, b))
+		}
+	}
+	if in.asked != 2 {
+		t.Errorf("asked %d times, want once per widget", in.asked)
+	}
+	// A changed destination asks again at once.
+	a.Destination = &calling.Destination{Kind: "ring_group", ID: "20"}
+	if s.Online(ctx, a) {
+		t.Error("widget a answers with its old destination's state")
+	}
+	now = now.Add(staffedTTL)
+	in.yes["20"] = true
+	if !s.Online(ctx, b) {
+		t.Error("the answer outlived staffedTTL")
+	}
+}
+
+func TestVisitorsSeeTheAgentAsTheWidgetSays(t *testing.T) {
+	l := DefaultLook()
+	if l.AgentDisplay != AgentFirstName {
+		t.Errorf("a new widget shows %q", l.AgentDisplay)
+	}
+	if got := l.AgentShown("Ben Schulz", "Ben"); got != "Ben" {
+		t.Errorf("first name: %q", got)
+	}
+	if got := l.AgentShown("Ben Schulz", ""); got != "Ben" {
+		t.Errorf("first name of an account without one: %q", got)
+	}
+	l.AgentDisplay = AgentFullName
+	if got := l.AgentShown("Ben Schulz", "Ben"); got != "Ben Schulz" {
+		t.Errorf("full name: %q", got)
+	}
+	l.AgentDisplay, l.AgentName = AgentOneName, "Support"
+	if got := l.AgentShown("Ben Schulz", "Ben"); got != "Support" {
+		t.Errorf("one name: %q", got)
+	}
+}
+
+func TestOnlyTheBrowsersShortFormIsKept(t *testing.T) {
+	for ua, want := range map[string]string{
+		"Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0":                                          "Firefox, Windows",
+		"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/604.1": "Safari, iOS",
+		"curl/8.5.0":       "",
+		"Firefox, Windows": "Firefox, Windows",
+	} {
+		if got := BrowserName(ua); got != want {
+			t.Errorf("%q: %q, want %q", ua, got, want)
+		}
+	}
+}

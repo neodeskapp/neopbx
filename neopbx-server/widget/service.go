@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"net"
 	"net/url"
@@ -31,14 +32,22 @@ type Inbox interface {
 	// conversation it went into, which waits for the widget's
 	// destination by the rules of docs/chat.md.
 	Deliver(ctx context.Context, d Delivery) (conversationID int64, err error)
-	// Ended tells the agents that the session ended: the visitor left, or
-	// an agent ended it on the Live chat page (byAgent).
-	Ended(ctx context.Context, conversationID, sessionID int64, byAgent bool) error
+	// Ended tells the agents that the session ended: how is EndedVisitor
+	// (the visitor left), EndedAgent (an agent ended it on the Live chat
+	// page) or EndedMissed (nobody answered in time).
+	Ended(ctx context.Context, conversationID, sessionID int64, how string) error
 	// Staffed reports whether a chat to the destination reaches an agent
 	// now. A widget whose destination nobody answers shows its offline
 	// form.
 	Staffed(ctx context.Context, departmentID int64, d calling.Destination) bool
 }
+
+// The ways a session ends, for Inbox.Ended.
+const (
+	EndedVisitor = "visitor"
+	EndedAgent   = "agent"
+	EndedMissed  = "missed"
+)
 
 // Delivery is one message of a visitor for the agents.
 type Delivery struct {
@@ -97,8 +106,36 @@ type Service struct {
 
 	mu      sync.Mutex
 	waiters map[int64][]chan struct{}
+	// staffed keeps Inbox.Staffed's answers for staffedTTL per widget
+	// and destination, so the public config does not ask the chat on
+	// every page view (#1033).
+	staffed map[string]staffedAnswer
+	// gates serialise the new chats of a widget, so two at once cannot
+	// both pass its WaitingChats.
+	gates map[string]*sync.Mutex
+	// buckets refill a widget's new chats: WaitingChats at once, then one
+	// every BucketRefill / WaitingChats.
+	buckets map[string]*bucket
 
 	calls callTable
+}
+
+type staffedAnswer struct {
+	yes bool
+	at  time.Time
+}
+
+// staffedTTL is how long an answer of Inbox.Staffed is kept.
+const staffedTTL = 5 * time.Second
+
+// BucketRefill is how long a widget's bucket of new chats takes to fill
+// up again from empty: a widget with the default 20 waiting chats takes
+// 20 new chats at once and then two a minute.
+const BucketRefill = 10 * time.Minute
+
+type bucket struct {
+	tokens float64
+	at     time.Time
 }
 
 // NewService returns the service.
@@ -115,7 +152,8 @@ func NewService(o Options) *Service {
 	if o.GrantTTL <= 0 {
 		o.GrantTTL = time.Minute
 	}
-	s := &Service{o: o, waiters: map[int64][]chan struct{}{}}
+	s := &Service{o: o, waiters: map[int64][]chan struct{}{}, staffed: map[string]staffedAnswer{}, gates: map[string]*sync.Mutex{},
+		buckets: map[string]*bucket{}}
 	s.limits = newCounters(func() time.Time { return s.o.Now() })
 	s.calls = newCallTable()
 	return s
@@ -178,8 +216,107 @@ func (s *Service) Online(ctx context.Context, w Widget) bool {
 	if w.Destination == nil || s.o.Inbox == nil || !s.open(ctx, w) {
 		return false
 	}
+	// The key holds everything the answer depends on, so a widget never
+	// gets another's answer, and a change of the destination asks again.
+	key := w.ID + "|" + w.DepartmentID + "|" + w.Destination.Kind + "|" + w.Destination.ID
+	now := s.now()
+	s.mu.Lock()
+	a, ok := s.staffed[key]
+	s.mu.Unlock()
+	if ok && now.Sub(a.at) < staffedTTL {
+		return a.yes
+	}
 	dept, _ := ParseID(w.DepartmentID)
-	return s.o.Inbox.Staffed(ctx, dept, *w.Destination)
+	yes := s.o.Inbox.Staffed(ctx, dept, *w.Destination)
+	s.mu.Lock()
+	if len(s.staffed) > 10000 {
+		s.staffed = map[string]staffedAnswer{}
+	}
+	s.staffed[key] = staffedAnswer{yes: yes, at: now}
+	s.mu.Unlock()
+	return yes
+}
+
+// Waiting counts the widget's chats nobody answered yet: conversations of
+// its visitors, offline messages included, that wait in the chat without
+// an assignee.
+func (s *Service) Waiting(ctx context.Context, widgetID int64) (int, error) {
+	var n int
+	err := s.o.DB.QueryRow(ctx, `SELECT COUNT(*) FROM chat_widget_sessions s JOIN chat_conversations c ON c.id = s.conversation_id
+		WHERE s.widget_id = ? AND c.state = 'waiting' AND c.assignee_id IS NULL`, widgetID).Scan(&n)
+	return n, err
+}
+
+// Full reports a widget that holds as many waiting chats as it may.
+func (s *Service) Full(ctx context.Context, w Widget) bool {
+	id, _ := ParseID(w.ID)
+	n, err := s.Waiting(ctx, id)
+	return err == nil && n >= w.Limits.WaitingChats
+}
+
+// gate is the lock of a widget's new chats.
+func (s *Service) gate(widgetID string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	g := s.gates[widgetID]
+	if g == nil {
+		g = &sync.Mutex{}
+		s.gates[widgetID] = g
+	}
+	return g
+}
+
+// takeBucket takes one new chat from the widget's bucket.
+func (s *Service) takeBucket(w Widget) bool {
+	size := float64(w.Limits.WaitingChats)
+	now := s.now()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	b := s.buckets[w.ID]
+	if b == nil {
+		b = &bucket{tokens: size, at: now}
+		s.buckets[w.ID] = b
+	}
+	b.tokens += now.Sub(b.at).Seconds() * size / BucketRefill.Seconds()
+	if b.tokens > size {
+		b.tokens = size
+	}
+	b.at = now
+	if b.tokens < 1 {
+		return false
+	}
+	b.tokens--
+	return true
+}
+
+// admitChat lets a new chat or offline message of a widget in: the widget
+// is not full, and its bucket has a token. The caller holds the gate.
+func (s *Service) admitChat(ctx context.Context, w Widget) error {
+	id, _ := ParseID(w.ID)
+	n, err := s.Waiting(ctx, id)
+	if err != nil {
+		return err
+	}
+	if n >= w.Limits.WaitingChats || !s.takeBucket(w) {
+		return ErrBusy
+	}
+	return nil
+}
+
+// extraBits is the work a widget's challenge costs on top of the
+// default: one bit (twice the work) for each quarter of WaitingChats that
+// waits, so a flood costs more than a visitor of a quiet site pays.
+func (s *Service) extraBits(ctx context.Context, w Widget) int {
+	id, _ := ParseID(w.ID)
+	n, err := s.Waiting(ctx, id)
+	if err != nil || w.Limits.WaitingChats <= 0 {
+		return 0
+	}
+	extra := (4*n + w.Limits.WaitingChats - 1) / w.Limits.WaitingChats
+	if extra > 4 {
+		extra = 4
+	}
+	return extra
 }
 
 func (s *Service) open(ctx context.Context, w Widget) bool {
@@ -200,9 +337,12 @@ func (s *Service) CallOnline(ctx context.Context, w Widget) bool {
 
 // PublicConfig is what a widget's script reads before it shows anything.
 type PublicConfig struct {
-	Name              string  `json:"name"`
-	Language          string  `json:"language"`
-	Online            bool    `json:"online"`
+	Name     string `json:"name"`
+	Language string `json:"language"`
+	Online   bool   `json:"online"`
+	// Busy says that the widget holds as many waiting chats as it may: it
+	// takes no new chat and no offline message now.
+	Busy              bool    `json:"busy"`
 	CallOnline        bool    `json:"call_online"`
 	Texts             Texts   `json:"texts"`
 	Look              Look    `json:"look"`
@@ -224,11 +364,11 @@ func (s *Service) Config(ctx context.Context, w Widget, lang string) PublicConfi
 		lang = "en"
 	}
 	look := w.Look
-	if look.AgentDisplay != "default" {
+	if look.AgentDisplay != AgentOneName {
 		look.AgentName = ""
 	}
 	return PublicConfig{
-		Name: w.Name, Language: lang, Online: s.Online(ctx, w), CallOnline: s.CallOnline(ctx, w), Texts: w.TextsFor(lang),
+		Name: w.Name, Language: lang, Online: s.Online(ctx, w), Busy: s.Full(ctx, w), CallOnline: s.CallOnline(ctx, w), Texts: w.TextsFor(lang),
 		Look: look, Prechat: w.Prechat, OfflineForm: w.OfflineForm, RatingsEnabled: w.RatingsEnabled,
 		TranscriptEnabled: w.TranscriptEnabled, Challenge: w.Challenge, MaxMessageRunes: MaxMessageRunes,
 	}
@@ -241,18 +381,50 @@ func (s *Service) challenger(w Widget) Challenger {
 	return s.o.Challenge
 }
 
-// Challenge makes a challenge for a visitor of the widget.
-func (s *Service) Challenge(w Widget) (Challenge, error) {
+// Harder is a Challenger whose challenges can cost more: extra doubles
+// the work that many times.
+type Harder interface {
+	IssueHarder(widgetID int64, extra int) (Challenge, error)
+	// VerifyHarder is Verify, and refuses a challenge issued with less
+	// than extra.
+	VerifyHarder(widgetID int64, token, answer string, extra int) error
+}
+
+// Challenge makes a challenge for a visitor of the widget; it costs more
+// while chats wait (extraBits).
+func (s *Service) Challenge(ctx context.Context, w Widget) (Challenge, error) {
 	id, _ := ParseID(w.ID)
-	return s.challenger(w).Issue(id)
+	c := s.challenger(w)
+	if h, ok := c.(Harder); ok {
+		return h.IssueHarder(id, s.extraBits(ctx, w))
+	}
+	return c.Issue(id)
+}
+
+// verify checks the answer to a widget's challenge: a challenge issued
+// before the widget got busier than when it was issued counts only with
+// its work, so a script cannot stock cheap challenges before a flood.
+func (s *Service) verify(ctx context.Context, w Widget, token, answer string) error {
+	id, _ := ParseID(w.ID)
+	c := s.challenger(w)
+	if h, ok := c.(Harder); ok {
+		extra := s.extraBits(ctx, w)
+		if extra > 0 {
+			extra--
+		}
+		return h.VerifyHarder(id, token, answer, extra)
+	}
+	return c.Verify(id, token, answer)
 }
 
 // Session is a visitor's session as the store keeps it.
 type Session struct {
-	ID             string      `json:"id"`
-	WidgetID       string      `json:"widget_id"`
-	Address        string      `json:"address"`
-	UserAgent      string      `json:"user_agent"`
+	ID       string `json:"id"`
+	WidgetID string `json:"widget_id"`
+	Address  string `json:"address"`
+	// Browser is the short form of the visitor's browser and system
+	// (BrowserName); the full User-Agent is never kept.
+	Browser        string      `json:"browser"`
 	PageURL        string      `json:"page_url"`
 	PageTitle      string      `json:"page_title"`
 	Referrer       string      `json:"referrer"`
@@ -278,9 +450,10 @@ func scanSession(sc interface{ Scan(...any) error }) (Session, error) {
 	var id, widget int64
 	var conv sql.NullInt64
 	var offline int
-	err := sc.Scan(&id, &widget, &x.Address, &x.UserAgent, &x.PageURL, &x.PageTitle, &x.Referrer, &x.Language, &x.Name, &x.Email,
+	err := sc.Scan(&id, &widget, &x.Address, &x.Browser, &x.PageURL, &x.PageTitle, &x.Referrer, &x.Language, &x.Name, &x.Email,
 		&x.Phone, &conv, &x.Rating, &x.RatingComment, &offline, &x.CreatedAt, &x.LastSeenAt, &x.EndedAt, &x.EndedBy)
 	x.ID, x.WidgetID, x.Offline = idText(id), idText(widget), offline != 0
+	x.Browser = BrowserName(x.Browser)
 	if conv.Valid {
 		x.ConversationID = idText(conv.Int64)
 	}
@@ -455,7 +628,7 @@ func (s *Service) StartSession(ctx context.Context, w Widget, v Visitor, in Star
 	if runes(text) > MaxMessageRunes {
 		return "", Session{}, ErrMessageInvalid
 	}
-	if err := s.challenger(w).Verify(id, in.Challenge, in.Answer); err != nil {
+	if err := s.verify(ctx, w, in.Challenge, in.Answer); err != nil {
 		return "", Session{}, err
 	}
 	if err := s.admit(w, v); err != nil {
@@ -464,12 +637,22 @@ func (s *Service) StartSession(ctx context.Context, w Widget, v Visitor, in Star
 	if text != "" && !s.Online(ctx, w) {
 		return "", Session{}, ErrOffline
 	}
+	if text != "" {
+		// A new chat: the widget must have room for it (WaitingChats and
+		// the bucket), and the room is held until its conversation exists.
+		g := s.gate(w.ID)
+		g.Lock()
+		defer g.Unlock()
+		if err := s.admitChat(ctx, w); err != nil {
+			return "", Session{}, err
+		}
+	}
 	token := newToken()
 	now := s.now()
 	lang := knownLanguage(in.Language)
 	sid, err := s.o.DB.Insert(ctx, `INSERT INTO chat_widget_sessions (widget_id, token_hash, address, user_agent, page_url, page_title,
 		referrer, language, name, email, phone, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-		id, HashToken(token), v.Address, cut(oneLine(v.UserAgent), 300), pageURL(in.PageURL), cut(oneLine(in.PageTitle), 200),
+		id, HashToken(token), v.Address, BrowserName(v.UserAgent), pageURL(in.PageURL), cut(oneLine(in.PageTitle), 200),
 		pageURL(in.Referrer), lang, in.Name, in.Email, in.Phone, store.TimeValue(now), store.TimeValue(now))
 	if err != nil {
 		return "", Session{}, err
@@ -479,7 +662,7 @@ func (s *Service) StartSession(ctx context.Context, w Widget, v Visitor, in Star
 		return "", Session{}, err
 	}
 	if text != "" {
-		if _, err := s.Send(ctx, w, x, text); err != nil {
+		if _, err := s.send(ctx, w, x, text, true); err != nil {
 			return "", Session{}, err
 		}
 		x, _ = GetSession(ctx, s.o.DB, sid)
@@ -508,8 +691,11 @@ const (
 const (
 	CodeEndedByVisitor = "ended_by_visitor"
 	CodeEndedByAgent   = "ended_by_agent"
-	CodeCallStarted    = "call_started"
-	CodeOfflineSent    = "offline_sent"
+	// CodeMissed ends a chat nobody answered within AnswerMinutes; the
+	// widget offers its offline form after it.
+	CodeMissed      = "missed"
+	CodeCallStarted = "call_started"
+	CodeOfflineSent = "offline_sent"
 )
 
 func (s *Service) addMessage(ctx context.Context, q store.Querier, sid int64, dir, author, text, code string, chatMessageID int64) (int64, error) {
@@ -524,6 +710,12 @@ func (s *Service) addMessage(ctx context.Context, q store.Querier, sid int64, di
 // Send takes a visitor's message: it is kept for the visitor and goes to
 // the agents. A session whose chat has not begun needs the widget online.
 func (s *Service) Send(ctx context.Context, w Widget, x Session, text string) (Message, error) {
+	return s.send(ctx, w, x, text, false)
+}
+
+// send is Send; admitted says the caller let a new chat in already and
+// holds the widget's gate.
+func (s *Service) send(ctx context.Context, w Widget, x Session, text string, admitted bool) (Message, error) {
 	text = cleanText(text)
 	if text == "" || runes(text) > MaxMessageRunes {
 		return Message{}, ErrMessageInvalid
@@ -539,6 +731,14 @@ func (s *Service) Send(ctx context.Context, w Widget, x Session, text string) (M
 	}
 	if x.ConversationID == "" && !s.Online(ctx, w) {
 		return Message{}, ErrOffline
+	}
+	if x.ConversationID == "" && !admitted {
+		g := s.gate(w.ID)
+		g.Lock()
+		defer g.Unlock()
+		if err := s.admitChat(ctx, w); err != nil {
+			return Message{}, err
+		}
 	}
 	sid, _ := ParseID(x.ID)
 	wid, _ := ParseID(w.ID)
@@ -720,7 +920,7 @@ func (s *Service) End(ctx context.Context, x Session) error {
 		return err
 	}
 	if conv, ok := ParseID(x.ConversationID); ok && s.o.Inbox != nil {
-		if err := s.o.Inbox.Ended(ctx, conv, sid, false); err != nil {
+		if err := s.o.Inbox.Ended(ctx, conv, sid, EndedVisitor); err != nil {
 			logging.Logf("widget", "WARN: tell the chat that session %d ended: %v", sid, err)
 		}
 	}
@@ -820,17 +1020,25 @@ func (s *Service) Offline(ctx context.Context, w Widget, v Visitor, in StartInpu
 	if len(in.Phone) > 30 || strings.Trim(in.Phone, phoneChars) != "" {
 		return ErrFieldInvalid
 	}
-	if err := s.challenger(w).Verify(id, in.Challenge, in.Answer); err != nil {
+	if err := s.verify(ctx, w, in.Challenge, in.Answer); err != nil {
 		return err
 	}
 	if err := s.admit(w, v); err != nil {
+		return err
+	}
+	// An offline message waits in the chat like a chat nobody answered,
+	// so it needs the same room.
+	g := s.gate(w.ID)
+	g.Lock()
+	defer g.Unlock()
+	if err := s.admitChat(ctx, w); err != nil {
 		return err
 	}
 	now := s.now()
 	sid, err := s.o.DB.Insert(ctx, `INSERT INTO chat_widget_sessions (widget_id, token_hash, address, user_agent, page_url, page_title,
 		referrer, language, name, email, phone, offline, created_at, last_seen_at, ended_at, ended_by)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?, 'visitor')`,
-		id, HashToken(newToken()), v.Address, cut(oneLine(v.UserAgent), 300), pageURL(in.PageURL), cut(oneLine(in.PageTitle), 200),
+		id, HashToken(newToken()), v.Address, BrowserName(v.UserAgent), pageURL(in.PageURL), cut(oneLine(in.PageTitle), 200),
 		pageURL(in.Referrer), knownLanguage(in.Language), in.Name, in.Email, in.Phone,
 		store.TimeValue(now), store.TimeValue(now), store.TimeValue(now))
 	if err != nil {
@@ -864,7 +1072,7 @@ func (s *Service) Offline(ctx context.Context, w Widget, v Visitor, in StartInpu
 // Reply is an agent's answer to a visitor: the channel "web" hands it
 // here. author is the agent's name; the widget shows the name its look
 // says.
-func (s *Service) Reply(ctx context.Context, sessionID int64, author, text string, chatMessageID int64) error {
+func (s *Service) Reply(ctx context.Context, sessionID int64, author, firstName, text string, chatMessageID int64) error {
 	x, err := GetSession(ctx, s.o.DB, sessionID)
 	if err != nil {
 		return err
@@ -877,10 +1085,8 @@ func (s *Service) Reply(ctx context.Context, sessionID int64, author, text strin
 	if err != nil {
 		return err
 	}
-	if w.Look.AgentDisplay == "default" {
-		author = w.Look.AgentName
-	}
-	if _, err := s.addMessage(ctx, s.o.DB, sessionID, DirectionOut, oneLine(author), cleanText(text), "", chatMessageID); err != nil {
+	author = w.Look.AgentShown(oneLine(author), oneLine(firstName))
+	if _, err := s.addMessage(ctx, s.o.DB, sessionID, DirectionOut, author, cleanText(text), "", chatMessageID); err != nil {
 		return err
 	}
 	s.notify(sessionID)
@@ -933,7 +1139,7 @@ func (s *Service) AgentEnd(ctx context.Context, x Session) error {
 		return err
 	}
 	if conv, ok := ParseID(x.ConversationID); ok && s.o.Inbox != nil {
-		if err := s.o.Inbox.Ended(ctx, conv, sid, true); err != nil {
+		if err := s.o.Inbox.Ended(ctx, conv, sid, EndedAgent); err != nil {
 			logging.Logf("widget", "WARN: tell the chat that session %d ended: %v", sid, err)
 		}
 	}
@@ -983,4 +1189,54 @@ func ListSessions(ctx context.Context, q store.Querier, scope access.Scope, f Vi
 		out = append(out, x)
 	}
 	return out, total, rows.Err()
+}
+
+// EndUnanswered ends the chats nobody answered within their widget's
+// AnswerMinutes: the visitor is told (CodeMissed) and the chat's
+// conversation leaves the waiting list as missed. It answers how many.
+func (s *Service) EndUnanswered(ctx context.Context) (int, error) {
+	now := s.now()
+	rows, err := s.o.DB.Query(ctx, `SELECT s.id, s.conversation_id, s.created_at, w.limits FROM chat_widget_sessions s
+		JOIN chat_widgets w ON w.id = s.widget_id JOIN chat_conversations c ON c.id = s.conversation_id
+		WHERE s.ended_at IS NULL AND s.offline = 0 AND c.state = 'waiting' AND c.assignee_id IS NULL AND s.created_at < ?
+		ORDER BY s.id LIMIT 500`, store.TimeValue(now.Add(-time.Minute)))
+	if err != nil {
+		return 0, err
+	}
+	type due struct{ sid, conv int64 }
+	var list []due
+	for rows.Next() {
+		var sid, conv int64
+		var created httpx.Time
+		var raw string
+		if err := rows.Scan(&sid, &conv, &created, &raw); err != nil {
+			rows.Close()
+			return 0, err
+		}
+		l := DefaultLimits()
+		_ = json.Unmarshal([]byte(raw), &l)
+		if l.AnswerMinutes <= 0 {
+			l.AnswerMinutes = DefaultAnswerMinutes
+		}
+		if now.Sub(created.Time) >= time.Duration(l.AnswerMinutes)*time.Minute {
+			list = append(list, due{sid, conv})
+		}
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, d := range list {
+		if err := s.endSession(ctx, d.sid, "missed", CodeMissed); err != nil {
+			return n, err
+		}
+		if s.o.Inbox != nil {
+			if err := s.o.Inbox.Ended(ctx, d.conv, d.sid, EndedMissed); err != nil {
+				logging.Logf("widget", "WARN: tell the chat that session %d was missed: %v", d.sid, err)
+			}
+		}
+		n++
+	}
+	return n, nil
 }

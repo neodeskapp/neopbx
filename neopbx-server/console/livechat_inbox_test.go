@@ -21,7 +21,8 @@ func newLiveChatWithChat(t *testing.T, db *store.DB) *liveChat {
 	t.Helper()
 	lc := &liveChat{}
 	lc.server = newServerWith(t, db, nil, func(o *Options) {
-		lc.svc = widget.NewService(widget.Options{DB: db, Challenge: widget.NewProofOfWork(6), PollWait: 300 * time.Millisecond})
+		// The server's clock, as the chat and the sessions have it.
+		lc.svc = widget.NewService(widget.Options{DB: db, Challenge: widget.NewProofOfWork(6), PollWait: 300 * time.Millisecond, Now: o.Now})
 		o.Widgets = lc.svc
 	})
 	ctx, cancel := context.WithCancel(context.Background())
@@ -213,9 +214,10 @@ func TestLiveChatTheAnsweringDepartmentSeesTheVisitor(t *testing.T) {
 		ext := lc.owner.do("POST", "/api/extensions", map[string]any{"number": "401", "name": "Ulf", "department_id": sales, "account_id": ulfID}).
 			want(t, 201, "ulf's extension").data()["id"].(string)
 		_, key := lc.widget(t, map[string]any{"destination": map[string]any{"kind": "extension", "id": ext}})
+		// ulf is signed in, so the widget is online (#1030).
+		ulf := lc.login("ulf", "ulf-password", "192.0.2.184")
 		v := lc.visitor("198.51.100.43")
 		lc.session(t, v, key, map[string]any{"name": "Max", "text": "Price list?"})
-		ulf := lc.login("ulf", "ulf-password", "192.0.2.184")
 		convs := ulf.do("GET", "/api/chat/conversations?show=mine", nil).want(t, 200, "ulf's chats").items()
 		if len(convs) != 1 || convs[0].(map[string]any)["department_id"] != sales {
 			t.Fatalf("ulf's conversations %v", convs)
@@ -281,7 +283,7 @@ func TestLiveChatVisitorsAreDeletedAfterTheRetention(t *testing.T) {
 			return n
 		}
 		purge := func(days int) int {
-			n, err := livechat.PurgeVisitors(context.Background(), db, svc, time.Now().Add(time.Duration(days)*24*time.Hour))
+			n, err := livechat.PurgeVisitors(context.Background(), db, svc, lc.clock.Now().Add(time.Duration(days)*24*time.Hour))
 			if err != nil {
 				t.Fatal(err)
 			}

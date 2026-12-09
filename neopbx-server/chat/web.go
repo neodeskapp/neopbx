@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"strings"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
@@ -23,6 +24,9 @@ type WebMessage struct {
 	// first message.
 	ConversationID int64
 	SessionID      int64
+	// WidgetID is the widget the visitor writes from: pushes of its new
+	// chats are coalesced per agent.
+	WidgetID int64
 	// DepartmentID is the widget's department.
 	DepartmentID int64
 	// Destination is the widget's: who the conversation waits for. Nil
@@ -125,8 +129,21 @@ func (s *Service) ReceiveWeb(ctx context.Context, m WebMessage) (int64, error) {
 			return err
 		}
 		evs = append([]event{conversationEvent(c)}, append(evs, messageEvent(c, msg))...)
-		if notify, err = audience(ctx, tx, c); err != nil {
+		readers, err := audience(ctx, tx, c)
+		if err != nil {
 			return err
+		}
+		// Pushes: a chat an agent answered pushes like any conversation; a
+		// new chat pushes each agent once per widget and window (several
+		// visitors waiting are one push); more messages of a chat nobody
+		// answered push nobody, its readers see them in the list.
+		switch answered, err := agentWrote(ctx, tx, c.ID); {
+		case err != nil:
+			return err
+		case answered:
+			notify = readers
+		case !ok:
+			notify = s.webPushes(readers, m.WidgetID, now)
 		}
 		conv = c
 		return nil
@@ -137,6 +154,58 @@ func (s *Service) ReceiveWeb(ctx context.Context, m WebMessage) (int64, error) {
 	s.publish(ctx, evs)
 	s.notify(ctx, conv, notify, nil)
 	return conv.ID, nil
+}
+
+// agentWrote reports a conversation an account wrote in.
+func agentWrote(ctx context.Context, q store.Querier, id int64) (bool, error) {
+	var one int
+	err := q.QueryRow(ctx, `SELECT 1 FROM chat_messages WHERE conversation_id = ? AND author_kind = 'account' LIMIT 1`, id).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// WebPushWindow is how long an agent who was pushed a new website chat of
+// a widget gets no other push for that widget's new chats, unless they
+// opened the chat list since.
+const WebPushWindow = 2 * time.Minute
+
+// webPushes keeps the readers a new website chat of a widget may push.
+func (s *Service) webPushes(readers []int64, widgetID int64, now time.Time) []int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.pushedAt == nil {
+		s.pushedAt, s.listedAt = map[string]time.Time{}, map[int64]time.Time{}
+	}
+	if len(s.pushedAt) > 20000 {
+		for k, at := range s.pushedAt {
+			if now.Sub(at) >= WebPushWindow {
+				delete(s.pushedAt, k)
+			}
+		}
+	}
+	var out []int64
+	for _, a := range readers {
+		key := idText(a) + "|" + idText(widgetID)
+		last, pushed := s.pushedAt[key]
+		if pushed && now.Sub(last) < WebPushWindow && s.listedAt[a].Before(last) {
+			continue
+		}
+		s.pushedAt[key] = now
+		out = append(out, a)
+	}
+	return out
+}
+
+// listed notes that an account opened its conversation list.
+func (s *Service) listed(account int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.listedAt == nil {
+		s.pushedAt, s.listedAt = map[string]time.Time{}, map[int64]time.Time{}
+	}
+	s.listedAt[account] = s.now()
 }
 
 // webConversation is the open conversation of a visitor session: the one
@@ -168,6 +237,9 @@ func (s *Service) webConversation(ctx context.Context, q store.Querier, id, sess
 const (
 	WebEndedByVisitor = "visitor_left"
 	WebEndedByAgent   = "visitor_ended"
+	// WebMissed: nobody answered within the widget's time; the visitor
+	// was offered the offline form.
+	WebMissed = "visitor_missed"
 )
 
 // WebEnded closes a visitor's conversation when their session ended in
@@ -176,7 +248,7 @@ const (
 // visitor, so it leaves the open lists; its assignee and the supervisors
 // still read it.
 func (s *Service) WebEnded(ctx context.Context, conversationID, sessionID int64, code string) error {
-	if code != WebEndedByAgent {
+	if code != WebEndedByAgent && code != WebMissed {
 		code = WebEndedByVisitor
 	}
 	var evs []event
@@ -206,7 +278,8 @@ func (s *Service) WebEnded(ctx context.Context, conversationID, sessionID int64,
 // agent with chat.view in the department that answers it is offered a
 // conversation that waits for the destination (the extension's own
 // account, a member of the ring group, a logged-in queue agent who is
-// not on a break). A widget without one shows its offline form.
+// not on a break), and that agent is there (present). A widget without
+// one shows its offline form.
 func (s *Service) WebStaffed(ctx context.Context, departmentID int64, d calling.Destination) bool {
 	if d.IsZero() {
 		return false
@@ -214,7 +287,33 @@ func (s *Service) WebStaffed(ctx context.Context, departmentID int64, d calling.
 	dept := webDepartment(ctx, s.o.DB, WebMessage{DepartmentID: departmentID, Destination: &d})
 	agents, err := audience(ctx, s.o.DB, conversationRow{Kind: KindExternal, State: StateWaiting,
 		DepartmentID: sql.NullInt64{Int64: dept, Valid: true}, DestinationKind: d.Kind, DestinationID: d.ID})
-	return err == nil && len(agents) > 0
+	if err != nil {
+		return false
+	}
+	for _, a := range agents {
+		if s.present(ctx, a) {
+			return true
+		}
+	}
+	return false
+}
+
+// PresentWithin is how recently an account's session must have been used
+// to count as there.
+const PresentWithin = 5 * time.Minute
+
+// present reports an account with a client that shows chats: an open
+// events socket (a console or web caller tab, a phone app in front), or a
+// session used within PresentWithin (an app in the background).
+func (s *Service) present(ctx context.Context, account int64) bool {
+	if s.o.Notifier != nil && s.o.Notifier.Online(account) {
+		return true
+	}
+	now := s.now()
+	var one int
+	err := s.o.DB.QueryRow(ctx, `SELECT 1 FROM sessions WHERE account_id = ? AND last_seen_at > ? AND expires_at > ? LIMIT 1`,
+		account, store.TimeValue(now.Add(-PresentWithin)), store.TimeValue(now)).Scan(&one)
+	return err == nil
 }
 
 // ForgetWeb deletes what the chat keeps of visitor sessions: the contact
