@@ -71,3 +71,6 @@ neopbx-server/console/static/files/.embedfs-times.json
 
 # --- Build output (docker/asterisk tarballs) ---
 /dist/
+
+# Python bytecode of the CI scripts
+__pycache__/

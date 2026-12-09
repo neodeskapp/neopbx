@@ -24,16 +24,57 @@ test.use({ allowProblems: /\/ws\/sip|WebSocket connection/ });
 const PHONE = { width: 390, height: 844 };
 const DESKTOP = { width: 1280, height: 800 };
 
+const CLIENT_ID = 'e2e-webcaller-app-0001';
+
 /** Opens a page of the caller with the first run (the audio test) done in this browser */
 async function openCaller(page: Page, path: string): Promise<void> {
 	// Keep one client id across tests so the suite reuses one browser device (docs/own-devices.md)
-	await page.addInitScript(() => {
+	await page.addInitScript((id) => {
 		localStorage.setItem('neopbx_caller_first_run', 'done');
-		localStorage.setItem('neopbx_client_id', 'e2e-webcaller-app-0001');
-	});
+		localStorage.setItem('neopbx_client_id', id);
+	}, CLIENT_ID);
 	await page.goto(`${UI}${path}`);
 	await expect(page.locator('.np-app')).toBeVisible();
 }
+
+type Keys = { keys: { kind: string }[] };
+
+/**
+ * The owner's favourites. They are the BLF keys of the owner's first web
+ * device, the one the caller's profile names (GET /api/webcaller/me).
+ * devseed gives that device the favourites, but a spec that signs a
+ * browser of the owner out removes the device it had, and the next web
+ * device has none (#925). So the device the profile names gets devseed's
+ * favourites when it has none: Reception (202), 201, 300 and 301.
+ */
+async function giveFavourites(baseURL: string): Promise<void> {
+	const owner = await keptSession(baseURL, authFile('owner'));
+	const get = async <T>(url: string): Promise<T> =>
+		((await (await owner.ctx.get(url)).json()) as { data: T }).data;
+	// This browser's device, so the owner has a web device for the profile to name
+	await write(owner, 'POST', '/api/webcaller/credentials', { client_id: CLIENT_ID, client_kind: 'web' });
+	const device = (await get<{ web_device_id: string | null }>('/api/webcaller/me')).web_device_id;
+	expect(device, "the owner's web device").toBeTruthy();
+	const own = await get<Keys>(`/api/devices/${device}/keys`);
+	if (own.keys.some((k) => k.kind === 'blf')) return;
+	const keys = [];
+	for (const [number, label] of [
+		['202', 'Reception'],
+		['201', ''],
+		['300', ''],
+		['301', '']
+	]) {
+		const ext = await get<{ items: { id: string; number: string }[] }>(`/api/extensions?q=${number}`);
+		const id = ext.items.find((e) => e.number === number)?.id;
+		expect(id, `extension ${number}`).toBeTruthy();
+		keys.push({ kind: 'blf', extension_id: id!, label });
+	}
+	await write(owner, 'PUT', `/api/devices/${device}/keys`, { keys });
+}
+
+test.beforeEach(async ({ baseURL }) => {
+	await giveFavourites(baseURL!);
+});
 
 test('an idle caller does not ask the server again and again', async ({ page }) => {
 	// The page once loaded its recent calls and the status in a loop (thousands
@@ -705,6 +746,14 @@ test.describe('on a desktop', () => {
 		await expect(side.getByRole('button', { name: 'Call Ben Schulz' })).toBeVisible();
 		await expect(side.getByRole('list', { name: 'Messages with Ben Schulz' })).toBeVisible();
 		await expect(side.getByRole('textbox', { name: 'Message to Ben Schulz' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		// A long thread scrolls, and the scrolling part must be reachable by
+		// keyboard (#810): make it short so it overflows every time
+		const thread = side.getByRole('region', { name: 'Messages with Ben Schulz' });
+		await page.addStyleTag({ content: '.np-live-col .np-chat-thread .scroll { max-height: 96px; }' });
+		await expect.poll(() => thread.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(true);
+		await thread.focus();
+		await expect(thread).toBeFocused();
 		await expectNoAxeViolations(page);
 
 		// New conversation sheet opens in Quiet design
