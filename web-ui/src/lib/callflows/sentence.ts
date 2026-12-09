@@ -222,21 +222,21 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 		}
 		case 'make_call': {
 			const ext = names.extension(str(c.extension_id)) ?? '…';
-			const number = str(c.number) || '…';
+			const number = readable(str(c.number), t) || '…';
 			return c.when === 'now'
 				? t('callflows.story.make_call_now', { number, extension: ext })
 				: t('callflows.story.make_call_after', { number, extension: ext });
 		}
 		case 'send_sms': {
 			const to = str(c.to).trim();
-			const text = clipped(str(c.text));
+			const text = clipped(readable(str(c.text), t));
 			if (!text) return t('callflows.story.send_sms_none');
 			return to === '{{caller.number}}' || !to
 				? t('callflows.story.send_sms_caller', { text })
-				: t('callflows.story.send_sms', { to, text });
+				: t('callflows.story.send_sms', { to: readable(to, t), text });
 		}
 		case 'chat_post': {
-			const text = clipped(str(c.text));
+			const text = clipped(readable(str(c.text), t));
 			return text ? t('callflows.story.chat_post', { text }) : t('callflows.story.chat_post_none');
 		}
 		case 'webhook_event': {
