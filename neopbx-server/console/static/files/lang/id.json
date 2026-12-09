@@ -2275,6 +2275,7 @@
       "remove": "Hapus",
       "remove_message_one": "{count} langkah hanya berlanjut dari sini dan ikut terhapus.",
       "remove_message_other": "{count} langkah hanya berlanjut dari sini dan ikut terhapus.",
+      "remove_open_ways": "Jalur ini tidak akan mengarah ke mana pun setelah dihapus: {ways}.",
       "remove_title": "Hapus {step}?",
       "says": "Mengucapkan {what}",
       "search": "Cari di alur ini",

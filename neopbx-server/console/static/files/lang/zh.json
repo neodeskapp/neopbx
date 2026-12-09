@@ -2275,6 +2275,7 @@
       "remove": "删除",
       "remove_message_one": "只从这里继续的 {count} 个步骤也会一起删除。",
       "remove_message_other": "只从这里继续的 {count} 个步骤也会一起删除。",
+      "remove_open_ways": "删除后，这些路线将无处可去：{ways}。",
       "remove_title": "删除 {step}？",
       "says": "说 {what}",
       "search": "在此流程中搜索",

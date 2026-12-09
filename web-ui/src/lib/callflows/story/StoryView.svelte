@@ -14,7 +14,7 @@
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Catalogue, Finding, FlowNode } from '#lib/api/callflows.ts';
-	import { formatNumber } from '#lib/i18n/format.ts';
+	import { formatNumber, formatWords } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import Icon from '#lib/ui/Icon.svelte';
 	import IconButton from '#lib/ui/IconButton.svelte';
@@ -41,6 +41,8 @@
 		visibleRows,
 		wayAfter,
 		wayGroups,
+		wayInto,
+		waysLeftOpen,
 		type Choice,
 		type Row,
 		type Way
@@ -63,6 +65,8 @@
 		schedules: readonly Option[];
 		promptOptions: Option[];
 		departmentId: string;
+		/** The flow's id: steps cut from it paste back with their ways */
+		flowId?: string;
 		readonly?: boolean;
 		/** The node ids a tried call passed, in order */
 		path?: readonly string[];
@@ -79,6 +83,7 @@
 		schedules,
 		promptOptions,
 		departmentId,
+		flowId = '',
 		readonly = false,
 		path = [],
 		current = ''
@@ -205,7 +210,7 @@
 
 	function paste(at: Way | null, frag: ReturnType<typeof stepClipboard.take>) {
 		if (!at || !frag || readonly) return;
-		const res = pasteSteps(editor.doc, catalogue, at, frag);
+		const res = pasteSteps(editor.doc, catalogue, at, frag, flowId);
 		editor.apply(res.doc);
 		announce(
 			tn('callflows.story.pasted_one', 'callflows.story.pasted_other', frag.nodes.length, {
@@ -216,7 +221,7 @@
 	}
 
 	async function copy(id: string): Promise<boolean> {
-		const frag = copySteps(editor.doc, catalogue, id);
+		const frag = copySteps(editor.doc, catalogue, id, wayInto(rows, id), flowId);
 		if (!frag) return false;
 		await stepClipboard.put(frag);
 		const msg = tn('callflows.story.copied_one', 'callflows.story.copied_other', frag.nodes.length, {
@@ -237,7 +242,21 @@
 		if (!node || node.type === 'start' || readonly) return;
 		const single = wayGroups(editor.doc, node, catalogue).length <= 1;
 		const after = single ? 1 : onlyFrom(editor.doc, id).size;
-		if (after > 1) {
+		// Other ways that lead here would lead nowhere: say which first
+		const open = waysLeftOpen(editor.doc, catalogue, id, !single, wayInto(rows, id));
+		if (open.length) {
+			const ways = open.map((w) => {
+				const from = nodeById.get(w.from);
+				return from ? `${stepName(w.from)}: ${wayText(from, [w.port], t, names)}` : w.port;
+			});
+			const ok = await confirm({
+				title: t('callflows.story.remove_title', { step: stepName(id) }),
+				message: t('callflows.story.remove_open_ways', { ways: formatWords(ways) }),
+				confirmLabel: t('callflows.story.remove'),
+				danger: true
+			});
+			if (!ok) return;
+		} else if (after > 1) {
 			const ok = await confirm({
 				title: t('callflows.story.remove_title', { step: stepName(id) }),
 				message: tn('callflows.story.remove_message_one', 'callflows.story.remove_message_other', after - 1, {

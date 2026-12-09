@@ -2275,6 +2275,7 @@
       "remove": "Fjern",
       "remove_message_one": "{count} trin følger kun af dette og forsvinder også.",
       "remove_message_other": "{count} trin følger kun af dette og forsvinder også.",
+      "remove_open_ways": "Disse veje ville derefter ikke føre nogen steder hen: {ways}.",
       "remove_title": "Fjern {step}?",
       "says": "Siger {what}",
       "search": "Søg i dette flow",

@@ -2275,6 +2275,7 @@
       "remove": "Supprimer",
       "remove_message_one": "{count} étape ne suit que de celle-ci et part aussi.",
       "remove_message_other": "{count} étapes ne suivent que de celle-ci et partent aussi.",
+      "remove_open_ways": "Ces chemins ne mèneraient plus nulle part : {ways}.",
       "remove_title": "Supprimer {step} ?",
       "says": "Dit {what}",
       "search": "Rechercher dans ce flux",

@@ -24,6 +24,8 @@ import {
 	removeStep,
 	storyRows,
 	visibleRows,
+	wayInto,
+	waysLeftOpen,
 	type Row
 } from '../../../src/lib/callflows/story.ts';
 
@@ -206,6 +208,38 @@ describe('edits', () => {
 		expect(id).toBe('wait_2');
 		expect(targetOf(doc, 'start', 'next')).toBe('wait_2');
 		expect(targetOf(doc, 'wait_2', 'next')).toBe('ask');
+	});
+
+	test('the order line: a cut pasted back is the same flow, a move keeps its ways, a delete names what it leaves open', () => {
+		const normal = (d: FlowDocument) => ({
+			...d,
+			nodes: [...d.nodes].sort((a, b) => a.id.localeCompare(b.id)),
+			edges: [...d.edges].sort((a, b) => `${a.from}${a.port}`.localeCompare(`${b.from}${b.port}`)),
+			variables: [...d.variables].sort((a, b) => a.name.localeCompare(b.name))
+		});
+		const via = wayInto(storyRows(order, cat), 'shop');
+		expect(via).toEqual({ from: 'wait', port: 'next' });
+		const frag = copySteps(order, cat, 'shop', via, '1')!;
+		expect(frag.nodes.map((n) => n.id).sort()).toEqual(['on_its_way', 'shipped', 'shop']);
+		// The order number is named only in the request's address, the state in the condition
+		expect(frag.variables.map((v) => v.name).sort()).toEqual(['order', 'state', 'status']);
+		const cut = removeStep(order, cat, 'shop', true);
+		expect(targetOf(cut, 'wait', 'next')).toBe('');
+		expect(normal(pasteSteps(cut, cat, via!, frag, '1').doc)).toEqual(normal(order));
+		// Moved to where no key comes: its ways to the agent stay
+		const moved = pasteSteps(cut, cat, { from: 'ask', port: 'timeout' }, frag, '1').doc;
+		expect(targetOf(moved, 'ask', 'timeout')).toBe('shop');
+		expect(targetOf(moved, 'shop', 'error')).toBe('agent');
+		expect(targetOf(moved, 'shipped', 'else')).toBe('agent');
+		// Into another flow the ways to its own steps do not come along
+		const other = pasteSteps(cut, cat, { from: 'ask', port: 'timeout' }, frag, '2').doc;
+		expect(targetOf(other, 'shop', 'error')).toBe('');
+		// Deleting the agent leaves open the ways of the request and the condition, not only the row's
+		const agentVia = wayInto(storyRows(order, cat), 'agent');
+		expect(waysLeftOpen(order, cat, 'agent', false, agentVia)).toEqual([
+			{ from: 'shop', port: 'error' },
+			{ from: 'shipped', port: 'else' }
+		]);
 	});
 
 	test('fragments that are no steps are refused', () => {

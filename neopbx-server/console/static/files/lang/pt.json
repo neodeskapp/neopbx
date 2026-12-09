@@ -2275,6 +2275,7 @@
       "remove": "Remover",
       "remove_message_one": "{count} passo só segue deste e sai também.",
       "remove_message_other": "{count} passos só seguem deste e saem também.",
+      "remove_open_ways": "Estes caminhos deixariam de levar a algum lado: {ways}.",
       "remove_title": "Remover {step}?",
       "says": "Diz {what}",
       "search": "Procurar neste fluxo",

@@ -2275,6 +2275,7 @@
       "remove": "Usuń",
       "remove_message_one": "Kroki wynikające tylko z tego też znikną: {count}.",
       "remove_message_other": "Kroki wynikające tylko z tego też znikną: {count}.",
+      "remove_open_ways": "Te drogi prowadziłyby potem donikąd: {ways}.",
       "remove_title": "Usunąć {step}?",
       "says": "Mówi {what}",
       "search": "Szukaj w tym przepływie",

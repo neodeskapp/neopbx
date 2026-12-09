@@ -2275,6 +2275,7 @@
       "remove": "Xóa",
       "remove_message_one": "{count} bước chỉ nối tiếp từ bước này cũng bị xóa.",
       "remove_message_other": "{count} bước chỉ nối tiếp từ bước này cũng bị xóa.",
+      "remove_open_ways": "Sau khi xóa, các đường này sẽ không dẫn tới đâu: {ways}.",
       "remove_title": "Xóa {step}?",
       "says": "Nói {what}",
       "search": "Tìm trong luồng này",

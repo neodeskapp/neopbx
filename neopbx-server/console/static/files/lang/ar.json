@@ -2275,6 +2275,7 @@
       "remove": "حذف",
       "remove_message_one": "تحذف معها الخطوات التي تتبعها وحدها: {count}.",
       "remove_message_other": "تحذف معها الخطوات التي تتبعها وحدها: {count}.",
+      "remove_open_ways": "لن تؤدي هذه الطرق إلى أي مكان بعد حذفها: {ways}.",
       "remove_title": "حذف {step}؟",
       "says": "يقول {what}",
       "search": "البحث في هذا المسار",

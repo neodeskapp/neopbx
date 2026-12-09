@@ -2275,6 +2275,7 @@
       "remove": "Ta bort",
       "remove_message_one": "{count} steg följer bara av det här och försvinner också.",
       "remove_message_other": "{count} steg följer bara av det här och försvinner också.",
+      "remove_open_ways": "De här vägarna skulle sedan inte leda någonstans: {ways}.",
       "remove_title": "Ta bort {step}?",
       "says": "Säger {what}",
       "search": "Sök i flödet",

@@ -2275,6 +2275,7 @@
       "remove": "Elimină",
       "remove_message_one": "{count} pas urmează doar din acesta și pleacă și el.",
       "remove_message_other": "Pași care urmează doar din acesta și pleacă și ei: {count}.",
+      "remove_open_ways": "Aceste căi n-ar mai duce nicăieri: {ways}.",
       "remove_title": "Elimini {step}?",
       "says": "Spune {what}",
       "search": "Caută în acest flux",
