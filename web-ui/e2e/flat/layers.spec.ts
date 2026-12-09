@@ -110,8 +110,29 @@ const LAYERS: Record<string, Layer> = {
 	'Conference rooms: add a room': { page: '/admin/devices/conferences', open: button('Add room') },
 	'Live chat: add a widget': { page: '/admin/messaging/live-chat', open: button('Add widget') },
 	'SMS: add a number': { page: '/admin/messaging/sms', open: button('Add a number') },
-	'Discord: add a channel': { page: '/admin/messaging/discord', open: button('Add a channel') }
+	'Discord: add a channel': { page: '/admin/messaging/discord', open: button('Add a channel') },
+	'Call flows: add a call flow': { page: '/admin/incoming-calls/call-flows', open: button('Add call flow') },
+	'A call flow: add a step': {
+		page: '/admin/incoming-calls/call-flows',
+		open: inFlow(button(/^Add step after/))
+	},
+	'A call flow: try it': { page: '/admin/incoming-calls/call-flows', open: inFlow(button('Try it')) },
+	'A call flow: publish': { page: '/admin/incoming-calls/call-flows', open: inFlow(button('Publish…')) },
+	'A call flow: more': { page: '/admin/incoming-calls/call-flows', open: inFlow(button('More')) }
 };
+
+/** Opens the seeded flow "Order line" from the call flows' list (its rows are table rows), then does `then` */
+function inFlow(then: (page: Page) => Promise<void>) {
+	return async (page: Page): Promise<void> => {
+		await page
+			.locator('main')
+			.getByRole('row', { name: /Order line/ })
+			.click();
+		await expect(page.locator('main h1')).toHaveText('Order line');
+		await settle(page);
+		await then(page);
+	};
+}
 
 async function settle(page: Page): Promise<void> {
 	await expect(page.locator('main').getByRole('heading').first()).toBeVisible({ timeout: 15_000 });
