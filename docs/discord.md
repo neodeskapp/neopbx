@@ -51,6 +51,19 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   gate stops sending during silence, as Discord's clients do.
 - Discord to phone: each speaker gets a jitter buffer (with packet loss concealment and FEC),
   the speakers are mixed and sent to Asterisk at 16 kHz.
+- A channel with callers is one room: the first caller starts the bot's join, later callers wait
+  for it and attach to it. The room opens in two steps, the bot joining the voice channel and
+  Asterisk connecting the room's audio to it (the media channel enters the application after the
+  bot took its connection); callers hear music until both are done. When the last caller of a
+  room hangs up while the bot is still leaving, the next caller's join waits for that leave, so
+  the old leave cannot take the bot out of the new call or reset its nickname.
+- When the room cannot open (the bot is refused, the channel is busy or full, the audio does not
+  connect within 10 seconds, the bot is removed while callers wait), each waiting caller hears
+  why and the call ends; nothing retries, the caller can call again. When the bot leaves while
+  callers are in the room, each hears why and the call ends. The server logs one line with the
+  channel and the reason, and the call log keeps the reason as the result of the call's Discord
+  stretch (busy, full, unavailable, removed, lost, time_up, ended, or left when the caller hung
+  up).
 - The bot is connected to the gateway as long as its token is saved. It joins a voice channel
   only for calls, follows Discord when the voice server moves, resumes dropped gateway and voice
   connections, and ends the calls when it is removed from the server or the channel.
@@ -113,6 +126,11 @@ number, or as a key in an IVR menu.
 Needs discord.view to see the channels of a department and discord.edit to change them. The page
 shows who is in each channel by phone; **End** ends every call in it and the bot leaves.
 
+A person without discord.view lists the channels they may dial from their own extension with
+`GET /api/me/discord-channels` (`neopbx discord mine`): the channels whose inside rules let the
+extension's department in, when the person has discord.use there, with the number and the name
+only. The phone app and the car offer these.
+
 ### Command line
 
 ```sh
@@ -137,7 +155,8 @@ All commands: [cli-reference/discord.md](cli-reference/discord.md).
 5. Hang up to leave. The bot leaves with the last caller.
 
 A call ends with a sentence when the time is up, an admin ended it, the bot was removed from the
-channel or the connection to Discord was lost.
+channel or the connection to Discord was lost. A caller who waits for the bot hears a sentence too
+when it cannot join or the audio does not connect, instead of waiting in silence.
 
 ## Tests
 
