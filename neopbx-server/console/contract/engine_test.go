@@ -3,6 +3,7 @@ package contract
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -326,5 +327,41 @@ func TestSettingsReadTheEnvironment(t *testing.T) {
 	}
 	if !s.writes("cases/users/list") || s.writes("cases/users") || s.writes("matrix/users/GET_api_users") || s.BaseURL.String() != "http://h:1" {
 		t.Errorf("settings %+v", s)
+	}
+}
+
+// A route that comes or goes changes no other route's HEAD request (#830):
+// the pick is by route, not by position.
+func TestTheHeadSampleDoesNotMoveWhenARouteIsAdded(t *testing.T) {
+	routes, err := LoadRoutes(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	heads := func(plan MatrixPlan) map[string]bool {
+		ids := map[string]bool{}
+		for _, e := range plan.Reads {
+			if e.Method == http.MethodHead {
+				ids[e.ID] = true
+			}
+		}
+		return ids
+	}
+	before := heads(PlanMatrix(routes))
+	if n := len(before); n < 10 {
+		t.Fatalf("only %d HEAD requests in the matrix", n)
+	}
+	for i := 0; i < 40; i++ {
+		added := Route{ID: "GET /api/zz-added-" + strconv.Itoa(i), Method: http.MethodGet, Path: "/api/zz-added-" + strconv.Itoa(i), Group: "users"}
+		withNew := append([]Route{added}, routes...)
+		after := heads(PlanMatrix(withNew))
+		delete(after, "HEAD /api/zz-added-"+strconv.Itoa(i))
+		if len(after) != len(before) {
+			t.Fatalf("adding %s changed the HEAD sample from %d to %d requests", added.ID, len(before), len(after))
+		}
+		for id := range before {
+			if !after[id] {
+				t.Fatalf("adding %s dropped %s from the HEAD sample", added.ID, id)
+			}
+		}
 	}
 }

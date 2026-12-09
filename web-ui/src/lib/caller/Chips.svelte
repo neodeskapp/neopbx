@@ -1,6 +1,6 @@
 <!--
   The quiet filter of a list ("All, Missed, Incoming, Outgoing"): toggle
-  buttons in a group, the chosen one outlined.
+  buttons in a group, words only, the chosen one in ink and underlined.
 -->
 <script lang="ts" generics="T extends string">
 	interface Props {
@@ -46,10 +46,13 @@
 		inset: -4px 0;
 		content: '';
 	}
+	/* The chosen one in ink and underlined, as the tabs: no outlined pill */
 	.chip[aria-pressed='true'] {
-		background: var(--np-bg);
-		box-shadow: inset 0 0 0 1px var(--np-line-strong);
 		color: var(--np-ink);
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 8px;
 	}
 	.chip:focus-visible {
 		outline: 2px solid var(--np-focus);

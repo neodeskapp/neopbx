@@ -111,7 +111,7 @@ test('the first start checks the address and opens the server’s web caller', a
 	await phone.waitForURL(/\/phone/);
 	// The first run in this profile offers the audio test
 	await expect(phone.getByRole('heading', { level: 1, name: 'Test your audio' })).toBeVisible();
-	await phone.getByRole('button', { name: 'Skip' }).click();
+	await phone.getByRole('button', { name: 'Start' }).click();
 	await expect(phone.getByRole('region', { name: 'Dial pad' })).toBeVisible();
 	expect(
 		await phone.evaluate(

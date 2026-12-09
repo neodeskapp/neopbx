@@ -441,6 +441,250 @@ class AppLocalizationsNb extends AppLocalizations {
   String get cancel => 'Avbryt';
 
   @override
+  String get carAddPerson => 'Legg til noen';
+
+  @override
+  String get carAddTo => 'Legg til i samtalen';
+
+  @override
+  String get carAnswer => 'Svar';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Ledig';
+
+  @override
+  String get carAway => 'Borte';
+
+  @override
+  String get carCall => 'Ring';
+
+  @override
+  String get carCallBack => 'Ring tilbake';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Ringte $line';
+  }
+
+  @override
+  String get carCalling => 'Ringer opp';
+
+  @override
+  String get carContacts => 'Kontakter';
+
+  @override
+  String get carDecline => 'Avvis';
+
+  @override
+  String get carDelete => 'Slett';
+
+  @override
+  String get carDiscordChannels => 'Discord-kanaler';
+
+  @override
+  String get carDoNotDisturb => 'Ikke forstyrr';
+
+  @override
+  String get carEmptyRoom => 'Ingen i rommet';
+
+  @override
+  String get carFavourites => 'Favoritter';
+
+  @override
+  String get carHangUp => 'Legg på';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, på vent';
+  }
+
+  @override
+  String get carHold => 'Sett på vent';
+
+  @override
+  String get carInUse => 'I bruk';
+
+  @override
+  String get carIncoming => 'Innkommende';
+
+  @override
+  String get carIncomingCall => 'Innkommende anrop';
+
+  @override
+  String get carLockedText => 'Lås opp NeoPBX når du har parkert.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX er låst';
+
+  @override
+  String get carLoggedIn => 'Pålogget';
+
+  @override
+  String get carLoggedOut => 'Avlogget';
+
+  @override
+  String get carMarkHeard => 'Merk som hørt';
+
+  @override
+  String get carMarkNew => 'Merk som ny';
+
+  @override
+  String get carMeetings => 'Møter og rom';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX får ikke bruke mikrofonen. Tillat det i innstillingene når du har parkert.';
+
+  @override
+  String get carMissed => 'Tapte';
+
+  @override
+  String get carMore => 'Mer';
+
+  @override
+  String get carMute => 'Demp';
+
+  @override
+  String get carMuted => 'Dempet';
+
+  @override
+  String get carNeedsPin => 'Krever en PIN-kode';
+
+  @override
+  String get carNewMessage => 'Ny';
+
+  @override
+  String get carNoCalls => 'Ingen anrop ennå';
+
+  @override
+  String get carNoColleagues => 'Ingen kolleger';
+
+  @override
+  String get carNoContacts => 'Ingen kontakter';
+
+  @override
+  String get carNoFavourites => 'Ingen favoritter ennå';
+
+  @override
+  String get carNoMeetings => 'Ingen møter i dag';
+
+  @override
+  String get carNoNumber => 'Ikke noe nummer';
+
+  @override
+  String get carNoQueues => 'Du er ikke i noen kø';
+
+  @override
+  String get carNoVoicemail => 'Ingen talemeldinger';
+
+  @override
+  String get carNotByPhone => 'Ikke via telefon';
+
+  @override
+  String get carOffline => 'Frakoblet';
+
+  @override
+  String get carOfflineText => 'Ikke noe nettverk. NeoPBX kobler til igjen av seg selv.';
+
+  @override
+  String get carOnCall => 'I en samtale';
+
+  @override
+  String get carOnHold => 'På vent';
+
+  @override
+  String get carOtherCalls => 'Andre anrop';
+
+  @override
+  String get carOutgoing => 'Utgående';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count i rommet';
+  }
+
+  @override
+  String get carPhoneSystem => 'Telefonsentral';
+
+  @override
+  String get carPlay => 'Spill av';
+
+  @override
+  String get carQueues => 'Køer';
+
+  @override
+  String get carRecent => 'Siste';
+
+  @override
+  String get carReconnecting => 'Kobler til igjen';
+
+  @override
+  String get carResume => 'Gjenoppta';
+
+  @override
+  String get carRinging => 'Ringer';
+
+  @override
+  String get carRooms => 'Konferanserom';
+
+  @override
+  String get carRunningNow => 'Pågår nå';
+
+  @override
+  String get carSignedOutText => 'Logg på NeoPBX når du har parkert.';
+
+  @override
+  String get carSignedOutTitle => 'Ikke pålogget';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Starter kl. $time';
+  }
+
+  @override
+  String get carStatus => 'Status';
+
+  @override
+  String get carStop => 'Stopp';
+
+  @override
+  String get carSwap => 'Bytt';
+
+  @override
+  String get carTalking => 'I samtale';
+
+  @override
+  String get carTeam => 'Team';
+
+  @override
+  String get carToday => 'I dag';
+
+  @override
+  String get carTransfer => 'Sett over';
+
+  @override
+  String get carTransferTo => 'Sett over til';
+
+  @override
+  String get carUnmute => 'Slå på lyden';
+
+  @override
+  String get carUnreachableText => 'Telefonsentralen svarer ikke. NeoPBX prøver igjen av seg selv.';
+
+  @override
+  String get carVoicemail => 'Talepost';
+
+  @override
+  String carWaiting(String count) {
+    return '$count venter';
+  }
+
+  @override
+  String get carYourRoom => 'Ditt rom';
+
+  @override
   String get chatActionFailed => 'Det gikk ikke. Prøv igjen.';
 
   @override
@@ -749,6 +993,9 @@ class AppLocalizationsNb extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => 'Chatmeldinger';
+
+  @override
+  String get chatNotificationMarkRead => 'Merk som lest';
 
   @override
   String get chatNotificationReply => 'Svar';

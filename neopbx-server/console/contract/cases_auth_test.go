@@ -4,6 +4,7 @@ package contract_test
 
 import (
 	"net/url"
+	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
 )
@@ -82,6 +83,14 @@ func init() {
 			Name: "link-used", Path: "/api/auth/password-links/{secret:link_token}", Roles: signedOut,
 		},
 		contract.Case{Name: "link-account-deleted", Method: "DELETE", Path: "/api/users/{linked}", As: "owner", Roles: signedOut},
+
+		// A link that confirms a new address: an unknown one is refused
+		// without saying more
+		contract.Case{Name: "email-confirmation-unknown", Path: "/api/auth/email-confirmations/" + strings.Repeat("0", 64), Roles: signedOut},
+		contract.Case{
+			Name: "email-confirm-unknown", Method: "POST", Path: "/api/auth/email-confirmations/" + strings.Repeat("0", 64),
+			Roles: signedOut, NoSession: true,
+		},
 
 		// Step-up and sign in as: the owner proves the password again,
 		// signs in as e2e_user, extends and stops

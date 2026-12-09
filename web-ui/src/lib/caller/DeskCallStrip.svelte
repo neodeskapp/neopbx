@@ -1,6 +1,6 @@
 <!--
   "In a call on your desk phone, take it here": one of your other devices
-  has a call, and this one can take it over. A quiet tinted strip with the
+  has a call, and this one can take it over. A plain row with the
   device, the other party and one lime action. The several devices part
   fills it (docs/caller-design.md); nothing on main has this state yet.
 -->
@@ -45,10 +45,7 @@
 		gap: var(--np-space-3);
 		min-height: 56px;
 		padding: var(--np-space-2) var(--np-space-3) var(--np-space-2) var(--np-space-5);
-		background: var(--np-tint);
-		box-shadow:
-			inset 0 2px 0 var(--np-lime),
-			inset 0 -1px 0 var(--np-line);
+		border-bottom: 1px solid var(--np-line);
 		color: var(--np-ink);
 	}
 	.np-desk-call > :global(.np-glyph) {

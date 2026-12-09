@@ -3,10 +3,9 @@
   microphone to use, the microphone's level while the person speaks, a
   test sound, and Start. A browser is on one phone system (its address),
   so the phone apps' first step, choosing the phone system, is left out.
-  Done once per browser (FIRST_RUN_PREF); Skip ends it as well.
+  Done once per browser (FIRST_RUN_PREF). Drawn flat on the page.
 -->
 <script lang="ts">
-	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { browserMedia } from '#lib/softphone/media.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
@@ -29,7 +28,6 @@
 </script>
 
 <section class="np-setup" aria-labelledby="np-setup-title">
-	<p class="caption">{t('caller.setup.step', { n: formatNumber(1), total: formatNumber(1) })}</p>
 	<h1 class="title" id="np-setup-title" tabindex="-1">{t('caller.setup.title')}</h1>
 	<p class="quiet">{t('caller.setup.text')}</p>
 	{#if snap && phone}
@@ -51,9 +49,10 @@
 		/>
 		<LevelMeter deviceId={snap.microphone_id} />
 	{/if}
-	<div class="actions"><Btn glyph="audio" onclick={testSound}>{t('caller.setup.test_sound')}</Btn></div>
+	<div class="actions">
+		<Btn variant="text" glyph="audio" onclick={testSound}>{t('caller.setup.test_sound')}</Btn>
+	</div>
 	<div class="foot">
-		<Btn onclick={() => ui.finishFirstRun()}>{t('caller.setup.skip')}</Btn>
 		<Btn variant="primary" onclick={() => ui.finishFirstRun()}>{t('caller.setup.start')}</Btn>
 	</div>
 </section>
@@ -66,19 +65,6 @@
 		width: min(440px, 100%);
 		margin: var(--np-space-6) auto;
 		padding: var(--np-space-6) var(--np-space-5);
-	}
-	@media (min-width: 720px) {
-		.np-setup {
-			border: 1px solid var(--np-line);
-			border-radius: var(--np-radius-l);
-			padding: var(--np-space-6);
-		}
-	}
-	.caption {
-		margin: 0;
-		color: var(--np-ink-2);
-		font-size: var(--np-size-1);
-		line-height: var(--np-line-1);
 	}
 	.title {
 		margin: 0;
@@ -100,7 +86,7 @@
 		gap: var(--np-space-2);
 		margin-top: var(--np-space-5);
 	}
-	.foot > :global(*) {
-		flex: 1;
+	.foot {
+		justify-content: flex-end;
 	}
 </style>

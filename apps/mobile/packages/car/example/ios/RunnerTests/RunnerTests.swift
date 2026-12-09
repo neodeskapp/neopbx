@@ -12,6 +12,7 @@ private final class FakeCarPlayInterfaceController: CarPlayInterfaceControlling 
     var rootTemplate: CPTemplate?
     var pushedTemplates: [CPTemplate] = []
     var updatedTabTemplates: [CPTemplate]?
+    var poppedToRoot = 0
 
     var templateDepth: Int {
         return (rootTemplate == nil ? 0 : 1) + pushedTemplates.count
@@ -25,6 +26,11 @@ private final class FakeCarPlayInterfaceController: CarPlayInterfaceControlling 
 
     func push(_ template: CPTemplate, animated: Bool) {
         pushedTemplates.append(template)
+    }
+
+    func popToRoot(animated: Bool) {
+        poppedToRoot += 1
+        pushedTemplates.removeAll()
     }
 
     func updateTabBar(_ tabBar: CPTabBarTemplate, templates: [CPTemplate]) {
@@ -47,123 +53,105 @@ private final class RecordingSiriDonationSink: SiriDonationSink {
 }
 #endif
 
-private func makeSampleSnapshot(
-    signedIn: Bool = true,
-    locked: Bool = false,
-    strings: CarStringsItem = CarDataStore.defaultEnglishStrings(),
-    extraPhoneSystem: Bool = false
-) -> CarSnapshotItem {
-    let secondSystemId = extraPhoneSystem ? "branch-hamburg" : "fernhill"
-    let secondSystemName = extraPhoneSystem ? "Hamburg office" : "Fernhill IT"
-
-    return CarSnapshotItem(
-        favourites: [
-            CarFavouriteItem(
-                id: "fav-lea",
-                name: "Lea Brandt",
-                number: "+49 30 23125 202",
-                additionalNumbers: [],
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                subtitle: nil
-            ),
-            CarFavouriteItem(
-                id: "fav-ben",
-                name: "Ben Schulz",
-                number: "+49 30 23125 203",
-                additionalNumbers: [
-                    CarPhoneNumberItem(label: "Mobile", number: "+49 30 23125 503"),
-                    CarPhoneNumberItem(label: "Extension", number: "203"),
-                ],
-                phoneSystemId: secondSystemId,
-                phoneSystemName: secondSystemName,
-                subtitle: "Support"
-            ),
+/// The model the Dart builder makes for Fernhill IT, cut down to what these tests read.
+private func sampleModel(favourites: Int = 2, incoming: Bool = false, withVoicemail: Bool = true) -> CarModelItem {
+    var favouriteRows = [
+        CarRowItem(id: "f:201", title: "Jonas Weber", texts: ["Free, 201"], icon: .available, actionId: "call|201|Jonas%20Weber"),
+        CarRowItem(id: "f:202", title: "Lea Brandt", texts: ["On a call, 202"], icon: .person, screenId: "person/f:202"),
+    ]
+    if favourites > 2 {
+        favouriteRows += (3...favourites).map { i in
+            CarRowItem(id: "f:\(300 + i)", title: "Person \(i)", actionId: "call|\(300 + i)|")
+        }
+    }
+    var screens = [
+        CarScreenItem(id: "favourites", title: "Favourites", sections: [CarSectionItem(rows: favouriteRows)], emptyText: "No favourites yet"),
+        CarScreenItem(
+            id: "recent",
+            title: "Recent",
+            sections: [
+                CarSectionItem(title: "Missed", rows: [CarRowItem(id: "r:c2", title: "+49 30 23125 017", texts: ["Missed, 08:55"], icon: .callMissed, actionId: "call|%2B49%2030%2023125%20017|")]),
+            ]
+        ),
+        CarScreenItem(
+            id: "voicemail",
+            title: "Voicemail",
+            sections: withVoicemail ? [CarSectionItem(rows: [CarRowItem(id: "v:v1", title: "Lena Brandt", texts: ["New, 09:42, 00:14"], icon: .voicemail, screenId: "vm/v1")])] : [],
+            emptyText: "No voicemail"
+        ),
+        CarScreenItem(id: "more", title: "More", sections: [CarSectionItem(rows: [CarRowItem(id: "team", title: "Team", icon: .team, screenId: "team")])]),
+        CarScreenItem(
+            id: "person/f:202",
+            title: "Lea Brandt",
+            sections: [CarSectionItem(rows: [
+                CarRowItem(id: "n0", title: "202", texts: ["Call"], icon: .call, actionId: "call|202|Lea%20Brandt"),
+                CarRowItem(id: "n1", title: "+49 30 23125 417", texts: ["Mobile"], icon: .call, actionId: "call|%2B49%2030%2023125%20417|Lea%20Brandt"),
+            ])]
+        ),
+        CarScreenItem(id: "team", title: "Team", emptyText: "No colleagues"),
+    ]
+    if withVoicemail {
+        screens.append(CarScreenItem(id: "vm/v1", title: "Lena Brandt", sections: [CarSectionItem(rows: [
+            CarRowItem(id: "play", title: "Play", icon: .play, actionId: "vm.play|v1"),
+            CarRowItem(id: "delete", title: "Delete", icon: .delete, actionId: "vm.delete|v1"),
+        ])]))
+    }
+    if incoming {
+        screens.append(CarScreenItem(
+            id: "incoming",
+            kind: .pane,
+            title: "Incoming call",
+            buttons: [
+                CarButtonItem(actionId: "call.answer", title: "Answer", icon: .answer, primary: true),
+                CarButtonItem(actionId: "call.decline", title: "Decline", icon: .decline),
+            ],
+            message: "Jonas Weber, Called Support"
+        ))
+    }
+    return CarModelItem(
+        tabs: [
+            CarTabItem(title: "Favourites", icon: .favourite, screenId: "favourites"),
+            CarTabItem(title: "Recent", icon: .recent, screenId: "recent", badge: true),
+            CarTabItem(title: "Voicemail", icon: .voicemail, screenId: "voicemail", badge: true),
+            CarTabItem(title: "More", icon: .more, screenId: "more"),
         ],
-        recentCalls: [
-            CarRecentCallItem(
-                id: "rc-1",
-                name: "Jonas Weber",
-                number: "030 23125 234",
-                time: "09:42",
-                duration: nil,
-                direction: .missed,
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                contactId: "contact-jonas",
-                additionalNumbers: []
-            ),
-        ],
-        voicemails: [
-            CarVoicemailItem(
-                id: "vm-1",
-                name: "Klara Hoffmann",
-                number: "+49 30 23125 417",
-                time: "08:15",
-                duration: "00:48",
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                heard: false
-            ),
-        ],
-        languageCode: "en",
-        signedIn: signedIn,
-        locked: locked,
-        strings: strings
+        rootScreenId: "favourites",
+        screens: screens
     )
 }
 
-@MainActor
+private func lockedModel() -> CarModelItem {
+    CarModelItem(
+        rootScreenId: "notice",
+        screens: [CarScreenItem(id: "notice", kind: .message, title: "NeoPBX is locked", message: "Unlock NeoPBX when you are parked.")],
+        blocked: true
+    )
+}
+
 struct RunnerTests {
 
-    @Test func formattingStoreAndLockGuardsBehaveCorrectly() {
-        let singleSystem = makeSampleSnapshot(extraPhoneSystem: false)
-        #expect(CarFormatting.hasMultiplePhoneSystems(singleSystem) == false)
-        #expect(
-            CarFormatting.favouriteSubtitle(singleSystem.favourites[0], showPhoneSystem: false)
-                == "+49 30 23125 202"
-        )
-
-        let multiSystem = makeSampleSnapshot(extraPhoneSystem: true)
-        #expect(CarFormatting.hasMultiplePhoneSystems(multiSystem) == true)
-        #expect(
-            CarFormatting.favouriteSubtitle(multiSystem.favourites[0], showPhoneSystem: true)
-                == "+49 30 23125 202, Fernhill IT"
-        )
-
-        let sixNumberPerson = CarFavouriteItem(
-            id: "fav-many",
-            name: "Mira Lindner",
-            number: "+49 30 23125 210",
-            additionalNumbers: (1...5).map { i in
-                CarPhoneNumberItem(label: "Line \(i)", number: "+49 30 23125 \(210 + i)")
-            },
-            phoneSystemId: "fernhill",
-            phoneSystemName: "Fernhill IT",
-            subtitle: nil
-        )
-        #expect(
-            CarFormatting.allNumbers(
-                for: sixNumberPerson,
-                strings: CarDataStore.defaultEnglishStrings()
-            ).count == 4
-        )
-
+    @Test func storeQueuesTapsAndRefusesVoiceCallsWhileBlocked() {
         let store = CarDataStore()
-        // Cold start before first Dart snapshot allows queueing initial voice call.
-        #expect(store.isCallAllowedBySnapshot() == true)
+        // Before Dart sent a model, a voice call waits for Dart, which checks again.
+        #expect(store.isCallAllowed() == true)
+        #expect(store.hasModelFromDart() == false)
 
-        store.updateSnapshot(makeSampleSnapshot(signedIn: true, locked: true))
-        #expect(store.isCallAllowedBySnapshot() == false)
+        store.updateModel(lockedModel())
+        #expect(store.isCallAllowed() == false)
 
-        store.updateSnapshot(makeSampleSnapshot(signedIn: false, locked: false))
-        #expect(store.isCallAllowedBySnapshot() == false)
+        store.updateModel(sampleModel())
+        #expect(store.isCallAllowed() == true)
+        #expect(store.screen("person/f:202")?.rows.count == 2)
 
-        store.updateSnapshot(makeSampleSnapshot(signedIn: true, locked: false))
-        #expect(store.isCallAllowedBySnapshot() == true)
+        store.dispatchAction("call|201|Jonas%20Weber")
+        let pending = store.takePendingActions()
+        #expect(pending == [CarActionRequestItem(actionId: "call|201|Jonas%20Weber", origin: .carPlay)])
+        #expect(store.takePendingActions().isEmpty)
 
         store.updatePhoneLocked(true)
         #expect(store.currentDrivingState().phoneLocked == true)
+        #expect(CarFormatting.clampListLimit(100) == 12)
+        #expect(CarFormatting.clampListLimit(0) == 1)
     }
 
     #if !NEOPBX_CARPLAY_ENABLED
@@ -179,16 +167,12 @@ struct RunnerTests {
         #expect(NSClassFromString("NeoPbxCarPlaySceneDelegate") == nil)
         #expect(CarDataStore.shared.currentHostIntegration() == nil)
 
-        let plugin = NeopbxCarPlugin(
-            store: CarDataStore(),
-            configurationProvider: { config }
-        )
+        let plugin = NeopbxCarPlugin(store: CarDataStore(), configurationProvider: { config })
         let caps = try plugin.getCapabilities()
         #expect(caps.platform == .carPlay)
         #expect(caps.carUiEnabled == false)
-        #expect(caps.keypadAllowed == false)
         #expect(caps.voiceCallingSupported == false)
-        #expect(caps.maxTabs == 3)
+        #expect(caps.maxTabs == 4)
     }
     #endif
 
@@ -202,286 +186,129 @@ struct RunnerTests {
         #expect(NSClassFromString("NeoPbxCarPlaySceneDelegate") != nil)
         #expect(CarDataStore.shared.currentHostIntegration() != nil)
 
-        let plugin = NeopbxCarPlugin(
-            store: CarDataStore(),
-            configurationProvider: { config }
-        )
+        let plugin = NeopbxCarPlugin(store: CarDataStore(), configurationProvider: { config })
         let caps = try plugin.getCapabilities()
         #expect(caps.carUiEnabled == true)
-        #expect(caps.keypadAllowed == false)
         #expect(caps.voiceCallingSupported == true)
     }
 
     @Test func disabledBuildSettingAttachesNoScene() {
         let store = CarDataStore()
-        store.updateSnapshot(makeSampleSnapshot())
-        let fakeController = FakeCarPlayInterfaceController()
-        let coordinator = CarPlaySceneCoordinator(
-            configuration: .disabled,
-            store: store
-        )
-
-        let root = coordinator.connect(interfaceController: fakeController)
-        #expect(root == nil)
+        store.updateModel(sampleModel())
+        let controller = FakeCarPlayInterfaceController()
+        let coordinator = CarPlaySceneCoordinator(configuration: .disabled, store: store)
+        #expect(coordinator.connect(interfaceController: controller) == nil)
         #expect(coordinator.isSceneActive == false)
-        #expect(fakeController.rootTemplate == nil)
+        #expect(controller.rootTemplate == nil)
         #expect(store.currentDrivingState().connected == false)
     }
 
-    @Test func coordinatorPreservesStackOnRefreshEnforcesDepthAndReportsDriving() {
+    @Test func tabsFromTheModelWithBadgesAndListsWithinTheLimit() {
         let store = CarDataStore()
-        let snapshot = makeSampleSnapshot()
-        store.updateSnapshot(snapshot)
-
-        let fakeController = FakeCarPlayInterfaceController()
+        store.updateModel(sampleModel(favourites: 20))
+        let controller = FakeCarPlayInterfaceController()
         let coordinator = CarPlaySceneCoordinator(
             configuration: .enabled,
             store: store,
-            maxItemsProvider: { 12 },
-            maxTabsProvider: { 3 }
+            maxItemsProvider: { 6 },
+            maxTabsProvider: { 5 }
         )
+        coordinator.connect(interfaceController: controller, initialDrivingRestricted: true)
+        let tabBar = controller.rootTemplate as? CPTabBarTemplate
+        #expect(tabBar != nil)
+        let tabs = tabBar?.templates ?? []
+        #expect(tabs.map(\.tabTitle) == ["Favourites", "Recent", "Voicemail", "More"])
+        #expect(tabs[1].showsTabBadge == true)
+        let favourites = tabs[0] as? CPListTemplate
+        #expect(favourites?.sections.flatMap(\.items).count == 6)
+        #expect((favourites?.sections.first?.items.first as? CPListItem)?.text == "Jonas Weber")
+        #expect((favourites?.sections.first?.items.first as? CPListItem)?.detailText == "Free, 201")
+        let recent = tabs[1] as? CPListTemplate
+        #expect(recent?.sections.first?.header == "Missed")
 
-        let root = coordinator.connect(
-            interfaceController: fakeController,
-            initialDrivingRestricted: false
-        )
-        #expect(root is CPTabBarTemplate)
-        #expect(coordinator.isSceneActive == true)
-        #expect(store.currentDrivingState().connected == true)
-        #expect(store.currentDrivingState().driving == false)
-
-        coordinator.updateDrivingRestriction(true)
-        #expect(store.currentDrivingState().driving == true)
+        let state = store.currentDrivingState()
+        #expect(state.connected == true)
+        #expect(state.platform == .carPlay)
+        #expect(state.driving == true)
+        #expect(state.maxListItems == 6)
         coordinator.updateDrivingRestriction(false)
         #expect(store.currentDrivingState().driving == false)
-
-        // Push contact template, then refresh root: pushed stack must survive via updateTabBar.
-        let ben = snapshot.favourites[1]
-        coordinator.openContact(ben)
-        #expect(fakeController.pushedTemplates.count == 1)
-        coordinator.refreshRootTemplate()
-        #expect(fakeController.pushedTemplates.count == 1)
-        #expect(fakeController.updatedTabTemplates?.count == 3)
-
-        // Pushing repeatedly must never exceed CarPlay's depth limit of 5.
-        for _ in 0..<8 {
-            coordinator.openContact(ben)
-        }
-        #expect(fakeController.templateDepth == CarFormatting.maxTemplateDepth)
-
-        coordinator.disconnect()
-        #expect(coordinator.isSceneActive == false)
-        #expect(store.currentDrivingState().connected == false)
     }
 
-    @Test func signedOutAndLockedSnapshotsHidePrivateLists() {
-        let signedOutRoot = CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: makeSampleSnapshot(signedIn: false),
-            maxItems: 12,
-            maxTabs: 3,
-            onSelectCall: { _ in },
-            onOpenContact: { _ in },
-            onSelectVoicemail: { _ in }
-        ) as? CPListTemplate
-        #expect(signedOutRoot != nil)
-        #expect(signedOutRoot?.sections.isEmpty == true)
-        #expect(signedOutRoot?.emptyViewTitleVariants == ["Sign in on your phone"])
-        #expect(signedOutRoot?.emptyViewSubtitleVariants == ["Open NeoPBX on your phone to sign in."])
+    @Test func rowsSendTheirActionOrOpenTheirScreenWithinTheDepth() {
+        let store = CarDataStore()
+        store.updateModel(sampleModel())
+        let controller = FakeCarPlayInterfaceController()
+        let coordinator = CarPlaySceneCoordinator(configuration: .enabled, store: store, maxItemsProvider: { 12 })
+        coordinator.connect(interfaceController: controller)
 
-        let lockedRoot = CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: makeSampleSnapshot(signedIn: true, locked: true),
-            maxItems: 12,
-            maxTabs: 3,
-            onSelectCall: { _ in },
-            onOpenContact: { _ in },
-            onSelectVoicemail: { _ in }
-        ) as? CPListTemplate
-        #expect(lockedRoot != nil)
-        #expect(lockedRoot?.sections.isEmpty == true)
-        #expect(lockedRoot?.emptyViewTitleVariants == ["NeoPBX is locked"])
-        #expect(
-            lockedRoot?.emptyViewSubtitleVariants
-                == ["Open NeoPBX on your phone when parked to unlock."]
-        )
+        coordinator.tap(CarRowItem(id: "f:201", title: "Jonas Weber", actionId: "call|201|Jonas%20Weber"))
+        #expect(store.takePendingActions().map(\.actionId) == ["call|201|Jonas%20Weber"])
+
+        coordinator.tap(CarRowItem(id: "f:202", title: "Lea Brandt", screenId: "person/f:202"))
+        #expect(controller.pushedTemplates.count == 1)
+        let numbers = controller.pushedTemplates.first as? CPListTemplate
+        #expect(numbers?.title == "Lea Brandt")
+        #expect(numbers?.sections.flatMap(\.items).count == 2)
+        #expect(coordinator.openScreens.map { $0.id } == ["person/f:202"])
+
+        for _ in 0..<10 {
+            coordinator.open("team")
+        }
+        #expect(controller.templateDepth == CarFormatting.maxTemplateDepth)
     }
 
-    @Test func buildsThreeTabsContactScreenAndDispatchesIntents() {
-        let snapshot = makeSampleSnapshot(extraPhoneSystem: true)
-        var dispatchedCalls: [CarCallRequestItem] = []
-        var openedContacts: [CarFavouriteItem] = []
-        var dispatchedVoicemails: [CarVoicemailRequestItem] = []
+    @Test func refreshUpdatesTabsInPlaceAndClosesScreensThatWentAway() {
+        let store = CarDataStore()
+        store.updateModel(sampleModel())
+        let controller = FakeCarPlayInterfaceController()
+        let coordinator = CarPlaySceneCoordinator(configuration: .enabled, store: store, maxItemsProvider: { 12 })
+        coordinator.connect(interfaceController: controller)
+        let root = controller.rootTemplate
+        coordinator.open("vm/v1")
+        #expect(controller.pushedTemplates.count == 1)
 
-        let root = CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: snapshot,
-            maxItems: 12,
-            maxTabs: 3,
-            onSelectCall: { dispatchedCalls.append($0) },
-            onOpenContact: { openedContacts.append($0) },
-            onSelectVoicemail: { dispatchedVoicemails.append($0) }
-        )
+        store.updateModel(sampleModel(favourites: 3))
+        coordinator.refresh()
+        #expect(controller.rootTemplate === root)
+        #expect(controller.updatedTabTemplates?.count == 4)
+        #expect(controller.pushedTemplates.count == 1)
 
-        let tabBar = root as? CPTabBarTemplate
-        #expect(tabBar != nil)
-        #expect(tabBar?.templates.count == 3)
-
-        let favTab = tabBar?.templates[0] as? CPListTemplate
-        let recentTab = tabBar?.templates[1] as? CPListTemplate
-        let vmTab = tabBar?.templates[2] as? CPListTemplate
-        #expect(favTab?.tabTitle == "Favourites")
-        #expect(recentTab?.tabTitle == "Recent calls")
-        #expect(vmTab?.tabTitle == "Voicemail")
-        #expect(favTab?.emptyViewTitleVariants == ["No favourites"])
-        #expect(recentTab?.emptyViewTitleVariants == ["No recent calls"])
-        #expect(vmTab?.emptyViewTitleVariants == ["No voicemail"])
-
-        // Single-number favourite calls immediately.
-        let leaItem = favTab?.sections.first?.items[0] as? CPListItem
-        #expect(leaItem?.text == "Lea Brandt")
-        #expect(leaItem?.detailText == "+49 30 23125 202, Fernhill IT")
-        #expect(leaItem?.detailText?.contains("·") == false)
-        if let leaItem {
-            leaItem.handler?(leaItem) {}
-        }
-        #expect(dispatchedCalls.count == 1)
-        #expect(dispatchedCalls[0].number == "+49 30 23125 202")
-        #expect(dispatchedCalls[0].phoneSystemId == "fernhill")
-        #expect(dispatchedCalls[0].origin == .carPlay)
-
-        // Multi-number favourite opens contact template and numbers list.
-        let benItem = favTab?.sections.first?.items[1] as? CPListItem
-        if let benItem {
-            benItem.handler?(benItem) {}
-        }
-        #expect(openedContacts.count == 1)
-        #expect(openedContacts[0].id == "fav-ben")
-
-        let contactTemplate = CarPlayTemplateBuilder.buildContactTemplate(
-            favourite: openedContacts[0],
-            strings: snapshot.strings,
-            onSelectCall: { dispatchedCalls.append($0) },
-            onShowAllNumbers: { _ in }
-        )
-        #expect(contactTemplate.contact.name == "Ben Schulz")
-        #expect(contactTemplate.contact.actions?.count == 2)
-        #expect(contactTemplate.contact.actions?.first is CPContactCallButton)
-
-        let numbersList = CarPlayTemplateBuilder.buildNumbersListTemplate(
-            favourite: openedContacts[0],
-            strings: snapshot.strings,
-            onSelectCall: { dispatchedCalls.append($0) }
-        )
-        #expect(numbersList.sections.first?.items.count == 3)
-        let mobileRow = numbersList.sections.first?.items[1] as? CPListItem
-        #expect(mobileRow?.text == "+49 30 23125 503")
-        if let mobileRow {
-            mobileRow.handler?(mobileRow) {}
-        }
-        #expect(dispatchedCalls.last?.number == "+49 30 23125 503")
-        #expect(dispatchedCalls.last?.phoneSystemId == "branch-hamburg")
-
-        // Recent call row dispatches call.
-        let recentItem = recentTab?.sections.first?.items[0] as? CPListItem
-        #expect(recentItem?.text == "Jonas Weber")
-        #expect(recentItem?.detailText == "Missed, 030 23125 234, 09:42, Fernhill IT")
-        if let recentItem {
-            recentItem.handler?(recentItem) {}
-        }
-        #expect(dispatchedCalls.last?.number == "030 23125 234")
-
-        // Voicemail row dispatches playback request.
-        let vmItem = vmTab?.sections.first?.items[0] as? CPListItem
-        #expect(vmItem?.text == "Klara Hoffmann")
-        #expect(vmItem?.detailText == "New, 08:15, 00:48, Fernhill IT")
-        if let vmItem {
-            vmItem.handler?(vmItem) {}
-        }
-        #expect(dispatchedVoicemails.count == 1)
-        #expect(dispatchedVoicemails[0].voicemailId == "vm-1")
-        #expect(dispatchedVoicemails[0].origin == .carPlay)
+        store.updateModel(sampleModel(withVoicemail: false))
+        coordinator.refresh()
+        #expect(controller.poppedToRoot == 1)
+        #expect(controller.pushedTemplates.isEmpty)
+        #expect(coordinator.openScreens.isEmpty)
     }
 
-    @Test func enforcesItemAndTabLimitsAcrossAllThreeTabs() {
-        let manyFavourites = (0..<25).map { i in
-            CarFavouriteItem(
-                id: "fav-\(i)",
-                name: "Colleague \(i)",
-                number: "+49 30 23125 \(100 + i)",
-                additionalNumbers: [],
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                subtitle: nil
-            )
-        }
-        let manyCalls = (0..<25).map { i in
-            CarRecentCallItem(
-                id: "rc-\(i)",
-                name: "Caller \(i)",
-                number: "030 23125 \(300 + i)",
-                time: "09:15",
-                duration: nil,
-                direction: .incoming,
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                contactId: nil,
-                additionalNumbers: []
-            )
-        }
-        let manyVoicemails = (0..<25).map { i in
-            CarVoicemailItem(
-                id: "vm-\(i)",
-                name: "Sender \(i)",
-                number: "+49 30 23125 \(400 + i)",
-                time: "10:00",
-                duration: "00:30",
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                heard: true
-            )
-        }
-        let snapshot = CarSnapshotItem(
-            favourites: manyFavourites,
-            recentCalls: manyCalls,
-            voicemails: manyVoicemails,
-            languageCode: "en",
-            signedIn: true,
-            locked: false,
-            strings: CarDataStore.defaultEnglishStrings()
-        )
+    @Test func anIncomingCallIsAnInformationTemplateWithAnswerAndDecline() {
+        let store = CarDataStore()
+        store.updateModel(sampleModel(incoming: true))
+        let controller = FakeCarPlayInterfaceController()
+        let coordinator = CarPlaySceneCoordinator(configuration: .enabled, store: store)
+        coordinator.connect(interfaceController: controller)
+        coordinator.open("incoming")
+        let pane = controller.pushedTemplates.first as? CPInformationTemplate
+        #expect(pane != nil)
+        #expect(pane?.items.first?.detail == "Jonas Weber, Called Support")
+        #expect(pane?.actions.map(\.title) == ["Answer", "Decline"])
+    }
 
-        let capped6 = CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: snapshot,
-            maxItems: 6,
-            maxTabs: 3,
-            onSelectCall: { _ in },
-            onOpenContact: { _ in },
-            onSelectVoicemail: { _ in }
-        ) as? CPTabBarTemplate
-        #expect((capped6?.templates[0] as? CPListTemplate)?.sections.first?.items.count == 6)
-        #expect((capped6?.templates[1] as? CPListTemplate)?.sections.first?.items.count == 6)
-        #expect((capped6?.templates[2] as? CPListTemplate)?.sections.first?.items.count == 6)
+    @Test func lockingShowsOneSentenceAndNoLists() {
+        let store = CarDataStore()
+        store.updateModel(sampleModel())
+        let controller = FakeCarPlayInterfaceController()
+        let coordinator = CarPlaySceneCoordinator(configuration: .enabled, store: store)
+        coordinator.connect(interfaceController: controller)
+        coordinator.open("person/f:202")
 
-        // Hard cap stays at 12 on every tab even if a host reports 50.
-        let cappedHard = CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: snapshot,
-            maxItems: 50,
-            maxTabs: 3,
-            onSelectCall: { _ in },
-            onOpenContact: { _ in },
-            onSelectVoicemail: { _ in }
-        ) as? CPTabBarTemplate
-        #expect((cappedHard?.templates[0] as? CPListTemplate)?.sections.first?.items.count == 12)
-        #expect((cappedHard?.templates[1] as? CPListTemplate)?.sections.first?.items.count == 12)
-        #expect((cappedHard?.templates[2] as? CPListTemplate)?.sections.first?.items.count == 12)
-
-        let cappedTabs = CarPlayTemplateBuilder.buildRootTemplate(
-            snapshot: snapshot,
-            maxItems: 12,
-            maxTabs: 2,
-            onSelectCall: { _ in },
-            onOpenContact: { _ in },
-            onSelectVoicemail: { _ in }
-        ) as? CPTabBarTemplate
-        #expect(cappedTabs?.templates.count == 2)
+        store.updateModel(lockedModel())
+        coordinator.refresh()
+        let root = controller.rootTemplate as? CPListTemplate
+        #expect(root != nil)
+        #expect(root?.sections.isEmpty == true)
+        #expect(root?.emptyViewSubtitleVariants == ["Unlock NeoPBX when you are parked."])
+        #expect(controller.pushedTemplates.isEmpty)
     }
 
     @Test func siriIntentResolvesDisambiguatesBlocksWhenLockedAndDonates() async {
@@ -490,35 +317,11 @@ struct RunnerTests {
         let handler = NeoPbxStartCallIntentHandler(store: store, donationSink: sink)
 
         let contacts = [
-            CarFavouriteItem(
-                id: "fav-lea",
-                name: "Lea Brandt",
-                number: "+49 30 23125 202",
-                additionalNumbers: [],
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                subtitle: nil
-            ),
-            CarFavouriteItem(
-                id: "fav-jonas-1",
-                name: "Jonas Weber",
-                number: "+49 30 23125 234",
-                additionalNumbers: [],
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                subtitle: nil
-            ),
-            CarFavouriteItem(
-                id: "fav-jonas-2",
-                name: "Jonas Klein",
-                number: "+49 30 23125 235",
-                additionalNumbers: [],
-                phoneSystemId: "fernhill",
-                phoneSystemName: "Fernhill IT",
-                subtitle: nil
-            ),
+            CarFavouriteItem(id: "fav-lea", name: "Lea Brandt", number: "+49 30 23125 202", phoneSystemId: "fernhill"),
+            CarFavouriteItem(id: "fav-jonas-1", name: "Jonas Weber", number: "+49 30 23125 234", phoneSystemId: "fernhill"),
+            CarFavouriteItem(id: "fav-jonas-2", name: "Jonas Klein", number: "+49 30 23125 235", phoneSystemId: "fernhill"),
         ]
-        store.updateDonatedContacts(contacts)
+        store.updateVoiceContacts(contacts)
         handler.donateContacts(contacts)
 
         #expect(sink.donatedNames == ["Lea Brandt", "Jonas Weber", "Jonas Klein"])
@@ -556,7 +359,6 @@ struct RunnerTests {
         #expect(requests[0].phoneSystemId == "fernhill")
         #expect(requests[0].origin == .siri)
 
-        // Ambiguous first name resolves specifically to .disambiguation with both matching contacts.
         let spokenJonas = INPerson(
             personHandle: INPersonHandle(value: "", type: .unknown),
             nameComponents: nil,
@@ -570,8 +372,8 @@ struct RunnerTests {
                 == .disambiguation([contacts[1], contacts[2]])
         )
 
-        // App-locked snapshot blocks Siri automatic call queueing and requires app launch.
-        store.updateSnapshot(makeSampleSnapshot(signedIn: true, locked: true))
+        // A locked model makes Siri open the app instead of queueing the call.
+        store.updateModel(lockedModel())
         let lockedResponse = await withCheckedContinuation { continuation in
             handler.handle(intent: leaIntent) { result in
                 continuation.resume(returning: result)
@@ -580,7 +382,6 @@ struct RunnerTests {
         #expect(lockedResponse.code == .failureRequiringAppLaunch)
         #expect(store.takePendingCallRequests().isEmpty)
 
-        // Siri Info.plist flag gates donation checks.
         #expect(SystemSiriDonationSink.canDonateVocabulary(in: [:]) == false)
         #expect(SystemSiriDonationSink.canDonateInteractions(in: [:]) == false)
         let enabledInfo: [String: Any] = [

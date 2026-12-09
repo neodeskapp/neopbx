@@ -66,9 +66,19 @@ func newDiscordWorld(t *testing.T) *discordWorld {
 	must(t, err)
 	main, err := access.DefaultDepartment(ctx, db)
 	must(t, err)
-	var out io.Writer = io.Discard
-	if testing.Verbose() {
-		out = testWriter{t}
+	// The bridge's log: shown as it comes with -v, else kept and shown
+	// when the test fails. This cleanup runs after the manager's (they run
+	// last first), so the log ends with the frame counts the bridge
+	// writes when it leaves the channel.
+	var out io.Writer = testWriter{t}
+	if !testing.Verbose() {
+		kept := &lockedBuffer{}
+		out = kept
+		t.Cleanup(func() {
+			if t.Failed() {
+				t.Logf("the Discord bridge's log:\n%s", kept.String())
+			}
+		})
 	}
 	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Log: slog.New(slog.NewTextHandler(out, nil))})
 	t.Cleanup(m.Close)
