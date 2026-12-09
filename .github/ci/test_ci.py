@@ -94,8 +94,13 @@ class Rules(unittest.TestCase):
 
     def test_no_changed_files_and_other_events_run_everything(self):
         self.assertEqual(run(), ALL)
-        for event in ("schedule", "workflow_dispatch", "push"):
+        for event in ("schedule", "workflow_dispatch"):
             self.assertEqual(run("README.md", event=event), ALL)
+
+    def test_a_merge_to_main_runs_the_jobs_of_meeting_pull_requests(self):
+        self.assertEqual(run(event="push"), {"checks", "go", "web", "contract"})
+        self.assertEqual(run(".github/workflows/ci.yml", event="push"), set(jobs.ON_MAIN))
+        self.assertTrue(set(jobs.ON_MAIN) <= ALL)
 
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
