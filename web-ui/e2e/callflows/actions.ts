@@ -51,6 +51,12 @@ export async function addComponent(page: Page, name: string): Promise<void> {
 
 /** Saves the draft and waits for the sentence that says so */
 export async function saveDraft(page: Page): Promise<void> {
+	// "Draft saved." may still be there from the save before: wait for this
+	// save's answer
+	const answer = page.waitForResponse(
+		(r) => r.request().method() === 'PUT' && /\/api\/call-flows\/\d+\/draft$/.test(r.url())
+	);
 	await page.getByRole('button', { name: 'Save draft' }).click();
+	expect((await answer).ok()).toBe(true);
 	await expect(page.getByText(/^Draft saved\./)).toBeVisible();
 }

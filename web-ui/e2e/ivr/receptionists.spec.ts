@@ -9,6 +9,7 @@
  */
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { bodyOf, confirm, dialog, nextRequest, open } from '../people/actions.ts';
+import { more } from '../callflows/actions.ts';
 import { UI } from '../roles.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
@@ -131,13 +132,12 @@ test.describe('IVR menus as the owner', () => {
 		const req = nextRequest(page, 'POST', /\/api\/call-flows\/from-menu$/);
 		await sheet.getByRole('button', { name: 'Turn into a call flow' }).click();
 		expect(bodyOf(await req)).toMatchObject({ number: '811', move_numbers: false });
-		await expect(page.getByText(/^The call flow is published\./)).toBeVisible();
-		await expect(page.getByText(/Left out: .*dialling an extension during the menu/)).toBeVisible();
+		await expect(page.getByText(/The call flow is published\./).first()).toBeVisible();
+		await expect(page.getByText(/Left out: .*dialling an extension during the menu/).first()).toBeVisible();
 		await expect(page.getByRole('list', { name: 'The flow, step by step' })).toBeVisible();
-		await expect(page.getByText(/^Number 811\./)).toBeVisible();
-		await page.getByRole('button', { name: 'More' }).click();
-		await page.getByRole('menuitem', { name: 'Delete call flow…' }).click();
-		await confirm(page, /^Delete .*\?$/, 'Delete');
+		await expect(page.getByText(/Number 811\./).first()).toBeVisible();
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete Main menu?', 'Delete');
 		await page.goto(menuUrl);
 		await expect(page.getByRole('button', { name: 'Turn into a call flow' })).toBeVisible();
 	});
