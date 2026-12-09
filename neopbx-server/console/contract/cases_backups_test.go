@@ -23,9 +23,9 @@ func init() {
 	bearer := map[string]string{"Authorization": "Bearer {secret:backups_token}"}
 	ownerBearer := map[string]string{"Authorization": "Bearer {secret:owner_backups_token}"}
 	// Sizes differ with the database's pages, the database's kind with
-	// the stack's
-	sizes := []string{"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database"}
-	one := []string{"data.size_bytes", "data.files_bytes", "data.files_count", "data.database"}
+	// the stack's, and the schema version with every new migration
+	sizes := []string{"data.items[*].size_bytes", "data.items[*].files_bytes", "data.items[*].files_count", "data.items[*].database", "data.items[*].schema_version"}
+	one := []string{"data.size_bytes", "data.files_bytes", "data.files_count", "data.database", "data.schema_version"}
 	contract.Group("backups",
 		contract.Case{Name: "list", Path: "/api/backups", Volatile: sizes,
 			Capture: map[string]string{"backup": "data.items[0].id", "backup_plain": "data.items[1].id"}},

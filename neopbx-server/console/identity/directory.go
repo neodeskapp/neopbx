@@ -259,12 +259,21 @@ func (d directory) SignIn(ctx context.Context, username, password, ip string) (a
 		EmailVerified: true, DisplayName: person.DisplayName,
 		Matches: func(group string) bool { return ldap.GroupMatches(group, person) }}
 	var a authn.Account
+	actor := auditlog.Actor{Via: auditlog.ViaSession, IP: ip}
 	err = d.s.db.InTx(ctx, func(tx *store.Tx) error {
 		var err error
-		a, _, err = Account(ctx, tx, p, Rules{Create: set.AutoCreate, Mapping: set.Mapping()},
-			auditlog.Actor{Via: auditlog.ViaSession, IP: ip}, d.s.now())
+		a, _, err = Account(ctx, tx, p, Rules{Create: set.AutoCreate, Mapping: set.Mapping()}, actor, d.s.now())
 		return err
 	})
+	var changed *EntryError
+	if errors.As(err, &changed) {
+		// Outside the sign-in's transaction, which the refusal rolls back
+		if werr := auditlog.Write(ctx, d.s.db, actor, auditlog.Entry{Action: "auth.directory_entry_refused", TargetType: "account",
+			TargetID: itoa(changed.AccountID), Details: map[string]any{"username": changed.Username, "account_dn": changed.StoredDN,
+				"sign_in_dn": changed.SignInDN}}); werr != nil {
+			d.s.log("audit: %v", werr)
+		}
+	}
 	return a, err
 }
 
