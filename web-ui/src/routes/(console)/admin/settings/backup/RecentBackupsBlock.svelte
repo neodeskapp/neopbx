@@ -22,14 +22,13 @@
 	import RestoreDialog from '#lib/backups/RestoreDialog.svelte';
 	import { KIND_KEY, groupKey, operationFailed, operationLine } from '#lib/backups/backups.ts';
 	import { formatBytes, formatDateTime } from '#lib/i18n/format.ts';
-	import { pluralKey, t, tf } from '#lib/i18n/i18n.svelte.ts';
+	import { t, tf } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { settingsAlerts } from '#lib/settings/alerts.svelte.ts';
 	import { poll } from '#lib/state/live.ts';
 	import AttentionRow from '#lib/ui/AttentionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
 	import FilePicker from '#lib/ui/FilePicker.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
@@ -57,7 +56,6 @@
 	let { canRun, canRestore, onstatus, between }: Props = $props();
 
 	let rows = $state.raw<Backup[]>([]);
-	let total = $state(0);
 	let status = $state.raw<BackupStatus | null>(null);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
@@ -76,7 +74,6 @@
 			const [page, st] = await Promise.all([listBackups({ limit: 200, offset: 0 }), getBackupStatus()]);
 			if (gen !== generation) return;
 			rows = page.items;
-			total = page.total;
 			applyStatus(st);
 			loadError = null;
 		} catch (err) {
@@ -270,14 +267,6 @@
 				{/if}
 			</p>
 		{/if}
-		{#if !loading && !loadError && total > 0}
-			<div class="list-count" aria-live="polite">
-				<CountLine
-					text={t(pluralKey('backups.count_one', 'backups.count_other', total))}
-					values={{ count: total }}
-				/>
-			</div>
-		{/if}
 		{#if loadError}
 			<States kind="error" message={loadError} onretry={() => void load()} />
 		{:else if loading && !rows.length}
@@ -368,9 +357,6 @@
 	.notice-text {
 		margin: 0 0 var(--space-2);
 		overflow-wrap: anywhere;
-	}
-	.list-count {
-		margin-bottom: var(--space-2);
 	}
 	.contents {
 		display: flex;

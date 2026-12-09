@@ -26,7 +26,7 @@
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { canWrite } from '#lib/state/session.svelte.ts';
-	import { CHANNEL_KEY, KIND_KEY, OUTCOME_KEY, updateSummary } from '#lib/system/system.ts';
+	import { KIND_KEY, OUTCOME_KEY, updateSummary } from '#lib/system/system.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import CodeBlock from '#lib/ui/CodeBlock.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
@@ -219,7 +219,6 @@
 			items={[
 				{ label: t('system.updates.running'), value: status.version },
 				{ label: t('system.updates.install_kind'), value: t(KIND_KEY[status.install_kind]) },
-				{ label: t('system.updates.channel'), value: t(CHANNEL_KEY[status.channel]) },
 				{ label: t('system.updates.last_check'), value: checked },
 				{
 					label: t('system.updates.last_install'),

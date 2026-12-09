@@ -21,7 +21,7 @@
 		type LookupProvider,
 		type LookupTemplate
 	} from '#lib/api/lookup.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import {
 		STATE_KEY,
 		STATE_TONE,
@@ -34,7 +34,6 @@
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { can, canWrite } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import MenuButton from '#lib/ui/MenuButton.svelte';
 	import MenuDivider from '#lib/ui/MenuDivider.svelte';
 	import MenuItem from '#lib/ui/MenuItem.svelte';
@@ -55,7 +54,6 @@
 	const canEdit = canWrite('integration.edit');
 
 	let rows = $state.raw<LookupProvider[]>([]);
-	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let departments = $state.raw<Department[]>([]);
@@ -69,7 +67,6 @@
 			const result = await listLookupProviders({ limit: PAGE_SIZE, offset: 0 });
 			if (gen !== generation) return;
 			rows = result.items;
-			total = result.total;
 			loadError = null;
 		} catch (err) {
 			if (gen !== generation) return;
@@ -225,14 +222,6 @@
 
 		<section class="section" aria-labelledby="lookup-title">
 			<h4 id="lookup-title" class="sr-only">{t('lookup.title')}</h4>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('lookup.count_one', 'lookup.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
-			{/if}
 			<div class="lookup-table">
 				<Table
 					{rows}
@@ -272,9 +261,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.lookup-table :global(.cell-sub) {
 		display: block;
 		color: var(--text-muted);

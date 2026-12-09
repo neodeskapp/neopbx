@@ -258,7 +258,7 @@
 
 		<section class="section" aria-labelledby="webhooks-list-title">
 			<h4 id="webhooks-list-title" class="sr-only">{t('webhooks.title')}</h4>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && total > PAGE_SIZE}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('webhooks.count_one', 'webhooks.count_other', total))}
