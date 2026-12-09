@@ -160,7 +160,9 @@ class SmartPasteController extends Notifier<SmartPasteOffer?> {
     }
     final raw = await ref.read(dialClipboardProvider).readText();
     if (!ref.mounted || raw == null) return null;
-    final extracted = extractPastedPhoneNumber(raw);
+    // The offer's rules, not Paste's: iOS offered it without the text, and a
+    // sign-in code it took for a number goes into the field, never a call.
+    final extracted = extractSmartPastePhoneNumber(raw);
     if (extracted == null) {
       ref.read(dialProvider.notifier).tryPasteNumber(raw);
       return null;

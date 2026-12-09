@@ -469,8 +469,10 @@ the voicemail tab branch in `router.dart`.
   non-plain-text clips, unchanged timestamps and text over 160 characters). Clipboard contents and
   in-memory deduplication fingerprints never reach logs, preferences, diagnostics or the network.
   Emergency numbers pasted or chosen through smart paste go through the same native-dialer handoff
-  as typed ones. Smart paste never offers four to eight digits in one run that do not start with 0
-  or + (a sign-in code or TAN); Paste still takes them. The web caller has the same rules
+  as typed ones. Smart paste never offers four to eight digits that do not start with 0 or +, also
+  written in groups such as "482 913" (a sign-in code or TAN); Paste still takes them. On iOS the
+  offer shows before the app may read the text, so its Call checks the text by the same rule and
+  puts a code into the field instead of calling it. The web caller has the same rules
   (`web-ui/src/lib/caller/smartpaste.ts`), and both test suites read the same cases from
   `web-ui/tests/fixtures/smart-paste.json`: a change to the rules is a change to that file and
   both implementations.
