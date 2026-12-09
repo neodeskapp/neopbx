@@ -75,8 +75,8 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callAddTitle => 'เพิ่มคนเข้าสาย';
 
   @override
-  String callCalledYou(String number) {
-    return 'โทรหาคุณจาก $number';
+  String callAnd(String first, String second) {
+    return '$first และ $second';
   }
 
   @override
@@ -169,15 +169,7 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callFindColleague => 'ค้นหาเพื่อนร่วมงาน';
 
   @override
-  String get callGood => 'การเชื่อมต่อดี';
-
-  @override
   String get callHangUp => 'วางสาย';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name พักสายอยู่ สลับไปสายนี้';
-  }
 
   @override
   String get callHereNow => 'สายนี้อยู่ที่นี่แล้ว';
@@ -272,11 +264,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'พักสาย $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'ทาง $line จาก $number';
   }
 
   @override
@@ -429,11 +416,6 @@ class AppLocalizationsTh extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'สายกับ $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'คุณโทรหา $number';
   }
 
   @override

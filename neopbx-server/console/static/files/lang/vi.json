@@ -5686,14 +5686,12 @@
       "add_now": "Thêm vào cuộc gọi",
       "add_person": "Thêm người",
       "add_title": "Thêm người vào cuộc gọi",
-      "called_you": "Đã gọi cho bạn từ {number}",
+      "and": "{first} và {second}",
       "emergency_open": "Mở trình gọi điện",
       "emergency_text": "Số khẩn cấp luôn được gọi bằng ứng dụng điện thoại của thiết bị, không bao giờ qua NeoPBX.",
       "emergency_title": "Cuộc gọi khẩn cấp",
       "find_colleague": "Tìm đồng nghiệp",
-      "good": "Kết nối tốt",
       "hang_up": "Gác máy",
-      "held_row": "{name}, đang giữ. Chuyển sang cuộc gọi này",
       "here_now": "Cuộc gọi này hiện ở đây",
       "hold_answer": "Giữ và trả lời",
       "incoming_from": "Cuộc gọi đến từ {name}",
@@ -5708,7 +5706,6 @@
       "noise": "Khử tiếng ồn",
       "now_on": "Hiện trên {device}",
       "on_hold": "Đang giữ {time}",
-      "on_line_from": "Trên {line} từ {number}",
       "perm_allow": "Cho phép",
       "perm_bluetooth_reason": "NeoPBX cần quyền Bluetooth để chuyển âm thanh cuộc gọi sang tai nghe.",
       "perm_mic_reason": "NeoPBX cần micrô để người bên kia có thể nghe thấy bạn.",
@@ -5740,8 +5737,7 @@
       "video": "Video",
       "weak": "Kết nối yếu",
       "weak_note": "Kết nối yếu: mạng của bạn đang mất âm thanh",
-      "with": "Cuộc gọi với {name}",
-      "you_called": "Bạn đã gọi {number}"
+      "with": "Cuộc gọi với {name}"
     },
     "car": {
       "add_person": "Thêm người",

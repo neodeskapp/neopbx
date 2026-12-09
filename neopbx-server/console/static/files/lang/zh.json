@@ -5686,14 +5686,12 @@
       "add_now": "添加到通话",
       "add_person": "添加人员",
       "add_title": "向通话添加人员",
-      "called_you": "从 {number} 给你打了电话",
+      "and": "{first}和{second}",
       "emergency_open": "打开电话应用",
       "emergency_text": "紧急号码始终通过手机自带的拨号应用拨打，不会通过 NeoPBX。",
       "emergency_title": "紧急呼叫",
       "find_colleague": "查找同事",
-      "good": "连接良好",
       "hang_up": "挂断",
-      "held_row": "{name}，保持中。切换到此通话",
       "here_now": "此通话现在在这里",
       "hold_answer": "保持并接听",
       "incoming_from": "{name} 的来电",
@@ -5708,7 +5706,6 @@
       "noise": "降噪",
       "now_on": "现在在 {device}",
       "on_hold": "保持中 {time}",
-      "on_line_from": "在 {line}，来自 {number}",
       "perm_allow": "允许",
       "perm_bluetooth_reason": "NeoPBX 需要蓝牙权限以将通话音频路由到你的耳机。",
       "perm_mic_reason": "NeoPBX 需要麦克风权限，以便对方听到你的声音。",
@@ -5740,8 +5737,7 @@
       "video": "视频",
       "weak": "连接较弱",
       "weak_note": "连接较弱：你的网络正在丢失音频",
-      "with": "与 {name} 通话",
-      "you_called": "你拨打了 {number}"
+      "with": "与 {name} 通话"
     },
     "car": {
       "add_person": "添加他人",

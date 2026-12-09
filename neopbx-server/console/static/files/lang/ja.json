@@ -5686,14 +5686,12 @@
       "add_now": "通話に追加",
       "add_person": "人を追加",
       "add_title": "通話に人を追加",
-      "called_you": "{number} から着信",
+      "and": "{first}と{second}",
       "emergency_open": "電話アプリを開く",
       "emergency_text": "緊急通報番号は NeoPBX ではなく、端末の標準の電話アプリから発信します。",
       "emergency_title": "緊急通報",
       "find_colleague": "同僚を検索",
-      "good": "良好な接続",
       "hang_up": "通話終了",
-      "held_row": "{name}、保留中。この通話に切り替え",
       "here_now": "この通話は今ここにあります",
       "hold_answer": "保留して応答",
       "incoming_from": "{name} からの着信",
@@ -5708,7 +5706,6 @@
       "noise": "ノイズ抑制",
       "now_on": "現在 {device}",
       "on_hold": "保留中 {time}",
-      "on_line_from": "{line} で {number} から",
       "perm_allow": "許可",
       "perm_bluetooth_reason": "ヘッドセットに通話音声を送るため、NeoPBX に Bluetooth の権限が必要です。",
       "perm_mic_reason": "相手に声を届けるため、NeoPBX にマイクの権限が必要です。",
@@ -5740,8 +5737,7 @@
       "video": "ビデオ",
       "weak": "弱い接続",
       "weak_note": "接続が弱い: ネットワークで音声が途切れています",
-      "with": "{name} との通話",
-      "you_called": "{number} に発信"
+      "with": "{name} との通話"
     },
     "car": {
       "add_person": "相手を追加",

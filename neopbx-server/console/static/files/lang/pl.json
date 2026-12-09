@@ -5686,14 +5686,12 @@
       "add_now": "Dodaj do połączenia",
       "add_person": "Dodaj osobę",
       "add_title": "Dodaj osobę do połączenia",
-      "called_you": "Dzwonił(a) do ciebie z {number}",
+      "and": "{first} i {second}",
       "emergency_open": "Otwórz aplikację Telefon",
       "emergency_text": "Numery alarmowe są zawsze wybierane przez aplikację Telefon, nigdy przez NeoPBX.",
       "emergency_title": "Połączenie alarmowe",
       "find_colleague": "Znajdź współpracownika",
-      "good": "Dobre połączenie",
       "hang_up": "Rozłącz",
-      "held_row": "{name}, wstrzymane. Przełącz na to połączenie",
       "here_now": "To połączenie jest teraz tutaj",
       "hold_answer": "Wstrzymaj i odbierz",
       "incoming_from": "Połączenie przychodzące od {name}",
@@ -5708,7 +5706,6 @@
       "noise": "Tłumienie szumów",
       "now_on": "Teraz na {device}",
       "on_hold": "Wstrzymane {time}",
-      "on_line_from": "Na {line} z {number}",
       "perm_allow": "Zezwól",
       "perm_bluetooth_reason": "NeoPBX potrzebuje dostępu do Bluetooth, aby kierować połączenia na zestaw słuchawkowy.",
       "perm_mic_reason": "NeoPBX potrzebuje mikrofonu, aby rozmówca mógł cię słyszeć.",
@@ -5740,8 +5737,7 @@
       "video": "Wideo",
       "weak": "Słabe połączenie",
       "weak_note": "Słabe połączenie: twoja sieć gubi dźwięk",
-      "with": "Połączenie z {name}",
-      "you_called": "Dzwoniono do {number}"
+      "with": "Połączenie z {name}"
     },
     "car": {
       "add_person": "Dodaj osobę",

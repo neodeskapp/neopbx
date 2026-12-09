@@ -35,26 +35,75 @@ const _outgoingCall = CallViewState(
   audioRoute: 'Phone',
 );
 
+/// [CallSamples.ringingOut] once the other side answered.
+final _answered = CallViewState(
+  party: CallSamples.ringingOut.party,
+  phase: CallPhase.active,
+  outgoing: true,
+  devices: CallSamples.ringingOut.devices,
+  audioRouteItems: CallSamples.ringingOut.audioRouteItems,
+);
+
+/// Records what the call screens ask for.
+class _Actions implements CallActions {
+  final asked = <String>[];
+
+  @override
+  void noSuchMethod(Invocation invocation) => asked.add(
+    '${invocation.memberName.toString().split('"')[1]}${invocation.positionalArguments.isEmpty ? '' : '(${invocation.positionalArguments.join(',')})'}',
+  );
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  CallViewState state, {
+  double w = 390,
+  double h = 780,
+  CallActions? actions,
+  Look look = Look.light,
+}) => pumpLook(
+  tester,
+  CallView(state: state, actions: actions ?? CallActions.none),
+  look: look,
+  width: w,
+  height: h,
+  padding: EdgeInsets.zero,
+);
+
+CallControl _key(WidgetTester tester, String label) =>
+    tester.widget<CallControl>(find.byWidgetPredicate((w) => w is CallControl && w.label == label));
+
+List<String> _keyLabels(WidgetTester tester) => [
+  for (final c in tester.widgetList<CallControl>(find.byType(CallControl))) c.label,
+];
+
 void main() {
-  testWidgets('all call screens fit every phone, landscape, tablet, 200 % text and RTL without overflow', (
+  final states = <String, CallViewState>{
+    'incoming': CallSamples.incoming,
+    'outgoing': _outgoingCall,
+    'ringing-out': CallSamples.ringingOut,
+    'active': CallSamples.active,
+    'muted': CallSamples.muted,
+    'on-hold': CallSamples.onHold,
+    'two-calls': CallSamples.twoCalls,
+    'ask-first': CallSamples.transferAskFirst,
+    'joined': CallSamples.joined,
+    'second-rings': CallSamples.secondRings,
+    'weak': CallSamples.weak,
+    'reconnecting': CallSamples.reconnecting,
+    'moved': CallSamples.moved,
+  };
+
+  testWidgets('all call screens fit every phone, landscape, tablet, large text and RTL without overflow', (
     tester,
   ) async {
-    final states = <String, CallViewState>{
-      'incoming': CallSamples.incoming,
-      'outgoing': _outgoingCall,
-      'active': CallSamples.active,
-      'muted': CallSamples.muted,
-      'on-hold': CallSamples.onHold,
-      'two-calls': CallSamples.twoCalls,
-      'second-rings': CallSamples.secondRings,
-      'reconnecting': CallSamples.reconnecting,
-    };
     const cases = <(String, double, double, Look, Locale)>[
       ('320x452 shell', 320, 452, Look.light, Locale('en')),
       ('320x452 shell-large', 320, 452, Look.large, Locale('en')),
       ('320x568 small', 320, 568, Look.light, Locale('en')),
       ('320x568 large-text', 320, 568, Look.large, Locale('en')),
       ('320x568 rtl', 320, 568, Look.light, Locale('ar')),
+      ('320x568 german', 320, 568, Look.light, Locale('de')),
       ('390x844 standard', 390, 844, Look.dark, Locale('en')),
       ('430x932 large', 430, 932, Look.light, Locale('en')),
       ('430x932 rtl', 430, 932, Look.light, Locale('ar')),
@@ -62,6 +111,7 @@ void main() {
       ('568x320 small-landscape', 568, 320, Look.light, Locale('en')),
       ('667x375 landscape', 667, 375, Look.dark, Locale('en')),
       ('640x712 tablet-column', 640, 712, Look.light, Locale('en')),
+      ('1024x768 tablet', 1024, 768, Look.light, Locale('en')),
     ];
 
     for (final (label, w, h, look, locale) in cases) {
@@ -77,93 +127,183 @@ void main() {
         );
         expect(tester.takeException(), isNull, reason: '${entry.key} overflowed on $label');
 
-        // Hang up, Answer and Decline stay inside the viewport without scrolling at every size and text scale.
+        // Hang up, Answer and Decline stay inside the screen at every size and text scale.
         if (entry.value.phase == CallPhase.incoming) {
-          final declineRect = tester.getRect(find.byType(RoundCallAction).first);
-          final answerRect = tester.getRect(find.byType(RoundCallAction).last);
-          expect(declineRect.bottom, lessThanOrEqualTo(h + 0.5), reason: 'Decline pushed off-screen on $label');
-          expect(answerRect.bottom, lessThanOrEqualTo(h + 0.5), reason: 'Answer pushed off-screen on $label');
+          for (final action in tester.widgetList(find.byType(RoundCallAction))) {
+            final rect = tester.getRect(find.byWidget(action));
+            expect(rect.bottom, lessThanOrEqualTo(h + 0.5), reason: 'Answer or Decline off the screen on $label');
+          }
         } else {
           final hangRect = tester.getRect(find.byType(HangUpButton));
           expect(
             hangRect.bottom,
             lessThanOrEqualTo(h + 0.5),
-            reason: 'Hang up pushed off-screen on $label (${entry.key})',
+            reason: 'Hang up off the screen on $label (${entry.key})',
           );
         }
       }
     }
   });
 
-  testWidgets('call controls, typography and buttons scale up from smallest to largest phone and balance space', (
-    tester,
-  ) async {
-    Future<({double controlSize, double nameSize, double timerSize, double hangHeight, double gapBeforeHangUp})>
-    measureActive(double w, double h) async {
-      await pumpLook(
-        tester,
-        CallView(state: CallSamples.active, actions: CallActions.none),
-        look: Look.light,
-        width: w,
-        height: h,
-        padding: EdgeInsets.zero,
-      );
-      final control = tester.widget<CallControl>(find.byType(CallControl).first);
-      final name = tester.widget<Text>(find.text('Nordlicht Bäckerei'));
-      final timer = tester.widget<Text>(find.text('01:38'));
-      final hangRect = tester.getRect(find.byType(HangUpButton));
-      final moveRect = tester.getRect(find.text('Move this call'));
-
-      // Verify all 4 controls in the first row do not overlap horizontally.
-      final rects = [for (var i = 0; i < 4; i++) tester.getRect(find.byType(CallControl).at(i))];
-      for (var i = 0; i < 3; i++) {
-        expect(rects[i].right, lessThanOrEqualTo(rects[i + 1].left + 0.5), reason: 'controls overlapped at ${w}x$h');
+  testWidgets(
+    'at the normal text size every call screen fits without scrolling, from the smallest phone to landscape',
+    (tester) async {
+      for (final (w, h) in const [(320.0, 568.0), (390.0, 844.0), (430.0, 932.0), (568.0, 320.0), (740.0, 360.0)]) {
+        for (final entry in states.entries) {
+          await _pump(tester, entry.value, w: w, h: h);
+          for (final scrollable in tester.stateList<ScrollableState>(find.byType(Scrollable))) {
+            expect(scrollable.position.maxScrollExtent, 0, reason: '${entry.key} scrolls on ${w}x$h');
+          }
+        }
       }
+    },
+  );
 
-      return (
-        controlSize: control.size,
-        nameSize: name.style!.fontSize!,
-        timerSize: timer.style!.fontSize!,
-        hangHeight: hangRect.height,
-        gapBeforeHangUp: hangRect.top - moveRect.bottom,
-      );
+  testWidgets('keys, Answer, Decline and the name grow from the smallest to the largest phone', (tester) async {
+    Future<({double key, double name, double answer})> measure(double w, double h) async {
+      await _pump(tester, CallSamples.active, w: w, h: h);
+      final key = _key(tester, 'Mute').size;
+      final name = tester.widget<Text>(find.text('Nordlicht Bäckerei')).style!.fontSize!;
+      await _pump(tester, CallSamples.incoming, w: w, h: h);
+      final answer = tester.widget<RoundCallAction>(find.byType(RoundCallAction).last).size;
+      return (key: key, name: name, answer: answer);
     }
 
-    final small = await measureActive(320, 568);
-    final large = await measureActive(430, 932);
-
-    expect(small.controlSize, greaterThanOrEqualTo(48));
-    expect(large.controlSize, greaterThan(small.controlSize + 15));
-    expect(large.controlSize, lessThanOrEqualTo(76));
-    expect(large.nameSize, greaterThan(small.nameSize + 4));
-    expect(large.timerSize, greaterThan(small.timerSize + 4));
-    expect(large.hangHeight, greaterThan(small.hangHeight));
-    // Vertical breathing space is distributed across sections rather than leaving a giant void above Hang up.
-    expect(large.gapBeforeHangUp, lessThan(180));
+    final small = await measure(320, 568);
+    final large = await measure(430, 932);
+    expect(small.key, greaterThanOrEqualTo(NeoSize.touch));
+    expect(large.key, greaterThan(small.key + 8));
+    expect(large.key, lessThanOrEqualTo(80));
+    expect(large.name, greaterThan(small.name));
+    expect(large.answer, greaterThan(small.answer + 10));
   });
 
-  testWidgets('incoming call avatar and Answer/Decline actions scale up from smallest to largest phone', (
+  testWidgets('the keys sit low on a tall phone, right above Hang up at the foot', (tester) async {
+    await _pump(tester, CallSamples.active, w: 390, h: 844);
+    final keys = tester
+        .getRect(find.byType(CallControl).first)
+        .expandToInclude(tester.getRect(find.byType(CallControl).last));
+    final hangUp = tester.getRect(find.byType(HangUpButton));
+    expect(keys.top, greaterThan(844 * 0.4));
+    expect(hangUp.top - keys.bottom, lessThanOrEqualTo(NeoSpace.s5 + 1));
+    expect(hangUp.bottom, greaterThan(844 - 40));
+  });
+
+  testWidgets('no avatar and no quality bars on a good call; the number only, no "called you" line', (tester) async {
+    await _pump(tester, CallSamples.incoming);
+    expect(find.byType(Avatar), findsNothing);
+    await _pump(tester, CallSamples.active);
+    expect(find.byType(Avatar), findsNothing);
+    expect(find.byType(QualityBars), findsNothing);
+    expect(find.text('+49 30 23125 417, Greta Hansen'), findsOneWidget);
+    expect(find.textContaining('Called you'), findsNothing);
+    await _pump(tester, CallSamples.weak);
+    expect(find.byType(QualityBars), findsOneWidget);
+  });
+
+  testWidgets('ringing out keeps every key in its place, dimmed, with Audio live', (tester) async {
+    await _pump(tester, CallSamples.ringingOut);
+    final ringing = {for (final l in _keyLabels(tester)) l: tester.getCenter(find.byWidget(_key(tester, l)))};
+    expect(
+      [
+        for (final l in ringing.keys)
+          if (_key(tester, l).onPressed != null) l,
+      ],
+      ['Audio', 'Noise suppression'],
+    );
+    await _pump(tester, _answered);
+    final talking = {for (final l in _keyLabels(tester)) l: tester.getCenter(find.byWidget(_key(tester, l)))};
+    expect(talking, ringing, reason: 'a key moved when the call was answered');
+    expect([
+      for (final l in talking.keys)
+        if (_key(tester, l).onPressed == null) l,
+    ], isEmpty);
+  });
+
+  testWidgets('during a second call Transfer and Add person stay in place, dimmed; the other call has pills', (
     tester,
   ) async {
-    Future<({double avatarWidth, double actionSize})> measureIncoming(double w, double h) async {
-      await pumpLook(
-        tester,
-        CallView(state: CallSamples.incoming, actions: CallActions.none),
-        look: Look.light,
-        width: w,
-        height: h,
-        padding: EdgeInsets.zero,
-      );
-      final avatar = tester.getSize(find.byType(Avatar)).width;
-      final action = tester.widget<RoundCallAction>(find.byType(RoundCallAction).first).size;
-      return (avatarWidth: avatar, actionSize: action);
-    }
+    await _pump(tester, CallSamples.twoCalls);
+    expect(_key(tester, 'Transfer').onPressed, isNull);
+    expect(_key(tester, 'Add person').onPressed, isNull);
+    expect(_key(tester, 'Mute').onPressed, isNotNull);
+    expect(find.text('Swap'), findsOneWidget);
+    expect(find.text('Join'), findsOneWidget);
+  });
 
-    final small = await measureIncoming(320, 568);
-    final large = await measureIncoming(430, 932);
+  testWidgets('a joined call is named by everyone in it, without a number', (tester) async {
+    await _pump(tester, CallSamples.joined);
+    expect(find.text('Lea Brandt and Nordlicht Bäckerei'), findsOneWidget);
+    expect(find.text('202'), findsNothing);
+    await _pump(
+      tester,
+      const CallViewState(
+        party: CallParty(name: 'Lea Brandt', number: '202'),
+        phase: CallPhase.active,
+        others: ['Lea Brandt', 'Jonas Weber', 'Lukas Meyer'],
+      ),
+      look: Look.light,
+    );
+    expect(find.text('Lea Brandt, Jonas Weber and Lukas Meyer'), findsOneWidget);
+  });
 
-    expect(large.avatarWidth, greaterThan(small.avatarWidth + 15));
-    expect(large.actionSize, greaterThan(small.actionSize + 10));
+  testWidgets('after Ask first the Transfer key hands the held call over', (tester) async {
+    final actions = _Actions();
+    await _pump(tester, CallSamples.transferAskFirst, actions: actions);
+    expect(_key(tester, 'Add person').onPressed, isNull);
+    await tester.tap(find.bySemanticsLabel('Transfer'));
+    expect(actions.asked, ['completeTransfer']);
+  });
+
+  testWidgets('a key this server or phone cannot offer is not drawn', (tester) async {
+    await _pump(tester, CallSamples.active);
+    expect(_keyLabels(tester), [
+      'Mute', 'Hold', 'Keypad', 'Audio', 'Transfer', 'Add person', 'Record', 'Move this call', 'Noise suppression', //
+    ]);
+    await _pump(
+      tester,
+      const CallViewState(
+        party: CallParty(name: 'Lea Brandt', number: '202'),
+        phase: CallPhase.active,
+        recordAllowed: false,
+        devices: [CallDevice(id: 'me', name: 'This phone', detail: '', kind: CallDeviceKind.mobile, current: true)],
+        audioRoutes: ['Phone', 'Speaker'],
+      ),
+    );
+    expect(_keyLabels(tester), ['Mute', 'Hold', 'Keypad', 'Audio', 'Transfer', 'Add person', 'Noise suppression']);
+  });
+
+  testWidgets('Audio says where the sound is, and with only the ear and the speaker one tap switches', (tester) async {
+    final actions = _Actions();
+    await _pump(tester, CallSamples.ringingOut, actions: actions);
+    expect(_key(tester, 'Audio').on, isFalse);
+    await tester.tap(find.bySemanticsLabel('Audio'));
+    expect(actions.asked, ['setAudioRoute(speaker)']);
+    expect(find.byType(AudioSheet), findsNothing);
+
+    await _pump(tester, CallSamples.muted, actions: actions);
+    expect(_key(tester, 'Speaker').on, isTrue);
+
+    // With a headset there is more to choose from: the key opens the sheet.
+    actions.asked.clear();
+    await _pump(
+      tester,
+      const CallViewState(
+        party: CallParty(name: 'Lea Brandt'),
+        phase: CallPhase.active,
+        audioRouteItems: [
+          CallAudioRouteItem(id: 'earpiece', name: '', kind: CallAudioRouteKind.earpiece, active: false),
+          CallAudioRouteItem(id: 'speaker', name: '', kind: CallAudioRouteKind.speaker, active: false),
+          CallAudioRouteItem(id: 'bt', name: 'AirPods Pro', kind: CallAudioRouteKind.bluetooth, active: true),
+        ],
+      ),
+      actions: actions,
+    );
+    expect(_key(tester, 'AirPods Pro').on, isTrue);
+    await tester.tap(find.bySemanticsLabel('AirPods Pro'));
+    await tester.pumpAndSettle();
+    expect(find.byType(AudioSheet), findsOneWidget);
+    expect(actions.asked, isEmpty);
   });
 
   testWidgets('Hang up stays at the same rect during reconnecting on small, large and landscape screens', (

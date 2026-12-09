@@ -5686,14 +5686,12 @@
       "add_now": "Aan gesprek toevoegen",
       "add_person": "Persoon toevoegen",
       "add_title": "Een persoon aan het gesprek toevoegen",
-      "called_you": "Belde je vanaf {number}",
+      "and": "{first} en {second}",
       "emergency_open": "Telefoon-app openen",
       "emergency_text": "Noodnummers gaan altijd via de eigen telefoon-app van je toestel, nooit via NeoPBX.",
       "emergency_title": "Noodoproep",
       "find_colleague": "Collega zoeken",
-      "good": "Goede verbinding",
       "hang_up": "Ophangen",
-      "held_row": "{name}, in de wacht. Naar dit gesprek wisselen",
       "here_now": "Dit gesprek is nu hier",
       "hold_answer": "In de wacht zetten en opnemen",
       "incoming_from": "Inkomend gesprek van {name}",
@@ -5708,7 +5706,6 @@
       "noise": "Ruisonderdrukking",
       "now_on": "Nu op {device}",
       "on_hold": "In de wacht {time}",
-      "on_line_from": "Op {line} van {number}",
       "perm_allow": "Toestaan",
       "perm_bluetooth_reason": "NeoPBX heeft Bluetooth nodig om gesprekken naar je headset te sturen.",
       "perm_mic_reason": "NeoPBX heeft de microfoon nodig zodat de ander je kan horen.",
@@ -5740,8 +5737,7 @@
       "video": "Video",
       "weak": "Zwakke verbinding",
       "weak_note": "Zwakke verbinding: je netwerk verliest geluid",
-      "with": "Gesprek met {name}",
-      "you_called": "Je belde {number}"
+      "with": "Gesprek met {name}"
     },
     "car": {
       "add_person": "Iemand toevoegen",
