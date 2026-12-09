@@ -15,13 +15,12 @@
 	import { getAccountSettings } from '#lib/api/accountSettings.ts';
 	import { ApiError } from '#lib/api/client.ts';
 	import { listDepartments, type Department } from '#lib/api/departments.ts';
-	import { pluralKey, t } from '#lib/i18n/i18n.svelte.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import MultiCompanyLine from '#lib/people/MultiCompanyLine.svelte';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
-	import CountLine from '#lib/ui/CountLine.svelte';
 	import Empty from '#lib/ui/Empty.svelte';
 	import Pagination from '#lib/ui/Pagination.svelte';
 	import ReadOnlyHint from '#lib/ui/ReadOnlyHint.svelte';
@@ -146,14 +145,6 @@
 
 		<section class="section" aria-labelledby="departments-title">
 			<h2 id="departments-title" class="sr-only">{t('server.nav.departments')}</h2>
-			{#if !loading && !loadError}
-				<div class="list-count" aria-live="polite">
-					<CountLine
-						text={t(pluralKey('departments.count_one', 'departments.count_other', total))}
-						values={{ count: total }}
-					/>
-				</div>
-			{/if}
 			<Table
 				{rows}
 				{columns}
@@ -189,9 +180,6 @@
 {/if}
 
 <style>
-	.list-count {
-		margin: 0;
-	}
 	.departments-page :global(td.col-nowrap) {
 		white-space: nowrap;
 	}
