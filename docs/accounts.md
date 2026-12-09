@@ -397,8 +397,8 @@ calls from the account's own extension; any other route answers 403 `token_purpo
 | Route | Who |
 |---|---|
 | `POST /api/tokens` | token.create, browser sessions only |
-| `GET /api/tokens` | any account, for its own tokens; `all=1` (or `true`) needs token.manage from a system role |
-| `DELETE /api/tokens/{id}` | any account, for its own tokens; token.manage for anyone's |
+| `GET /api/tokens` | any account, for its own tokens; a token without token.create lists only itself; `all=1` (or `true`) needs token.manage from a system role |
+| `DELETE /api/tokens/{id}` | any account, for its own tokens (a token without token.create only itself); token.manage for anyone's |
 | `GET /api/tokens/current` | API tokens only: the token, its account and the permissions the request may use now |
 
 A token for automation on the server machine (a nightly job, a setup job that reaches the server
@@ -406,9 +406,11 @@ over ssh) is made there with a local command instead, because no browser session
 it (see [Local commands](#local-commands)).
 
 Listing and revoking one's own tokens needs no permission, so an account that lost token.create
-can still end the tokens it made. A token may always revoke itself, a read-only one too; it
-revokes the other tokens of its account only when it carries token.create, so a token given to
-one script cannot cut off the others. The command line's `login`, `whoami` and `logout --revoke`
+can still end the tokens it made. A token may always list and revoke itself, a read-only one too;
+it lists and revokes the other tokens of its account only when it carries token.create, so a
+token given to one script cannot see or cut off the others. While signed in as someone, the
+admin lists and revokes that account's tokens only when the account holds token.create, and
+answers 403 and 404 otherwise. The command line's `login`, `whoami` and `logout --revoke`
 use the last two routes ([cli.md](cli.md)).
 
 ## Audit log

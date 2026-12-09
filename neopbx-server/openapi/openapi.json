@@ -10308,7 +10308,7 @@
         "operationId": "listTokens",
         "tags": ["tokens"],
         "summary": "The caller's API tokens",
-        "description": "The account's own tokens; no permission is needed, so an account that lost token.create can still see them. With `all=1` (or `true`) and token.manage everyone's.",
+        "description": "The account's own tokens; no permission is needed, so an account that lost token.create can still see them. A token without token.create lists only itself, and while signed in as someone the account must hold token.create. With `all=1` (or `true`) and token.manage everyone's.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -10454,7 +10454,7 @@
         "operationId": "revokeToken",
         "tags": ["tokens"],
         "summary": "Revoke an API token",
-        "description": "One's own without a permission, or any with token.manage. An API token may always revoke itself, a read-only one too; another token of its account only when it carries token.create.",
+        "description": "One's own without a permission, or any with token.manage. An API token may always revoke itself, a read-only one too; another token of its account only when it carries token.create. While signed in as someone, the account must hold token.create.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
