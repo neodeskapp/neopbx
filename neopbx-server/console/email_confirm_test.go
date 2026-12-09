@@ -475,3 +475,30 @@ func TestTheFlagDoesNotOutliveItsAddress(t *testing.T) {
 		}
 	})
 }
+
+// The notice to the old address never links the Host of the request that
+// opened the link: whoever holds the link chooses it. Here the console
+// address was taken away after the link went out.
+func TestTheChangeNoticeLinksNoHostOfTheRequest(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, owner, _, _, mails := confirmingServer(t, db, nil)
+		ben := s.addUser(owner, "ben", defaultDepartment(t, owner), "user")
+		owner.do("PATCH", "/api/users/"+ben, map[string]any{"email": "ben@fernhill-it.example"}).want(t, 200, "admin sets")
+		bc := s.login("ben", "ben-password", "192.0.2.210")
+		bc.stepUp("ben-password")
+		mails()
+		bc.do("PATCH", "/api/me", map[string]any{"email": "ben.schulz@fernhill-it.example"}).want(t, 200, "change")
+		link := confirmLinkInMail.FindStringSubmatch(mails()[0].text)
+		owner.do("PATCH", "/api/settings/accounts", map[string]any{"public_url": ""}).want(t, 200, "no console address")
+		anon := s.client("198.51.100.211")
+		anon.headers["Host"] = "pbx.attacker.example"
+		anon.do("POST", "/api/auth/email-confirmations/"+link[1], nil).want(t, 200, "confirm")
+		got := mails()
+		if len(got) != 1 || got[0].to != "ben@fernhill-it.example" {
+			t.Fatalf("notice %+v", got)
+		}
+		if strings.Contains(got[0].text, "attacker") || strings.Contains(got[0].html, "attacker") {
+			t.Fatalf("the notice links the request's Host:\n%s", got[0].text)
+		}
+	})
+}

@@ -53,8 +53,15 @@ func (h *handlers) confirm(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	now := h.a.Now()
 	sender := securitymail.New(h.d)
+	// The notice to the old address links the console address an admin
+	// set, never the request's Host, which whoever holds the link chooses
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "settings", err)
+		return
+	}
 	var info confirmationInfo
-	err := h.d.Store.InTx(ctx, func(tx *store.Tx) error {
+	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		c, err := emailconfirm.Take(ctx, tx, r.PathValue("token"), now)
 		if err != nil {
 			return err
@@ -71,7 +78,7 @@ func (h *handlers) confirm(w http.ResponseWriter, r *http.Request) {
 		}
 		if a.Email != "" && a.Email != c.Email {
 			if _, err := sender.Queue(ctx, tx, securitymail.Notice{Kind: securitymail.KindEmailChanged, Account: a, To: a.Email,
-				Address: c.Email, BaseURL: h.baseURL(r), At: now}); err != nil {
+				Address: c.Email, BaseURL: set.PublicURL, At: now}); err != nil {
 				return err
 			}
 		}
