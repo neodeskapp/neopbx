@@ -60,6 +60,7 @@ export const KIND_KEY: Readonly<Record<string, string>> = {
 	call_flow: 'callrules.kind_call_flow',
 	route_point: 'callrules.kind_route_point',
 	conference_room: 'callrules.kind_conference_room',
+	discord_channel: 'callrules.kind_discord_channel',
 	fax: 'callrules.kind_fax',
 	voicemail: 'incoming.kind_voicemail'
 };
