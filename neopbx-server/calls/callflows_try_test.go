@@ -145,6 +145,19 @@ func tryCases() []tryCase {
 			},
 			Edges: []callflows.Edge{{From: "start", Port: "next", To: "nowhere"}}}
 	}
+	waited := func(t *testing.T) callflows.Document {
+		return callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+			Nodes: []callflows.Node{
+				{ID: "start", Type: callflows.TypeStart, Config: tryCfg(callflows.StartConfig{})},
+				{ID: "hello", Type: callflows.TypePlay, Config: tryCfg(callflows.PlayConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+				{ID: "long", Type: callflows.TypeCondition, Config: tryCfg(callflows.ConditionConfig{Branches: []callflows.Branch{
+					{ID: "yes", When: "call.seconds >= 3"}}})},
+				{ID: "bob", Type: callflows.TypeTransfer, Config: tryCfg(callflows.TransferConfig{Target: "destination", Destination: tryBob})},
+				{ID: "bye", Type: callflows.TypeDisconnect, Config: tryCfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+			},
+			Edges: []callflows.Edge{{From: "start", Port: "next", To: "hello"}, {From: "hello", Port: "next", To: "long"},
+				{From: "long", Port: "yes", To: "bob"}, {From: "long", Port: "else", To: "bye"}}}
+	}
 	menuTone := phonefarm.Tones[6]
 	return []tryCase{
 		{name: "menu key 1", doc: menu, inputs: []string{"1"}, real: []tryPress{{hear: menuTone, press: "1"}}},
@@ -167,6 +180,8 @@ func tryCases() []tryCase {
 		{name: "closed hours closed, caller speaks and presses hash", doc: closed, hours: "closed",
 			// The prompt lasts four seconds; the caller speaks two and presses #
 			inputs: []string{"#"}, real: []tryPress{{hear: phonefarm.Tones[7], after: 6, press: "#"}}, waitEnd: true},
+		// The prompt lasts four seconds on both: call.seconds is past three
+		{name: "call.seconds after a prompt", doc: waited},
 	}
 }
 
@@ -182,12 +197,15 @@ func TestTheTryOutTakesTheWayARealCallTakes(t *testing.T) {
 			flow := callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}
 
 			// The try, as the server runs it: office hours asked, not scripted
-			dbg := &callflows.Debugger{Hours: func(context.Context, string, time.Time) (engine.HoursState, error) {
-				if tc.hours == "" {
-					return engine.HoursOpen, nil
-				}
-				return engine.HoursState(tc.hours), nil
-			}}
+			// The prompts play as long as on the call: the tone files last
+			// four seconds
+			dbg := &callflows.Debugger{Speaker: callflows.ToneSpeaker{Dir: flowToneDir, Tones: tryTones},
+				Length: func(string) time.Duration { return 4 * time.Second }, Hours: func(context.Context, string, time.Time) (engine.HoursState, error) {
+					if tc.hours == "" {
+						return engine.HoursOpen, nil
+					}
+					return engine.HoursState(tc.hours), nil
+				}}
 			run, err := dbg.Test(context.Background(), flow, prog, callflows.SecretSet{}, callflows.Script{Inputs: tc.inputs, CallerName: "outside", CallerNumber: "+49305557001", DID: carriersim.RegistrationDID(1)})
 			if err != nil {
 				t.Fatal(err)

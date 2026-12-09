@@ -43,7 +43,18 @@ func (f *Fake) Play(ctx context.Context, req asterisk.PlayRequest) error {
 	f.playbacks[req.ID] = p
 	f.emitLocked(asterisk.PlaybackStarted{At: f.at(), Playback: p.Playback})
 	id := req.ID
-	p.timer = f.clock.AfterFunc(time.Duration(len(req.Media))*f.mediaLength, func() {
+	length := time.Duration(0)
+	for _, m := range req.Media {
+		d := time.Duration(0)
+		if f.lengthOf != nil {
+			d = f.lengthOf(m)
+		}
+		if d <= 0 {
+			d = f.mediaLength
+		}
+		length += d
+	}
+	p.timer = f.clock.AfterFunc(length, func() {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		f.finishPlaybackLocked(id, asterisk.PlaybackDone)

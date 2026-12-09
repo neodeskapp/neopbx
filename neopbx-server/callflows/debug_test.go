@@ -199,3 +199,32 @@ func TestATestRunAsksTheOfficeHoursAtItsTime(t *testing.T) {
 		t.Errorf("the script's state did not win: %v", r.Path)
 	}
 }
+
+// A try plays the prompts as long as a call does, so call.seconds comes
+// out the same (item 5 of the #941/#947 review): a four-second prompt
+// passes three seconds; played as two it would not.
+func TestATestRunPlaysPromptsAsLongAsACall(t *testing.T) {
+	d := newFlow().node("start", TypeStart, StartConfig{}).
+		node("hello", TypePlay, PlayConfig{Prompts: prompt("ivr.welcome")}).
+		node("long", TypeCondition, ConditionConfig{Branches: []Branch{{ID: "yes", When: "call.seconds >= 3"}}}).
+		node("sales", TypeTransfer, TransferConfig{Target: "number", Number: "200"}).node("bye", TypeDisconnect, bye()).
+		edge("start", "next", "hello").edge("hello", "next", "long").edge("long", "yes", "sales").edge("long", "else", "bye").Document
+	prog, fs := Check(d, Env{})
+	if HasErrors(fs) {
+		t.Fatal(show(fs))
+	}
+	speaker := ToneSpeaker{Dir: "/t", Tones: map[string]float64{"ivr.welcome": 1000, "general.goodbye": 1100}}
+	for _, tc := range []struct {
+		length time.Duration
+		last   string
+	}{{4 * time.Second, "sales"}, {0, "bye"}} {
+		dbg := &Debugger{Speaker: speaker, Length: func(string) time.Duration { return tc.length }}
+		run, err := dbg.Test(context.Background(), Flow{ID: 4, Number: "704", DepartmentID: 1}, prog, SecretSet{}, Script{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if run.Path[len(run.Path)-1] != tc.last {
+			t.Errorf("prompts of %v: path %v", tc.length, run.Path)
+		}
+	}
+}

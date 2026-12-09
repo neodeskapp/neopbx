@@ -60,6 +60,16 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 		Hours: func(ctx context.Context, id string, at time.Time) (engine.HoursState, error) {
 			return schedules.New(d.Store).HoursState(ctx, id, at)
 		}}
+	// The prompts play as long as on a call: call.seconds and time-outs
+	// come out the same in a try
+	if d.Media != nil && d.Media.Library() != nil {
+		lib := d.Media.Library()
+		h.dbg.Speaker = callflows.PromptSpeaker{Library: lib}
+		h.dbg.Length = func(media string) time.Duration {
+			l, _ := lib.Length(media)
+			return l
+		}
+	}
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)
