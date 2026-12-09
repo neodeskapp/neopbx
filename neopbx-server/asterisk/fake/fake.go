@@ -73,6 +73,7 @@ type Fake struct {
 
 	// MediaLength is how long each media URI of a playback plays.
 	mediaLength time.Duration
+	lengthOf    func(uri string) time.Duration
 	// snoopEnterDelay delays a new snoop channel entering Stasis.
 	snoopEnterDelay time.Duration
 }
@@ -82,6 +83,9 @@ type Options struct {
 	// MediaLength is how long each media URI of a playback plays. The
 	// default is two seconds.
 	MediaLength time.Duration
+	// MediaLengthOf, when set, says how long a media URI plays; zero takes
+	// MediaLength.
+	MediaLengthOf func(uri string) time.Duration
 	// NoEndpointSubscription plays an application that is not subscribed
 	// to endpoint:PJSIP: a phone's channel that entered from the dialplan
 	// sends nothing after its StasisEnd, ChannelDestroyed included.
@@ -113,6 +117,7 @@ func New(clk clock.Clock, opts Options) *Fake {
 		presence:    map[string]asterisk.Presence{},
 		quiet:       map[asterisk.ChannelID]bool{},
 		mediaLength: opts.MediaLength,
+		lengthOf:    opts.MediaLengthOf,
 
 		noEndpointSub:   opts.NoEndpointSubscription,
 		snoopEnterDelay: opts.SnoopEnterDelay,

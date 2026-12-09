@@ -239,7 +239,9 @@ export function onlyFrom(doc: FlowDocument, id: string): Set<string> {
 	const withoutIt = reachable(doc, start, id);
 	const fromIt = reachable(doc, id);
 	const out = new Set<string>();
-	for (const n of fromIt) if (n !== start && (n === id || !withoutIt.has(n))) out.add(n);
+	// A way to a step that does not exist names no step to take along
+	const ids = new Set(doc.nodes.map((n) => n.id));
+	for (const n of fromIt) if (n !== start && ids.has(n) && (n === id || !withoutIt.has(n))) out.add(n);
 	return out;
 }
 
@@ -276,22 +278,48 @@ export function jumpTo(doc: FlowDocument, at: Way, to: string): FlowDocument {
 	return connect(doc, at.from, at.port, to);
 }
 
+/** What removing a step takes: the steps that go, and where the ways into it lead after */
+function removal(doc: FlowDocument, cat: Catalogue | null, id: string, rest: boolean) {
+	const node = doc.nodes.find((n) => n.id === id);
+	const gone = rest ? onlyFrom(doc, id) : new Set([id]);
+	const targets = new Set(node ? portsOf(node, cat).map((p) => targetOf(doc, id, p)) : []);
+	const onlyNext = !rest && targets.size === 1 ? ([...targets][0] ?? '') : '';
+	return { node, gone, onlyNext: onlyNext !== id ? onlyNext : '' };
+}
+
+/**
+ * The ways that would lead nowhere once a step is removed (removeStep with
+ * the same rest): ways of the steps that stay into the steps that go, but
+ * not those that go on where the step led, and not the way given (the
+ * one the step is shown under).
+ */
+export function waysLeftOpen(
+	doc: FlowDocument,
+	cat: Catalogue | null,
+	id: string,
+	rest: boolean,
+	except: Way | null = null
+): Way[] {
+	const { gone, onlyNext } = removal(doc, cat, id, rest);
+	return doc.edges
+		.filter((e) => !gone.has(e.from) && gone.has(e.to) && !(e.to === id && onlyNext))
+		.filter((e) => !(except && e.from === except.from && e.port === except.port))
+		.map((e) => ({ from: e.from, port: e.port }));
+}
+
 /**
  * Removes a step. When it has one way on, the ways that led to it lead
  * where it led; otherwise they lead nowhere. With rest, the steps that
  * follow only from it go too. The start cannot be removed.
  */
 export function removeStep(doc: FlowDocument, cat: Catalogue | null, id: string, rest = false): FlowDocument {
-	const node = doc.nodes.find((n) => n.id === id);
+	const { node, gone, onlyNext } = removal(doc, cat, id, rest);
 	if (!node || node.type === 'start') return doc;
-	const gone = rest ? onlyFrom(doc, id) : new Set([id]);
-	const targets = new Set(portsOf(node, cat).map((p) => targetOf(doc, id, p)));
-	const onlyNext = !rest && targets.size === 1 ? ([...targets][0] ?? '') : '';
 	const edges: Edge[] = [];
 	for (const e of doc.edges) {
 		if (gone.has(e.from)) continue;
 		if (gone.has(e.to)) {
-			if (e.to === id && onlyNext && onlyNext !== id) edges.push({ ...e, to: onlyNext });
+			if (e.to === id && onlyNext) edges.push({ ...e, to: onlyNext });
 			continue;
 		}
 		edges.push(e);
@@ -307,35 +335,62 @@ export interface Fragment {
 	nodes: FlowNode[];
 	edges: Edge[];
 	variables: Variable[];
+	/** The flow the steps came from; ways to and from its other steps paste only into it */
+	source?: string;
+	/** The way the root was shown under when copied */
+	cutFrom?: Way | null;
+	/** Ways of the steps to steps outside them */
+	outside?: Edge[];
+	/** Ways of other steps into the steps, besides cutFrom */
+	into?: Edge[];
 }
 
-/** The variable names a node's config names, from its variable settings */
-function variablesOf(node: FlowNode, cat: Catalogue | null): string[] {
-	const comp = cat?.components.find((c) => c.type === node.type);
-	const out: string[] = [];
-	for (const f of comp?.fields ?? []) {
-		const v = node.config[f.name];
-		if (f.kind === 'variable' && typeof v === 'string' && v) out.push(v);
-		if ((f.kind === 'assignments' || f.kind === 'extracts') && Array.isArray(v))
-			for (const row of v as { variable?: string }[]) if (row?.variable) out.push(row.variable);
-	}
+/** The texts of a node's config: settings, expressions and templates */
+function textsOf(v: unknown, out: string[] = []): string[] {
+	if (typeof v === 'string') out.push(v);
+	else if (Array.isArray(v)) for (const x of v) textsOf(x, out);
+	else if (v && typeof v === 'object') for (const x of Object.values(v)) textsOf(x, out);
 	return out;
 }
 
-/** Copies a step and the steps that follow only from it */
-export function copySteps(doc: FlowDocument, cat: Catalogue | null, id: string): Fragment | null {
+/** The flow's variables a node names: in its variable settings, expressions and templates */
+function variablesOf(node: FlowNode, doc: FlowDocument): string[] {
+	const words = new Set(textsOf(node.config).flatMap((t) => t.match(/[A-Za-z_][A-Za-z0-9_.]*/g) ?? []));
+	return doc.variables.map((v) => v.name).filter((name) => words.has(name));
+}
+
+/**
+ * Copies a step and the steps that follow only from it, with the
+ * variables they name, their ways to other steps, and the ways of other
+ * steps into them, so a paste where they were cut gives the flow back
+ * as it was.
+ */
+export function copySteps(
+	doc: FlowDocument,
+	cat: Catalogue | null,
+	id: string,
+	cutFrom: Way | null = null,
+	source = ''
+): Fragment | null {
 	const node = doc.nodes.find((n) => n.id === id);
 	if (!node || node.type === 'start') return null;
 	const ids = onlyFrom(doc, id);
 	const nodes = doc.nodes.filter((n) => ids.has(n.id));
-	const names = new Set(nodes.flatMap((n) => variablesOf(n, cat)));
+	const names = new Set(nodes.flatMap((n) => variablesOf(n, doc)));
 	return {
 		format: 'neopbx.call_flow_steps',
 		version: 1,
 		root: id,
 		nodes: structuredClone(nodes),
 		edges: doc.edges.filter((e) => ids.has(e.from) && ids.has(e.to)).map((e) => ({ ...e })),
-		variables: doc.variables.filter((v) => names.has(v.name)).map((v) => ({ ...v }))
+		variables: doc.variables.filter((v) => names.has(v.name)).map((v) => ({ ...v })),
+		source,
+		cutFrom,
+		outside: doc.edges.filter((e) => ids.has(e.from) && !ids.has(e.to)).map((e) => ({ ...e })),
+		into: doc.edges
+			.filter((e) => !ids.has(e.from) && ids.has(e.to))
+			.filter((e) => !(cutFrom && e.from === cutFrom.from && e.port === cutFrom.port))
+			.map((e) => ({ ...e }))
 	};
 }
 
@@ -366,8 +421,22 @@ export function parseFragment(text: string): Fragment | null {
 			config: n.config && typeof n.config === 'object' ? n.config : {}
 		})),
 		edges: f.edges.filter((e) => e && typeof e.from === 'string' && typeof e.to === 'string'),
-		variables: Array.isArray(f.variables) ? f.variables : []
+		variables: Array.isArray(f.variables) ? f.variables : [],
+		source: typeof f.source === 'string' ? f.source : '',
+		cutFrom:
+			f.cutFrom && typeof f.cutFrom.from === 'string' && typeof f.cutFrom.port === 'string'
+				? { from: f.cutFrom.from, port: f.cutFrom.port }
+				: null,
+		outside: edgesOf(f.outside),
+		into: edgesOf(f.into)
 	};
+}
+
+function edgesOf(v: unknown): Edge[] {
+	if (!Array.isArray(v)) return [];
+	return (v as Partial<Edge>[])
+		.filter((e) => e && typeof e.from === 'string' && typeof e.port === 'string' && typeof e.to === 'string')
+		.map((e) => ({ from: e.from as string, port: e.port as string, to: e.to as string }));
 }
 
 /**
@@ -380,8 +449,13 @@ export function pasteSteps(
 	doc: FlowDocument,
 	cat: Catalogue | null,
 	at: Way,
-	frag: Fragment
+	frag: Fragment,
+	source = ''
 ): { doc: FlowDocument; id: string } {
+	// Into the flow it came from, the steps keep their ways to and from the
+	// other steps; where they were cut, also their place
+	const home = !!source && frag.source === source;
+	const back = home && !!frag.cutFrom && frag.cutFrom.from === at.from && frag.cutFrom.port === at.port;
 	const taken = new Set(doc.nodes.map((n) => n.id));
 	const ids = new Map<string, string>();
 	for (const n of frag.nodes) {
@@ -399,8 +473,8 @@ export function pasteSteps(
 	}
 	const anchor = placeFor(doc, at.from);
 	const root = frag.nodes.find((n) => n.id === frag.root);
-	const dx = anchor.x - (root?.x ?? 0);
-	const dy = anchor.y - (root?.y ?? 0);
+	const dx = back ? 0 : anchor.x - (root?.x ?? 0);
+	const dy = back ? 0 : anchor.y - (root?.y ?? 0);
 	const idOf = (old: string) => ids.get(old) ?? old;
 	const nodes = frag.nodes.map((n) => ({
 		...structuredClone(n),
@@ -422,6 +496,12 @@ export function pasteSteps(
 	};
 	const rootId = idOf(frag.root);
 	next = connect(next, at.from, at.port, rootId);
+	if (home) {
+		for (const e of frag.outside ?? []) if (ids.has(e.from)) next = connect(next, idOf(e.from), e.port, e.to);
+		for (const e of frag.into ?? [])
+			if (ids.has(e.to) && next.nodes.some((n) => n.id === e.from) && !targetOf(next, e.from, e.port))
+				next = connect(next, e.from, e.port, idOf(e.to));
+	}
 	if (before) {
 		const open: Way[] = [];
 		for (const n of nodes) {

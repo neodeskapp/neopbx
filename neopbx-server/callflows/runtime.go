@@ -154,6 +154,12 @@ type Runtime struct {
 	// Trace gets each step of a call in a flow, for the debugger. It is
 	// called in the engine's loop and must not block.
 	Trace func(callID string, ev TraceEvent)
+	// Waiting is told each time a call starts waiting for the caller: a
+	// menu or an input waiting for keys (also when it asks again after no
+	// key or a wrong one), a recording that started. kind is the node's
+	// type. It is called in the engine's loop and must not block; the
+	// debugger serves its script's keys by it.
+	Waiting func(callID, nodeID, kind string)
 	// Finished gets how a call's flow ended and its variables at the end,
 	// for the debugger. It is called in the engine's loop.
 	Finished func(callID, result string, vars map[string]expr.Value)

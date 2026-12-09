@@ -66,6 +66,8 @@ const (
 	FindLimits          = "limits_invalid"
 	FindTimeZone        = "time_zone_invalid"
 	FindLanguage        = "language_invalid"
+	FindLanguageSounds  = "language_no_sounds"
+	FindSelfTransfer    = "transfer_to_itself"
 	FindPrompt          = "prompt_unknown"
 	FindPromptVar       = "prompt_placeholder_invalid"
 	FindItem            = "prompt_item_invalid"
@@ -96,7 +98,7 @@ const (
 var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooManyNodes, FindNodeID, FindNodeIDTaken,
 	FindType, FindConfig, FindRequired, FindRange, FindChoice, FindVariable, FindVariableTaken, FindVariableUnknown,
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
-	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindPrompt, FindPromptVar, FindItem,
+	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
 	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue, FindEventName, FindFlow, FindTag}
 
@@ -122,6 +124,13 @@ type Env struct {
 	// Flow reports whether another flow with this id exists and is in the
 	// flow's reach; the flow itself is not another.
 	Flow func(id string) bool
+	// Self is the flow's own id: a transfer or a fallback to it starts the
+	// flow again from the top, which is warned about (#1013).
+	Self string
+	// Language reports whether the server has prompts in a language (a
+	// sound pack, or English, which every server has); nil takes every
+	// language.
+	Language func(code string) bool
 	// Providers are the lookup providers the server has.
 	Providers []string
 	// Secrets are the names of the flow's secrets.
@@ -300,6 +309,9 @@ func (c *checker) document() {
 		if err := c.env.Destination(*d.Fallback); err != nil {
 			c.err(FindDestination, "fallback", nil)
 		}
+	}
+	if d.Fallback != nil && c.toSelf(d.Fallback) {
+		c.add(SeverityWarning, FindSelfTransfer, "fallback", nil)
 	}
 }
 
@@ -586,4 +598,9 @@ func ValidTag(tag string) bool {
 	tag = strings.TrimSpace(tag)
 	n := utf8.RuneCountInString(tag)
 	return n > 0 && n <= MaxTagRunes && !strings.ContainsFunc(tag, unicode.IsControl)
+}
+
+// toSelf reports whether a destination is the flow itself.
+func (c *checker) toSelf(d *calling.Destination) bool {
+	return d != nil && c.env.Self != "" && d.Kind == Kind && d.ID == c.env.Self
 }

@@ -35,7 +35,7 @@ What a box holds:
 | `take_unanswered` | A call to the extension that nobody answered, that was busy or found no phone, and that no forwarding rule took, ends in the box | on |
 | `skip_pin_own_device` | The extension's own devices open the menu without the PIN | on (extension), off (shared) |
 | `play_caller_id`, `play_received_at` | The menu says who called and when before a message | on |
-| `language` | The prompts' language; empty follows the department and the server | empty |
+| `language` | The prompts' language; empty follows the department and the server. A caller who chose a language (a menu's language key, a call flow's language step) hears the box's prompts in theirs first | empty |
 | `temporary_greeting`, `temporary_until` | The temporary greeting plays instead of the others, until the time if one is set | off |
 | `delivery`, `mail_address` | Mail about a new message (below) and where it goes | the server's default delivery |
 | `operator` | Where * during the greeting sends the caller | none |

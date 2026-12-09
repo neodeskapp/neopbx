@@ -62,6 +62,16 @@ func Register(d *kit.Deps, a *authn.Service, flows *callflows.Store) {
 		},
 		// A try runs the published versions of the flows it runs.
 		Flows: flows}
+	// The prompts play as long as on a call: call.seconds and time-outs
+	// come out the same in a try
+	if d.Media != nil && d.Media.Library() != nil {
+		lib := d.Media.Library()
+		h.dbg.Speaker = callflows.PromptSpeaker{Library: lib}
+		h.dbg.Length = func(media string) time.Duration {
+			l, _ := lib.Length(media)
+			return l
+		}
+	}
 	view, edit := d.RequirePermission("callflow.view"), d.RequirePermission("callflow.edit")
 	d.Router.Get("/api/call-flows", h.list, view)
 	d.Router.Post("/api/call-flows", h.create, edit)
@@ -159,6 +169,19 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 			}
 			f, err := callflows.Get(ctx, q, n)
 			return err == nil && (!multi || f.DepartmentID == dept)
+		},
+		Self: func() string {
+			if flowID == 0 {
+				return ""
+			}
+			return strconv.FormatInt(flowID, 10)
+		}(),
+		Language: func(code string) bool {
+			base, _, _ := strings.Cut(code, "-")
+			if base == "en" || h.d.Media == nil || h.d.Media.Library() == nil {
+				return true
+			}
+			return h.d.Media.Library().Pack(base) != nil
 		},
 		Providers: Providers,
 		Secrets:   names,
