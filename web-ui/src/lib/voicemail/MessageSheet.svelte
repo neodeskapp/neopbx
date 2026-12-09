@@ -6,7 +6,6 @@
 -->
 <script lang="ts">
 	import { markMessage, messageAudioURL, type Message, type MyBox } from '#lib/api/voicemail.ts';
-	import { formatClock } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
@@ -57,13 +56,14 @@
 		class="message-player"
 		src={messageAudioURL(message.id)}
 		label={t('voicemail.player_label', { caller: who?.name ?? t('voicemail.unknown_caller') })}
+		length={message.duration_ms / 1000}
+		file={`voicemail-${message.id}.wav`}
 		onplay={() => void played()}
 	/>
 	<Facts
 		label={t('voicemail.message_facts')}
 		items={[
 			{ label: t('voicemail.col_received'), value: received },
-			{ label: t('voicemail.col_length'), value: formatClock(Math.round(message.duration_ms / 1000)) },
 			{ label: t('voicemail.fact_box'), value: boxLabel(box) }
 		]}
 	/>
