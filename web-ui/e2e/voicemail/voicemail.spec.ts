@@ -58,8 +58,11 @@ test.describe('My voicemail', () => {
 		await open(page, '/phone/voicemail/manage', 'Voicemail settings');
 		await page.getByRole('row', { name: /Lena Brandt/ }).click();
 		const s = sheet(page, 'Lena Brandt');
+		await expect(s.getByRole('group', { name: 'Message from Lena Brandt' })).toBeVisible();
+		// Play is a large round key, easy to hit
+		const play = await s.getByRole('button', { name: 'Play recording' }).boundingBox();
+		expect(play?.width).toBeGreaterThanOrEqual(48);
 		const player = s.locator('audio');
-		await expect(player).toHaveAttribute('aria-label', 'Message from Lena Brandt');
 		const src = await player.getAttribute('src');
 		const audio = await page.request.get(src!);
 		expect(audio.status()).toBe(200);

@@ -112,6 +112,64 @@ func (h *handlers) cancelEnrolment(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, nil)
 }
 
+// enrolmentInfo is whose account an enrolment code signs the app into,
+// and the name the link gives the install ("" for the phone's own).
+type enrolmentInfo struct {
+	Username    string     `json:"username"`
+	DisplayName string     `json:"display_name"`
+	InstallName string     `json:"install_name"`
+	ExpiresAt   httpx.Time `json:"expires_at"`
+}
+
+// peekEnrolment answers whose account an enrolment code signs in, without
+// using it, so the app can show the account next to the server before the
+// person confirms (#764). The code holder can sign in with it anyway, so
+// the name tells them nothing more. A code that would not sign in answers
+// 404 enrolment_invalid, whatever the reason.
+func (h *handlers) peekEnrolment(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Secret string `json:"secret"`
+	}
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	ctx := r.Context()
+	g, err := h.s.Peek(ctx, in.Secret, appsession.Enrolment)
+	if errors.Is(err, appsession.ErrInvalid) {
+		fail(w, r, http.StatusNotFound, "enrolment_invalid")
+		return
+	}
+	if err != nil {
+		routeutil.Internal(w, r, "enrolment", err)
+		return
+	}
+	set, err := h.a.Settings(ctx)
+	if err != nil {
+		routeutil.Internal(w, r, "sign-in settings", err)
+		return
+	}
+	a, found, err := authn.GetAccount(ctx, h.d.Store, g.AccountID)
+	if err != nil {
+		routeutil.Internal(w, r, "enrolment account", err)
+		return
+	}
+	// The checks the use makes: an active account whose app sign-ins did
+	// not end since the code was made, with a second factor when the
+	// server requires one.
+	if !found || a.Status != "active" || a.AppAuthVersion != g.AuthVersion ||
+		set.RequireSecondFactor && a.IdentitySource != authn.SourceOIDC && a.SecondFactor == "" {
+		fail(w, r, http.StatusNotFound, "enrolment_invalid")
+		return
+	}
+	var data enrolmentData
+	if err := json.Unmarshal(g.Data, &data); err != nil {
+		routeutil.Internal(w, r, "enrolment data", err)
+		return
+	}
+	kit.OK(w, r, enrolmentInfo{Username: a.Username, DisplayName: a.DisplayName(), InstallName: data.Name,
+		ExpiresAt: httpx.TimeOf(g.ExpiresAt)})
+}
+
 func (h *handlers) enrol(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Secret  string             `json:"secret"`

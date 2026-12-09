@@ -401,11 +401,17 @@ export function formatAxisDay(value: unknown, o: { long?: boolean } = {}): strin
 	return dateFormat(formatLocale(), { ...options, timeZone: readerTimeZone() }).format(date);
 }
 
-/** A weekday's name, 0 for Sunday to 6 for Saturday: "Monday" (long) or "Mon" (short) */
-export function formatWeekday(index: number, o: { short?: boolean } = {}): string {
+/**
+ * A weekday's name, 0 for Sunday to 6 for Saturday: "Monday" (long) or "Mon"
+ * (short). `words` names it in the console language, for a weekday inside a
+ * sentence or a label of the console ("Every Monday at 07:00"); without it
+ * the Formats locale names it, as in a date.
+ */
+export function formatWeekday(index: number, o: { short?: boolean; words?: boolean } = {}): string {
 	// 7 January 2024 was a Sunday
 	const at = new Date(Date.UTC(2024, 0, 7 + (((index % 7) + 7) % 7), 12));
-	return dateFormat(formatLocale(), { weekday: o.short ? 'short' : 'long', timeZone: 'UTC' }).format(at);
+	const locale = o.words ? wordsLocale() : formatLocale();
+	return dateFormat(locale, { weekday: o.short ? 'short' : 'long', timeZone: 'UTC' }).format(at);
 }
 
 /** How far the zone's wall clock is ahead of UTC at an instant, in ms */
@@ -966,6 +972,13 @@ export function formatList(items: readonly string[], options: { type?: 'and' | '
 	return fmt.format(items);
 }
 
+/** The locale of words of the console: its language, in the Formats locale's variant when that speaks it */
+function wordsLocale(): string {
+	const formats = formatLocale();
+	const lang = i18n.lang || 'en';
+	return formats.split('-')[0] === lang.split('-')[0] ? formats : lang;
+}
+
 /**
  * Words of the console as "A, B and C". The "and" is of the console
  * language; the Formats locale picks the variant (en-GB or en-US) only when
@@ -973,9 +986,7 @@ export function formatList(items: readonly string[], options: { type?: 'and' | '
  * not say "A, B und C".
  */
 export function formatWords(items: readonly string[]): string {
-	const formats = formatLocale();
-	const lang = i18n.lang || 'en';
-	const locale = formats.split('-')[0] === lang.split('-')[0] ? formats : lang;
+	const locale = wordsLocale();
 	const key = `${locale}|words`;
 	let fmt = listFormats.get(key);
 	if (!fmt) {

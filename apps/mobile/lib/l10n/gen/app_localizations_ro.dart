@@ -2602,11 +2602,6 @@ class AppLocalizationsRo extends AppLocalizations {
   String get signInCodeTitle => 'Introdu codul';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'Cont: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote =>
       'Asigură-te că ai încredere în această centrală înainte de a continua. Telefonul se va conecta la contul care a creat codul.';
 

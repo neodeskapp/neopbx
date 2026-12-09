@@ -804,6 +804,27 @@ class FakeNeoPbx {
           install.$2,
         );
         return _send(r, 200, {'success': true, 'data': created.toPairJson()});
+      case ('POST', '/api/app/enrolment'):
+        final body = await _jsonBody(r);
+        final secret = body is Map<String, Object?> ? body['secret'] : null;
+        final grant = secret is String ? _enrolments[secret] : null;
+        if (grant == null || !_clock().toUtc().isBefore(grant.expiresAt)) {
+          return _fail(
+            r,
+            404,
+            'enrolment_invalid',
+            'This setup code does not work. Show a new one in your account and scan it again.',
+          );
+        }
+        return _send(r, 200, {
+          'success': true,
+          'data': {
+            'username': grant.account.username,
+            'display_name': grant.account.displayName,
+            'install_name': grant.name,
+            'expires_at': grant.expiresAt.toIso8601String(),
+          },
+        });
       case ('POST', '/api/app/invitation'):
         final body = await _jsonBody(r);
         final grant = _liveInvitation(body is Map<String, Object?> ? body['secret'] : null);

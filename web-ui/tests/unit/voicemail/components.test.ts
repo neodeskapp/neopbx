@@ -264,7 +264,8 @@ describe('Player', () => {
 		const onplay = vi.fn();
 		const { container } = render(Player, { src: '/x.wav', label: 'Message from Lena', onplay });
 		const audio = container.querySelector('audio')!;
-		expect(audio.getAttribute('aria-label')).toBe('Message from Lena');
+		expect(screen.getByRole('group', { name: 'Message from Lena' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Play recording' })).toBeTruthy();
 		await fireEvent.play(audio);
 		await fireEvent.play(audio);
 		expect(onplay).toHaveBeenCalledTimes(1);

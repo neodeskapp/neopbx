@@ -43,8 +43,8 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/me/email-confirmation", h.sendConfirmation, own...)
 	d.Router.Delete("/api/me/email-confirmation", h.cancelConfirmation, own...)
 	d.Router.Put("/api/me/password", h.password, d.RequireAuth, a.SessionOnly, d.Limits.PasswordChange.Middleware)
-	d.Router.Get("/api/me/sessions", h.sessions, own...)
-	d.Router.Delete("/api/me/sessions/{id}", h.endSession, own...)
+	d.Router.Get("/api/me/sessions", h.sessions, d.RequireAuth, a.OwnSignIns)
+	d.Router.Delete("/api/me/sessions/{id}", h.endSession, d.RequireAuth, a.OwnSignIns)
 	d.Router.Post("/api/me/second-factor/totp", h.startTOTP, own...)
 	d.Router.Post("/api/me/second-factor/totp/confirm", h.confirmTOTP, d.RequireAuth, a.SessionOnly, d.Limits.SecondFactor.Middleware)
 	d.Router.Delete("/api/me/second-factor", h.removeFactor, d.RequireAuth, a.RequireStepUp)
@@ -405,7 +405,12 @@ func (h *handlers) sessions(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "sessions", err)
 		return
 	}
-	views := users.Sessions(list, p.Session.ID)
+	// The phone app asks with its app session: no browser session is its own.
+	var current int64
+	if p.Session != nil {
+		current = p.Session.ID
+	}
+	views := users.Sessions(list, current)
 	kit.OK(w, r, kit.Page[users.SessionView]{Items: views, Total: len(views), Limit: len(views)})
 }
 

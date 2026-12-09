@@ -25,7 +25,7 @@ describe('callers and boxes', () => {
 	test('a caller is named by name with the number below, by number alone, or not at all', () => {
 		expect(callerText({ caller_name: 'Lena Brandt', caller_number: '+493023125017' })).toEqual({
 			name: 'Lena Brandt',
-			number: '+493023125017'
+			number: '+49 30 23125 017'
 		});
 		expect(callerText({ caller_name: '', caller_number: '202' })).toEqual({ name: '202', number: '' });
 		expect(callerText({ caller_name: '', caller_number: '' })).toBeNull();

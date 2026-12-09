@@ -2564,11 +2564,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInCodeTitle => 'コードを入力';
 
   @override
-  String signInEnrolAccount(String account) {
-    return 'アカウント: $account';
-  }
-
-  @override
   String get signInEnrolAccountNote => '続行する前に、この電話システムを信頼できるか確認してください。コードを作成したアカウントでこの端末にサインインします。';
 
   @override

@@ -556,14 +556,19 @@ void main() {
     expect(secrets.values, isEmpty);
   });
 
-  test('QR code enrolment confirms server before any network request or key creation, then redeems via DPoP', () async {
-    final link = server.mintEnrolmentLink(accountParam: 'Clara Fernhill');
+  test('QR code enrolment names the account from the server before key creation, then redeems via DPoP', () async {
+    // A name in the link proves nothing: the app shows whose account the
+    // server says the code signs in (#764).
+    final link = server.mintEnrolmentLink(accountParam: 'Ben Schulz');
     enrolment.qrResult = link;
     await flow().scanQrCode();
     expect(state().step, SignInStep.enrolConfirm);
     expect(state().pendingEnrolment?.server.origin, url);
-    expect(state().pendingEnrolment?.account, 'Clara Fernhill');
-    expect(server.requests, isEmpty, reason: 'must confirm server before sending anything');
+    expect(state().enrolAccount?.displayName, 'Clara Fernhill');
+    expect(state().enrolAccount?.username, 'e2e_owner');
+    expect(server.requests, [
+      'POST /api/app/enrolment',
+    ], reason: 'only whose account it is, before the person confirms');
     expect(keys.keyIds, isEmpty, reason: 'install key created only on confirm');
 
     await flow().confirmEnrolment();
@@ -579,14 +584,15 @@ void main() {
     expect(AppSessionCredentials.decode(await secrets.read(active.sessionKey)), isNotNull);
   });
 
-  test('cancelling enrolment confirmation sends nothing and clears the secret', () async {
+  test('cancelling enrolment confirmation uses nothing and clears the secret', () async {
     final link = server.mintEnrolmentLink();
     await flow().offerEnrolmentLink(link);
     expect(state().step, SignInStep.enrolConfirm);
     flow().cancelEnrolment();
     expect(state().step, SignInStep.address);
     expect(state().pendingEnrolment, isNull);
-    expect(server.requests, isEmpty);
+    expect(state().enrolAccount, isNull);
+    expect(server.requests, ['POST /api/app/enrolment'], reason: 'asking whose account it is uses nothing');
     expect(keys.keyIds, isEmpty);
   });
 
@@ -598,23 +604,35 @@ void main() {
     await flow().confirmEnrolment();
     expect(state().step, SignInStep.done);
 
-    // Reusing the same spent link gets enrolExpired and cleans up its pending key.
+    // Reusing the same spent link gets enrolExpired before any confirmation.
     container.invalidate(signInProvider);
     container.listen(signInProvider, (_, _) {});
     final keysBefore = Set<String>.from(keys.keyIds);
     await flow().offerEnrolmentLink(link);
+    expect(state().step, SignInStep.address);
+    expect(state().problem, SignInProblem.enrolExpired);
+    expect(state().pendingEnrolment, isNull);
+    expect(state().enrolAccount, isNull);
+    expect(keys.keyIds, keysBefore);
+
+    // Expired link also reports enrolExpired.
+    final expired = server.mintEnrolmentLink(expired: true);
+    await flow().offerEnrolmentLink(expired);
+    expect(state().problem, SignInProblem.enrolExpired);
+    expect(state().pendingEnrolment, isNull);
+
+    // A code that ends between the question and the confirmation reports
+    // enrolExpired and cleans up its pending key.
+    final ending = server.mintEnrolmentLink(lifetime: const Duration(milliseconds: 400));
+    await flow().offerEnrolmentLink(ending);
+    expect(state().step, SignInStep.enrolConfirm);
     expect(state().existingEnrolAccount, 'Clara Fernhill');
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     await flow().confirmEnrolment();
     expect(state().step, SignInStep.address);
     expect(state().problem, SignInProblem.enrolExpired);
     expect(state().pendingEnrolment, isNull);
     expect(keys.keyIds, keysBefore, reason: 'failed enrolment cleans up its unused install key');
-
-    // Expired link also reports enrolExpired.
-    final expired = server.mintEnrolmentLink(expired: true);
-    await flow().offerEnrolmentLink(expired);
-    await flow().confirmEnrolment();
-    expect(state().problem, SignInProblem.enrolExpired);
   });
 
   test('camera permission denial and unavailable camera report plain problems without crashing', () async {

@@ -780,7 +780,6 @@
   "signInCode": "Kód",
   "signInCodeText": "Nyisd meg a hitelesítő alkalmazást, és írd be a hat számjegyet, amelyet ehhez a telefonrendszerhez mutat.",
   "signInCodeTitle": "Add meg a kódot",
-  "signInEnrolAccount": "Fiók: {account}",
   "signInEnrolAccountNote": "Folytatás előtt győződj meg róla, hogy megbízol ebben a telefonrendszerben. A telefon abba a fiókba jelentkezik be, amely a kódot létrehozta.",
   "signInEnrolCameraDenied": "Engedélyezd a kamera hozzáférését a telefon beállításaiban a QR-kód beolvasásához, vagy importálj inkább beállítási fájlt.",
   "signInEnrolCameraUnavailable": "Ezen az eszközön nincs elérhető kamera. Importálj inkább beállítási fájlt.",
