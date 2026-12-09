@@ -75,8 +75,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callAddTitle => 'Thêm người vào cuộc gọi';
 
   @override
-  String callCalledYou(String number) {
-    return 'Đã gọi cho bạn từ $number';
+  String callAnd(String first, String second) {
+    return '$first và $second';
   }
 
   @override
@@ -170,15 +170,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callFindColleague => 'Tìm đồng nghiệp';
 
   @override
-  String get callGood => 'Kết nối tốt';
-
-  @override
   String get callHangUp => 'Gác máy';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, đang giữ. Chuyển sang cuộc gọi này';
-  }
 
   @override
   String get callHereNow => 'Cuộc gọi này hiện ở đây';
@@ -273,11 +265,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Đang giữ $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Trên $line từ $number';
   }
 
   @override
@@ -430,11 +417,6 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Cuộc gọi với $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Bạn đã gọi $number';
   }
 
   @override
@@ -2578,11 +2560,6 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Nhập mã';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Tài khoản: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

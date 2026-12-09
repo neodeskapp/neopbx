@@ -44,6 +44,11 @@ const (
 	StateWithdrawn = "withdrawn"
 	StateReplaced  = "replaced"
 	StateExpired   = "expired"
+	// StateUnusable is an open invitation that its use would refuse now:
+	// its maker no longer manages the account, or the account cannot take
+	// an invitation any more (#836). It works again if that changes back,
+	// until it is withdrawn, replaced or expires.
+	StateUnusable = "unusable"
 )
 
 // The ways an invitation is used.
@@ -293,6 +298,8 @@ const ListLimit = 20
 
 // List answers the account's newest invitations, open ones first, and
 // writes the audit entries of the ones that expired since the last look.
+// An open invitation its use would refuse is StateUnusable: the list says
+// what the code does now, so nobody hands out a dead one.
 func List(ctx context.Context, db *store.DB, account int64, now time.Time) ([]Invitation, error) {
 	if err := db.InTx(ctx, func(tx *store.Tx) error { return logExpired(ctx, tx, account, now) }); err != nil {
 		return nil, err
@@ -312,7 +319,42 @@ func List(ctx context.Context, db *store.DB, account int64, now time.Time) ([]In
 		}
 		out = append(out, inv)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	rows.Close()
+	for i := range out {
+		if out[i].State != StateOpen {
+			continue
+		}
+		a, found, err := authn.GetAccount(ctx, db, account)
+		if err != nil {
+			return nil, err
+		}
+		ok := found
+		if ok {
+			if ok, err = works(ctx, db, out[i], a); err != nil {
+				return nil, err
+			}
+		}
+		if !ok {
+			out[i].State = StateUnusable
+		}
+	}
+	return out, nil
+}
+
+// works reports whether an open invitation's use would take it now: the
+// account can still take an invitation and its maker still manages it.
+func works(ctx context.Context, q store.Querier, inv Invitation, a authn.Account) (bool, error) {
+	if err := Eligible(ctx, q, a); err != nil {
+		if errors.Is(err, ErrNotLocal) || errors.Is(err, ErrDisabled) || errors.Is(err, ErrSignedIn) ||
+			errors.Is(err, ErrHasPassword) || errors.Is(err, ErrHasPasskey) {
+			return false, nil
+		}
+		return false, err
+	}
+	return makerReaches(ctx, q, inv, a.ID)
 }
 
 // Withdraw ends an open invitation of the account. It answers false when
@@ -359,14 +401,7 @@ func Peek(ctx context.Context, q store.Querier, secret string, now time.Time) (I
 	if !found {
 		return Invitation{}, authn.Account{}, ErrInvalid
 	}
-	if err := Eligible(ctx, q, a); err != nil {
-		if errors.Is(err, ErrNotLocal) || errors.Is(err, ErrDisabled) || errors.Is(err, ErrSignedIn) ||
-			errors.Is(err, ErrHasPassword) || errors.Is(err, ErrHasPasskey) {
-			return Invitation{}, authn.Account{}, ErrInvalid
-		}
-		return Invitation{}, authn.Account{}, err
-	}
-	ok, err := makerReaches(ctx, q, inv, a.ID)
+	ok, err := works(ctx, q, inv, a)
 	if err != nil {
 		return Invitation{}, authn.Account{}, err
 	}

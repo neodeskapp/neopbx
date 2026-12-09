@@ -319,9 +319,13 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
           PageTitle(l10n.signInEnrolTitle),
           const SizedBox(height: NeoSpace.s4),
           if (serverDisplay.isNotEmpty) NoticeBox(text: l10n.signInEnrolServer(serverDisplay), icon: NeoIcons.system),
-          if (enrol?.account != null) ...[
+          if (s.enrolAccount case final account?) ...[
             const SizedBox(height: NeoSpace.s3),
-            NoticeBox(text: l10n.signInEnrolAccount(enrol!.account!), icon: NeoIcons.person),
+            NoticeBox(
+              key: const ValueKey('enrol-account'),
+              text: l10n.signInInviteAccount(account.displayName, account.username),
+              icon: NeoIcons.person,
+            ),
           ],
           if (s.existingEnrolAccount.isNotEmpty) ...[
             const SizedBox(height: NeoSpace.s3),

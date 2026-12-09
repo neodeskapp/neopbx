@@ -76,8 +76,8 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callAddTitle => 'Lisää henkilö puheluun';
 
   @override
-  String callCalledYou(String number) {
-    return 'Soitti sinulle numerosta $number';
+  String callAnd(String first, String second) {
+    return '$first ja $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callFindColleague => 'Etsi kollega';
 
   @override
-  String get callGood => 'Hyvä yhteys';
-
-  @override
   String get callHangUp => 'Lopeta puhelu';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, pidossa. Vaihda tähän puheluun';
-  }
 
   @override
   String get callHereNow => 'Tämä puhelu on nyt täällä';
@@ -274,11 +266,6 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Pidossa $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Linjalla $line numerosta $number';
   }
 
   @override
@@ -432,11 +419,6 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Puhelu: $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Soitit numeroon $number';
   }
 
   @override
@@ -2583,11 +2565,6 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Anna koodi';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Tili: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

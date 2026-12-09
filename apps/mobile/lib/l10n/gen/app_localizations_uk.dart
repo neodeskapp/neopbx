@@ -75,8 +75,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callAddTitle => 'Додати особу до дзвінка';
 
   @override
-  String callCalledYou(String number) {
-    return 'Дзвонив(-ла) тобі з $number';
+  String callAnd(String first, String second) {
+    return '$first і $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callFindColleague => 'Знайти колегу';
 
   @override
-  String get callGood => 'Добре з’єднання';
-
-  @override
   String get callHangUp => 'Завершити';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, на утриманні. Перейти до цього дзвінка';
-  }
 
   @override
   String get callHereNow => 'Цей дзвінок тепер тут';
@@ -274,11 +266,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'На утриманні $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'На $line з $number';
   }
 
   @override
@@ -432,11 +419,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Дзвінок з $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Ти дзвонив(-ла) на $number';
   }
 
   @override
@@ -2580,11 +2562,6 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Введи код';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Обліковий запис: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

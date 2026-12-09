@@ -75,8 +75,8 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callAddTitle => 'Aramaya bir kişi ekle';
 
   @override
-  String callCalledYou(String number) {
-    return 'Seni $number numarasından aradı';
+  String callAnd(String first, String second) {
+    return '$first ve $second';
   }
 
   @override
@@ -170,15 +170,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callFindColleague => 'İş arkadaşı bul';
 
   @override
-  String get callGood => 'İyi bağlantı';
-
-  @override
   String get callHangUp => 'Kapat';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, beklemede. Bu aramaya geç';
-  }
 
   @override
   String get callHereNow => 'Bu arama artık burada';
@@ -273,11 +265,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Beklemede $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return '$line üzerinden, $number numarasından';
   }
 
   @override
@@ -432,11 +419,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String callWith(String name) {
     return '$name ile arama';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return '$number numarasını aradın';
   }
 
   @override
@@ -2580,11 +2562,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Kodu gir';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Hesap: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>

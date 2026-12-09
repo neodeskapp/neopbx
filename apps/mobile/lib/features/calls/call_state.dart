@@ -159,7 +159,7 @@ class CallViewState {
     this.recording = false,
     this.recordingFor = Duration.zero,
     this.video = false,
-    this.videoAllowed = true,
+    this.videoAllowed = false,
     this.recordAllowed = true,
     this.noiseSuppression = true,
     this.quality = CallQuality.good,
@@ -182,6 +182,7 @@ class CallViewState {
     this.audioRoute,
     this.audioRouteItems = const [],
     this.notice,
+    this.others = const [],
   });
 
   final CallParty party;
@@ -207,7 +208,8 @@ class CallViewState {
   /// Video only between people of the phone system.
   final bool videoAllowed;
 
-  /// Recording only where the server allows it.
+  /// The server can record this person's calls; the key works once the
+  /// call is answered.
   final bool recordAllowed;
   final bool noiseSuppression;
   final CallQuality quality;
@@ -232,7 +234,8 @@ class CallViewState {
   /// Call transfer allowed.
   final bool transferAllowed;
 
-  /// Moving calls between own devices allowed by the server.
+  /// Moving calls between own devices allowed by the server; the key works
+  /// once the call is answered.
   final bool moveAllowed;
 
   /// A second call that waits on hold while this one is up (two calls).
@@ -267,6 +270,10 @@ class CallViewState {
   /// Transient status text shown inside the call screen (for example move state
   /// or recording refusal).
   final String? notice;
+
+  /// Everyone else in a call of three or more, after Join: the call screen
+  /// names them all instead of [party]. Empty for a call of two.
+  final List<String> others;
 }
 
 /// What the call screens can ask for. The call engine implements it; the

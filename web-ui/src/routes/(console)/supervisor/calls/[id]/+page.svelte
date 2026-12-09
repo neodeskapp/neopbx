@@ -68,6 +68,7 @@
 		primaryCallQuality
 	} from '#lib/supervisor/calls-view.ts';
 	import { QUALITY_REASON_KEY } from '#lib/softphone/labels.ts';
+	import AudioPlayer from '#lib/media/AudioPlayer.svelte';
 	import Facts, { type Fact } from '#lib/ui/Facts.svelte';
 	import FormStatus from '#lib/ui/FormStatus.svelte';
 	import Status from '#lib/ui/Status.svelte';
@@ -91,11 +92,9 @@
 	let generation = 0;
 
 	/* ── Audio player state ── */
-	let audioEl = $state<HTMLAudioElement | null>(null);
+	let player = $state<ReturnType<typeof AudioPlayer> | null>(null);
 	let playing = $state(false);
 	let currentTime = $state(0);
-	let audioDuration = $state(0);
-	let playbackRate = $state<1 | 1.5 | 2>(1);
 	let audioFailed = $state(false);
 
 	/* ── Transcript actions state ── */
@@ -114,7 +113,6 @@
 		speech = null;
 		playing = false;
 		currentTime = 0;
-		audioDuration = 0;
 		audioFailed = false;
 		speechStatus = '';
 
@@ -132,7 +130,6 @@
 					recordings = recPage.items;
 					const ready = recPage.items.find((r) => playable(r));
 					if (ready) {
-						audioDuration = ready.duration_ms / 1000;
 						try {
 							const tr = await getTranscript('recording', ready.id);
 							if (gen !== generation) return;
@@ -180,10 +177,6 @@
 		speech ? transcriptLines(speech, (ch) => t('speech.speaker_channel', { channel: String(ch) })) : []
 	);
 	const activeLineIndex = $derived(activeTranscriptIndex(lines, currentTime));
-	const totalDuration = $derived(
-		audioDuration > 0 ? audioDuration : primaryRec ? primaryRec.duration_ms / 1000 : durationSec
-	);
-	const progressPct = $derived(totalDuration > 0 ? Math.min(100, (currentTime / totalDuration) * 100) : 0);
 
 	const madeBy = $derived.by(() => {
 		if (!speech || tstate !== 'done' || !speech.engine) return '';
@@ -198,37 +191,8 @@
 
 	/* ── Player actions ── */
 
-	function togglePlay() {
-		if (!audioEl) return;
-		if (audioEl.paused) {
-			void audioEl.play().catch(() => undefined);
-		} else {
-			audioEl.pause();
-		}
-	}
-
-	function onSeek(e: Event) {
-		const val = Number((e.currentTarget as HTMLInputElement).value);
-		if (!Number.isFinite(val)) return;
-		currentTime = val;
-		if (audioEl) audioEl.currentTime = val;
-	}
-
-	function cycleSpeed() {
-		const next: 1 | 1.5 | 2 = playbackRate === 1 ? 1.5 : playbackRate === 1.5 ? 2 : 1;
-		playbackRate = next;
-		if (audioEl) audioEl.playbackRate = next;
-	}
-
 	function jumpToLine(startMS: number) {
-		const target = Math.max(0, startMS / 1000);
-		currentTime = target;
-		if (audioEl) {
-			audioEl.currentTime = target;
-			if (audioEl.paused) {
-				void audioEl.play().catch(() => undefined);
-			}
-		}
+		player?.seek(Math.max(0, startMS / 1000));
 	}
 
 	async function askSpeech(what: 'transcript' | 'summary') {
@@ -444,95 +408,20 @@
 					</div>
 
 					{#if playable(primaryRec)}
-						<audio
-							bind:this={audioEl}
+						<AudioPlayer
+							bind:this={player}
+							bind:currentTime
+							bind:playing
+							bind:failed={audioFailed}
 							src={audioHref(primaryRec.id)}
-							preload="metadata"
-							onloadedmetadata={() => {
-								if (audioEl) {
-									audioEl.playbackRate = playbackRate;
-									if (Number.isFinite(audioEl.duration) && audioEl.duration > 0) {
-										audioDuration = audioEl.duration;
-									}
-								}
-							}}
-							ontimeupdate={() => {
-								if (audioEl) currentTime = audioEl.currentTime;
-							}}
-							onplay={() => {
-								if (audioEl) audioEl.playbackRate = playbackRate;
-								playing = true;
-							}}
-							onpause={() => (playing = false)}
-							onended={() => (playing = false)}
-							onerror={() => (audioFailed = true)}
-						></audio>
-
-						<div class="audio-player">
-							<button
-								type="button"
-								class="play-circle"
-								aria-label={playing ? t('supervisor.player_pause') : t('supervisor.player_play')}
-								onclick={togglePlay}
-							>
-								{#if playing}
-									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-										<rect x="6" y="5" width="4" height="14" rx="1" />
-										<rect x="14" y="5" width="4" height="14" rx="1" />
-									</svg>
-								{:else}
-									<svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
-										<polygon points="7 5 19 12 7 19 7 5" />
-									</svg>
-								{/if}
-							</button>
-
-							<div class="scrubber-col">
-								<input
-									type="range"
-									class="scrubber"
-									aria-label={t('supervisor.player_position')}
-									aria-valuetext={formatCallClock(currentTime)}
-									min={0}
-									max={totalDuration || 1}
-									step={0.1}
-									value={currentTime}
-									style:--prog="{progressPct}%"
-									oninput={onSeek}
-								/>
-								<div class="scrubber-times num">
-									<span>{formatCallClock(currentTime)}</span>
-									<span>{formatCallClock(totalDuration)}</span>
-								</div>
-							</div>
-
-							<button
-								type="button"
-								class="rail-btn sm speed-btn num"
-								title={t('supervisor.player_speed')}
-								onclick={cycleSpeed}
-							>
-								<span class="sr-only">{t('supervisor.player_speed')}</span>
-								{t('supervisor.player_speed_value', { rate: formatNumber(playbackRate) })}
-							</button>
-
-							<a class="rail-btn sm" href={downloadHref(primaryRec.id)} download={fileName(primaryRec)}>
-								<svg
-									viewBox="0 0 24 24"
-									width="14"
-									height="14"
-									fill="none"
-									stroke="currentColor"
-									stroke-width="1.8"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-									aria-hidden="true"
-								>
-									<path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
-								</svg>
-								{t('recordings.download')}
-							</a>
-						</div>
+							label={t('recordings.player_label', {
+								from: partyText(primaryRec.from),
+								to: partyText(primaryRec.to)
+							})}
+							length={primaryRec.duration_ms / 1000 || durationSec}
+							speed
+							download={{ href: downloadHref(primaryRec.id), name: fileName(primaryRec) }}
+						/>
 
 						{#if audioFailed}
 							<p class="rec-note">{t('recordings.player_failed')}</p>
@@ -1006,98 +895,6 @@
 	}
 
 	/* Audio player */
-	/* Play and seek are large: a round key and a tall track to grab */
-	.audio-player {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		flex-wrap: wrap;
-	}
-	.play-circle {
-		width: 56px;
-		height: 56px;
-		border-radius: 50%;
-		border: 0;
-		background: var(--np-ink);
-		color: var(--np-inverse);
-		display: grid;
-		place-items: center;
-		cursor: pointer;
-		flex: none;
-		transition:
-			background-color var(--np-motion-fill) var(--np-ease-out),
-			transform var(--np-motion-press) var(--np-ease-out);
-	}
-	.play-circle:hover {
-		background: var(--np-ink-2);
-	}
-	.play-circle:active {
-		transform: scale(var(--np-press-scale));
-	}
-	.play-circle:focus-visible {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 2px;
-	}
-	@media (forced-colors: active) {
-		.play-circle {
-			border: 1px solid ButtonText;
-		}
-	}
-	.scrubber-col {
-		flex: 1 1 200px;
-		display: grid;
-		gap: 6px;
-		min-width: 0;
-	}
-	.scrubber {
-		-webkit-appearance: none;
-		appearance: none;
-		width: 100%;
-		/* The track is 6 px, drawn in the middle of a 32 px tall target */
-		height: 32px;
-		border-radius: 999px;
-		background: linear-gradient(
-				to right,
-				var(--np-ink) 0%,
-				var(--np-ink) var(--prog, 0%),
-				var(--np-line-strong) var(--prog, 0%),
-				var(--np-line-strong) 100%
-			)
-			center / 100% 6px no-repeat;
-		cursor: pointer;
-		margin: 0;
-	}
-	.scrubber:focus-visible {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 2px;
-	}
-	.scrubber::-webkit-slider-thumb {
-		-webkit-appearance: none;
-		appearance: none;
-		width: 20px;
-		height: 20px;
-		border-radius: 50%;
-		background: var(--np-ink);
-		border: 2px solid var(--np-bg);
-		box-shadow: 0 0 0 1px var(--np-ink);
-	}
-	.scrubber::-moz-range-thumb {
-		width: 20px;
-		height: 20px;
-		border-radius: 50%;
-		background: var(--np-ink);
-		border: 2px solid var(--np-bg);
-		box-shadow: 0 0 0 1px var(--np-ink);
-	}
-	.scrubber-times {
-		display: flex;
-		justify-content: space-between;
-		font-size: 12px;
-		color: var(--np-ink-2);
-	}
-	.speed-btn {
-		min-width: 46px;
-	}
 	.rec-meta-notes {
 		display: grid;
 		gap: 4px;
@@ -1454,17 +1251,6 @@
 		}
 		.fact-cell:last-child {
 			border-bottom: 0;
-		}
-
-		.audio-player {
-			gap: 8px 12px;
-		}
-		.scrubber-col {
-			flex: 1 1 0;
-		}
-		.rail-btn.sm {
-			min-height: 36px;
-			padding: 0 10px;
 		}
 	}
 </style>

@@ -76,8 +76,8 @@ class AppLocalizationsId extends AppLocalizations {
   String get callAddTitle => 'Tambahkan orang ke panggilan';
 
   @override
-  String callCalledYou(String number) {
-    return 'Menelepon Anda dari $number';
+  String callAnd(String first, String second) {
+    return '$first dan $second';
   }
 
   @override
@@ -171,15 +171,7 @@ class AppLocalizationsId extends AppLocalizations {
   String get callFindColleague => 'Cari rekan';
 
   @override
-  String get callGood => 'Koneksi baik';
-
-  @override
   String get callHangUp => 'Tutup telepon';
-
-  @override
-  String callHeldRow(String name) {
-    return '$name, ditahan. Beralih ke panggilan ini';
-  }
 
   @override
   String get callHereNow => 'Panggilan ini sekarang di sini';
@@ -274,11 +266,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String callOnHold(String time) {
     return 'Ditahan $time';
-  }
-
-  @override
-  String callOnLineFrom(String line, String number) {
-    return 'Di $line dari $number';
   }
 
   @override
@@ -433,11 +420,6 @@ class AppLocalizationsId extends AppLocalizations {
   @override
   String callWith(String name) {
     return 'Panggilan dengan $name';
-  }
-
-  @override
-  String callYouCalled(String number) {
-    return 'Anda menelepon $number';
   }
 
   @override
@@ -2585,11 +2567,6 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get signInCodeTitle => 'Masukkan kode';
-
-  @override
-  String signInEnrolAccount(String account) {
-    return 'Akun: $account';
-  }
 
   @override
   String get signInEnrolAccountNote =>
