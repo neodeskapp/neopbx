@@ -399,7 +399,6 @@
 			bind:element={searchInput}
 			label={t('callflows.story.search')}
 			value={query}
-			small
 			oninput={(e) => (query = e.currentTarget.value)}
 			onkeydown={searchKey}
 		/>
@@ -613,11 +612,10 @@
 		font-size: var(--text-sm);
 	}
 	.is-branch .story-main {
+		align-items: center;
 		color: var(--np-ink-2);
 		font-size: var(--text-sm);
 		font-weight: 600;
-		min-block-size: 2.25rem;
-		padding-block: var(--space-1);
 	}
 	.story-way {
 		overflow-wrap: anywhere;
@@ -661,13 +659,11 @@
 		text-decoration-color: var(--np-amber);
 		text-decoration-thickness: 2px;
 	}
+	/* Add step is pressed all the time: a full touch target, always there */
 	.story-line :global(.story-add) {
 		flex: none;
-		opacity: 0.55;
-	}
-	.story-line:hover :global(.story-add),
-	.story-line:focus-within :global(.story-add) {
-		opacity: 1;
+		inline-size: 2.75rem;
+		block-size: 2.75rem;
 	}
 	.story-problems {
 		list-style: none;

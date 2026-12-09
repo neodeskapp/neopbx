@@ -452,15 +452,19 @@
 			<div class="page-actions">
 				{#if canEdit}
 					<Button
-						variant="primary"
+						variant={editor.dirty ? 'primary' : 'secondary'}
 						class="save-draft"
 						icon={ICONS.save}
 						busy={saving}
 						disabled={!editor.dirty}
 						onclick={() => void save()}>{t('callflows.save_draft')}</Button
 					>
-					<Button class="publish" icon="publish" onclick={() => (publishing = true)}
-						>{t('callflows.publish')}</Button
+					<!-- One filled action: saving while there are changes, else publishing -->
+					<Button
+						class="publish"
+						icon="publish"
+						variant={editor.dirty ? 'secondary' : 'primary'}
+						onclick={() => (publishing = true)}>{t('callflows.publish')}</Button
 					>
 					<Button class="test-run" icon={ICONS.start} onclick={() => void tryIt()}
 						>{t('callflows.story.try')}</Button

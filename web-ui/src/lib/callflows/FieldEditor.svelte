@@ -272,7 +272,6 @@
 					aria-label={t('callflows.item_kind_of', { n: String(i + 1) })}
 					options={itemKinds}
 					value={row.kind}
-					small
 					{disabled}
 					onchange={(e) =>
 						onchange(
@@ -290,7 +289,6 @@
 							? promptOptions
 							: [{ value: row.value, label: row.value || t('callflows.pick') }, ...promptOptions]}
 						value={row.value}
-						small
 						{disabled}
 						onchange={(e) =>
 							onchange(
@@ -306,7 +304,6 @@
 								? ''
 								: EXAMPLE.recording}
 						value={row.value}
-						small
 						{disabled}
 						oninput={(e) =>
 							onchange(
@@ -321,7 +318,6 @@
 						aria-label={t('callflows.item_vars_of', { n: String(i + 1) })}
 						placeholder={t('callflows.item_vars_placeholder')}
 						value={row.vars}
-						small
 						{disabled}
 						oninput={(e) =>
 							onchange(
@@ -350,14 +346,12 @@
 					aria-label={t('callflows.branch_label_of', { n: String(i + 1) })}
 					placeholder={t('callflows.branch_label_placeholder')}
 					value={row.label}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { label: e.currentTarget.value })}
 				/>
 				<Input
 					aria-label={t('callflows.branch_id_of', { n: String(i + 1) })}
 					value={row.id}
-					small
 					width="short"
 					{disabled}
 					oninput={(e) => setRow(rows, i, { id: e.currentTarget.value })}
@@ -368,7 +362,6 @@
 					aria-label={t('callflows.branch_when_of', { n: String(i + 1) })}
 					placeholder={EXAMPLE.when}
 					value={row.when}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { when: e.currentTarget.value })}
 				/>
@@ -398,7 +391,6 @@
 					aria-label={t('callflows.row_variable_of', { n: String(i + 1) })}
 					options={variableOptions}
 					value={row.variable ?? ''}
-					small
 					{disabled}
 					onchange={(e) => setRow(rows, i, { variable: e.currentTarget.value })}
 				/>
@@ -408,7 +400,6 @@
 						: t('callflows.row_path_of', { n: String(i + 1) })}
 					placeholder={field.kind === 'assignments' ? EXAMPLE.value : EXAMPLE.path}
 					value={row[second] ?? ''}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { [second]: e.currentTarget.value })}
 				/>
@@ -434,7 +425,6 @@
 					aria-label={t('callflows.header_name_of', { n: String(i + 1) })}
 					placeholder={EXAMPLE.header}
 					value={row.name}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { name: e.currentTarget.value })}
 				/>
@@ -442,7 +432,6 @@
 					aria-label={t('callflows.header_value_of', { n: String(i + 1) })}
 					placeholder={EXAMPLE.headerValue}
 					value={row.value}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { value: e.currentTarget.value })}
 				/>
@@ -483,7 +472,6 @@
 					type="time"
 					aria-label={t('callflows.time_from_of', { n: String(i + 1) })}
 					value={row.from}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { from: e.currentTarget.value })}
 				/>
@@ -491,7 +479,6 @@
 					type="time"
 					aria-label={t('callflows.time_to_of', { n: String(i + 1) })}
 					value={row.to}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { to: e.currentTarget.value })}
 				/>
@@ -517,7 +504,6 @@
 					type="date"
 					aria-label={t('callflows.date_from_of', { n: String(i + 1) })}
 					value={row.from}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { from: e.currentTarget.value })}
 				/>
@@ -525,7 +511,6 @@
 					type="date"
 					aria-label={t('callflows.date_to_of', { n: String(i + 1) })}
 					value={row.to}
-					small
 					{disabled}
 					oninput={(e) => setRow(rows, i, { to: e.currentTarget.value })}
 				/>
