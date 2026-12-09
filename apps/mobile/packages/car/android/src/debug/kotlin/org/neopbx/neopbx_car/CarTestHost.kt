@@ -11,8 +11,15 @@ import org.json.JSONObject
  * Auto's session reports a car and a row's click listener sends its action id. The Desktop Head
  * Unit needs the Android Auto app from Google Play, signed in to a Google account, so CI cannot
  * run it (docs/mobile-car.md); the Car App Library's templates are tested with its own test
- * host in the unit tests. Release builds never register this channel.
+ * host in the unit tests. This file is in the debug source set: release builds have no class of
+ * it, and the plugin finds it through [CarTestHostRegistrar] only where it exists.
  */
+object CarTestHostRegistrar {
+    /** Called by the plugin by name, so the plugin's own code does not need this class. */
+    @JvmStatic
+    fun attach(store: CarDataStore, messenger: BinaryMessenger): MethodChannel = CarTestHost(store).attach(messenger)
+}
+
 internal class CarTestHost(private val store: CarDataStore) {
     companion object {
         const val CHANNEL = "org.neopbx.car/test_host"

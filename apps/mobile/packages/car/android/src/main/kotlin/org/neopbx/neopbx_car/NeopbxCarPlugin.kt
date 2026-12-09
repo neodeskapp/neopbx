@@ -5,6 +5,8 @@ import android.content.Intent
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.PluginRegistry
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,7 +35,7 @@ class NeopbxCarPlugin(
     private var activityBinding: ActivityPluginBinding? = null
     private var scope: CoroutineScope? = null
     private var engineDispatcher: CarActionDispatcher? = null
-    private var testHostChannel: io.flutter.plugin.common.MethodChannel? = null
+    private var testHostChannel: MethodChannel? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         applicationContext = flutterPluginBinding.applicationContext
@@ -67,9 +69,19 @@ class NeopbxCarPlugin(
         val debuggable = (flutterPluginBinding.applicationContext.applicationInfo.flags and
             android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (debuggable) {
-            testHostChannel = CarTestHost(store).attach(flutterPluginBinding.binaryMessenger)
+            testHostChannel = attachTestHost(flutterPluginBinding.binaryMessenger)
         }
     }
+
+    /**
+     * The car the end-to-end test drives (CarTestHost.kt). It lives in the debug source set, so a
+     * release build has no class to find and no channel is made.
+     */
+    private fun attachTestHost(messenger: BinaryMessenger): MethodChannel? = runCatching {
+        Class.forName("org.neopbx.neopbx_car.CarTestHostRegistrar")
+            .getMethod("attach", CarDataStore::class.java, BinaryMessenger::class.java)
+            .invoke(null, store, messenger) as MethodChannel
+    }.getOrNull()
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         engineDispatcher?.let { store.clearDispatcher(it) }
