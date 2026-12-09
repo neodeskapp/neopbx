@@ -3021,7 +3021,10 @@
       "reopened": "{name} 重新開啟了對話。",
       "taken": "{name} 接手了對話。",
       "transferred_to_destination": "{name} 將對話退回至 {to}。",
-      "transferred_to_person": "{name} 將對話轉交給 {to}。"
+      "transferred_to_person": "{name} 將對話轉交給 {to}。",
+      "visitor_ended": "客服人員已結束訪客的聊天。",
+      "visitor_left": "訪客已離開聊天。",
+      "visitor_offline_message": "訪客在無人值守時留下了訊息。"
     },
     "take": "接手",
     "taken": "你已接手此對話。",
@@ -5147,6 +5150,8 @@
     "theme_auto": "跟隨訪客",
     "theme_dark": "深色",
     "theme_light": "淺色",
+    "visitor_failed": "無法載入訪客。",
+    "visitor_loading": "正在載入訪客…",
     "visitor_pages": "訪客分頁",
     "visitor_unnamed": "訪客",
     "visitors_count_one": "{count} 位訪客",

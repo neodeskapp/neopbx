@@ -1261,6 +1261,15 @@ class AppLocalizationsId extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Seorang agen mengakhiri obrolan pengunjung.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Pengunjung meninggalkan obrolan.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Pengunjung meninggalkan pesan saat tidak ada yang tersedia.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

@@ -3021,7 +3021,10 @@
       "reopened": "{name} ponownie otworzył rozmowę.",
       "taken": "{name} przejął rozmowę.",
       "transferred_to_destination": "{name} odesłał rozmowę z powrotem do {to}.",
-      "transferred_to_person": "{name} przekazał rozmowę do {to}."
+      "transferred_to_person": "{name} przekazał rozmowę do {to}.",
+      "visitor_ended": "Konsultant zakończył czat odwiedzającego.",
+      "visitor_left": "Odwiedzający opuścił czat.",
+      "visitor_offline_message": "Odwiedzający zostawił wiadomość, gdy nikt nie był dostępny."
     },
     "take": "Przejmij",
     "taken": "Przejąłeś rozmowę.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Jak u odwiedzającego",
     "theme_dark": "Ciemny",
     "theme_light": "Jasny",
+    "visitor_failed": "Nie udało się wczytać odwiedzającego.",
+    "visitor_loading": "Wczytywanie odwiedzającego…",
     "visitor_pages": "Strony odwiedzających",
     "visitor_unnamed": "Odwiedzający",
     "visitors_count_one": "{count} odwiedzający",

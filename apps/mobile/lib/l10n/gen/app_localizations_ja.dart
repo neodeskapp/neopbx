@@ -1254,6 +1254,15 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => '担当者が訪問者のチャットを終了しました。';
+
+  @override
+  String get chatSystemVisitorLeft => '訪問者がチャットを終了しました。';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '対応できる担当者がいない間に、訪問者がメッセージを残しました。';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

@@ -3021,7 +3021,10 @@
       "reopened": "{name} åbnede samtalen igen.",
       "taken": "{name} overtog samtalen.",
       "transferred_to_destination": "{name} sendte samtalen tilbage til {to}.",
-      "transferred_to_person": "{name} overdrog samtalen til {to}."
+      "transferred_to_person": "{name} overdrog samtalen til {to}.",
+      "visitor_ended": "En medarbejder afsluttede den besøgendes chat.",
+      "visitor_left": "Den besøgende forlod chatten.",
+      "visitor_offline_message": "Den besøgende efterlod en besked, da ingen var til stede."
     },
     "take": "Overtag",
     "taken": "Du overtog samtalen.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Følg den besøgende",
     "theme_dark": "Mørk",
     "theme_light": "Lys",
+    "visitor_failed": "Den besøgende kunne ikke hentes.",
+    "visitor_loading": "Henter den besøgende…",
     "visitor_pages": "Sider med besøgende",
     "visitor_unnamed": "Besøgende",
     "visitors_count_one": "{count} besøgende",

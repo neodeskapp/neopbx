@@ -3021,7 +3021,10 @@
       "reopened": "{name} konuşmayı yeniden açtı.",
       "taken": "{name} konuşmayı devraldı.",
       "transferred_to_destination": "{name} konuşmayı {to} hedefine geri gönderdi.",
-      "transferred_to_person": "{name} konuşmayı {to} kişisine aktardı."
+      "transferred_to_person": "{name} konuşmayı {to} kişisine aktardı.",
+      "visitor_ended": "Bir temsilci ziyaretçinin sohbetini sonlandırdı.",
+      "visitor_left": "Ziyaretçi sohbetten ayrıldı.",
+      "visitor_offline_message": "Ziyaretçi, kimse müsait değilken bir mesaj bıraktı."
     },
     "take": "Üstlen",
     "taken": "Konuşmayı devraldın.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Ziyaretçiye uyar",
     "theme_dark": "Koyu",
     "theme_light": "Açık",
+    "visitor_failed": "Ziyaretçi yüklenemedi.",
+    "visitor_loading": "Ziyaretçi yükleniyor…",
     "visitor_pages": "Ziyaretçi sayfaları",
     "visitor_unnamed": "Ziyaretçi",
     "visitors_count_one": "{count} ziyaretçi",

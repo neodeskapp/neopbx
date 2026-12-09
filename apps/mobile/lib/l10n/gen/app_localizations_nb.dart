@@ -1257,6 +1257,15 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'En medarbeider avsluttet den besøkendes chat.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Den besøkende forlot chatten.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Den besøkende la igjen en melding mens ingen var tilgjengelig.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

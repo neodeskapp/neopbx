@@ -3021,7 +3021,10 @@
       "reopened": "{name} ने बातचीत फिर से खोली।",
       "taken": "{name} ने बातचीत ले ली।",
       "transferred_to_destination": "{name} ने बातचीत को वापस {to} भेजा।",
-      "transferred_to_person": "{name} ने बातचीत {to} को सौंपी।"
+      "transferred_to_person": "{name} ने बातचीत {to} को सौंपी।",
+      "visitor_ended": "एक एजेंट ने आगंतुक की चैट समाप्त कर दी।",
+      "visitor_left": "आगंतुक ने चैट छोड़ दी।",
+      "visitor_offline_message": "जब कोई उपलब्ध नहीं था, तब आगंतुक ने एक संदेश छोड़ा।"
     },
     "take": "लें",
     "taken": "आपने बातचीत ले ली।",
@@ -5147,6 +5150,8 @@
     "theme_auto": "आगंतुक के अनुसार",
     "theme_dark": "गहरा",
     "theme_light": "हल्का",
+    "visitor_failed": "आगंतुक लोड नहीं हो सका।",
+    "visitor_loading": "आगंतुक लोड हो रहा है…",
     "visitor_pages": "आगंतुकों के पेज",
     "visitor_unnamed": "आगंतुक",
     "visitors_count_one": "{count} आगंतुक",

@@ -1259,6 +1259,15 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Một nhân viên đã kết thúc cuộc trò chuyện của khách truy cập.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Khách truy cập đã rời cuộc trò chuyện.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Khách truy cập đã để lại tin nhắn khi không có ai trực.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

@@ -3021,7 +3021,10 @@
       "reopened": "{name} åpnet samtalen igjen.",
       "taken": "{name} tok over samtalen.",
       "transferred_to_destination": "{name} sendte samtalen tilbake til {to}.",
-      "transferred_to_person": "{name} sendte samtalen videre til {to}."
+      "transferred_to_person": "{name} sendte samtalen videre til {to}.",
+      "visitor_ended": "En medarbeider avsluttet den besøkendes chat.",
+      "visitor_left": "Den besøkende forlot chatten.",
+      "visitor_offline_message": "Den besøkende la igjen en melding mens ingen var tilgjengelig."
     },
     "take": "Ta over",
     "taken": "Du tok over samtalen.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Følger den besøkende",
     "theme_dark": "Mørkt",
     "theme_light": "Lyst",
+    "visitor_failed": "Den besøkende kunne ikke lastes inn.",
+    "visitor_loading": "Laster inn den besøkende…",
     "visitor_pages": "Sider med besøkende",
     "visitor_unnamed": "Besøkende",
     "visitors_count_one": "{count} besøkende",

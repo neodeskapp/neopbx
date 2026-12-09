@@ -3021,7 +3021,10 @@
       "reopened": "أعاد {name} فتح المحادثة.",
       "taken": "تولّى {name} المحادثة.",
       "transferred_to_destination": "أعاد {name} المحادثة إلى {to}.",
-      "transferred_to_person": "سلّم {name} المحادثة إلى {to}."
+      "transferred_to_person": "سلّم {name} المحادثة إلى {to}.",
+      "visitor_ended": "أنهى أحد الموظفين دردشة الزائر.",
+      "visitor_left": "غادر الزائر الدردشة.",
+      "visitor_offline_message": "ترك الزائر رسالة عندما لم يكن أحد متاحًا."
     },
     "take": "تولي",
     "taken": "تولّيت المحادثة.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "حسب الزائر",
     "theme_dark": "داكن",
     "theme_light": "فاتح",
+    "visitor_failed": "تعذّر تحميل الزائر.",
+    "visitor_loading": "جارٍ تحميل الزائر…",
     "visitor_pages": "صفحات الزوار",
     "visitor_unnamed": "زائر",
     "visitors_count_one": "{count} زائر",

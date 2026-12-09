@@ -3021,7 +3021,10 @@
       "reopened": "{name} avasi keskustelun uudelleen.",
       "taken": "{name} otti keskustelun hoitaakseen.",
       "transferred_to_destination": "{name} palautti keskustelun kohteeseen {to}.",
-      "transferred_to_person": "{name} siirsi keskustelun henkilölle {to}."
+      "transferred_to_person": "{name} siirsi keskustelun henkilölle {to}.",
+      "visitor_ended": "Agentti lopetti kävijän keskustelun.",
+      "visitor_left": "Kävijä poistui keskustelusta.",
+      "visitor_offline_message": "Kävijä jätti viestin, kun kukaan ei ollut paikalla."
     },
     "take": "Ota hoitoon",
     "taken": "Otit keskustelun hoitaaksesi.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Kävijän mukaan",
     "theme_dark": "Tumma",
     "theme_light": "Vaalea",
+    "visitor_failed": "Kävijää ei voitu ladata.",
+    "visitor_loading": "Ladataan kävijää…",
     "visitor_pages": "Kävijöiden sivut",
     "visitor_unnamed": "Kävijä",
     "visitors_count_one": "Kävijöitä: {count}",

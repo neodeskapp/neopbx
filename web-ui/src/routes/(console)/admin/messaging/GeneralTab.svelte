@@ -24,10 +24,7 @@
 	let status = $state('');
 	let tone = $state<'ok' | 'error'>('ok');
 	let values = $state<
-		Record<
-			'retention' | 'closeAfter' | 'edit' | 'maxMB' | 'digest' | 'clamd' | 'visitors',
-			string | number
-		>
+		Record<'retention' | 'closeAfter' | 'edit' | 'maxMB' | 'digest' | 'clamd' | 'visitors', string | number>
 	>({
 		retention: '0',
 		visitors: '30',

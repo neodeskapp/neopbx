@@ -1263,6 +1263,15 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Egy ügyintéző befejezte a látogató chatjét.';
+
+  @override
+  String get chatSystemVisitorLeft => 'A látogató kilépett a chatből.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'A látogató üzenetet hagyott, amikor senki sem volt elérhető.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

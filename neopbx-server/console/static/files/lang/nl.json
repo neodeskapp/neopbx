@@ -3021,7 +3021,10 @@
       "reopened": "{name} heeft het gesprek weer geopend.",
       "taken": "{name} heeft het gesprek overgenomen.",
       "transferred_to_destination": "{name} heeft het gesprek teruggestuurd naar {to}.",
-      "transferred_to_person": "{name} heeft het gesprek overgedragen aan {to}."
+      "transferred_to_person": "{name} heeft het gesprek overgedragen aan {to}.",
+      "visitor_ended": "Een medewerker heeft de chat van de bezoeker beëindigd.",
+      "visitor_left": "De bezoeker heeft de chat verlaten.",
+      "visitor_offline_message": "De bezoeker liet een bericht achter toen niemand beschikbaar was."
     },
     "take": "Overnemen",
     "taken": "Je hebt het gesprek overgenomen.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Volgt de bezoeker",
     "theme_dark": "Donker",
     "theme_light": "Licht",
+    "visitor_failed": "De bezoeker kon niet worden geladen.",
+    "visitor_loading": "Bezoeker laden…",
     "visitor_pages": "Pagina's met bezoekers",
     "visitor_unnamed": "Bezoeker",
     "visitors_count_one": "{count} bezoeker",

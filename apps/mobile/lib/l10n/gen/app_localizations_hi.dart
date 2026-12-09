@@ -1259,6 +1259,15 @@ class AppLocalizationsHi extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'एक एजेंट ने आगंतुक की चैट समाप्त कर दी।';
+
+  @override
+  String get chatSystemVisitorLeft => 'आगंतुक ने चैट छोड़ दी।';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'जब कोई उपलब्ध नहीं था, तब आगंतुक ने एक संदेश छोड़ा।';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

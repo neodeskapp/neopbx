@@ -3021,7 +3021,10 @@
       "reopened": "{name} ha riaperto la conversazione.",
       "taken": "{name} ha preso in carico la conversazione.",
       "transferred_to_destination": "{name} ha rimandato la conversazione a {to}.",
-      "transferred_to_person": "{name} ha ceduto la conversazione a {to}."
+      "transferred_to_person": "{name} ha ceduto la conversazione a {to}.",
+      "visitor_ended": "Un operatore ha terminato la chat del visitatore.",
+      "visitor_left": "Il visitatore ha lasciato la chat.",
+      "visitor_offline_message": "Il visitatore ha lasciato un messaggio quando nessuno era disponibile."
     },
     "take": "Prendi in carico",
     "taken": "Hai preso in carico la conversazione.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Come il visitatore",
     "theme_dark": "Scuro",
     "theme_light": "Chiaro",
+    "visitor_failed": "Impossibile caricare il visitatore.",
+    "visitor_loading": "Caricamento del visitatore…",
     "visitor_pages": "Pagine dei visitatori",
     "visitor_unnamed": "Visitatore",
     "visitors_count_one": "{count} visitatore",

@@ -1254,6 +1254,15 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => '상담원이 방문자의 채팅을 종료했습니다.';
+
+  @override
+  String get chatSystemVisitorLeft => '방문자가 채팅을 나갔습니다.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '응대할 사람이 없을 때 방문자가 메시지를 남겼습니다.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

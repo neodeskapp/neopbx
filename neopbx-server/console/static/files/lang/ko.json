@@ -3021,7 +3021,10 @@
       "reopened": "{name}님이 대화를 다시 열었습니다.",
       "taken": "{name}님이 대화를 맡았습니다.",
       "transferred_to_destination": "{name}님이 대화를 {to}로 되돌렸습니다.",
-      "transferred_to_person": "{name}님이 대화를 {to}님에게 넘겼습니다."
+      "transferred_to_person": "{name}님이 대화를 {to}님에게 넘겼습니다.",
+      "visitor_ended": "상담원이 방문자의 채팅을 종료했습니다.",
+      "visitor_left": "방문자가 채팅을 나갔습니다.",
+      "visitor_offline_message": "응대할 사람이 없을 때 방문자가 메시지를 남겼습니다."
     },
     "take": "맡기",
     "taken": "대화를 맡았습니다.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "방문자 설정 따름",
     "theme_dark": "어둡게",
     "theme_light": "밝게",
+    "visitor_failed": "방문자를 불러올 수 없습니다.",
+    "visitor_loading": "방문자를 불러오는 중…",
     "visitor_pages": "방문자 페이지",
     "visitor_unnamed": "방문자",
     "visitors_count_one": "방문자 {count}명",

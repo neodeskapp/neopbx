@@ -3021,7 +3021,10 @@
       "reopened": "{name} 重新打开了会话。",
       "taken": "{name} 接手了会话。",
       "transferred_to_destination": "{name} 将会话退回至 {to}。",
-      "transferred_to_person": "{name} 将会话转交给了 {to}。"
+      "transferred_to_person": "{name} 将会话转交给了 {to}。",
+      "visitor_ended": "客服人员已结束访客的聊天。",
+      "visitor_left": "访客已离开聊天。",
+      "visitor_offline_message": "访客在无人值守时留下了消息。"
     },
     "take": "接手",
     "taken": "你已接手此会话。",
@@ -5147,6 +5150,8 @@
     "theme_auto": "跟随访客",
     "theme_dark": "深色",
     "theme_light": "浅色",
+    "visitor_failed": "无法加载访客。",
+    "visitor_loading": "正在加载访客…",
     "visitor_pages": "访客分页",
     "visitor_unnamed": "访客",
     "visitors_count_one": "{count} 位访客",

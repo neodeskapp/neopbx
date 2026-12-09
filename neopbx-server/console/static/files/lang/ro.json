@@ -3021,7 +3021,10 @@
       "reopened": "{name} a redeschis conversația.",
       "taken": "{name} a preluat conversația.",
       "transferred_to_destination": "{name} a trimis conversația înapoi la {to}.",
-      "transferred_to_person": "{name} a predat conversația lui {to}."
+      "transferred_to_person": "{name} a predat conversația lui {to}.",
+      "visitor_ended": "Un agent a încheiat chatul vizitatorului.",
+      "visitor_left": "Vizitatorul a părăsit chatul.",
+      "visitor_offline_message": "Vizitatorul a lăsat un mesaj când nu era nimeni disponibil."
     },
     "take": "Preia",
     "taken": "Ai preluat conversația.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Ca la vizitator",
     "theme_dark": "Întunecat",
     "theme_light": "Luminos",
+    "visitor_failed": "Vizitatorul nu a putut fi încărcat.",
+    "visitor_loading": "Se încarcă vizitatorul…",
     "visitor_pages": "Pagini de vizitatori",
     "visitor_unnamed": "Vizitator",
     "visitors_count_one": "{count} vizitator",

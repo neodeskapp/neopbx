@@ -3021,7 +3021,10 @@
       "reopened": "{name} volvió a abrir la conversación.",
       "taken": "{name} tomó la conversación.",
       "transferred_to_destination": "{name} devolvió la conversación a {to}.",
-      "transferred_to_person": "{name} cedió la conversación a {to}."
+      "transferred_to_person": "{name} cedió la conversación a {to}.",
+      "visitor_ended": "Un agente terminó el chat del visitante.",
+      "visitor_left": "El visitante salió del chat.",
+      "visitor_offline_message": "El visitante dejó un mensaje cuando no había nadie disponible."
     },
     "take": "Atender",
     "taken": "Has tomado la conversación.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Según el visitante",
     "theme_dark": "Oscuro",
     "theme_light": "Claro",
+    "visitor_failed": "No se pudo cargar el visitante.",
+    "visitor_loading": "Cargando el visitante…",
     "visitor_pages": "Páginas de visitantes",
     "visitor_unnamed": "Visitante",
     "visitors_count_one": "{count} visitante",

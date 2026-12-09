@@ -1256,6 +1256,15 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'เจ้าหน้าที่จบแชทของผู้เยี่ยมชมแล้ว';
+
+  @override
+  String get chatSystemVisitorLeft => 'ผู้เยี่ยมชมออกจากแชทแล้ว';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'ผู้เยี่ยมชมฝากข้อความไว้ขณะที่ไม่มีใครว่าง';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

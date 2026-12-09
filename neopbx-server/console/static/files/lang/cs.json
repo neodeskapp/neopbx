@@ -3021,7 +3021,10 @@
       "reopened": "{name} znovu otevřel konverzaci.",
       "taken": "{name} převzal konverzaci.",
       "transferred_to_destination": "{name} vrátil konverzaci do {to}.",
-      "transferred_to_person": "{name} předal konverzaci uživateli {to}."
+      "transferred_to_person": "{name} předal konverzaci uživateli {to}.",
+      "visitor_ended": "Pracovník ukončil chat návštěvníka.",
+      "visitor_left": "Návštěvník opustil chat.",
+      "visitor_offline_message": "Návštěvník zanechal zprávu, když nikdo nebyl k dispozici."
     },
     "take": "Převzít",
     "taken": "Převzali jste konverzaci.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Podle návštěvníka",
     "theme_dark": "Tmavý",
     "theme_light": "Světlý",
+    "visitor_failed": "Návštěvníka se nepodařilo načíst.",
+    "visitor_loading": "Načítání návštěvníka…",
     "visitor_pages": "Stránky návštěvníků",
     "visitor_unnamed": "Návštěvník",
     "visitors_count_one": "Návštěvníků: {count}",

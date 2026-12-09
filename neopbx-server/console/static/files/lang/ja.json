@@ -3021,7 +3021,10 @@
       "reopened": "{name} が会話を再開しました。",
       "taken": "{name} が会話を引き受けました。",
       "transferred_to_destination": "{name} が会話を {to} へ戻しました。",
-      "transferred_to_person": "{name} が会話を {to} へ引き継ぎました。"
+      "transferred_to_person": "{name} が会話を {to} へ引き継ぎました。",
+      "visitor_ended": "担当者が訪問者のチャットを終了しました。",
+      "visitor_left": "訪問者がチャットを終了しました。",
+      "visitor_offline_message": "対応できる担当者がいない間に、訪問者がメッセージを残しました。"
     },
     "take": "担当する",
     "taken": "会話を引き受けました。",
@@ -5147,6 +5150,8 @@
     "theme_auto": "訪問者に合わせる",
     "theme_dark": "ダーク",
     "theme_light": "ライト",
+    "visitor_failed": "訪問者を読み込めませんでした。",
+    "visitor_loading": "訪問者を読み込んでいます…",
     "visitor_pages": "訪問者のページ",
     "visitor_unnamed": "訪問者",
     "visitors_count_one": "{count} 人の訪問者",

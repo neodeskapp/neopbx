@@ -3,7 +3,7 @@
   conversation with a contact, Take as the one primary action while it
   waits, and the menu with what the reader may do: members, rename, mute,
   hand on, close or open again, export, leave and delete (apart, asking
-  first). Each action says near here that it worked or why not.
+  first). A website visitor's conversation also shows who the visitor is. Each action says near here that it worked or why not.
 -->
 <script lang="ts">
 	import {
@@ -25,6 +25,7 @@
 	import MenuItem from '#lib/ui/MenuItem.svelte';
 	import Status from '#lib/ui/Status.svelte';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import ConversationVisitorSheet from '#lib/livechat/ConversationVisitorSheet.svelte';
 	import { conversationSub, STATE_KEY, STATE_TONE } from './logic.ts';
 
 	interface Props {
@@ -41,6 +42,7 @@
 	let { conversation: c, me, back, onchange, ongone, onmembers, ontransfer }: Props = $props();
 
 	let busy = $state(false);
+	let showVisitor = $state(false);
 	const sub = $derived(conversationSub(c, t));
 
 	async function run(action: () => Promise<ChatConversation | undefined>, done: string) {
@@ -155,6 +157,11 @@
 				{#if c.kind === 'group' || c.kind === 'department'}
 					<MenuItem icon="group" onselect={onmembers}>{t('chat.members')}</MenuItem>
 				{/if}
+				{#if c.channel === 'web'}
+					<MenuItem icon="person" haspopup="dialog" onselect={() => (showVisitor = true)}
+						>{t('live_chat.facts_label')}</MenuItem
+					>
+				{/if}
 				{#if c.kind === 'group' && c.can.manage}
 					<MenuItem icon="drive_file_rename_outline" haspopup="dialog" onselect={() => void rename()}
 						>{t('chat.rename_ellipsis')}</MenuItem
@@ -208,6 +215,10 @@
 		{/if}
 	</div>
 </header>
+
+{#if showVisitor}
+	<ConversationVisitorSheet conversationId={c.id} onclose={() => (showVisitor = false)} />
+{/if}
 
 <style>
 	.conversation-head {

@@ -3021,7 +3021,10 @@
       "reopened": "{name} знову відкрив розмову.",
       "taken": "{name} узяв розмову.",
       "transferred_to_destination": "{name} повернув розмову до {to}.",
-      "transferred_to_person": "{name} передав розмову {to}."
+      "transferred_to_person": "{name} передав розмову {to}.",
+      "visitor_ended": "Оператор завершив чат відвідувача.",
+      "visitor_left": "Відвідувач вийшов із чату.",
+      "visitor_offline_message": "Відвідувач залишив повідомлення, коли нікого не було на зв’язку."
     },
     "take": "Взяти",
     "taken": "Ти взяв розмову.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Як у відвідувача",
     "theme_dark": "Темна",
     "theme_light": "Світла",
+    "visitor_failed": "Не вдалося завантажити відвідувача.",
+    "visitor_loading": "Завантаження відвідувача…",
     "visitor_pages": "Сторінки відвідувачів",
     "visitor_unnamed": "Відвідувач",
     "visitors_count_one": "{count} відвідувач",

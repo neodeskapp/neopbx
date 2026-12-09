@@ -3021,7 +3021,10 @@
       "reopened": "{name} öppnade konversationen igen.",
       "taken": "{name} tog konversationen.",
       "transferred_to_destination": "{name} skickade tillbaka konversationen till {to}.",
-      "transferred_to_person": "{name} lämnade över konversationen till {to}."
+      "transferred_to_person": "{name} lämnade över konversationen till {to}.",
+      "visitor_ended": "En handläggare avslutade besökarens chatt.",
+      "visitor_left": "Besökaren lämnade chatten.",
+      "visitor_offline_message": "Besökaren lämnade ett meddelande när ingen var tillgänglig."
     },
     "take": "Ta över",
     "taken": "Du tog konversationen.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Följer besökaren",
     "theme_dark": "Mörkt",
     "theme_light": "Ljust",
+    "visitor_failed": "Besökaren kunde inte läsas in.",
+    "visitor_loading": "Läser in besökaren…",
     "visitor_pages": "Sidor med besökare",
     "visitor_unnamed": "Besökare",
     "visitors_count_one": "{count} besökare",

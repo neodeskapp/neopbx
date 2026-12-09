@@ -3021,7 +3021,10 @@
       "reopened": "{name} opened the conversation again.",
       "taken": "{name} took the conversation.",
       "transferred_to_destination": "{name} sent the conversation back to {to}.",
-      "transferred_to_person": "{name} handed the conversation to {to}."
+      "transferred_to_person": "{name} handed the conversation to {to}.",
+      "visitor_ended": "An agent ended the visitor's chat.",
+      "visitor_left": "The visitor left the chat.",
+      "visitor_offline_message": "The visitor left a message while nobody was available."
     },
     "take": "Take",
     "taken": "You took the conversation.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Follow the visitor",
     "theme_dark": "Dark",
     "theme_light": "Light",
+    "visitor_failed": "The visitor could not be loaded.",
+    "visitor_loading": "Loading the visitor…",
     "visitor_pages": "Pages of visitors",
     "visitor_unnamed": "Visitor",
     "visitors_count_one": "{count} visitor",

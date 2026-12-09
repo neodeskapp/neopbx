@@ -1857,6 +1857,18 @@
       }
     }
   },
+  "chatSystemVisitorEnded": "An agent ended the visitor's chat.",
+  "@chatSystemVisitorEnded": {
+    "description": "Product key chat.system.visitor_ended"
+  },
+  "chatSystemVisitorLeft": "The visitor left the chat.",
+  "@chatSystemVisitorLeft": {
+    "description": "Product key chat.system.visitor_left"
+  },
+  "chatSystemVisitorOfflineMessage": "The visitor left a message while nobody was available.",
+  "@chatSystemVisitorOfflineMessage": {
+    "description": "Product key chat.system.visitor_offline_message"
+  },
   "chatTabUnread": "{label} ({count})",
   "@chatTabUnread": {
     "description": "Product key mobile.chat.tab_unread",

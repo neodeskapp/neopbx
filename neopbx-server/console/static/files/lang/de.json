@@ -3021,7 +3021,10 @@
       "reopened": "{name} hat die Unterhaltung wieder geöffnet.",
       "taken": "{name} hat die Unterhaltung übernommen.",
       "transferred_to_destination": "{name} hat die Unterhaltung an {to} zurückgegeben.",
-      "transferred_to_person": "{name} hat die Unterhaltung an {to} weitergegeben."
+      "transferred_to_person": "{name} hat die Unterhaltung an {to} weitergegeben.",
+      "visitor_ended": "Ein Mitarbeiter hat den Chat des Besuchers beendet.",
+      "visitor_left": "Der Besucher hat den Chat verlassen.",
+      "visitor_offline_message": "Der Besucher hat eine Nachricht hinterlassen, als niemand erreichbar war."
     },
     "take": "Übernehmen",
     "taken": "Du hast die Unterhaltung übernommen.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Wie beim Besucher",
     "theme_dark": "Dunkel",
     "theme_light": "Hell",
+    "visitor_failed": "Der Besucher konnte nicht geladen werden.",
+    "visitor_loading": "Besucher wird geladen…",
     "visitor_pages": "Seiten der Besucher",
     "visitor_unnamed": "Besucher",
     "visitors_count_one": "{count} Besucher",

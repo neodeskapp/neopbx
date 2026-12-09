@@ -3021,7 +3021,10 @@
       "reopened": "{name} újra megnyitotta a beszélgetést.",
       "taken": "{name} átvette a beszélgetést.",
       "transferred_to_destination": "{name} visszaküldte a beszélgetést ide: {to}.",
-      "transferred_to_person": "{name} átadta a beszélgetést neki: {to}."
+      "transferred_to_person": "{name} átadta a beszélgetést neki: {to}.",
+      "visitor_ended": "Egy ügyintéző befejezte a látogató chatjét.",
+      "visitor_left": "A látogató kilépett a chatből.",
+      "visitor_offline_message": "A látogató üzenetet hagyott, amikor senki sem volt elérhető."
     },
     "take": "Átvétel",
     "taken": "Átvetted a beszélgetést.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "A látogatóét követi",
     "theme_dark": "Sötét",
     "theme_light": "Világos",
+    "visitor_failed": "A látogatót nem sikerült betölteni.",
+    "visitor_loading": "A látogató betöltése…",
     "visitor_pages": "Látogatók oldalai",
     "visitor_unnamed": "Látogató",
     "visitors_count_one": "{count} látogató",

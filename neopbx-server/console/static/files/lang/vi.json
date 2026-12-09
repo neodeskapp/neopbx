@@ -3021,7 +3021,10 @@
       "reopened": "{name} đã mở lại cuộc trò chuyện.",
       "taken": "{name} đã nhận cuộc trò chuyện.",
       "transferred_to_destination": "{name} đã chuyển cuộc trò chuyện về lại {to}.",
-      "transferred_to_person": "{name} đã chuyển cuộc trò chuyện cho {to}."
+      "transferred_to_person": "{name} đã chuyển cuộc trò chuyện cho {to}.",
+      "visitor_ended": "Một nhân viên đã kết thúc cuộc trò chuyện của khách truy cập.",
+      "visitor_left": "Khách truy cập đã rời cuộc trò chuyện.",
+      "visitor_offline_message": "Khách truy cập đã để lại tin nhắn khi không có ai trực."
     },
     "take": "Nhận",
     "taken": "Bạn đã nhận cuộc trò chuyện.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Theo khách",
     "theme_dark": "Tối",
     "theme_light": "Sáng",
+    "visitor_failed": "Không thể tải khách truy cập.",
+    "visitor_loading": "Đang tải khách truy cập…",
     "visitor_pages": "Các trang khách",
     "visitor_unnamed": "Khách",
     "visitors_count_one": "{count} khách",

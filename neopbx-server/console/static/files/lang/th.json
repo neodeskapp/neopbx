@@ -3021,7 +3021,10 @@
       "reopened": "{name} เปิดการสนทนาอีกครั้ง",
       "taken": "{name} รับการสนทนาแล้ว",
       "transferred_to_destination": "{name} ส่งการสนทนากลับไปยัง {to}",
-      "transferred_to_person": "{name} ส่งต่อการสนทนาให้ {to}"
+      "transferred_to_person": "{name} ส่งต่อการสนทนาให้ {to}",
+      "visitor_ended": "เจ้าหน้าที่จบแชทของผู้เยี่ยมชมแล้ว",
+      "visitor_left": "ผู้เยี่ยมชมออกจากแชทแล้ว",
+      "visitor_offline_message": "ผู้เยี่ยมชมฝากข้อความไว้ขณะที่ไม่มีใครว่าง"
     },
     "take": "รับเรื่อง",
     "taken": "คุณรับการสนทนาแล้ว",
@@ -5147,6 +5150,8 @@
     "theme_auto": "ตามผู้เยี่ยมชม",
     "theme_dark": "มืด",
     "theme_light": "สว่าง",
+    "visitor_failed": "โหลดผู้เยี่ยมชมไม่ได้",
+    "visitor_loading": "กำลังโหลดผู้เยี่ยมชม…",
     "visitor_pages": "หน้าของผู้เยี่ยมชม",
     "visitor_unnamed": "ผู้เยี่ยมชม",
     "visitors_count_one": "{count} ผู้เยี่ยมชม",

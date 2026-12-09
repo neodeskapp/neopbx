@@ -3021,7 +3021,10 @@
       "reopened": "{name} membuka percakapan kembali.",
       "taken": "{name} mengambil percakapan.",
       "transferred_to_destination": "{name} mengembalikan percakapan ke {to}.",
-      "transferred_to_person": "{name} menyerahkan percakapan kepada {to}."
+      "transferred_to_person": "{name} menyerahkan percakapan kepada {to}.",
+      "visitor_ended": "Seorang agen mengakhiri obrolan pengunjung.",
+      "visitor_left": "Pengunjung meninggalkan obrolan.",
+      "visitor_offline_message": "Pengunjung meninggalkan pesan saat tidak ada yang tersedia."
     },
     "take": "Ambil",
     "taken": "Anda mengambil percakapan.",
@@ -5147,6 +5150,8 @@
     "theme_auto": "Ikuti pengunjung",
     "theme_dark": "Gelap",
     "theme_light": "Terang",
+    "visitor_failed": "Pengunjung tidak dapat dimuat.",
+    "visitor_loading": "Memuat pengunjung…",
     "visitor_pages": "Halaman pengunjung",
     "visitor_unnamed": "Pengunjung",
     "visitors_count_one": "{count} pengunjung",
