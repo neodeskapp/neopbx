@@ -625,6 +625,17 @@
         "required": [],
         "type": "object"
        },
+       "CallFlowConfigShowCallerAs": {
+        "additionalProperties": false,
+        "description": "The settings of a show caller as component.",
+        "properties": {
+         "name": {
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
        "CallFlowConfigSpeechInput": {
         "additionalProperties": false,
         "description": "The settings of a speech input component.",
@@ -674,6 +685,17 @@
           },
           "maxItems": 100,
           "type": "array"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "CallFlowConfigTagCall": {
+        "additionalProperties": false,
+        "description": "The settings of a tag call component.",
+        "properties": {
+         "tag": {
+          "type": "string"
          }
         },
         "required": [],
@@ -946,6 +968,12 @@
             "$ref": "#/$defs/CallFlowConfigMakeCall"
            },
            {
+            "$ref": "#/$defs/CallFlowConfigTagCall"
+           },
+           {
+            "$ref": "#/$defs/CallFlowConfigShowCallerAs"
+           },
+           {
             "$ref": "#/$defs/CallFlowConfigRecordCall"
            },
            {
@@ -991,6 +1019,8 @@
            "chat_post",
            "webhook_event",
            "make_call",
+           "tag_call",
+           "show_caller_as",
            "record_call",
            "queue_status",
            "extension_status"
