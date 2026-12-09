@@ -326,7 +326,8 @@ because keys and sessions cannot move to another phone.
   token guard and app switcher privacy cover, Sessions and devices via `GET /api/me/app-sessions`,
   `DELETE /api/me/app-sessions/{session_id}`, `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}`,
   `POST /api/auth/logout-everywhere` and `GET /api/me/devices` with this phone marked and every app
-  session removable including this phone's, and sign out of this phone), and About (app version,
+  session removable including this phone's; ending another sign-in asks for the app's step-up
+  first, `lib/features/sign_in/app_step_up.dart`, and sign out of this phone), and About (app version,
   server version per phone system from `GET /api/health`, open-source licences and Save diagnostics).
 - **First run and microphone state** (`lib/features/settings/first_run_screen.dart`,
   `no_microphone_view.dart`): after the first sign-in, `/setup` walks through confirming the phone

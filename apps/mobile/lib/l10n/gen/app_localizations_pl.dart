@@ -2846,6 +2846,39 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kod z twojej aplikacji';
+
+  @override
+  String get stepUpCodeHint => 'Albo jeden z twoich kodów odzyskiwania.';
+
+  @override
+  String get stepUpCodeRequired => 'Wpisz kod.';
+
+  @override
+  String get stepUpConfirm => 'Potwierdź';
+
+  @override
+  String get stepUpFailed => 'Hasło lub kod jest błędne.';
+
+  @override
+  String get stepUpMessage => 'Ta zmiana wymaga ponownie twojego hasła.';
+
+  @override
+  String get stepUpPasskey => 'Użyj klucza dostępu';
+
+  @override
+  String get stepUpPasskeyFailed => 'To się nie udało. Klucz bezpieczeństwa bez PIN-u potrzebuje też hasła.';
+
+  @override
+  String get stepUpPassword => 'Twoje hasło';
+
+  @override
+  String get stepUpPasswordRequired => 'Wpisz hasło.';
+
+  @override
+  String get stepUpTitle => 'Potwierdź, że to ty';
+
+  @override
   String get stop => 'Zatrzymaj';
 
   @override

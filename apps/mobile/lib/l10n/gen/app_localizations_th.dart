@@ -2821,6 +2821,39 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'รหัสจากแอปของคุณ';
+
+  @override
+  String get stepUpCodeHint => 'หรือรหัสกู้คืนรหัสใดรหัสหนึ่งของคุณ';
+
+  @override
+  String get stepUpCodeRequired => 'ใส่รหัส';
+
+  @override
+  String get stepUpConfirm => 'ยืนยัน';
+
+  @override
+  String get stepUpFailed => 'รหัสผ่านหรือรหัสไม่ถูกต้อง';
+
+  @override
+  String get stepUpMessage => 'การเปลี่ยนนี้ต้องใช้รหัสผ่านของคุณอีกครั้ง';
+
+  @override
+  String get stepUpPasskey => 'ใช้พาสคีย์';
+
+  @override
+  String get stepUpPasskeyFailed => 'ไม่สำเร็จ คีย์ความปลอดภัยที่ไม่มี PIN ต้องใช้รหัสผ่านของคุณด้วย';
+
+  @override
+  String get stepUpPassword => 'รหัสผ่านของคุณ';
+
+  @override
+  String get stepUpPasswordRequired => 'ใส่รหัสผ่าน';
+
+  @override
+  String get stepUpTitle => 'ยืนยันว่าเป็นคุณ';
+
+  @override
   String get stop => 'หยุด';
 
   @override

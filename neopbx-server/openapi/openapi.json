@@ -2539,7 +2539,7 @@
           "apps"
         ],
         "summary": "Remove one of your own app sessions",
-        "description": "Ends the install’s access and refresh tokens and removes its linked calling device.",
+        "description": "Ends the install’s access and refresh tokens and removes its linked calling device. From the phone app, another install than the app itself needs the app's step-up (`POST /api/app/step-up`), else 403 `step_up_required`.",
         "security": [
           {
             "session": []
@@ -7006,7 +7006,7 @@
         "operationId": "signOutEverywhere",
         "tags": ["auth"],
         "summary": "End every session of the account",
-        "description": "Ends every browser and app session of the account, the caller's own too. A browser session or the person's own phone app; API tokens get 403 `token_not_allowed`.",
+        "description": "Ends every browser and app session of the account, the caller's own too. A browser session or the person's own phone app after its step-up (`POST /api/app/step-up`), else 403 `step_up_required`; API tokens get 403 `token_not_allowed`.",
         "security": [
           { "session": [] },
           { "appAccess": [], "appProof": [] }
@@ -9480,7 +9480,7 @@
         "operationId": "endMySession",
         "tags": ["me"],
         "summary": "End one of the own sessions",
-        "description": "Ends one browser session of the signed-in person, also from their own phone app. API tokens get 403 `token_not_allowed`.",
+        "description": "Ends one browser session of the signed-in person, also from their own phone app after its step-up (`POST /api/app/step-up`), else 403 `step_up_required`. API tokens get 403 `token_not_allowed`.",
         "security": [
           { "session": [] },
           { "appAccess": [], "appProof": [] }

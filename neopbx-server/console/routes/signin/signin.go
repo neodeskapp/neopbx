@@ -46,7 +46,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/login", h.login, login)
 	d.Router.Post("/api/auth/login/second-factor", h.secondFactor, second)
 	d.Router.Post("/api/auth/logout", h.logout)
-	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.OwnSignIns)
+	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.OwnSignIns, a.AppStepUp)
 	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
 	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly, second)

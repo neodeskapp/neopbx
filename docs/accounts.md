@@ -223,8 +223,10 @@ with `session_idle`, `session_expired` or `session_signed_out`.
 
 `GET /api/me/sessions`, `DELETE /api/me/sessions/{id}` and `POST /api/auth/logout-everywhere`
 take a browser session or the person's own phone app ([app-sign-in.md](app-sign-in.md)), never an
-API token and not while signed in as someone else. Signing out everywhere ends every browser and
-app session of the account, the one that asked too.
+API token and not while signed in as someone else. From the phone app, ending a session and
+signing out everywhere need the app's step-up (`POST /api/app/step-up`, five minutes) and
+otherwise answer 403 `step_up_required`; the list does not. Signing out everywhere ends every
+browser and app session of the account, the one that asked too.
 
 The CSRF token (cookie `neopbx_csrf`, header `X-CSRF-Token`) is bound to the session: its MAC
 covers a value only the session has, so a token from another session or from before sign-in fails.

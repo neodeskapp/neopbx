@@ -33,6 +33,12 @@ func (h *handlers) removeOwn(w http.ResponseWriter, r *http.Request) {
 			routeutil.Forbidden(w, r)
 			return
 		}
+		// The app ends itself freely; another install of the person only
+		// after its step-up, as it ends their browsers (#1026)
+		if p.App != nil && r.PathValue("session_id") != p.App.ID && !h.a.SessionSteppedUp(r) {
+			fail(w, r, http.StatusForbidden, "step_up_required")
+			return
+		}
 		h.remove(w, r, id)
 	}
 }

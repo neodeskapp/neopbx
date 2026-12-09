@@ -2837,6 +2837,39 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Mã từ ứng dụng của bạn';
+
+  @override
+  String get stepUpCodeHint => 'Hoặc một trong các mã khôi phục của bạn.';
+
+  @override
+  String get stepUpCodeRequired => 'Nhập mã.';
+
+  @override
+  String get stepUpConfirm => 'Xác nhận';
+
+  @override
+  String get stepUpFailed => 'Mật khẩu hoặc mã không đúng.';
+
+  @override
+  String get stepUpMessage => 'Thay đổi này cần mật khẩu của bạn một lần nữa.';
+
+  @override
+  String get stepUpPasskey => 'Dùng khóa truy cập';
+
+  @override
+  String get stepUpPasskeyFailed => 'Không thành công. Khóa bảo mật không có PIN cũng cần mật khẩu của bạn.';
+
+  @override
+  String get stepUpPassword => 'Mật khẩu của bạn';
+
+  @override
+  String get stepUpPasswordRequired => 'Nhập mật khẩu.';
+
+  @override
+  String get stepUpTitle => 'Xác nhận đó là bạn';
+
+  @override
   String get stop => 'Dừng';
 
   @override
