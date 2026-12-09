@@ -7790,7 +7790,7 @@
     "schedule_saved": "Se guardó {name}.",
     "schedule_this": "Programar",
     "schedule_when": "Cuándo se envía",
-    "schedules_description": "Informes que se envían por correo según una programación. Cada uno se ejecuta con lo que puede ver la última persona que lo guardó.",
+    "schedules_description": "Cada uno se ejecuta con lo que puede ver la última persona que lo guardó.",
     "schedules_empty": "Aún no hay informes programados.",
     "schedules_failed": "No se pudieron cargar los informes programados.",
     "schedules_loading": "Cargando los informes programados…",

@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} è stato salvato.",
     "schedule_this": "Pianifica",
     "schedule_when": "Quando parte",
-    "schedules_description": "Report inviati per e-mail secondo una pianificazione. Ognuno viene eseguito con ciò che può vedere l'ultima persona che l'ha salvato.",
+    "schedules_description": "Ognuno viene eseguito con ciò che può vedere l'ultima persona che l'ha salvato.",
     "schedules_empty": "Ancora nessun report pianificato.",
     "schedules_failed": "Impossibile caricare i report pianificati.",
     "schedules_loading": "Caricamento dei report pianificati…",

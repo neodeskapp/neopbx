@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} is opgeslagen.",
     "schedule_this": "Plannen",
     "schedule_when": "Wanneer het vertrekt",
-    "schedules_description": "Rapporten die volgens een planning per e-mail vertrekken. Elk rapport draait met wat de persoon die het als laatste opsloeg mag zien.",
+    "schedules_description": "Elk rapport draait met wat de persoon die het als laatste opsloeg mag zien.",
     "schedules_empty": "Nog geen rapporten gepland.",
     "schedules_failed": "De geplande rapporten konden niet worden geladen.",
     "schedules_loading": "Geplande rapporten laden…",

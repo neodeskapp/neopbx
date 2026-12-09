@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} blev gemt.",
     "schedule_this": "Planlæg",
     "schedule_when": "Hvornår den sendes",
-    "schedules_description": "Rapporter, der sendes med mail efter en plan. Hver kører med det, personen der sidst gemte den, må se.",
+    "schedules_description": "Hver kører med det, personen der sidst gemte den, må se.",
     "schedules_empty": "Ingen rapporter er planlagt endnu.",
     "schedules_failed": "De planlagte rapporter kunne ikke indlæses.",
     "schedules_loading": "Indlæser planlagte rapporter…",

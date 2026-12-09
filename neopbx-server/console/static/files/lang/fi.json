@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} tallennettiin.",
     "schedule_this": "Ajasta",
     "schedule_when": "Milloin se lähtee",
-    "schedules_description": "Raportit, jotka lähtevät sähköpostilla ajastetusti. Kukin ajetaan sillä, mitä sen viimeksi tallentanut henkilö saa nähdä.",
+    "schedules_description": "Kukin ajetaan sillä, mitä sen viimeksi tallentanut henkilö saa nähdä.",
     "schedules_empty": "Raportteja ei ole vielä ajastettu.",
     "schedules_failed": "Ajastettuja raportteja ei voitu ladata.",
     "schedules_loading": "Ladataan ajastettuja raportteja…",

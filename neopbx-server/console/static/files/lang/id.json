@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} telah disimpan.",
     "schedule_this": "Jadwalkan",
     "schedule_when": "Kapan dikirim",
-    "schedules_description": "Laporan yang dikirim lewat email sesuai jadwal. Masing-masing berjalan dengan apa yang boleh dilihat oleh orang yang terakhir menyimpannya.",
+    "schedules_description": "Masing-masing berjalan dengan apa yang boleh dilihat oleh orang yang terakhir menyimpannya.",
     "schedules_empty": "Belum ada laporan terjadwal.",
     "schedules_failed": "Laporan terjadwal tidak dapat dimuat.",
     "schedules_loading": "Memuat laporan terjadwal…",

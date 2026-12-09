@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} a été enregistré.",
     "schedule_this": "Planifier",
     "schedule_when": "Quand il part",
-    "schedules_description": "Rapports envoyés par e-mail selon un planning. Chacun s'exécute avec ce que la dernière personne qui l'a enregistré peut voir.",
+    "schedules_description": "Chacun s'exécute avec ce que la dernière personne qui l'a enregistré peut voir.",
     "schedules_empty": "Aucun rapport n'est encore planifié.",
     "schedules_failed": "Les rapports planifiés n'ont pas pu être chargés.",
     "schedules_loading": "Chargement des rapports planifiés…",

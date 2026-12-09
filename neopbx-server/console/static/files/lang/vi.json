@@ -7790,7 +7790,7 @@
     "schedule_saved": "Đã lưu {name}.",
     "schedule_this": "Lên lịch",
     "schedule_when": "Khi nào gửi",
-    "schedules_description": "Báo cáo được gửi qua thư theo lịch. Mỗi báo cáo chạy với những gì người lưu gần nhất được phép xem.",
+    "schedules_description": "Mỗi báo cáo chạy với những gì người lưu gần nhất được phép xem.",
     "schedules_empty": "Chưa có báo cáo nào được lên lịch.",
     "schedules_failed": "Không thể tải các báo cáo theo lịch.",
     "schedules_loading": "Đang tải các báo cáo theo lịch…",

@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} kaydedildi.",
     "schedule_this": "Zamanla",
     "schedule_when": "Ne zaman gönderilir",
-    "schedules_description": "Bir zamanlamaya göre e-postayla giden raporlar. Her biri, onu en son kaydeden kişinin görebildikleriyle çalışır.",
+    "schedules_description": "Her biri, onu en son kaydeden kişinin görebildikleriyle çalışır.",
     "schedules_empty": "Henüz zamanlanmış rapor yok.",
     "schedules_failed": "Zamanlanmış raporlar yüklenemedi.",
     "schedules_loading": "Zamanlanmış raporlar yükleniyor…",

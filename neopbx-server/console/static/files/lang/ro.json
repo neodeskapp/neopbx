@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} a fost salvat.",
     "schedule_this": "Programează",
     "schedule_when": "Când pleacă",
-    "schedules_description": "Rapoarte care pleacă prin e-mail după un program. Fiecare rulează cu ce are voie să vadă persoana care l-a salvat ultima.",
+    "schedules_description": "Fiecare rulează cu ce are voie să vadă persoana care l-a salvat ultima.",
     "schedules_empty": "Încă nu sunt rapoarte programate.",
     "schedules_failed": "Rapoartele programate nu au putut fi încărcate.",
     "schedules_loading": "Se încarcă rapoartele programate…",

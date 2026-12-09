@@ -7790,7 +7790,7 @@
     "schedule_saved": "{name} ble lagret.",
     "schedule_this": "Planlegg",
     "schedule_when": "Når den sendes",
-    "schedules_description": "Rapporter som sendes på e-post etter en plan. Hver kjører med det personen som sist lagret den, får se.",
+    "schedules_description": "Hver kjører med det personen som sist lagret den, får se.",
     "schedules_empty": "Ingen rapporter er planlagt ennå.",
     "schedules_failed": "De planlagte rapportene kunne ikke lastes inn.",
     "schedules_loading": "Laster planlagte rapporter…",
