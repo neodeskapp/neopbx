@@ -157,6 +157,24 @@ test.describe('on a phone', () => {
 		expect(await page.locator('.screen').evaluate((el) => el.scrollTop)).toBe(0);
 	});
 
+	test('a number on the clipboard is offered on the dial pad once the browser lets the page read it', async ({
+		page,
+		context,
+		browserName
+	}) => {
+		test.skip(browserName !== 'chromium', 'only Chromium has the clipboard-read permission');
+		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+		await openCaller(page, '/phone');
+		await page.evaluate(() => navigator.clipboard.writeText('+49 (0)30 231 25-417'));
+		await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+		const offer = page.locator('.match.clip');
+		await expect(offer).toContainText('+49 30 23125 417');
+		await expect(offer).toContainText('Number from clipboard');
+		// Typing hides it; the matches take its place
+		await page.getByRole('group', { name: 'Keys' }).getByRole('button', { name: '2', exact: true }).click();
+		await expect(offer).toHaveCount(0);
+	});
+
 	test('a pasted number loses its formatting', async ({ page, browserName }) => {
 		await openCaller(page, '/phone');
 		await expect(page.getByRole('group', { name: 'Keys' })).toBeVisible();
