@@ -25,6 +25,19 @@ export function canPaste(nav: ClipboardHost | undefined): boolean {
 	return reader(nav) !== null;
 }
 
+/** A date, which is written like a number but is none: "09.12.2026", "2026-12-09", "12/9/26" */
+const DATE = /^\d{1,4}[./-]\d{1,2}[./-]\d{1,4}$/;
+
+/**
+ * What the dial pad offers by itself: a number of three digits and more
+ * that is not a date. A click on Paste takes any number.
+ */
+function offerable(text: string): string {
+	if (DATE.test(text.trim())) return '';
+	const n = cleanNumber(text) ?? '';
+	return n.replace(/[^0-9]/g, '').length >= 3 ? n : '';
+}
+
 /**
  * The number on the clipboard when the page may read it without asking,
  * '' otherwise: no permission yet, no clipboard, or text that is no number.
@@ -36,7 +49,7 @@ export async function offeredNumber(nav: ClipboardHost | undefined): Promise<str
 	try {
 		const p = await nav.permissions.query({ name: 'clipboard-read' as PermissionName });
 		if (p.state !== 'granted') return '';
-		return cleanNumber(await read()) ?? '';
+		return offerable(await read());
 	} catch {
 		// Firefox and Safari do not know the permission name
 		return '';

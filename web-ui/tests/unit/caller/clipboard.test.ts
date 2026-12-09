@@ -41,6 +41,10 @@ describe('smart paste', () => {
 
 	test('text that is no number is not offered', async () => {
 		expect(await offeredNumber(host('Meeting at 3 with Lea', 'granted'))).toBe('');
+		// A date or a single digit is written like a number, but is none to call
+		for (const text of ['09.12.2026', '2026-12-09', '12/9/26', '1', '42'])
+			expect(await offeredNumber(host(text, 'granted'))).toBe('');
+		expect(await offeredNumber(host('201', 'granted'))).toBe('201');
 	});
 
 	test('Paste reads the clipboard on a click and keeps only the number', async () => {
