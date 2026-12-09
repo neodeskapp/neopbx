@@ -5975,7 +5975,6 @@
       "app_unlock": "Kilidi aç",
       "appearance": "Görünüm",
       "call_waiting": "Çağrı bekletme",
-      "call_waiting_hint": "Görüşmedeyken ikinci bir aramanın çalmasına izin ver.",
       "calls": "Aramalar",
       "close": "Ayarları kapat",
       "default_route": "Varsayılan ses yolu",
@@ -6001,7 +6000,6 @@
       "move_up": "Yukarı taşı",
       "noise_default": "Varsayılan olarak gürültü azaltma",
       "notify_calls": "Gelen aramalar",
-      "notify_calls_hint": "Hiçbir aramayı kaçırmaman için her zaman açık.",
       "notify_hide_preview": "Göndereni ve mesaj metnini gizle",
       "notify_hide_preview_hint": "Hızlı yanıt olmadan yalnızca NeoPBX ve Yeni mesaj gösterir.",
       "notify_messages": "Mesajlar",
@@ -6037,8 +6035,6 @@
       "sign_out_phone_confirm": "Tekrar giriş yapana kadar bu telefonda {name} üzerinden arama almayacaksın.",
       "smart_paste": "Akıllı yapıştırma",
       "smart_paste_hint": "Panoda telefon numarası olduğunda aramayı veya yapıştırmayı öner.",
-      "text_size": "Metin boyutu",
-      "text_size_hint": "Telefonun metin boyutu ayarını takip eder.",
       "title": "Ayarlar",
       "version": "Sürüm {version}",
       "vibration": "Titreşim"
@@ -6091,7 +6087,6 @@
       "recovery_text": "Bu telefonu kaybedersen her kod seni bir kez oturum açtırır. Onları güvenli bir yerde sakla. Onları yalnızca şimdi görürsün.",
       "recovery_title": "Kurtarma kodlarını kaydet",
       "scan_qr": "QR kodu tara",
-      "server": "{host}, NeoPBX {version}",
       "session_ended": "Oturumun sunucuda sona erdiği için tekrar oturum açman gerekiyor.",
       "session_migrated": "Uygulama oturum açma yöntemini güncellediği için tekrar oturum açman gerekiyor.",
       "setup_new_password": "Yeni parola",
@@ -6139,7 +6134,6 @@
       "voicemail": "Sesli mesaj"
     },
     "team": {
-      "department_extension": "{department}, dahili {number}",
       "empty_text": "İş arkadaşların ve durumları burada görünür.",
       "empty_title": "Gösterilecek iş arkadaşı yok",
       "extension_line": "Dahili {number}",
@@ -6151,7 +6145,6 @@
       "queue_break": "Molada",
       "queue_none_waiting": "{state}, bekleyen yok",
       "queue_waiting": "{state}, {count} bekliyor",
-      "queues_summary": "{total} kuyruktan {active} tanesi etkin",
       "search": "Ekipte ara",
       "status_note": "Durum"
     },

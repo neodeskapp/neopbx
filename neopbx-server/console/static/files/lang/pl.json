@@ -5975,7 +5975,6 @@
       "app_unlock": "Odblokuj",
       "appearance": "Wygląd",
       "call_waiting": "Połączenie oczekujące",
-      "call_waiting_hint": "Zezwalaj na dzwonienie drugiego połączenia w trakcie rozmowy.",
       "calls": "Połączenia",
       "close": "Zamknij ustawienia",
       "default_route": "Domyślna ścieżka dźwięku",
@@ -6001,7 +6000,6 @@
       "move_up": "Przesuń w górę",
       "noise_default": "Domyślna redukcja szumów",
       "notify_calls": "Połączenia przychodzące",
-      "notify_calls_hint": "Zawsze włączone, aby nie przegapić połączenia.",
       "notify_hide_preview": "Ukryj nadawcę i treść wiadomości",
       "notify_hide_preview_hint": "Pokazuje tylko NeoPBX i Nowa wiadomość, bez szybkiej odpowiedzi.",
       "notify_messages": "Wiadomości",
@@ -6037,8 +6035,6 @@
       "sign_out_phone_confirm": "Nie będziesz odbierać połączeń z {name} na tym telefonie do ponownego zalogowania.",
       "smart_paste": "Inteligentne wklejanie",
       "smart_paste_hint": "Proponuj połączenie lub wklejenie, gdy w schowku jest numer telefonu.",
-      "text_size": "Rozmiar tekstu",
-      "text_size_hint": "Dostosowuje się do ustawienia rozmiaru tekstu telefonu.",
       "title": "Ustawienia",
       "version": "Wersja {version}",
       "vibration": "Wibracje"
@@ -6091,7 +6087,6 @@
       "recovery_text": "Każdy kod zaloguje cię raz, jeśli zgubisz ten telefon. Przechowuj je w bezpiecznym miejscu. Widzisz je tylko teraz.",
       "recovery_title": "Zapisz kody odzyskiwania",
       "scan_qr": "Zeskanuj kod QR",
-      "server": "{host}, NeoPBX {version}",
       "session_ended": "Twoja sesja zakończyła się na serwerze, więc musisz zalogować się ponownie.",
       "session_migrated": "Aplikacja zaktualizowała sposób logowania, więc musisz zalogować się ponownie.",
       "setup_new_password": "Nowe hasło",
@@ -6139,7 +6134,6 @@
       "voicemail": "Poczta głosowa"
     },
     "team": {
-      "department_extension": "{department}, numer wewnętrzny {number}",
       "empty_text": "Tu pojawiają się twoi współpracownicy i ich status.",
       "empty_title": "Brak współpracowników do pokazania",
       "extension_line": "Numer wewnętrzny {number}",
@@ -6151,7 +6145,6 @@
       "queue_break": "Na przerwie",
       "queue_none_waiting": "{state}, nikt nie czeka",
       "queue_waiting": "{state}, {count} oczekuje",
-      "queues_summary": "{active} z {total} aktywnych",
       "search": "Szukaj w zespole",
       "status_note": "Status"
     },

@@ -5975,7 +5975,6 @@
       "app_unlock": "Déverrouiller",
       "appearance": "Apparence",
       "call_waiting": "Double appel",
-      "call_waiting_hint": "Autoriser un second appel à sonner pendant un appel en cours.",
       "calls": "Appels",
       "close": "Fermer les paramètres",
       "default_route": "Sortie audio par défaut",
@@ -6001,7 +6000,6 @@
       "move_up": "Monter",
       "noise_default": "Réduction du bruit par défaut",
       "notify_calls": "Appels entrants",
-      "notify_calls_hint": "Toujours activé pour ne manquer aucun appel.",
       "notify_hide_preview": "Masquer l’expéditeur et le texte du message",
       "notify_hide_preview_hint": "Affiche uniquement NeoPBX et Nouveau message, sans réponse rapide.",
       "notify_messages": "Messages",
@@ -6037,8 +6035,6 @@
       "sign_out_phone_confirm": "Vous ne recevrez plus d’appels de {name} sur ce téléphone tant que vous ne vous reconnectez pas.",
       "smart_paste": "Collage intelligent",
       "smart_paste_hint": "Proposer d'appeler ou de coller lorsque le presse-papiers contient un numéro de téléphone.",
-      "text_size": "Taille du texte",
-      "text_size_hint": "Suit le réglage de taille du texte du téléphone.",
       "title": "Paramètres",
       "version": "Version {version}",
       "vibration": "Vibration"
@@ -6091,7 +6087,6 @@
       "recovery_text": "Chaque code vous connecte une fois si vous perdez ce téléphone. Gardez-les en lieu sûr. Vous ne les voyez que maintenant.",
       "recovery_title": "Enregistrez vos codes de récupération",
       "scan_qr": "Scanner le code QR",
-      "server": "{host}, NeoPBX {version}",
       "session_ended": "Votre session a pris fin sur le serveur, vous devez donc vous reconnecter.",
       "session_migrated": "L’application a mis à jour sa connexion, vous devez donc vous reconnecter.",
       "setup_new_password": "Nouveau mot de passe",
@@ -6139,7 +6134,6 @@
       "voicemail": "Messagerie vocale"
     },
     "team": {
-      "department_extension": "{department}, poste {number}",
       "empty_text": "Vos collègues et leur statut apparaissent ici.",
       "empty_title": "Aucun collègue à afficher",
       "extension_line": "Poste {number}",
@@ -6151,7 +6145,6 @@
       "queue_break": "En pause",
       "queue_none_waiting": "{state}, personne en attente",
       "queue_waiting": "{state}, {count} en attente",
-      "queues_summary": "{active} sur {total} actives",
       "search": "Rechercher dans l'équipe",
       "status_note": "Statut"
     },

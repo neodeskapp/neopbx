@@ -5975,7 +5975,6 @@
       "app_unlock": "Deblochează",
       "appearance": "Aspect",
       "call_waiting": "Apel în așteptare",
-      "call_waiting_hint": "Permite ca un al doilea apel să sune în timpul unui apel.",
       "calls": "Apeluri",
       "close": "Închide setările",
       "default_route": "Rută audio implicită",
@@ -6001,7 +6000,6 @@
       "move_up": "Mută în sus",
       "noise_default": "Reducere zgomot implicit",
       "notify_calls": "Apeluri primite",
-      "notify_calls_hint": "Întotdeauna activat ca să nu pierzi niciun apel.",
       "notify_hide_preview": "Ascunde expeditorul și textul mesajului",
       "notify_hide_preview_hint": "Afișează doar NeoPBX și Mesaj nou, fără răspuns rapid.",
       "notify_messages": "Mesaje",
@@ -6037,8 +6035,6 @@
       "sign_out_phone_confirm": "Nu vei mai primi apeluri de la {name} pe acest telefon până nu te conectezi din nou.",
       "smart_paste": "Lipire inteligentă",
       "smart_paste_hint": "Oferă apelarea sau lipirea când în clipboard se află un număr de telefon.",
-      "text_size": "Dimensiunea textului",
-      "text_size_hint": "Urmează setarea dimensiunii textului din telefon.",
       "title": "Setări",
       "version": "Versiunea {version}",
       "vibration": "Vibrații"
@@ -6091,7 +6087,6 @@
       "recovery_text": "Fiecare cod te autentifică o dată dacă pierzi acest telefon. Păstrează-le într-un loc sigur. Le vezi doar acum.",
       "recovery_title": "Salvează codurile de recuperare",
       "scan_qr": "Scanează codul QR",
-      "server": "{host}, NeoPBX {version}",
       "session_ended": "Sesiunea ta s-a încheiat pe server, așa că trebuie să te conectezi din nou.",
       "session_migrated": "Aplicația a actualizat modul de conectare, așa că trebuie să te conectezi din nou.",
       "setup_new_password": "Parolă nouă",
@@ -6139,7 +6134,6 @@
       "voicemail": "Mesagerie vocală"
     },
     "team": {
-      "department_extension": "{department}, extensia {number}",
       "empty_text": "Colegii tăi și starea lor apar aici.",
       "empty_title": "Niciun coleg de afișat",
       "extension_line": "Extensia {number}",
@@ -6151,7 +6145,6 @@
       "queue_break": "În pauză",
       "queue_none_waiting": "{state}, nimeni nu așteaptă",
       "queue_waiting": "{state}, {count} în așteptare",
-      "queues_summary": "{active} din {total} active",
       "search": "Caută în echipă",
       "status_note": "Stare"
     },

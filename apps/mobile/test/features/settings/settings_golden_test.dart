@@ -7,7 +7,9 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/api/server_address.dart';
 import 'package:neopbx/core/display_time.dart';
+import 'package:neopbx/core/phone_systems/phone_system.dart';
 import 'package:neopbx/core/platform/app_permissions.dart';
 import 'package:neopbx/core/platform/app_security.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
@@ -54,14 +56,32 @@ void main() {
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/sessions-$suffix.png'));
     });
 
+    // The step is there only with several phone systems to choose from.
     testWidgets('first run system step, $suffix', (tester) async {
-      await pumpApp(tester, pixelRatio: 1, dark: dark, extraPrefs: {'first_run_pending': 'true'});
+      await pumpApp(
+        tester,
+        systems: [
+          fernhill(),
+          PhoneSystem(
+            id: 'kanzlei',
+            address: ServerAddress.parse('pbx.kanzlei.example').$1!,
+            name: 'Kanzlei Voss & Partner',
+            username: 'clara',
+            displayName: 'Clara Fernhill',
+            extension: '31',
+            signedIn: true,
+          ),
+        ],
+        pixelRatio: 1,
+        dark: dark,
+        extraPrefs: {'first_run_pending': 'true'},
+      );
       await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/first-run-system-$suffix.png'));
     });
 
     testWidgets('first run audio step, $suffix', (tester) async {
       await pumpApp(tester, pixelRatio: 1, dark: dark, extraPrefs: {'first_run_pending': 'true'});
-      for (var i = 0; i < 3; i++) {
+      for (var i = 0; i < 2; i++) {
         await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
       }
@@ -99,7 +119,7 @@ void main() {
 
     testWidgets('first run calls step, $suffix', (tester) async {
       await pumpApp(tester, pixelRatio: 1, dark: dark, extraPrefs: {'first_run_pending': 'true'});
-      for (var i = 0; i < 4; i++) {
+      for (var i = 0; i < 3; i++) {
         await tester.tap(find.text('Continue'));
         await tester.pumpAndSettle();
       }

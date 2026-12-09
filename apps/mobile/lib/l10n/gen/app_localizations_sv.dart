@@ -2291,9 +2291,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get settingsCallWaiting => 'Samtal väntar';
 
   @override
-  String get settingsCallWaitingHint => 'Tillåt ett andra samtal att ringa medan du är i ett samtal.';
-
-  @override
   String get settingsCalls => 'Samtal';
 
   @override
@@ -2373,9 +2370,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Inkommande samtal';
-
-  @override
-  String get settingsNotifyCallsHint => 'Alltid på så att du inte missar något samtal.';
 
   @override
   String get settingsNotifyHidePreview => 'Dölj avsändare och meddelandetext';
@@ -2505,12 +2499,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Spela en testton';
-
-  @override
-  String get settingsTextSize => 'Textstorlek';
-
-  @override
-  String get settingsTextSizeHint => 'Följer telefonens inställning för textstorlek.';
 
   @override
   String get settingsTitle => 'Inställningar';
@@ -2708,11 +2696,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get signInScanQr => 'Skanna QR-kod';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Din session avslutades på servern, så du behöver logga in igen.';
 
   @override
@@ -2902,11 +2885,6 @@ class AppLocalizationsSv extends AppLocalizations {
   String get teamDepartment => 'Avdelning';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, anknytning $number';
-  }
-
-  @override
   String get teamEmptyText => 'Dina kollegor och deras status visas här.';
 
   @override
@@ -2964,11 +2942,6 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count väntar';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active av $total aktiva';
   }
 
   @override
@@ -3155,10 +3128,6 @@ class AppLocalizationsSv extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Hälsningarna kunde inte läsas in.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Uppringare hör en hälsning före tonen. Utan en egen spelas standardmeddelandet.';
 
   @override
   String get voicemailGroupAdmin => 'Röstbrevlåda';

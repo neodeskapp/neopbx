@@ -2280,9 +2280,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get settingsCallWaiting => 'انتظار المكالمات';
 
   @override
-  String get settingsCallWaitingHint => 'السماح برنين مكالمة ثانية أثناء وجودك في مكالمة.';
-
-  @override
   String get settingsCalls => 'المكالمات';
 
   @override
@@ -2362,9 +2359,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'المكالمات الواردة';
-
-  @override
-  String get settingsNotifyCallsHint => 'مفعّل دائمًا حتى لا تفوتك أي مكالمة.';
 
   @override
   String get settingsNotifyHidePreview => 'إخفاء المرسل ونص الرسالة';
@@ -2493,12 +2487,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'تشغيل نغمة اختبار';
-
-  @override
-  String get settingsTextSize => 'حجم النص';
-
-  @override
-  String get settingsTextSizeHint => 'يتبع إعداد حجم النص في الهاتف.';
 
   @override
   String get settingsTitle => 'الإعدادات';
@@ -2692,11 +2680,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signInScanQr => 'مسح رمز QR';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host، NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'انتهت جلستك على الخادم، لذا تحتاج إلى تسجيل الدخول مجددًا.';
 
   @override
@@ -2885,11 +2868,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get teamDepartment => 'القسم';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department، تحويلة $number';
-  }
-
-  @override
   String get teamEmptyText => 'يظهر هنا زملاؤك وحالاتهم.';
 
   @override
@@ -2947,11 +2925,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state، $count في الانتظار';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$active من $total نشطة';
   }
 
   @override
@@ -3137,9 +3110,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'تعذر تحميل التحيات.';
-
-  @override
-  String get voicemailGreetingsIntro => 'يسمع المتصلون تحية قبل النغمة. بدون تحية خاصة بك يُشغَّل الإعلان الافتراضي.';
 
   @override
   String get voicemailGroupAdmin => 'صندوق البريد الصوتي';

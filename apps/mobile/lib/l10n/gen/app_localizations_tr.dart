@@ -2290,9 +2290,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsCallWaiting => 'Çağrı bekletme';
 
   @override
-  String get settingsCallWaitingHint => 'Görüşmedeyken ikinci bir aramanın çalmasına izin ver.';
-
-  @override
   String get settingsCalls => 'Aramalar';
 
   @override
@@ -2372,9 +2369,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsNotifyCalls => 'Gelen aramalar';
-
-  @override
-  String get settingsNotifyCallsHint => 'Hiçbir aramayı kaçırmaman için her zaman açık.';
 
   @override
   String get settingsNotifyHidePreview => 'Göndereni ve mesaj metnini gizle';
@@ -2504,12 +2498,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsTestSpeaker => 'Test sesi çal';
-
-  @override
-  String get settingsTextSize => 'Metin boyutu';
-
-  @override
-  String get settingsTextSizeHint => 'Telefonun metin boyutu ayarını takip eder.';
 
   @override
   String get settingsTitle => 'Ayarlar';
@@ -2706,11 +2694,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get signInScanQr => 'QR kodu tara';
 
   @override
-  String signInServer(String host, String version) {
-    return '$host, NeoPBX $version';
-  }
-
-  @override
   String get signInSessionEnded => 'Oturumun sunucuda sona erdiği için tekrar oturum açman gerekiyor.';
 
   @override
@@ -2899,11 +2882,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get teamDepartment => 'Departman';
 
   @override
-  String teamDepartmentExtension(String department, String number) {
-    return '$department, dahili $number';
-  }
-
-  @override
   String get teamEmptyText => 'İş arkadaşların ve durumları burada görünür.';
 
   @override
@@ -2961,11 +2939,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String teamQueueWaiting(String count, String state) {
     return '$state, $count bekliyor';
-  }
-
-  @override
-  String teamQueuesSummary(String active, String total) {
-    return '$total kuyruktan $active tanesi etkin';
   }
 
   @override
@@ -3151,10 +3124,6 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get voicemailGreetingsFailed => 'Karşılamalar yüklenemedi.';
-
-  @override
-  String get voicemailGreetingsIntro =>
-      'Arayanlar sinyal sesinden önce bir karşılama duyar. Kendi karşılaman yoksa varsayılan anons çalar.';
 
   @override
   String get voicemailGroupAdmin => 'Posta kutusu';

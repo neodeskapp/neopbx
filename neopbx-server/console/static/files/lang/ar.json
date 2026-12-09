@@ -5975,7 +5975,6 @@
       "app_unlock": "فتح القفل",
       "appearance": "المظهر",
       "call_waiting": "انتظار المكالمات",
-      "call_waiting_hint": "السماح برنين مكالمة ثانية أثناء وجودك في مكالمة.",
       "calls": "المكالمات",
       "close": "إغلاق الإعدادات",
       "default_route": "مسار الصوت الافتراضي",
@@ -6001,7 +6000,6 @@
       "move_up": "تحريك لأعلى",
       "noise_default": "كتم الضوضاء افتراضيًا",
       "notify_calls": "المكالمات الواردة",
-      "notify_calls_hint": "مفعّل دائمًا حتى لا تفوتك أي مكالمة.",
       "notify_hide_preview": "إخفاء المرسل ونص الرسالة",
       "notify_hide_preview_hint": "يعرض NeoPBX ورسالة جديدة فقط، دون رد سريع.",
       "notify_messages": "الرسائل",
@@ -6037,8 +6035,6 @@
       "sign_out_phone_confirm": "لن تتلقى مكالمات من {name} على هذا الهاتف حتى تسجّل الدخول مرة أخرى.",
       "smart_paste": "اللصق الذكي",
       "smart_paste_hint": "عرض الاتصال أو اللصق عندما تحتوي الحافظة على رقم هاتف.",
-      "text_size": "حجم النص",
-      "text_size_hint": "يتبع إعداد حجم النص في الهاتف.",
       "title": "الإعدادات",
       "version": "الإصدار {version}",
       "vibration": "الاهتزاز"
@@ -6091,7 +6087,6 @@
       "recovery_text": "كل رمز يسجّل دخولك مرة واحدة إذا فقدت هذا الهاتف. احفظها في مكان آمن. تراها الآن فقط.",
       "recovery_title": "احفظ رموز الاسترداد",
       "scan_qr": "مسح رمز QR",
-      "server": "{host}، NeoPBX {version}",
       "session_ended": "انتهت جلستك على الخادم، لذا تحتاج إلى تسجيل الدخول مجددًا.",
       "session_migrated": "حدّث التطبيق طريقة تسجيل الدخول، لذا تحتاج إلى تسجيل الدخول مجددًا.",
       "setup_new_password": "كلمة المرور الجديدة",
@@ -6139,7 +6134,6 @@
       "voicemail": "البريد الصوتي"
     },
     "team": {
-      "department_extension": "{department}، تحويلة {number}",
       "empty_text": "يظهر هنا زملاؤك وحالاتهم.",
       "empty_title": "لا زملاء لعرضهم",
       "extension_line": "تحويلة {number}",
@@ -6151,7 +6145,6 @@
       "queue_break": "في استراحة",
       "queue_none_waiting": "{state}، لا أحد ينتظر",
       "queue_waiting": "{state}، {count} في الانتظار",
-      "queues_summary": "{active} من {total} نشطة",
       "search": "البحث في الفريق",
       "status_note": "الحالة"
     },

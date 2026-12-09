@@ -158,7 +158,7 @@ class _ContactDetailPaneState extends ConsumerState<ContactDetailPane> {
               label: l10n.call,
               icon: NeoIcons.call,
               // On a tablet the dial pad already holds the one lime fill.
-              kind: tablet ? NeoButtonKind.outline : NeoButtonKind.lime,
+              kind: tablet ? NeoButtonKind.text : NeoButtonKind.lime,
               onPressed: primary != null ? () => unawaited(_startCall(primary.number)) : null,
             ),
             NeoButton(label: l10n.teamChatAction, icon: NeoIcons.chat, onPressed: () => context.go(HomeTab.chat.path)),

@@ -208,7 +208,7 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
               label: l10n.recentCallBack,
               icon: NeoIcons.call,
               // On a tablet the dial pad beside this column already holds the one lime button.
-              kind: tablet ? NeoButtonKind.outline : NeoButtonKind.lime,
+              kind: tablet ? NeoButtonKind.text : NeoButtonKind.lime,
               onPressed: call.canCallBack
                   ? () => unawaited(ref.read(callStarterProvider).call(call.callbackNumber))
                   : null,
@@ -243,6 +243,7 @@ class _RecentDetailViewState extends ConsumerState<RecentDetailView> {
           LineRow(
             icon: NeoIcons.copy,
             label: l10n.recentCopyNumber,
+            opens: false,
             onPressed: () => unawaited(_copyNumber(call.callbackNumber)),
           ),
           LineRow(
