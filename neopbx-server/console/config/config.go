@@ -131,6 +131,7 @@ var Settings = []Setting{
 	{Env: "NEOPBX_UPDATE_CHECK", Default: "on", About: "Off stops the daily look for a new release.", Saved: "updates.check"},
 	{Env: "NEOPBX_DISK_EVENTS", Default: "on", About: "Off keeps the disk watcher from writing storage.low, storage.full and storage.ok, for test servers on a shared disk."},
 	{Env: "NEOPBX_STATUS_SCHEDULE", Default: "on", About: "Off stops the status schedule, so statuses change only by hand, for test servers that must answer the same at every hour."},
+	{Env: "NEOPBX_BACKUP_SCHEDULE", Default: "on", About: "Off makes no backup at the times the backup schedule names, for test servers that must answer the same at every hour."},
 	{Env: "NEOPBX_INSTALL_KIND", Default: "auto", About: "How this server is installed and updated: auto, binary, native, docker or appliance."},
 	{Env: "NEOPBX_SETUP_CODE_FILE", About: "File with the code the first-run setup asks for, which the VM image shows on its console; empty asks for no code."},
 	{Env: "NEOPBX_MEETINGS", Default: "off", About: "On runs video meetings through the SFU next to the server (docs/meetings.md)."},
@@ -326,6 +327,10 @@ type Config struct {
 	// StatusSchedule lets the status schedule change statuses at the
 	// times its entries name (package forwarding).
 	StatusSchedule bool
+	// BackupScheduleOff keeps the backup schedule from making backups
+	// (NEOPBX_BACKUP_SCHEDULE=off, package backup). Off rather than on, so
+	// a Config made by hand runs the schedule.
+	BackupScheduleOff bool
 
 	// getenv is the environment Load read, for Reload.
 	getenv func(string) string
@@ -641,6 +646,7 @@ func Load(getenv func(string) string, saved map[string]string) (*Config, error) 
 		SetupCodeFile:        r.text("NEOPBX_SETUP_CODE_FILE"),
 		DiskEvents:           r.on("NEOPBX_DISK_EVENTS"),
 		StatusSchedule:       r.on("NEOPBX_STATUS_SCHEDULE"),
+		BackupScheduleOff:    !r.on("NEOPBX_BACKUP_SCHEDULE"),
 	}
 	c.AsteriskARIURL, c.ARIHost, c.ARIPort = r.ariURL("NEOPBX_ASTERISK_ARI_URL")
 	r.certSettings(c)

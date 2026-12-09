@@ -214,6 +214,9 @@
 //	NEOPBX_STATUS_SCHEDULE       on                  Off stops the status schedule: no entry changes a status, so a
 //	                                                 status changes only by hand. Temporary statuses still end. For
 //	                                                 test servers that must answer the same at every hour.
+//	NEOPBX_BACKUP_SCHEDULE       on                  Off makes no backup at the times the backup schedule names. The
+//	                                                 schedule and its next run still show, and backups by hand still
+//	                                                 work. For test servers that must answer the same at every hour.
 //	NEOPBX_INSTALL_KIND          auto                How the server is updated: binary (it replaces its own binary),
 //	                                                 native (neopbx.sh's root unit replaces it), docker (its manager
 //	                                                 pulls the image), appliance (the VM image's root unit installs
