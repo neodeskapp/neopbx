@@ -243,20 +243,10 @@ final carStateProvider = Provider<CarState>((ref) {
     playingVoicemailId: (playback != null && playback.isPlaying && (playback.sourceKey?.startsWith('msg:') ?? false))
         ? playback.sourceKey!.substring(4)
         : null,
-    rooms: [
-      for (final r in meetings.rooms)
-        CarRoom(
-          id: r.id,
-          name: r.name,
-          number: r.number,
-          people: r.participants,
-          canJoin: !r.locked && (!r.hasParticipantPin || r.moderatorExtensionIds.contains(meetings.extensionId)),
-        ),
-    ],
-    // Channels with a PIN are left out: the server never tells the PIN.
+    rooms: [for (final r in meetings.rooms) carRoomOf(r, extensionId: meetings.extensionId)],
     channels: [
       for (final c in meetings.channels)
-        if (c.connected) CarRoom(id: c.id, name: c.name, number: c.number, people: c.calls, canJoin: !c.hasPin),
+        if (c.connected) carChannelOf(c),
     ],
     meetings: [
       for (final m in meetings.meetings)
@@ -291,6 +281,29 @@ final carStateProvider = Provider<CarState>((ref) {
     call: _carCall(call),
   );
 });
+
+/// A conference room as the car offers it: joined with one tap only when the
+/// call will ask for no PIN. Its moderators join without one; everyone else is
+/// asked as soon as the room has any PIN (a room with only a moderator's PIN
+/// asks too, and takes # alone), and the driver types nothing.
+@visibleForTesting
+CarRoom carRoomOf(api.ConferenceRoom r, {required String extensionId}) {
+  final moderator = extensionId.isNotEmpty && r.moderatorExtensionIds.contains(extensionId);
+  final asksPin = r.hasParticipantPin || r.hasModeratorPin;
+  return CarRoom(
+    id: r.id,
+    name: r.name,
+    number: r.number,
+    people: r.participants,
+    canJoin: !r.locked && (moderator || !asksPin),
+  );
+}
+
+/// A Discord channel as the car offers it. The phone system asks only callers
+/// from outside for a channel's PIN; the app calls as one of the person's
+/// devices, so a channel with a PIN is joined like any other.
+@visibleForTesting
+CarRoom carChannelOf(api.DiscordChannel c) => CarRoom(id: c.id, name: c.name, number: c.number, people: c.calls);
 
 CarNotice? _notice(Ref ref) {
   if (ref.watch(_onlineProvider).value == false) return CarNotice.offline;

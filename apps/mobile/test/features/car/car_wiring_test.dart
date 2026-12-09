@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' as api;
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/car/car_wiring.dart';
@@ -293,5 +294,68 @@ void main() {
     }
     expect(carStringsFor('zh_TW')[CarText.favourites], '我的最愛');
     expect(carStringsFor('xx')[CarText.favourites], 'Favourites');
+  });
+
+  group('rooms and channels the car offers', () {
+    api.ConferenceRoom room({bool participantPin = false, bool moderatorPin = false, bool locked = false}) =>
+        api.ConferenceRoom.fromJson({
+          'id': '7',
+          'department_id': '1',
+          'number': '850',
+          'name': 'Weekly team call',
+          'has_participant_pin': participantPin,
+          'has_moderator_pin': moderatorPin,
+          'max_participants': 0,
+          'wait_for_moderator': false,
+          'end_with_moderator': false,
+          'mute_on_join': false,
+          'announce': 'none',
+          'music_when_alone': false,
+          'dtmf_passthrough': false,
+          'moderator_extension_ids': ['11'],
+          'participants': 2,
+          'locked': locked,
+          'created_at': '2026-12-01T08:00:00.000Z',
+          'updated_at': '2026-12-01T08:00:00.000Z',
+        });
+
+    test('a room is offered only when the call asks no PIN', () {
+      expect(carRoomOf(room(), extensionId: '12').canJoin, isTrue);
+      expect(carRoomOf(room(participantPin: true), extensionId: '12').canJoin, isFalse);
+      // A room with only a moderator's PIN asks every other caller too.
+      expect(carRoomOf(room(moderatorPin: true), extensionId: '12').canJoin, isFalse);
+      expect(carRoomOf(room(participantPin: true, moderatorPin: true), extensionId: '11').canJoin, isTrue);
+      expect(carRoomOf(room(participantPin: true), extensionId: '').canJoin, isFalse);
+      expect(carRoomOf(room(locked: true), extensionId: '11').canJoin, isFalse);
+    });
+
+    test('a Discord channel with a PIN is offered: the app calls from inside', () {
+      final channel = api.DiscordChannel.fromJson({
+        'id': '3',
+        'department_id': '1',
+        'bot_id': '1',
+        'guild_id': '1',
+        'guild_name': 'Fernhill IT',
+        'channel_id': '1',
+        'channel_name': 'support',
+        'number': '870',
+        'name': 'Support voice',
+        'inside_everyone': true,
+        'inside_department_ids': <String>[],
+        'outside_anyone': false,
+        'outside_people': false,
+        'callers': <String>[],
+        'has_pin': true,
+        'show_caller_name': true,
+        'max_minutes': 0,
+        'created_at': '2026-12-01T08:00:00.000Z',
+        'updated_at': '2026-12-01T08:00:00.000Z',
+        'calls': 1,
+        'connected': true,
+      });
+      final car = carChannelOf(channel);
+      expect(car.canJoin, isTrue);
+      expect(car.number, '870');
+    });
   });
 }
