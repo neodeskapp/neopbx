@@ -1,5 +1,6 @@
 <!--
-  A control of the call screen: a 64 px round key with its label under it.
+  A control of the call screen: a 64 px filled round key with its word
+  under it, or only the key (`bare`) for an icon everyone reads.
   A toggle (mute, hold, record) passes `pressed`; its on-state fills the
   key with ink and reverses the icon (120 ms). `recording` replaces the
   label with a red dot and the recording's own timer. `tip` adds the
@@ -18,6 +19,8 @@
 		recording?: string;
 		tip?: { id: string; key: string } | null;
 		haspopup?: boolean;
+		/** Only the icon: for icons everyone reads (mute, hold, keypad); the label stays its name and tooltip */
+		bare?: boolean;
 		onclick: (e: MouseEvent) => void;
 	}
 
@@ -29,6 +32,7 @@
 		recording = '',
 		tip = null,
 		haspopup = false,
+		bare = false,
 		onclick
 	}: Props = $props();
 </script>
@@ -49,7 +53,7 @@
 		<span class="label rec"
 			><span class="dot" aria-hidden="true"></span><span role="timer">{recording}</span></span
 		>
-	{:else}
+	{:else if !bare}
 		<span class="label">{label}</span>
 	{/if}
 	{#if tip}<KeyTip id={tip.id} {label} keys={[tip.key]} below />{/if}
@@ -83,8 +87,10 @@
 		place-items: center;
 		width: var(--np-control);
 		height: var(--np-control);
-		border: 1px solid var(--np-line-strong);
+		/* A filled disc, no frame ("Flat"): the shape a finger aims at */
+		border: 0;
 		border-radius: 50%;
+		background: color-mix(in srgb, var(--np-ink) 8%, var(--np-bg));
 		color: var(--np-ink);
 		transition:
 			background-color var(--np-motion-fill) var(--np-ease-out),
@@ -96,7 +102,6 @@
 		transform: scale(0.95);
 	}
 	.np-control[aria-pressed='true'] .face {
-		border-color: var(--np-ink);
 		background: var(--np-ink);
 		color: var(--np-inverse);
 	}
@@ -132,7 +137,7 @@
 	}
 	@media (hover: hover) {
 		.np-control:not(:disabled):not([aria-pressed='true']):hover .face {
-			background: var(--np-hover);
+			background: color-mix(in srgb, var(--np-ink) 14%, var(--np-bg));
 		}
 	}
 </style>

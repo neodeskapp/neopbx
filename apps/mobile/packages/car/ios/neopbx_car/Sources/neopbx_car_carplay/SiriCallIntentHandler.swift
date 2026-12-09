@@ -160,7 +160,7 @@ final class NeoPbxStartCallIntentHandler: NSObject, INStartCallIntentHandling {
         for intent: INStartCallIntent,
         with completion: @escaping ([INStartCallContactResolutionResult]) -> Void
     ) {
-        guard store.isCallAllowedBySnapshot() else {
+        guard store.isCallAllowed() else {
             completion([.unsupported()])
             return
         }
@@ -189,7 +189,7 @@ final class NeoPbxStartCallIntentHandler: NSObject, INStartCallIntentHandling {
         intent: INStartCallIntent,
         completion: @escaping (INStartCallIntentResponse) -> Void
     ) {
-        guard store.isCallAllowedBySnapshot() else {
+        guard store.isCallAllowed() else {
             completion(INStartCallIntentResponse(code: .failureRequiringAppLaunch, userActivity: nil))
             return
         }
@@ -204,7 +204,7 @@ final class NeoPbxStartCallIntentHandler: NSObject, INStartCallIntentHandling {
     }
 
     func handleUserActivity(_ userActivity: NSUserActivity) -> Bool {
-        guard store.isCallAllowedBySnapshot() else {
+        guard store.isCallAllowed() else {
             return false
         }
         guard let intent = userActivity.interaction?.intent as? INStartCallIntent else {
@@ -273,8 +273,7 @@ final class NeoPbxStartCallIntentHandler: NSObject, INStartCallIntentHandling {
     }
 
     private func knownContacts() -> [CarFavouriteItem] {
-        let donated = store.currentDonatedContacts()
-        return donated.isEmpty ? store.currentSnapshot().favourites : donated
+        return store.currentVoiceContacts()
     }
 
     private func matchContacts(query: String, in contacts: [CarFavouriteItem]) -> [CarFavouriteItem] {

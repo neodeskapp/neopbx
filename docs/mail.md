@@ -58,6 +58,9 @@ part with the NeoPBX logo as an inline image, and a plain-text part that says th
 | `second_factor_added` | The authenticator app or a passkey was added | `second_factor_changed` |
 | `second_factor_removed` | The authenticator app or a passkey was removed, or an admin removed them all | `second_factor_changed` |
 | `token_created` | An API token was made | `token_created` |
+| `email_confirm` | The person typed a new address under Your account, or asked to confirm the one they have; goes to that address with the link that confirms it ([accounts.md](accounts.md#e-mail-addresses)) | none |
+| `email_changed` | A new address was confirmed; goes to the old address | none |
+| `identity_linked` | A provider's person took over the account (Link accounts by e-mail address) and every earlier way into it ended ([identity.md](identity.md)) | none |
 | `test` | The test mail of the settings | none |
 
 A new browser is known by a random value in the cookie `neopbx_browser`; the store keeps its

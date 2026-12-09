@@ -22,10 +22,13 @@ type Membership struct {
 // User is an account as the API answers it. It never holds a password
 // hash, a second-factor secret or recovery codes.
 type User struct {
-	ID             string `json:"id"`
-	Username       string `json:"username"`
-	DisplayName    string `json:"display_name"`
-	Email          string `json:"email"`
+	ID          string `json:"id"`
+	Username    string `json:"username"`
+	DisplayName string `json:"display_name"`
+	Email       string `json:"email"`
+	// EmailConfirmed says the address was proven to be the account's
+	// (authn.Account.EmailConfirmed); false for an empty one.
+	EmailConfirmed bool   `json:"email_confirmed"`
 	FirstName      string `json:"first_name"`
 	LastName       string `json:"last_name"`
 	Language       string `json:"language"`
@@ -89,7 +92,7 @@ func UsersOf(ctx context.Context, r *http.Request, q store.Querier, accounts []a
 	var providers []int64
 	for i, a := range accounts {
 		out[i] = User{
-			ID: IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Email: a.Email,
+			ID: IDText(a.ID), Username: a.Username, DisplayName: a.DisplayName(), Email: a.Email, EmailConfirmed: a.EmailConfirmed,
 			FirstName: a.FirstName, LastName: a.LastName, Language: a.Language, TimeZone: a.TimeZone,
 			Formats: a.Formats, Clock: a.Clock, Status: a.Status, IdentitySource: a.IdentitySource,
 			SystemRole: a.SystemRole, SecondFactor: a.SecondFactor, HasPassword: a.PasswordHash != "",

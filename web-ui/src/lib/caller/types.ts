@@ -12,7 +12,7 @@ export interface CallView {
 	id: string;
 	/** The name, or the number when no name is known */
 	name: string;
-	/** One line under the name: how the call came, and the number */
+	/** The number under the name when a name is known, '' when the name is the number */
 	meta: string;
 	/** Talking time in seconds, null before the answer */
 	seconds: number | null;
@@ -48,7 +48,7 @@ export interface RingingView {
 	name: string;
 	/** The number and what the phonebook knows, '' for a hidden number */
 	detail: string;
-	/** Which line or number was called ("Incoming call", "Incoming on the Support line") */
+	/** Which line or number was called ("Incoming on the Support line"), '' when not known */
 	line: string;
 }
 
@@ -62,6 +62,8 @@ export interface CallFeatures {
 	move: boolean;
 	/** The mini window can open */
 	mini: boolean;
+	/** The Keypad control: where the dial pad is not on the screen (the phone layout) */
+	keypad: boolean;
 	/** Tooltips with the keys (the desktop) */
 	tips: boolean;
 }

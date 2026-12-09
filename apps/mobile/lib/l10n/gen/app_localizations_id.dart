@@ -444,6 +444,250 @@ class AppLocalizationsId extends AppLocalizations {
   String get cancel => 'Batalkan';
 
   @override
+  String get carAddPerson => 'Tambahkan seseorang';
+
+  @override
+  String get carAddTo => 'Tambahkan ke panggilan';
+
+  @override
+  String get carAnswer => 'Jawab';
+
+  @override
+  String get carAppName => 'NeoPBX';
+
+  @override
+  String get carAvailable => 'Tersedia';
+
+  @override
+  String get carAway => 'Pergi';
+
+  @override
+  String get carCall => 'Telepon';
+
+  @override
+  String get carCallBack => 'Telepon balik';
+
+  @override
+  String carCalledLine(String line) {
+    return 'Menelepon $line';
+  }
+
+  @override
+  String get carCalling => 'Memanggil';
+
+  @override
+  String get carContacts => 'Kontak';
+
+  @override
+  String get carDecline => 'Tolak';
+
+  @override
+  String get carDelete => 'Hapus';
+
+  @override
+  String get carDiscordChannels => 'Saluran Discord';
+
+  @override
+  String get carDoNotDisturb => 'Jangan ganggu';
+
+  @override
+  String get carEmptyRoom => 'Tidak ada orang di ruang';
+
+  @override
+  String get carFavourites => 'Favorit';
+
+  @override
+  String get carHangUp => 'Tutup telepon';
+
+  @override
+  String carHeldCall(String name) {
+    return '$name, ditahan';
+  }
+
+  @override
+  String get carHold => 'Tahan';
+
+  @override
+  String get carInUse => 'Digunakan';
+
+  @override
+  String get carIncoming => 'Masuk';
+
+  @override
+  String get carIncomingCall => 'Panggilan masuk';
+
+  @override
+  String get carLockedText => 'Buka kunci NeoPBX saat Anda parkir.';
+
+  @override
+  String get carLockedTitle => 'NeoPBX terkunci';
+
+  @override
+  String get carLoggedIn => 'Masuk';
+
+  @override
+  String get carLoggedOut => 'Keluar';
+
+  @override
+  String get carMarkHeard => 'Tandai sudah didengar';
+
+  @override
+  String get carMarkNew => 'Tandai sebagai baru';
+
+  @override
+  String get carMeetings => 'Rapat dan ruang';
+
+  @override
+  String get carMicrophoneText => 'NeoPBX tidak boleh memakai mikrofon. Izinkan di pengaturan saat Anda parkir.';
+
+  @override
+  String get carMissed => 'Tak terjawab';
+
+  @override
+  String get carMore => 'Lainnya';
+
+  @override
+  String get carMute => 'Bisukan';
+
+  @override
+  String get carMuted => 'Dibisukan';
+
+  @override
+  String get carNeedsPin => 'Perlu PIN';
+
+  @override
+  String get carNewMessage => 'Baru';
+
+  @override
+  String get carNoCalls => 'Belum ada panggilan';
+
+  @override
+  String get carNoColleagues => 'Tidak ada rekan';
+
+  @override
+  String get carNoContacts => 'Tidak ada kontak';
+
+  @override
+  String get carNoFavourites => 'Belum ada favorit';
+
+  @override
+  String get carNoMeetings => 'Tidak ada rapat hari ini';
+
+  @override
+  String get carNoNumber => 'Tidak ada nomor';
+
+  @override
+  String get carNoQueues => 'Anda tidak ada di antrean mana pun';
+
+  @override
+  String get carNoVoicemail => 'Tidak ada pesan suara';
+
+  @override
+  String get carNotByPhone => 'Tidak lewat telepon';
+
+  @override
+  String get carOffline => 'Offline';
+
+  @override
+  String get carOfflineText => 'Tidak ada jaringan. NeoPBX tersambung lagi dengan sendirinya.';
+
+  @override
+  String get carOnCall => 'Sedang menelepon';
+
+  @override
+  String get carOnHold => 'Ditahan';
+
+  @override
+  String get carOtherCalls => 'Panggilan lain';
+
+  @override
+  String get carOutgoing => 'Keluar';
+
+  @override
+  String carPeopleInRoom(String count) {
+    return '$count di ruang';
+  }
+
+  @override
+  String get carPhoneSystem => 'Sistem telepon';
+
+  @override
+  String get carPlay => 'Putar';
+
+  @override
+  String get carQueues => 'Antrean';
+
+  @override
+  String get carRecent => 'Terbaru';
+
+  @override
+  String get carReconnecting => 'Menyambung ulang';
+
+  @override
+  String get carResume => 'Lanjutkan';
+
+  @override
+  String get carRinging => 'Berdering';
+
+  @override
+  String get carRooms => 'Ruang konferensi';
+
+  @override
+  String get carRunningNow => 'Sedang berlangsung';
+
+  @override
+  String get carSignedOutText => 'Masuk ke NeoPBX saat Anda parkir.';
+
+  @override
+  String get carSignedOutTitle => 'Belum masuk';
+
+  @override
+  String carStartsAt(String time) {
+    return 'Mulai pukul $time';
+  }
+
+  @override
+  String get carStatus => 'Status';
+
+  @override
+  String get carStop => 'Hentikan';
+
+  @override
+  String get carSwap => 'Tukar';
+
+  @override
+  String get carTalking => 'Dalam panggilan';
+
+  @override
+  String get carTeam => 'Tim';
+
+  @override
+  String get carToday => 'Hari ini';
+
+  @override
+  String get carTransfer => 'Alihkan';
+
+  @override
+  String get carTransferTo => 'Alihkan ke';
+
+  @override
+  String get carUnmute => 'Bunyikan';
+
+  @override
+  String get carUnreachableText => 'Sistem telepon tidak menjawab. NeoPBX mencoba lagi dengan sendirinya.';
+
+  @override
+  String get carVoicemail => 'Pesan suara';
+
+  @override
+  String carWaiting(String count) {
+    return '$count menunggu';
+  }
+
+  @override
+  String get carYourRoom => 'Ruang Anda';
+
+  @override
   String get chatActionFailed => 'Gagal dilakukan. Coba lagi.';
 
   @override
@@ -753,6 +997,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get chatNotificationChannel => 'Pesan obrolan';
+
+  @override
+  String get chatNotificationMarkRead => 'Tandai sudah dibaca';
 
   @override
   String get chatNotificationReply => 'Balas';

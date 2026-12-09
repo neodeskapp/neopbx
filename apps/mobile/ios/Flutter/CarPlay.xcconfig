@@ -1,0 +1,19 @@
+// CarPlay and Siri (packages/car, docs/mobile-car.md). Off (0) by default:
+// normal builds need no CarPlay entitlement, declare no CarPlay scene and
+// link neither CarPlay nor Intents.
+//
+// On for a build with Apple's CarPlay communication entitlement:
+//   xcodebuild ... NEOPBX_ENABLE_CARPLAY=1
+// or a git-ignored Flutter/CarPlay.local.xcconfig with
+//   NEOPBX_ENABLE_CARPLAY = 1
+NEOPBX_ENABLE_CARPLAY = 0
+#include? "CarPlay.local.xcconfig"
+
+NEOPBX_CARPLAY_INFOPLIST_0 = Runner/Info.plist
+NEOPBX_CARPLAY_INFOPLIST_1 = Runner/Info-CarPlay.plist
+
+NEOPBX_CARPLAY_ENTITLEMENTS_0 =
+NEOPBX_CARPLAY_ENTITLEMENTS_1 = Runner/Runner-CarPlay.entitlements
+
+NEOPBX_CARPLAY_SWIFT_FLAGS_0 =
+NEOPBX_CARPLAY_SWIFT_FLAGS_1 = NEOPBX_CARPLAY_ENABLED
