@@ -1265,6 +1265,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Den besøgende forlod chatten.';
 
   @override
+  String get chatSystemVisitorMissed => 'Ingen svarede i tide. Den besøgende fik tilbudt at efterlade en besked.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'Den besøgende efterlod en besked, da ingen var til stede.';
 
   @override

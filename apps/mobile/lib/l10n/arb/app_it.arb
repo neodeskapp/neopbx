@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} ha ceduto la conversazione a {to}.",
   "chatSystemVisitorEnded": "Un operatore ha terminato la chat del visitatore.",
   "chatSystemVisitorLeft": "Il visitatore ha lasciato la chat.",
+  "chatSystemVisitorMissed": "Nessuno ha risposto in tempo. Al visitatore è stato chiesto di lasciare un messaggio.",
   "chatSystemVisitorOfflineMessage": "Il visitatore ha lasciato un messaggio quando nessuno era disponibile.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Prendi in carico",

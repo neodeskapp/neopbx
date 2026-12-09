@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name}님이 대화를 {to}님에게 넘겼습니다.",
   "chatSystemVisitorEnded": "상담원이 방문자의 채팅을 종료했습니다.",
   "chatSystemVisitorLeft": "방문자가 채팅을 나갔습니다.",
+  "chatSystemVisitorMissed": "제때 답변한 사람이 없습니다. 방문자에게 메시지를 남기도록 안내했습니다.",
   "chatSystemVisitorOfflineMessage": "응대할 사람이 없을 때 방문자가 메시지를 남겼습니다.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "맡기",

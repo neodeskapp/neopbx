@@ -371,6 +371,7 @@
   "chatSystemTransferredToPerson": "chat.system.transferred_to_person",
   "chatSystemVisitorEnded": "chat.system.visitor_ended",
   "chatSystemVisitorLeft": "chat.system.visitor_left",
+  "chatSystemVisitorMissed": "chat.system.visitor_missed",
   "chatSystemVisitorOfflineMessage": "chat.system.visitor_offline_message",
   "chatTabUnread": "mobile.chat.tab_unread",
   "chatTake": "chat.take",

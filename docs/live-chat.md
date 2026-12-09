@@ -27,13 +27,13 @@ country). What one holds:
 | `call_enabled`, `call_destination` | The call button and the one destination its calls reach. Deleting that destination turns the calls off. |
 | `schedule_id` | Office hours ([office-hours.md](office-hours.md)). Outside them the widget shows the form for a message and offers no call. Empty is always open. Office hours a widget follows cannot be deleted. |
 | `language` | A fixed language, or empty for the visitor's browser language. |
-| `look` | Colour, side of the page (`end` or `start`, mirrored on right-to-left pages), `bubble` or `bar`, theme `auto`, `light` or `dark`, on phones or not, and the agent's own name or one name for everyone (inventory CHAT-12, CHAT-14). |
+| `look` | Colour, side of the page (`end` or `start`, mirrored on right-to-left pages), `bubble` or `bar`, theme `auto`, `light` or `dark`, on phones or not, and what visitors see of the agent who answers: the first name (`first`, what new widgets show), the full name (`real`) or one name for everyone (`default` with `agent_name`) (inventory CHAT-12, CHAT-14). |
 | `texts` | Title, greetings while agents are there and when nobody is, and a privacy notice, per language. Empty fields take the widget's own texts in the visitor's language (CHAT-13). |
 | `prechat` | Name, mail address and phone number before a chat: each `off`, `optional` or `required`. |
 | `offline_form`, `offline_mail_to` | The form for a message when nobody is there; its messages go into the chat and, with an address, by mail. |
 | `ratings_enabled`, `transcript_enabled` | Ask for a rating at the end; let the visitor have the chat mailed once, after an agent answered. |
 | `challenge` | `proof_of_work` (default) or `off`; see below. |
-| `limits` | New chats per address and hour (1 to 120), messages per chat and minute (1 to 60), calls per address and hour (1 to 30), calls at once (1 to 50), the longest call (60 to 14400 seconds). |
+| `limits` | New chats per address and hour (1 to 120), messages per chat and minute (1 to 60), calls per address and hour (1 to 30), calls at once (1 to 50), the longest call (60 to 14400 seconds), chats nobody answered yet that the widget holds at once (`waiting_chats`, 1 to 500, 20 by default) and the minutes until such a chat ends (`answer_minutes`, 1 to 1440, 30 by default); see [A flood of chats](#a-flood-of-chats). |
 
 `public_key` names the widget on the website. Giving it a new key (`POST .../key`) stops the old
 embed code at once.
@@ -116,7 +116,9 @@ What they hold to:
   visitor cannot turn around what an agent reads. The widget sends no files yet.
 - **Limits.** Every address may make 240 public requests a minute in all, hold 20 polls open, start
   the widget's new chats per hour, send its messages per minute and start its calls per hour. A
-  refusal is 429 with `Retry-After`.
+  refusal is 429 with `Retry-After`. IPv6 addresses count per `/64`. On top of that each widget holds
+  only so many chats nobody answered and takes new ones only so fast, whatever the addresses
+  ([A flood of chats](#a-flood-of-chats)).
 - **Blocks.** The attack protection's server-wide address list (docs/security.md) runs in front of
   every route. In addition, an agent with `chat.edit` can block a visitor's address for an hour, a
   day, a week or 30 days from the visitor's sheet (`POST /api/live-chat/visitors/{id}/block`). That
@@ -153,6 +155,10 @@ The built-in one is a proof of work: the browser finds a number whose SHA-256 to
 signed token starts with 18 zero bits, about a quarter of a million hashes, under a second in the
 widget's own hash function. The server keeps no state until the answer comes and takes each token
 once. A script that wants a thousand chats does the work a thousand times, on top of the limits.
+While chats wait on a widget the work grows: one bit more (twice the work) for each quarter of
+`waiting_chats` that waits, up to 22 bits when the widget is full. A challenge issued before the
+widget got busier counts only with the work it was issued with less one bit, so challenges cannot be
+stocked cheaply before a flood.
 
 Google's reCAPTCHA (inventory INT-11) is not built in. It loads Google's script into the company's
 page and sends the visitor's address and browser data to Google, which a company in the EU must ask
@@ -182,14 +188,17 @@ type Inbox interface {
   it, like an SMS number's; supervisors (`chat.edit`) there read every one. Its title is the name
   the visitor typed, else the widget's name. Visitors are not listed under Contacts.
 - **Online.** The widget takes chats while it has a destination, its office hours are open and the
-  destination has at least one agent who would be offered the chat (`Staffed`). Otherwise it shows
+  destination has at least one agent who would be offered the chat and is there (`Staffed`): with a
+  console, web caller or phone app open on the events socket, or a session used in the last five
+  minutes (an app in the background). The answer is kept for five seconds per widget and
+  destination, so a busy website does not ask the chat on every page view. Otherwise it shows
   its offline form, and a new chat with a message is refused with `widget_offline` before a session
   is kept. An offline message goes into the chat as a waiting conversation with the line "left a
   message while nobody was available": with a destination its agents see it, without one only the
   supervisors.
 - **Answers.** An agent's message goes out through the chat's outbox to `Service.Reply`, which keeps
-  it for the visitor and wakes the visitor's poll at once; the widget shows the agent's name or the
-  widget's one name (`look.agent_display`). The chat refuses an answer at once
+  it for the visitor and wakes the visitor's poll at once; the widget shows the agent's first name,
+  full name or the widget's one name (`look.agent_display`). The chat refuses an answer at once
   (`chat_contact_not_reachable`) when the visitor's session ended or was idle for a day. The channel
   carries text only.
 - **The end.** The visitor's End chat closes the conversation with the line "The visitor left the
@@ -201,16 +210,52 @@ type Inbox interface {
 
 `GET /api/live-chat/conversations/{id}/visitor` gives the agent's chat what it shows next to a
 visitor's conversation: the name, mail address and phone the visitor gave, the page they are on
-and where they came from, their browser and address, and the rating. Whoever reads the
-conversation in the chat gets it, and so does `chat.view` in the widget's department, which lists
+and where they came from, the short name of their browser and system ("Firefox, Windows"), and the
+rating. The address is sent only to those with `chat.edit` in the widget's department, who may
+block it; the full browser string is not kept at all. Whoever reads the conversation in the chat
+gets it, and so does `chat.view` in the widget's department, which lists
 the widget's visitors; everyone else gets 404. The console's chat shows it under About the visitor
 in the conversation's menu, the web caller in the conversation's actions, and the Live chat page in
 a visitor's sheet.
 
+## A flood of chats
+
+Nothing about a visitor is known before they write, so the widget limits what reaches the agents,
+not who may write:
+
+- **At most `waiting_chats` waiting.** A widget holds at most `waiting_chats` (20 by default) chats
+  nobody answered yet: conversations of its visitors, offline messages included, that wait in the
+  chat without an assignee. Over it a new chat or offline message is refused with 429 `widget_busy`,
+  the public config answers `busy: true`, and the widget shows "Many people are writing to us right
+  now. Please try again in a few minutes." in place of its forms. The agents who see the widget's
+  chats (`chat.view` in its department or its destination's) see one line above their chat list,
+  "Website: 20 visitors are waiting. New visitors are asked to try later." (`GET
+  /api/live-chat/busy`), and no notification for it. The room comes back when an agent takes or
+  closes a chat, or one ends.
+- **Slowly after a burst.** Each widget takes `waiting_chats` new chats at once, then that many
+  every ten minutes (two a minute by default), whatever the addresses.
+- **Harder work.** The proof of work grows with the chats waiting (above).
+- **Few pushes.** A new chat pushes each agent once per widget in two minutes, unless the agent
+  opened the chat list since. Further messages of a chat nobody answered push nobody; the list
+  shows them. A chat an agent answered pushes like any conversation.
+- **Unanswered chats end.** A chat nobody answered within `answer_minutes` (30 by default) ends: the
+  visitor reads "Nobody could answer in time. Leave us a message and we will get back to you." with
+  the offline form, and the conversation closes with "Nobody answered in time." Its supervisors find
+  it among the closed ones. Offline messages stay waiting until an agent deals with them.
+
+What a script with a whole IPv6 `/48` (65,536 `/64`s) can still do against one widget with the
+defaults: put 20 chats into the agents' list at once, then about 20 more each half hour as the
+earlier ones end, so never more than 20 at a time; make each agent's phone ring for them at most
+once every two minutes; and keep the widget answering busy to honest visitors for as long as it
+keeps 20 chats waiting. The challenge costs it about four million hashes per chat while the widget
+is full, a fraction of a second for native code, so the limit does the work, not the challenge.
+Offline messages do not end by themselves: 20 of them keep the widget busy until an agent handles
+them.
+
 ## What is kept, and for how long
 
 A visitor's session keeps what the widget learnt: the name, mail address and phone number they
-typed, their address, browser, language, page, page title and referrer, their messages as the
+typed, their address, the short name of their browser and system, language, page, page title and referrer, their messages as the
 widget shows them, and the rating. The chat keeps the conversation with them (a contact of the
 channel "web" for the session, and its messages). Agents see nothing else of a visitor.
 

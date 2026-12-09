@@ -1865,6 +1865,10 @@
   "@chatSystemVisitorLeft": {
     "description": "Product key chat.system.visitor_left"
   },
+  "chatSystemVisitorMissed": "Nobody answered in time. The visitor was asked to leave a message.",
+  "@chatSystemVisitorMissed": {
+    "description": "Product key chat.system.visitor_missed"
+  },
   "chatSystemVisitorOfflineMessage": "The visitor left a message while nobody was available.",
   "@chatSystemVisitorOfflineMessage": {
     "description": "Product key chat.system.visitor_offline_message"

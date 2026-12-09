@@ -1262,6 +1262,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get chatSystemVisitorLeft => 'ผู้เยี่ยมชมออกจากแชทแล้ว';
 
   @override
+  String get chatSystemVisitorMissed => 'ไม่มีใครตอบทันเวลา ผู้เยี่ยมชมได้รับคำแนะนำให้ฝากข้อความ';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'ผู้เยี่ยมชมฝากข้อความไว้ขณะที่ไม่มีใครว่าง';
 
   @override

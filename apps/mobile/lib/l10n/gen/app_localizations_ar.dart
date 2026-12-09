@@ -1263,6 +1263,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get chatSystemVisitorLeft => 'غادر الزائر الدردشة.';
 
   @override
+  String get chatSystemVisitorMissed => 'لم يرد أحد في الوقت المناسب. طُلب من الزائر ترك رسالة.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'ترك الزائر رسالة عندما لم يكن أحد متاحًا.';
 
   @override

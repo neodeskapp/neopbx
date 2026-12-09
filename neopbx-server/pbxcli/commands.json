@@ -20569,6 +20569,19 @@
       ]
     },
     {
+      "name": "live-chat busy",
+      "summary": "List the widgets that hold as many chats nobody answered as they may.",
+      "description": "New visitors of these widgets are asked to try later until an agent takes a chat or one ends.",
+      "route": "GET /api/live-chat/busy",
+      "list": true,
+      "columns": [
+        "widget_id",
+        "widget_name",
+        "waiting",
+        "waiting_chats"
+      ]
+    },
+    {
       "name": "live-chat visitors",
       "summary": "List the visitors of the widgets.",
       "route": "GET /api/live-chat/visitors",

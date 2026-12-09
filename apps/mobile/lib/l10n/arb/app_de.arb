@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} hat die Unterhaltung an {to} weitergegeben.",
   "chatSystemVisitorEnded": "Ein Mitarbeiter hat den Chat des Besuchers beendet.",
   "chatSystemVisitorLeft": "Der Besucher hat den Chat verlassen.",
+  "chatSystemVisitorMissed": "Niemand hat rechtzeitig geantwortet. Der Besucher wurde gebeten, eine Nachricht zu hinterlassen.",
   "chatSystemVisitorOfflineMessage": "Der Besucher hat eine Nachricht hinterlassen, als niemand erreichbar war.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Übernehmen",

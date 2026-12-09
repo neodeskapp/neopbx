@@ -2371,6 +2371,12 @@ abstract class AppLocalizations {
   /// **'The visitor left the chat.'**
   String get chatSystemVisitorLeft;
 
+  /// Product key chat.system.visitor_missed
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answered in time. The visitor was asked to leave a message.'**
+  String get chatSystemVisitorMissed;
+
   /// Product key chat.system.visitor_offline_message
   ///
   /// In en, this message translates to:

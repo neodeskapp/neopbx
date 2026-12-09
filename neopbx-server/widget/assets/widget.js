@@ -301,6 +301,11 @@
 			this.poll();
 			return;
 		}
+		if (cfg.busy) {
+			// As many visitors wait as the widget holds: no form to fill in.
+			this.body.appendChild(el('p', '', this.t('busy')));
+			return;
+		}
 		if (!cfg.online) {
 			this.body.appendChild(el('p', '', cfg.texts.greeting_offline || this.t('greeting_offline')));
 			if (cfg.offline_form) this.offlineForm();
@@ -327,7 +332,7 @@
 
 	Widget.prototype.error = function (where, err) {
 		var code = (err && err.code) || '';
-		var key = code === 'widget_rate_limited' ? 'error_rate' : code === 'widget_busy' ? 'error_busy' :
+		var key = code === 'widget_rate_limited' ? 'error_rate' : code === 'widget_busy' ? 'busy' :
 			code === 'widget_offline' ? 'error_offline' : code === 'widget_session_not_found' ? 'error_ended' : 'error_generic';
 		var p = where.querySelector('.e') || el('p', 'e');
 		p.setAttribute('role', 'alert');
@@ -451,6 +456,7 @@
 			(this.seen = this.seen || {})[m.id] = true;
 			if (+m.id > +(this.after || 0)) this.after = m.id;
 			if (m.direction === 'system') {
+				if (m.code === 'missed') this.missed = true;
 				this.log.appendChild(el('p', 's', this.t(m.code)));
 				continue;
 			}
@@ -525,6 +531,12 @@
 		this.reset();
 		if (this.hangup) this.hangup();
 		this.foot.textContent = '';
+		if (this.missed && this.cfg.offline_form) {
+			// Nobody answered in time: a message instead.
+			this.missed = false;
+			this.offlineForm();
+			return;
+		}
 		var box = el('form');
 		box.style.padding = '8px 16px';
 		if (this.cfg.ratings_enabled && this.answered) {

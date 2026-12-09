@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} heeft het gesprek overgedragen aan {to}.",
   "chatSystemVisitorEnded": "Een medewerker heeft de chat van de bezoeker beëindigd.",
   "chatSystemVisitorLeft": "De bezoeker heeft de chat verlaten.",
+  "chatSystemVisitorMissed": "Niemand antwoordde op tijd. De bezoeker is gevraagd een bericht achter te laten.",
   "chatSystemVisitorOfflineMessage": "De bezoeker liet een bericht achter toen niemand beschikbaar was.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Overnemen",

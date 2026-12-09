@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} siirsi keskustelun henkilölle {to}.",
   "chatSystemVisitorEnded": "Agentti lopetti kävijän keskustelun.",
   "chatSystemVisitorLeft": "Kävijä poistui keskustelusta.",
+  "chatSystemVisitorMissed": "Kukaan ei vastannut ajoissa. Kävijää pyydettiin jättämään viesti.",
   "chatSystemVisitorOfflineMessage": "Kävijä jätti viestin, kun kukaan ei ollut paikalla.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Ota hoitoon",

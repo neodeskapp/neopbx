@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} menyerahkan percakapan kepada {to}.",
   "chatSystemVisitorEnded": "Seorang agen mengakhiri obrolan pengunjung.",
   "chatSystemVisitorLeft": "Pengunjung meninggalkan obrolan.",
+  "chatSystemVisitorMissed": "Tidak ada yang menjawab tepat waktu. Pengunjung diminta meninggalkan pesan.",
   "chatSystemVisitorOfflineMessage": "Pengunjung meninggalkan pesan saat tidak ada yang tersedia.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Ambil",

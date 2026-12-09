@@ -1268,6 +1268,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Vizitatorul a părăsit chatul.';
 
   @override
+  String get chatSystemVisitorMissed => 'Nimeni nu a răspuns la timp. Vizitatorul a fost rugat să lase un mesaj.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'Vizitatorul a lăsat un mesaj când nu era nimeni disponibil.';
 
   @override

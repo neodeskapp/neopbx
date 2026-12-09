@@ -522,6 +522,7 @@ String systemLineText(ChatSystemLine line, AppLocalizations l10n) {
     'visitor_left' => l10n.chatSystemVisitorLeft,
     'visitor_ended' => l10n.chatSystemVisitorEnded,
     'visitor_offline_message' => l10n.chatSystemVisitorOfflineMessage,
+    'visitor_missed' => l10n.chatSystemVisitorMissed,
     _ => line.code,
   };
 }

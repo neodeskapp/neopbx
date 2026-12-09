@@ -1260,6 +1260,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get chatSystemVisitorLeft => '방문자가 채팅을 나갔습니다.';
 
   @override
+  String get chatSystemVisitorMissed => '제때 답변한 사람이 없습니다. 방문자에게 메시지를 남기도록 안내했습니다.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => '응대할 사람이 없을 때 방문자가 메시지를 남겼습니다.';
 
   @override

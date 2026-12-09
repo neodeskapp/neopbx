@@ -108,6 +108,7 @@
      "data": {
       "active": false,
       "address": "<client-ip>",
+      "browser": "",
       "conversation_id": "<id>",
       "created_at": "<time>",
       "email": "jonas@example.com",
@@ -125,7 +126,6 @@
       "rating": "",
       "rating_comment": "",
       "referrer": "",
-      "user_agent": "neopbx-contract/1",
       "widget_id": "{widget}",
       "widget_name": "Contract widget"
      },

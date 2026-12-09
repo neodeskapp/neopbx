@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} konuşmayı {to} kişisine aktardı.",
   "chatSystemVisitorEnded": "Bir temsilci ziyaretçinin sohbetini sonlandırdı.",
   "chatSystemVisitorLeft": "Ziyaretçi sohbetten ayrıldı.",
+  "chatSystemVisitorMissed": "Kimse zamanında yanıt vermedi. Ziyaretçiden mesaj bırakması istendi.",
   "chatSystemVisitorOfflineMessage": "Ziyaretçi, kimse müsait değilken bir mesaj bıraktı.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Üstlen",

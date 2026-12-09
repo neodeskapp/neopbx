@@ -31,6 +31,7 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ChatState } from './chat.svelte.ts';
 	import ConversationHeader from './ConversationHeader.svelte';
+	import BusyWidgets from '#lib/livechat/BusyWidgets.svelte';
 	import ConversationList from './ConversationList.svelte';
 	import { acceptOf, SHOW_KEY } from './logic.ts';
 	import MembersSheet from './MembersSheet.svelte';
@@ -201,6 +202,7 @@
 				{/if}
 			</MenuButton>
 		</div>
+		{#if agent}<BusyWidgets version={chat.conversations} />{/if}
 		<ConversationList
 			{chat}
 			{shows}

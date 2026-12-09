@@ -1270,6 +1270,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Le visiteur a quitté le chat.';
 
   @override
+  String get chatSystemVisitorMissed => 'Personne n’a répondu à temps. Le visiteur a été invité à laisser un message.';
+
+  @override
   String get chatSystemVisitorOfflineMessage =>
       'Le visiteur a laissé un message pendant que personne n’était disponible.';
 

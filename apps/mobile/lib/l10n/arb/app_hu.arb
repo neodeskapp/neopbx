@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} átadta a beszélgetést neki: {to}.",
   "chatSystemVisitorEnded": "Egy ügyintéző befejezte a látogató chatjét.",
   "chatSystemVisitorLeft": "A látogató kilépett a chatből.",
+  "chatSystemVisitorMissed": "Senki sem válaszolt időben. A látogatót üzenethagyásra kértük.",
   "chatSystemVisitorOfflineMessage": "A látogató üzenetet hagyott, amikor senki sem volt elérhető.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Átvétel",

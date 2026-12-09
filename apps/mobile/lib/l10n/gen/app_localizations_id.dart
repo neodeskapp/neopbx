@@ -1267,6 +1267,9 @@ class AppLocalizationsId extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Pengunjung meninggalkan obrolan.';
 
   @override
+  String get chatSystemVisitorMissed => 'Tidak ada yang menjawab tepat waktu. Pengunjung diminta meninggalkan pesan.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'Pengunjung meninggalkan pesan saat tidak ada yang tersedia.';
 
   @override

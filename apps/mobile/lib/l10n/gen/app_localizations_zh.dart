@@ -1260,6 +1260,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatSystemVisitorLeft => '访客已离开聊天。';
 
   @override
+  String get chatSystemVisitorMissed => '无人及时回复。已请访客留言。';
+
+  @override
   String get chatSystemVisitorOfflineMessage => '访客在无人值守时留下了消息。';
 
   @override
@@ -4587,6 +4590,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get chatSystemVisitorLeft => '訪客已離開聊天。';
+
+  @override
+  String get chatSystemVisitorMissed => '無人及時回覆。已請訪客留言。';
 
   @override
   String get chatSystemVisitorOfflineMessage => '訪客在無人值守時留下了訊息。';

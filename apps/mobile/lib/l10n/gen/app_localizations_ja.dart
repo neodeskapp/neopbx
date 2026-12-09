@@ -1260,6 +1260,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get chatSystemVisitorLeft => '訪問者がチャットを終了しました。';
 
   @override
+  String get chatSystemVisitorMissed => '時間内に誰も応答しませんでした。訪問者にはメッセージを残すよう案内しました。';
+
+  @override
   String get chatSystemVisitorOfflineMessage => '対応できる担当者がいない間に、訪問者がメッセージを残しました。';
 
   @override

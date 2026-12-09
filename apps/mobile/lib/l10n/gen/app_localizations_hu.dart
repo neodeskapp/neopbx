@@ -1269,6 +1269,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get chatSystemVisitorLeft => 'A látogató kilépett a chatből.';
 
   @override
+  String get chatSystemVisitorMissed => 'Senki sem válaszolt időben. A látogatót üzenethagyásra kértük.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'A látogató üzenetet hagyott, amikor senki sem volt elérhető.';
 
   @override

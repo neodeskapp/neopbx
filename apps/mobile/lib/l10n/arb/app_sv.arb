@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} lämnade över konversationen till {to}.",
   "chatSystemVisitorEnded": "En handläggare avslutade besökarens chatt.",
   "chatSystemVisitorLeft": "Besökaren lämnade chatten.",
+  "chatSystemVisitorMissed": "Ingen svarade i tid. Besökaren ombads lämna ett meddelande.",
   "chatSystemVisitorOfflineMessage": "Besökaren lämnade ett meddelande när ingen var tillgänglig.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Ta över",

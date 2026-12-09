@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} předal konverzaci uživateli {to}.",
   "chatSystemVisitorEnded": "Pracovník ukončil chat návštěvníka.",
   "chatSystemVisitorLeft": "Návštěvník opustil chat.",
+  "chatSystemVisitorMissed": "Nikdo neodpověděl včas. Návštěvník dostal nabídku zanechat zprávu.",
   "chatSystemVisitorOfflineMessage": "Návštěvník zanechal zprávu, když nikdo nebyl k dispozici.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Převzít",

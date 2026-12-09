@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} передав розмову {to}.",
   "chatSystemVisitorEnded": "Оператор завершив чат відвідувача.",
   "chatSystemVisitorLeft": "Відвідувач вийшов із чату.",
+  "chatSystemVisitorMissed": "Ніхто не відповів вчасно. Відвідувачу запропонували залишити повідомлення.",
   "chatSystemVisitorOfflineMessage": "Відвідувач залишив повідомлення, коли нікого не було на зв’язку.",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "Взяти",

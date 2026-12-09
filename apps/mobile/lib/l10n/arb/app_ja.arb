@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} が会話を {to} へ引き継ぎました。",
   "chatSystemVisitorEnded": "担当者が訪問者のチャットを終了しました。",
   "chatSystemVisitorLeft": "訪問者がチャットを終了しました。",
+  "chatSystemVisitorMissed": "時間内に誰も応答しませんでした。訪問者にはメッセージを残すよう案内しました。",
   "chatSystemVisitorOfflineMessage": "対応できる担当者がいない間に、訪問者がメッセージを残しました。",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "担当する",

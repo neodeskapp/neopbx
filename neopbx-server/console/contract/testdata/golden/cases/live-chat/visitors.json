@@ -88,7 +88,6 @@
    "status": 200,
    "headers": {
     "cache-control": "no-store",
-    "content-encoding": "gzip",
     "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
     "content-type": "application/json; charset=utf-8",
     "cross-origin-opener-policy": "same-origin",
@@ -100,7 +99,6 @@
     "ratelimit-remaining": "<n>",
     "ratelimit-reset": "<n>",
     "referrer-policy": "strict-origin-when-cross-origin",
-    "vary": "Accept-Encoding",
     "x-content-type-options": "nosniff",
     "x-frame-options": "DENY"
    },
@@ -116,6 +114,7 @@
        {
         "active": false,
         "address": "<client-ip>",
+        "browser": "",
         "conversation_id": "<id>",
         "created_at": "<time>",
         "email": "jonas@example.com",
@@ -133,13 +132,13 @@
         "rating": "",
         "rating_comment": "",
         "referrer": "",
-        "user_agent": "neopbx-contract/1",
         "widget_id": "{widget}",
         "widget_name": "Contract widget"
        },
        {
         "active": false,
         "address": "<client-ip>",
+        "browser": "",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "",
@@ -157,7 +156,6 @@
         "rating": "",
         "rating_comment": "",
         "referrer": "",
-        "user_agent": "neopbx-contract/1",
         "widget_id": "{widget}",
         "widget_name": "Contract widget"
        }

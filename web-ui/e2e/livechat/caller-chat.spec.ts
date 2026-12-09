@@ -102,8 +102,9 @@ test('a visitor and an agent in the web caller chat both ways, and the agent’s
 	browser
 }) => {
 	const stamp = Date.now();
-	const visitor = await visitorPage(browser);
+	// Ben is signed in first: the widget takes chats only while an agent is there (#1030).
 	const ben = await agentPage(browser);
+	const visitor = await visitorPage(browser);
 	try {
 		// The visitor starts a chat: someone is there.
 		await visitor.getByRole('button', { name: 'Chat with us' }).click();
@@ -159,8 +160,9 @@ test('a visitor and an agent in the web caller chat both ways, and the agent’s
 
 test('the visitor ending the chat closes the agent’s conversation', async ({ browser }) => {
 	const stamp = Date.now();
-	const visitor = await visitorPage(browser);
+	// Ben is signed in first: the widget takes chats only while an agent is there (#1030).
 	const ben = await agentPage(browser);
+	const visitor = await visitorPage(browser);
 	try {
 		await visitor.getByRole('button', { name: 'Chat with us' }).click();
 		await visitor.getByLabel('Name').fill(`Max ${stamp}`);

@@ -1265,6 +1265,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Khách truy cập đã rời cuộc trò chuyện.';
 
   @override
+  String get chatSystemVisitorMissed => 'Không ai trả lời kịp. Khách truy cập đã được đề nghị để lại tin nhắn.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'Khách truy cập đã để lại tin nhắn khi không có ai trực.';
 
   @override

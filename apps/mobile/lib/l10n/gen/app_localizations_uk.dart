@@ -1266,6 +1266,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Відвідувач вийшов із чату.';
 
   @override
+  String get chatSystemVisitorMissed => 'Ніхто не відповів вчасно. Відвідувачу запропонували залишити повідомлення.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'Відвідувач залишив повідомлення, коли нікого не було на зв’язку.';
 
   @override

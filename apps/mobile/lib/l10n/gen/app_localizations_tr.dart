@@ -1266,6 +1266,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get chatSystemVisitorLeft => 'Ziyaretçi sohbetten ayrıldı.';
 
   @override
+  String get chatSystemVisitorMissed => 'Kimse zamanında yanıt vermedi. Ziyaretçiden mesaj bırakması istendi.';
+
+  @override
   String get chatSystemVisitorOfflineMessage => 'Ziyaretçi, kimse müsait değilken bir mesaj bıraktı.';
 
   @override

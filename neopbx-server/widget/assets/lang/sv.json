@@ -1,5 +1,6 @@
 {
   "agent": "Agent",
+  "busy": "Många skriver till oss just nu. Försök igen om några minuter.",
   "call": "Ring oss",
   "call_connected": "Ansluten",
   "call_ended": "Samtalet har avslutats.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Skriv ett meddelande",
   "messages": "Meddelanden",
   "mic_denied": "Webbläsaren tillät inte mikrofonen.",
+  "missed": "Ingen hann svara i tid. Lämna ett meddelande så hör vi av oss.",
   "mute": "Stäng av ljudet",
   "name": "Namn",
   "new_chat": "Starta en ny chatt",

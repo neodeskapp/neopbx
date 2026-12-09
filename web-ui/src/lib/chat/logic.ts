@@ -29,7 +29,8 @@ export const SYSTEM_KEY: Readonly<Record<string, string>> = {
 	contact_opted_in: 'chat.system.contact_opted_in',
 	visitor_left: 'chat.system.visitor_left',
 	visitor_ended: 'chat.system.visitor_ended',
-	visitor_offline_message: 'chat.system.visitor_offline_message'
+	visitor_offline_message: 'chat.system.visitor_offline_message',
+	visitor_missed: 'chat.system.visitor_missed'
 };
 
 /** The keys of a message's delivery to a contact. */

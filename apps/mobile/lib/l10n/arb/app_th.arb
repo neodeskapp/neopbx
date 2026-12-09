@@ -372,6 +372,7 @@
   "chatSystemTransferredToPerson": "{name} ส่งต่อการสนทนาให้ {to}",
   "chatSystemVisitorEnded": "เจ้าหน้าที่จบแชทของผู้เยี่ยมชมแล้ว",
   "chatSystemVisitorLeft": "ผู้เยี่ยมชมออกจากแชทแล้ว",
+  "chatSystemVisitorMissed": "ไม่มีใครตอบทันเวลา ผู้เยี่ยมชมได้รับคำแนะนำให้ฝากข้อความ",
   "chatSystemVisitorOfflineMessage": "ผู้เยี่ยมชมฝากข้อความไว้ขณะที่ไม่มีใครว่าง",
   "chatTabUnread": "{label} ({count})",
   "chatTake": "รับเรื่อง",
