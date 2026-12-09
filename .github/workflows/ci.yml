@@ -43,13 +43,24 @@
 #   mobile-telecom-android  apps/mobile/packages/telecom
 #   mobile-telecom-ios      apps/mobile/packages/telecom
 #   mobile                  apps/mobile,
-#                           neopbx-server/console/contract/testdata/golden/cases
+#                           neopbx-server/console/contract/testdata/golden/cases,
+#                           @sign-in
 #   mobile-calling-android  apps/mobile, @calls
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   mobile-push-android     apps/mobile, relay, neopbx-server/mobilepush,
 #                           neopbx-server/notifications,
 #                           neopbx-server/console/routes/mobilepush, @calls
 #
+#   @sign-in                neopbx-server/auth, neopbx-server/console/authn,
+#                           neopbx-server/console/appsession,
+#                           neopbx-server/console/session,
+#                           neopbx-server/console/identity,
+#                           neopbx-server/console/passkeys,
+#                           neopbx-server/console/passwordlinks,
+#                           neopbx-server/console/allowfrom,
+#                           neopbx-server/console/routes/appsignin,
+#                           neopbx-server/console/routes/signin,
+#                           neopbx-server/console/routes/identity
 #   @vm-image               neopbx-server/updater,
 #                           neopbx-server/cmd/releasesign,
 #                           neopbx-server/subcommands_appliance.go,

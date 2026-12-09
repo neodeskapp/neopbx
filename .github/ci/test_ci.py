@@ -65,12 +65,31 @@ class Rules(unittest.TestCase):
         self.assertNotIn("mobile", got)
         self.assertNotIn("mobile-car-android", got)
 
+    def test_the_server_s_sign_in_runs_the_phone_app_s_sign_in(self):
+        for f in (
+            "neopbx-server/auth/totp.go",
+            "neopbx-server/console/authn/app.go",
+            "neopbx-server/console/appsession/store.go",
+            "neopbx-server/console/session/session.go",
+            "neopbx-server/console/passkeys/passkeys.go",
+            "neopbx-server/console/passwordlinks/links.go",
+            "neopbx-server/console/routes/appsignin/routes.go",
+            "neopbx-server/console/routes/signin/signin.go",
+            "neopbx-server/console/routes/identity/signin.go",
+        ):
+            with self.subTest(f=f):
+                got = run(f)
+                self.assertIn("mobile", got)
+                self.assertNotIn("mobile-calling-android", got)
+        self.assertNotIn("mobile", run("neopbx-server/console/routes/tokens/tokens.go"))
+
     def test_other_server_code_runs_the_server_s_jobs_but_not_the_phone_s(self):
         got = run("neopbx-server/console/routes/people/people.go")
         self.assertIn("contract", got)
         self.assertIn("e2e", got)
         self.assertNotIn("mobile-calling-android", got)
         self.assertNotIn("mobile-telecom-android", got)
+        self.assertNotIn("mobile", got)
 
     def test_shared_files_run_everything(self):
         for f in (

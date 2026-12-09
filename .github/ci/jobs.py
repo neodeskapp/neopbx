@@ -58,6 +58,22 @@ INSTALL = "install/**"
 APP = "apps/mobile/**"
 # A name that starts with "@" stands for a group of patterns
 GROUPS = {
+    # Where the phone app's sign-in is served and checked: its own routes
+    # (/api/app/sign-in, app sessions) and the browser's it shares
+    # (/api/auth). The emulator test in "mobile" signs in through them.
+    "@sign-in": [
+        "neopbx-server/auth/**",
+        "neopbx-server/console/authn/**",
+        "neopbx-server/console/appsession/**",
+        "neopbx-server/console/session/**",
+        "neopbx-server/console/identity/**",
+        "neopbx-server/console/passkeys/**",
+        "neopbx-server/console/passwordlinks/**",
+        "neopbx-server/console/allowfrom/**",
+        "neopbx-server/console/routes/appsignin/**",
+        "neopbx-server/console/routes/signin/**",
+        "neopbx-server/console/routes/identity/**",
+    ],
     "@vm-image": [
         "neopbx-server/updater/**",
         "neopbx-server/cmd/releasesign/**",
@@ -102,7 +118,7 @@ JOBS = {
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
     "mobile-telecom-android": ["apps/mobile/packages/telecom/**"],
     "mobile-telecom-ios": ["apps/mobile/packages/telecom/**"],
-    "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**"],
+    "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**", "@sign-in"],
     "mobile-calling-android": [APP, "@calls"],
     "mobile-car-e2e-android": [APP, "@calls"],
     "mobile-push-android": [
