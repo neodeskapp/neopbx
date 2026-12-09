@@ -12,7 +12,8 @@ beforeEach(() =>
 			forbidden_message: 'Du hast keine Berechtigung für diese Seite.',
 			// The name comes after the role in this sentence
 			signed_in_as: 'Rolle {role}, angemeldet als {user}.',
-			go_home: 'Zur Übersicht'
+			go_to: 'Zu {page}',
+			go_start: 'Zur Startseite'
 		}
 	})
 );
@@ -28,7 +29,7 @@ async function show(user: Partial<User>) {
 	render(NoAccess);
 }
 
-test('says the page is refused, who is signed in with which role, and links to the overview', async () => {
+test('says the page is refused, who is signed in with which role, and links to the start page', async () => {
 	await show({});
 	expect(screen.getByRole('heading', { level: 1, name: 'Zugriff verweigert' })).toBeInTheDocument();
 	expect(screen.getByText('Du hast keine Berechtigung für diese Seite.')).toBeInTheDocument();
@@ -37,8 +38,22 @@ test('says the page is refused, who is signed in with which role, and links to t
 	);
 	expect(line.textContent).toBe('Rolle Benutzer, angemeldet als demo_viewer.');
 	expect(line.querySelector('strong')?.textContent).toBe('demo_viewer');
-	// The way back to the person's own area (Phone for a plain user)
-	expect(screen.getByRole('link', { name: 'Zur Übersicht' })).toHaveAttribute('href', '/app/phone');
+	// Without a navigation the start page is Phone, and it has no name to give
+	expect(screen.getByRole('link', { name: 'Zur Startseite' })).toHaveAttribute('href', '/app/phone');
+});
+
+test('names the start page it links to (#791)', async () => {
+	session.nav = [
+		{
+			id: 'supervisor',
+			icon: 'supervisor',
+			text: 'Supervisor',
+			href: '/supervisor/live',
+			entries: [{ id: 'live', href: '/supervisor/live', text: 'Live', keywords: '', tabs: [] }]
+		}
+	];
+	await show({});
+	expect(screen.getByRole('link', { name: 'Zu Live' })).toHaveAttribute('href', '/app/supervisor/live');
 });
 
 test('a custom role is named by the name the server sends', async () => {
