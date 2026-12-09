@@ -26,24 +26,24 @@
 				"href": "/phone",
 				"entries": [
 					{
-						"id": "phone",
+						"id": "phone-caller",
 						"href": "/phone",
 						"text": "Phone",
-						"keywords": "web caller keypad",
+						"keywords": "dial pad caller softphone",
 						"tabs": []
 					},
 					{
-						"id": "meetings",
+						"id": "phone-meetings",
 						"href": "/phone/meetings",
 						"text": "Meetings",
-						"keywords": "video",
+						"keywords": "video room conference",
 						"tabs": []
 					},
 					{
-						"id": "calls",
+						"id": "phone-calls",
 						"href": "/phone/calls",
 						"text": "Call log",
-						"keywords": "history cdr",
+						"keywords": "history cdr export",
 						"tabs": []
 					}
 				]
@@ -65,13 +65,19 @@
 						"id": "calls",
 						"href": "/supervisor/calls",
 						"text": "Calls",
-						"keywords": "history cdr",
+						"keywords": "call log history cdr recordings transcripts faxes",
 						"tabs": [
 							{
-								"id": "log",
+								"id": "call-log",
 								"href": "/supervisor/calls",
 								"text": "Call log",
-								"keywords": "history cdr"
+								"keywords": "history cdr export recordings transcripts speech summary"
+							},
+							{
+								"id": "faxes",
+								"href": "/supervisor/calls/faxes",
+								"text": "Faxes",
+								"keywords": "fax pdf send receive"
 							}
 						]
 					}
@@ -84,49 +90,91 @@
 				"href": "/admin",
 				"entries": [
 					{
-						"id": "home",
+						"id": "admin-home",
 						"href": "/admin",
 						"text": "Home",
-						"keywords": "start dashboard",
+						"keywords": "overview start status dashboard",
 						"tabs": []
 					},
 					{
 						"id": "people",
 						"href": "/admin/people",
 						"text": "People",
-						"keywords": "users accounts",
+						"keywords": "users accounts extensions departments roles phonebook",
 						"tabs": [
 							{
 								"id": "users",
 								"href": "/admin/people",
-								"text": "Users",
-								"keywords": "accounts"
+								"text": "People",
+								"keywords": "users accounts login members extensions reachable offline devices voicemail forwarding"
 							},
 							{
-								"id": "extensions",
-								"href": "/admin/people/extensions",
-								"text": "Extensions",
-								"keywords": "users numbers phones"
+								"id": "departments",
+								"href": "/admin/people/departments",
+								"text": "Departments",
+								"keywords": "groups teams companies"
+							},
+							{
+								"id": "roles",
+								"href": "/admin/people/roles",
+								"text": "Roles",
+								"keywords": "permissions access"
 							}
 						]
 					},
 					{
 						"id": "settings",
-						"href": "/admin/settings",
+						"href": "/admin/settings/server",
 						"text": "Settings",
-						"keywords": "options",
+						"keywords": "options configuration system server",
 						"tabs": [
 							{
-								"id": "server",
+								"id": "settings-server",
 								"href": "/admin/settings/server",
 								"text": "Server",
-								"keywords": "general"
+								"keywords": "general appearance branding calling"
 							},
 							{
-								"id": "mail",
+								"id": "settings-network",
+								"href": "/admin/settings/network",
+								"text": "Network and certificates",
+								"keywords": "sip ports media tls certificates asterisk phone engine"
+							},
+							{
+								"id": "settings-security",
+								"href": "/admin/settings/security",
+								"text": "Sign-in and security",
+								"keywords": "sign-in passkeys sso oidc ldap directory attack protection passwords call limits sessions"
+							},
+							{
+								"id": "settings-mail",
 								"href": "/admin/settings/mail",
-								"text": "Mail",
-								"keywords": "smtp"
+								"text": "Mail and fax",
+								"keywords": "smtp email outbox fax"
+							},
+							{
+								"id": "settings-recording",
+								"href": "/admin/settings/recording",
+								"text": "Recording and speech",
+								"keywords": "recordings rules speech transcription"
+							},
+							{
+								"id": "settings-backup",
+								"href": "/admin/settings/backup",
+								"text": "Backup and updates",
+								"keywords": "backups restore updates storage alerts mail texts standby"
+							},
+							{
+								"id": "settings-integrations",
+								"href": "/admin/settings/integrations",
+								"text": "Integrations and API",
+								"keywords": "webhooks lookup providers api tokens developer mcp click to call"
+							},
+							{
+								"id": "settings-logs",
+								"href": "/admin/settings/logs",
+								"text": "Logs",
+								"keywords": "audit log event log retention"
 							}
 						]
 					}

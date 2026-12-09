@@ -6,6 +6,7 @@
 	import { untrack } from 'svelte';
 	import { setDetection, type FaxBox, type FaxDetection } from '#lib/api/fax.ts';
 	import type { DID } from '#lib/api/schedules.ts';
+	import { formatPhone } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import Button from '#lib/ui/Button.svelte';
 	import Dialog from '#lib/ui/Dialog.svelte';
@@ -26,7 +27,10 @@
 
 	const didOptions = $derived([
 		{ value: '', label: t('fax.detection_did_pick') },
-		...dids.map((d) => ({ value: d.id, label: d.name ? `${d.number} ${d.name}` : d.number }))
+		...dids.map((d) => ({
+			value: d.id,
+			label: d.name ? `${formatPhone(d.number)} ${d.name}` : formatPhone(d.number)
+		}))
 	]);
 	const boxOptions = $derived(boxes.map((b) => ({ value: b.id, label: b.name })));
 
@@ -35,7 +39,7 @@
 		validate: (v) => ({ did: v.did ? undefined : t('fax.detection_did_required') }),
 		submit: async (v) => {
 			const saved = await setDetection(v.did, v.box);
-			toast.success(t('fax.detection_saved', { number: saved.did_number }));
+			toast.success(t('fax.detection_saved', { number: formatPhone(saved.did_number) }));
 			onsaved(saved);
 			onclose();
 		}

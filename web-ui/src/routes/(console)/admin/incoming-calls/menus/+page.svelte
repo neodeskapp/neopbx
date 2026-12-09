@@ -136,7 +136,7 @@
 
 		<section class="section" aria-labelledby="menus-title">
 			<h2 id="menus-title" class="sr-only">{t('server.nav.menus')}</h2>
-			{#if !loading && !loadError}
+			{#if !loading && !loadError && total > PAGE_SIZE}
 				<div class="list-count" aria-live="polite">
 					<CountLine
 						text={t(pluralKey('ivr.count_one', 'ivr.count_other', total))}
