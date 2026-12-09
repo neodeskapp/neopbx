@@ -1645,7 +1645,6 @@
     "call": {
       "add": "Legg til person",
       "audio": "Lyd",
-      "called_you": "Ringte deg fra {number}",
       "controls": "Samtaleknapper",
       "duration": "Samtalens varighet",
       "ended_after": "Samtalen ble avsluttet etter {time}",
@@ -1654,7 +1653,6 @@
       "hangup": "Legg på",
       "hold": "Sett på vent",
       "hold_and_answer": "Sett på vent og svar",
-      "incoming_call": "Innkommende samtale",
       "join": "Slå sammen",
       "joined": "{name} ble med i samtalen",
       "keypad": "Tastatur",
@@ -1662,7 +1660,6 @@
       "mute": "Demp",
       "noise": "Støydemping",
       "on_hold": "På vent {time}",
-      "outgoing_call": "Utgående samtale",
       "reconnecting": "Kobler til igjen, {seconds} s",
       "record": "Ta opp",
       "resume": "Fortsett",
@@ -1671,8 +1668,7 @@
       "transfer": "Sett over",
       "weak_connection": "Svak tilkobling",
       "weak_delay": "Svak tilkobling: stemmen din kommer fram sent",
-      "weak_loss": "Svak tilkobling: nettverket ditt mister lyd",
-      "you_called": "Du ringte {number}"
+      "weak_loss": "Svak tilkobling: nettverket ditt mister lyd"
     },
     "chat": {
       "write": "Skriv en melding"

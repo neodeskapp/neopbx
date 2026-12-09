@@ -1645,7 +1645,6 @@
     "call": {
       "add": "사람 추가",
       "audio": "오디오",
-      "called_you": "{number}에서 전화함",
       "controls": "통화 조작",
       "duration": "통화 시간",
       "ended_after": "{time} 후 통화 종료",
@@ -1654,7 +1653,6 @@
       "hangup": "끊기",
       "hold": "보류",
       "hold_and_answer": "보류하고 받기",
-      "incoming_call": "수신 전화",
       "join": "합치기",
       "joined": "{name}님이 통화에 참여했습니다",
       "keypad": "키패드",
@@ -1662,7 +1660,6 @@
       "mute": "음소거",
       "noise": "소음 억제",
       "on_hold": "보류 중 {time}",
-      "outgoing_call": "발신 전화",
       "reconnecting": "다시 연결 중, {seconds}초",
       "record": "녹음",
       "resume": "재개",
@@ -1671,8 +1668,7 @@
       "transfer": "돌려주기",
       "weak_connection": "연결 약함",
       "weak_delay": "연결 약함: 목소리가 늦게 도착합니다",
-      "weak_loss": "연결 약함: 네트워크에서 소리가 끊깁니다",
-      "you_called": "{number}에 전화했습니다"
+      "weak_loss": "연결 약함: 네트워크에서 소리가 끊깁니다"
     },
     "chat": {
       "write": "메시지 입력"

@@ -1645,7 +1645,6 @@
     "call": {
       "add": "Add person",
       "audio": "Audio",
-      "called_you": "Called you from {number}",
       "controls": "Call controls",
       "duration": "Call duration",
       "ended_after": "Call ended after {time}",
@@ -1654,7 +1653,6 @@
       "hangup": "Hang up",
       "hold": "Hold",
       "hold_and_answer": "Hold and answer",
-      "incoming_call": "Incoming call",
       "join": "Join",
       "joined": "{name} joined the call",
       "keypad": "Keypad",
@@ -1662,7 +1660,6 @@
       "mute": "Mute",
       "noise": "Noise suppression",
       "on_hold": "On hold {time}",
-      "outgoing_call": "Outgoing call",
       "reconnecting": "Reconnecting, {seconds} s",
       "record": "Record",
       "resume": "Resume",
@@ -1671,8 +1668,7 @@
       "transfer": "Transfer",
       "weak_connection": "Weak connection",
       "weak_delay": "Weak connection: your voice arrives late",
-      "weak_loss": "Weak connection: your network is losing audio",
-      "you_called": "You called {number}"
+      "weak_loss": "Weak connection: your network is losing audio"
     },
     "chat": {
       "write": "Write a message"

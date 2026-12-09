@@ -1645,7 +1645,6 @@
     "call": {
       "add": "Ajouter une personne",
       "audio": "Audio",
-      "called_you": "Vous a appelé depuis le {number}",
       "controls": "Commandes de l’appel",
       "duration": "Durée de l’appel",
       "ended_after": "Appel terminé après {time}",
@@ -1654,7 +1653,6 @@
       "hangup": "Raccrocher",
       "hold": "Attente",
       "hold_and_answer": "Mettre en attente et répondre",
-      "incoming_call": "Appel entrant",
       "join": "Réunir",
       "joined": "{name} a rejoint l’appel",
       "keypad": "Clavier",
@@ -1662,7 +1660,6 @@
       "mute": "Muet",
       "noise": "Réduction du bruit",
       "on_hold": "En attente {time}",
-      "outgoing_call": "Appel sortant",
       "reconnecting": "Reconnexion, {seconds} s",
       "record": "Enregistrer",
       "resume": "Reprendre",
@@ -1671,8 +1668,7 @@
       "transfer": "Transférer",
       "weak_connection": "Connexion faible",
       "weak_delay": "Connexion faible : votre voix arrive en retard",
-      "weak_loss": "Connexion faible : votre réseau perd du son",
-      "you_called": "Vous avez appelé le {number}"
+      "weak_loss": "Connexion faible : votre réseau perd du son"
     },
     "chat": {
       "write": "Écrire un message"

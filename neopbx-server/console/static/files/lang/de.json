@@ -1645,7 +1645,6 @@
     "call": {
       "add": "Person hinzufügen",
       "audio": "Audio",
-      "called_you": "Hat dich von {number} angerufen",
       "controls": "Anrufsteuerung",
       "duration": "Anrufdauer",
       "ended_after": "Anruf nach {time} beendet",
@@ -1654,7 +1653,6 @@
       "hangup": "Auflegen",
       "hold": "Halten",
       "hold_and_answer": "Halten und annehmen",
-      "incoming_call": "Eingehender Anruf",
       "join": "Verbinden",
       "joined": "{name} ist dem Anruf beigetreten",
       "keypad": "Tastenfeld",
@@ -1662,7 +1660,6 @@
       "mute": "Stumm",
       "noise": "Rauschunterdrückung",
       "on_hold": "Gehalten {time}",
-      "outgoing_call": "Ausgehender Anruf",
       "reconnecting": "Neu verbinden, {seconds} s",
       "record": "Aufnehmen",
       "resume": "Fortsetzen",
@@ -1671,8 +1668,7 @@
       "transfer": "Weiterleiten",
       "weak_connection": "Schwache Verbindung",
       "weak_delay": "Schwache Verbindung: deine Stimme kommt verspätet an",
-      "weak_loss": "Schwache Verbindung: dein Netz verliert Audio",
-      "you_called": "Du hast {number} angerufen"
+      "weak_loss": "Schwache Verbindung: dein Netz verliert Audio"
     },
     "chat": {
       "write": "Nachricht schreiben"

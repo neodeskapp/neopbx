@@ -1,7 +1,7 @@
 <!--
   "Back to the call": the strip at the top of the phone's screen while a
-  call is up and the person looks at another tab. Tinted, with the lime
-  rule on top, the name and the timer.
+  call is up and the person looks at another tab: a plain row with the
+  name and the timer.
 -->
 <script lang="ts">
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -27,10 +27,8 @@
 		min-height: 48px;
 		padding: 0 var(--np-space-3) 0 var(--np-space-5);
 		border: 0;
-		background: var(--np-tint);
-		box-shadow:
-			inset 0 2px 0 var(--np-lime),
-			inset 0 -1px 0 var(--np-line);
+		border-bottom: 1px solid var(--np-line);
+		background: none;
 		color: var(--np-ink);
 		font: inherit;
 		font-weight: 500;

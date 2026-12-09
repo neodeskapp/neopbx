@@ -1645,7 +1645,6 @@
     "call": {
       "add": "Thêm người",
       "audio": "Âm thanh",
-      "called_you": "Đã gọi cho bạn từ {number}",
       "controls": "Điều khiển cuộc gọi",
       "duration": "Thời lượng cuộc gọi",
       "ended_after": "Cuộc gọi kết thúc sau {time}",
@@ -1654,7 +1653,6 @@
       "hangup": "Gác máy",
       "hold": "Giữ máy",
       "hold_and_answer": "Giữ máy và trả lời",
-      "incoming_call": "Cuộc gọi đến",
       "join": "Gộp",
       "joined": "{name} đã tham gia cuộc gọi",
       "keypad": "Bàn phím",
@@ -1662,7 +1660,6 @@
       "mute": "Tắt tiếng",
       "noise": "Giảm tiếng ồn",
       "on_hold": "Đang giữ {time}",
-      "outgoing_call": "Cuộc gọi đi",
       "reconnecting": "Đang kết nối lại, {seconds} giây",
       "record": "Ghi âm",
       "resume": "Tiếp tục",
@@ -1671,8 +1668,7 @@
       "transfer": "Chuyển",
       "weak_connection": "Kết nối yếu",
       "weak_delay": "Kết nối yếu: giọng bạn đến chậm",
-      "weak_loss": "Kết nối yếu: mạng của bạn đang mất âm thanh",
-      "you_called": "Bạn đã gọi {number}"
+      "weak_loss": "Kết nối yếu: mạng của bạn đang mất âm thanh"
     },
     "chat": {
       "write": "Viết tin nhắn"
