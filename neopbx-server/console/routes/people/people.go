@@ -473,11 +473,15 @@ func ReachOf(disabled, extensionEnabled bool, devicesOn, devicesOnline int, engi
 //   - FlagEmailDuplicate: the local accounts whose confirmed address another
 //     local account has confirmed too, which links neither;
 //   - FlagDirectoryEntryGone: the directory accounts the directory check
-//     disabled because their entry is gone (console/identity).
+//     disabled because their entry is gone (console/identity);
+//   - FlagDirectoryUnchecked: the active directory accounts whose entry
+//     the directory check could not check for longer than the directory's
+//     unchecked_alert_hours.
 const (
 	FlagEmailUnconfirmed   = "email_unconfirmed"
 	FlagEmailDuplicate     = "email_duplicate"
 	FlagDirectoryEntryGone = "directory_entry_gone"
+	FlagDirectoryUnchecked = "directory_unchecked"
 )
 
 // FlagFilter is the condition of a flag on accounts a, false for an
@@ -491,6 +495,8 @@ func FlagFilter(flag string) (string, bool) {
 			AND o.identity_source = 'local' AND o.email_confirmed = 1 AND lower(o.email) = lower(a.email)))`, true
 	case FlagDirectoryEntryGone:
 		return `(a.identity_source = 'ldap' AND a.status = 'disabled' AND a.directory_disabled_at IS NOT NULL)`, true
+	case FlagDirectoryUnchecked:
+		return `(a.identity_source = 'ldap' AND a.status = 'active' AND a.directory_unchecked_late = 1)`, true
 	}
 	return "", false
 }

@@ -22,7 +22,11 @@ import (
 //   - AttentionEmailsDuplicate while local accounts share a confirmed
 //     address, which links neither;
 //   - AttentionDirectoryDisabled while directory accounts are disabled
-//     because the directory check found their entry gone.
+//     because the directory check found their entry gone;
+//   - AttentionDirectoryUnchecked while the check could not check the
+//     entries of active directory accounts for longer than the directory's
+//     unchecked_alert_hours (a search the directory refused, a directory
+//     that cannot be reached, an answer that proved nothing).
 //
 // And for those who see the sign-in settings (integration.view):
 // AttentionDirectoryCheckHeld while the last check held back because the
@@ -35,6 +39,10 @@ func (h *homeHandlers) accountAttention(ctx context.Context, scope access.Scope)
 	if err := h.d.Store.QueryRow(ctx, `SELECT COUNT(*) FROM oidc_providers WHERE enabled = 1 AND link_by_email = 1`).Scan(&linking); err != nil {
 		return nil, err
 	}
+	dir, err := identity.LoadDirectory(ctx, h.d.Store)
+	if err != nil {
+		return nil, err
+	}
 	for _, f := range []struct {
 		flag, kind string
 		on         bool
@@ -42,6 +50,7 @@ func (h *homeHandlers) accountAttention(ctx context.Context, scope access.Scope)
 		{people.FlagEmailUnconfirmed, AttentionEmailsUnconfirmed, linking > 0},
 		{people.FlagEmailDuplicate, AttentionEmailsDuplicate, true},
 		{people.FlagDirectoryEntryGone, AttentionDirectoryDisabled, true},
+		{people.FlagDirectoryUnchecked, AttentionDirectoryUnchecked, dir.Enabled},
 	} {
 		if !f.on {
 			continue
@@ -58,8 +67,12 @@ func (h *homeHandlers) accountAttention(ctx context.Context, scope access.Scope)
 			return nil, err
 		}
 		if n > 0 {
+			details := map[string]string{}
+			if f.kind == AttentionDirectoryUnchecked {
+				details["hours"] = strconv.Itoa(dir.UncheckedAlertHours)
+			}
 			out = append(out, AttentionItem{Kind: f.kind, Severity: SeverityWarning, Count: n,
-				Href: "/admin/people?flag=" + f.flag, Details: map[string]string{}})
+				Href: "/admin/people?flag=" + f.flag, Details: details})
 		}
 	}
 	return out, nil
