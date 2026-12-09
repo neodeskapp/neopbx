@@ -1,0 +1,84 @@
+package discordcalls_test
+
+import (
+	"context"
+	"strconv"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/discordcalls"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+)
+
+// Callers from outside get in only by the channel's outside rules: a
+// listed number, or with "anyone" every shown number; a withheld number
+// never.
+func TestWhoGetsInFromOutside(t *testing.T) {
+	ctx := context.Background()
+	db := storetest.SQLite(t)
+	if _, err := db.Migrate(ctx); err != nil {
+		t.Fatal(err)
+	}
+	dept, err := access.DefaultDepartment(ctx, db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	svc, err := discordcalls.New(discordcalls.Options{DB: db, Secret: "test-only-server-secret-of-some-length"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var x discordcalls.Channel
+	if err := db.InTx(ctx, func(tx *store.Tx) error {
+		bot, err := discordcalls.CreateBot(ctx, tx, discordcalls.Bot{Name: "Fernhill bot", UserID: "1500000000000000002", ApplicationID: "1500000000000000002"}, "sealed", time.Now())
+		if err != nil {
+			return err
+		}
+		x = discordcalls.NewChannel()
+		x.DepartmentID, x.BotID, x.GuildID, x.ChannelID = strconv.FormatInt(dept, 10), strconv.FormatInt(bot, 10), "1200000000000000001", "1300000000000000001"
+		x.Number, x.Name, x.OutsidePeople, x.Callers = "850", "Support", false, []string{"+493023125001"}
+		id, err := discordcalls.CreateChannel(ctx, tx, x, nil, time.Now())
+		x.ID = strconv.FormatInt(id, 10)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	admit := func(c engine.DiscordCaller) bool {
+		t.Helper()
+		ok, _, err := svc.Admit(ctx, engine.DiscordChannel{ID: x.ID}, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	listed := engine.DiscordCaller{Number: "+493023125001"}
+	stranger := engine.DiscordCaller{Number: "+493023125099"}
+	withheld := engine.DiscordCaller{Anonymous: true}
+	if !admit(listed) || admit(stranger) || admit(withheld) {
+		t.Fatal("with a list, only the listed number gets in")
+	}
+
+	anyone := true
+	if err := db.InTx(ctx, func(tx *store.Tx) error {
+		if _, err := discordcalls.Apply(ctx, tx, &x, discordcalls.ChannelInput{OutsideAnyone: &anyone}); err != nil {
+			return err
+		}
+		return discordcalls.UpdateChannel(ctx, tx, x, nil, time.Now())
+	}); err != nil {
+		t.Fatal(err)
+	}
+	svc.Invalidate()
+	if !admit(listed) || !admit(stranger) {
+		t.Fatal("with anyone, every shown number gets in")
+	}
+	if admit(withheld) {
+		t.Fatal("a withheld number got in")
+	}
+	id, _ := strconv.ParseInt(x.ID, 10, 64)
+	got, err := discordcalls.Get(ctx, db, id)
+	if err != nil || !got.OutsideAnyone {
+		t.Fatalf("the channel keeps anyone as %v, %v", got.OutsideAnyone, err)
+	}
+}

@@ -325,6 +325,9 @@ type ExternalMediaRequest struct {
 	Encapsulation string
 	// Transport is udp (the default) or tcp.
 	Transport string
+	// Data is what the encapsulation needs besides the host: for
+	// audiosocket the connection's UUID, which Asterisk sends first.
+	Data string
 }
 
 // DeviceState is the state of a device for BLF.

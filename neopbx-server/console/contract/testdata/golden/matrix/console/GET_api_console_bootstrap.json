@@ -191,6 +191,11 @@
          "write": "meeting.edit"
         },
         {
+         "key": "discord",
+         "read": "discord.view",
+         "write": "discord.edit"
+        },
+        {
          "key": "integrations",
          "read": "integration.view",
          "write": "integration.edit"
@@ -335,6 +340,10 @@
          "section": "meetings"
         },
         {
+         "prefix": "/admin/messaging/discord",
+         "section": "discord"
+        },
+        {
          "prefix": "/admin/settings/server",
          "section": "settings"
         },
@@ -367,6 +376,7 @@
         "chat": "read",
         "conferences": "none",
         "departments": "none",
+        "discord": "none",
         "extensions": "none",
         "fax": "none",
         "integrations": "none",
@@ -772,6 +782,7 @@
       },
       "permissions": [
        "chat.view",
+       "discord.use",
        "meeting.view",
        "phonebook.view",
        "presence.view"
@@ -955,6 +966,11 @@
          "write": "meeting.edit"
         },
         {
+         "key": "discord",
+         "read": "discord.view",
+         "write": "discord.edit"
+        },
+        {
          "key": "integrations",
          "read": "integration.view",
          "write": "integration.edit"
@@ -1099,6 +1115,10 @@
          "section": "meetings"
         },
         {
+         "prefix": "/admin/messaging/discord",
+         "section": "discord"
+        },
+        {
          "prefix": "/admin/settings/server",
          "section": "settings"
         },
@@ -1131,6 +1151,7 @@
         "chat": "read",
         "conferences": "read",
         "departments": "read",
+        "discord": "none",
         "extensions": "none",
         "fax": "write",
         "integrations": "none",
@@ -1653,6 +1674,7 @@
        "conference.moderate",
        "conference.view",
        "department.view",
+       "discord.use",
        "fax.send",
        "fax.view",
        "lookup.search",
@@ -1845,6 +1867,11 @@
          "write": "meeting.edit"
         },
         {
+         "key": "discord",
+         "read": "discord.view",
+         "write": "discord.edit"
+        },
+        {
          "key": "integrations",
          "read": "integration.view",
          "write": "integration.edit"
@@ -1989,6 +2016,10 @@
          "section": "meetings"
         },
         {
+         "prefix": "/admin/messaging/discord",
+         "section": "discord"
+        },
+        {
          "prefix": "/admin/settings/server",
          "section": "settings"
         },
@@ -2021,6 +2052,7 @@
         "chat": "write",
         "conferences": "write",
         "departments": "write",
+        "discord": "write",
         "extensions": "write",
         "fax": "write",
         "integrations": "none",
@@ -2608,6 +2640,12 @@
             "id": "<id>",
             "keywords": "text messages provider",
             "text": "SMS"
+           },
+           {
+            "href": "/admin/messaging/discord",
+            "id": "<id>",
+            "keywords": "discord voice channels bot dial in",
+            "text": "Discord"
            }
           ],
           "text": "Messaging"
@@ -2711,6 +2749,9 @@
        "department.view",
        "device.edit",
        "device.view",
+       "discord.edit",
+       "discord.use",
+       "discord.view",
        "extension.delete",
        "extension.edit",
        "extension.view",
@@ -2922,6 +2963,11 @@
          "write": "meeting.edit"
         },
         {
+         "key": "discord",
+         "read": "discord.view",
+         "write": "discord.edit"
+        },
+        {
          "key": "integrations",
          "read": "integration.view",
          "write": "integration.edit"
@@ -3066,6 +3112,10 @@
          "section": "meetings"
         },
         {
+         "prefix": "/admin/messaging/discord",
+         "section": "discord"
+        },
+        {
          "prefix": "/admin/settings/server",
          "section": "settings"
         },
@@ -3098,6 +3148,7 @@
         "chat": "write",
         "conferences": "write",
         "departments": "read",
+        "discord": "write",
         "extensions": "write",
         "fax": "write",
         "integrations": "none",
@@ -3704,6 +3755,12 @@
             "id": "<id>",
             "keywords": "video meetings sfu",
             "text": "Meetings"
+           },
+           {
+            "href": "/admin/messaging/discord",
+            "id": "<id>",
+            "keywords": "discord voice channels bot dial in",
+            "text": "Discord"
            }
           ],
           "text": "Messaging"
@@ -3814,6 +3871,9 @@
        "department.view",
        "device.edit",
        "device.view",
+       "discord.edit",
+       "discord.use",
+       "discord.view",
        "extension.delete",
        "extension.edit",
        "extension.view",
@@ -4034,6 +4094,11 @@
          "write": "meeting.edit"
         },
         {
+         "key": "discord",
+         "read": "discord.view",
+         "write": "discord.edit"
+        },
+        {
          "key": "integrations",
          "read": "integration.view",
          "write": "integration.edit"
@@ -4178,6 +4243,10 @@
          "section": "meetings"
         },
         {
+         "prefix": "/admin/messaging/discord",
+         "section": "discord"
+        },
+        {
          "prefix": "/admin/settings/server",
          "section": "settings"
         },
@@ -4210,6 +4279,7 @@
         "chat": "write",
         "conferences": "write",
         "departments": "write",
+        "discord": "write",
         "extensions": "write",
         "fax": "write",
         "integrations": "write",
@@ -4809,6 +4879,12 @@
             "id": "<id>",
             "keywords": "video meetings sfu",
             "text": "Meetings"
+           },
+           {
+            "href": "/admin/messaging/discord",
+            "id": "<id>",
+            "keywords": "discord voice channels bot dial in",
+            "text": "Discord"
            }
           ],
           "text": "Messaging"
@@ -4954,6 +5030,9 @@
        "department.view",
        "device.edit",
        "device.view",
+       "discord.edit",
+       "discord.use",
+       "discord.view",
        "extension.delete",
        "extension.edit",
        "extension.view",
@@ -5639,6 +5718,12 @@
             "id": "<id>",
             "keywords": "video meetings sfu",
             "text": "Meetings"
+           },
+           {
+            "href": "/admin/messaging/discord",
+            "id": "<id>",
+            "keywords": "discord voice channels bot dial in",
+            "text": "Discord"
            }
           ],
           "text": "Messaging"
@@ -5786,6 +5871,9 @@
        "department.view",
        "device.edit",
        "device.view",
+       "discord.edit",
+       "discord.use",
+       "discord.view",
        "extension.delete",
        "extension.edit",
        "extension.view",
