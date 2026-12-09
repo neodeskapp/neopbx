@@ -79,7 +79,8 @@ func TestPasskeySignsInWithAndWithoutAPassword(t *testing.T) {
 		owner := s.setup()
 		owner.https = true
 		configureMail(t, owner, fake)
-		owner.do("PATCH", "/api/me", map[string]any{"email": "olivia@fernhill-it.example"}).want(t, 200, "email")
+		// An own address needs the link mailed to it; the notices only need one
+		setEmail(t, db, "olivia", "olivia@fernhill-it.example")
 		me := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()
 		if me["passkeys_available"] != true || me["passkey_rp_id"] != "pbx.example" {
 			t.Fatalf("me %v", me)

@@ -133,7 +133,7 @@ telling it anything (calls go on, new calls take the failsafe), then closes the 
 
 Commands: `neopbx-server version`, `help`, `migrate [--status]`, `config check`, `cert ...`,
 `env template`, `env add-missing FILE`, `reset-password USERNAME`, `console-allow-from show|clear`,
-`forget-directory-entry USERNAME` ([identity.md](identity.md)),
+`forget-directory-entry USERNAME [--dn DN]` ([identity.md](identity.md)),
 `api-token create|revoke` ([accounts.md](accounts.md)),
 `realnet run|probe|status` ([real-network-test.md](real-network-test.md)),
 `backup`, `backup list`, `restore FILE`, `security list|show|unblock`,

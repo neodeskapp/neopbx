@@ -50,6 +50,13 @@
     "clock_24": "24 hours",
     "clock_auto": "As the formats say",
     "description": "Your name, language, password, second factor and sessions.",
+    "email_confirm_send": "Send a confirmation link",
+    "email_confirm_sent": "A link went to {email}. Open it to confirm the address.",
+    "email_pending": "{email} becomes your address when you open the link mailed to it.",
+    "email_pending_cancel": "Cancel change",
+    "email_pending_cancelled": "The change was cancelled.",
+    "email_pending_resend": "Send again",
+    "email_unconfirmed": "This address is not confirmed yet.",
     "factor": "Second factor",
     "factor_app_off": "Authenticator app off",
     "factor_app_on": "Authenticator app on",
@@ -404,7 +411,10 @@
     "discord_user_token": "This is the token of a Discord account, not of a bot. Discord allows only bots to be run by programs.",
     "discovery_failed": "The provider's discovery document or keys could not be read. Check the issuer URL.",
     "dtmf_invalid": "Digits may be 0 to 9, A to D, * and #, at most 40.",
+    "email_confirmation_recent": "A confirmation mail went out a moment ago. Wait a minute before you ask for another one.",
+    "email_confirmation_unavailable": "This server cannot send the mail that confirms a new address yet. Ask an administrator to set your address.",
     "email_invalid": "This is not an email address.",
+    "email_nothing_to_confirm": "There is no address to confirm.",
     "endpoint_invalid": "An endpoint is no https URL.",
     "export_format_invalid": "Choose CSV or PDF.",
     "extension_not_found": "This extension does not exist.",
@@ -492,6 +502,7 @@
     "last_owner": "The server needs at least one active owner.",
     "limit_invalid": "A limit is a number from 0 to 10000, given once per department.",
     "link_invalid": "This link is unknown, used or expired.",
+    "link_needs_verified_addresses": "This provider never says whether an address is verified, so linking accounts by email address would link nobody. Leave it off for this provider.",
     "login_rate_limited": "Too many sign-in attempts. Try again later.",
     "login_required": "Enter your username or email address.",
     "logout_time_invalid": "The logout time is a time of day such as 18:00.",
@@ -3226,6 +3237,13 @@
     "wait_for_moderator": "Participants wait for a moderator",
     "wait_for_moderator_hint": "They hear music until a moderator joins."
   },
+  "confirm_email": {
+    "action": "Confirm address",
+    "done": "{email} is now the address of {username}.",
+    "invalid": "This link is unknown, used or expired. Change the address under Your account again to get a new one.",
+    "question": "Use {email} as the address of {username}?",
+    "title": "Confirm your email address"
+  },
   "departments": {
     "account": "Account",
     "action_failed": "That did not work.",
@@ -4460,7 +4478,7 @@
     "ldap_test_not_found": "Connected, but {name} was not found.",
     "ldap_test_ok": "Connected and signed in as the service account.",
     "link_by_email": "Link accounts by e-mail address",
-    "link_by_email_hint": "The first sign-in of a person with a verified e-mail address takes over the local account with that address. Its password then ends. Never for owners and system admins.",
+    "link_by_email_hint": "The first sign-in of a person with a verified e-mail address takes over the local account that has this address as a confirmed one. Everything that signed in to that account before ends. Never for owners and system admins.",
     "linked_one": "{count} account signs in through the directory.",
     "linked_other": "{count} accounts sign in through the directory.",
     "list_failed": "Could not load the providers.",
@@ -7875,7 +7893,6 @@
     "loading": "Loading roles…",
     "loading_one": "Loading the role…",
     "name": "Name",
-    "name_letters": "Use letters or digits in the name.",
     "name_required": "Enter a name.",
     "name_taken": "A role with this name exists already.",
     "not_found": "This role does not exist.",
@@ -8339,6 +8356,16 @@
         "subject": "A backup did not work",
         "targets": "Targets without a copy"
       },
+      "email_changed": {
+        "lead": "The email address of {username} is now {email}. Mails about the account no longer come to this address.",
+        "subject": "Your email address changed"
+      },
+      "email_confirm": {
+        "action": "Confirm the address",
+        "ignore": "If it is not your account, ignore this mail. The address is then not used.",
+        "lead": "Someone asked to use {email} as the email address of the account {username}. If it is your account, confirm the address with this link.",
+        "subject": "Confirm your email address"
+      },
       "fact_address": "Address",
       "fact_attempts": "Tries",
       "fact_browser": "Browser",
@@ -8384,6 +8411,12 @@
       "footer_auto": "This mail was sent automatically. Replies are not read.",
       "footer_sent": "Sent by NeoPBX at {url}.",
       "greeting": "Hello {name},",
+      "identity_linked": {
+        "ended": "Every earlier way into the account ended: sessions, apps, API tokens, passkeys, the password and the second factor.",
+        "lead": "{username} now signs in through {provider}, with the address this mail went to.",
+        "not_you": "If you did not sign in through {provider}, tell your administrator now.",
+        "subject": "Your account now signs in through {provider}"
+      },
       "link_expires": "The link works once, until {time}.",
       "link_hint": "If the button does not work, open this address:",
       "live_chat": {
@@ -10454,6 +10487,11 @@
     "done": "Done",
     "email": "Email",
     "email_invalid": "Enter an email address like name@example.com.",
+    "email_mark_confirmed": "Mark as confirmed",
+    "email_mark_confirmed_body": "Do this only when you know the address is {name}'s. A confirmed address can link the account to a sign-in provider.",
+    "email_mark_confirmed_title": "Mark {email} as confirmed?",
+    "email_marked_confirmed": "Address marked as confirmed.",
+    "email_unconfirmed": "Not confirmed",
     "enable": "Enable account",
     "enable_consequence": "The account can sign in again.",
     "enabled_done": "{name} enabled.",

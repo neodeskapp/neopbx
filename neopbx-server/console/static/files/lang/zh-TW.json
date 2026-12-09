@@ -50,6 +50,13 @@
     "clock_24": "24 小時制",
     "clock_auto": "按格式",
     "description": "你的姓名、語言、密碼、第二因素和會話。",
+    "email_confirm_send": "寄送確認連結",
+    "email_confirm_sent": "連結已寄到 {email}。開啟它以確認該地址。",
+    "email_pending": "開啟寄到 {email} 的連結後，它就會成為你的地址。",
+    "email_pending_cancel": "取消變更",
+    "email_pending_cancelled": "變更已取消。",
+    "email_pending_resend": "再寄一次",
+    "email_unconfirmed": "此地址尚未確認。",
     "factor": "第二因素",
     "factor_app_off": "驗證器應用程式已關閉",
     "factor_app_on": "驗證器應用程式已開啟",
@@ -404,7 +411,10 @@
     "discord_user_token": "這是 Discord 帳號的權杖，不是機器人的。Discord 只允許程式使用機器人。",
     "discovery_failed": "無法讀取提供者的 discovery 文件或金鑰。請檢查簽發者 URL。",
     "dtmf_invalid": "只允許 0 到 9、A 到 D、* 和 #，最多 40 個。",
+    "email_confirmation_recent": "確認郵件剛剛寄出。請等一分鐘再要求下一封。",
+    "email_confirmation_unavailable": "此伺服器還無法寄出確認新地址的郵件。請管理員為你設定地址。",
     "email_invalid": "這不是電子郵件地址。",
+    "email_nothing_to_confirm": "沒有需要確認的地址。",
     "endpoint_invalid": "有一個端點不是 https URL。",
     "export_format_invalid": "請選擇 CSV 或 PDF。",
     "extension_not_found": "這個分機不存在。",
@@ -492,6 +502,7 @@
     "last_owner": "伺服器至少需要一個已啟用的擁有者帳號。",
     "limit_invalid": "上限為 0 到 10000 的數字，每個部門一次。",
     "link_invalid": "此連結不明、已使用或已過期。",
+    "link_needs_verified_addresses": "此提供者從不說明地址是否已驗證，因此依電子郵件地址連結帳戶不會連結任何人。請對此提供者保持關閉。",
     "login_rate_limited": "嘗試登入的次數過多。請稍後再試。",
     "login_required": "請輸入您的使用者名稱或電子郵件地址。",
     "logout_time_invalid": "登出時間是一天中的某個時刻，例如 18:00。",
@@ -3226,6 +3237,13 @@
     "wait_for_moderator": "與會者等候主持人",
     "wait_for_moderator_hint": "主持人加入前，他們會聽到保留音樂。"
   },
+  "confirm_email": {
+    "action": "確認地址",
+    "done": "{email} 現在是 {username} 的地址。",
+    "invalid": "此連結未知、已使用或已過期。請在「你的帳戶」中再次變更地址以取得新連結。",
+    "question": "將 {email} 用作 {username} 的地址？",
+    "title": "確認你的電子郵件地址"
+  },
   "departments": {
     "account": "帳戶",
     "action_failed": "未成功。",
@@ -4460,7 +4478,7 @@
     "ldap_test_not_found": "已連線，但找不到 {name}。",
     "ldap_test_ok": "已連線並以服務帳戶登入。",
     "link_by_email": "依電子郵件地址連結帳戶",
-    "link_by_email_hint": "擁有已驗證電子郵件的人第一次登入時，會接管使用相同地址的本機帳戶。該帳戶的密碼隨即失效。絕不適用於擁有者和系統管理員。",
+    "link_by_email_hint": "擁有已驗證電子郵件的人第一次登入時，會接管將該地址作為已確認地址的本機帳戶。先前登入該帳戶的一切都會結束。絕不適用於擁有者和系統管理員。",
     "linked_one": "{count} 個帳戶透過目錄登入。",
     "linked_other": "{count} 個帳戶透過目錄登入。",
     "list_failed": "無法載入提供者。",
@@ -7875,7 +7893,6 @@
     "loading": "正在載入角色…",
     "loading_one": "正在載入角色…",
     "name": "名稱",
-    "name_letters": "名稱中請使用字母或數字。",
     "name_required": "輸入名稱。",
     "name_taken": "已有同名角色。",
     "not_found": "此角色不存在。",
@@ -8339,6 +8356,16 @@
         "subject": "備份失敗",
         "targets": "未收到副本的目標"
       },
+      "email_changed": {
+        "lead": "{username} 的電子郵件地址現在是 {email}。關於該帳戶的郵件不再寄到此地址。",
+        "subject": "你的電子郵件地址已變更"
+      },
+      "email_confirm": {
+        "action": "確認地址",
+        "ignore": "如果這不是你的帳戶，請忽略此郵件。該地址不會被使用。",
+        "lead": "有人要求將 {email} 用作帳戶 {username} 的電子郵件地址。如果這是你的帳戶，請用此連結確認該地址。",
+        "subject": "確認你的電子郵件地址"
+      },
       "fact_address": "位址",
       "fact_attempts": "嘗試次數",
       "fact_browser": "瀏覽器",
@@ -8384,6 +8411,12 @@
       "footer_auto": "此郵件為自動寄出，回覆不會被閱讀。",
       "footer_sent": "由位於 {url} 的 NeoPBX 寄出。",
       "greeting": "{name}，您好：",
+      "identity_linked": {
+        "ended": "先前存取該帳戶的所有方式均已結束：工作階段、應用程式、API 權杖、通行金鑰、密碼和第二因素。",
+        "lead": "{username} 現在透過 {provider} 登入，使用的是收到此郵件的地址。",
+        "not_you": "如果你沒有透過 {provider} 登入，請立即告知管理員。",
+        "subject": "你的帳戶現在透過 {provider} 登入"
+      },
       "link_expires": "此連結只能使用一次，有效期限至 {time}。",
       "link_hint": "如果按鈕無法使用，請開啟此網址：",
       "live_chat": {
@@ -10454,6 +10487,11 @@
     "done": "完成",
     "email": "電子郵件",
     "email_invalid": "輸入電子郵件地址，例如 name@example.com。",
+    "email_mark_confirmed": "標示為已確認",
+    "email_mark_confirmed_body": "只有在你確定該地址屬於 {name} 時才這樣做。已確認的地址可以將帳戶連結到登入提供者。",
+    "email_mark_confirmed_title": "將 {email} 標示為已確認？",
+    "email_marked_confirmed": "地址已標示為已確認。",
+    "email_unconfirmed": "未確認",
     "enable": "啟用帳戶",
     "enable_consequence": "帳戶可以再次登入。",
     "enabled_done": "已啟用 {name}。",

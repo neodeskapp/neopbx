@@ -50,6 +50,13 @@
     "clock_24": "24 timer",
     "clock_auto": "Som formaterne angiver",
     "description": "Dit navn, sprog, adgangskode, anden faktor og sessioner.",
+    "email_confirm_send": "Send et bekræftelseslink",
+    "email_confirm_sent": "Der gik et link til {email}. Åbn det for at bekræfte adressen.",
+    "email_pending": "{email} bliver din adresse, når du åbner linket, der blev sendt til den.",
+    "email_pending_cancel": "Annuller ændringen",
+    "email_pending_cancelled": "Ændringen blev annulleret.",
+    "email_pending_resend": "Send igen",
+    "email_unconfirmed": "Denne adresse er ikke bekræftet endnu.",
     "factor": "Anden faktor",
     "factor_app_off": "Godkendelsesapp slået fra",
     "factor_app_on": "Godkendelsesapp slået til",
@@ -404,7 +411,10 @@
     "discord_user_token": "Det er tokenen til en Discord-konto, ikke til en bot. Discord tillader kun programmer at bruge bots.",
     "discovery_failed": "Kunne ikke læse udbyderens konfigurationsdokument eller nøgler. Tjek udsteder-URL'en.",
     "dtmf_invalid": "Tilladt er 0 til 9, A til D, * og #, højst 40.",
+    "email_confirmation_recent": "Der gik lige en bekræftelsesmail ud. Vent et minut, før du beder om en til.",
+    "email_confirmation_unavailable": "Denne server kan endnu ikke sende den mail, der bekræfter en ny adresse. Bed en administrator om at angive din adresse.",
     "email_invalid": "Dette er ikke en e-mailadresse.",
+    "email_nothing_to_confirm": "Der er ingen adresse at bekræfte.",
     "endpoint_invalid": "Et endpoint er ikke en https-URL.",
     "export_format_invalid": "Vælg CSV eller PDF.",
     "extension_not_found": "Dette lokalnummer findes ikke.",
@@ -492,6 +502,7 @@
     "last_owner": "Serveren skal have mindst én aktiv ejer.",
     "limit_invalid": "En grænse er et tal fra 0 til 10000, én gang pr. afdeling.",
     "link_invalid": "Dette link er ukendt, brugt eller udløbet.",
+    "link_needs_verified_addresses": "Denne udbyder siger aldrig, om en adresse er bekræftet, så at knytte konti via e-mailadresse ville ikke knytte nogen. Lad det være slået fra for denne udbyder.",
     "login_rate_limited": "For mange loginforsøg. Prøv igen senere.",
     "login_required": "Indtast dit brugernavn eller din mailadresse.",
     "logout_time_invalid": "Logudtiden er et klokkeslæt som 18:00.",
@@ -3226,6 +3237,13 @@
     "wait_for_moderator": "Deltagere venter på en ordstyrer",
     "wait_for_moderator_hint": "De hører musik, indtil en ordstyrer kommer."
   },
+  "confirm_email": {
+    "action": "Bekræft adresse",
+    "done": "{email} er nu adressen for {username}.",
+    "invalid": "Dette link er ukendt, brugt eller udløbet. Skift adressen igen under Din konto for at få et nyt.",
+    "question": "Brug {email} som adresse for {username}?",
+    "title": "Bekræft din e-mailadresse"
+  },
   "departments": {
     "account": "Konto",
     "action_failed": "Det virkede ikke.",
@@ -4460,7 +4478,7 @@
     "ldap_test_not_found": "Forbundet, men {name} blev ikke fundet.",
     "ldap_test_ok": "Forbundet og logget ind som tjenestekontoen.",
     "link_by_email": "Kobl konti via e-mailadresse",
-    "link_by_email_hint": "Det første login fra en person med en bekræftet e-mailadresse overtager den lokale konto med den adresse. Dens adgangskode ophører så. Aldrig for ejere og systemadministratorer.",
+    "link_by_email_hint": "Det første login fra en person med en bekræftet e-mailadresse overtager den lokale konto, der har denne adresse som bekræftet. Alt, der tidligere var logget ind på kontoen, afsluttes. Aldrig for ejere og systemadministratorer.",
     "linked_one": "{count} konto logger ind via kataloget.",
     "linked_other": "{count} konti logger ind via kataloget.",
     "list_failed": "Udbyderne kunne ikke indlæses.",
@@ -7875,7 +7893,6 @@
     "loading": "Indlæser roller…",
     "loading_one": "Indlæser rollen…",
     "name": "Navn",
-    "name_letters": "Brug bogstaver eller cifre i navnet.",
     "name_required": "Indtast et navn.",
     "name_taken": "Der findes allerede en rolle med dette navn.",
     "not_found": "Rollen findes ikke.",
@@ -8339,6 +8356,16 @@
         "subject": "En sikkerhedskopi mislykkedes",
         "targets": "Mål uden kopi"
       },
+      "email_changed": {
+        "lead": "E-mailadressen for {username} er nu {email}. Mails om kontoen kommer ikke længere til denne adresse.",
+        "subject": "Din e-mailadresse er ændret"
+      },
+      "email_confirm": {
+        "action": "Bekræft adressen",
+        "ignore": "Hvis det ikke er din konto, så ignorer denne mail. Adressen bliver så ikke brugt.",
+        "lead": "Nogen har bedt om at bruge {email} som e-mailadresse for kontoen {username}. Hvis det er din konto, så bekræft adressen med dette link.",
+        "subject": "Bekræft din e-mailadresse"
+      },
       "fact_address": "Adresse",
       "fact_attempts": "Forsøg",
       "fact_browser": "Browser",
@@ -8384,6 +8411,12 @@
       "footer_auto": "Denne mail blev sendt automatisk. Svar bliver ikke læst.",
       "footer_sent": "Sendt af NeoPBX på {url}.",
       "greeting": "Hej {name},",
+      "identity_linked": {
+        "ended": "Al tidligere adgang til kontoen er afsluttet: sessioner, apps, API-tokens, adgangsnøgler, adgangskoden og den anden faktor.",
+        "lead": "{username} logger nu ind via {provider} med den adresse, denne mail blev sendt til.",
+        "not_you": "Hvis du ikke loggede ind via {provider}, så sig det til din administrator nu.",
+        "subject": "Din konto logger nu ind via {provider}"
+      },
       "link_expires": "Linket virker én gang, indtil {time}.",
       "link_hint": "Hvis knappen ikke virker, så åbn denne adresse:",
       "live_chat": {
@@ -10454,6 +10487,11 @@
     "done": "Færdig",
     "email": "E-mail",
     "email_invalid": "Indtast en e-mailadresse som name@example.com.",
+    "email_mark_confirmed": "Marker som bekræftet",
+    "email_mark_confirmed_body": "Gør det kun, når du ved, at adressen tilhører {name}. En bekræftet adresse kan knytte kontoen til en login-udbyder.",
+    "email_mark_confirmed_title": "Marker {email} som bekræftet?",
+    "email_marked_confirmed": "Adressen er markeret som bekræftet.",
+    "email_unconfirmed": "Ikke bekræftet",
     "enable": "Aktivér konto",
     "enable_consequence": "Kontoen kan logge ind igen.",
     "enabled_done": "{name} er aktiveret.",

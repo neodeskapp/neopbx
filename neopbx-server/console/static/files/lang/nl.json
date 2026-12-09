@@ -50,6 +50,13 @@
     "clock_24": "24 uur",
     "clock_auto": "Zoals de notaties zeggen",
     "description": "Je naam, taal, wachtwoord, tweede factor en sessies.",
+    "email_confirm_send": "Bevestigingslink sturen",
+    "email_confirm_sent": "Er ging een link naar {email}. Open die om het adres te bevestigen.",
+    "email_pending": "{email} wordt je adres zodra je de link opent die ernaartoe is gestuurd.",
+    "email_pending_cancel": "Wijziging annuleren",
+    "email_pending_cancelled": "De wijziging is geannuleerd.",
+    "email_pending_resend": "Opnieuw sturen",
+    "email_unconfirmed": "Dit adres is nog niet bevestigd.",
     "factor": "Tweede factor",
     "factor_app_off": "Authenticator-app uit",
     "factor_app_on": "Authenticator-app aan",
@@ -404,7 +411,10 @@
     "discord_user_token": "Dit is het token van een Discord-account, niet van een bot. Discord staat programma's alleen bots toe.",
     "discovery_failed": "Het discovery-document of de sleutels van de provider konden niet worden gelezen. Controleer de issuer-URL.",
     "dtmf_invalid": "Toegestaan zijn 0 tot 9, A tot D, * en #, hoogstens 40.",
+    "email_confirmation_recent": "Er ging net een bevestigingsmail uit. Wacht een minuut voordat je er nog een vraagt.",
+    "email_confirmation_unavailable": "Deze server kan de e-mail die een nieuw adres bevestigt nog niet versturen. Vraag een beheerder je adres in te stellen.",
     "email_invalid": "Dit is geen e-mailadres.",
+    "email_nothing_to_confirm": "Er is geen adres om te bevestigen.",
     "endpoint_invalid": "Een endpoint is geen https-URL.",
     "export_format_invalid": "Kies CSV of PDF.",
     "extension_not_found": "Dit toestelnummer bestaat niet.",
@@ -492,6 +502,7 @@
     "last_owner": "De server moet minstens één actieve eigenaar hebben.",
     "limit_invalid": "Een limiet is een getal van 0 tot 10000, één keer per afdeling.",
     "link_invalid": "Deze link is onbekend, gebruikt of verlopen.",
+    "link_needs_verified_addresses": "Deze provider zegt nooit of een adres bevestigd is, dus accounts koppelen via e-mailadres zou niemand koppelen. Laat het uit voor deze provider.",
     "login_rate_limited": "Te veel inlogpogingen. Probeer het later opnieuw.",
     "login_required": "Voer je gebruikersnaam of e-mailadres in.",
     "logout_time_invalid": "De afmeldtijd is een tijdstip zoals 18:00.",
@@ -3226,6 +3237,13 @@
     "wait_for_moderator": "Deelnemers wachten op een gespreksleider",
     "wait_for_moderator_hint": "Ze horen muziek tot er een gespreksleider bij komt."
   },
+  "confirm_email": {
+    "action": "Adres bevestigen",
+    "done": "{email} is nu het adres van {username}.",
+    "invalid": "Deze link is onbekend, gebruikt of verlopen. Wijzig het adres opnieuw onder Je account om een nieuwe te krijgen.",
+    "question": "{email} gebruiken als adres van {username}?",
+    "title": "Bevestig je e-mailadres"
+  },
   "departments": {
     "account": "Account",
     "action_failed": "Dat lukte niet.",
@@ -4460,7 +4478,7 @@
     "ldap_test_not_found": "Verbonden, maar {name} is niet gevonden.",
     "ldap_test_ok": "Verbonden en aangemeld als serviceaccount.",
     "link_by_email": "Accounts koppelen via e-mailadres",
-    "link_by_email_hint": "De eerste aanmelding van iemand met een bevestigd e-mailadres neemt het lokale account met dat adres over. Het wachtwoord daarvan vervalt. Nooit voor eigenaren en systeembeheerders.",
+    "link_by_email_hint": "De eerste aanmelding van iemand met een bevestigd e-mailadres neemt het lokale account over dat dit adres als bevestigd adres heeft. Alles wat eerder bij dat account was aangemeld, eindigt. Nooit voor eigenaren en systeembeheerders.",
     "linked_one": "{count} account meldt zich aan via de directory.",
     "linked_other": "{count} accounts melden zich aan via de directory.",
     "list_failed": "De providers konden niet worden geladen.",
@@ -7875,7 +7893,6 @@
     "loading": "Rollen worden geladen…",
     "loading_one": "Rol wordt geladen…",
     "name": "Naam",
-    "name_letters": "Gebruik letters of cijfers in de naam.",
     "name_required": "Voer een naam in.",
     "name_taken": "Er bestaat al een rol met deze naam.",
     "not_found": "Deze rol bestaat niet.",
@@ -8339,6 +8356,16 @@
         "subject": "Een back-up is mislukt",
         "targets": "Doelen zonder kopie"
       },
+      "email_changed": {
+        "lead": "Het e-mailadres van {username} is nu {email}. E-mails over het account komen niet meer naar dit adres.",
+        "subject": "Je e-mailadres is gewijzigd"
+      },
+      "email_confirm": {
+        "action": "Adres bevestigen",
+        "ignore": "Is het niet jouw account, negeer deze e-mail dan. Het adres wordt dan niet gebruikt.",
+        "lead": "Iemand wil {email} gebruiken als e-mailadres van het account {username}. Is het jouw account, bevestig het adres dan met deze link.",
+        "subject": "Bevestig je e-mailadres"
+      },
       "fact_address": "Adres",
       "fact_attempts": "Pogingen",
       "fact_browser": "Browser",
@@ -8384,6 +8411,12 @@
       "footer_auto": "Deze mail is automatisch verstuurd. Antwoorden worden niet gelezen.",
       "footer_sent": "Verstuurd door NeoPBX op {url}.",
       "greeting": "Hallo {name},",
+      "identity_linked": {
+        "ended": "Elke eerdere toegang tot het account is beëindigd: sessies, apps, API-tokens, passkeys, het wachtwoord en de tweede factor.",
+        "lead": "{username} meldt zich nu aan via {provider}, met het adres waar deze e-mail naartoe ging.",
+        "not_you": "Heb je je niet via {provider} aangemeld, laat het je beheerder dan meteen weten.",
+        "subject": "Je account meldt zich nu aan via {provider}"
+      },
       "link_expires": "De link werkt één keer, tot {time}.",
       "link_hint": "Werkt de knop niet? Open dan dit adres:",
       "live_chat": {
@@ -10454,6 +10487,11 @@
     "done": "Klaar",
     "email": "E-mail",
     "email_invalid": "Voer een e-mailadres in zoals name@example.com.",
+    "email_mark_confirmed": "Als bevestigd markeren",
+    "email_mark_confirmed_body": "Doe dit alleen als je weet dat het adres van {name} is. Een bevestigd adres kan het account koppelen aan een aanmeldprovider.",
+    "email_mark_confirmed_title": "{email} als bevestigd markeren?",
+    "email_marked_confirmed": "Adres als bevestigd gemarkeerd.",
+    "email_unconfirmed": "Niet bevestigd",
     "enable": "Account inschakelen",
     "enable_consequence": "Het account kan zich weer aanmelden.",
     "enabled_done": "{name} ingeschakeld.",
