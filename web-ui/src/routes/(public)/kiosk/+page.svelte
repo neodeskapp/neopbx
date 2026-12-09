@@ -3,7 +3,7 @@
   the read-only token of its kiosk link and no sign-in. The token stays in
   the address's fragment, which the browser never sends to a server; the
   page sends it in a header. It loads the board every five seconds and
-  counts the waits on in between. A link that was ended or replaced says
+  counts the waits on in between; a new token in the address loads at once. A link that was ended or replaced says
   so and keeps trying, so a screen comes back when a new link is set up
   the same way.
 -->
@@ -50,10 +50,15 @@
 	$effect(() => {
 		const read = () => (token = tokenFromHash(window.location.hash));
 		read();
-		window.addEventListener('hashchange', read);
+		// A new token in the address loads its board at once, not at the next poll (#568)
+		const changed = () => {
+			read();
+			untrack(() => void load());
+		};
+		window.addEventListener('hashchange', changed);
 		const stop = untrack(() => poll(load, { every: 5000, essential: true }));
 		return () => {
-			window.removeEventListener('hashchange', read);
+			window.removeEventListener('hashchange', changed);
 			stop();
 		};
 	});
