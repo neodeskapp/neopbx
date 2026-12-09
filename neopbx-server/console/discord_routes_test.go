@@ -323,6 +323,27 @@ func TestAPersonListsTheDiscordChannelsTheyMayCall(t *testing.T) {
 		if a := s.client("192.0.2.199").do("GET", "/api/me/discord-channels", nil); a.status != 401 {
 			t.Errorf("nobody signed in: %d %s", a.status, a.raw)
 		}
+		// The owner may use every channel but has no extension to call
+		// from, not even a channel open to everyone.
+		owner.do("PATCH", "/api/discord/channels/"+support, map[string]any{"inside_everyone": true}).want(t, 200, "everyone")
+		want(mine(owner, "the owner without an extension"))
+		want(mine(una, "una"))
+		ownerID := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+		owner.do("POST", "/api/extensions", map[string]any{"number": "205", "name": "owner", "department_id": main, "account_id": ownerID}).
+			want(t, 201, "extension of the owner")
+		want(mine(owner, "the owner"), "850 Support on Discord")
+		// A token reaches only what its permissions allow.
+		owner.stepUp(ownerPassword)
+		token := func(perms ...string) *client {
+			tok := owner.do("POST", "/api/tokens", map[string]any{"name": "car " + strings.Join(perms, " "), "permissions": perms}).
+				want(t, 201, "token").data()["token"].(string)
+			c := s.client("192.0.2.198")
+			c.bearer = tok
+			return c
+		}
+		want(mine(token("presence.view"), "a token without discord.use"))
+		want(mine(token("discord.use"), "a token with discord.use"), "850 Support on Discord")
+		owner.do("PATCH", "/api/discord/channels/"+support, map[string]any{"inside_everyone": false}).want(t, 200, "not everyone")
 
 		// Multi-company mode: Support lets in its own company only.
 		if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
