@@ -354,7 +354,11 @@ How it differs from what an admin could already do:
 - **Stolen phone.** The operating system protects the key and token storage. A thief who
   can use the unlocked app can act as the person until the install is removed. Revoke
   it in the console. New API requests and socket upgrades fail immediately. Open sockets
-  check the session again and close when it is gone.
+  check the session again and close when it is gone. Like a browser, the app can list the
+  person's browser sessions with their addresses, end them and sign out everywhere without a
+  step-up, so a thief can end the browser the person signs in with to remove the install. An
+  administrator with `account.sessions` then ends it from the person's Sessions section. The
+  app lock asks for biometrics or the device passcode after the chosen timeout.
 - **Stolen refresh token.** The private key is also needed, and a request without a valid
   proof from the install key fails before spent tokens are checked and never ends the
   session. A valid proof with a spent token revokes the family and records reuse whenever
