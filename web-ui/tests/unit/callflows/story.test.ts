@@ -140,6 +140,13 @@ describe('edits', () => {
 		expect(others(doc)).toEqual(others(order));
 	});
 
+	test('a step with several ways added between two sends each way on to what came after', () => {
+		const { doc, id } = insertStep(order, cat, { from: 'start', port: 'next' }, comp('office_hours'));
+		for (const port of ['open', 'closed', 'break', 'holiday']) expect(targetOf(doc, id, port)).toBe('ask');
+		// All ways lead to one step, so the story reads on at the same depth
+		expect(story(doc).slice(0, 3)).toEqual(['start', id, 'ask']);
+	});
+
 	test('a step added where a way led nowhere takes that way', () => {
 		const open = { ...order, edges: order.edges.filter((e) => !(e.from === 'ask' && e.port === 'timeout')) };
 		const { doc, id } = insertStep(open, cat, { from: 'ask', port: 'timeout' }, comp('disconnect'));

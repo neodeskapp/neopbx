@@ -46,8 +46,19 @@ type Script struct {
 	Speech string `json:"speech"`
 	// ExtensionStates answer the extension status component, by id.
 	ExtensionStates map[string]string `json:"extension_states"`
+	// Queues answer the queue check, by queue id; a queue not listed has
+	// nobody logged in.
+	Queues map[string]ScriptQueue `json:"queues"`
 	// MaxSeconds is how long the run may last on its clock; 0 is 600.
 	MaxSeconds int `json:"max_seconds"`
+}
+
+// ScriptQueue is how a queue looks in a test run.
+type ScriptQueue struct {
+	Free           int `json:"free"`
+	LoggedIn       int `json:"logged_in"`
+	Waiting        int `json:"waiting"`
+	LongestSeconds int `json:"longest_seconds"`
 }
 
 // ScriptResponse is one scripted answer to an HTTP request.
@@ -95,8 +106,15 @@ func (s *Script) Check() error {
 	}
 	if !reE164Script.MatchString(s.CallerNumber) || (s.DID != "" && !reE164Script.MatchString(s.DID)) ||
 		len(s.CallerName) > 80 || len(s.Inputs) > 50 || len(s.Responses) > 50 || len(s.Lookups) > 50 ||
-		s.MaxSeconds < 0 || s.MaxSeconds > 3600 || len(s.Speech) > 500 || len(s.Hours) > 50 || len(s.ExtensionStates) > 50 {
+		s.MaxSeconds < 0 || s.MaxSeconds > 3600 || len(s.Speech) > 500 || len(s.Hours) > 50 || len(s.ExtensionStates) > 50 ||
+		len(s.Queues) > 50 {
 		return ErrScriptInvalid
+	}
+	for _, q := range s.Queues {
+		if q.Free < 0 || q.LoggedIn < q.Free || q.Waiting < 0 || q.LongestSeconds < 0 || q.LoggedIn > 10000 || q.Waiting > 10000 ||
+			q.LongestSeconds > 86400 {
+			return ErrScriptInvalid
+		}
 	}
 	for _, in := range s.Inputs {
 		if len(in) > 30 {
@@ -331,6 +349,11 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 				return st
 			}
 			return "idle"
+		},
+		QueueState: func(_ context.Context, id string) (QueueState, error) {
+			q := s.Queues[id]
+			return QueueState{Free: q.Free, LoggedIn: q.LoggedIn, Waiting: q.Waiting,
+				Longest: time.Duration(q.LongestSeconds) * time.Second}, nil
 		},
 		DryCalls: true,
 		Finished: func(_, result string, vars map[string]expr.Value) {

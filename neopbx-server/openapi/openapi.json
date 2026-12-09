@@ -76187,6 +76187,23 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigQueueStatus": {
+        "additionalProperties": false,
+        "description": "The settings of a queue status component.",
+        "properties": {
+          "longest_variable": {
+            "type": "string"
+          },
+          "queue_id": {
+            "type": "string"
+          },
+          "waiting_variable": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigRecord": {
         "additionalProperties": false,
         "description": "The settings of a record component.",
@@ -76770,6 +76787,9 @@
                 "$ref": "#/components/schemas/CallFlowConfigMakeCall"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigQueueStatus"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigExtensionStatus"
               }
             ],
@@ -76804,6 +76824,7 @@
               "lookup",
               "email",
               "make_call",
+              "queue_status",
               "extension_status"
             ]
           },
@@ -76994,6 +77015,13 @@
               "type": "string"
             }
           },
+          "queues": {
+            "type": "object",
+            "description": "How each queue looks to the queue check, by queue id; a queue not listed has nobody logged in.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CallFlowScriptQueue"
+            }
+          },
           "max_seconds": {
             "type": "integer",
             "minimum": 0,
@@ -77020,6 +77048,34 @@
           },
           "company": {
             "type": "string"
+          }
+        }
+      },
+      "CallFlowScriptQueue": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "How a queue looks in a test run.",
+        "required": [],
+        "properties": {
+          "free": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Agents free to take a call."
+          },
+          "logged_in": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Agents logged in, free ones included."
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Callers waiting."
+          },
+          "longest_seconds": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How long the caller waiting longest has waited."
           }
         }
       },

@@ -19,7 +19,12 @@ const names: Names = {
 			'hours.closed': 'Our office is closed at the moment.',
 			'ivr.option_sales': 'For sales, press {key}.'
 		})[key],
-	destination: (kind, id) => (kind === 'ring_group' && id === '1' ? 'Support line (600)' : undefined),
+	destination: (kind, id) =>
+		kind === 'ring_group' && id === '1'
+			? 'Support line (600)'
+			: kind === 'queue' && id === '7'
+				? 'Support queue (801)'
+				: undefined,
 	schedule: (id) => (id === '1' ? 'Head office' : undefined),
 	extension: (id) => (id === '1' ? '200 Clara Fernhill' : undefined),
 	weekday: (d) => ['', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][d] ?? '',
@@ -77,6 +82,18 @@ describe('sentence', () => {
 		expect(
 			sentence(node('play', { prompts: [{ prompt: 'ivr.option_sales', vars: { key: 'k' } }] }), names, t)
 		).toBe('Say “For sales, press k.”');
+	});
+
+	test('the queue check names the queue, and its ways say what the agents are doing', () => {
+		const q = node('queue_status', { queue_id: '7' });
+		expect(sentence(q, names, t)).toBe('Check the queue Support queue (801)');
+		expect(sentence(node('queue_status', { queue_id: '' }), names, t)).toBe(
+			'Check a queue (none chosen yet)'
+		);
+		expect(wayText(q, ['available'], t, names)).toBe('If an agent is free');
+		expect(wayText(q, ['busy', 'nobody'], t, names)).toBe(
+			'If all agents are busy or if no agent is logged in'
+		);
 	});
 
 	test('the language step names the language', () => {

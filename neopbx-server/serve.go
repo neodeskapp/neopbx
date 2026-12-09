@@ -426,6 +426,8 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 		return exitFailed
 	}
 	calls.OnChange(flows.Invalidate)
+	// A flow's queue check reads the queues' live numbers.
+	flowRuntime.QueueState = callflows.QueueStateOf(queueService.Manager)
 	addFlowRecordingsJob(registry, cfg.AsteriskSpoolDir)
 	// Discord voice channels: a bot runs only once an admin saved its
 	// token; without one nothing talks to Discord (docs/discord.md).

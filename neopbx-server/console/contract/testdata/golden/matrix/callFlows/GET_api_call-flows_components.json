@@ -988,6 +988,56 @@
         "fields": [
          {
           "default": null,
+          "kind": "queue",
+          "max": null,
+          "min": null,
+          "name": "queue_id",
+          "options": null,
+          "required": true
+         },
+         {
+          "default": null,
+          "kind": "variable",
+          "max": null,
+          "min": null,
+          "name": "waiting_variable",
+          "options": null,
+          "required": false
+         },
+         {
+          "default": null,
+          "kind": "variable",
+          "max": null,
+          "min": null,
+          "name": "longest_variable",
+          "options": null,
+          "required": false
+         }
+        ],
+        "ports": [
+         {
+          "name": "available"
+         },
+         {
+          "name": "busy"
+         },
+         {
+          "name": "nobody"
+         },
+         {
+          "name": "error"
+         }
+        ],
+        "terminal": false,
+        "type": "queue_status",
+        "waits": true
+       },
+       {
+        "category": "phone_system",
+        "dynamic_ports": "",
+        "fields": [
+         {
+          "default": null,
           "kind": "extension",
           "max": null,
           "min": null,

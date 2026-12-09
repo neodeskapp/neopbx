@@ -30,7 +30,10 @@ export const PORT_KEY: Readonly<Record<string, string>> = {
 	found: 'callflows.port.found',
 	not_found: 'callflows.port.not_found',
 	sent: 'callflows.port.sent',
-	failed: 'callflows.port.failed'
+	failed: 'callflows.port.failed',
+	available: 'callflows.port.available',
+	busy: 'callflows.port.busy',
+	nobody: 'callflows.port.nobody'
 };
 
 /** A port's name: a menu's key, a condition's branch, or the fixed port's word */
@@ -67,7 +70,8 @@ export const TYPE_KEY: Readonly<Record<string, string>> = {
 	email: 'callflows.type.email',
 	make_call: 'callflows.type.make_call',
 	extension_status: 'callflows.type.extension_status',
-	set_language: 'callflows.type.set_language'
+	set_language: 'callflows.type.set_language',
+	queue_status: 'callflows.type.queue_status'
 };
 
 /** What each component type does, in one sentence */
@@ -91,7 +95,8 @@ export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
 	email: 'callflows.type_about.email',
 	make_call: 'callflows.type_about.make_call',
 	extension_status: 'callflows.type_about.extension_status',
-	set_language: 'callflows.type_about.set_language'
+	set_language: 'callflows.type_about.set_language',
+	queue_status: 'callflows.type_about.queue_status'
 };
 
 /** The text of a key a table gives for a word, or the fallback when the table has none */
@@ -155,7 +160,10 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	subject: 'callflows.field.subject',
 	extension_id: 'callflows.field.extension_id',
 	when: 'callflows.field.when',
-	language: 'callflows.field.language'
+	language: 'callflows.field.language',
+	queue_id: 'callflows.field.queue_id',
+	waiting_variable: 'callflows.field.waiting_variable',
+	longest_variable: 'callflows.field.longest_variable'
 };
 
 /** Hints under some settings */
@@ -245,5 +253,6 @@ export const ADD_KEY: Readonly<Record<string, string>> = {
 	set: 'callflows.story.add.set',
 	extension_status: 'callflows.story.add.extension_status',
 	log: 'callflows.story.add.log',
-	set_language: 'callflows.story.add.set_language'
+	set_language: 'callflows.story.add.set_language',
+	queue_status: 'callflows.story.add.queue_status'
 };

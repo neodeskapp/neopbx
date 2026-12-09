@@ -45,6 +45,8 @@
 		newVariables?: boolean;
 		/** The catalogue's prompts by what they say; without them a prompt is typed as its key */
 		promptOptions?: Option[];
+		/** The queues the flow may check, for queue settings */
+		queues?: Option[];
 		onchange: (value: unknown) => void;
 	}
 
@@ -61,6 +63,7 @@
 		disabled = false,
 		newVariables = false,
 		promptOptions = [],
+		queues = [],
 		onchange
 	}: Props = $props();
 
@@ -233,10 +236,10 @@
 				onchange={(d) => onchange(d)}
 			/>{/snippet}
 	</Field>
-{:else if field.kind === 'schedule' || field.kind === 'extension'}
+{:else if field.kind === 'schedule' || field.kind === 'extension' || field.kind === 'queue'}
 	{@const options = [
 		{ value: '', label: t('callflows.pick') },
-		...(field.kind === 'schedule' ? schedules : extensions)
+		...(field.kind === 'schedule' ? schedules : field.kind === 'queue' ? queues : extensions)
 	]}
 	<Field {label} error={errorText} width="host" required={field.required}>
 		{#snippet children(f)}<Select

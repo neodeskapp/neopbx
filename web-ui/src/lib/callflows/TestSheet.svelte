@@ -66,6 +66,14 @@
 
 	const httpNodes = $derived(doc.nodes.filter((n) => n.type === 'http_request'));
 	const hoursNodes = $derived(doc.nodes.filter((n) => n.type === 'office_hours'));
+	const queueNodes = $derived(doc.nodes.filter((n) => n.type === 'queue_status'));
+	/** How each checked queue looks in the try, by node: an agent free, all busy, nobody logged in */
+	let queueStates = $state<Record<string, 'free' | 'busy' | 'nobody'>>({});
+	const QUEUE_LOOK = {
+		free: { free: 1, logged_in: 1 },
+		busy: { free: 0, logged_in: 1 },
+		nobody: { free: 0, logged_in: 0 }
+	} as const;
 	const name = (id: string) => {
 		const n = doc.nodes.find((x) => x.id === id);
 		if (!n) return id;
@@ -99,6 +107,12 @@
 						const a = answers.find((x) => x.id === n.id) ?? { status: '200', body: '{}', fail: false };
 						return { node_id: n.id, status: Number(a.status) || 200, body: a.body, fail: a.fail };
 					}),
+			queues: Object.fromEntries(
+				queueNodes.map((n) => [
+					String((n.config as { queue_id?: string }).queue_id ?? ''),
+					QUEUE_LOOK[queueStates[n.id] ?? 'free']
+				])
+			),
 			// A schedule left at its own state is not sent: the server asks it at the call's time
 			hours: Object.fromEntries(
 				hoursNodes
@@ -219,6 +233,27 @@
 					options={stateOptions}
 					value={hours[n.id] ?? ''}
 					onchange={(e) => (hours[n.id] = e.currentTarget.value)}
+				/>{/snippet}
+		</Field>
+	{/each}
+	{#each queueNodes as n (n.id)}
+		<Field
+			label={t('callflows.story.try_queue_of', {
+				name:
+					names?.destination('queue', String((n.config as { queue_id?: string }).queue_id ?? '')) ??
+					name(n.id)
+			})}
+			width="medium"
+		>
+			{#snippet children(f)}<Select
+					{...f}
+					options={[
+						{ value: 'free', label: t('callflows.story.try_queue_free') },
+						{ value: 'busy', label: t('callflows.story.try_queue_busy') },
+						{ value: 'nobody', label: t('callflows.story.try_queue_nobody') }
+					]}
+					value={queueStates[n.id] ?? 'free'}
+					onchange={(e) => (queueStates[n.id] = e.currentTarget.value as 'free' | 'busy' | 'nobody')}
 				/>{/snippet}
 		</Field>
 	{/each}

@@ -489,6 +489,23 @@
         "required": [],
         "type": "object"
        },
+       "CallFlowConfigQueueStatus": {
+        "additionalProperties": false,
+        "description": "The settings of a queue status component.",
+        "properties": {
+         "longest_variable": {
+          "type": "string"
+         },
+         "queue_id": {
+          "type": "string"
+         },
+         "waiting_variable": {
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
        "CallFlowConfigRecord": {
         "additionalProperties": false,
         "description": "The settings of a record component.",
@@ -825,6 +842,9 @@
             "$ref": "#/$defs/CallFlowConfigMakeCall"
            },
            {
+            "$ref": "#/$defs/CallFlowConfigQueueStatus"
+           },
+           {
             "$ref": "#/$defs/CallFlowConfigExtensionStatus"
            }
           ],
@@ -859,6 +879,7 @@
            "lookup",
            "email",
            "make_call",
+           "queue_status",
            "extension_status"
           ]
          },
