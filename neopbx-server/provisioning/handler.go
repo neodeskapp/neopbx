@@ -47,6 +47,9 @@ type Service struct {
 	// a client that retries gets one line a minute
 	handshakesMu sync.Mutex
 	handshakes   map[string]time.Time
+	// handshakeWindow is the start of the minute the counts below are of
+	handshakeWindow                  time.Time
+	handshakeLines, handshakeDropped int
 }
 
 // UntrustedProxySeen is the last time a phone's request came through a
@@ -518,28 +521,52 @@ func sortedKeys[V any](m map[string]V) []string {
 	return out
 }
 
+// Limits of the tls_refused lines: one an address (an IPv6 address
+// counts as its /64) a minute, and TLSRefusedPerMinute for the whole
+// server, so a sender with many addresses cannot push the phones' lines out
+// of the fetch log. The addresses the server remembers are only those that
+// got a line, so the map holds at most a minute's worth of them, and
+// tlsRefusedMaxAddresses on top of that.
+const (
+	TLSRefusedPerMinute    = 60
+	tlsRefusedMaxAddresses = 1000
+)
+
 // HandshakeFailed writes a tls_refused line to the fetch log for a phone's
 // TLS connection that ended before its handshake did. The client sent no
-// request, so the line has its address and no phone; an address gets one
-// line a minute.
+// request, so the line has its address and no phone. Past the limits a
+// failure is only counted; the count goes into the server's log in one
+// line with the first failure of the next minute.
 func (s *Service) HandshakeFailed(f HandshakeFailure) {
 	now := s.now()
+	key := addressKey(f.Address)
 	s.handshakesMu.Lock()
 	if s.handshakes == nil {
 		s.handshakes = map[string]time.Time{}
 	}
-	if last, ok := s.handshakes[f.Address]; ok && now.Sub(last) < time.Minute {
-		s.handshakesMu.Unlock()
-		return
-	}
-	s.handshakes[f.Address] = now
-	if len(s.handshakes) > 10000 {
+	if now.Sub(s.handshakeWindow) >= time.Minute {
+		if s.handshakeDropped > 0 {
+			logging.Logf("provisioning", "WARN: %d more refused handshakes in the minute from %s, past %d lines a minute: not in the fetch log",
+				s.handshakeDropped, s.handshakeWindow.UTC().Format(time.RFC3339), TLSRefusedPerMinute)
+		}
+		s.handshakeWindow, s.handshakeLines, s.handshakeDropped = now, 0, 0
 		for a, t := range s.handshakes {
 			if now.Sub(t) >= time.Minute {
 				delete(s.handshakes, a)
 			}
 		}
 	}
+	if last, ok := s.handshakes[key]; ok && now.Sub(last) < time.Minute {
+		s.handshakesMu.Unlock()
+		return
+	}
+	if s.handshakeLines >= TLSRefusedPerMinute || len(s.handshakes) >= tlsRefusedMaxAddresses {
+		s.handshakeDropped++
+		s.handshakesMu.Unlock()
+		return
+	}
+	s.handshakes[key] = now
+	s.handshakeLines++
 	s.handshakesMu.Unlock()
 	line := Fetch{At: now.UTC(), Address: f.Address, Reason: ReasonTLSRefused,
 		Result: "refused", Secure: true, Certificate: CertNone}

@@ -621,8 +621,10 @@ that ends before its TLS handshake did is a `tls_refused` line with the address 
 client sent no request, so there is no file, User-Agent or phone. That is a firmware without TLS 1.2
 or the listener's cipher suites, or a phone that does not trust the server's certificate. The
 listener notes each client hello and reports a connection that closes without a finished handshake
-(`provisioning.PhoneServer`); an address gets one such line a minute, and a port scan that sends no
-client hello gets none. Such a line names a phone only through addresses the server knows for it:
+(`provisioning.PhoneServer`). An address (an IPv6 address counts as its /64) gets one such line a
+minute, the whole server at most 60 a minute (`TLSRefusedPerMinute`); failures past that are only
+counted, and the count goes into the server's log in one line with the first failure of the next
+minute. A port scan that sends no client hello gets no line. Such a line names a phone only through addresses the server knows for it:
 where it fetched from, the address its short window is bound to, or a host its device is registered
 from. When it does and the model has a `min_firmware`, the phone's answer names that firmware in
 `firmware_needed`, also without a plain-HTTP request first (a phone set up by hand and then switched

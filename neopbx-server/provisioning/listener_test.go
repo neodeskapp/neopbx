@@ -1,6 +1,7 @@
 package provisioning
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -8,9 +9,13 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"crypto/x509/pkix"
+	"fmt"
+	"log"
 	"math/big"
 	"net"
 	"net/http"
+	"os"
+	"strings"
 	"testing"
 	"time"
 )
@@ -164,5 +169,55 @@ func TestARefusedHandshakeFromThePhonesAddressNamesTheFirmware(t *testing.T) {
 	e.svc.Contacts = fakeContacts{"dev-18": {"198.51.100.46"}}
 	if got, _ := e.svc.FirmwareNeeded(ctx, e.reload(other.ID)); got != "" {
 		t.Errorf("a model without a minimum: %q", got)
+	}
+}
+
+// TestRefusedHandshakesAreLimitedForTheWholeServer: a sender with many
+// addresses gets TLSRefusedPerMinute lines a minute and no more; the rest
+// are counted and reported in one line of the server's log with the first
+// failure of the next minute. Addresses in one IPv6 /64 count as one, and
+// the remembered addresses stay within the lines written.
+func TestRefusedHandshakesAreLimitedForTheWholeServer(t *testing.T) {
+	e := newTestEnv(t)
+	var logged bytes.Buffer
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	// Fifty addresses of one /64: one line
+	for i := 0; i < 50; i++ {
+		e.svc.HandshakeFailed(HandshakeFailure{Address: fmt.Sprintf("2001:db8:1:2::%x", i+1)})
+	}
+	if got := len(tlsRefused(t, e.store)); got != 1 {
+		t.Fatalf("one /64 wrote %d lines", got)
+	}
+	// A hundred addresses more: 59 lines fill the minute, 41 are counted
+	for i := 0; i < 100; i++ {
+		e.svc.HandshakeFailed(HandshakeFailure{Address: fmt.Sprintf("198.51.100.%d", i)})
+	}
+	if got := len(tlsRefused(t, e.store)); got != TLSRefusedPerMinute {
+		t.Fatalf("%d tls_refused lines in a minute, want %d", got, TLSRefusedPerMinute)
+	}
+	e.svc.handshakesMu.Lock()
+	remembered, dropped := len(e.svc.handshakes), e.svc.handshakeDropped
+	e.svc.handshakesMu.Unlock()
+	if remembered > TLSRefusedPerMinute || dropped != 41 {
+		t.Errorf("remembered %d addresses, counted %d past the limit; want at most %d and 41", remembered, dropped, TLSRefusedPerMinute)
+	}
+	if strings.Contains(logged.String(), "more refused handshakes") {
+		t.Error("the count was logged before the minute ended")
+	}
+
+	e.clock.Add(time.Minute)
+	e.svc.HandshakeFailed(HandshakeFailure{Address: "203.0.113.1"})
+	if !strings.Contains(logged.String(), "41 more refused handshakes") {
+		t.Errorf("the next minute logged no count: %q", logged.String())
+	}
+	if got := len(tlsRefused(t, e.store)); got != TLSRefusedPerMinute+1 {
+		t.Errorf("the next minute wrote no line: %d", got)
+	}
+	e.svc.handshakesMu.Lock()
+	remembered = len(e.svc.handshakes)
+	e.svc.handshakesMu.Unlock()
+	if remembered != 1 {
+		t.Errorf("the last minute's addresses are still remembered: %d", remembered)
 	}
 }
