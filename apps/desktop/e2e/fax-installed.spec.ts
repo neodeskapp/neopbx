@@ -315,6 +315,7 @@ test('documents printed while the app is closed wait and come up once it runs ag
 	child.kill();
 	await new Promise((r) => setTimeout(r, 5000));
 	// Windows: the program took its spool folder away, so the spooler keeps the jobs; CUPS retries them
+	if (win) await expect.poll(() => fs.existsSync(path.join(userData(), 'fax-printer', 'spool')), { timeout: 30_000 }).toBe(false);
 	for (const n of [1, 2]) {
 		const f = path.join(work, `closed-${n}.txt`);
 		fs.writeFileSync(f, [`Printed while NeoPBX was closed, ${n} of 2`, '', ...Array.from({ length: n * 4 }, (_, i) => `Line ${i + 1}`)].join('\r\n'));

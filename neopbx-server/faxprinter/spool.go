@@ -73,6 +73,8 @@ func (s *Spool) Run(stop <-chan struct{}) {
 	if s.Queue != nil {
 		if err := s.Queue.HoldAll(); err != nil {
 			s.log("spool: %v", err)
+		} else if w, _ := s.Queue.Waiting(); len(w) > 0 {
+			s.log("spool: %d jobs waited while the app was closed", len(w))
 		}
 	}
 	_ = os.MkdirAll(s.Dir, 0o700)
@@ -111,6 +113,9 @@ func (s *Spool) Run(stop <-chan struct{}) {
 				continue
 			}
 			taken <- to
+			if released != 0 {
+				s.log("spool: took the printout of job %d", released)
+			}
 			released, goneAt = 0, time.Time{}
 			continue
 		}
@@ -151,6 +156,7 @@ func (s *Spool) Run(stop <-chan struct{}) {
 			continue
 		}
 		released, releasedAt = waiting[0], time.Now()
+		s.log("spool: released job %d of %d waiting", released, len(waiting))
 	}
 }
 
