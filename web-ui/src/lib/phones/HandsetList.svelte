@@ -58,7 +58,9 @@
 	<ul class="rows">
 		{#each rows as r (r.slot)}
 			<li data-slot={r.slot}>
-				<span class="slot">{t('phones.handset_line', { slot: String(r.slot) })}</span>
+				<span class="slot" id="handset-slot-{r.slot}"
+					>{t('phones.handset_line', { slot: String(r.slot) })}</span
+				>
 				{#if r.number}
 					<span class="who">{t('phones.extension_line', { number: r.number, name: r.name })}</span>
 				{:else}
@@ -66,13 +68,18 @@
 				{/if}
 				{#if canEdit && !r.own}
 					<span class="actions">
-						<Button size="sm" class="handset-assign" onclick={() => (editing = r.slot)}
+						<Button
+							size="sm"
+							class="handset-assign"
+							aria-describedby="handset-slot-{r.slot}"
+							onclick={() => (editing = r.slot)}
 							>{r.number ? t('phones.handset_change') : t('phones.handset_assign')}</Button
 						>
 						{#if r.number}
 							<Button
 								size="sm"
 								class="handset-remove"
+								aria-describedby="handset-slot-{r.slot}"
 								busy={busy === r.slot}
 								onclick={() => void remove(r.slot, r.number)}>{t('phones.handset_remove')}</Button
 							>

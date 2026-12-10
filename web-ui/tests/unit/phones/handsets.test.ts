@@ -57,6 +57,15 @@ describe('HandsetList', () => {
 		expect(rows[2]).toHaveTextContent(en.phones.handset_remove);
 	});
 
+	test("each row's buttons name their handset to a screen reader", () => {
+		render(HandsetList, { phone: base, model: dp752, canEdit: true, onchanged: () => {} });
+		const remove = screen.getByRole('button', { name: en.phones.handset_remove });
+		const slot = document.getElementById(remove.getAttribute('aria-describedby') ?? '');
+		expect(slot?.textContent).toBe(en.phones.handset_line.replace('{slot}', '3'));
+		for (const b of screen.getAllByRole('button'))
+			expect(b.getAttribute('aria-describedby')).toMatch(/^handset-slot-\d$/);
+	});
+
 	test('without device.edit nothing can be changed', () => {
 		render(HandsetList, { phone: base, model: dp752, canEdit: false, onchanged: () => {} });
 		expect(screen.queryAllByRole('button')).toHaveLength(0);
