@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "id": "telecom5-sip",
+  "country": "AT",
+  "provider": "Telecom5",
+  "product": "SIP registration (Tc5IPx)",
+  "sources": [
+    {
+      "url": "https://www.telecom5.net/support/faq/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "voice.at.telecom5.net"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g729",
+          "gsm"
+        ],
+        "codec_order": "listed"
+      },
+      "quirks": [
+        "The user name (Tc5user) is also the From user; the password comes from Telecom5.",
+        "Telecom5's Asterisk example registers with the number in the form 43… as the extension that takes the calls (register => user:password@voice.at.telecom5.net/43xxx).",
+        "Telecom5 names no transport; voice.at.telecom5.net publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.telecom5.net/support/faq/"
+        ],
+        "/media": [
+          "https://www.telecom5.net/support/faq/"
+        ],
+        "/mode": [
+          "https://www.telecom5.net/support/faq/"
+        ],
+        "/quirks": [
+          "https://www.telecom5.net/support/faq/"
+        ],
+        "/registrar": [
+          "https://www.telecom5.net/support/faq/"
+        ],
+        "/transports": [
+          "https://www.telecom5.net/support/faq/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

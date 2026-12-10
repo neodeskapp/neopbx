@@ -1,0 +1,97 @@
+{
+  "format": 1,
+  "id": "teletronic-phone",
+  "country": "AT",
+  "provider": "TeleTronic",
+  "product": "Phone",
+  "sources": [
+    {
+      "url": "https://teletronic.at/schritt-fuer-schritt_phone-7560.php",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip01.teletronic.at"
+      },
+      "outbound_proxy": {
+        "host": "sip01.teletronic.at"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The user name TeleTronic sends is the number to register and the authentication name; registrar and proxy are sip01.teletronic.at.",
+        "TeleTronic's guide sets the packet size to 20 ms. Registration fails until a ported number has moved over.",
+        "TeleTronic names no transport; sip01.teletronic.at publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://teletronic.at/schritt-fuer-schritt_phone-7560.php"
+        ],
+        "/mode": [
+          "https://teletronic.at/schritt-fuer-schritt_phone-7560.php"
+        ],
+        "/outbound_proxy": [
+          "https://teletronic.at/schritt-fuer-schritt_phone-7560.php"
+        ],
+        "/quirks": [
+          "https://teletronic.at/schritt-fuer-schritt_phone-7560.php"
+        ],
+        "/registrar": [
+          "https://teletronic.at/schritt-fuer-schritt_phone-7560.php"
+        ],
+        "/transports": [
+          "https://teletronic.at/schritt-fuer-schritt_phone-7560.php"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
