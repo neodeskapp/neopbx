@@ -68,7 +68,7 @@ folder the group Asterisk runs with and the setgid bit, so new files get that gr
 | `pjsip_transports.conf` | the UDP, TCP, TLS and WebSocket transports, NAT settings, TLS files; with `System.IPv6Address` an IPv6 transport per SIP listener (`transport-udp6`, `-tcp6`, `-tls6`) without the NAT settings | `res_pjsip.so` at start | restart |
 | `pjsip_acl.conf` | the address list of every SIP request: the blocked networks, then the allowed ones and the trunks' addresses ([security.md](security.md)) | `res_pjsip.so` | reload |
 | `pjsip_devices.conf` | one endpoint, aor and auth per device (`dev-<id>`); with IPv6 the endpoints of phones name no transport, so pjproject picks the one of the contact's address family, and send audio on `::` (`rtp_ipv6`) | `res_pjsip.so` | reload |
-| `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`) | `res_pjsip.so` | reload |
+| `pjsip_trunks.conf` | endpoint, aor, auth, registration and identify per trunk (`trk-<id>`); a trunk whose outbound proxy, or else host, is an IPv6 address uses the IPv6 transport (`transport-udp6` and so on) and `rtp_ipv6`, and needs `System.IPv6Address` or a listener bound to an IPv6 address | `res_pjsip.so` | reload |
 | `rtp.conf` | RTP port range, ICE, STUN | `res_rtp_asterisk.so` | reload |
 | `http.conf` | Asterisk's HTTP server for ARI and the WebSocket transport, on 127.0.0.1:8088 (see below) | `http` | reload |
 | `ari.conf` | the ARI user `neopbx` and its password | `res_ari.so` | reload |

@@ -54,6 +54,7 @@
       "default_role": "user",
       "enabled": false,
       "end_session_url": "",
+      "fresh_sign_in_days": 0,
       "group_map": [],
       "icon_set": false,
       "icon_url": "",

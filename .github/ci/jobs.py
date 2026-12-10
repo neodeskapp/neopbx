@@ -129,6 +129,9 @@ JOBS = {
     "mobile-telecom-ios": ["apps/mobile/packages/telecom/**"],
     "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**", "@sign-in"],
     "mobile-calling-android": [APP, "@calls"],
+    # The desktop app is the phone app on Windows, macOS and Linux: its calls
+    # on Linux go through the server's calling stack like the emulator's.
+    "desktop-app": [APP, "@calls"],
     "mobile-car-e2e-android": [APP, "@calls"],
     "mobile-push-android": [
         APP,

@@ -33,10 +33,12 @@
 		type ReachCounts
 	} from '#lib/api/people.ts';
 	import { confirmEmails } from '#lib/api/users.ts';
+	import { formatNumber } from '#lib/i18n/format.ts';
 	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import { link } from '#lib/nav.ts';
 	import PersonRow from '#lib/people/PersonRow.svelte';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
+	import { skipReasons } from '#lib/people/confirm-skips.ts';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import {
 		applyListEvent,
@@ -205,7 +207,8 @@
 	const FLAG_KEY: Readonly<Record<PeopleFlag, string>> = {
 		email_unconfirmed: 'people.flag_email_unconfirmed',
 		email_duplicate: 'people.flag_email_duplicate',
-		directory_entry_gone: 'people.flag_directory_entry_gone'
+		directory_entry_gone: 'people.flag_directory_entry_gone',
+		directory_unchecked: 'people.flag_directory_unchecked'
 	};
 	const flagOptions = $derived([
 		{ value: '', label: t('people.flag_any') },
@@ -240,7 +243,12 @@
 					)
 				);
 			if (done.skipped.length)
-				toast.warning(t('people.confirm_addresses_skipped', { count: String(done.skipped.length) }));
+				toast.warning(
+					skipReasons(done.skipped)
+						.map((r) => t('people.skipped_reason', { reason: t(r.key), count: formatNumber(r.count) }))
+						.join(' '),
+					t('people.confirm_addresses_skipped', { count: formatNumber(done.skipped.length) })
+				);
 			void load();
 		} catch (err) {
 			const text = failureText(err, t('users.action_failed'));

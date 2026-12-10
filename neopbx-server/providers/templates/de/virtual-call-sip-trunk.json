@@ -1,0 +1,98 @@
+{
+  "format": 1,
+  "id": "virtual-call-sip-trunk",
+  "country": "DE",
+  "provider": "Virtual-Call",
+  "product": "SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "trunk.virtual-call.net"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "inbound": [
+        {
+          "source": "to",
+          "format": "e164_no_plus"
+        }
+      ],
+      "media": {},
+      "quirks": [
+        "The user name is the account ID (the main number) from the customer account, with the SIP password shown there; numbers are written like 4922112345670. No outbound proxy.",
+        "Virtual-Call takes the caller's number from From.",
+        "Virtual-Call names port 5060 and no transport; trunk.virtual-call.net publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX"
+        ],
+        "/inbound": [
+          "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX"
+        ],
+        "/mode": [
+          "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX"
+        ],
+        "/quirks": [
+          "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX"
+        ],
+        "/registrar": [
+          "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX"
+        ],
+        "/transports": [
+          "https://support.virtual-call.com/hc/de/articles/360010202800-SIP-Trunk-mit-3CX"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

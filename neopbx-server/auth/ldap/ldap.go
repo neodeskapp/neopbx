@@ -63,6 +63,9 @@ type Config struct {
 	GroupFilter string
 	// AttrGroupName is the attribute of a group's name (default cn).
 	AttrGroupName string
+	// AttrEntryID is the attribute of an entry's unique id; empty finds
+	// entryUUID or objectGUID (entryid.go).
+	AttrEntryID string
 	// Timeout is the connect and request timeout (default 10 seconds).
 	Timeout time.Duration
 }
@@ -104,8 +107,11 @@ type Person struct {
 	// Username is the entry's name attribute, else the typed name, both
 	// lower-cased and trimmed: a directory matches names without regard
 	// to case, so every spelling is one account.
-	Username    string
-	DN          string
+	Username string
+	DN       string
+	// EntryID is the entry's unique id (Config.EntryID), "" when the
+	// directory gives none.
+	EntryID     string
 	Email       string
 	DisplayName string
 	// Groups are the DNs of the person's groups; GroupNames the group
@@ -234,7 +240,7 @@ func directBind(conn *ldapv3.Conn, c Config, username, password string) (Person,
 	}
 	p := Person{Username: accountName("", username), DN: dn}
 	sr, err := conn.Search(ldapv3.NewSearchRequest(dn, ldapv3.ScopeBaseObject, ldapv3.NeverDerefAliases, 1, 5, false,
-		"(objectClass=*)", []string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, nil))
+		"(objectClass=*)", c.personAttrs(), nil))
 	if err == nil && len(sr.Entries) > 0 {
 		fill(&p, sr.Entries[0], c, username)
 	}
@@ -269,7 +275,7 @@ func find(conn *ldapv3.Conn, c Config, username string) (*ldapv3.Entry, error) {
 	}
 	filter := strings.ReplaceAll(c.UserFilter, "{username}", ldapv3.EscapeFilter(username))
 	sr, err := conn.Search(ldapv3.NewSearchRequest(c.BaseDN, ldapv3.ScopeWholeSubtree, ldapv3.NeverDerefAliases, 2, 10, false,
-		filter, []string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, nil))
+		filter, c.personAttrs(), nil))
 	if err != nil {
 		if ldapv3.IsErrorWithCode(err, ldapv3.LDAPResultSizeLimitExceeded) {
 			return nil, ErrCredentials
@@ -282,7 +288,13 @@ func find(conn *ldapv3.Conn, c Config, username string) (*ldapv3.Entry, error) {
 	return sr.Entries[0], nil
 }
 
+// personAttrs are the attributes read of a person's entry.
+func (c Config) personAttrs() []string {
+	return append([]string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, c.idAttrs()...)
+}
+
 func fill(p *Person, e *ldapv3.Entry, c Config, typed string) {
+	p.EntryID = c.EntryID(e)
 	p.Username = accountName(e.GetEqualFoldAttributeValue(c.AttrUsername), typed)
 	p.Email = strings.TrimSpace(e.GetEqualFoldAttributeValue(c.AttrEmail))
 	p.DisplayName = strings.TrimSpace(e.GetEqualFoldAttributeValue(c.AttrName))

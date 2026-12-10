@@ -130,6 +130,9 @@
 			ldap_group_base_dn: { label: t('identity.group_base_dn') },
 			ldap_group_filter: { label: t('identity.group_filter') },
 			ldap_attr_group_name: { label: t('identity.attr_group_name') },
+			ldap_attr_entry_id: { label: t('identity.attr_entry_id') },
+			ldap_hold_back_percent: { label: t('identity.hold_back') },
+			ldap_unchecked_alert_hours: { label: t('identity.unchecked_alert') },
 			ldap_timeout_seconds: { label: t('identity.timeout') },
 			ldap_allowed_networks: { label: t('identity.allowed_networks') },
 			ldap_auto_create: { label: t('identity.auto_create') },
@@ -291,10 +294,14 @@
 				};
 			else
 				ldapTest = {
-					message: t('identity.ldap_test_found', {
+					message: `${t('identity.ldap_test_found', {
 						name: r.display_name || r.username,
 						groups: r.groups.length ? r.groups.join(', ') : t('identity.no_groups')
-					}),
+					})} ${
+						r.entry_id_attribute
+							? t('identity.ldap_test_entry_id', { attribute: r.entry_id_attribute })
+							: t('identity.ldap_test_no_entry_id')
+					}`,
 					tone: 'ok'
 				};
 		} catch (err) {
@@ -884,6 +891,13 @@
 										mono: true
 									})}
 									{@render ldapText(
+										'attr_entry_id',
+										'ldap-attr-entry-id',
+										t('identity.attr_entry_id'),
+										t('identity.attr_entry_id_help'),
+										{ mono: true }
+									)}
+									{@render ldapText(
 										'direct_bind_dn',
 										'ldap-direct-bind',
 										t('identity.direct_bind_dn'),
@@ -951,6 +965,20 @@
 											/>
 										{/snippet}
 									</SettingRow>
+									{@render ldapText(
+										'hold_back_percent',
+										'ldap-hold-back',
+										t('identity.hold_back'),
+										t('identity.hold_back_help'),
+										{ number: true }
+									)}
+									{@render ldapText(
+										'unchecked_alert_hours',
+										'ldap-unchecked-alert',
+										t('identity.unchecked_alert'),
+										t('identity.unchecked_alert_help'),
+										{ number: true }
+									)}
 									{@render ldapText(
 										'group_base_dn',
 										'ldap-group-base',

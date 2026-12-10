@@ -10552,9 +10552,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "enum": ["email_unconfirmed", "email_duplicate", "directory_entry_gone"]
+              "enum": ["email_unconfirmed", "email_duplicate", "directory_entry_gone", "directory_unchecked"]
             },
-            "description": "email_unconfirmed: local accounts without a system role whose address nobody confirmed, which links no provider's person; email_duplicate: local accounts whose confirmed address another local account has confirmed too; directory_entry_gone: directory accounts the directory check disabled because their entry is gone."
+            "description": "email_unconfirmed: local accounts without a system role whose address nobody confirmed, which links no provider's person; email_duplicate: local accounts whose confirmed address another local account the caller may see has confirmed too; directory_entry_gone: directory accounts the directory check disabled because their entry is gone; directory_unchecked: active directory accounts whose entry the directory check could not check for longer than the directory's unchecked_alert_hours."
           },
           {
             "name": "limit",
@@ -14061,6 +14061,12 @@
                     "type": "boolean",
                     "description": "After the console's sign-out, the browser goes to the provider's sign-out."
                   },
+                  "fresh_sign_in_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "0 (default): off. Else an account of the provider must have signed in at the provider within this many days, up to 3650: after that it must sign in there again: passkey sign-in gets 403 provider_sign_in_needed, API tokens 401 provider_sign_in_needed, sessions and app sessions 401 session_provider_sign_in."
+                  },
                   "client_secret": {
                     "type": "string",
                     "description": "Write-only. Left out keeps the stored secret, \"\" removes it."
@@ -14287,6 +14293,12 @@
                   "sign_out_at_provider": {
                     "type": "boolean",
                     "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+                  },
+                  "fresh_sign_in_days": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 3650,
+                    "description": "0 (default): off. Else an account of the provider must have signed in at the provider within this many days, up to 3650: after that it must sign in there again: passkey sign-in gets 403 provider_sign_in_needed, API tokens 401 provider_sign_in_needed, sessions and app sessions 401 session_provider_sign_in."
                   },
                   "client_secret": {
                     "type": "string",
@@ -14570,6 +14582,18 @@
                     "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
                   },
                   "attr_group_name": { "type": "string" },
+                  "attr_entry_id": {
+                    "type": "string",
+                    "description": "The attribute of an entry's unique id, which stays when the entry is renamed or moved; \"\" finds entryUUID or objectGUID."
+                  },
+                  "hold_back_percent": {
+                    "type": "integer",
+                    "description": "1 to 100, default 50: when this share of the directory accounts or more looks gone at once, the directory check disables nobody."
+                  },
+                  "unchecked_alert_hours": {
+                    "type": "integer",
+                    "description": "1 to 720, default 24: accounts whose entry the directory check could not check for longer are shown to admins."
+                  },
                   "timeout_seconds": { "type": "integer", "description": "1 to 60." },
                   "allowed_networks": {
                     "type": "array",
@@ -14679,6 +14703,18 @@
                     "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
                   },
                   "attr_group_name": { "type": "string" },
+                  "attr_entry_id": {
+                    "type": "string",
+                    "description": "The attribute of an entry's unique id, which stays when the entry is renamed or moved; \"\" finds entryUUID or objectGUID."
+                  },
+                  "hold_back_percent": {
+                    "type": "integer",
+                    "description": "1 to 100, default 50: when this share of the directory accounts or more looks gone at once, the directory check disables nobody."
+                  },
+                  "unchecked_alert_hours": {
+                    "type": "integer",
+                    "description": "1 to 720, default 24: accounts whose entry the directory check could not check for longer are shown to admins."
+                  },
                   "timeout_seconds": { "type": "integer", "description": "1 to 60." },
                   "allowed_networks": {
                     "type": "array",
@@ -66613,6 +66649,7 @@
           "default_role",
           "group_map",
           "sign_out_at_provider",
+          "fresh_sign_in_days",
           "client_secret_set",
           "linked_accounts",
           "redirect_url",
@@ -66670,6 +66707,10 @@
           "sign_out_at_provider": {
             "type": "boolean",
             "description": "After the console's sign-out, the browser goes to the provider's sign-out."
+          },
+          "fresh_sign_in_days": {
+            "type": "integer",
+            "description": "0 (default): off. Else an account of the provider must have signed in at the provider within this many days, up to 3650: after that it must sign in there again: passkey sign-in gets 403 provider_sign_in_needed, API tokens 401 provider_sign_in_needed, sessions and app sessions 401 session_provider_sign_in."
           },
           "client_secret_set": {
             "type": "boolean",
@@ -66753,6 +66794,9 @@
           "group_base_dn",
           "group_filter",
           "attr_group_name",
+          "attr_entry_id",
+          "hold_back_percent",
+          "unchecked_alert_hours",
           "timeout_seconds",
           "allowed_networks",
           "auto_create",
@@ -66800,6 +66844,18 @@
             "description": "Finds a person's groups when the entry has no memberOf; {dn} and {username} stand for the person."
           },
           "attr_group_name": { "type": "string" },
+          "attr_entry_id": {
+            "type": "string",
+            "description": "The attribute of an entry's unique id, which stays when the entry is renamed or moved; \"\" finds entryUUID or objectGUID. Without one, accounts follow their entry by its DN."
+          },
+          "hold_back_percent": {
+            "type": "integer",
+            "description": "When this share of the directory accounts or more looks gone at once, the directory check disables nobody."
+          },
+          "unchecked_alert_hours": {
+            "type": "integer",
+            "description": "Accounts whose entry the directory check could not check for longer are shown on the Admin home and in the notifications."
+          },
           "timeout_seconds": { "type": "integer", "description": "1 to 60." },
           "allowed_networks": {
             "type": "array",
@@ -66826,7 +66882,7 @@
       "LDAPTest": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["found", "username", "display_name", "email", "dn", "groups"],
+        "required": ["found", "username", "display_name", "email", "dn", "groups", "entry_id_attribute"],
         "properties": {
           "found": {
             "type": "boolean",
@@ -66840,6 +66896,10 @@
             "type": "array",
             "items": { "type": "string" },
             "description": "The person's groups: names from the group search, else DNs."
+          },
+          "entry_id_attribute": {
+            "type": "string",
+            "description": "The attribute of the person's entry id (entryUUID, objectGUID); \"\" when the entry has none, so accounts follow it by its DN."
           }
         }
       },
@@ -74351,7 +74411,8 @@
               "emails_unconfirmed",
               "emails_duplicate",
               "directory_accounts_disabled",
-              "directory_check_held"
+              "directory_check_held",
+              "directory_accounts_unchecked"
             ]
           },
           "severity": {

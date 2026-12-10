@@ -1,0 +1,196 @@
+{
+  "id": "auerswald",
+  "name": "Auerswald",
+  "sources": [
+    {
+      "title": "Auerswald DokuWiki: Provisioning (sources, DHCP options 66/67, redirect service, reference files, markers {mac}, {type}, {serial})",
+      "version": "read 2026-12-10",
+      "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/"
+    },
+    {
+      "title": "Auerswald DokuWiki: Provisioning settings, the section list",
+      "version": "read 2026-12-10",
+      "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/settings/"
+    },
+    {
+      "title": "Auerswald DokuWiki: unsolicited notify (check-sync with an allowlist of senders)",
+      "version": "read 2026-12-10",
+      "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/unsolicited_notify/"
+    },
+    {
+      "title": "Auerswald DokuWiki: keys settings (D-100/D-200: 18 Xtension keys, D-400/D-600: up to 40, D-400 shows 20)",
+      "version": "settings version 1.34.0, read 2026-12-10",
+      "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/settings/keys/"
+    },
+    {
+      "title": "COMfortel D-100/110/200/210 Operation Instructions (technical data, provisioning, TLS 1.3 in 2.12)",
+      "version": "V14 12/2025, firmware V2.12",
+      "url": "https://www.auerswald-root.de/download/datei/handbuch/COMfortel_D100_D110_D200_D210/Advanced/COMfortel_D100_D110_D200_D210_Advanced_V14_12_2025_en.pdf"
+    }
+  ],
+  "client_ca": [],
+  "unconfirmed": ["user_agent_form", "notify_events", "device_ca_missing", "redirect_partner"],
+  "check_sync": {
+    "resync": "check-sync;reboot=false",
+    "reboot": ""
+  },
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "language": {
+      "de": "de_DE",
+      "en": "en_GB",
+      "fr": "fr_FR",
+      "el": "el_GR",
+      "pl": "pl_PL",
+      "es": "es_ES",
+      "nl": "nl_NL",
+      "it": "it_IT"
+    },
+    "tones": {
+      "DE": "de_DE",
+      "AT": "de_AT",
+      "CH": "de_CH",
+      "GB": "en_GB",
+      "FR": "fr_FR",
+      "GR": "el_GR",
+      "PL": "pl_PL",
+      "ES": "es_ES",
+      "BE": "nl_BE",
+      "NL": "nl_NL",
+      "IT": "it_IT"
+    },
+    "time_zone": {
+      "Europe/Berlin": "Europe/Berlin",
+      "Europe/Vienna": "Europe/Berlin",
+      "Europe/Zurich": "Europe/Berlin",
+      "Europe/Rome": "Europe/Berlin",
+      "Europe/Prague": "Europe/Berlin",
+      "Europe/Warsaw": "Europe/Berlin",
+      "Europe/Copenhagen": "Europe/Berlin",
+      "Europe/Stockholm": "Europe/Berlin",
+      "Europe/Oslo": "Europe/Berlin",
+      "Europe/Budapest": "Europe/Berlin",
+      "Europe/Luxembourg": "Europe/Brussels",
+      "Europe/Amsterdam": "Europe/Amsterdam",
+      "Europe/Brussels": "Europe/Brussels",
+      "Europe/Paris": "Europe/Brussels",
+      "Europe/Madrid": "Europe/Madrid",
+      "Europe/London": "Europe/London",
+      "Europe/Dublin": "Europe/London",
+      "Europe/Lisbon": "Europe/London",
+      "Europe/Athens": "Europe/Athens",
+      "Europe/Helsinki": "Europe/Helsinki",
+      "Europe/Istanbul": "Europe/Istanbul",
+      "America/New_York": "America/New_York",
+      "America/Chicago": "America/Chicago",
+      "America/Denver": "America/Denver",
+      "America/Los_Angeles": "America/Los_Angeles"
+    },
+    "codecs": {
+      "g722": "G.722",
+      "pcma": "G.711",
+      "pcmu": "G.711",
+      "g729": "G.729",
+      "opus": "opus"
+    }
+  },
+  "models": [
+    {
+      "id": "auerswald-d100",
+      "name": "COMfortel D-100",
+      "family": "D",
+      "user_agent_model": "D100",
+      "lines": 6,
+      "line_keys": 18,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "type": "D100"
+      },
+      "firmware": "2.8"
+    },
+    {
+      "id": "auerswald-d110",
+      "name": "COMfortel D-110",
+      "family": "D",
+      "user_agent_model": "D110",
+      "lines": 6,
+      "line_keys": 18,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "type": "D110"
+      },
+      "firmware": "2.8"
+    },
+    {
+      "id": "auerswald-d200",
+      "name": "COMfortel D-200",
+      "family": "D",
+      "user_agent_model": "D200",
+      "lines": 6,
+      "line_keys": 18,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "type": "D200"
+      },
+      "firmware": "2.8"
+    },
+    {
+      "id": "auerswald-d210",
+      "name": "COMfortel D-210",
+      "family": "D",
+      "user_agent_model": "D210",
+      "lines": 6,
+      "line_keys": 18,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "type": "D210"
+      },
+      "firmware": "2.8"
+    },
+    {
+      "id": "auerswald-d400",
+      "name": "COMfortel D-400",
+      "family": "D",
+      "user_agent_model": "D400",
+      "lines": 6,
+      "line_keys": 20,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "type": "D400"
+      },
+      "firmware": "2.8"
+    },
+    {
+      "id": "auerswald-d600",
+      "name": "COMfortel D-600",
+      "family": "D",
+      "user_agent_model": "D600",
+      "lines": 6,
+      "line_keys": 40,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "type": "D600"
+      },
+      "firmware": "2.8"
+    }
+  ]
+}

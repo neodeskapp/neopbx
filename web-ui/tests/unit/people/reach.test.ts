@@ -60,7 +60,12 @@ describe('the view in the address', () => {
 	});
 
 	test('keeps a flag the Admin home links to', () => {
-		for (const flag of ['email_unconfirmed', 'email_duplicate', 'directory_entry_gone'] as const) {
+		for (const flag of [
+			'email_unconfirmed',
+			'email_duplicate',
+			'directory_entry_gone',
+			'directory_unchecked'
+		] as const) {
 			const view = peopleViewFromParams(new URLSearchParams(`flag=${flag}`));
 			expect(view.flag).toBe(flag);
 			expect(peopleViewSearch(view)).toBe(`?flag=${flag}`);

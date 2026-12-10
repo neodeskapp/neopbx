@@ -33,6 +33,9 @@ neopbx ldap change [flags]
 | `--group-base-dn GROUP_BASE_DN` | where groups are searched |
 | `--group-filter GROUP_FILTER` | finds a person's groups; {dn} and {username} stand for the person |
 | `--attr-group-name ATTR_GROUP_NAME` | the attribute of a group's name |
+| `--attr-entry-id ATTR_ENTRY_ID` | the attribute of an entry's unique id; empty finds entryUUID or objectGUID |
+| `--hold-back-percent N` | disable nobody when this share of the directory accounts or more looks gone at once, 1 to 100 |
+| `--unchecked-alert-hours N` | tell admins of accounts whose entry could not be checked for longer, 1 to 720 |
 | `--timeout-seconds N` | connect and request timeout, 1 to 60 |
 | `--allowed-networks A,B` | private addresses and networks the server may reach the directory in |
 | `--auto-create` | make an account at the first sign-in |
@@ -92,6 +95,9 @@ neopbx ldap test [flags]
 | `--group-base-dn GROUP_BASE_DN` | where groups are searched |
 | `--group-filter GROUP_FILTER` | finds a person's groups; {dn} and {username} stand for the person |
 | `--attr-group-name ATTR_GROUP_NAME` | the attribute of a group's name |
+| `--attr-entry-id ATTR_ENTRY_ID` | the attribute of an entry's unique id; empty finds entryUUID or objectGUID |
+| `--hold-back-percent N` | disable nobody when this share of the directory accounts or more looks gone at once, 1 to 100 |
+| `--unchecked-alert-hours N` | tell admins of accounts whose entry could not be checked for longer, 1 to 720 |
 | `--timeout-seconds N` | connect and request timeout, 1 to 60 |
 | `--allowed-networks A,B` | private addresses and networks the server may reach the directory in |
 | `--auto-create` | make an account at the first sign-in |
