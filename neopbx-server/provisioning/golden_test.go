@@ -20,7 +20,6 @@ var update = flag.Bool("update", false, "write the golden files from this run")
 // everyModelGolden comes on top.
 var goldenModels = []string{
 	"yealink-t54w", "yealink-t46u", "yealink-t31g",
-	"fanvil-x303", "fanvil-v64", "fanvil-i63", "fanvil-h5w",
 	"grandstream-grp2602", "grandstream-grp2624", "grandstream-gxp2130",
 	"grandstream-dp752", "grandstream-ht802v2", "grandstream-ht818v2", "grandstream-gds3725",
 }
@@ -90,7 +89,7 @@ func macFor(vendor string) string {
 }
 
 // everyModelGolden are the vendors whose every model has golden files.
-var everyModelGolden = []string{"snom"}
+var everyModelGolden = []string{"fanvil", "snom"}
 
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)

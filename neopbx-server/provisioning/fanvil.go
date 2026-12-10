@@ -22,7 +22,9 @@ type fanvilDriver struct{ *templateDriver }
 
 // The Fanvil manuals describe the default model and software-version
 // pair in the SIP User-Agent. Verify its HTTP representation on a phone.
-var fanvilUA = regexp.MustCompile(`(?i)^(?:Fanvil[ /]+)?((?:X|V|I|H)[0-9]+[a-z0-9]*(?:[- ]V[12])?)(?:[/ ;(]+([0-9]+(?:\.[0-9]+)+))?(?:$|[ ;(])`)
+// "X3U Pro", "V62 Pro" and "X5U-R" name variants; the parser takes the
+// spaces and hyphens out, so they read X3UPRO, V62PRO and X5UR.
+var fanvilUA = regexp.MustCompile(`(?i)^(?:Fanvil[ /]+)?((?:X|V|I|H)[0-9]+[a-z0-9]*(?:[- ](?:Pro|R))?(?:[- ]V[12])?)(?:[/ ;(]+([0-9]+(?:\.[0-9]+)+))?(?:$|[ ;(])`)
 
 func (d *fanvilDriver) Files(_ *Model, mac string) []FileSpec {
 	return []FileSpec{{Name: mac + ".cfg", Kind: FileConfig, Template: "mac.cfg.tmpl", Secret: true, ContentType: "text/plain; charset=utf-8"}}
@@ -44,6 +46,7 @@ func (d *fanvilDriver) ParseUserAgent(header string) (UserAgent, bool) {
 	mac, _ := NormalizeMAC(agentMAC.FindString(header[len(match[0]):]))
 	model := strings.TrimSuffix(strings.ToUpper(match[1]), " V2")
 	model = strings.TrimSuffix(model, "-V2")
+	model = strings.NewReplacer(" ", "", "-", "").Replace(model)
 	return UserAgent{Model: model, Firmware: match[2], MAC: mac}, true
 }
 
