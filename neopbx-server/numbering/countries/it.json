@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "country": "IT",
+  "name": "Italy",
+  "country_code": "39",
+  "international_prefix": "00",
+  "national_prefix": "",
+  "national_number_min_digits": 6,
+  "national_number_max_digits": 11,
+  "mobile_prefixes": ["3"],
+  "emergency": {
+    "numbers": ["112", "113", "114", "115", "118", "1530"],
+    "dialled_prefixes": ["0"],
+    "basis": {
+      "112": "AGCOM delibera 8/15/CIR, Allegato A, art. 12 (2): Pronto Intervento (Carabinieri), also the European emergency number (art. 12 (3))",
+      "113": "AGCOM delibera 8/15/CIR, Allegato A, art. 12 (2): public emergency help (police)",
+      "114": "AGCOM delibera 8/15/CIR, Allegato A, art. 12 (2): emergency for children suffering abuse",
+      "115": "AGCOM delibera 8/15/CIR, Allegato A, art. 12 (2): fire brigade",
+      "118": "AGCOM delibera 8/15/CIR, Allegato A, art. 12 (2): medical emergencies",
+      "1530": "AGCOM delibera 8/15/CIR, Allegato A, art. 12 (2): coast guard, help at sea; moved into art. 12 by delibera 312/20/CIR"
+    }
+  },
+  "anonymous_prefixes": [],
+  "refused_by_default": [
+    {"prefix": "+39892", "note": "Premium rate services (892)"},
+    {"prefix": "+39893", "note": "Premium rate services (893)"},
+    {"prefix": "+39894", "note": "Premium rate services (894)"},
+    {"prefix": "+39895", "note": "Premium rate services (895)"},
+    {"prefix": "+39899", "note": "Premium rate services (899)"},
+    {"prefix": "+881", "note": "Global mobile satellite systems"},
+    {"prefix": "+882", "note": "International networks"}
+  ],
+  "classes": [
+    {"prefix": "+39800", "class": "freephone", "note": "Freephone (800)"},
+    {"prefix": "+39803", "class": "freephone", "note": "Freephone (803)"},
+    {"prefix": "+39840", "class": "shared_cost", "note": "Shared cost (840)"},
+    {"prefix": "+39848", "class": "shared_cost", "note": "Shared cost (848)"}
+  ],
+  "sources": [
+    {"url": "https://www.agcom.it/sites/default/files/migration/attachment/Allegato%2020-2-2015.pdf", "read_date": "2026-12-10"},
+    {"url": "https://www.agcom.it/competenze/comunicazioni-elettroniche/reti/numerazione/piano-di-numerazione", "read_date": "2026-12-10"}
+  ]
+}
