@@ -1,0 +1,274 @@
+{
+ "id": "phones/desk-phones-by-hand",
+ "request": {
+  "method": "GET",
+  "path": "/api/desk-phones?limit=3&setup=manual"
+ },
+ "answers": [
+  {
+   "roles": [
+    "signed-out"
+   ],
+   "status": 401,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "session_required",
+     "error": "Sign in to continue.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "user",
+    "receptionist"
+   ],
+   "status": 403,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "code": "permission_denied",
+     "error": "You do not have the permission device.view.",
+     "success": false
+    }
+   }
+  },
+  {
+   "roles": [
+    "group_admin"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "department_id": "<id>",
+        "device_id": "{hand_device}",
+        "device_name": "Desk phone",
+        "extension_name": "Tobias Lang",
+        "extension_number": "400",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 1
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "manager"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "department_id": "<id>",
+        "device_id": "{hand_device}",
+        "device_name": "Desk phone",
+        "extension_name": "Mira Novak",
+        "extension_number": "300",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       },
+       {
+        "department_id": "<id>",
+        "device_id": "<id>",
+        "device_name": "Desk phone",
+        "extension_name": "Ben Schulz",
+        "extension_number": "301",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       },
+       {
+        "department_id": "<id>",
+        "device_id": "<id>",
+        "device_name": "Desk phone",
+        "extension_name": "Support hotline desk",
+        "extension_number": "310",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 3
+     },
+     "success": true
+    }
+   }
+  },
+  {
+   "roles": [
+    "system_admin",
+    "owner"
+   ],
+   "status": 200,
+   "headers": {
+    "cache-control": "no-store",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+    "content-type": "application/json; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "cross-origin-resource-policy": "same-origin",
+    "etag": "<present>",
+    "permissions-policy": "geolocation=(), microphone=(self), camera=(self), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=()",
+    "ratelimit-limit": "1000000",
+    "ratelimit-policy": "1000000;w=60",
+    "ratelimit-remaining": "<n>",
+    "ratelimit-reset": "<n>",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY"
+   },
+   "body": {
+    "kind": "json",
+    "json": {
+     "data": {
+      "items": [
+       {
+        "department_id": "<id>",
+        "device_id": "{hand_device}",
+        "device_name": "Desk phone",
+        "extension_name": "Jonas Weber",
+        "extension_number": "201",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       },
+       {
+        "department_id": "<id>",
+        "device_id": "<id>",
+        "device_name": "Door station",
+        "extension_name": "Door phone",
+        "extension_number": "211",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       },
+       {
+        "department_id": "<id>",
+        "device_id": "<id>",
+        "device_name": "Desk phone",
+        "extension_name": "Warehouse",
+        "extension_number": "212",
+        "last_fetch_at": null,
+        "mac": "",
+        "model": "",
+        "phone_id": null,
+        "registration": "unknown",
+        "setup": "manual",
+        "vendor": ""
+       }
+      ],
+      "limit": 3,
+      "offset": 0,
+      "total": 10
+     },
+     "success": true
+    }
+   }
+  }
+ ]
+}

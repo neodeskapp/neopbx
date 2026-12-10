@@ -16341,6 +16341,78 @@
         }
       }
     },
+    "/api/desk-phones": {
+      "get": {
+        "operationId": "listDeskPhones",
+        "tags": ["phones"],
+        "summary": "Every desk phone, set up automatically or by hand",
+        "description": "The provisioned phones and the desk phone and adapter devices of extensions that no provisioned phone uses, in one list ordered by extension number. The permission reaches a phone by its device's department; a provisioned phone without a device only from a system role.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "setup",
+            "in": "query",
+            "required": false,
+            "schema": { "enum": ["automatic", "manual"] },
+            "description": "Only phones set up this way."
+          },
+          {
+            "name": "vendor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only this vendor's provisioned phones."
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" },
+            "description": "Only phones whose MAC address (in any form), extension number or name, device name or model holds this."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer" },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/DeskPhonePage" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/phones": {
       "get": {
         "operationId": "listPhones",
@@ -18586,6 +18658,50 @@
                   "properties": {
                     "success": { "const": true },
                     "data": { "$ref": "#/components/schemas/DeviceSecret" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
+    "/api/devices/{id}/sip": {
+      "get": {
+        "operationId": "getDeviceSIP",
+        "tags": ["extensions"],
+        "summary": "What to type into a phone set up by hand",
+        "description": "The server, the port of the device's transport, the transport and the user name, which is also the authentication name; without the password, which revealDevicePassword shows after a step-up.",
+        "x-permission": "device.view",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The record's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/DeviceSIP" }
                   }
                 }
               }
@@ -67709,6 +67825,78 @@
             "description": "Answer every call at once: door phones and paging stations."
           },
           "voicemail_number": { "type": "string" }
+        }
+      },
+      "DeskPhone": {
+        "type": "object",
+        "required": [
+          "setup",
+          "phone_id",
+          "device_id",
+          "device_name",
+          "model",
+          "vendor",
+          "mac",
+          "extension_number",
+          "extension_name",
+          "department_id",
+          "registration",
+          "last_fetch_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "setup": {
+            "enum": ["automatic", "manual"],
+            "description": "automatic: NeoPBX provisions the phone by its MAC address; manual: the SIP login was typed into the phone."
+          },
+          "phone_id": {
+            "type": ["string", "null"],
+            "description": "The provisioned phone (getPhone); null for a phone set up by hand."
+          },
+          "device_id": {
+            "type": ["string", "null"],
+            "description": "The SIP device the phone registers as; null only for a provisioned phone without one."
+          },
+          "device_name": { "type": "string" },
+          "model": { "type": "string", "description": "The catalog id; empty for a phone set up by hand." },
+          "vendor": { "type": "string", "description": "The catalog vendor; empty for a phone set up by hand." },
+          "mac": { "type": "string", "description": "With colons; empty for a phone set up by hand." },
+          "extension_number": { "type": "string" },
+          "extension_name": { "type": "string" },
+          "department_id": { "type": ["string", "null"] },
+          "registration": {
+            "enum": ["online", "offline", "unknown"],
+            "description": "Whether the device is registered now; unknown without a link to Asterisk or a device."
+          },
+          "last_fetch_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "DeskPhonePage": {
+        "allOf": [{ "$ref": "#/components/schemas/Page" }],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": { "$ref": "#/components/schemas/DeskPhone" }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "DeviceSIP": {
+        "type": "object",
+        "required": ["device_id", "name", "kind", "sip_server", "sip_port", "transport", "sip_username", "phone_id"],
+        "additionalProperties": false,
+        "properties": {
+          "device_id": { "type": "string" },
+          "name": { "type": "string" },
+          "kind": { "type": "string" },
+          "sip_server": { "type": "string", "description": "The name devices register at." },
+          "sip_port": { "type": "integer", "description": "The port of the device's transport; 0 for WebSocket." },
+          "transport": { "type": "string" },
+          "sip_username": { "type": "string", "description": "Also the authentication name." },
+          "phone_id": {
+            "type": ["string", "null"],
+            "description": "The provisioned phone that uses the device; null for none."
+          }
         }
       },
       "Phone": {

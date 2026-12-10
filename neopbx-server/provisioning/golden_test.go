@@ -89,10 +89,11 @@ func macFor(vendor string) string {
 		return "001565aabb01"
 	default:
 		// A new vendor gets an address of the documentation range
-		// (RFC 7042) from its name, so it needs no case here
+		// 00-00-5E-00-53-00 to -FF (RFC 7042) from its name, so it needs
+		// no case here; 10 to FF leave the cases above alone
 		h := fnv.New32a()
 		h.Write([]byte(vendor))
-		return fmt.Sprintf("00005e00%04x", h.Sum32()&0xffff)
+		return fmt.Sprintf("00005e0053%02x", 0x10+h.Sum32()%0xf0)
 	}
 }
 
@@ -401,6 +402,28 @@ func (s snomSettings) settings(name string) []string {
 	}
 	return out
 }
+
+var _ = checksInjection("yealink", injectionCheck{model: "yealink-t54w", read: yealinkLines})
+
+// Snom has no line label, and its driver sets no phone book and no paging
+// yet
+var _ = checksInjection("snom", injectionCheck{
+	model: "snom-d385",
+	read: func(t *testing.T, body []byte) map[string][]string {
+		s := parseSnom(t, body)
+		out := map[string][]string{}
+		for _, it := range s.Settings.Items {
+			name := it.XMLName.Local + "/" + it.Idx + "/" + it.Perm
+			out[name] = append(out[name], it.Value)
+		}
+		for _, k := range s.Keys {
+			name := "fkey/" + k.Idx + "/" + k.Context
+			out[name] = append(out[name], k.Label, k.Value)
+		}
+		return out
+	},
+	unwritten: []string{"label", "phonebook_name", "paging_label"},
+})
 
 func parseSnom(t *testing.T, body []byte) snomSettings {
 	t.Helper()
