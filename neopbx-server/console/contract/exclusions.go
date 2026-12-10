@@ -66,6 +66,11 @@ var matrixVolatile = map[string][]string{
 	// The server writes events of its own start into the event log
 	"GET /api/event-log":        {"data.items", "data.total"},
 	"GET /api/event-log/export": {"$"},
+	// The phone catalogue grows with every maker and model. Goldens of the
+	// whole list made every two phone pull requests collide; the schema
+	// check still reads each answer, and cases/phones reads one maker.
+	"GET /api/provisioning/models":  {"data.items", "data.total"},
+	"GET /api/provisioning/vendors": {"data.items", "data.total"},
 	// Active sessions depend on which roles signed in earlier in the run
 	"GET /api/sessions": {"data.items", "data.total"},
 	// A widget's public key is random; whether a seeded visitor is still
