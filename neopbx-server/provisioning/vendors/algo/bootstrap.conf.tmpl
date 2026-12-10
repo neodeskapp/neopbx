@@ -1,0 +1,6 @@
+# NeoPBX sends this Algo unit ({{.MACColons}}) on to its own folder over HTTPS. It holds no login.
+prov.use = 1
+prov.server.method = static
+prov.server.static = {{v .ProvServer}}
+prov.download.method = https
+prov.download.cfgpath = {{v .Path}}

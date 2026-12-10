@@ -1203,17 +1203,33 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   @override
   Future<void> call(String target) => _startCall(target);
 
-  Future<bool> _handoffEmergencyIfMatched(String target, {_SystemSlot? slot}) async {
-    if (!emergencyToPhoneDialer) return false;
+  /// The emergency number [number] is, by the phone systems' lists
+  /// (`GET /api/emergency`) and the country's numbers; null for any other.
+  Future<String?> emergencyNumberOf(String number) => _matchEmergency(number);
+
+  /// The emergency number [target] is, by the phone systems' lists and the
+  /// country's numbers; null for any other number.
+  Future<String?> _matchEmergency(String target, {_SystemSlot? slot}) async {
     final trimmed = target.trim();
-    if (trimmed.isEmpty) return false;
+    if (trimmed.isEmpty) return null;
     await _platformMetaReady;
     final checkSlot = slot ?? _activeSlot();
     final extraEmergency = <String>{
       for (final s in _slots.values) ...s.emergencyNumbers,
       if (checkSlot != null) ...checkSlot.emergencyNumbers,
     };
-    final matched = EmergencyNumbers.match(trimmed, countryIso: _countryIso, extraNumbers: extraEmergency);
+    // A computer knows no country, and without route.view the server's
+    // list is refused (403): then every country a server can be in, so no
+    // emergency call is taken for an ordinary one (P84).
+    if (_countryIso == null && extraEmergency.isEmpty) {
+      extraEmergency.addAll(EmergencyNumbers.serverCountryNumbers);
+    }
+    return EmergencyNumbers.match(trimmed, countryIso: _countryIso, extraNumbers: extraEmergency);
+  }
+
+  Future<bool> _handoffEmergencyIfMatched(String target, {_SystemSlot? slot}) async {
+    if (!emergencyToPhoneDialer) return false;
+    final matched = await _matchEmergency(target, slot: slot);
     if (matched == null) return false;
     await _phoneDialer.openDialer(matched);
     _emitNotice(CallNotice(kind: CallNoticeKind.emergencyHandedToDialer, number: matched));
@@ -1245,8 +1261,13 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return;
     }
 
-    // 2. Ensure microphone permission before starting an outgoing call.
-    if (!await _ensureMicrophonePermission()) {
+    // 2. Ensure microphone permission before starting an outgoing call. An
+    // emergency call is never refused for the microphone (P84): it is
+    // placed, the control centre gets the number and can call back, and the
+    // call screen says the microphone is off.
+    if (await _matchEmergency(trimmed, slot: activeSlot) != null) {
+      _microphoneAllowed = await _permissions.microphoneStatus() != PermissionState.denied;
+    } else if (!await _ensureMicrophonePermission()) {
       if (existingTelecomCallId != null) {
         await _safeEndTelecom(existingTelecomCallId, tc.TelecomEndReason.failed);
       }
@@ -1283,8 +1304,9 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return null;
     }
     _clearMovedCall();
+    final emergency = await _matchEmergency(target, slot: slot) != null;
     try {
-      final engineCallId = await slot.engine.dial(target);
+      final engineCallId = await slot.engine.dial(target, microphoneOptional: emergency);
       final key = _callKey(slot.system.id, engineCallId);
       final meta = _callMeta.putIfAbsent(key, () => _CallMeta(systemId: slot.system.id, engineCallId: engineCallId));
       final resolved = _resolvedParties[EmergencyNumbers.normalize(target)];
@@ -2305,6 +2327,42 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     } else {
       unawaited(_permissions.openAppSettings());
     }
+    _retryMissingMicrophone();
+  }
+
+  /// How often a call without its microphone tries it again after the
+  /// person went to turn it on, and for how long.
+  static const micRetryEvery = Duration(seconds: 2);
+  static const micRetryFor = Duration(minutes: 2);
+  Timer? _micRetry;
+
+  /// Tries the microphone again for every call that runs without one, until
+  /// each has it or [micRetryFor] has passed. Started by the person's own
+  /// action, so a prompt the system shows answers that action.
+  void _retryMissingMicrophone() {
+    _micRetry?.cancel();
+    final until = DateTime.now().add(micRetryFor);
+    Future<void> tick() async {
+      var missing = false;
+      for (final slot in _slots.values) {
+        for (final snap in slot.lastSnapshots.values) {
+          if (!snap.isLive || !snap.microphoneMissing) continue;
+          missing = true;
+          try {
+            await slot.engine.retryMicrophone(snap.id);
+          } on Object {
+            // Tried again on the next tick.
+          }
+        }
+      }
+      if (!missing || DateTime.now().isAfter(until)) {
+        _micRetry?.cancel();
+        _micRetry = null;
+      }
+    }
+
+    unawaited(tick());
+    _micRetry = Timer.periodic(micRetryEvery, (_) => unawaited(tick()));
   }
 
   // ---- Server call matching & merge delegate -------------------------------
@@ -2571,6 +2629,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       audioRoute: activeRouteLabel,
       audioRouteItems: routeItems,
       notice: _inlineNotice,
+      microphoneMissing: snap.microphoneMissing,
     );
   }
 
@@ -2978,6 +3037,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _disposed = true;
     _ticker?.cancel();
     _ticker = null;
+    _micRetry?.cancel();
+    _micRetry = null;
     for (final entry in _expectedTakes.values) {
       entry.timer.cancel();
     }

@@ -50,6 +50,13 @@ void main() {
     }
   }
 
+  // Taps what a person could click: a screen that is still sliding in has its
+  // widgets in the tree but beside the window, and a tap there hits nothing.
+  Future<void> tapWhenReachable(WidgetTester tester, Finder finder) async {
+    await waitForFinder(tester, finder.hitTestable());
+    await tester.tap(finder);
+  }
+
   Future<T> pumpWhileWaiting<T>(WidgetTester tester, Future<T> future) async {
     var done = false;
     unawaited(future.whenComplete(() => done = true));
@@ -92,14 +99,13 @@ void main() {
     await waitForFinder(tester, find.byKey(const ValueKey('address')));
     await tester.enterText(find.byKey(const ValueKey('address')), _serverUrl);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Continue'));
+    await tapWhenReachable(tester, find.text('Continue'));
     await waitForFinder(tester, find.byKey(const ValueKey('password')));
     await tester.enterText(find.byKey(const ValueKey('username')), 'e2e_owner');
     await tester.enterText(find.byKey(const ValueKey('password')), _password);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Sign in'));
-    await waitForFinder(tester, find.text('Skip'));
-    await tester.tap(find.text('Skip'));
+    await tapWhenReachable(tester, find.text('Sign in'));
+    await tapWhenReachable(tester, find.text('Skip'));
     await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The key and the session are in the system's stores.
@@ -174,7 +180,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('+49 30 23125 417'), findsOneWidget);
-    await tester.tap(find.text('Put in dial pad'));
+    await tapWhenReachable(tester, find.text('Put in dial pad'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(container.read(stripProvider).query, '+493023125417', reason: 'the number waits in the strip\'s field');
     debugPrint('desktop smoke: a second start handed its tel: link to the running app');
