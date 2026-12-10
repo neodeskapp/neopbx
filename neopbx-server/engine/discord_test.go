@@ -1034,7 +1034,13 @@ func TestCallersHearWhileTheBotRejoins(t *testing.T) {
 	if n := count(); n != 2 {
 		t.Fatalf("%d callers were told, want both; heard %s", n, w.said())
 	}
+	// The bot is back while the notice still plays: it stops, so the
+	// callers hear the channel again at once.
+	stops := w.ast.Count("stop-playback")
 	tell(false)
+	if n := w.ast.Count("stop-playback") - stops; n != 2 {
+		t.Fatalf("%d notices were stopped when the bot was back, want both", n)
+	}
 	st := w.channels()
 	if len(st) != 1 || len(st[0].Members) != 2 {
 		t.Fatalf("after the rejoin the room is %+v", st)

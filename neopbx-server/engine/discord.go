@@ -274,8 +274,11 @@ type discordApp struct {
 	tries    int
 	playback asterisk.PlaybackID
 	then     func()
-	music    bool
-	muted    bool
+	// notice is the playback that tells the caller the connection is
+	// being restored; it stops when the bot is back.
+	notice asterisk.PlaybackID
+	music  bool
+	muted  bool
 	// person is who the caller is in the phone system, from Admit.
 	person   string
 	joinedAt time.Time
@@ -753,6 +756,11 @@ func (e *Engine) discordRejoining(r *discordRoom, link DiscordLink, on bool) {
 		r.rejoin = nil
 	}
 	if !on {
+		// The channel is back: a caller still hearing why it was gone
+		// hears the channel again at once.
+		for _, a := range r.members {
+			a.stopNotice()
+		}
 		return
 	}
 	r.rejoin = e.after(discordRejoinNotice, func() {
@@ -771,8 +779,21 @@ func (e *Engine) discordRejoining(r *discordRoom, link DiscordLink, on bool) {
 				_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
 			}
 			a.say(c, func() {}, Say{Key: "discord.reconnecting"})
+			a.notice = a.playback
 		}
 	})
+}
+
+// stopNotice stops the playback that tells the caller the connection is
+// being restored, if it still plays.
+func (a *discordApp) stopNotice() {
+	id := a.notice
+	a.notice = ""
+	if id == "" || a.playback != id || a.call == nil || a.call.ended {
+		return
+	}
+	a.playback, a.then = "", nil
+	_ = a.call.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
 }
 
 // discordMediaUp runs when the room's media channel entered the
