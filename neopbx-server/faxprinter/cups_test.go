@@ -245,6 +245,15 @@ func TestASpooledPDFBecomesAPrintoutAndLeavesNothingBehind(t *testing.T) {
 			f := filepath.Join(out, "page-0000.png")
 			return []string{f}, os.WriteFile(f, page, 0o600)
 		}}
+	// A printout and its pages that a program which ended while drawing left behind
+	if err := os.MkdirAll(filepath.Join(sp.Dir, "printout-1-1"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range []string{"printout-1-1.pdf", filepath.Join("printout-1-1", "page-0000.png")} {
+		if err := os.WriteFile(filepath.Join(sp.Dir, f), []byte("left"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
 	stop := make(chan struct{})
 	defer close(stop)
 	go sp.Run(stop)
@@ -264,6 +273,8 @@ func TestASpooledPDFBecomesAPrintoutAndLeavesNothingBehind(t *testing.T) {
 		t.Fatalf("%d printouts", len(list))
 	}
 	left, _ := filepath.Glob(filepath.Join(dir, "*", "*"))
+	deeper, _ := filepath.Glob(filepath.Join(dir, "*", "*", "*"))
+	left = append(left, deeper...)
 	if _, err := os.Stat(sp.File); !os.IsNotExist(err) || len(left) != 0 {
 		t.Fatalf("left behind: %v %v", err, left)
 	}

@@ -37,6 +37,8 @@ var ErrSpoolTooManyPages = errors.New("faxprinter: too many pages")
 
 // Run looks for printouts until stop closes.
 func (s *Spool) Run(stop <-chan struct{}) {
+	// What a program that ended while drawing left behind goes at start
+	_ = os.RemoveAll(s.Dir)
 	_ = os.MkdirAll(s.Dir, 0o700)
 	seq := 0
 	t := time.NewTicker(700 * time.Millisecond)
