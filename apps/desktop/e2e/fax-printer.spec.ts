@@ -180,6 +180,13 @@ test('a page opens large enough to read, page by page, and closing it keeps the 
 	const big = w.locator('#viewer-img');
 	const width = await w.evaluate(() => window.innerWidth);
 	expect((await big.boundingBox())!.width).toBeGreaterThan(width * 0.8);
+	if (process.env.FAX_SHOTS_DIR) {
+		for (const colorScheme of ['light', 'dark'] as const) {
+			await w.emulateMedia({ colorScheme });
+			await w.screenshot({ path: path.join(process.env.FAX_SHOTS_DIR, `viewer-${colorScheme}.png`) });
+		}
+		await w.emulateMedia({ colorScheme: null });
+	}
 	await w.keyboard.press('ArrowRight');
 	await expect(w.getByRole('dialog', { name: 'Page 2 of 2' })).toBeVisible();
 	await expect(w.getByRole('button', { name: 'Next page' })).toBeDisabled();
@@ -188,6 +195,13 @@ test('a page opens large enough to read, page by page, and closing it keeps the 
 	expect(box.y + box.height).toBeLessThanOrEqual(await w.evaluate(() => window.innerHeight));
 	await w.keyboard.press('Escape');
 	await expect(w.locator('#viewer')).toBeHidden();
+	if (process.env.FAX_SHOTS_DIR) {
+		for (const colorScheme of ['light', 'dark'] as const) {
+			await w.emulateMedia({ colorScheme });
+			await w.screenshot({ path: path.join(process.env.FAX_SHOTS_DIR, `window-${colorScheme}.png`) });
+		}
+		await w.emulateMedia({ colorScheme: null });
+	}
 	await expect(w.getByRole('heading', { level: 1, name: 'Send as fax' })).toBeVisible();
 	await expect(w.locator('.fax-pages img')).toHaveCount(2);
 });
