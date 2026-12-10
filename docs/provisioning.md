@@ -112,7 +112,7 @@ x.83.0.136 and the T41P and T42G before x.83.0.145 offer only DHE suites, which 
 `min_firmware` names it; a phone whose newest request names older firmware (over plain HTTP the
 request still arrives and is refused) gets `firmware_needed` in its answer, and its page says in one
 sentence which version to install. A phone that only tries HTTPS on such firmware fails in the TLS
-handshake and leaves no line in the fetch log. The T27P got no such firmware and is not in the
+handshake and leaves a `tls_refused` line with its address (see the fetch log below). The T27P got no such firmware and is not in the
 catalog: set it up by hand.
 
 `go test -tags calls ./provisioning/` runs a fake T46G on 28.83.0.136 through the listener as the
