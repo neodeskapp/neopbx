@@ -493,6 +493,16 @@ func (p *PBX) EndpointState(ctx context.Context, deviceID string) (string, error
 // caller that registers by itself.
 func (p *PBX) DevicePassword(id string) string { return p.devicePassword(id) }
 
+// TLSCertificate is the PEM certificate of Asterisk's TLS listener, its own
+// authority, for a phone outside the farm that checks the server; nil
+// when no device uses TLS.
+func (p *PBX) TLSCertificate() []byte {
+	if p.tls == nil {
+		return nil
+	}
+	return p.tls.certPEM
+}
+
 // deviceConfig is a device's endpoint in astconf.
 func (p *PBX) deviceConfig(u Extension, d Device) astconf.Device {
 	dev := astconf.Device{

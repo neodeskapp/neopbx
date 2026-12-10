@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# Builds the native SIP engine (libre, baresip, Opus, libg722 and the
+# sipcore facade with its command line tool) for one target.
+#
+#   native/build.sh <target> <out-dir>
+#
+# Targets: linux-x64, macos-arm64, windows-x64 (run on that system), and
+# android-arm64-v8a, android-x86_64 (ANDROID_NDK_HOME set), ios-arm64,
+# ios-sim-arm64 (on macOS with Xcode).
+#
+# Sources are fetched at the commits in versions.env into SIPCORE_SRC
+# (default <out-dir>/src). JOBS limits the parallel compile jobs (default 4).
+# TEST_AUDIO_ONLY=1 leaves the system's audio drivers out, for a build that
+# runs where there is no sound system (the call tests' container).
+set -euo pipefail
+
+here=$(cd "$(dirname "$0")" && pwd)
+. "$here/versions.env"
+
+target=${1:?target}
+out=${2:?out dir}
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+src=${SIPCORE_SRC:-$out/src}
+jobs=${JOBS:-4}
+prefix=$out/prefix
+mkdir -p "$src" "$prefix"
+
+say() { echo "build.sh: $*" >&2; }
+
+win=0
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) win=1 ;; esac
+# CMake on Windows wants C:/... paths.
+p() { if [ $win = 1 ]; then cygpath -m "$1"; else echo "$1"; fi; }
+
+fetch() { # name repo tag commit
+	local dir=$src/$1
+	if [ ! -d "$dir/.git" ]; then
+		say "fetching $1 $3"
+		git -c advice.detachedHead=false clone -q --depth 1 -b "$3" "$2" "$dir"
+	fi
+	local have
+	have=$(git -C "$dir" rev-parse HEAD)
+	if [ "$have" != "$4" ]; then
+		say "$1 is at $have, versions.env wants $4"
+		exit 1
+	fi
+}
+
+fetch re "$RE_REPO" "$RE_TAG" "$RE_COMMIT"
+fetch baresip "$BARESIP_REPO" "$BARESIP_TAG" "$BARESIP_COMMIT"
+fetch opus "$OPUS_REPO" "$OPUS_TAG" "$OPUS_COMMIT"
+fetch libg722 "$G722_REPO" "$G722_TAG" "$G722_COMMIT"
+
+# Our changes to the sources, patches/<source>-<what>.patch, each applied
+# once.
+for patch in "$here"/patches/*.patch; do
+	[ -e "$patch" ] || continue
+	name=$(basename "$patch")
+	dir=$src/${name%%-*}
+	if git -C "$dir" apply --reverse --check "$patch" 2> /dev/null; then
+		continue
+	fi
+	say "applying $name"
+	git -C "$dir" apply "$patch"
+done
+
+cmake_args=(
+	-DCMAKE_BUILD_TYPE=Release
+	-DCMAKE_INSTALL_PREFIX="$(p "$prefix")"
+	-DCMAKE_PREFIX_PATH="$(p "$prefix")"
+	-DCMAKE_FIND_ROOT_PATH="$(p "$prefix")"
+	-DCMAKE_POSITION_INDEPENDENT_CODE=ON
+	-DBUILD_SHARED_LIBS=OFF
+)
+modules="g711;libg722;opus;srtp;dtls_srtp;ice;stun;turn;mwi;presence;mixminus"
+openssl_root=""
+
+case $target in
+linux-x64)
+	[ "${TEST_AUDIO_ONLY:-0}" = 1 ] || modules="$modules;alsa;pulse"
+	;;
+macos-arm64)
+	cmake_args+=(-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
+	openssl_root=${OPENSSL_ROOT_DIR:-$(brew --prefix openssl@3)}
+	modules="$modules;coreaudio"
+	;;
+windows-x64)
+	cmake_args+=(-A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+	openssl_root=${OPENSSL_ROOT_DIR:-"C:/Program Files/OpenSSL"}
+	modules="$modules;wasapi"
+	;;
+android-*)
+	abi=${target#android-}
+	ndk=${ANDROID_NDK_HOME:?ANDROID_NDK_HOME}
+	cmake_args+=(
+		-DCMAKE_TOOLCHAIN_FILE="$ndk/build/cmake/android.toolchain.cmake"
+		-DANDROID_ABI="$abi" -DANDROID_PLATFORM=android-28
+		-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
+	)
+	modules="$modules;aaudio;opensles"
+	;;
+ios-arm64|ios-sim-arm64)
+	sysroot=iphoneos
+	[ "$target" = ios-sim-arm64 ] && sysroot=iphonesimulator
+	cmake_args+=(
+		-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=$sysroot
+		-DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0
+		-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
+		-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH
+		-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH
+	)
+	modules="$modules;audiounit"
+	;;
+*)
+	say "unknown target $target"
+	exit 2
+	;;
+esac
+
+# OpenSSL for the phones: built here, static, no programs.
+case $target in
+android-*|ios-*)
+	fetch openssl "$OPENSSL_REPO" "$OPENSSL_TAG" "$OPENSSL_COMMIT"
+	if [ ! -f "$prefix/lib/libssl.a" ]; then
+		say "building OpenSSL for $target"
+		rm -rf "$out/openssl" && cp -R "$src/openssl" "$out/openssl"
+		case $target in
+		android-arm64-v8a) ossl=android-arm64 ;;
+		android-x86_64) ossl=android-x86_64 ;;
+		ios-arm64) ossl=ios64-xcrun ;;
+		ios-sim-arm64) ossl=iossimulator-arm64-xcrun ;;
+		esac
+		(
+			cd "$out/openssl"
+			if [ "${target%%-*}" = android ]; then
+				export ANDROID_NDK_ROOT=$ndk
+				host=$(ls "$ndk/toolchains/llvm/prebuilt" | head -1)
+				export PATH=$ndk/toolchains/llvm/prebuilt/$host/bin:$PATH
+				./Configure "$ossl" -D__ANDROID_API__=28 no-shared no-tests no-apps no-docs \
+					--prefix="$prefix" --libdir=lib > /dev/null
+			else
+				./Configure "$ossl" -mios-version-min=16.0 no-shared no-tests no-apps no-docs \
+					--prefix="$prefix" --libdir=lib > /dev/null
+			fi
+			make -s -j"$jobs" build_libs > /dev/null
+			make -s install_dev > /dev/null
+		)
+	fi
+	openssl_root=$prefix
+	;;
+esac
+if [ -n "$openssl_root" ]; then
+	cmake_args+=(-DOPENSSL_ROOT_DIR="$(p "$openssl_root")" -DOPENSSL_USE_STATIC_LIBS=TRUE)
+fi
+
+build() { # name source-dir extra-args...
+	local name=$1 dir=$2
+	shift 2
+	say "building $name"
+	cmake -S "$(p "$dir")" -B "$(p "$out/build/$name")" "${cmake_args[@]}" "$@" > "$out/build-$name.log" 2>&1 ||
+		{ tail -40 "$out/build-$name.log"; exit 1; }
+	cmake --build "$(p "$out/build/$name")" --config Release --parallel "$jobs" >> "$out/build-$name.log" 2>&1 ||
+		{ tail -60 "$out/build-$name.log"; exit 1; }
+	cmake --install "$(p "$out/build/$name")" --config Release >> "$out/build-$name.log" 2>&1 ||
+		{ tail -20 "$out/build-$name.log"; exit 1; }
+}
+
+build opus "$src/opus" -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_INSTALL_CMAKE_CONFIG_MODULE=ON
+build libg722 "$src/libg722"
+build re "$src/re" -DLIBRE_BUILD_SHARED=OFF -DLIBRE_BUILD_STATIC=ON -DUSE_OPENSSL=ON -DUSE_ZLIB=OFF
+# baresip finds re next to itself or through the prefix; its modules go
+# into libbaresip itself (STATIC).
+build baresip "$src/baresip" -DSTATIC=ON -DMODULES="$modules" \
+	-DRE_INCLUDE_DIR="$(p "$prefix/include/re")" \
+	-Dre_DIR="$(p "$prefix/lib/cmake/re")" \
+	-DLIBG722_INCLUDE_DIR="$(p "$prefix/include")" \
+	-DOPUS_INCLUDE_DIR="$(p "$prefix/include")"
+grep -o 'MODULES_DETECTED=.*' "$out/build-baresip.log" | tail -1 >&2
+for m in g711 libg722 opus srtp dtls_srtp ice; do
+	grep 'MODULES_DETECTED=' "$out/build-baresip.log" | tail -1 | grep -qw "$m" ||
+		{ say "baresip was built without the $m module"; exit 1; }
+done
+
+build sipcore "$here" -DSIPCORE_TARGET="$target" -DSIPCORE_MODULES="$modules" \
+	-Dre_DIR="$(p "$prefix/lib/cmake/re")" -DLIBG722_LIBRARY="$(p "$prefix/lib/libg722.a")"
+say "done: $out/prefix"

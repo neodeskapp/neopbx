@@ -1,0 +1,75 @@
+# The sipcore facade (a shared library for Dart's FFI) and its command line
+# tool, linked against what build.sh installed into the prefix: baresip with
+# its modules built in, libre, Opus, libg722 and OpenSSL.
+cmake_minimum_required(VERSION 3.18)
+project(sipcore C)
+
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_VISIBILITY_PRESET hidden)
+find_package(Threads REQUIRED)
+find_package(OpenSSL REQUIRED)
+# libre's package sets RE_DEFINITIONS (system, features) and RE_LIBS (the
+# system libraries it needs), the same way baresip's build uses it.
+find_package(re CONFIG REQUIRED)
+
+set(SIPCORE_TARGET "" CACHE STRING "build.sh target")
+set(SIPCORE_MODULES "" CACHE STRING "baresip modules")
+
+find_path(BARESIP_INCLUDE baresip.h REQUIRED)
+find_path(RE_INCLUDE re.h PATH_SUFFIXES re REQUIRED)
+find_library(BARESIP_LIB NAMES baresip libbaresip REQUIRED)
+find_library(RE_LIB NAMES re libre re-static REQUIRED)
+find_library(OPUS_LIB NAMES opus REQUIRED)
+find_library(G722_LIB NAMES libg722.a g722 REQUIRED)
+
+set(defs ${RE_DEFINITIONS})
+set(libs ${BARESIP_LIB} ${RE_LIB} ${OPUS_LIB} ${G722_LIB}
+	OpenSSL::SSL OpenSSL::Crypto Threads::Threads ${RE_LIBS})
+
+if(SIPCORE_TARGET MATCHES "^linux")
+	find_package(ALSA)
+	find_library(PULSE_LIB pulse)
+	if(ALSA_FOUND AND SIPCORE_MODULES MATCHES "alsa")
+		list(APPEND libs ALSA::ALSA)
+	endif()
+	if(PULSE_LIB AND SIPCORE_MODULES MATCHES "pulse")
+		list(APPEND libs ${PULSE_LIB})
+	endif()
+	list(APPEND libs m dl)
+elseif(SIPCORE_TARGET MATCHES "^android")
+	list(APPEND libs aaudio OpenSLES log m dl)
+elseif(SIPCORE_TARGET MATCHES "^macos|^ios")
+	list(APPEND libs "-framework CoreFoundation" "-framework Security"
+		"-framework SystemConfiguration" "-framework AudioToolbox"
+		"-framework CoreAudio" resolv)
+	if(SIPCORE_TARGET MATCHES "^ios")
+		list(APPEND libs "-framework AVFoundation")
+	endif()
+elseif(WIN32)
+	list(APPEND libs ws2_32 iphlpapi winmm crypt32 ole32 oleaut32 uuid
+		strmiids dbghelp bcrypt ksuser avrt)
+endif()
+
+add_library(sipcore SHARED src/sipcore.c src/testaudio.c)
+target_include_directories(sipcore PRIVATE include ${BARESIP_INCLUDE}
+	${RE_INCLUDE} ${RE_INCLUDE}/../rem)
+target_compile_definitions(sipcore PRIVATE ${defs})
+target_link_libraries(sipcore PRIVATE ${libs})
+if(APPLE AND NOT SIPCORE_TARGET MATCHES "^ios")
+	set_target_properties(sipcore PROPERTIES INSTALL_RPATH "@loader_path")
+elseif(UNIX)
+	set_target_properties(sipcore PROPERTIES INSTALL_RPATH "$ORIGIN")
+endif()
+
+add_executable(sipcore-cli cli/main.c)
+target_include_directories(sipcore-cli PRIVATE include)
+target_link_libraries(sipcore-cli PRIVATE sipcore)
+if(APPLE AND NOT SIPCORE_TARGET MATCHES "^ios")
+	set_target_properties(sipcore-cli PROPERTIES INSTALL_RPATH "@loader_path")
+elseif(UNIX)
+	set_target_properties(sipcore-cli PROPERTIES INSTALL_RPATH "$ORIGIN")
+endif()
+
+install(TARGETS sipcore sipcore-cli
+	RUNTIME DESTINATION bin LIBRARY DESTINATION bin ARCHIVE DESTINATION lib)
+install(FILES include/sipcore.h DESTINATION include)

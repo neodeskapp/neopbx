@@ -1,0 +1,22 @@
+diff --git a/src/call.c b/src/call.c
+index ade78b0..fd165c9 100644
+--- a/src/call.c
++++ b/src/call.c
+@@ -3115,13 +3115,16 @@ int call_replace_transfer(struct call *call, struct call *source_call)
+ 
+ 	call->sub = mem_deref(call->sub);
+ 
++	/* Refer-To names the consultation dialog's remote target (its
++	 * Contact), as desk phones do: a B2BUA such as Asterisk then finds
++	 * the dialog by Replaces alone, not a number to dial. */
+ 	err = sipevent_drefer(&call->sub, uag_sipevent_sock(),
+ 		sipsess_dialog(call->sess), ua_cuser(call->ua),
+ 		auth_handler, call->acc, true,
+ 		sipsub_notify_handler, sipsub_close_handler, call,
+ 	"Refer-To: <%s?Replaces=%s%%3Bto-tag%%3D%s%%3Bfrom-tag%%3D%s>\r\n"
+ 		"Referred-By: %s\r\n",
+-		source_call->peer_uri,
++		sip_dialog_uri(sipsess_dialog(source_call->sess)),
+ 		source_call->id,
+ 		sip_dialog_rtag(sipsess_dialog(source_call->sess)),
+ 		sip_dialog_ltag(sipsess_dialog(source_call->sess)),
