@@ -487,6 +487,9 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	notifier.SetConnected(srv.WebCaller().Connected)
 	siteSrv.setHandler(certManager, srv, srv.Phones())
 	flowRuntime.SetMailer(callflows.MailQueue{Service: srv.Deps().Mail, DB: db})
+	// Texts, team chat posts and webhook events of flows go through their
+	// parts' queues.
+	flowRuntime.SetMessages(callflows.Messages{Chat: srv.Chat(), Webhooks: webhookService})
 	if sp := srv.Deps().Speech; sp != nil {
 		flowRuntime.SetSpeech(&transcripts.FlowSpeech{Service: sp, MediaDir: cfg.MediaDir, SpoolDir: cfg.AsteriskSpoolDir})
 	}

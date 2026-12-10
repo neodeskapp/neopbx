@@ -88,6 +88,7 @@ const (
 	FindDigits          = "digits_range_invalid"
 	FindMethodBody      = "body_not_allowed"
 	FindQueue           = "queue_invalid"
+	FindEventName       = "event_name_invalid"
 )
 
 // FindingCodes lists every code, so a test can check each has its
@@ -97,7 +98,7 @@ var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooMany
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
 	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindFlowRound, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
-	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue}
+	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue, FindEventName}
 
 // Env is what the check asks the server: whether the prompts,
 // destinations, schedules, extensions and secrets a document names
@@ -159,11 +160,13 @@ var (
 	reVariable = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	rePrompt   = regexp.MustCompile(`^[a-z0-9_]+(\.[a-z0-9_]+)+$`)
 	reLanguage = regexp.MustCompile(`^[a-z]{2}(-[A-Z]{2})?$`)
-	reClock    = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$`)
-	reE164     = regexp.MustCompile(`^\+[1-9][0-9]{4,14}$`)
-	reHeader   = regexp.MustCompile("^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$")
-	rePath     = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){0,15}$`)
-	reBranch   = regexp.MustCompile(`^[a-z][a-z0-9_]{0,29}$`)
+	// reEventName is the name of a flow's webhook event: order_checked.
+	reEventName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+	reClock     = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$|^24:00$`)
+	reE164      = regexp.MustCompile(`^\+[1-9][0-9]{4,14}$`)
+	reHeader    = regexp.MustCompile("^[A-Za-z0-9!#$%&'*+.^_`|~-]{1,64}$")
+	rePath      = regexp.MustCompile(`^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+){0,15}$`)
+	reBranch    = regexp.MustCompile(`^[a-z][a-z0-9_]{0,29}$`)
 )
 
 // reservedPorts are port names a branch may not take.

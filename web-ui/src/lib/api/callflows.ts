@@ -166,7 +166,11 @@ export const Run = v.object({
 	variables: v.record(v.string(), v.union([v.string(), v.number(), v.boolean()])),
 	inputs_used: v.number(),
 	duration_ms: v.number(),
-	mails: v.array(v.string())
+	mails: v.array(v.string()),
+	/** The texts, team chat posts and webhook events it would have sent; nothing is sent */
+	messages: v.array(
+		v.object({ kind: v.picklist(['sms', 'chat', 'webhook']), to: v.string(), text: v.string() })
+	)
 });
 export type Run = v.InferOutput<typeof Run>;
 

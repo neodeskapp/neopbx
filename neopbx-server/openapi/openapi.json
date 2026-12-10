@@ -77457,6 +77457,17 @@
           }
         }
       },
+      "CallFlowConfigChatPost": {
+        "additionalProperties": false,
+        "description": "The settings of a chat post component.",
+        "properties": {
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigCondition": {
         "additionalProperties": false,
         "description": "The settings of a condition component.",
@@ -77894,6 +77905,20 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigSendSMS": {
+        "additionalProperties": false,
+        "description": "The settings of a send sms component.",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigSet": {
         "additionalProperties": false,
         "description": "The settings of a set component.",
@@ -77972,6 +77997,24 @@
               "destination",
               "number"
             ]
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "CallFlowConfigWebhookEvent": {
+        "additionalProperties": false,
+        "description": "The settings of a webhook event component.",
+        "properties": {
+          "event": {
+            "type": "string"
+          },
+          "variables": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
           }
         },
         "required": [],
@@ -78341,7 +78384,7 @@
             "type": "integer"
           },
           "max_mails": {
-            "description": "Mails one call may send, up to 10; 3 by default.",
+            "description": "Mails, texts, team chat posts and webhook events one call may send together, up to 10; 3 by default.",
             "type": "integer"
           },
           "max_requests": {
@@ -78427,6 +78470,15 @@
                 "$ref": "#/components/schemas/CallFlowConfigEmail"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigSendSMS"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigChatPost"
+              },
+              {
+                "$ref": "#/components/schemas/CallFlowConfigWebhookEvent"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigMakeCall"
               },
               {
@@ -78469,6 +78521,9 @@
               "http_request",
               "lookup",
               "email",
+              "send_sms",
+              "chat_post",
+              "webhook_event",
               "make_call",
               "record_call",
               "queue_status",
@@ -78554,7 +78609,8 @@
           "variables",
           "inputs_used",
           "duration_ms",
-          "mails"
+          "mails",
+          "messages"
         ],
         "properties": {
           "result": {
@@ -78598,6 +78654,41 @@
               "type": "string"
             },
             "description": "The mails the flow would have sent."
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CallFlowRunMessage"
+            },
+            "description": "The texts, team chat posts and webhook events the flow would have sent."
+          }
+        }
+      },
+      "CallFlowRunMessage": {
+        "type": "object",
+        "additionalProperties": false,
+        "description": "A text, team chat post or webhook event of a test run; nothing is sent.",
+        "required": [
+          "kind",
+          "to",
+          "text"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "sms",
+              "chat",
+              "webhook"
+            ]
+          },
+          "to": {
+            "type": "string",
+            "description": "The number a text goes to; empty for the others."
+          },
+          "text": {
+            "type": "string",
+            "description": "The message, or the webhook event's name."
           }
         }
       },

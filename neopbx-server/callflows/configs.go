@@ -399,6 +399,23 @@ func (c *checker) configs() {
 					c.template(f.name, f.val, false)
 				}
 			}
+		case *SendSMSConfig:
+			for _, f := range []struct{ name, val string }{{"to", x.To}, {"text", x.Text}} {
+				if c.required(f.name, f.val) {
+					c.template(f.name, f.val, false)
+				}
+			}
+		case *ChatPostConfig:
+			if c.required("text", x.Text) {
+				c.template("text", x.Text, false)
+			}
+		case *WebhookConfig:
+			if c.required("event", x.Event) && !reEventName.MatchString(x.Event) {
+				c.err(FindEventName, "event", nil)
+			}
+			for i, v := range x.Variables {
+				c.variable(fmt.Sprintf("variables.%d", i), v, true)
+			}
 		case *MakeCallConfig:
 			c.extension("extension_id", x.ExtensionID)
 			if c.required("number", x.Number) {

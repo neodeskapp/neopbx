@@ -43,7 +43,7 @@ The defaults and maximums of the limits:
 | Steps (components one call passes) | 200 | 1000 |
 | Seconds one call stays | 3600 | 14400 |
 | HTTP requests and lookups | 10 | 50 |
-| Mails | 3 | 10 |
+| Mails, SMS, team chat posts and webhook events together | 3 | 10 |
 | Calls placed | 2 | 5 |
 
 A call also stops after 100 steps in a row without waiting for the caller, and after it entered
@@ -80,6 +80,9 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `http_request` | tools | `ok`, `error` | Asks another system over HTTP and keeps values from its JSON answer |
 | `lookup` | tools | `found`, `not_found` | Finds the caller's name and company: `phonebook` in the company phonebook, `providers` with the server's lookup providers of the flow's department ([lookup.md](lookup.md)), the first in their order that knows the number, each with its own address guard and cache |
 | `email` | tools | `sent`, `failed` | Sends a mail through the mail queue ([mail.md](mail.md)) |
+| `send_sms` | tools | `sent`, `failed` | Queues an SMS through the chat part's outbox ([chat.md](chat.md)): to the caller by default, from the number called when it takes SMS, else from the first SMS number of the flow's department. It goes into the open conversation with the number, or into a closed one that waits for nobody; an answer opens a conversation as any other. A contact who sent STOP, a number turned off, the channel off and emergency numbers take `failed`. The call goes on at once; the provider is asked by the outbox |
+| `chat_post` | tools | `sent`, `failed` | Writes a message into the team chat of the flow's department, with the flow's name as its author; the members are told as for any message |
+| `webhook_event` | tools | `next` | Queues the webhook event `call_flow.event` ([webhooks.md](webhooks.md)) with the step's name for it, the call, and the values of the variables the step names, for the webhooks of the flow's department and of the whole server |
 | `make_call` | phone system | `next` | Rings an extension and calls a number from it, now or after the caller hung up |
 | `record_call` | phone system | `next` | Says what the caller agreed to about recording (`engine.ValueRecording`): `yes` records the call once someone answers, reason `call_flow`; `no` records nothing on it, whatever the recording rules say |
 | `queue_status` | phone system | `available`, `busy`, `nobody`, `error` | Goes on by a queue's agents: one free, all logged-in ones busy, or nobody logged in; keeps the callers waiting and the longest wait in seconds |
@@ -210,7 +213,8 @@ real requests through the same guard as calls. A run takes the saved draft or th
 version.
 
 The answer has the result, the path, every event with the time, node and port, the variables at the
-end, the inputs used, the duration on the call's clock and the mails the flow would have sent. The
+end, the inputs used, the duration on the call's clock, and the mails, SMS, team chat posts and
+webhook events the flow would have sent; a run sends none of them. The
 designer draws the path on the canvas and lists the trace.
 
 ## The API

@@ -4,12 +4,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 
+	"github.com/neodeskapp/neopbx/neopbx-server/chat"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/lookup"
+	"github.com/neodeskapp/neopbx/neopbx-server/webhooks"
 )
 
 // MailQueue is the Mailer of the server: it puts a flow's mail into the
@@ -106,4 +109,42 @@ func (p LookupProviders) Lookup(ctx context.Context, departmentID int64, number 
 		return LookupResult{}, false, err
 	}
 	return LookupResult{Name: c.Name, Company: c.Company}, true, nil
+}
+
+// Messages is the Messenger of the server: texts go into the chat part's
+// SMS outbox, team chat posts into the department's conversation, and
+// events into the webhook queue.
+type Messages struct {
+	Chat     *chat.Service
+	Webhooks *webhooks.Service
+}
+
+// ErrNoChat says the server has no chat part, so texts and posts cannot go out.
+var ErrNoChat = errors.New("the server has no chat")
+
+// Text queues a text.
+func (m Messages) Text(ctx context.Context, t Text) error {
+	if m.Chat == nil {
+		return ErrNoChat
+	}
+	return m.Chat.TextFromFlow(ctx, chat.FlowText{DepartmentID: t.DepartmentID, Flow: t.Flow, DID: t.DID, To: t.To, Body: t.Body})
+}
+
+// Post writes into the team chat of a department.
+func (m Messages) Post(ctx context.Context, departmentID int64, flow, body string) error {
+	if m.Chat == nil {
+		return ErrNoChat
+	}
+	return m.Chat.PostFromFlow(ctx, departmentID, flow, body)
+}
+
+// Emit queues the event call_flow.event for the webhooks of the flow's
+// department and of the whole server.
+func (m Messages) Emit(ctx context.Context, ev FlowEvent) {
+	if m.Webhooks == nil {
+		return
+	}
+	m.Webhooks.Emit(ctx, webhooks.TypeCallFlowEvent, strconv.FormatInt(ev.DepartmentID, 10), webhooks.FlowEvent{
+		Name: ev.Name, CallID: ev.CallID, FlowID: strconv.FormatInt(ev.FlowID, 10), FlowName: ev.Flow,
+		Caller: webhooks.FlowCaller{Number: ev.CallerNumber, Name: ev.CallerName}, DID: ev.DID, Values: ev.Values})
 }

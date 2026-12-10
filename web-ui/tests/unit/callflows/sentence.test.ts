@@ -103,6 +103,28 @@ describe('sentence', () => {
 		expect(sentence(node('record_call', { record: 'no' }), names, t)).toBe('Record nothing on this call');
 	});
 
+	test('the message steps say what goes where', () => {
+		expect(
+			sentence(node('send_sms', { to: '{{caller.number}}', text: 'Your order\nhas shipped' }), names, t)
+		).toBe('SMS to the caller: Your order has shipped');
+		expect(sentence(node('send_sms', { to: '+493023125017', text: 'Call us back' }), names, t)).toBe(
+			'SMS to +493023125017: Call us back'
+		);
+		expect(sentence(node('send_sms', { to: '{{caller.number}}', text: '' }), names, t)).toBe(
+			'Send an SMS (no text yet)'
+		);
+		const long = 'x'.repeat(100);
+		expect(sentence(node('chat_post', { text: long }), names, t)).toBe(
+			`Post in the team chat: ${'x'.repeat(79)}…`
+		);
+		expect(sentence(node('webhook_event', { event: 'order_checked', variables: [] }), names, t)).toBe(
+			'Tell the webhooks order_checked'
+		);
+		expect(sentence(node('webhook_event', { event: '', variables: [] }), names, t)).toBe(
+			'Tell the webhooks (no name yet)'
+		);
+	});
+
 	test('a lookup names where it looks', () => {
 		expect(sentence(node('lookup', { provider: 'phonebook', number: 'caller.number' }), names, t)).toBe(
 			'Look up caller.number in the phonebook'

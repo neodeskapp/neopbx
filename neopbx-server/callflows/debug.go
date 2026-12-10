@@ -98,6 +98,19 @@ type Run struct {
 	DurationMS int64 `json:"duration_ms"`
 	// Mails lists the mails the flow would have sent (they are not sent).
 	Mails []string `json:"mails"`
+	// Messages lists the texts, team chat posts and webhook events the
+	// flow would have sent (they are not sent).
+	Messages []RunMessage `json:"messages"`
+}
+
+// RunMessage is a text, team chat post or webhook event of a run.
+type RunMessage struct {
+	// Kind is sms, chat or webhook.
+	Kind string `json:"kind"`
+	// To is the number a text goes to, "" for the others.
+	To string `json:"to"`
+	// Text is the message, or the webhook event's name.
+	Text string `json:"text"`
 }
 
 var reE164Script = regexp.MustCompile(`^\+[1-9][0-9]{4,14}$`)
@@ -264,6 +277,31 @@ func (m *scriptMailer) Send(_ context.Context, to, subject, _ string) error {
 	return nil
 }
 
+type scriptMessages struct {
+	mu   sync.Mutex
+	sent []RunMessage
+}
+
+func (m *scriptMessages) add(r RunMessage) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sent = append(m.sent, r)
+}
+
+func (m *scriptMessages) Text(_ context.Context, t Text) error {
+	m.add(RunMessage{Kind: "sms", To: t.To, Text: t.Body})
+	return nil
+}
+
+func (m *scriptMessages) Post(_ context.Context, _ int64, _, body string) error {
+	m.add(RunMessage{Kind: "chat", Text: body})
+	return nil
+}
+
+func (m *scriptMessages) Emit(_ context.Context, ev FlowEvent) {
+	m.add(RunMessage{Kind: "webhook", Text: ev.Name})
+}
+
 type scriptSpeech struct{ heard string }
 
 func (s scriptSpeech) Synthesize(_ context.Context, language, _ string) (string, error) {
@@ -344,6 +382,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	// waits are the times the call waited for the caller, by node type
 	var waits []string
 	mailer := &scriptMailer{}
+	messages := &scriptMessages{}
 	running := &Running{Flow: flow, Program: prog, Secrets: secrets.Values, Hosts: secrets.Hosts}
 	running.Flow.ID, _ = strconv.ParseInt(id, 10, 64)
 	if running.Flow.PublishedVersion == 0 {
@@ -358,6 +397,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 		Requests: reqs,
 		Lookups:  map[string]LookupProvider{"phonebook": scripted, ProvidersName: scripted},
 		Mailer:   mailer,
+		Messages: messages,
 		ExtensionState: func(x string) string {
 			if st, ok := s.ExtensionStates[x]; ok {
 				return st
@@ -531,6 +571,9 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	defer mu.Unlock()
 	run := Run{Result: "running", Events: append([]TraceEvent{}, events...), Variables: map[string]expr.Value{},
 		InputsUsed: used, DurationMS: clk.Now().Sub(start).Milliseconds(), Mails: append([]string{}, mailer.sent...), Path: []string{}}
+	messages.mu.Lock()
+	run.Messages = append([]RunMessage{}, messages.sent...)
+	messages.mu.Unlock()
 	for _, ev := range events {
 		if ev.Event == "entered" {
 			run.Path = append(run.Path, ev.NodeID)

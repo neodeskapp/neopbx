@@ -81,6 +81,39 @@ type Mailer interface {
 	Send(ctx context.Context, to, subject, body string) error
 }
 
+// Text is a text message a flow sends, and the call it comes from.
+type Text struct {
+	DepartmentID int64
+	Flow         string
+	// DID is the number the call came in on; the text goes out from it
+	// when it takes SMS.
+	DID  string
+	To   string
+	Body string
+}
+
+// FlowEvent is what a flow tells the webhooks.
+type FlowEvent struct {
+	DepartmentID int64
+	Name         string
+	CallID       string
+	FlowID       int64
+	Flow         string
+	CallerNumber string
+	CallerName   string
+	DID          string
+	Values       map[string]any
+}
+
+// Messenger sends a flow's texts, team chat posts and webhook events. Text
+// and Post block; each queues its message for its part's outbox, so a
+// slow provider never holds the call. Emit only queues.
+type Messenger interface {
+	Text(ctx context.Context, t Text) error
+	Post(ctx context.Context, departmentID int64, flow, body string) error
+	Emit(ctx context.Context, ev FlowEvent)
+}
+
 // Speech is the seam of the speech part: text to speech and speech
 // recognition. Synthesize turns a text into a media URI Asterisk plays;
 // Recognize turns a recording (a file in Asterisk's recording folder, by
@@ -104,6 +137,10 @@ type Runtime struct {
 	// Mailer queues mails; nil makes every mail take "failed". It can be
 	// set after the engine started (SetMailer).
 	Mailer Mailer
+	// Messages sends texts, team chat posts and webhook events; nil makes
+	// texts and posts take "failed" and sends no event. It can be set
+	// after the engine started (SetMessages).
+	Messages Messenger
 	// Speech is the speech engine; nil for none.
 	Speech Speech
 	// ExtensionState answers what an extension is doing (offline, idle,
@@ -197,6 +234,19 @@ func (r *Runtime) canRecognize() bool {
 		return c.CanRecognize()
 	}
 	return true
+}
+
+// SetMessages sets the messenger once the chat and webhook parts exist.
+func (r *Runtime) SetMessages(m Messenger) {
+	r.mu.Lock()
+	r.Messages = m
+	r.mu.Unlock()
+}
+
+func (r *Runtime) messages() Messenger {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.Messages
 }
 
 func (r *Runtime) mailer() Mailer {

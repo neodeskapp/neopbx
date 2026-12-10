@@ -107,7 +107,14 @@
 	}
 
 	const prompts = $derived(field.kind === 'prompts' ? itemRows(value) : []);
-	const multiline = $derived(field.name === 'body' || field.name === 'message' || field.name === 'numbers');
+	const multiline = $derived(['body', 'message', 'numbers', 'text'].includes(field.name));
+	// The body's hint is about the request's secrets; a mail's body has none
+	const hint = $derived(
+		(field.name === 'number' && field.kind === 'expression') ||
+			(field.name === 'body' && node.type !== 'http_request')
+			? undefined
+			: fieldHint(field.name)
+	);
 </script>
 
 {#snippet removeButton(i: number, what: string)}
@@ -223,6 +230,31 @@
 				/>
 			{/each}
 		</div>
+		{#if errorText}<p class="row-error">{errorText}</p>{/if}
+	</fieldset>
+{:else if field.kind === 'variables'}
+	<fieldset class="keys">
+		<legend>{label}</legend>
+		{#if variables.length}
+			<div class="keys-grid vars-grid">
+				{#each variables as v (v.name)}
+					<Checkbox
+						label={v.name}
+						inline
+						checked={list<string>(value).includes(v.name)}
+						{disabled}
+						onchange={(e) => {
+							const set = new Set(list<string>(value));
+							if (e.currentTarget.checked) set.add(v.name);
+							else set.delete(v.name);
+							onchange(variables.map((x) => x.name).filter((x) => set.has(x)));
+						}}
+					/>
+				{/each}
+			</div>
+		{:else}
+			<p class="row-hint">{t('callflows.variables_none')}</p>
+		{/if}
 		{#if errorText}<p class="row-error">{errorText}</p>{/if}
 	</fieldset>
 {:else if field.kind === 'destination'}
@@ -527,12 +559,7 @@
 	</fieldset>
 {:else}
 	<!-- The number hint is about the transfer's template, not a lookup's expression -->
-	<Field
-		{label}
-		hint={field.name === 'number' && field.kind === 'expression' ? undefined : fieldHint(field.name)}
-		error={errorText}
-		required={field.required}
-	>
+	<Field {label} {hint} error={errorText} required={field.required}>
 		{#snippet children(f)}
 			{#if multiline}
 				<Textarea
@@ -565,6 +592,10 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
 		gap: var(--space-1) var(--space-3);
+	}
+	.vars-grid {
+		grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+		overflow-wrap: anywhere;
 	}
 	.row {
 		display: grid;

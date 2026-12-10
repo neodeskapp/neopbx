@@ -374,6 +374,12 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.lookup(c, cfg)
 	case *EmailConfig:
 		a.email(c, cfg)
+	case *SendSMSConfig:
+		a.text(c, cfg)
+	case *ChatPostConfig:
+		a.post(c, cfg)
+	case *WebhookConfig:
+		a.webhook(c, cfg)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
 	case *QueueStatusConfig:
@@ -1136,7 +1142,7 @@ func (a *app) asyncFailed(c *engine.Call, why string) {
 		a.leave(c, "error", why)
 	case *LookupConfig:
 		a.leave(c, "not_found", why)
-	case *EmailConfig:
+	case *EmailConfig, *SendSMSConfig, *ChatPostConfig:
 		a.leave(c, "failed", why)
 	case *SpeechInputConfig:
 		a.leave(c, "error", why)
@@ -1362,9 +1368,7 @@ func (a *app) lookup(c *engine.Call, cfg *LookupConfig) {
 }
 
 func (a *app) email(c *engine.Call, cfg *EmailConfig) {
-	a.mails++
-	if a.mails > a.p.Limits.MaxMails {
-		a.limit(c, "max_mails")
+	if !a.message(c) {
 		return
 	}
 	var parts [3]string
@@ -1392,6 +1396,106 @@ func (a *app) email(c *engine.Call, cfg *EmailConfig) {
 			}
 			a.leave(c, "sent", to)
 		})
+}
+
+// message counts one more mail, text, post or event against the flow's
+// limit, and ends the flow when it is used up.
+func (a *app) message(c *engine.Call) bool {
+	a.mails++
+	if a.mails > a.p.Limits.MaxMails {
+		a.limit(c, "max_mails")
+		return false
+	}
+	return true
+}
+
+// text queues a text through the chat part's SMS outbox.
+func (a *app) text(c *engine.Call, cfg *SendSMSConfig) {
+	if !a.message(c) {
+		return
+	}
+	to, err := a.render(c, cfg.To)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	body, err := a.render(c, cfg.Text)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	to = strings.TrimSpace(to)
+	a.trace(c, "request", "", "text to "+clip(to))
+	m := a.r.messages()
+	if m == nil {
+		a.leave(c, "failed", "no messages")
+		return
+	}
+	t := Text{DepartmentID: a.run.Flow.DepartmentID, Flow: a.run.Flow.Name, DID: c.Record().DID, To: to, Body: body}
+	a.async2(c, 10*time.Second, func(ctx context.Context) any { return m.Text(ctx, t) },
+		func(c *engine.Call, res any) {
+			if err, _ := res.(error); err != nil {
+				a.leave(c, "failed", clip(err.Error()))
+				return
+			}
+			a.leave(c, "sent", to)
+		})
+}
+
+// post writes into the team chat of the flow's department.
+func (a *app) post(c *engine.Call, cfg *ChatPostConfig) {
+	if !a.message(c) {
+		return
+	}
+	body, err := a.render(c, cfg.Text)
+	if err != nil {
+		a.fail(c, err)
+		return
+	}
+	a.trace(c, "request", "", "team chat")
+	m := a.r.messages()
+	if m == nil {
+		a.leave(c, "failed", "no messages")
+		return
+	}
+	dept, flow := a.run.Flow.DepartmentID, a.run.Flow.Name
+	a.async2(c, 10*time.Second, func(ctx context.Context) any { return m.Post(ctx, dept, flow, body) },
+		func(c *engine.Call, res any) {
+			if err, _ := res.(error); err != nil {
+				a.leave(c, "failed", clip(err.Error()))
+				return
+			}
+			a.leave(c, "sent", "")
+		})
+}
+
+// webhook queues the event call_flow.event with the variables the step
+// names; the webhooks that want it get it from the webhook queue.
+func (a *app) webhook(c *engine.Call, cfg *WebhookConfig) {
+	if !a.message(c) {
+		return
+	}
+	values := make(map[string]any, len(cfg.Variables))
+	for _, name := range cfg.Variables {
+		if v, ok := a.vars[name]; ok {
+			values[name] = v
+		}
+	}
+	rec := c.Record()
+	ev := FlowEvent{DepartmentID: a.run.Flow.DepartmentID, Name: cfg.Event, CallID: c.ID, FlowID: a.run.Flow.ID, Flow: a.run.Flow.Name,
+		CallerNumber: c.CallerNumber(), CallerName: rec.From.Name, DID: rec.DID, Values: values}
+	a.trace(c, "request", "", "webhooks "+cfg.Event)
+	if m := a.r.messages(); m != nil {
+		// Emit only writes the event into the webhook queue
+		a.r.pending.Add(1)
+		go func() {
+			defer a.r.pending.Done()
+			ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+			defer cancel()
+			m.Emit(ctx, ev)
+		}()
+	}
+	a.leave(c, "next", cfg.Event)
 }
 
 func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {
