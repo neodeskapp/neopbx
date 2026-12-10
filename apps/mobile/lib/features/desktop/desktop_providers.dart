@@ -12,6 +12,7 @@ import 'call_notifications.dart';
 import 'desktop_browser_sign_in.dart';
 import 'desktop_integration.dart';
 import 'strip/strip_state.dart';
+import 'tray/tray_providers.dart';
 import 'window/window_place.dart';
 
 /// Starting with the computer and taking links, per system.
@@ -209,6 +210,7 @@ void startDesktopIntegration(ProviderContainer container) {
   container.listen(callNotificationsProvider, (_, _) {});
   // Listened, not read: the window's place is kept while the app runs.
   container.listen(windowKeeperProvider, (_, _) {});
+  container.listen(trayProvider, (_, _) {});
   if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }
