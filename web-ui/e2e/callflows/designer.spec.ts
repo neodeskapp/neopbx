@@ -301,6 +301,72 @@ test.describe('call flows as the owner', () => {
 		});
 	});
 
+	test('a menu option is a key, what the caller hears and where it goes, without an expression', async ({
+		page
+	}) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E options');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('871');
+		await sheet.getByRole('radio', { name: /^Menu/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E options' })).toBeVisible();
+		await step(page, /^Ask for a key/).click();
+		const options = page.getByRole('group', { name: 'Options' });
+		// The ready-made menu's keys say their own prompts
+		await expect(options.getByRole('combobox', { name: 'What the caller hears' }).nth(1)).toHaveValue(
+			'ivr.option_support'
+		);
+		await options.getByRole('button', { name: 'Add an option' }).click();
+		const key = options.getByRole('combobox', { name: 'Key' }).nth(2);
+		const says = options.getByRole('combobox', { name: 'What the caller hears' }).nth(2);
+		await expect(key).toHaveValue('3');
+		// A key two options have cannot be picked
+		expect(await key.locator('option').allTextContents()).toEqual([
+			'3',
+			'4',
+			'5',
+			'6',
+			'7',
+			'8',
+			'9',
+			'0',
+			'*',
+			'#'
+		]);
+		await says.selectOption({ label: 'For accounts and billing, press 3.' });
+		await options.getByRole('combobox', { name: 'Where it goes' }).nth(2).selectOption({ index: 1 });
+		await key.selectOption('5');
+		await expect(says.locator('option:checked')).toHaveText('For accounts and billing, press 5.');
+		// No expression in sight: the greeting says no value, so it has no placeholders box
+		await expect(page.getByText(/key = '/)).toHaveCount(0);
+		await expect(page.getByRole('textbox', { name: /^Placeholders/ })).toHaveCount(0);
+		await saveDraft(page);
+
+		const id = /call-flows\/(\d+)/.exec(page.url())?.[1] ?? '';
+		const detail = (await (await page.request.get(`/api/call-flows/${id}`)).json()) as {
+			data: {
+				draft: {
+					nodes: { id: string; config: { options?: string[]; prompts?: unknown[] } }[];
+					edges: { from: string; port: string; to: string }[];
+				};
+				findings: { severity: string }[];
+			};
+		};
+		const menu = detail.data.draft.nodes.find((n) => n.id === 'menu');
+		expect(menu?.config.options).toEqual(['1', '2', '5']);
+		expect(menu?.config.prompts).toContainEqual({ prompt: 'ivr.option_accounts', vars: { key: "'5'" } });
+		expect(detail.data.draft.edges.some((e) => e.from === 'menu' && e.port === '5')).toBe(true);
+		expect(detail.data.findings.filter((f) => f.severity === 'error')).toEqual([]);
+
+		await options.getByRole('button', { name: 'Remove the option on 5' }).click();
+		await expect(options.getByRole('combobox', { name: 'Key' })).toHaveCount(2);
+		await expectNoAxeViolations(page);
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E options?', 'Delete');
+	});
+
 	test('a new flow from the ready-made menu opens in the designer and is deleted', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 		await page.getByRole('button', { name: 'Add call flow' }).click();

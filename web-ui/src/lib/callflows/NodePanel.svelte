@@ -15,6 +15,8 @@
 	import { ICONS } from '#lib/util/display.ts';
 	import type { FlowEditor } from './editor.svelte.ts';
 	import FieldEditor from './FieldEditor.svelte';
+	import { greetingOf, menuOptions, withGreeting } from './menu.ts';
+	import MenuOptions from './story/MenuOptions.svelte';
 	import { componentOf, connect, portsOf, pruneEdges, targetOf, updateNode } from './model.ts';
 	import { portLabel, textOf, TYPE_ABOUT_KEY, typeName } from './labels.ts';
 
@@ -32,6 +34,8 @@
 		queues?: Option[];
 		/** The other flows a sub-flow step may run */
 		flows?: Option[];
+		/** The catalogue's prompts, for what a menu's keys say */
+		promptOptions?: Option[];
 		departmentId: string;
 		readonly?: boolean;
 		ondelete: (id: string) => void;
@@ -46,6 +50,7 @@
 		schedules,
 		queues = [],
 		flows = [],
+		promptOptions = [],
 		departmentId,
 		readonly = false,
 		ondelete,
@@ -58,6 +63,14 @@
 	const errors = $derived(own.filter((f) => f.severity === 'error'));
 	const warnings = $derived(own.filter((f) => f.severity === 'warning'));
 	const variables = $derived<readonly Variable[]>(editor.doc.variables);
+	/** The outputs set here; a menu's keys are set with their options */
+	const outputs = $derived(
+		node
+			? portsOf(node, catalogue).filter(
+					(p) => !(node.type === 'menu' && menuOptions(node).some((o) => o.key === p))
+				)
+			: []
+	);
 	const targets = $derived(
 		editor.doc.nodes
 			.filter((n) => n.type !== 'start')
@@ -119,7 +132,29 @@
 				/>{/snippet}
 		</Field>
 		{#each comp?.fields ?? [] as field (field.name)}
-			{#if !(node.type === 'transfer' && field.name === 'destination' && node.config.target !== 'destination') && !(node.type === 'transfer' && field.name === 'number' && node.config.target !== 'number')}
+			{#if node.type === 'menu' && field.name === 'options'}
+				<!-- A menu's keys are set with their options (#1017) -->
+				<MenuOptions {editor} {node} {promptOptions} {targets} {readonly} onsend={setTarget} />
+			{:else if node.type === 'menu' && field.name === 'prompts'}
+				<FieldEditor
+					{node}
+					{field}
+					value={greetingOf(node)}
+					{variables}
+					providers={catalogue?.providers ?? []}
+					{extensions}
+					{schedules}
+					{promptOptions}
+					{findings}
+					{departmentId}
+					disabled={readonly}
+					onchange={(v) =>
+						editor.apply(
+							withGreeting(editor.doc, node, v as Record<string, unknown>[]),
+							`cfg:${node.id}:prompts`
+						)}
+				/>
+			{:else if !(node.type === 'transfer' && field.name === 'destination' && node.config.target !== 'destination') && !(node.type === 'transfer' && field.name === 'number' && node.config.target !== 'number')}
 				<FieldEditor
 					{node}
 					{field}
@@ -130,6 +165,7 @@
 					{schedules}
 					{queues}
 					{flows}
+					{promptOptions}
 					{findings}
 					{departmentId}
 					disabled={readonly}
@@ -137,9 +173,9 @@
 				/>
 			{/if}
 		{/each}
-		{#if portsOf(node, catalogue).length}
+		{#if outputs.length}
 			<h3 class="panel-sub">{t('callflows.outputs')}</h3>
-			{#each portsOf(node, catalogue) as port (port)}
+			{#each outputs as port (port)}
 				<Field label={t('callflows.output_of', { port: portLabel(node, port) })}>
 					{#snippet children(f)}<Select
 							{...f}

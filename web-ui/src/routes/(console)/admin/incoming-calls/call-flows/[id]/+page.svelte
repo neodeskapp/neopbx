@@ -750,6 +750,7 @@
 						{schedules}
 						queues={queueOptions}
 						flows={flowOptions}
+						{promptOptions}
 						departmentId={flow.department_id}
 						readonly={!canEdit}
 						ondelete={(nodeId) => void removeNodeAsk(nodeId)}

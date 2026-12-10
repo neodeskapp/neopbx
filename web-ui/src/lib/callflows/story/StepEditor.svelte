@@ -18,6 +18,8 @@
 	import FieldEditor from '../FieldEditor.svelte';
 	import { componentOf, findingsOfField, pruneEdges, updateNode } from '../model.ts';
 	import { ensureVariable } from '../story.ts';
+	import { greetingOf, menuOptions, withGreeting } from '../menu.ts';
+	import MenuOptions from './MenuOptions.svelte';
 
 	interface Option {
 		value: string;
@@ -81,7 +83,7 @@
 	/** The settings each step needs to work; the rest are under More settings */
 	const NEEDED: Readonly<Record<string, readonly string[]>> = {
 		play: ['prompts'],
-		menu: ['prompts', 'options'],
+		menu: ['prompts'],
 		input: ['prompts', 'variable', 'min_digits', 'max_digits'],
 		record: ['prompts', 'variable', 'max_seconds'],
 		transfer: ['target', 'destination', 'number'],
@@ -117,7 +119,18 @@
 		(comp?.fields ?? []).filter((f) => (NEEDED[node.type] ?? []).includes(f.name) && shown(f))
 	);
 	const more = $derived(
-		(comp?.fields ?? []).filter((f) => !(NEEDED[node.type] ?? []).includes(f.name) && shown(f))
+		(comp?.fields ?? []).filter(
+			(f) =>
+				!(NEEDED[node.type] ?? []).includes(f.name) &&
+				shown(f) &&
+				// A menu's keys are set with their options (#1017)
+				!(node.type === 'menu' && f.name === 'options')
+		)
+	);
+	const isMenu = $derived(node.type === 'menu');
+	/** The menu's own ways (no key, wrong keys); the keys' ways are with their options */
+	const shownWays = $derived(
+		isMenu ? ways.filter((w) => !menuOptions(node).some((o) => o.key === w.port)) : ways
 	);
 	const moreHasProblem = $derived(more.some((f) => findingsOfField(findings, node.id, f.name).length > 0));
 	const NUMBER_VARIABLES = new Set([
@@ -146,7 +159,7 @@
 	<FieldEditor
 		{node}
 		{field}
-		value={node.config[field.name]}
+		value={isMenu && field.name === 'prompts' ? greetingOf(node) : node.config[field.name]}
 		variables={editor.doc.variables}
 		providers={catalogue?.providers ?? []}
 		{extensions}
@@ -158,15 +171,24 @@
 		{flows}
 		newVariables
 		disabled={readonly}
-		onchange={(v) => setField(field, v)}
+		onchange={(v) =>
+			isMenu && field.name === 'prompts'
+				? editor.apply(
+						withGreeting(editor.doc, node, v as Record<string, unknown>[]),
+						`cfg:${node.id}:prompts`
+					)
+				: setField(field, v)}
 	/>
 {/snippet}
 
 <div class="step-editor">
 	{#each needed as field (field.name)}{@render fieldOf(field)}{/each}
-	{#if ways.length > 1 || ways.some((w) => w.optional)}
+	{#if isMenu}
+		<MenuOptions {editor} {node} {promptOptions} {targets} {readonly} {onsend} />
+	{/if}
+	{#if shownWays.length > 1 || shownWays.some((w) => w.optional)}
 		<h4 class="ways-title">{t('callflows.story.ways')}</h4>
-		{#each ways as w (w.port)}
+		{#each shownWays as w (w.port)}
 			<div class="way-row">
 				<Field label={w.label} width="host">
 					{#snippet children(f)}<Select

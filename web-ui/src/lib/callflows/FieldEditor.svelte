@@ -110,6 +110,15 @@
 	}
 
 	const prompts = $derived(field.kind === 'prompts' ? itemRows(value) : []);
+	/**
+	 * Whether a prompt row asks for placeholders: its text has one, or it
+	 * has some already; a prompt that says no value has no box for them
+	 */
+	function hasPlaceholders(row: ItemRow): boolean {
+		if (row.vars.trim() || !promptOptions.length) return true;
+		const text = promptOptions.find((o) => o.value === row.value)?.label;
+		return text === undefined || /\{\w+\}/.test(text);
+	}
 	const multiline = $derived(['body', 'message', 'numbers', 'text'].includes(field.name));
 	// The body's hint is about the request's secrets; a mail's body has none
 	const hint = $derived(
@@ -357,7 +366,7 @@
 					/>
 				{/if}
 				{@render removeButton(i, label)}
-				{#if row.kind === 'prompt'}
+				{#if row.kind === 'prompt' && hasPlaceholders(row)}
 					<Input
 						class="row-wide"
 						aria-label={t('callflows.item_vars_of', { n: String(i + 1) })}
