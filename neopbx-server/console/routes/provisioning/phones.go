@@ -342,11 +342,14 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// A DECT base's handsets share its department: the base cannot move
-	// to a device of another department, or to none, while it has any
-	for _, hs := range ph.Handsets {
-		if hs.DepartmentID != ph.DepartmentID {
-			fail(w, r, http.StatusBadRequest, "api_errors.phone_handset_department", "handset_department", nil)
-			return
+	// to a device of another department, or to none, while it has any. A
+	// handset whose own extension moved away does not stop other changes
+	if ph.DepartmentID != before.DepartmentID {
+		for _, hs := range ph.Handsets {
+			if hs.DepartmentID != ph.DepartmentID {
+				fail(w, r, http.StatusBadRequest, "api_errors.phone_handset_department", "handset_department", nil)
+				return
+			}
 		}
 	}
 	ph.UpdatedAt = h.now().UTC()
