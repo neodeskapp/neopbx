@@ -13,9 +13,9 @@ import type { Backup, BackupStatus, BackupTarget } from '../../../src/lib/api/ba
 import BackupSheet from '../../../src/lib/backups/BackupSheet.svelte';
 import RestoreDialog from '../../../src/lib/backups/RestoreDialog.svelte';
 import TargetsGroup from '../../../src/lib/backups/TargetsGroup.svelte';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import { session } from '../../../src/lib/state/session.svelte.ts';
-import DialogHost from '../../../src/lib/ui/DialogHost.svelte';
+import DialogHost from '#lib/ui/DialogHost.svelte';
 import { fail, fakeServer, ok } from '../public/fake-server.ts';
 import backups from '../../fixtures/backups/backups.json';
 import status from '../../fixtures/backups/status.json';

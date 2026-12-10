@@ -7,6 +7,7 @@
  */
 
 import * as v from 'valibot';
+import { fromWire } from '#lib/api/accessibility.ts';
 import { Bootstrap, saveLanguage, type NavArea, type PanelAccess } from '#lib/api/console.ts';
 import { wrapped } from '#lib/api/client.ts';
 import { ApiError, clientMessages, setCsrfToken, setViewingAs } from '#lib/api/client.ts';
@@ -219,7 +220,7 @@ export function applyBootstrap(boot: Bootstrap): void {
 	setViewingAs(!!session.impersonation);
 	setCsrfToken(boot.csrf_token);
 	// The account's accessibility settings win over the browser's copy
-	applyAccountA11y(boot.user.accessibility);
+	applyAccountA11y(fromWire(boot.user.accessibility));
 }
 
 interface BootWindow {

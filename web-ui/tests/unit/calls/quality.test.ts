@@ -7,7 +7,7 @@ import path from 'node:path';
 import { beforeEach, describe, expect, test } from 'vitest';
 import type { CallQuality } from '../../../src/lib/api/calls.ts';
 import { qualityFacts, qualityLine, qualityTone } from '../../../src/lib/calls/quality.ts';
-import { setStrings, t } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings, t } from '#lib/i18n/i18n.svelte.ts';
 
 const en = JSON.parse(
 	fs.readFileSync(

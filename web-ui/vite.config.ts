@@ -2,8 +2,12 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { Agent } from 'node:http';
 import { defineConfig } from 'vitest/config';
+import { ensureKit } from './vite-plugins/kit.ts';
 import { licenses } from './vite-plugins/licenses.ts';
 import { withRoutesList } from './vite-plugins/routes.ts';
+
+// The shared UI kit (web-ui/kit) is there before anything reads an import
+ensureKit();
 
 // Where the console is served from: the root, or the path in NEOPBX_UI_BASE
 const base = (process.env.NEOPBX_UI_BASE ?? '') as '' | `/${string}`;
@@ -132,6 +136,8 @@ export default defineConfig({
 		restoreMocks: true
 	},
 	resolve: {
+		// One Svelte for the console and the kit, also if the kit got a node_modules of its own
+		dedupe: ['svelte', '@sveltejs/kit'],
 		...(process.env.VITEST ? { conditions: ['browser'] } : {})
 	}
 });
