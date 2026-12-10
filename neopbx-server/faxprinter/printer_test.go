@@ -23,7 +23,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 )
 
-const testSecret = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEF"
+// testSecret has the form of a printer secret and says what it is
+var testSecret = strings.Repeat("fax-test-", 5)
 
 func request(op uint16, operation []Attr, job []Attr, data []byte) []byte {
 	groups := []Group{{Tag: tagOperation, Attrs: append([]Attr{aCharset("attributes-charset", "utf-8"), aLang("attributes-natural-language", "en"),
