@@ -93,10 +93,10 @@ func macInUserAgent(ua string) string {
 	return ""
 }
 
-// yealinkSettingSet is what differs between the firmware lines: the
-// name of the language parameters, the languages and the codecs the
-// firmware knows. A model names its set in vars.settings; the models of
-// firmware 86 have none.
+// yealinkSettingSet is what differs between the firmware lines beyond the
+// setting names, which vendors/yealink/firmware/<line>.json lists: the
+// prefix of the language parameters, the languages the firmware lacks and
+// the codec parameters it knows. A model names its line in "firmware".
 type yealinkSettingSet struct {
 	// LangPrefix goes before lang.gui and lang.wui: "static." on the
 	// firmware 83 line (Administrator Guide V83.10, "Language"), nothing
@@ -112,22 +112,19 @@ type yealinkSettingSet struct {
 }
 
 var yealinkSettingSets = map[string]yealinkSettingSet{
-	"": {Codecs: yealinkCodec},
-	// T48G, T46G, T42G, T41P: last firmware 83, no Opus
-	"v83-t4": {LangPrefix: "static.", NoLanguages: []string{"Arabic", "Czech"},
-		Codecs: []string{"g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},
-	// T29G: last firmware 83, no Opus
-	"v83-t2": {LangPrefix: "static.", NoLanguages: []string{"Arabic", "Czech"},
+	// The current models, the T4S, T5S, T3 and the T27G
+	"86": {Codecs: yealinkCodec},
+	// T48G, T46G, T42G, T41P, T29G: last firmware 83, no Opus
+	"83": {LangPrefix: "static.", NoLanguages: []string{"Arabic", "Czech"},
 		Codecs: []string{"g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},
 	// T40P, T40G, T23P, T23G, T21P E2, T19P E2: Opus, no G.723
-	"v84-t2": {NoLanguages: []string{"Arabic", "Czech"},
+	"84": {NoLanguages: []string{"Arabic", "Czech"},
 		Codecs: []string{"opus", "g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},
 }
 
-// yealinkSettingsOf is the setting set of a model; an unknown name is an
-// error the catalog test finds.
+// yealinkSettingsOf is the setting set of a model's firmware line.
 func yealinkSettingsOf(m *Model) (yealinkSettingSet, bool) {
-	set, ok := yealinkSettingSets[m.Vars["settings"]]
+	set, ok := yealinkSettingSets[m.Firmware]
 	return set, ok
 }
 
@@ -186,7 +183,7 @@ func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...
 	m := in.Model
 	set, ok := yealinkSettingsOf(m)
 	if !ok {
-		return nil, fmt.Errorf("model %s: unknown setting set %q", m.ID, m.Vars["settings"])
+		return nil, fmt.Errorf("model %s: firmware line %q has no setting set", m.ID, m.Firmware)
 	}
 	d := yealinkData{LangPrefix: set.LangPrefix, ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL,
 		CommonFile: m.Vars["common_file"], MACFile: in.MAC + ".cfg"}

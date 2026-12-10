@@ -184,6 +184,8 @@ export const PhoneModel = v.object({
 	tls_versions: v.array(v.string()),
 	srtp: v.boolean(),
 	files: v.array(v.string()),
+	firmware: v.string(),
+	tested_firmware: v.string(),
 	min_firmware: v.nullable(v.string())
 });
 export type PhoneModel = v.InferOutput<typeof PhoneModel>;

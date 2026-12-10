@@ -67245,7 +67245,9 @@
           "tls_versions",
           "srtp",
           "files",
-          "min_firmware"
+          "min_firmware",
+          "firmware",
+          "tested_firmware"
         ],
         "additionalProperties": false,
         "properties": {
@@ -67297,6 +67299,14 @@
           "min_firmware": {
             "type": ["string", "null"],
             "description": "The oldest firmware that fetches from NeoPBX (TLS 1.2 with ECDHE cipher suites); null when every firmware of the model does."
+          },
+          "firmware": {
+            "type": "string",
+            "description": "The firmware line the files are written for (\"10.1\"); empty while the vendor has no firmware lines."
+          },
+          "tested_firmware": {
+            "type": "string",
+            "description": "The firmware a real phone of the model ran when NeoPBX set it up; empty for a model built from the vendor's documents alone."
           }
         }
       },

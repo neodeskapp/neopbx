@@ -16,14 +16,9 @@ import (
 var update = flag.Bool("update", false, "write the golden files from this run")
 
 // goldenModels are the models whose files are compared with reviewed
-// golden files, at least three per vendor.
+// golden files, at least three per vendor; every model of the vendors in
+// everyModelGolden comes on top.
 var goldenModels = []string{
-	"yealink-t54w", "yealink-t46u", "yealink-t31g",
-	"yealink-t53", "yealink-t54s", "yealink-t52s", "yealink-t48s", "yealink-t46s", "yealink-t42s",
-	"yealink-t41s", "yealink-t48g", "yealink-t46g", "yealink-t42g", "yealink-t41p", "yealink-t40p",
-	"yealink-t40g", "yealink-t33p", "yealink-t31", "yealink-t30p", "yealink-t30", "yealink-t29g",
-	"yealink-t27g", "yealink-t23p", "yealink-t23g", "yealink-t21pe2", "yealink-t19pe2",
-	"snom-d385", "snom-d735", "snom-d140",
 	"fanvil-x303", "fanvil-v64", "fanvil-i63", "fanvil-h5w",
 	"grandstream-grp2602", "grandstream-grp2624", "grandstream-gxp2130",
 	"grandstream-dp752", "grandstream-ht802v2", "grandstream-ht818v2", "grandstream-gds3725",
@@ -93,9 +88,18 @@ func macFor(vendor string) string {
 	}
 }
 
+// everyModelGolden are the vendors whose every model has golden files.
+var everyModelGolden = []string{"snom", "yealink"}
+
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)
-	for _, id := range goldenModels {
+	ids := append([]string(nil), goldenModels...)
+	for _, vendor := range everyModelGolden {
+		for _, m := range c.Vendor(vendor).Models {
+			ids = append(ids, m.ID)
+		}
+	}
+	for _, id := range ids {
 		t.Run(id, func(t *testing.T) {
 			m := c.Model(id)
 			if m == nil {
@@ -107,7 +111,14 @@ func TestGoldenFiles(t *testing.T) {
 			if m.KeyCapacity() > 8 {
 				// A key on the first expansion module, where the model has one
 				if m.Expansion != nil {
-					p.Keys = append(p.Keys, Key{Index: m.LineKeys + 2, Kind: KeyBLF, Value: "204", Label: "Module"})
+					// Keys past the phone's own move to the module
+					var own []Key
+					for _, k := range p.Keys {
+						if k.Index <= m.LineKeys {
+							own = append(own, k)
+						}
+					}
+					p.Keys = append(own, Key{Index: m.LineKeys + 2, Kind: KeyBLF, Value: "204", Label: "Module"})
 				}
 			} else {
 				p.Keys = []Key{{Index: 2, Kind: KeyLine, Line: 2}}

@@ -44,15 +44,24 @@ type modelView struct {
 	// MinFirmware is the oldest firmware that fetches from NeoPBX, null
 	// when every firmware of the model does.
 	MinFirmware *string `json:"min_firmware"`
+	// Firmware is the firmware line the files are written for, "" when
+	// the vendor has none yet.
+	Firmware string `json:"firmware"`
+	// TestedFirmware is the firmware a real phone of the model ran when
+	// NeoPBX set it up, "" for a model built from documents alone.
+	TestedFirmware string `json:"tested_firmware"`
 }
 
 func modelViewOf(m *prov.Model, d prov.Driver) modelView {
 	v := modelView{ID: m.ID, Vendor: m.VendorID, Name: m.Name, Family: m.Family, Lines: m.Lines, LineKeys: m.LineKeys,
 		Expansion: m.Expansion, KeyCapacity: m.KeyCapacity(), Codecs: m.Codecs, TLSVersions: m.TLSVersions, SRTP: m.SRTP,
-		Files: []string{}}
+		Files: []string{}, TestedFirmware: m.TestedFirmware}
 	if m.MinFirmware != "" {
 		fw := m.MinFirmware
 		v.MinFirmware = &fw
+	}
+	if f := d.Vendor().FirmwareLine(m.Firmware); f != nil {
+		v.Firmware = f.Name
 	}
 	for _, f := range d.Files(m, "{mac}") {
 		v.Files = append(v.Files, f.Name)

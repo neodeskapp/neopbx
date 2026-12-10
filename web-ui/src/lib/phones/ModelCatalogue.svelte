@@ -4,7 +4,9 @@
   certificates, its redirect service and SIP PnP, the documents the data
   follows, and what a real phone still has to confirm (the vendor's
   unconfirmed codes, said through UNCONFIRMED_KEY). Then its models with
-  lines, keys, expansion modules, codecs, TLS versions and SRTP.
+  the firmware line the files are written for, lines, keys, expansion
+  modules, codecs, TLS versions and SRTP; a model a real phone was tested
+  on says Tested after its name.
 -->
 <script lang="ts">
 	import type { PhoneModel, PhoneVendor } from '#lib/api/phones.ts';
@@ -29,6 +31,7 @@
 
 	const columns = $derived<Column<PhoneModel>[]>([
 		{ id: 'name', label: t('phones.col_model'), cell: nameCell, primary: true },
+		{ id: 'firmware', label: t('phones.firmware'), cell: firmwareCell, class: 'col-nowrap' },
 		{ id: 'lines', label: t('phones.cap_lines'), cell: linesCell, align: 'num' },
 		{ id: 'keys', label: t('phones.cap_keys'), cell: keysCell, align: 'num' },
 		{ id: 'expansion', label: t('phones.cap_expansion'), cell: expansionCell },
@@ -38,7 +41,13 @@
 	]);
 </script>
 
-{#snippet nameCell(m: PhoneModel)}<span class="model-name">{m.name}</span>{/snippet}
+{#snippet nameCell(m: PhoneModel)}<span class="model-name">{m.name}</span>{#if m.tested_firmware}<span
+			class="model-tested"
+			title={m.tested_firmware}>{t('phones.model_tested')}</span
+		>{/if}{/snippet}
+{#snippet firmwareCell(m: PhoneModel)}{#if m.firmware}{m.firmware}{:else}<Empty
+			word={t('phones.cap_none')}
+		/>{/if}{/snippet}
 {#snippet linesCell(m: PhoneModel)}{formatNumber(m.lines)}{/snippet}
 {#snippet keysCell(m: PhoneModel)}{formatNumber(m.line_keys)}{/snippet}
 {#snippet expansionCell(m: PhoneModel)}
@@ -141,6 +150,11 @@
 	}
 	.catalogue :global(.model-name) {
 		font-weight: 600;
+	}
+	.catalogue :global(.model-tested) {
+		margin-inline-start: var(--space-2);
+		color: var(--text-muted);
+		font-size: var(--text-sm);
 	}
 	.catalogue :global(td.col-nowrap) {
 		white-space: nowrap;

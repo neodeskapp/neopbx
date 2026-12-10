@@ -254,6 +254,41 @@ func TestASnomPhoneProvisionsRegistersAndResyncs(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
+// TestASnomD8PhoneProvisionsAndRegisters walks a Snom D865 of the D8xx
+// firmware line with its own URL typed in and no device certificate: its
+// file over the phones' TLS listener, the D8xx admin login, registration
+// and a call with what the file holds.
+func TestASnomD8PhoneProvisionsAndRegisters(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ph := e.env.phone("000413aabb03", "snom-d865", "a1")
+	url, err := e.env.svc.PhoneURL(e.env.set, ph)
+	must(t, err)
+	d865 := e.phone("Mozilla/4.0 (compatible; snomD865-SIP 10.1.226.13 1.1.5 000413AABB03 SXM:0 UXM:0 UXMC:0)", nil)
+	code, body := d865.fetch(strings.ReplaceAll(url, "{mac}", "000413AABB03"))
+	if code != 200 {
+		t.Fatalf("the phone's own file: %d\n%s", code, body)
+	}
+	s := parseSnom(t, []byte(body))
+	get := func(name string) string {
+		v := s.settings(name)
+		if len(v) == 0 {
+			t.Fatalf("the file has no %s", name)
+		}
+		return v[0]
+	}
+	if get("webserver_admin_name") != "admin" || len(s.settings("http_user")) != 0 {
+		t.Errorf("a D865 gets the admin login of another firmware line:\n%s", body)
+	}
+	hostport, _, _ := strings.Cut(get("user_outbound"), ";transport=")
+	alice := e.register(get("user_name"), get("user_pass"), hostport)
+	e.callBob(alice)
+	if f := e.env.lastFetch(); f.Certificate != CertNone {
+		t.Errorf("the fetch log names a certificate: %s", f.Certificate)
+	}
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
 // TestAYealinkPhoneProvisionsAndRegisters walks a Yealink T54W with its
 // own URL typed in: the common file, then <mac>.cfg, registration and a
 // call with what they hold.

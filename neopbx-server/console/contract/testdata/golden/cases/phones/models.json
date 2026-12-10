@@ -116,6 +116,7 @@
          "y000000000097.cfg",
          "{mac}.cfg"
         ],
+        "firmware": "",
         "id": "<id>",
         "key_capacity": 209,
         "line_keys": 29,
@@ -123,6 +124,7 @@
         "min_firmware": null,
         "name": "T57W",
         "srtp": true,
+        "tested_firmware": "",
         "tls_versions": [
          "1.2",
          "1.3"
@@ -148,6 +150,7 @@
          "y000000000096.cfg",
          "{mac}.cfg"
         ],
+        "firmware": "",
         "id": "<id>",
         "key_capacity": 207,
         "line_keys": 27,
@@ -155,6 +158,7 @@
         "min_firmware": null,
         "name": "T54W",
         "srtp": true,
+        "tested_firmware": "",
         "tls_versions": [
          "1.2",
          "1.3"
@@ -180,6 +184,7 @@
          "y000000000095.cfg",
          "{mac}.cfg"
         ],
+        "firmware": "",
         "id": "<id>",
         "key_capacity": 201,
         "line_keys": 21,
@@ -187,6 +192,7 @@
         "min_firmware": null,
         "name": "T53W",
         "srtp": true,
+        "tested_firmware": "",
         "tls_versions": [
          "1.2",
          "1.3"
