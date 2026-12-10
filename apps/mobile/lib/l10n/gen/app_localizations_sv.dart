@@ -1499,6 +1499,13 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deleteLabel => 'Ta bort';
 
   @override
+  String get desktopAppLockHint =>
+      'Låser öppnandet av appen med Windows Hello, Touch ID eller datorns lösenord. Inkommande samtal och notiser visas ändå.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Konfigurera Windows Hello eller Touch ID på den här datorn först.';
+
+  @override
   String get desktopLinkEmergency => 'Det här är ett nödnummer. Kontrollera det innan du ringer.';
 
   @override
@@ -1516,13 +1523,40 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopLinkTitle => 'Ring från telefonlänk';
 
   @override
+  String get desktopNameOnComputer => 'Namn på den här datorn';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Notiser är avstängda i datorns inställningar.';
+
+  @override
   String get desktopOpenLinks => 'Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Öppna systeminställningar';
 
   @override
   String get desktopRemoveFromComputer => 'Ta bort från den här datorn';
 
   @override
+  String get desktopRingToneSystem => 'Standard';
+
+  @override
   String get desktopSameAsComputer => 'Som datorn';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Detta loggar ut den här datorn från telefonsystemet. Du kan logga in igen senare.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Den här datorn';
+
+  @override
+  String get desktopSignOutComputer => 'Logga ut från den här datorn';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Du får inga samtal från $name på den här datorn förrän du loggar in igen.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Starta NeoPBX när du loggar in på den här datorn';

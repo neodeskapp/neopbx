@@ -454,7 +454,7 @@
 		width: 24px;
 		height: 24px;
 		border: 1px solid var(--rule);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 	}
 	.dot {
 		width: 10px;

@@ -1497,6 +1497,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deleteLabel => 'हटाएँ';
 
   @override
+  String get desktopAppLockHint =>
+      'Windows Hello, Touch ID या कंप्यूटर के पासवर्ड से ऐप खोलना लॉक करता है। आने वाली कॉल और सूचनाएँ फिर भी दिखती हैं।';
+
+  @override
+  String get desktopAppLockUnavailable => 'पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।';
+
+  @override
   String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
 
   @override
@@ -1514,13 +1521,40 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopLinkTitle => 'फ़ोन लिंक से कॉल करें';
 
   @override
+  String get desktopNameOnComputer => 'इस कंप्यूटर पर नाम';
+
+  @override
+  String get desktopNotifyPermissionOff => 'कंप्यूटर की सेटिंग में सूचनाएँ बंद हैं।';
+
+  @override
   String get desktopOpenLinks => 'फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें';
+
+  @override
+  String get desktopOpenSystemSettings => 'सिस्टम सेटिंग खोलें';
 
   @override
   String get desktopRemoveFromComputer => 'इस कंप्यूटर से हटाएँ';
 
   @override
+  String get desktopRingToneSystem => 'डिफ़ॉल्ट';
+
+  @override
   String get desktopSameAsComputer => 'कंप्यूटर के समान';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'यह इस कंप्यूटर को इस फ़ोन सिस्टम से साइन आउट कर देता है। आप बाद में फिर साइन इन कर सकते हैं।';
+
+  @override
+  String get desktopSessionsThisComputer => 'यह कंप्यूटर';
+
+  @override
+  String get desktopSignOutComputer => 'इस कंप्यूटर से साइन आउट करें';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'दोबारा साइन इन करने तक आपको इस कंप्यूटर पर $name से कॉल नहीं मिलेंगी।';
+  }
 
   @override
   String get desktopStartAtSignIn => 'इस कंप्यूटर में साइन इन करने पर NeoPBX शुरू करें';

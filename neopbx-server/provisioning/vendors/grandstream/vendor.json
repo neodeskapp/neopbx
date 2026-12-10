@@ -38,6 +38,16 @@
       "url": "https://documentation.grandstream.com/knowledge-base/dp750-administration-guide/"
     },
     {
+      "title": "Configuration Template archive, DP755 P-values (dp755_config_1.0.3.27.txt)",
+      "version": "1.0.3.27, archive 2026-12-02",
+      "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
+    },
+    {
+      "title": "DP755 Administration Guide (10 handsets, 20 SIP accounts)",
+      "version": "online edition of 2026-08-28",
+      "url": "https://documentation.grandstream.com/knowledge-base/dp755-administration-guide/"
+    },
+    {
       "title": "DP752 Administration Guide",
       "version": "online edition",
       "url": "https://documentation.grandstream.com/knowledge-base/dp752-administration-guide/"
@@ -1317,6 +1327,23 @@
       },
       "dect_handsets": 5,
       "firmware": "dp75x"
+    },
+    {
+      "id": "grandstream-dp755",
+      "name": "DP755",
+      "family": "DP755",
+      "user_agent_model": "DP755",
+      "lines": 20,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered"
+      },
+      "dect_handsets": 10,
+      "firmware": "dp755"
     },
     {
       "id": "grandstream-ht801v2",

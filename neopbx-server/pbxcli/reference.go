@@ -11,9 +11,9 @@ import (
 // sign-in, the groups, the flags every command has, the environment, the
 // exit statuses), one <group>.md per group with every command,
 // excluded.md with the routes the command line leaves out and why, and
-// commands.json, what `neopbx describe` prints. cmd/clidocs writes them;
-// the website's cli-reference.ts turns them into docs pages, and the
-// repository keeps a copy in docs/cli-reference.
+// commands.json, what `neopbx describe` prints. cmd/clidocs writes them
+// and the website's cli-reference.ts turns them into docs pages; the
+// repository keeps no copy.
 func (t *Table) Reference(version string) (map[string][]byte, error) {
 	d := t.Describe(version)
 	files := map[string]*bytes.Buffer{}

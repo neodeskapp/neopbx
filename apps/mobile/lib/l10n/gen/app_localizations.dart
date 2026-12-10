@@ -2803,6 +2803,18 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteLabel;
 
+  /// Product key mobile.desktop.app_lock_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Locks opening the app with Windows Hello, Touch ID or the computer\'s password. Incoming calls and notifications still appear.'**
+  String get desktopAppLockHint;
+
+  /// Product key mobile.desktop.app_lock_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Windows Hello or Touch ID on this computer first.'**
+  String get desktopAppLockUnavailable;
+
   /// Product key mobile.desktop.link_emergency
   ///
   /// In en, this message translates to:
@@ -2833,11 +2845,29 @@ abstract class AppLocalizations {
   /// **'Call from phone link'**
   String get desktopLinkTitle;
 
+  /// Product key mobile.desktop.name_on_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Name on this computer'**
+  String get desktopNameOnComputer;
+
+  /// Product key mobile.desktop.notify_permission_off
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off in the computer\'s settings.'**
+  String get desktopNotifyPermissionOff;
+
   /// Product key mobile.desktop.open_links
   ///
   /// In en, this message translates to:
   /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
   String get desktopOpenLinks;
+
+  /// Product key mobile.desktop.open_system_settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open system settings'**
+  String get desktopOpenSystemSettings;
 
   /// Product key mobile.desktop.remove_from_computer
   ///
@@ -2845,11 +2875,41 @@ abstract class AppLocalizations {
   /// **'Remove from this computer'**
   String get desktopRemoveFromComputer;
 
+  /// Product key mobile.desktop.ring_tone_system
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get desktopRingToneSystem;
+
   /// Product key mobile.desktop.same_as_computer
   ///
   /// In en, this message translates to:
   /// **'Same as the computer'**
   String get desktopSameAsComputer;
+
+  /// Product key mobile.desktop.sessions_end_this_computer
+  ///
+  /// In en, this message translates to:
+  /// **'This signs this computer out of this phone system. You can sign in again later.'**
+  String get desktopSessionsEndThisComputer;
+
+  /// Product key mobile.desktop.sessions_this_computer
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get desktopSessionsThisComputer;
+
+  /// Product key mobile.desktop.sign_out_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this computer'**
+  String get desktopSignOutComputer;
+
+  /// Product key mobile.desktop.sign_out_computer_confirm
+  ///
+  /// In en, this message translates to:
+  /// **'You will stop getting calls from {name} on this computer until you sign in again.'**
+  String desktopSignOutComputerConfirm(String name);
 
   /// Product key desktop.settings_launch
   ///

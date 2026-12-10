@@ -1494,6 +1494,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteLabel => 'حذف';
 
   @override
+  String get desktopAppLockHint =>
+      'يقفل فتح التطبيق باستخدام Windows Hello أو Touch ID أو كلمة مرور الكمبيوتر. تظل المكالمات الواردة والإشعارات تظهر.';
+
+  @override
+  String get desktopAppLockUnavailable => 'اضبط Windows Hello أو Touch ID على هذا الكمبيوتر أولًا.';
+
+  @override
   String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
 
   @override
@@ -1511,13 +1518,40 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopLinkTitle => 'الاتصال من رابط هاتف';
 
   @override
+  String get desktopNameOnComputer => 'الاسم على هذا الكمبيوتر';
+
+  @override
+  String get desktopNotifyPermissionOff => 'الإشعارات متوقفة في إعدادات الكمبيوتر.';
+
+  @override
   String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'فتح إعدادات النظام';
 
   @override
   String get desktopRemoveFromComputer => 'إزالة من هذا الكمبيوتر';
 
   @override
+  String get desktopRingToneSystem => 'افتراضي';
+
+  @override
   String get desktopSameAsComputer => 'مثل الكمبيوتر';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'يؤدي هذا إلى تسجيل خروج هذا الكمبيوتر من نظام الهاتف هذا. يمكنك تسجيل الدخول مجددًا لاحقًا.';
+
+  @override
+  String get desktopSessionsThisComputer => 'هذا الكمبيوتر';
+
+  @override
+  String get desktopSignOutComputer => 'تسجيل الخروج من هذا الكمبيوتر';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'لن تتلقى مكالمات من $name على هذا الكمبيوتر حتى تسجّل الدخول مجددًا.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'شغّل NeoPBX عند تسجيل دخولك إلى هذا الحاسوب';

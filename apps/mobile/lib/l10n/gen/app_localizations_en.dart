@@ -1496,6 +1496,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteLabel => 'Delete';
 
   @override
+  String get desktopAppLockHint =>
+      'Locks opening the app with Windows Hello, Touch ID or the computer\'s password. Incoming calls and notifications still appear.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Set up Windows Hello or Touch ID on this computer first.';
+
+  @override
   String get desktopLinkEmergency => 'This is an emergency number. Check it before you call.';
 
   @override
@@ -1513,13 +1520,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopLinkTitle => 'Call from phone link';
 
   @override
+  String get desktopNameOnComputer => 'Name on this computer';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Notifications are off in the computer\'s settings.';
+
+  @override
   String get desktopOpenLinks => 'Open phone links (tel:, callto: and sip:) with NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Open system settings';
 
   @override
   String get desktopRemoveFromComputer => 'Remove from this computer';
 
   @override
+  String get desktopRingToneSystem => 'Default';
+
+  @override
   String get desktopSameAsComputer => 'Same as the computer';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'This signs this computer out of this phone system. You can sign in again later.';
+
+  @override
+  String get desktopSessionsThisComputer => 'This computer';
+
+  @override
+  String get desktopSignOutComputer => 'Sign out of this computer';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'You will stop getting calls from $name on this computer until you sign in again.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Start NeoPBX when you sign in to this computer';

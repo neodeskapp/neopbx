@@ -249,7 +249,7 @@
 		max-width: var(--measure);
 	}
 	.label {
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.codes {
 		max-width: 32ch;

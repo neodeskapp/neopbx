@@ -1497,6 +1497,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteLabel => 'Sil';
 
   @override
+  String get desktopAppLockHint =>
+      'Uygulamanın açılmasını Windows Hello, Touch ID veya bilgisayarın parolasıyla kilitler. Gelen aramalar ve bildirimler yine görünür.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
+
+  @override
   String get desktopLinkEmergency => 'Bu bir acil durum numarası. Aramadan önce kontrol et.';
 
   @override
@@ -1514,13 +1521,40 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopLinkTitle => 'Telefon bağlantısından ara';
 
   @override
+  String get desktopNameOnComputer => 'Bu bilgisayardaki ad';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Bildirimler bilgisayarın ayarlarında kapalı.';
+
+  @override
   String get desktopOpenLinks => 'Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç';
+
+  @override
+  String get desktopOpenSystemSettings => 'Sistem ayarlarını aç';
 
   @override
   String get desktopRemoveFromComputer => 'Bu bilgisayardan kaldır';
 
   @override
+  String get desktopRingToneSystem => 'Varsayılan';
+
+  @override
   String get desktopSameAsComputer => 'Bilgisayarla aynı';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Bu, bu bilgisayarın bu telefon sistemindeki oturumunu kapatır. Daha sonra yeniden oturum açabilirsin.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Bu bilgisayar';
+
+  @override
+  String get desktopSignOutComputer => 'Bu bilgisayarda oturumu kapat';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Yeniden oturum açana kadar bu bilgisayarda $name aramalarını almayacaksın.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Bu bilgisayarda oturum açtığında NeoPBX\'i başlat';

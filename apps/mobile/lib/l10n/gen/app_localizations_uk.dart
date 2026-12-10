@@ -1498,6 +1498,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get deleteLabel => 'Видалити';
 
   @override
+  String get desktopAppLockHint =>
+      'Блокує відкриття застосунку за допомогою Windows Hello, Touch ID або пароля комп\'ютера. Вхідні дзвінки й сповіщення все одно з\'являються.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Спершу налаштуйте Windows Hello або Touch ID на цьому комп\'ютері.';
+
+  @override
   String get desktopLinkEmergency => 'Це номер екстреної служби. Перевірте його перед дзвінком.';
 
   @override
@@ -1515,13 +1522,40 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopLinkTitle => 'Виклик за телефонним посиланням';
 
   @override
+  String get desktopNameOnComputer => 'Назва на цьому комп\'ютері';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Сповіщення вимкнено в налаштуваннях комп\'ютера.';
+
+  @override
   String get desktopOpenLinks => 'Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Відкрити налаштування системи';
 
   @override
   String get desktopRemoveFromComputer => 'Вилучити з цього комп\'ютера';
 
   @override
+  String get desktopRingToneSystem => 'Типовий';
+
+  @override
   String get desktopSameAsComputer => 'Як на комп\'ютері';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Це виведе цей комп\'ютер із цієї телефонної системи. Пізніше можна ввійти знову.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Цей комп\'ютер';
+
+  @override
+  String get desktopSignOutComputer => 'Вийти на цьому комп\'ютері';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Ви не отримуватимете дзвінків від $name на цьому комп\'ютері, доки не ввійдете знову.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Запускати NeoPBX під час входу на цей комп\'ютер';

@@ -1,0 +1,118 @@
+{
+  "format": 1,
+  "id": "autphone-aut-trunk",
+  "country": "DE",
+  "provider": "autphone",
+  "product": "aut-trunk",
+  "sources": [
+    {
+      "url": "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/Agfeo",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://autphone.com/downloads/dokumente/single_Anforderungen_Netzwerk.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "voip.autphone.com"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 55060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        }
+      },
+      "media": {
+        "dtmf": "auto"
+      },
+      "nat": {
+        "notes": [
+          "autphone needs no port forwarding: switch SIP ALGs and other SIP helpers off, set the router's UDP session timer to 180 seconds and let the system reach 176.124.36.0/24 on every port over UDP and TCP. autphone's AGFEO guide names a STUN server (stun.t-online.de port 3478) only for when voice is missing."
+        ]
+      },
+      "quirks": [
+        "The account registers with its main number (032…) as the user name; the SIP user name from autphone's info sheet is the authentication name. Registering each number on its own needs autphone's support.",
+        "Signalling goes to voip.autphone.com on UDP port 55060, not 5060. DTMF goes in RTP or in band."
+      ],
+      "fields": [
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox"
+        ],
+        "/media": [
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox"
+        ],
+        "/mode": [
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox"
+        ],
+        "/nat": [
+          "https://autphone.com/downloads/dokumente/single_Anforderungen_Netzwerk.pdf",
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/Agfeo"
+        ],
+        "/quirks": [
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox",
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/Agfeo"
+        ],
+        "/registrar": [
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox"
+        ],
+        "/transports": [
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/fritzbox",
+          "https://wiki.autphone.com/aut-trunk/Konfiguration/Telefonanlagen/Agfeo"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
