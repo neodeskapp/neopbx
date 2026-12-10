@@ -50,6 +50,13 @@ void main() {
     }
   }
 
+  // Taps what a person could click: a screen that is still sliding in has its
+  // widgets in the tree but beside the window, and a tap there hits nothing.
+  Future<void> tapWhenReachable(WidgetTester tester, Finder finder) async {
+    await waitForFinder(tester, finder.hitTestable());
+    await tester.tap(finder);
+  }
+
   Future<T> pumpWhileWaiting<T>(WidgetTester tester, Future<T> future) async {
     var done = false;
     unawaited(future.whenComplete(() => done = true));
@@ -92,14 +99,13 @@ void main() {
     await waitForFinder(tester, find.byKey(const ValueKey('address')));
     await tester.enterText(find.byKey(const ValueKey('address')), _serverUrl);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Continue'));
+    await tapWhenReachable(tester, find.text('Continue'));
     await waitForFinder(tester, find.byKey(const ValueKey('password')));
     await tester.enterText(find.byKey(const ValueKey('username')), 'e2e_owner');
     await tester.enterText(find.byKey(const ValueKey('password')), _password);
     await tester.pump(const Duration(milliseconds: 200));
-    await tester.tap(find.text('Sign in'));
-    await waitForFinder(tester, find.text('Skip'));
-    await skipFirstRun(tester);
+    await tapWhenReachable(tester, find.text('Sign in'));
+    await tapWhenReachable(tester, find.text('Skip'));
     await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The key and the session are in the system's stores.
@@ -174,7 +180,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('+49 30 23125 417'), findsOneWidget);
-    await tester.tap(find.text('Put in dial pad'));
+    await tapWhenReachable(tester, find.text('Put in dial pad'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(container.read(stripProvider).query, '+493023125417', reason: 'the number waits in the strip\'s field');
     debugPrint('desktop smoke: a second start handed its tel: link to the running app');
@@ -225,16 +231,4 @@ void main() {
     expect(sent, greaterThan(0));
     expect(received, greaterThan(0));
   });
-}
-
-/// Taps Skip on the first run until it has gone: a tap while the page still
-/// slides in does not reach the button (a macOS run timed out on that).
-Future<void> skipFirstRun(WidgetTester tester) async {
-  for (var i = 0; i < 20 && find.text('Skip').evaluate().isNotEmpty; i++) {
-    await tester.tap(find.text('Skip'), warnIfMissed: false);
-    for (var j = 0; j < 5; j++) {
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-  }
-  expect(find.text('Skip'), findsNothing, reason: 'the first run did not take the tap on Skip');
 }

@@ -1,0 +1,46 @@
+# NeoPBX writes this file for the Algo {{.ModelName}} {{.MACColons}} alone. It holds the SIP passwords and is
+# sent only over HTTPS. Parameters named after Algo's Paging Adapter Provisioning Parameters (5.5).
+prov.use = 1
+prov.server.method = static
+prov.server.static = {{v .ProvServer}}
+prov.download.method = https
+prov.download.cfgpath = {{v .Path}}
+sip.interop.checksync = conditional-reboot
+{{- if .AdminPassword}}
+admin.pwd = {{v .AdminPassword}}
+{{- end}}
+sip.proxy = {{v .Proxy}}
+sip.transp = {{.Transport}}
+sip.regexp = {{.Server.RegisterSeconds}}
+sip.srtp = {{.SRTP}}
+audio.codec.g722 = {{.G722}}
+phone.dtmf.src = rtp-telev
+{{- with .Page}}
+# Page extension: the unit answers and plays the call
+sip.u1.user = {{v .User}}
+sip.u1.auth = {{v .User}}
+sip.u1.pwd = {{v .Password}}
+sip.u1.dname = {{v .DisplayName}}
+{{- end}}
+{{- if .Ring}}
+# Ring extension: a call rings the speaker with a tone
+sip.detect.mode = 1
+sip.alert1.user = {{v .Ring.User}}
+sip.alert1.auth = {{v .Ring.User}}
+sip.alert1.pwd = {{v .Ring.Password}}
+sip.alert1.dname = {{v .Ring.DisplayName}}
+{{- else if eq .ModelName "8301" "8305"}}
+sip.detect.mode = 0
+{{- end}}
+{{- if .TimeZone}}
+admin.timezone = {{v .TimeZone}}
+{{- end}}
+{{- if .NTP}}
+net.time1 = {{v .NTP}}
+net.dhcp.c.ntp = 1
+{{- end}}
+{{- if .LogServer}}
+log.method = both
+log.server = {{v .LogServer}}
+log.protocol = {{.LogProtocol}}
+{{- end}}

@@ -1,7 +1,9 @@
 <!--
   The handsets of a DECT base, one row each: handset 1 rings for the base's
   own device, every further handset for the extension it is given here.
-  Pairing a handset happens on the base.
+  Pairing a handset happens on the base. A base with hundreds of slots
+  (Snom M700, M900) lists the handsets with an extension and the next free
+  one, whose sheet takes any other free number.
 -->
 <script lang="ts">
 	import { removeHandset, type Phone, type PhoneModel } from '#lib/api/phones.ts';
@@ -22,18 +24,34 @@
 	let editing = $state<number | null>(null);
 	let busy = $state(0);
 
-	const rows = $derived(
-		Array.from({ length: model.dect_handsets }, (_, i) => {
-			const slot = i + 1;
-			if (slot === 1) return { slot, number: phone.extension_number, name: phone.extension_name, own: true };
+	// Up to this many slots every handset has a row
+	const LIST_ALL_UP_TO = 30;
+	const compact = $derived(model.dect_handsets > LIST_ALL_UP_TO);
+	const taken = $derived(new Set(phone.handsets.map((h) => h.slot)));
+	const nextFree = $derived.by(() => {
+		for (let slot = 2; slot <= model.dect_handsets; slot++) if (!taken.has(slot)) return slot;
+		return 0;
+	});
+
+	const rows = $derived.by(() => {
+		const slots = compact
+			? [1, ...taken, ...(nextFree ? [nextFree] : [])].sort((a, b) => a - b)
+			: Array.from({ length: model.dect_handsets }, (_, i) => i + 1);
+		return slots.map((slot) => {
+			if (slot === 1)
+				return { slot, number: phone.extension_number, name: phone.extension_name, own: true, set: false };
 			const h = phone.handsets.find((x) => x.slot === slot);
 			return { slot, number: h?.extension_number ?? '', name: h?.extension_name ?? '', own: false, set: !!h };
-		})
-	);
+		});
+	});
 
 	async function remove(slot: number, number: string) {
 		const ok = await confirm({
-			title: t('phones.handset_remove_title', { slot: String(slot), number }),
+			// A handset whose extension is in another department shows no
+			// number (#1118)
+			title: number
+				? t('phones.handset_remove_title', { slot: String(slot), number })
+				: t('phones.handset_free_title', { slot: String(slot) }),
 			message: t('phones.handset_remove_message'),
 			confirmLabel: t('phones.handset_remove'),
 			danger: true
@@ -43,6 +61,7 @@
 		try {
 			const saved = await removeHandset(phone.id, slot);
 			toast.success(t('phones.handset_removed_done', { slot: String(slot) }));
+			if (saved.resync_error) toast.info(t('phones.handset_next_fetch'));
 			onchanged(saved);
 		} catch (err) {
 			toast.error(err instanceof Error && err.message ? err.message : t('phones.handset_failed'));
@@ -63,6 +82,8 @@
 				>
 				{#if r.number}
 					<span class="who">{t('phones.extension_line', { number: r.number, name: r.name })}</span>
+				{:else if r.set}
+					<span class="who empty">{t('phones.handset_other_department')}</span>
 				{:else}
 					<span class="who empty">{t('phones.handset_empty')}</span>
 				{/if}
@@ -75,7 +96,7 @@
 							onclick={() => (editing = r.slot)}
 							>{r.number ? t('phones.handset_change') : t('phones.handset_assign')}</Button
 						>
-						{#if r.number}
+						{#if r.set}
 							<Button
 								size="sm"
 								class="handset-remove"
@@ -92,7 +113,13 @@
 </section>
 
 {#if editing !== null}
-	<HandsetSheet {phone} slot={editing} onclose={() => (editing = null)} onsaved={onchanged} />
+	<HandsetSheet
+		{phone}
+		slot={editing}
+		pick={compact && !taken.has(editing) ? { max: model.dect_handsets, taken } : undefined}
+		onclose={() => (editing = null)}
+		onsaved={onchanged}
+	/>
 {/if}
 
 <style>
