@@ -105,7 +105,9 @@ browser that made the change. Remove the app's own session with
 `DELETE /api/me/app-sessions/{session_id}` when signing out. The app also lists and ends the
 person's browser sessions with `GET /api/me/sessions` and `DELETE /api/me/sessions/{id}`, and
 `POST /api/auth/logout-everywhere` ends every browser and app session of the account,
-this install's too. Wipe the token pair,
+this install's too. Ending a browser session, another install of the person (also by removing
+its device under Your devices) or every session needs the app's step-up (below) first and otherwise answers 403 `step_up_required`; the lists
+and ending the install itself do not. Wipe the token pair,
 install key, any pending handoffs, the SIP credential and cached account data.
 Also wipe them if the server refuses renewal.
 
@@ -354,11 +356,12 @@ How it differs from what an admin could already do:
 - **Stolen phone.** The operating system protects the key and token storage. A thief who
   can use the unlocked app can act as the person until the install is removed. Revoke
   it in the console. New API requests and socket upgrades fail immediately. Open sockets
-  check the session again and close when it is gone. Like a browser, the app can list the
-  person's browser sessions with their addresses, end them and sign out everywhere without a
-  step-up, so a thief can end the browser the person signs in with to remove the install. An
-  administrator with `account.sessions` then ends it from the person's Sessions section. The
-  app lock asks for biometrics or the device passcode after the chosen timeout.
+  check the session again and close when it is gone. The app lists the person's browser
+  sessions with their addresses and user agents without a step-up. Ending one of them, another
+  install or every session needs the app's step-up with the password or a passkey, so a thief
+  holding the unlocked phone cannot end the browser the person signs in with to remove the
+  install. A browser still ends the app without a step-up. The app lock asks for biometrics or
+  the device passcode after the chosen timeout.
 - **Stolen refresh token.** The private key is also needed, and a request without a valid
   proof from the install key fails before spent tokens are checked and never ends the
   session. A valid proof with a spent token revokes the family and records reuse whenever

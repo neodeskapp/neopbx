@@ -4014,6 +4014,50 @@
       }
     }
   },
+  "stepUpCode": "Code from your app",
+  "@stepUpCode": {
+    "description": "Product key stepup.code"
+  },
+  "stepUpCodeHint": "Or one of your recovery codes.",
+  "@stepUpCodeHint": {
+    "description": "Product key stepup.code_hint"
+  },
+  "stepUpCodeRequired": "Enter the code.",
+  "@stepUpCodeRequired": {
+    "description": "Product key stepup.code_required"
+  },
+  "stepUpConfirm": "Confirm",
+  "@stepUpConfirm": {
+    "description": "Product key stepup.confirm"
+  },
+  "stepUpFailed": "The password or code is wrong.",
+  "@stepUpFailed": {
+    "description": "Product key stepup.failed"
+  },
+  "stepUpMessage": "This change needs your password again.",
+  "@stepUpMessage": {
+    "description": "Product key stepup.message"
+  },
+  "stepUpPasskey": "Use a passkey",
+  "@stepUpPasskey": {
+    "description": "Product key stepup.passkey"
+  },
+  "stepUpPasskeyFailed": "That did not work. A security key without a PIN also needs your password.",
+  "@stepUpPasskeyFailed": {
+    "description": "Product key stepup.passkey_failed"
+  },
+  "stepUpPassword": "Your password",
+  "@stepUpPassword": {
+    "description": "Product key stepup.password"
+  },
+  "stepUpPasswordRequired": "Enter your password.",
+  "@stepUpPasswordRequired": {
+    "description": "Product key stepup.password_required"
+  },
+  "stepUpTitle": "Confirm it is you",
+  "@stepUpTitle": {
+    "description": "Product key stepup.title"
+  },
   "stop": "Stop",
   "@stop": {
     "description": "Product key webcaller.settings.stop_test"

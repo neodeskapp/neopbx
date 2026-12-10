@@ -2805,6 +2805,39 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Код із твого застосунку';
+
+  @override
+  String get stepUpCodeHint => 'Або один із твоїх кодів відновлення.';
+
+  @override
+  String get stepUpCodeRequired => 'Введи код.';
+
+  @override
+  String get stepUpConfirm => 'Підтвердити';
+
+  @override
+  String get stepUpFailed => 'Пароль або код неправильний.';
+
+  @override
+  String get stepUpMessage => 'Ця зміна знову потребує твого пароля.';
+
+  @override
+  String get stepUpPasskey => 'Використати ключ доступу';
+
+  @override
+  String get stepUpPasskeyFailed => 'Не вийшло. Ключу безпеки без PIN-коду потрібен і ваш пароль.';
+
+  @override
+  String get stepUpPassword => 'Твій пароль';
+
+  @override
+  String get stepUpPasswordRequired => 'Введи пароль.';
+
+  @override
+  String get stepUpTitle => 'Підтверди, що це ти';
+
+  @override
   String get stop => 'Зупинити';
 
   @override

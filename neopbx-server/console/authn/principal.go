@@ -433,6 +433,22 @@ func (s *Service) OwnSignIns(next http.Handler) http.Handler {
 	})
 }
 
+// AppStepUp is a guard for routes that end the person's other sign-ins:
+// from the phone app it needs the app's own step-up (POST
+// /api/app/step-up) within StepUpWindow, so someone holding the unlocked
+// phone cannot end the person's browsers before the person reaches
+// Sessions to remove the install (#1026). A browser session passes as
+// before: OwnSignIns has already refused tokens and "sign in as".
+func (s *Service) AppStepUp(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if p := From(r); p != nil && p.App != nil && !s.SessionSteppedUp(r) {
+			kit.FailCode(w, r, http.StatusForbidden, kit.T(r, "api_errors.step_up_required", nil), "step_up_required")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // StepUpWindow is how long a step-up counts.
 const StepUpWindow = 5 * time.Minute
 

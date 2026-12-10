@@ -1,0 +1,166 @@
+package console
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/engine"
+	intclock "github.com/neodeskapp/neopbx/neopbx-server/internal/clock"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// A scoped API token acts on its account's own extension only through the
+// permissions it carries: it does not place, see or end the account's
+// calls, read or set its phone's keys, or read or set its status (#354). A full
+// token follows the person, and a scoped token that carries call.control
+// reaches the extension through its department, never another
+// department's or company's.
+func TestAScopedTokenDoesNotActForItsOwnExtension(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		dir := t.TempDir()
+		src := &controlSource{dir: dir}
+		ast := fake.New(intclock.Real(), fake.Options{})
+		svc, err := pbx.New(pbx.Options{ConfigDir: dir, Source: src, Control: &pbxControl{}, Link: controlLink{ast}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		svc.Start(context.Background())
+		t.Cleanup(svc.Stop)
+		s := newServerWith(t, db, nil, func(o *Options) { o.PBX = svc })
+		owner := s.setup()
+		main := defaultDepartment(t, owner)
+		sales := s.department(owner, "Sales")
+		mia := s.addUser(owner, "mia", sales, "manager")
+		uma := s.addUser(owner, "uma", main, "manager")
+		ext := func(number, name, account, dept string) string {
+			return owner.do("POST", "/api/extensions", map[string]any{"number": number, "name": name, "account_id": account, "department_id": dept}).
+				want(t, 201, "extension "+number).data()["id"].(string)
+		}
+		x301, x201 := ext("301", "Mia Example", mia, sales), ext("201", "Uma Example", uma, main)
+		x302 := owner.do("POST", "/api/extensions", map[string]any{"number": "302", "name": "Sales desk", "department_id": sales}).
+			want(t, 201, "302").data()["id"].(string)
+		owner.stepUp(ownerPassword) // adding a device hands out a SIP login (#372)
+		miaDev := owner.do("POST", "/api/devices", map[string]any{"extension_id": x301, "name": "Desk", "kind": "desk_phone"}).
+			want(t, 201, "mia's phone").data()["id"].(string)
+		src.mu.Lock()
+		src.users = []engine.Extension{{ID: x301, Number: "301", Name: "Mia Example", DepartmentID: sales},
+			{ID: x302, Number: "302", Name: "Sales desk", DepartmentID: sales}, {ID: x201, Number: "201", Name: "Uma Example", DepartmentID: main}}
+		src.devices = []engine.Device{{ID: "m1", ExtensionID: x301}, {ID: "s1", ExtensionID: x302}, {ID: "u1", ExtensionID: x201}}
+		src.mu.Unlock()
+		if _, err := svc.Apply(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		m1 := ast.AddPhone("dev-m1", asterisk.Party{Name: "Mia Example", Number: "301"}, fake.Behaviour{})
+		ast.AddPhone("dev-s1", asterisk.Party{Name: "Sales desk", Number: "302"}, fake.Behaviour{AnswerAfter: time.Millisecond})
+		ast.AddPhone("dev-u1", asterisk.Party{Name: "Uma Example", Number: "201"}, fake.Behaviour{})
+
+		miaC := s.login("mia", "mia-password", "192.0.2.181")
+		token := func(body map[string]any) *client {
+			c := s.client("192.0.2.182")
+			c.bearer = miaC.do("POST", "/api/tokens", body).want(t, 201, "token").data()["token"].(string)
+			return c
+		}
+		phonebook := token(map[string]any{"name": "phonebook", "permissions": []string{"phonebook.view"}})
+		calls := token(map[string]any{"name": "calls", "permissions": []string{"call.view", "call.control"}})
+		full := token(map[string]any{"name": "full", "full": true})
+
+		m1.Dial("302")
+		call := waitLive(t, miaC, func(m map[string]any) bool { return m["state"] == "talking" })
+		callPath := "/api/calls/" + call["id"].(string)
+		liveIDs := func(c *client) []string {
+			var out []string
+			for _, it := range c.do("GET", "/api/calls/live", nil).want(t, 200, "live").items() {
+				out = append(out, it.(map[string]any)["id"].(string))
+			}
+			return out
+		}
+
+		refused := func(stage string) {
+			t.Helper()
+			// The scoped token without a call or device permission: Mia's
+			// extension is not its business.
+			if got := liveIDs(phonebook); len(got) != 0 {
+				t.Errorf("%s: the phonebook token sees Mia's live call: %v", stage, got)
+			}
+			if a := phonebook.do("POST", "/api/calls", map[string]any{"number": "302"}); a.status != 404 || a.code() != "extension_not_found" {
+				t.Errorf("%s: the phonebook token places a call from Mia's extension: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("POST", "/api/calls", map[string]any{"extension_id": x301, "number": "302"}); a.status != 404 {
+				t.Errorf("%s: the phonebook token places a call for extension 301: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("POST", callPath+"/hangup", nil); a.status != 404 {
+				t.Errorf("%s: the phonebook token ends Mia's call: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("GET", "/api/devices/"+miaDev+"/keys", nil); a.status != 404 {
+				t.Errorf("%s: the phonebook token reads Mia's keys: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("PUT", "/api/devices/"+miaDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "line"}}}); a.status != 404 {
+				t.Errorf("%s: the phonebook token sets Mia's keys: %d %s", stage, a.status, a.raw)
+			}
+			// Nor through the paired browser's routes or the own devices
+			// and calls (Your devices)
+			if a := phonebook.do("POST", "/api/clicktocall/call", map[string]any{"number": "302"}); a.status != 409 || a.code() != "no_extension" {
+				t.Errorf("%s: the phonebook token places a call from Mia's extension through click to call: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("GET", "/api/clicktocall/me", nil).want(t, 200, "click to call me"); a.data()["extension"] != nil {
+				t.Errorf("%s: the phonebook token reads Mia's extension and phones: %s", stage, a.raw)
+			}
+			for _, path := range []string{"/api/me/calls", "/api/me/devices"} {
+				if a := phonebook.do("GET", path, nil); a.status != 409 || a.code() != "no_extension" {
+					t.Errorf("%s: the phonebook token reads %s: %d %s", stage, path, a.status, a.raw)
+				}
+			}
+			if a := phonebook.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}); a.status != 403 {
+				t.Errorf("%s: the phonebook token sets Mia's favourites, the keys of her web caller: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("GET", "/api/me/status", nil); a.status == 200 {
+				t.Errorf("%s: the phonebook token reads Mia's status: %d %s", stage, a.status, a.raw)
+			}
+			if a := phonebook.do("PUT", "/api/extensions/"+x301+"/status", map[string]any{"status": "away"}); a.status != 403 {
+				t.Errorf("%s: the phonebook token sets Mia's status: %d %s", stage, a.status, a.raw)
+			}
+			// The call token reaches Mia's extension through call.control in
+			// Sales, and Uma's extension in another department or company
+			// not at all.
+			if got := liveIDs(calls); len(got) != 1 {
+				t.Errorf("%s: the call token sees %v, want Mia's call", stage, got)
+			}
+			if a := calls.do("POST", "/api/calls", map[string]any{"extension_id": x201, "number": "302"}); a.status != 404 {
+				t.Errorf("%s: the call token places a call for Uma's extension: %d %s", stage, a.status, a.raw)
+			}
+			if a := calls.do("POST", "/api/calls", map[string]any{"number": "302"}); a.status != 404 || a.code() != "extension_not_found" {
+				t.Errorf("%s: a scoped token used the own extension without naming it: %d %s", stage, a.status, a.raw)
+			}
+		}
+		refused("one company")
+
+		// The full token follows Mia: her keys and status.
+		full.do("GET", "/api/devices/"+miaDev+"/keys", nil).want(t, 200, "full token reads the own keys")
+		full.do("PUT", "/api/devices/"+miaDev+"/keys", map[string]any{"keys": []any{map[string]any{"kind": "line"}}}).want(t, 200, "full token sets the own keys")
+		full.do("GET", "/api/me/status", nil).want(t, 200, "full token reads the own status")
+		full.do("PUT", "/api/me/favourites", map[string]any{"items": []any{}}).want(t, 200, "full token sets the favourites")
+		full.do("PUT", "/api/extensions/"+x301+"/status", map[string]any{"status": "away"}).want(t, 200, "full token sets the own status")
+		if got := full.do("GET", "/api/me/calls", nil).want(t, 200, "full token lists the own calls").items(); len(got) != 1 {
+			t.Errorf("the full token's own calls: %v, want Mia's call", got)
+		}
+		if x, _ := full.do("GET", "/api/clicktocall/me", nil).want(t, 200, "full token click to call me").data()["extension"].(map[string]any); x == nil || x["number"] != "301" {
+			t.Errorf("the full token's click to call extension: %v, want 301", x)
+		}
+		if got := liveIDs(full); len(got) != 1 {
+			t.Errorf("the full token sees %v, want Mia's call", got)
+		}
+
+		// Departments become companies: nothing more opens.
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		refused("two companies")
+
+		calls.do("POST", callPath+"/hangup", nil).want(t, 200, "the call token ends a call in Sales")
+	})
+}

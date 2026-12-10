@@ -499,6 +499,12 @@ func (h *handlers) deleteDevice(w http.ResponseWriter, r *http.Request) {
 		}
 		if err == nil {
 			pr := authn.From(r)
+			// From the phone app, ending another install needs the app's
+			// step-up, as on Sessions (#1026)
+			if pr != nil && pr.App != nil && pr.App.ID != sid && !h.a.SessionSteppedUp(r) {
+				routeutil.Fail(w, r, http.StatusForbidden, "api_errors.step_up_required", "step_up_required")
+				return
+			}
 			ownDirect := pr != nil && pr.Impersonator == nil && pr.Account.ID == accountID &&
 				(pr.Token == nil || pr.Token.Full || authn.Grants(r).Has("account.sessions"))
 			if !ownDirect {
