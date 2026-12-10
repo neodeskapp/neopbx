@@ -1,0 +1,136 @@
+{
+  "format": 1,
+  "id": "peoplefone-at",
+  "country": "AT",
+  "provider": "peoplefone",
+  "product": "SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://support.peoplefone.com/aut/produkte/drittanbieter-produkte/freepbx/",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://support.peoplefone.com/aut/kundenkonto/firewall-regeln/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "alternate_ports": [
+            6000
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "alternate_ports": [
+            6000
+          ],
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true
+      },
+      "nat": {
+        "notes": [
+          "peoplefone keeps NAT bindings open by sending to the registered device every 30 seconds; switch SIP ALGs off. Signalling and voice come from 95.128.80.2 to 95.128.80.9, voice on UDP 8000 to 60000."
+        ]
+      },
+      "quirks": [
+        "The registrar or proxy, the SIP user name (also the authentication name) and the password are in the customer account under SIP-Setup, SIP-Credentials.",
+        "peoplefone's guide also lists G.729 and Opus; Opus works only between peoplefone customers. Signalling also answers on port 6000, and TLS on 5061."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://support.peoplefone.com/aut/produkte/drittanbieter-produkte/freepbx/"
+        ],
+        "/media": [
+          "https://support.peoplefone.com/aut/produkte/drittanbieter-produkte/freepbx/"
+        ],
+        "/mode": [
+          "https://support.peoplefone.com/aut/produkte/drittanbieter-produkte/freepbx/"
+        ],
+        "/nat": [
+          "https://support.peoplefone.com/aut/kundenkonto/firewall-regeln/"
+        ],
+        "/quirks": [
+          "https://support.peoplefone.com/aut/produkte/drittanbieter-produkte/freepbx/",
+          "https://support.peoplefone.com/aut/kundenkonto/firewall-regeln/"
+        ],
+        "/registrar": [
+          "https://support.peoplefone.com/aut/produkte/drittanbieter-produkte/freepbx/"
+        ],
+        "/transports": [
+          "https://support.peoplefone.com/aut/kundenkonto/firewall-regeln/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers",
+        "/transports/2/srtp"
+      ]
+    }
+  ]
+}

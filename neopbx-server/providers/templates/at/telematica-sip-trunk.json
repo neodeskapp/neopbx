@@ -1,0 +1,152 @@
+{
+  "format": 1,
+  "id": "telematica-sip-trunk",
+  "country": "AT",
+  "provider": "Telematica",
+  "product": "SIP Trunk",
+  "sources": [
+    {
+      "url": "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://hilfe.telematica.at/display/SUP/SIP+Network+Settings",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.telematica.at"
+      },
+      "outbound_proxy": {
+        "host": "sip.telematica.at"
+      },
+      "transports": [
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061
+        }
+      ],
+      "recommended_transport": "tcp",
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "sip.telematica.at"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "use": "required"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed"
+      },
+      "nat": {
+        "notes": [
+          "Telematica signals from 176.123.55.10 (SIP on 5060 TCP/UDP, TLS on 5061) and sends RTP from UDP 30000 to 44999; NAT keep-alive and the UDP session timer are 300 seconds."
+        ]
+      },
+      "quirks": [
+        "From user and Contact user are the SIP user name, the From domain sip.telematica.at; Telematica's FreePBX guide found TCP more reliable than UDP.",
+        "The extension's number goes out in P-Preferred-Identity at sip.telematica.at.",
+        "SRTP has to be switched on for the trunk by Telematica's support first."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/caller_id": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/media": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/mode": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/nat": [
+          "https://hilfe.telematica.at/display/SUP/SIP+Network+Settings"
+        ],
+        "/outbound_proxy": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/quirks": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration",
+          "https://hilfe.telematica.at/display/SUP/SIP+Network+Settings"
+        ],
+        "/recommended_transport": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/registrar": [
+          "https://hilfe.telematica.at/display/SUP/FreePBX+Konfiguration"
+        ],
+        "/transports": [
+          "https://hilfe.telematica.at/display/SUP/SIP+Network+Settings"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/2/srtp"
+      ]
+    }
+  ]
+}

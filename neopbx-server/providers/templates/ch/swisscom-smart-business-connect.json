@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "id": "swisscom-smart-business-connect",
+  "country": "CH",
+  "provider": "Swisscom",
+  "product": "Smart Business Connect Trunk",
+  "aliases": [
+    "Smart BCon"
+  ],
+  "sources": [
+    {
+      "url": "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true
+      },
+      "quirks": [
+        "The registrar is Swisscom's session border controller (a Cisco 800 router) in the customer's LAN, with the address set in the Swisscom customer centre.",
+        "The customer centre lists the SIP ID (the user name, such as +41…), the SIP user (the authentication ID) and the SIP password.",
+        "Swisscom's guide registers over UDP on port 5060 with G.711 A-law and G.722; the values come from its screenshots of a tested system."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf"
+        ],
+        "/media": [
+          "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf"
+        ],
+        "/mode": [
+          "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf"
+        ],
+        "/quirks": [
+          "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf"
+        ],
+        "/registrar": [
+          "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf"
+        ],
+        "/transports": [
+          "https://documents.swisscom.com/product/1000614-Smart_Business_Connect/Documents/Technische_Dokumentation/pbx_anbindung_bintec_elmeg_smartbusinessconnect-de.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
