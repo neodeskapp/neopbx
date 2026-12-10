@@ -26,7 +26,6 @@ import '../../settings/settings_screen.dart';
 import '../../shell/home_shell.dart';
 import '../../team/team_models.dart';
 import '../../team/team_providers.dart';
-import '../../team/team_screen.dart';
 import '../../voicemail/voicemail_providers.dart';
 import '../desktop_providers.dart';
 import 'strip_state.dart';
@@ -570,7 +569,9 @@ class _Column extends ConsumerWidget {
         Widget body;
         if (strip.section == StripSection.settings) {
           body = SettingsScreen(onClose: () => ref.read(stripProvider.notifier).fold());
-        } else if (!wide) {
+        } else if (!wide || callView == null || strip.section != StripSection.call) {
+          // Narrow, the section or the call; wide, the section's own screen
+          // puts its list and the chosen item side by side.
           if (callView != null && strip.section == StripSection.call && strip.query.isEmpty) {
             // The call's own ground: the tint and the lime line the strip
             // shows it with.
@@ -603,7 +604,7 @@ class _Column extends ConsumerWidget {
                 ),
               ),
               VerticalDivider(width: 1, thickness: 1, color: context.neo.line),
-              Expanded(child: callView ?? const TeamScreen()),
+              Expanded(child: callView),
             ],
           );
         }
@@ -741,24 +742,29 @@ class _Results extends ConsumerWidget {
     final l10n = context.l10n;
     final matches = ref.watch(stripMatchesProvider(query)).value ?? const <DialContact>[];
     final number = extractPastedPhoneNumber(query);
-    Widget row(String name, String sub, String call, {required bool first, PresenceKind? presence}) => NeoRow(
+    Widget row(
+      String name,
+      String sub,
+      String call, {
+      required bool first,
+      PresenceKind? presence,
+      bool person = true,
+    }) => NeoRow(
       key: first ? const ValueKey('strip-result-first') : null,
       title: name,
       subtitle: sub,
       // Enter calls the first one.
       selected: first,
       onPressed: () => unawaited(ref.read(callStarterProvider).call(call)),
-      // In line with the field above.
-      leading: Padding(
-        padding: const EdgeInsetsDirectional.only(start: NeoSpace.s3),
-        child: Stack(
-          clipBehavior: Clip.none,
-          children: [
-            Avatar(name: name, diameter: 40),
-            if (presence != null) PositionedDirectional(bottom: 0, end: 0, child: PresenceMark(kind: presence)),
-          ],
-        ),
-      ),
+      leading: person
+          ? Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Avatar(name: name, diameter: NeoSize.avatarRow),
+                if (presence != null) PositionedDirectional(bottom: 0, end: 0, child: PresenceMark(kind: presence)),
+              ],
+            )
+          : const Icon(NeoIcons.call),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -784,7 +790,7 @@ class _Results extends ConsumerWidget {
             first: i == 0,
             presence: m.presence,
           ),
-        if (typed) row(formatNumber(number), l10n.call, number, first: matches.isEmpty),
+        if (typed) row(formatNumber(number), l10n.call, number, first: matches.isEmpty, person: false),
       ],
     );
   }
