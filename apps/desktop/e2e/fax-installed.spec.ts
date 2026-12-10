@@ -34,11 +34,13 @@ let child: ChildProcess;
 let browser: Browser;
 let fake: Awaited<ReturnType<typeof startFakePbx>>;
 
+/** Runs a PowerShell script whole (read from standard input PowerShell runs it line by line). */
 const ps = (script: string) =>
-	execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '-'], {
-		input: script,
-		encoding: 'utf8'
-	});
+	execFileSync(
+		'powershell.exe',
+		['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', Buffer.from(script, 'utf16le').toString('base64')],
+		{ encoding: 'utf8' }
+	);
 
 /** The NeoPBX fax printers the system has: names on Windows, CUPS's device lines on macOS. */
 function printers(): string {
@@ -183,7 +185,7 @@ test("another account of the computer cannot print through this account's printe
 		);
 		ps(
 			[
-				`net user faxbob '${pw}' /add | Out-Null`,
+				`New-LocalUser -Name faxbob -Password (ConvertTo-SecureString '${pw}' -AsPlainText -Force) -PasswordNeverExpires | Out-Null`,
 				`schtasks /create /tn neopbx-faxbob /tr "powershell -NoProfile -ExecutionPolicy Bypass -File ${script}" /sc once /st 23:59 /ru faxbob /rp '${pw}' /f | Out-Null`,
 				'schtasks /run /tn neopbx-faxbob | Out-Null'
 			].join('\n')
@@ -193,7 +195,7 @@ test("another account of the computer cannot print through this account's printe
 		console.log(said);
 		expect(said).toMatch(/whoami: .*faxbob/i);
 		expect(said).toMatch(/print: refused/);
-		ps('schtasks /delete /tn neopbx-faxbob /f | Out-Null; net user faxbob /delete | Out-Null');
+		ps('schtasks /delete /tn neopbx-faxbob /f | Out-Null; Remove-LocalUser -Name faxbob');
 	} else {
 		const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a`;
 		execFileSync('sudo', ['sysadminctl', '-addUser', 'faxbob', '-password', pw], { stdio: 'ignore' });

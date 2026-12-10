@@ -3,8 +3,9 @@
 The desktop app ([apps.md](apps.md)) brings a printer named **NeoPBX Fax**. A person prints from any
 program to it; the app shows the pages, asks for the number and sends them as a fax through the
 phone system they are signed in to, over the send route of [fax.md](fax.md). No driver is
-installed: the printer is an IPP Everywhere printer that the app serves on the loopback address,
-and each system's own driverless printing drives it.
+installed: on Linux and macOS the printer is an IPP Everywhere printer on the loopback address
+that the system's own driverless printing drives; on Windows it is Windows' own Microsoft Print To
+PDF driver writing into the account's folder, and Windows' own PDF renderer draws the pages.
 
 The printer is a program of its own, `neopbx-fax-printer` (`neopbx-server/cmd/neopbx-fax-printer`,
 package `neopbx-server/faxprinter`), written in Go without Electron or Node, so a native desktop
@@ -15,7 +16,8 @@ the program ends when the app goes.
 |---|---|
 | `faxprinter/ipp.go`, `printer.go`, `server.go` | The printer: IPP's encoding, the operations and attributes of an IPP Everywhere printer, the HTTP side on 127.0.0.1 and the app's channel |
 | `faxprinter/raster.go`, `jobs.go` | Printed pages to fax pages: PWG raster, Apple raster (URF) and JPEG read and placed on the fax page with the server's own page code (`fax/document`), the printouts in memory with their limits |
-| `faxprinter/setup.go`, `cups.go`, `windows.go`, `state.go` | The printer put into the system and taken out (CUPS on Linux and macOS, Windows' IPP class driver), the account's secret and port |
+| `faxprinter/setup.go`, `cups.go`, `windows.go`, `state.go` | The printer put into the system and taken out (CUPS on Linux and macOS, Microsoft Print To PDF on Windows), the account's secret and port |
+| `faxprinter/spool.go` | Windows: the printouts taken from the account's spool file and drawn with `Windows.Data.Pdf` |
 | `apps/desktop/src/fax/fax-printer-link.ts` | The app's side of the channel: starts the program, follows its events |
 | `apps/desktop/src/fax/fax-service.ts`, `fax-client.ts`, `fax-numbers.ts`, `../pages/fax.*` | The window, sending through the person's session, following the fax, the notifications |
 
@@ -78,7 +80,7 @@ trying, `printer-error-policy retry-job`); the app does not start by itself for 
 |---|---|---|---|
 | Linux | A CUPS queue `NeoPBX_Fax` (Linux's print dialogs show the queue's name; a second account of the computer gets `NeoPBX_Fax_<account>`), described as "NeoPBX Fax", whose driver CUPS builds from the printer itself (`ppd-name everywhere`). The program adds it over cupsd's local socket. | An account in CUPS's admin group (`lpadmin` on Debian and Ubuntu, where the first account is a member) adds it without a password. Any other account sees "Your account may not add printers. An administrator can allow it once." and **Set up the printer**, which asks for an administrator's password (pkexec) once and adds the account to the group. Without CUPS the app says to install it. | Removing the deb or rpm takes every account's fax queue out of CUPS; an upgrade keeps them. The AppImage has no uninstall step: turn the printer off in the settings before deleting it. |
 | macOS | The same CUPS queue, shown as "NeoPBX Fax". macOS's cupsd does not build the driver itself: `lpadmin -m everywhere` builds it from the printer's address without the secret, and the address with the secret goes in over the socket. | Administrators add it without a password. A standard account gets **Set up the printer**, which shows macOS's password dialog once and adds the account to `_lpadmin`. | None: a macOS app is removed by moving it to the Bin, which runs nothing. Turn the printer off in the settings first, or remove it in System Settings, Printers. |
-| Windows 10 and 11 | A printer on Windows' own IPP class driver (`Add-Printer -IppURL`), with no driver to download. Its security descriptor lets only this account print to it. | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. | Uninstalling runs `neopbx-fax-printer remove`, which removes this account's printer. An update keeps it. |
+| Windows 10 and 11 | A printer "NeoPBX Fax" on Windows' own Microsoft Print To PDF driver, whose port is a file in the account's folder (`fax-printer\spool\printout.pdf` in the app's data). The program takes each printout from there and draws its pages with Windows' own PDF renderer (`Windows.Data.Pdf`). Its security descriptor lets only this account print to it. Windows' IPP class driver against the IPP printer was the first choice: Windows adds that printer and renders a printout, but on the GitHub runners its IPP port never sent the job (#1094). | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. | Uninstalling runs `neopbx-fax-printer remove`, which removes this account's printer. An update keeps it. |
 
 The builds are unsigned (P60). Nothing of the printer needs a signature: Windows' IPP class driver
 and CUPS's driverless printing are the systems' own. Unsigned builds still bring the warnings of
@@ -89,27 +91,26 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
 - The printer listens on 127.0.0.1 only, on a port of its own (20000 to 32000, kept in the app's
   data), and refuses requests whose Host is not the loopback address, so nothing from the network
   and no web page reaches it.
-- Every print job needs the account's secret (32 random bytes, written as lowercase letters and digits, because Windows lowercases the address it sends): in CUPS as the password of the
-  printer's address, which CUPS shows to no other account (`lpstat -v` shows
-  `ipp://127.0.0.1:<port>/ipp/print`); on Windows in the address's path. Without it the printer
+- Every print job over IPP needs the account's secret (32 random bytes, written as lowercase
+  letters and digits): in CUPS as the password of the printer's address, which CUPS shows to no
+  other account (`lpstat -v` shows `ipp://127.0.0.1:<port>/ipp/print`). Without it the printer
   answers what it is and takes nothing.
 - On a computer with several signed-in accounts each has a printer of its own. Another account
   cannot print through it: CUPS takes jobs for the queue only from its account
   (`requesting-user-name-allowed`), and the Windows printer's security descriptor grants printing
-  to its account only. The second one to set up gets the name "NeoPBX Fax (<account>)".
+  to its account only.
+- On Windows the printouts go into the account's own folder, and the program moves each one away
+  from the spooler at once. The second one to set up gets the name "NeoPBX Fax (<account>)".
 - The secret is never on a command line another account could read: CUPS gets it over its
-  socket, and PowerShell gets its scripts as an encoded command, which Windows shows only to the
-  account itself and to administrators.
+  socket.
 - The app's channel needs a token that is new on every start and goes only through the pipe
   between the app and the program.
 - Printouts are held in the program's memory only, from the moment they arrive until they are
   sent or cancelled; nothing of them is written to disk. The printer's settings (secret, port,
   UUID) are in `fax-printer/state.json` in the app's data, readable by the account only.
 
-On Windows the printer gets a WSD port of Windows' own, which keeps the address with the secret
-in its settings. Other accounts' programs cannot use the printer (its security descriptor), but
-one that finds the address could send a document straight to the loopback port; #1082 follows
-that up.
+On Windows the printer writes into the account's own folder and has no address and no secret;
+its security descriptor is what keeps other accounts out.
 
 ## Limits
 
