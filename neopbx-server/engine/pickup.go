@@ -2,6 +2,8 @@ package engine
 
 import (
 	"context"
+	"sort"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 )
@@ -17,7 +19,9 @@ import (
 // journal records the picking device as a leg with the role "pickup" and
 // as the one who answered. A pickup that finds nothing, or that is not
 // allowed, is a call of its own that ends at once with the outcome
-// nothing_to_pick_up or pickup_refused.
+// nothing_to_pick_up or pickup_refused. A directed pickup is refused
+// before anything is looked up, so a refusal says nothing about whether a
+// call rings there (#352).
 type Pickup struct {
 	// Code starts a pickup, such as "*20*". Empty turns pickup off. With
 	// Config.DialCodes the code is the table's (FeaturePickup) instead,
@@ -66,12 +70,10 @@ func (e *Engine) pickup(c *Call, from Extension, dialled, rest string) {
 		dest, err := e.cfg.Directory.ResolveNumber(ctx, rest)
 		if err == nil && dest.Kind == DestinationExtension {
 			c.rec.To = Party{ExtensionID: dest.Extension.ID, Extension: dest.Extension.Number, Name: dest.Extension.Name, Number: dialled}
-			if t := e.ringingAt(dest.Extension.ID, from.ID); t != nil {
-				if e.cfg.Pickup.allowed(ctx, from, dest.Extension) {
-					target = t
-				} else {
-					refused = true
-				}
+			if e.cfg.Pickup.allowed(ctx, from, dest.Extension) {
+				target = e.ringingAt(dest.Extension.ID, from.ID)
+			} else {
+				refused = true
 			}
 		}
 	} else {
@@ -90,11 +92,15 @@ func (e *Engine) pickup(c *Call, from Extension, dialled, rest string) {
 // ringingAt returns the call that has rung longest at a device of the
 // extension userID, leaving out calls the picker made itself.
 func (e *Engine) ringingAt(userID, pickerID string) *Call {
+	var best *Call
+	var bestKey ringKey
 	for _, t := range e.order {
 		if userID == pickerID && !t.ended && !t.precall && t.state != CallTalking && t.state != CallEnded && t.app != nil && t.rec.From.ExtensionID != pickerID {
 			for _, device := range t.wakeDevices {
 				if device.ExtensionID == userID {
-					return t
+					if k := (ringKey{waiting: true, since: t.rec.StartedAt}); best == nil || k.before(bestKey) {
+						best, bestKey = t, k
+					}
 				}
 			}
 		}
@@ -103,17 +109,25 @@ func (e *Engine) ringingAt(userID, pickerID string) *Call {
 		}
 		for _, l := range t.legs {
 			if ringingLeg(l) && l.Device.ExtensionID == userID {
-				return t
+				if k := keyOf(l); best == nil || k.before(bestKey) {
+					best, bestKey = t, k
+				}
 			}
 		}
 	}
-	return nil
+	return best
 }
 
 // groupPickup returns the call that has rung longest at an extension the
-// picker may pick up.
+// picker may pick up: the ringing legs from the longest ringing on, the
+// first one at an extension the picker may pick up.
 func (e *Engine) groupPickup(ctx context.Context, picker Extension) *Call {
-	decided := map[string]bool{}
+	type candidate struct {
+		call *Call
+		ext  string
+		key  ringKey
+	}
+	var all []candidate
 	for _, t := range e.order {
 		if !pickable(t, picker.ID) {
 			continue
@@ -123,18 +137,44 @@ func (e *Engine) groupPickup(ctx context.Context, picker Extension) *Call {
 			if !ringingLeg(l) || id == "" || id == picker.ID {
 				continue
 			}
-			ok, seen := decided[id]
-			if !seen {
-				target, err := e.cfg.Directory.Extension(ctx, id)
-				ok = err == nil && e.cfg.Pickup.allowed(ctx, picker, target)
-				decided[id] = ok
-			}
-			if ok {
-				return t
-			}
+			all = append(all, candidate{call: t, ext: id, key: keyOf(l)})
+		}
+	}
+	sort.SliceStable(all, func(i, j int) bool { return all[i].key.before(all[j].key) })
+	decided := map[string]bool{}
+	for _, c := range all {
+		ok, seen := decided[c.ext]
+		if !seen {
+			target, err := e.cfg.Directory.Extension(ctx, c.ext)
+			ok = err == nil && e.cfg.Pickup.allowed(ctx, picker, target)
+			decided[c.ext] = ok
+		}
+		if ok {
+			return c.call
 		}
 	}
 	return nil
+}
+
+// ringKey orders ringing legs: a leg that rings comes before one that is
+// still being dialled, and among them the one that started first.
+type ringKey struct {
+	waiting bool
+	since   time.Time
+}
+
+func keyOf(l *Leg) ringKey {
+	if !l.RingingAt.IsZero() {
+		return ringKey{since: l.RingingAt}
+	}
+	return ringKey{waiting: true, since: l.StartedAt}
+}
+
+func (k ringKey) before(o ringKey) bool {
+	if k.waiting != o.waiting {
+		return !k.waiting
+	}
+	return k.since.Before(o.since)
 }
 
 // pickable reports whether a call rings and someone else than the picker

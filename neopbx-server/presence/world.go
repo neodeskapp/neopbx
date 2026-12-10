@@ -225,6 +225,11 @@ func (w *World) SeenFrom(extensionID int64) Seen {
 // department when its rule is PickupDepartment, or an account with
 // call.control in the target's department.
 func (w *World) MayPickUp(picker, target int64) bool {
+	return w.mayPickUp(picker, target, func(account int64) *access.Grants { return w.grants[account] })
+}
+
+// mayPickUp is MayPickUp with the picker's grants from grantsOf.
+func (w *World) mayPickUp(picker, target int64, grantsOf func(account int64) *access.Grants) bool {
 	p, ok1 := w.Extensions[picker]
 	t, ok2 := w.Extensions[target]
 	if !ok1 || !ok2 || !p.Enabled {
@@ -242,7 +247,7 @@ func (w *World) MayPickUp(picker, target int64) bool {
 		return true
 	}
 	if p.AccountID != nil {
-		if g := w.grants[*p.AccountID]; g != nil && g.HasIn("call.control", t.DepartmentID) {
+		if g := grantsOf(*p.AccountID); g != nil && g.HasIn("call.control", t.DepartmentID) {
 			return true
 		}
 	}

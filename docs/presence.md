@@ -96,17 +96,26 @@ change it; without that row pickup is off. `presence.PickupCode` is the default 
 - `*20*` alone picks up the call that has rung longest at any extension the caller may pick up
   (group pickup).
 
+"Rung longest" counts from when a phone started to ring, not from when the call started: a call
+that spent time in a menu or a queue before it rang waits behind one that has rung longer.
+
 The picking phone's channel joins the ringing call: the devices that still ring stop with "answered
 elsewhere", the caller is answered and bridged with the picking phone, and the call's journal names
 the picking device as the one who answered and as a leg with the role `pickup`; the ring segment
 closes with `picked_up`. A pickup that finds nothing is a call of its own that ends with
 `nothing_to_pick_up`; one at an extension the caller may not pick up ends with `pickup_refused`.
+The rule is checked before the engine looks for a ringing call, so a refused pickup ends the same
+way whether or not a call rings there, and tells nothing about the other extension.
 
 Who may pick up is a rule of the target's department (`department_presence.pickup`):
 
 - `department` (the default): every extension of the department, and people whose role brings
   `call.control` there;
 - `permission`: only people with `call.control` in the department.
+
+The engine asks `presence.Service.MayPickUp`. It reads the store again when extensions or devices
+changed since its last reading, and the picker's grants at every pickup, so a role that lost
+`call.control` picks up nothing from that moment.
 
 ## Keys of a device
 
@@ -129,7 +138,9 @@ profile's, plus `queue_login` and `status`. Provisioning does not read these key
 renders the keys of its own profile (#293).
 
 When someone other than the device's person lists the targets or saves the keys, a new target must
-be an extension both of them may see. A key the list already holds may stay.
+be an extension both of them may see. A key the list already holds may stay. Reading the keys
+shows the number and name of a target only to someone who may see that extension; for anyone else
+the key keeps its `extension_id` (so saving the list keeps it) with an empty `number` and `name`.
 
 ## Message lamps
 
