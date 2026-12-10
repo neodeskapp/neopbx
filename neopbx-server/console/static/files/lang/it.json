@@ -7151,6 +7151,7 @@
     "handset_empty": "Nessun interno",
     "handset_failed": "Non è stato possibile modificare il portatile.",
     "handset_line": "Portatile {slot}",
+    "handset_next_fetch": "Non è stato possibile avvisare la base. Applicherà la modifica al prossimo scaricamento delle impostazioni.",
     "handset_remove": "Rimuovi",
     "handset_remove_message": "Il portatile resta registrato sulla base e non può chiamare finché non riceve di nuovo un interno.",
     "handset_remove_title": "Togliere il portatile {slot} da {number}?",

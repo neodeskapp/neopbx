@@ -7151,6 +7151,7 @@
     "handset_empty": "没有分机",
     "handset_failed": "无法更改子机。",
     "handset_line": "子机 {slot}",
+    "handset_next_fetch": "暂时无法通知基站。基站下次获取设置时会应用此更改。",
     "handset_remove": "移除",
     "handset_remove_message": "子机仍与基站配对，在重新获得分机前无法拨打电话。",
     "handset_remove_title": "要将子机 {slot} 从 {number} 移除吗？",

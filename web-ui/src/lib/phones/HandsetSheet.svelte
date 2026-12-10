@@ -74,6 +74,7 @@
 			toast.success(
 				t('phones.handset_saved_done', { slot: String(slot), number: h?.extension_number ?? '' })
 			);
+			if (saved.resync_error) toast.info(t('phones.handset_next_fetch'));
 			onsaved(saved);
 			onclose();
 		}

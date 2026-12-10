@@ -94,6 +94,9 @@ export const Phone = v.object({
 		v.object({ at: v.string(), address: v.string(), user_agent: v.string(), firmware: v.string() })
 	),
 	redirect_error: v.nullable(v.string()),
+	// On a handset change the base could not be told of: it takes the
+	// change at its next fetch
+	resync_error: v.optional(v.string()),
 	created_at: v.string(),
 	updated_at: v.string()
 });

@@ -11,6 +11,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
+	"github.com/neodeskapp/neopbx/neopbx-server/logging"
+	link "github.com/neodeskapp/neopbx/neopbx-server/pbx"
 	prov "github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
@@ -159,9 +161,44 @@ func (h *handlers) setHandset(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "phone", err)
 		return
 	}
-	h.audit(r, "phone.handset_set", updated, map[string]any{"slot": slot, "device_id": *in.DeviceID,
-		"device_id_before": replaced, "url_rotated": updated.TokenGeneration != before.TokenGeneration})
-	kit.OK(w, r, h.viewOf(updated))
+	told, code := h.tellBase(r, updated)
+	h.audit(r, "phone.handset_set", told, map[string]any{"slot": slot, "device_id": *in.DeviceID,
+		"device_id_before": replaced, "url_rotated": updated.TokenGeneration != before.TokenGeneration, "resync": resyncResult(code)})
+	v := h.viewOf(told)
+	v.ResyncError = code
+	kit.OK(w, r, v)
+}
+
+// tellBase sends the base the check-sync NOTIFY after a handset change, as
+// POST /api/phones/{id}/resync does, so a removed or replaced handset's
+// login stops working on the base at once (#1120). When the base cannot be
+// told, the change stands and the base takes it at its next fetch; the
+// code says why.
+func (h *handlers) tellBase(r *http.Request, ph prov.Phone) (prov.Phone, *string) {
+	res, err := h.svc.ResyncPhone(r.Context(), ph, false)
+	if err != nil {
+		code := "resync_failed"
+		switch {
+		case errors.Is(err, prov.ErrNoNotifier):
+			code = "asterisk_off"
+		case errors.Is(err, link.ErrNoContact):
+			code = "phone_unreachable"
+		case errors.Is(err, link.ErrNotRunning):
+			code = "asterisk_not_running"
+		default:
+			logging.Logf("provisioning", "WARN: tell %s of its handsets: %v", ph, err)
+		}
+		return ph, &code
+	}
+	ph.WindowUntil, ph.WindowAddress = res.WindowUntil, res.WindowAddress
+	return ph, nil
+}
+
+func resyncResult(code *string) string {
+	if code == nil {
+		return "sent"
+	}
+	return *code
 }
 
 // handsetDevice checks an existing device for a handset: it exists, the
@@ -219,6 +256,9 @@ func (h *handlers) removeHandset(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "phone", err)
 		return
 	}
-	h.audit(r, "phone.handset_removed", updated, map[string]any{"slot": slot, "device_id": removed})
-	kit.OK(w, r, h.viewOf(updated))
+	told, code := h.tellBase(r, updated)
+	h.audit(r, "phone.handset_removed", told, map[string]any{"slot": slot, "device_id": removed, "resync": resyncResult(code)})
+	v := h.viewOf(told)
+	v.ResyncError = code
+	kit.OK(w, r, v)
 }

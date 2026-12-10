@@ -7151,6 +7151,7 @@
     "handset_empty": "कोई एक्सटेंशन नहीं",
     "handset_failed": "हैंडसेट बदला नहीं जा सका।",
     "handset_line": "हैंडसेट {slot}",
+    "handset_next_fetch": "बेस को अभी सूचित नहीं किया जा सका। अगली बार सेटिंग्स लेते समय वह बदलाव लागू करेगा।",
     "handset_remove": "हटाएँ",
     "handset_remove_message": "हैंडसेट बेस से जुड़ा रहता है और दोबारा एक्सटेंशन मिलने तक कॉल नहीं कर सकता।",
     "handset_remove_title": "हैंडसेट {slot} को {number} से हटाएँ?",

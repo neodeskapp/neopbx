@@ -7151,6 +7151,7 @@
     "handset_empty": "Fără interior",
     "handset_failed": "Receptorul nu a putut fi schimbat.",
     "handset_line": "Receptorul {slot}",
+    "handset_next_fetch": "Baza nu a putut fi anunțată acum. Preia modificarea data viitoare când își descarcă setările.",
     "handset_remove": "Elimină",
     "handset_remove_message": "Receptorul rămâne înregistrat pe bază și nu poate suna până nu primește din nou un interior.",
     "handset_remove_title": "Scoți receptorul {slot} de pe {number}?",

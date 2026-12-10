@@ -68191,6 +68191,11 @@
             "type": ["string", "null"],
             "description": "On an update: redirect_failed when the redirect service could not follow a new URL or MAC address; null otherwise."
           },
+          "resync_error": {
+            "type": "string",
+            "enum": ["asterisk_off", "asterisk_not_running", "phone_unreachable", "resync_failed"],
+            "description": "Only on a handset change of a DECT base that could not be told to fetch its file again: why. The change stands and the base takes it at its next fetch. Absent when the base was told."
+          },
           "last_fetch": {
             "oneOf": [
               {

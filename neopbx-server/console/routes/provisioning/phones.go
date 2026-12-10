@@ -43,9 +43,12 @@ type phoneView struct {
 	WindowAddress *string `json:"window_address"`
 	// RedirectError is set on an update the redirect service could not
 	// follow; null otherwise.
-	RedirectError *string    `json:"redirect_error"`
-	CreatedAt     httpx.Time `json:"created_at"`
-	UpdatedAt     httpx.Time `json:"updated_at"`
+	RedirectError *string `json:"redirect_error"`
+	// ResyncError is set on a handset change the base could not be told
+	// of (#1120): it takes the change at its next fetch. Absent otherwise.
+	ResyncError *string    `json:"resync_error,omitempty"`
+	CreatedAt   httpx.Time `json:"created_at"`
+	UpdatedAt   httpx.Time `json:"updated_at"`
 }
 
 type lastFetchView struct {

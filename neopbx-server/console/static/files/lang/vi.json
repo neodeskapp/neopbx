@@ -7151,6 +7151,7 @@
     "handset_empty": "Không có số máy nhánh",
     "handset_failed": "Không đổi được tay con.",
     "handset_line": "Tay con {slot}",
+    "handset_next_fetch": "Hiện không báo được cho trạm gốc. Trạm gốc sẽ áp dụng thay đổi khi lấy cài đặt lần tới.",
     "handset_remove": "Gỡ",
     "handset_remove_message": "Tay con vẫn ghép với đế và không gọi được cho đến khi có lại số máy nhánh.",
     "handset_remove_title": "Gỡ tay con {slot} khỏi {number}?",

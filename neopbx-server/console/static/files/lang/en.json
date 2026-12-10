@@ -7151,6 +7151,7 @@
     "handset_empty": "No extension",
     "handset_failed": "The handset could not be changed.",
     "handset_line": "Handset {slot}",
+    "handset_next_fetch": "The base could not be told now. It takes the change when it next fetches its settings.",
     "handset_remove": "Remove",
     "handset_remove_message": "The handset stays paired with the base and cannot call until it gets an extension again.",
     "handset_remove_title": "Take handset {slot} off {number}?",

@@ -7151,6 +7151,7 @@
     "handset_empty": "Brak numeru wewnętrznego",
     "handset_failed": "Nie udało się zmienić słuchawki.",
     "handset_line": "Słuchawka {slot}",
+    "handset_next_fetch": "Nie udało się teraz powiadomić stacji bazowej. Przyjmie zmianę przy następnym pobraniu ustawień.",
     "handset_remove": "Usuń",
     "handset_remove_message": "Słuchawka pozostaje zarejestrowana w bazie i nie może dzwonić, dopóki znów nie dostanie numeru wewnętrznego.",
     "handset_remove_title": "Odłączyć słuchawkę {slot} od {number}?",

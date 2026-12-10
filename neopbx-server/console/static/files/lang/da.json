@@ -7151,6 +7151,7 @@
     "handset_empty": "Intet lokalnummer",
     "handset_failed": "Håndsættet kunne ikke ændres.",
     "handset_line": "Håndsæt {slot}",
+    "handset_next_fetch": "Basen kunne ikke få besked nu. Den tager ændringen, næste gang den henter sine indstillinger.",
     "handset_remove": "Fjern",
     "handset_remove_message": "Håndsættet forbliver tilmeldt basestationen og kan ikke ringe, før det får et lokalnummer igen.",
     "handset_remove_title": "Tag håndsæt {slot} af {number}?",

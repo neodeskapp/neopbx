@@ -7151,6 +7151,7 @@
     "handset_empty": "Ingen internnummer",
     "handset_failed": "Håndsettet kunne ikke endres.",
     "handset_line": "Håndsett {slot}",
+    "handset_next_fetch": "Basen kunne ikke varsles nå. Den tar endringen neste gang den henter innstillingene sine.",
     "handset_remove": "Fjern",
     "handset_remove_message": "Håndsettet forblir registrert på basestasjonen og kan ikke ringe før det får et internnummer igjen.",
     "handset_remove_title": "Ta håndsett {slot} av {number}?",

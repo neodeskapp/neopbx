@@ -7151,6 +7151,7 @@
     "handset_empty": "Dahili yok",
     "handset_failed": "El cihazı değiştirilemedi.",
     "handset_line": "El cihazı {slot}",
+    "handset_next_fetch": "Baz istasyonuna şu an haber verilemedi. Değişikliği ayarlarını bir sonraki alışında uygular.",
     "handset_remove": "Kaldır",
     "handset_remove_message": "El cihazı baz istasyonuna kayıtlı kalır ve yeniden bir dahili alana kadar arama yapamaz.",
     "handset_remove_title": "El cihazı {slot}, {number} dahilisinden ayrılsın mı?",

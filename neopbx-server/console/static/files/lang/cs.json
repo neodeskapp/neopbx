@@ -7151,6 +7151,7 @@
     "handset_empty": "Žádná linka",
     "handset_failed": "Sluchátko se nepodařilo změnit.",
     "handset_line": "Sluchátko {slot}",
+    "handset_next_fetch": "Základnu teď nešlo upozornit. Změnu převezme, až si příště stáhne nastavení.",
     "handset_remove": "Odebrat",
     "handset_remove_message": "Sluchátko zůstane přihlášené na základně a nemůže volat, dokud znovu nedostane linku.",
     "handset_remove_title": "Odebrat sluchátko {slot} z {number}?",

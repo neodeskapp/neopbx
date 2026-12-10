@@ -451,6 +451,8 @@ on the base.
 | The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
 | A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
 | A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+| A change of a phone made on a copy read before another change landed is refused (412 `changed_meanwhile`), so an edit of the base cannot write back a handset removed in the meantime or an older URL (#1119) | `UpdatePhone` compares the phone's `updated_at` with the copy's (`Phone.Version`) and holds the row (`FOR UPDATE` on PostgreSQL); every write moves `updated_at` |
+| After a handset change the base is told to fetch its file again (the check-sync NOTIFY, as `POST /api/phones/{id}/resync`), so a removed or replaced handset's login stops working on the base at once. When the base cannot be told (no Asterisk, not registered), the change stands, the answer has `resync_error` and the console says the base takes it at its next fetch (#1120) | the handset routes |
 
 `PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
 (`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`

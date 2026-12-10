@@ -7151,6 +7151,7 @@
     "handset_empty": "内線なし",
     "handset_failed": "子機を変更できませんでした。",
     "handset_line": "子機 {slot}",
+    "handset_next_fetch": "いまは親機に通知できませんでした。次に設定を取得するときに変更が反映されます。",
     "handset_remove": "削除",
     "handset_remove_message": "子機は親機に登録されたままで、内線が再び割り当てられるまで発信できません。",
     "handset_remove_title": "子機 {slot} を {number} から外しますか？",

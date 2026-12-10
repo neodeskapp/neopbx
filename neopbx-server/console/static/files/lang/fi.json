@@ -7151,6 +7151,7 @@
     "handset_empty": "Ei alanumeroa",
     "handset_failed": "Luuria ei voitu muuttaa.",
     "handset_line": "Luuri {slot}",
+    "handset_next_fetch": "Tukiasemalle ei voitu nyt ilmoittaa. Se ottaa muutoksen käyttöön, kun se seuraavan kerran hakee asetuksensa.",
     "handset_remove": "Poista",
     "handset_remove_message": "Luuri pysyy rekisteröitynä tukiasemaan eikä voi soittaa ennen kuin se saa taas alanumeron.",
     "handset_remove_title": "Irrotetaanko luuri {slot} numerosta {number}?",

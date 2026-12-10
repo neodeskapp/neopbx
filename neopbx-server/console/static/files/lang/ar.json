@@ -7151,6 +7151,7 @@
     "handset_empty": "لا يوجد رقم داخلي",
     "handset_failed": "تعذّر تغيير السماعة.",
     "handset_line": "السماعة {slot}",
+    "handset_next_fetch": "تعذّر إبلاغ القاعدة الآن. ستطبّق التغيير عند جلب إعداداتها في المرة القادمة.",
     "handset_remove": "إزالة",
     "handset_remove_message": "تبقى السماعة مقترنة بالقاعدة ولا يمكنها الاتصال حتى تحصل على رقم داخلي من جديد.",
     "handset_remove_title": "فصل السماعة {slot} عن {number}؟",
