@@ -7151,6 +7151,7 @@
     "reason_not_ready": "The phone's file cannot be written yet: it needs a device that is on and the address for phones.",
     "reason_placeholder": "An empty file the phone asks for on its way.",
     "reason_rate_limited": "Too many requests from this address.",
+    "reason_tls_refused": "The secure connection failed before any request: the phone's firmware is too old for TLS 1.2, or the phone does not trust the server's certificate.",
     "reason_unknown_file": "The phone asked for a file it does not get.",
     "reason_unknown_phone": "No phone has this URL or MAC address.",
     "reason_untrusted_proxy": "The request came through an untrusted proxy, so its address says nothing.",

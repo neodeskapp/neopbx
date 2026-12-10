@@ -7151,6 +7151,7 @@
     "reason_not_ready": "Chưa ghi được tệp của điện thoại: nó cần một thiết bị đang bật và địa chỉ cho điện thoại.",
     "reason_placeholder": "Một tệp rỗng điện thoại yêu cầu trên đường.",
     "reason_rate_limited": "Quá nhiều yêu cầu từ địa chỉ này.",
+    "reason_tls_refused": "Kết nối bảo mật thất bại trước mọi yêu cầu: firmware của điện thoại quá cũ cho TLS 1.2, hoặc điện thoại không tin chứng chỉ của máy chủ.",
     "reason_unknown_file": "Điện thoại yêu cầu một tệp mà nó không được nhận.",
     "reason_unknown_phone": "Không có điện thoại nào có URL hoặc địa chỉ MAC này.",
     "reason_untrusted_proxy": "Yêu cầu đến qua proxy không tin cậy nên địa chỉ của nó không có ý nghĩa.",

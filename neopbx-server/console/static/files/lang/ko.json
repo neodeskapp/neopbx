@@ -7151,6 +7151,7 @@
     "reason_not_ready": "아직 전화기 파일을 작성할 수 없습니다. 켜진 장치와 전화기용 주소가 필요합니다.",
     "reason_placeholder": "전화기가 도중에 요청하는 빈 파일입니다.",
     "reason_rate_limited": "이 주소에서 요청이 너무 많습니다.",
+    "reason_tls_refused": "요청 전에 보안 연결이 실패했습니다. 전화기 펌웨어가 TLS 1.2를 지원하기에 너무 오래되었거나 전화기가 서버 인증서를 신뢰하지 않습니다.",
     "reason_unknown_file": "전화기가 받지 않는 파일을 요청했습니다.",
     "reason_unknown_phone": "이 URL이나 MAC 주소를 가진 전화기가 없습니다.",
     "reason_untrusted_proxy": "신뢰하지 않는 프록시를 통한 요청이라 주소로는 알 수 있는 것이 없습니다.",

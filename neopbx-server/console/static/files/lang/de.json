@@ -7151,6 +7151,7 @@
     "reason_not_ready": "Die Datei des Telefons kann noch nicht geschrieben werden: Es braucht ein eingeschaltetes Gerät und die Adresse für Telefone.",
     "reason_placeholder": "Eine leere Datei, nach der das Telefon unterwegs fragt.",
     "reason_rate_limited": "Zu viele Anfragen von dieser Adresse.",
+    "reason_tls_refused": "Die sichere Verbindung ist vor jeder Anfrage gescheitert: Die Firmware des Telefons ist zu alt für TLS 1.2, oder das Telefon vertraut dem Zertifikat des Servers nicht.",
     "reason_unknown_file": "Das Telefon hat nach einer Datei gefragt, die es nicht bekommt.",
     "reason_unknown_phone": "Kein Telefon hat diese URL oder MAC-Adresse.",
     "reason_untrusted_proxy": "Die Anfrage kam über einen nicht vertrauten Proxy, ihre Adresse sagt also nichts.",

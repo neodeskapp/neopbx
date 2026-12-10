@@ -7151,6 +7151,7 @@
     "reason_not_ready": "Telefonens fil kan ikke skrives endnu: den skal have en tændt enhed og adressen til telefoner.",
     "reason_placeholder": "En tom fil, telefonen beder om undervejs.",
     "reason_rate_limited": "For mange forespørgsler fra denne adresse.",
+    "reason_tls_refused": "Den sikre forbindelse mislykkedes før nogen anmodning: telefonens firmware er for gammel til TLS 1.2, eller telefonen stoler ikke på serverens certifikat.",
     "reason_unknown_file": "Telefonen bad om en fil, den ikke får.",
     "reason_unknown_phone": "Ingen telefon har denne URL eller MAC-adresse.",
     "reason_untrusted_proxy": "Forespørgslen kom gennem en proxy, der ikke er betroet, så dens adresse siger intet.",

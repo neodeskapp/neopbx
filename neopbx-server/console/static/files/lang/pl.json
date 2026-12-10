@@ -7151,6 +7151,7 @@
     "reason_not_ready": "Pliku telefonu nie można jeszcze zapisać: potrzebuje włączonego urządzenia i adresu dla telefonów.",
     "reason_placeholder": "Pusty plik, o który telefon prosi po drodze.",
     "reason_rate_limited": "Zbyt wiele żądań z tego adresu.",
+    "reason_tls_refused": "Bezpieczne połączenie nie powiodło się przed żadnym żądaniem: oprogramowanie telefonu jest za stare na TLS 1.2 albo telefon nie ufa certyfikatowi serwera.",
     "reason_unknown_file": "Telefon poprosił o plik, którego nie dostaje.",
     "reason_unknown_phone": "Żaden telefon nie ma tego adresu URL ani adresu MAC.",
     "reason_untrusted_proxy": "Żądanie przyszło przez niezaufany serwer proxy, więc jego adres nic nie mówi.",

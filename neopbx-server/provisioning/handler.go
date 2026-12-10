@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -42,6 +43,10 @@ type Service struct {
 	// proxySeen is the last time, in Unix milliseconds, a phone's request
 	// came through an untrusted proxy; 0 for never.
 	proxySeen atomic.Int64
+	// handshakes holds when each address last got a tls_refused line, so
+	// a client that retries gets one line a minute
+	handshakesMu sync.Mutex
+	handshakes   map[string]time.Time
 }
 
 // UntrustedProxySeen is the last time a phone's request came through a
@@ -176,6 +181,10 @@ const (
 	ReasonNotReady     = "not_ready"
 	ReasonProxy        = "untrusted_proxy"
 	ReasonError        = "error"
+	// ReasonTLSRefused: the connection ended before its TLS handshake
+	// did, a firmware without TLS 1.2 or the listener's cipher suites, or
+	// a phone that does not trust the server's certificate
+	ReasonTLSRefused = "tls_refused"
 )
 
 // refusal is the one answer every refused request gets, so an unknown
@@ -493,4 +502,34 @@ func sortedKeys[V any](m map[string]V) []string {
 	}
 	slices.Sort(out)
 	return out
+}
+
+// HandshakeFailed writes a tls_refused line to the fetch log for a phone's
+// TLS connection that ended before its handshake did. The client sent no
+// request, so the line has its address and no phone; an address gets one
+// line a minute.
+func (s *Service) HandshakeFailed(f HandshakeFailure) {
+	now := s.now()
+	s.handshakesMu.Lock()
+	if s.handshakes == nil {
+		s.handshakes = map[string]time.Time{}
+	}
+	if last, ok := s.handshakes[f.Address]; ok && now.Sub(last) < time.Minute {
+		s.handshakesMu.Unlock()
+		return
+	}
+	s.handshakes[f.Address] = now
+	if len(s.handshakes) > 10000 {
+		for a, t := range s.handshakes {
+			if now.Sub(t) >= time.Minute {
+				delete(s.handshakes, a)
+			}
+		}
+	}
+	s.handshakesMu.Unlock()
+	line := Fetch{At: now.UTC(), Address: f.Address, Reason: ReasonTLSRefused,
+		Result: "refused", Secure: true, Certificate: CertNone}
+	if err := s.Store.RecordFetch(context.Background(), line); err != nil {
+		logging.Logf("provisioning", "ERROR: record a refused handshake: %v", err)
+	}
 }

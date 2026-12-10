@@ -225,6 +225,8 @@ type Server struct {
 	// security refuses blocked addresses; nil without a store.
 	security *security.Service
 	trust    httpx.TrustProxy
+	// phones is the desk phone provisioning engine, nil without a store.
+	phones *provisioning.Service
 }
 
 // New builds the console: its services, its routes and the pipeline.
@@ -548,7 +550,7 @@ func New(o Options) (*Server, error) {
 		}
 		livechat.Register(d, auth, o.Widgets, chatService)
 	}
-	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
+	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy, phones: phones}
 	if o.WebCaller.Devices == nil && o.Calling != nil {
 		// The web caller's devices are core calling's (#214).
 		o.WebCaller.Devices = webDevices{s: o.Calling, max: func() int {
@@ -605,6 +607,10 @@ func (s *Server) Auth() *authn.Service { return s.auth }
 
 // Deps is the bundle the route groups got, for tests and the start.
 func (s *Server) Deps() *kit.Deps { return s.deps }
+
+// Phones is the desk phone provisioning engine, nil without a store. The
+// phones' own listeners log failed TLS handshakes through it.
+func (s *Server) Phones() *provisioning.Service { return s.phones }
 
 // WebCaller is the web caller's SIP socket, nil without a store.
 func (s *Server) WebCaller() *sipws.Proxy { return s.webCaller }

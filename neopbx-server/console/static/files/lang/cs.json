@@ -7151,6 +7151,7 @@
     "reason_not_ready": "Soubor telefonu zatím nelze zapsat: potřebuje zapnuté zařízení a adresu pro telefony.",
     "reason_placeholder": "Prázdný soubor, o který telefon žádá cestou.",
     "reason_rate_limited": "Příliš mnoho požadavků z této adresy.",
+    "reason_tls_refused": "Zabezpečené spojení selhalo před jakýmkoli požadavkem: firmware telefonu je pro TLS 1.2 příliš starý, nebo telefon nedůvěřuje certifikátu serveru.",
     "reason_unknown_file": "Telefon požádal o soubor, který nedostává.",
     "reason_unknown_phone": "Žádný telefon nemá tuto adresu URL ani adresu MAC.",
     "reason_untrusted_proxy": "Požadavek přišel přes nedůvěryhodnou proxy, takže jeho adresa nic neříká.",

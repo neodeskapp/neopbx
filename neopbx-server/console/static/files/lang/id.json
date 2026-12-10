@@ -7151,6 +7151,7 @@
     "reason_not_ready": "File telepon belum dapat ditulis: telepon butuh perangkat yang aktif dan alamat untuk telepon.",
     "reason_placeholder": "File kosong yang diminta telepon dalam prosesnya.",
     "reason_rate_limited": "Terlalu banyak permintaan dari alamat ini.",
+    "reason_tls_refused": "Koneksi aman gagal sebelum ada permintaan: firmware telepon terlalu lama untuk TLS 1.2, atau telepon tidak memercayai sertifikat server.",
     "reason_unknown_file": "Telepon meminta file yang tidak ia terima.",
     "reason_unknown_phone": "Tidak ada telepon dengan URL atau alamat MAC ini.",
     "reason_untrusted_proxy": "Permintaan datang lewat proxy yang tidak dipercaya, jadi alamatnya tidak berarti apa-apa.",

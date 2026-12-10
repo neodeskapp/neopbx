@@ -488,8 +488,14 @@ Who attacks, and what holds them off:
 Every request of a phone goes into the fetch log: time, address, User-Agent, file, answer, the
 reason (`config`, `bootstrap`, `placeholder`, `address_locked`, `rate_limited`, `unknown_phone`,
 `wrong_token`, `unknown_file`, `user_agent_mismatch`, `mac_mismatch`, `certificate_invalid`,
-`certificate_required`, `needs_https`, `first_contact`, `not_ready`, `error`), whether it came over
-HTTPS and what the device certificate was. An address that is locked out or over its limit gets one
+`certificate_required`, `needs_https`, `first_contact`, `not_ready`, `error`, `tls_refused`), whether it
+came over HTTPS and what the device certificate was. On the phones' own HTTPS listener a connection
+that ends before its TLS handshake did is a `tls_refused` line with the address and nothing else: the
+client sent no request, so there is no file, User-Agent or phone. That is a firmware without TLS 1.2
+or the listener's cipher suites, or a phone that does not trust the server's certificate. The
+listener notes each client hello and reports a connection that closes without a finished handshake
+(`provisioning.PhoneServer`); an address gets one such line a minute, and a port scan that sends no
+client hello gets none. An address that is locked out or over its limit gets one
 line per lockout or minute, not one per request, so a scanner cannot fill the store or push the
 phones' lines out. Requests that name a known phone also go into the audit
 log (`phone.config_fetched`, `phone.config_refused`), and a lockout as `provisioning.address_locked`;

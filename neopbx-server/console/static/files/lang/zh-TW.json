@@ -7151,6 +7151,7 @@
     "reason_not_ready": "暫時無法生成話機的檔案：它需要一個已啟用的裝置和話機使用的地址。",
     "reason_placeholder": "話機在過程中請求的空檔案。",
     "reason_rate_limited": "來自該地址的請求過多。",
+    "reason_tls_refused": "在任何請求之前安全連線就失敗了：電話韌體太舊，不支援 TLS 1.2，或電話不信任伺服器的憑證。",
     "reason_unknown_file": "話機請求了它不會獲得的檔案。",
     "reason_unknown_phone": "沒有話機使用這個 URL 或 MAC 地址。",
     "reason_untrusted_proxy": "請求經過不受信任的代理，因此其地址不能說明任何問題。",
