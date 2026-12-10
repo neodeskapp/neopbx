@@ -193,8 +193,8 @@ describe('PhoneSheet', () => {
 describe('ModelCatalogue', () => {
 	test('a model a real phone was tested on says so, the others do not, and each shows its firmware line', () => {
 		const all = models.data.items as unknown as PhoneModel[];
-		const tested = { ...all[0], firmware: '2.12', tested_firmware: '2.12.24.19' };
-		const untested = { ...all[1], firmware: '' };
+		const tested: PhoneModel = { ...all[0]!, firmware: '2.12', tested_firmware: '2.12.24.19' };
+		const untested: PhoneModel = { ...all[1]!, firmware: '' };
 		render(ModelCatalogue, {
 			vendors: vendors.data.items as unknown as PhoneVendor[],
 			models: [tested, untested]
