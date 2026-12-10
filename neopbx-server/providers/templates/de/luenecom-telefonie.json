@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "id": "luenecom-telefonie",
+  "country": "DE",
+  "provider": "lünecom",
+  "product": "Telefonie (Glasfaser)",
+  "sources": [
+    {
+      "url": "https://luenecom.de/hubfs/anleitung-telefonie-einrichtung-fritzbox-glasfaser-luenecom.pdf?hsLang=de-de",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.luenecom.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The number registers with its area code, such as 03023125000; the user name (lcm…) and password are on the order confirmation. lünecom's guide shows the registrar in its screenshot of the settings.",
+        "lünecom names no transport; sip.luenecom.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://luenecom.de/hubfs/anleitung-telefonie-einrichtung-fritzbox-glasfaser-luenecom.pdf?hsLang=de-de"
+        ],
+        "/mode": [
+          "https://luenecom.de/hubfs/anleitung-telefonie-einrichtung-fritzbox-glasfaser-luenecom.pdf?hsLang=de-de"
+        ],
+        "/quirks": [
+          "https://luenecom.de/hubfs/anleitung-telefonie-einrichtung-fritzbox-glasfaser-luenecom.pdf?hsLang=de-de"
+        ],
+        "/registrar": [
+          "https://luenecom.de/hubfs/anleitung-telefonie-einrichtung-fritzbox-glasfaser-luenecom.pdf?hsLang=de-de"
+        ],
+        "/transports": [
+          "https://luenecom.de/hubfs/anleitung-telefonie-einrichtung-fritzbox-glasfaser-luenecom.pdf?hsLang=de-de"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
