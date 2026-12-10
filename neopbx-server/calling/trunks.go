@@ -189,7 +189,7 @@ func TrunkConfig(t Trunk, password string, dids []string) (astconf.Trunk, provid
 		g := t.Settings
 		codecs := g.Codecs
 		if len(codecs) == 0 {
-			codecs = []string{"alaw", "ulaw"}
+			codecs = slices.Clone(providers.DefaultCodecs)
 		}
 		header := ""
 		switch g.CallerIDMode {

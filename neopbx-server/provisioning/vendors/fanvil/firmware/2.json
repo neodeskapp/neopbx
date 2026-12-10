@@ -1,0 +1,17 @@
+{
+  "name": "2.4 and later",
+  "sources": [
+    {"title": "How to use auto config to automatically batch production configuration files, section 2 (the SIP line fields of the exported text file)", "version": "V1.1, 2021-11-03", "url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7073.html"},
+    {"title": "User guide for static provision (CFG, TXT and XML files by MAC address)", "version": "V1.1, 2021-11-03", "url": "https://www.fanvil.com/service/help/faq/auto%20provision/20220120/7074.html"}
+  ],
+  "settings": [
+    "SIPN Display Name",
+    "SIPN Enable Reg",
+    "SIPN Enable Rport",
+    "SIPN Phone Number",
+    "SIPN Register Addr",
+    "SIPN Register Port",
+    "SIPN Register Pswd",
+    "SIPN Register User"
+  ]
+}
