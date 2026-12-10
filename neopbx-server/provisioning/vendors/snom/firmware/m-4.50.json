@@ -1,0 +1,52 @@
+{
+  "name": "4.50 (M300, M400, M700, M900)",
+  "sources": [
+    {
+      "title": "Snom: Provisioning Guide M900, M700, M300 Base Stations, firmware 4.50 and higher (Global, Server and Extension Settings)",
+      "version": "v1.06, 2022-09-21",
+      "url": "https://service.snom.com/download/attachments/234332150/UM_Provisioning_Guide_M900_M700_M300_en.pdf"
+    },
+    {
+      "title": "Snom Service Hub: DECT M-Series Provisioning (removing an account: user_active off, subscr_sip_hs_idx emptied)",
+      "version": "page as of 2026-12-10",
+      "url": "https://service.snom.com/display/wiki/DECT+M-Series+Provisioning"
+    }
+  ],
+  "settings": [
+    "codec_priority_list",
+    "http_pass",
+    "http_user",
+    "language",
+    "ntp_refresh_timer",
+    "ntp_server",
+    "setting_server",
+    "sip_check_sync_always_reboot",
+    "srv_sip_server_alias",
+    "srv_sip_transport",
+    "srv_srtp_auth",
+    "subscr_sip_hs_idx",
+    "subscr_sip_line_name",
+    "subscr_sip_ua_data_server_id",
+    "subscr_sip_ua_subscribed_hs",
+    "syslog_server",
+    "syslog_server_port",
+    "syslog_tls",
+    "timezone",
+    "timezone_by_country_region",
+    "tone_scheme",
+    "user_active",
+    "user_dtmf_info",
+    "user_expiry",
+    "user_host",
+    "user_mailnumber",
+    "user_name",
+    "user_outbound",
+    "user_pass",
+    "user_pname",
+    "user_realname",
+    "user_srtp",
+    "vlan_id",
+    "vlan_qos",
+    "web_language"
+  ]
+}

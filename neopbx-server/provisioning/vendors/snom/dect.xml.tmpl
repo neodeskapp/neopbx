@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX writes this file for the Snom {{.ModelName}} {{.MACColons}} alone. It holds the SIP
+     passwords of the base's handsets and is sent only over HTTPS. Settings named after Snom's
+     Provisioning Guide M900, M700, M300 (firmware 4.50 and higher). -->
+<settings>
+  <global>
+    <!-- Provisioning: the base's own URL; check-sync reboots only when it says so -->
+    <setting_server>{{x .ProvisioningURL}}</setting_server>
+    <sip_check_sync_always_reboot>off</sip_check_sync_always_reboot>
+{{- if .AdminPassword}}
+    <!-- The base's web interface -->
+    <http_user>admin</http_user>
+    <http_pass>{{x .AdminPassword}}</http_pass>
+{{- end}}
+    <!-- Language, time and tones -->
+{{- if .LanguageName}}
+    <language>{{x .LanguageName}}</language>
+{{- end}}
+{{- if .WebLanguage}}
+    <web_language>{{x .WebLanguage}}</web_language>
+{{- end}}
+{{- if .TimeZone}}
+    <timezone>{{x .TimeZone}}</timezone>
+    <timezone_by_country_region>off</timezone_by_country_region>
+{{- end}}
+{{- if .Tones}}
+    <tone_scheme>{{x .Tones}}</tone_scheme>
+{{- end}}
+{{- if .NTP}}
+    <ntp_server>{{x .NTP}}</ntp_server>
+{{- end}}
+{{- if .NTPRefresh}}
+    <ntp_refresh_timer>{{.NTPRefresh}}</ntp_refresh_timer>
+{{- end}}
+{{- if .Network.VLANID}}
+    <!-- Network: VLAN -->
+    <vlan_id>{{.Network.VLANID}}</vlan_id>
+    <vlan_qos>{{.Network.VLANPriority}}</vlan_qos>
+{{- end}}
+{{- if .Syslog}}
+    <syslog_server>{{x .Syslog}}</syslog_server>
+    <syslog_server_port>{{.SyslogPort}}</syslog_server_port>
+    <syslog_tls>{{.SyslogTLS}}</syslog_tls>
+{{- end}}
+  </global>
+  <server>
+    <!-- One SIP server for every handset: user_outbound carries the port -->
+    <srv_sip_server_alias idx="1">NeoPBX</srv_sip_server_alias>
+    <user_host idx="1">{{x .Server.Host}}</user_host>
+    <user_outbound idx="1">{{x .Outbound}}</user_outbound>
+    <srv_sip_transport idx="1">{{.Transport}}</srv_sip_transport>
+    <user_expiry idx="1">{{.Server.RegisterSeconds}}</user_expiry>
+    <user_srtp idx="1">{{.SRTP}}</user_srtp>
+    <srv_srtp_auth idx="1">{{.SRTP}}</srv_srtp_auth>
+    <codec_priority_list idx="1">{{x .Codecs}}</codec_priority_list>
+    <user_dtmf_info idx="1">off</user_dtmf_info>
+  </server>
+  <extension>
+{{- range .Accounts}}
+    <!-- Handset {{.Slot}}: account {{.Slot}} on server 1 -->
+    <subscr_sip_hs_idx idx="{{.Slot}}">{{.Slot}}</subscr_sip_hs_idx>
+    <subscr_sip_ua_data_server_id idx="{{.Slot}}">1</subscr_sip_ua_data_server_id>
+{{- if $.SubscribedHS}}
+    <subscr_sip_ua_subscribed_hs idx="{{.Slot}}">{{.Bit}}</subscr_sip_ua_subscribed_hs>
+{{- end}}
+    <subscr_sip_line_name idx="{{.Slot}}">{{x .Label}}</subscr_sip_line_name>
+    <user_active idx="{{.Slot}}">on</user_active>
+    <user_name idx="{{.Slot}}">{{x .User}}</user_name>
+    <user_pname idx="{{.Slot}}">{{x .User}}</user_pname>
+    <user_pass idx="{{.Slot}}">{{x .Password}}</user_pass>
+    <user_realname idx="{{.Slot}}">{{x .DisplayName}}</user_realname>
+    <user_mailnumber idx="{{.Slot}}">{{x .VoicemailNumber}}</user_mailnumber>
+{{- end}}
+{{- if .Unused}}
+    <!-- Handsets without an extension, one per line: no account, no password left on the base -->
+{{- end}}
+{{- range .Unused}}
+    <subscr_sip_hs_idx idx="{{.}}"/>{{if $.SubscribedHS}}<subscr_sip_ua_subscribed_hs idx="{{.}}"/>{{end}}<user_active idx="{{.}}">off</user_active><user_pass idx="{{.}}"/>
+{{- end}}
+  </extension>
+</settings>

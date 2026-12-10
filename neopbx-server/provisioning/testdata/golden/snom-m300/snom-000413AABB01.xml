@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX writes this file for the Snom M300 00:04:13:aa:bb:01 alone. It holds the SIP
+     passwords of the base's handsets and is sent only over HTTPS. Settings named after Snom's
+     Provisioning Guide M900, M700, M300 (firmware 4.50 and higher). -->
+<settings>
+  <global>
+    <!-- Provisioning: the base's own URL; check-sync reboots only when it says so -->
+    <setting_server>https://pbx.example.com/provisioning/7/TOKEN/snom-{mac}.xml</setting_server>
+    <sip_check_sync_always_reboot>off</sip_check_sync_always_reboot>
+    <!-- The base's web interface -->
+    <http_user>admin</http_user>
+    <http_pass>phone-admin-pw</http_pass>
+    <!-- Language, time and tones -->
+    <language>Deutsch</language>
+    <web_language>Deutsch</web_language>
+    <timezone>GER+1</timezone>
+    <timezone_by_country_region>off</timezone_by_country_region>
+    <tone_scheme>GER</tone_scheme>
+    <ntp_server>ntp1.example.com</ntp_server>
+    <ntp_refresh_timer>3600</ntp_refresh_timer>
+    <!-- Network: VLAN -->
+    <vlan_id>20</vlan_id>
+    <vlan_qos>5</vlan_qos>
+    <syslog_server>log.example.com</syslog_server>
+    <syslog_server_port>514</syslog_server_port>
+    <syslog_tls>0</syslog_tls>
+  </global>
+  <server>
+    <!-- One SIP server for every handset: user_outbound carries the port -->
+    <srv_sip_server_alias idx="1">NeoPBX</srv_sip_server_alias>
+    <user_host idx="1">pbx.example.com</user_host>
+    <user_outbound idx="1">pbx.example.com:5061</user_outbound>
+    <srv_sip_transport idx="1">tls</srv_sip_transport>
+    <user_expiry idx="1">600</user_expiry>
+    <user_srtp idx="1">on</user_srtp>
+    <srv_srtp_auth idx="1">on</srv_srtp_auth>
+    <codec_priority_list idx="1">g722,pcma,pcmu</codec_priority_list>
+    <user_dtmf_info idx="1">off</user_dtmf_info>
+  </server>
+  <extension>
+    <!-- Handset 1: account 1 on server 1 -->
+    <subscr_sip_hs_idx idx="1">1</subscr_sip_hs_idx>
+    <subscr_sip_ua_data_server_id idx="1">1</subscr_sip_ua_data_server_id>
+    <subscr_sip_ua_subscribed_hs idx="1">1</subscr_sip_ua_subscribed_hs>
+    <subscr_sip_line_name idx="1">201</subscr_sip_line_name>
+    <user_active idx="1">on</user_active>
+    <user_name idx="1">dev-17</user_name>
+    <user_pname idx="1">dev-17</user_pname>
+    <user_pass idx="1">sip-pass-17</user_pass>
+    <user_realname idx="1">Anna Fischer</user_realname>
+    <user_mailnumber idx="1">*97</user_mailnumber>
+    <!-- Handset 2: account 2 on server 1 -->
+    <subscr_sip_hs_idx idx="2">2</subscr_sip_hs_idx>
+    <subscr_sip_ua_data_server_id idx="2">1</subscr_sip_ua_data_server_id>
+    <subscr_sip_ua_subscribed_hs idx="2">2</subscr_sip_ua_subscribed_hs>
+    <subscr_sip_line_name idx="2">Door</subscr_sip_line_name>
+    <user_active idx="2">on</user_active>
+    <user_name idx="2">dev-18</user_name>
+    <user_pname idx="2">dev-18</user_pname>
+    <user_pass idx="2">sip-pass-18</user_pass>
+    <user_realname idx="2">Door 1</user_realname>
+    <user_mailnumber idx="2"></user_mailnumber>
+    <!-- Handsets without an extension, one per line: no account, no password left on the base -->
+    <subscr_sip_hs_idx idx="3"/><subscr_sip_ua_subscribed_hs idx="3"/><user_active idx="3">off</user_active><user_pass idx="3"/>
+    <subscr_sip_hs_idx idx="4"/><subscr_sip_ua_subscribed_hs idx="4"/><user_active idx="4">off</user_active><user_pass idx="4"/>
+    <subscr_sip_hs_idx idx="5"/><subscr_sip_ua_subscribed_hs idx="5"/><user_active idx="5">off</user_active><user_pass idx="5"/>
+    <subscr_sip_hs_idx idx="6"/><subscr_sip_ua_subscribed_hs idx="6"/><user_active idx="6">off</user_active><user_pass idx="6"/>
+    <subscr_sip_hs_idx idx="7"/><subscr_sip_ua_subscribed_hs idx="7"/><user_active idx="7">off</user_active><user_pass idx="7"/>
+    <subscr_sip_hs_idx idx="8"/><subscr_sip_ua_subscribed_hs idx="8"/><user_active idx="8">off</user_active><user_pass idx="8"/>
+    <subscr_sip_hs_idx idx="9"/><subscr_sip_ua_subscribed_hs idx="9"/><user_active idx="9">off</user_active><user_pass idx="9"/>
+    <subscr_sip_hs_idx idx="10"/><subscr_sip_ua_subscribed_hs idx="10"/><user_active idx="10">off</user_active><user_pass idx="10"/>
+    <subscr_sip_hs_idx idx="11"/><subscr_sip_ua_subscribed_hs idx="11"/><user_active idx="11">off</user_active><user_pass idx="11"/>
+    <subscr_sip_hs_idx idx="12"/><subscr_sip_ua_subscribed_hs idx="12"/><user_active idx="12">off</user_active><user_pass idx="12"/>
+    <subscr_sip_hs_idx idx="13"/><subscr_sip_ua_subscribed_hs idx="13"/><user_active idx="13">off</user_active><user_pass idx="13"/>
+    <subscr_sip_hs_idx idx="14"/><subscr_sip_ua_subscribed_hs idx="14"/><user_active idx="14">off</user_active><user_pass idx="14"/>
+    <subscr_sip_hs_idx idx="15"/><subscr_sip_ua_subscribed_hs idx="15"/><user_active idx="15">off</user_active><user_pass idx="15"/>
+    <subscr_sip_hs_idx idx="16"/><subscr_sip_ua_subscribed_hs idx="16"/><user_active idx="16">off</user_active><user_pass idx="16"/>
+    <subscr_sip_hs_idx idx="17"/><subscr_sip_ua_subscribed_hs idx="17"/><user_active idx="17">off</user_active><user_pass idx="17"/>
+    <subscr_sip_hs_idx idx="18"/><subscr_sip_ua_subscribed_hs idx="18"/><user_active idx="18">off</user_active><user_pass idx="18"/>
+    <subscr_sip_hs_idx idx="19"/><subscr_sip_ua_subscribed_hs idx="19"/><user_active idx="19">off</user_active><user_pass idx="19"/>
+    <subscr_sip_hs_idx idx="20"/><subscr_sip_ua_subscribed_hs idx="20"/><user_active idx="20">off</user_active><user_pass idx="20"/>
+  </extension>
+</settings>
