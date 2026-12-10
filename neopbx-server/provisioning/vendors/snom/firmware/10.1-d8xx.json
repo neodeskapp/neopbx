@@ -1,0 +1,58 @@
+{
+  "name": "10.1 (D8xx)",
+  "sources": [
+    {
+      "title": "Snom Service Hub: one page per setting, named after it (setting_server, user_srtp, codec_priority_list and the rest), with the firmware it starts in",
+      "version": "pages as of 2026-12-10",
+      "url": "https://service.snom.com/display/wiki/setting_server"
+    },
+    {
+      "title": "Snom Service Hub: lldp_enable (from 10.1.31.0)",
+      "version": "page of 2026-12-10",
+      "url": "https://service.snom.com/display/wiki/lldp_enable"
+    },
+    {
+      "title": "Snom Service Hub: firmware (provisionable from 10.1.38)",
+      "version": "page of 2026-12-10",
+      "url": "https://service.snom.com/display/wiki/firmware"
+    },
+    {
+      "title": "Snom Service Hub: webserver_admin_name and webserver_admin_password (D8xx, from 10.1.115.0)",
+      "version": "pages of 2026-12-10",
+      "url": "https://service.snom.com/display/wiki/webserver_admin_password"
+    }
+  ],
+  "settings": [
+    "admin_mode_password",
+    "codec_priority_list",
+    "firmware",
+    "fkey",
+    "language",
+    "lldp_enable",
+    "ntp_refresh_timer",
+    "ntp_server",
+    "setting_server",
+    "settings_refresh_timer",
+    "syslog_server",
+    "timezone",
+    "tone_scheme",
+    "update_policy",
+    "user_active",
+    "user_auto_connect",
+    "user_dtmf_info",
+    "user_expiry",
+    "user_host",
+    "user_mailbox",
+    "user_name",
+    "user_outbound",
+    "user_pass",
+    "user_realname",
+    "user_savp",
+    "user_srtp",
+    "vlan_id",
+    "vlan_qos",
+    "web_language",
+    "webserver_admin_name",
+    "webserver_admin_password"
+  ]
+}

@@ -61,7 +61,7 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 
 | | Yealink | Snom |
 |---|---|---|
-| Models | T57W, T54W, T53W, T48U, T46U, T43U, T42U, T33G, T31G, T31P | D385, D735, D717, D713, D150, D140, D865 |
+| Models | [Supported models](#supported-models) | [Supported models](#supported-models) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
 | Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>` |
 | MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty) |
@@ -86,7 +86,7 @@ every parameter that is not obvious:
 
 | | Fanvil | Grandstream |
 |---|---|---|
-| Models | X303, X303P, X4U V2, X6U V2, V62G, V64, V65, i16S, i16SV, i63, H5W | GRP2601 through GRP2604 and listed variants, GRP2610 through GRP2616 and listed variants, GRP2624, GRP2634, GRP2636, GRP2650, GRP2670, GRP2615 Pro, GRP2624 Pro, GXP2130/2135/2140/2160/2170, DP750/752, HT801/802/812/814/818 V2, GDS3725/3726/3726Q/3727 |
+| Models | [Supported models](#supported-models) | [Supported models](#supported-models) |
 | Files | `<mac>.cfg` in Fanvil's sectioned text format | `cfg<mac>.xml` with `<gs_provision>` and the MAC. The desk phones use named settings in config version 2. The DECT bases, ATAs and doors use P-values in config version 1 |
 | Model and binary probes | The phone can request a common file before its MAC file. A missing common file returns 404. Set the static file name to `$mac.cfg` to select the per-device file directly | Several releases start with binary `cfg<mac>`, then XML by MAC. Some release guides put the MAC XML first. The model and global fallbacks are `cfg<model>.xml` and `cfg.xml` where applicable. These probes receive 404 |
 | MAC path | Enter the phone's own HTTPS folder and `$mac.cfg` in its web UI | `cfg<mac>.xml` switches the device to its own HTTPS folder. The bootstrap includes no SIP or web password |
@@ -228,8 +228,11 @@ owner's acceptance run):
   examples only show `speed` and `blf`). Remote phone book and multicast paging: no setting was
   found in the documents, so the driver leaves them out with a warning. Syslog over TCP or TLS is
   not documented.
-- Snom D335 and D862: the function key index pages disagree with each other or leave the model out,
-  so both are not in the catalog yet. SHA-1 device certificates (older D3xx and D7xx) cannot be
+- Snom D335 and D862: no index page names the D335's keys, and the two pages that name the D862's
+  disagree (0 to 31 and 0 to 35). Both get the 32 keys every page and the comparison list agree on
+  (eight on four pages) and no expansion modules until a phone shows where module keys start. The
+  same holds for the D810W, D812, D815W, D815WB, D892M and D895M: their keys come from the
+  comparison list and no page names their module keys. SHA-1 device certificates (older D3xx and D7xx) cannot be
   checked (Go refuses SHA-1 chains); Snom upgrades them to SHA-2 through SRAPS.
 - Yealink RPS: the signing is tested against the guide's printed examples; the answers of a real
   account (the error codes for a MAC that another account holds) are not.
@@ -245,6 +248,130 @@ works on both, because both trust ISRG Root X1. With a self-signed certificate o
 company CA, upload that CA into the phone's trusted certificates in its own web interface before
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
+
+## Supported models
+
+The catalog's models, written from `vendors/*/vendor.json` by `go run ./cmd/phonedocs` in
+`neopbx-server`; a test fails when this table is not what the catalog says. Firmware is the
+firmware line the files are written for: each line's `vendors/<vendor>/firmware/<line>.json` lists
+the settings the vendor's reference documents for it, and a test fails when a file uses another.
+Tested names the firmware a real phone ran when NeoPBX set it up; a model without it is built from
+the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmware` in the API).
+
+<!-- models: written by `go run ./cmd/phonedocs` from provisioning/vendors, do not edit -->
+### Fanvil
+
+| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
+|---|---|---|---|---|---|---|---|---|---|
+| X303 | X300 |  | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| X303P | X300 |  | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| X4U-V2 | XU |  | 12 | 33 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X6U-V2 | XU |  | 20 | 65 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V62G | V |  | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V64 | V |  | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V65 | V |  | 20 | 45 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| i16S | i |  | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i16SV | i |  | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i63 | i |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | no | no |
+| H5W | H |  | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+
+### Grandstream
+
+| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
+|---|---|---|---|---|---|---|---|---|---|
+| GRP2601 | GRP260x |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2601P | GRP260x |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2601W | GRP260x |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602 | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602P | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602G | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2602W | GRP260x |  | 4 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2603 | GRP260x |  | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2603P | GRP260x |  | 6 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2604 | GRP260x |  | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2604P | GRP260x |  | 6 | 22 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GRP2610 | GRP26xx |  | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2610P | GRP26xx |  | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2611G | GRP26xx |  | 3 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612 | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612P | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612W | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2612G | GRP26xx |  | 4 | 16 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2613 | GRP26xx |  | 4 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2613W | GRP26xx |  | 6 | 24 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2614 | GRP26xx |  | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2615 | GRP26xx |  | 16 | 40 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2616 | GRP26xx |  | 16 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2624 | GRP26xx |  | 12 | 32 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2634 | GRP26xx |  | 12 | 42 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2636 | GRP26xx |  | 16 | 72 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2650 | GRP26xx |  | 16 | 56 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2670 | GRP26xx |  | 16 | 48 | 4 GBX20, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2624 Pro | GRP26xx Pro |  | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GRP2615 Pro | GRP26xx Pro |  | 16 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GXP2130 | GXP21xx |  | 3 | 20 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2135 | GXP21xx |  | 4 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2140 | GXP21xx |  | 4 | 16 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2160 | GXP21xx |  | 6 | 48 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GXP2170 | GXP21xx |  | 6 | 48 | 4 GXP2200EXT, 40 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| DP750 | DP75x |  | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| DP752 | DP75x |  | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| HT801 V2 | HT80x V2 |  | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT802 V2 | HT80x V2 |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT812 V2 | HT81x V2 |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT814 V2 | HT81x V2 |  | 4 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| HT818 V2 | HT81x V2 |  | 8 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| GDS3725 | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3726 | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3726Q | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GDS3727 | GDS372x |  | 3 | 0 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+
+### Snom
+
+| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
+|---|---|---|---|---|---|---|---|---|---|
+| D120 | D1 | 10.1 | 2 | 2 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D140 | D1 | 10.1 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D150 | D1 | 10.1 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D305 | D3 | 10.1 | 4 | 5 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D315 | D3 | 10.1 | 4 | 5 | 3 D3 USB expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D335 | D3 | 10.1 | 12 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D345 | D3 | 10.1 | 12 | 48 | 3 D3 USB expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D375 | D3 | 10.1 | 12 | 12 | 3 D3 USB expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D385 | D3 | 10.1 | 12 | 48 | 3 D3 USB expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D712 | D7 | 10.1 | 4 | 5 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D713 | D7 | 10.1 | 6 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D715 | D7 | 10.1 | 4 | 5 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D717 | D7 | 10.1 | 6 | 3 | 3 D7 expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D725 | D7 | 10.1 | 12 | 18 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D735 | D7 | 10.1 | 12 | 32 | 3 D7 expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D745 | D7 | 10.1 | 12 | 32 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D765 | D7 | 10.1 | 12 | 16 | 3 D7 expansion module (UXM), 18 keys each | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D785 | D7 | 10.1 | 12 | 24 | 3 D7 expansion module (UXM), 18 keys each | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D810W | D8 | 10.1 (D8xx) | 12 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D812 | D8 | 10.1 (D8xx) | 12 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D815W | D8 | 10.1 (D8xx) | 12 | 10 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| D815WB | D8 | 10.1 (D8xx) | 12 | 40 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| D862 | D8 | 10.1 (D8xx) | 8 | 32 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| D865 | D8 | 10.1 (D8xx) | 12 | 40 | 3 D8C color expansion module (UXMC), 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| D892M | D8 | 10.1 (D8xx) | 12 | 10 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| D895M | D8 | 10.1 (D8xx) | 16 | 56 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+
+### Yealink
+
+| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
+|---|---|---|---|---|---|---|---|---|---|
+| T57W | T5 |  | 16 | 29 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T54W | T5 |  | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T53W | T5 |  | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T48U | T4 |  | 16 | 29 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T46U | T4 |  | 16 | 27 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T43U | T4 |  | 12 | 21 | 3 EXP50, 60 keys each | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T42U | T4 |  | 12 | 15 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T33G | T3 |  | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T31G | T3 |  | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| T31P | T3 |  | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+<!-- models: end -->
 
 ## How a phone finds its URL
 
@@ -492,8 +619,9 @@ roles reach it.
 - **Supported phones**: per vendor the device certificate check, the redirect service, SIP PnP, the
   documents, what a real phone still has to confirm (the vendor's `unconfirmed` codes in
   `vendor.json`, each a sentence in every language; `provisioning.UnconfirmedCodes` lists the codes
-  and the catalog refuses others), and the models with lines, keys, expansion modules, codecs, TLS
-  versions and SRTP.
+  and the catalog refuses others), and the models with the firmware line their files are written
+  for, lines, keys, expansion modules, codecs, TLS versions and SRTP. A model a real phone was
+  tested on says Tested after its name.
 - **Fetch log**: every request with its answer and reason in words.
 - **Provisioning settings** (`server.config`): the address for phones and the DHCP option 66 address,
   the SIP host, transport, SRTP and TLS, the first-contact rule and the window, device
@@ -519,8 +647,13 @@ A vendor is data, templates and a small driver:
    resync and reboot), `redirect`, `pnp`, `maps` (at least `language` and `tones`; time zones and
    codecs as the vendor needs) and `models` with `id` (`<vendor>-<model>`), `name`, `family`,
    `user_agent_model`, `lines`, `line_keys`, `expansion` (`name`, `modules`, `keys`, `first_index`
-   for vendors that number every key in one range), `codecs`, `tls_versions`, `srtp` and `vars`.
-   `LoadCatalog` refuses unknown fields and a model without its capabilities.
+   for vendors that number every key in one range), `codecs`, `tls_versions`, `srtp`, `vars`,
+   `firmware` (the firmware line the files are written for) and `tested_firmware` (set only after
+   a real phone of the model was provisioned, registered and called). `LoadCatalog` refuses unknown
+   fields, a model without its capabilities and a firmware line without its file.
+   `vendors/<id>/firmware/<line>.json` has the line's `name`, its `sources` and the sorted
+   `settings` the vendor's parameter reference documents for it; `firmwareSettings` in
+   `firmware_lines_test.go` reads the setting names out of the vendor's files.
 2. Templates `vendors/<id>/*.tmpl` for the configuration files, the bootstrap file of the MAC path
    and the placeholders. Every value goes through the vendor's escaping function (`v` for line
    formats, `x` for XML). Name the document's chapter next to each parameter that is not obvious.
@@ -529,8 +662,9 @@ A vendor is data, templates and a small driver:
    that maps the profile with the vendor's maps and `placeKeys`.
 4. When its resync events differ from `check-sync;reboot=false` and `check-sync;reboot=true`, a
    section in astconf's `pjsip_notify.conf` and a line in `notifyTypes`.
-5. Goldens for at least three models (`goldenModels` in `golden_test.go`), reviewed line by line
-   against the vendor's parameter reference; a model change test; the injection test with the new
+5. Goldens for every model (`everyModelGolden` in `golden_test.go`), reviewed line by line
+   against the vendor's parameter reference; `go run ./cmd/phonedocs` for the models table; a
+   model change test; the injection test with the new
    driver; the fake phone of `e2e_calls_test.go` for the new vendor.
 
 ## Tests
