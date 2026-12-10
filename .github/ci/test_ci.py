@@ -41,7 +41,7 @@ class Rules(unittest.TestCase):
         self.assertEqual(
             got,
             {"checks", "go", "go-foundation", "web", "browser-calls", "e2e", "install",
-             "native-install", "helm", "meetings", "apps", "desktop-calls"},
+             "native-install", "helm", "meetings", "apps"},
         )
         for job in ("mobile", "mobile-calling-android", "mobile-push-android", "mobile-car-android",
                     "mobile-telecom-android", "mobile-telecom-ios", "calls", "contract", "vm-image"):
@@ -113,16 +113,24 @@ class Rules(unittest.TestCase):
             "VERSION",
         ):
             with self.subTest(f=f):
-                self.assertEqual(run("README.md", f), ALL - OWN)
+                self.assertEqual(run("README.md", f), ALL - OWN - set(jobs.NIGHTLY))
 
     def test_the_workflow_and_its_actions_run_every_job_but_the_vm_image(self):
         for f in (".github/workflows/ci.yml", ".github/actions/apt/action.yml", ".github/actions/flutter/action.yml"):
             with self.subTest(f=f):
-                self.assertEqual(run(f), ALL - {"vm-image"})
+                self.assertEqual(run(f), ALL - {"vm-image"} - set(jobs.NIGHTLY))
+
+    def test_a_nightly_job_runs_in_no_pull_request_and_every_night(self):
+        for f in ("apps/desktop/src/main.ts", "web-ui/src/app.html", ".github/workflows/ci.yml", "Makefile"):
+            with self.subTest(f=f):
+                self.assertNotIn("desktop-calls", run(f))
+        self.assertNotIn("desktop-calls", jobs.jobs_for(["apps/desktop/src/main.ts"], "push"))
+        self.assertIn("desktop-calls", jobs.jobs_for(["apps/desktop/src/main.ts"], "schedule"))
+        self.assertIn("desktop-calls", jobs.jobs_for([], "workflow_dispatch"))
 
     def test_a_path_no_rule_names_runs_everything(self):
-        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - OWN)
-        self.assertEqual(run("Makefile"), ALL - OWN)
+        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - OWN - set(jobs.NIGHTLY))
+        self.assertEqual(run("Makefile"), ALL - OWN - set(jobs.NIGHTLY))
 
     def test_no_changed_files_and_other_events_run_everything(self):
         self.assertEqual(run(), ALL)
@@ -234,7 +242,7 @@ class Rules(unittest.TestCase):
 
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
-        self.assertEqual(run("web-ui-kit/a.ts"), ALL - OWN)
+        self.assertEqual(run("web-ui-kit/a.ts"), ALL - OWN - set(jobs.NIGHTLY))
 
 
 def ci_yml():

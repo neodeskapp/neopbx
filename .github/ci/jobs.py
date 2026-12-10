@@ -77,6 +77,16 @@ ON_MAIN_IF = {
     "apps-macos": ["apps/desktop/**", WEB],
 }
 
+# Jobs that only the nightly run and a run by hand run, never a pull request
+# or a merge, each with the reason. A failed nightly run opens an issue.
+NIGHTLY = {
+    # The callee in the Electron app hears the caller quietly with its own
+    # tone mixed in, one run in ten (#785); the app is being replaced by the
+    # Flutter desktop app (job desktop-app). Until it is gone, a pull request
+    # does not wait for this check.
+    "desktop-calls": "#785",
+}
+
 # The paths of files no test reads: they run the repo checks alone.
 DOCS_ONLY = [
     "README.md",
@@ -279,9 +289,12 @@ def jobs_for(files, event="pull_request", workflow=None):
     return [
         j
         for j in JOBS
-        if (everything and not own_paths_only(j))
-        or any(matches(f, p) for f in files for p in patterns(j))
-        or (OWN_CI in JOBS[j] and own_ci_change(j, files, workflow))
+        if j not in NIGHTLY
+        and (everything and not own_paths_only(j))
+        or j not in NIGHTLY
+        and any(matches(f, p) for f in files for p in patterns(j))
+        or j not in NIGHTLY
+        and (OWN_CI in JOBS[j] and own_ci_change(j, files, workflow))
     ]
 
 
@@ -322,6 +335,8 @@ def table():
     out += _rows("", width, _names(SHARED))
     out.append("#   These run the repo checks alone:")
     out += _rows("", width, DOCS_ONLY)
+    out.append("#   Only the nightly run and a run by hand run:")
+    out += _rows("", width, ["%s (%s)" % (j, why) for j, why in NIGHTLY.items()])
     out.append("#   A merge to main runs:")
     out += _rows("", width, ON_MAIN)
     out.append("#   and, when the merged commits touch their paths:")
