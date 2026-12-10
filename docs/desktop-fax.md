@@ -165,7 +165,7 @@ the fax printer off.", and the app takes the printer out.
 
 The window asks the phone system through the person's own session: `GET /api/auth/state`,
 `GET /api/fax/boxes?sendable=true` (the boxes one may send from: the ones one reads and those
-`fax.send` reaches), `GET /api/fax/limits`, `GET /api/faxes?direction=out` (recent numbers),
+where `fax.send` reaches together with `fax.view` or `fax.edit`), `GET /api/fax/limits`, `GET /api/faxes?direction=out` (recent numbers),
 `GET /api/phonebook?search=` (contacts with a fax number), `POST /api/faxes` and
 `GET /api/faxes/{id}` to follow the fax.
 

@@ -224,14 +224,20 @@ func TestFaxBoxesOnesMaySendFrom(t *testing.T) {
 		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Sales fax", "kind": "department", "department_id": sales}).want(t, 201, "sales box")
 		// A team's box in Sales that nobody of the tests is a member of
 		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Invoices", "kind": "shared", "department_id": sales}).want(t, 201, "invoices box")
+		// A team's box in the main department, for the role that may send but not look
+		owner.do("POST", "/api/fax/boxes", map[string]any{"name": "Board", "kind": "shared", "department_id": main}).want(t, 201, "board box")
 		owner.do("POST", "/api/roles", map[string]any{"key": "fax_reader", "name": "Fax reader", "base_role": "receptionist",
 			"permissions": []string{"fax.view"}}).want(t, 201, "a role that sees faxes but sends none")
+		owner.do("POST", "/api/roles", map[string]any{"key": "fax_sender", "name": "Fax sender", "base_role": "receptionist",
+			"permissions": []string{"fax.send"}}).want(t, 201, "a role that sends faxes but sees none")
 		s.addUser(owner, "vera", sales, "fax_reader")
 		s.addUser(owner, "lea", sales, "receptionist")
+		s.addUser(owner, "sam", main, "fax_sender")
 
 		b := s.login("ben", "ben-password", "192.0.2.191")
 		vera := s.login("vera", "vera-password", "192.0.2.192")
 		lea := s.login("lea", "lea-password", "192.0.2.193")
+		sam := s.login("sam", "sam-password", "192.0.2.194")
 		for _, c := range []struct {
 			who        *client
 			name       string
@@ -240,7 +246,9 @@ func TestFaxBoxesOnesMaySendFrom(t *testing.T) {
 			{b, "ben, who reads his own box and his department's", "Ben's fax, Office fax", "Ben's fax, Office fax"},
 			{vera, "vera, who sees the sales faxes and sends only from the box she reads", "Invoices, Sales fax", "Sales fax"},
 			{lea, "lea, who may send from every sales box", "Invoices, Sales fax", "Invoices, Sales fax"},
-			{owner, "the owner, everywhere", "Ben's fax, Invoices, Office fax, Sales fax", "Ben's fax, Invoices, Office fax, Sales fax"},
+			// The send route takes no box sam cannot see, so the list names none either
+			{sam, "sam, who may send but sees only his department's box", "Office fax", "Office fax"},
+			{owner, "the owner, everywhere", "Ben's fax, Board, Invoices, Office fax, Sales fax", "Ben's fax, Board, Invoices, Office fax, Sales fax"},
 		} {
 			if got := namesOf(c.who.do("GET", "/api/fax/boxes", nil).want(t, 200, c.name).items()); got != c.all {
 				t.Errorf("%s sees %q, want %q", c.name, got, c.all)
