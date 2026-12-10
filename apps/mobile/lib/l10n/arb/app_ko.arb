@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "로그 폴더 열기",
   "desktopOpenSystemSettings": "시스템 설정 열기",
   "desktopPasskeyNone": "이 컴퓨터에서 이 전화 시스템의 패스키를 찾지 못했습니다.",
+  "desktopPolicyNote": "관리자가 이 컴퓨터의 일부 설정을 지정했습니다.",
+  "desktopPolicySet": "관리자가 설정함",
   "desktopPopupOn": "{line}(으)로",
   "desktopRecoveryText": "이 컴퓨터를 더 이상 쓸 수 없을 때 각 코드로 한 번 로그인할 수 있습니다. 안전한 곳에 보관하세요. 지금만 볼 수 있습니다.",
   "desktopRemoveFromComputer": "이 컴퓨터에서 제거",

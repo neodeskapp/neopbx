@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Buka folder log",
   "desktopOpenSystemSettings": "Buka pengaturan sistem",
   "desktopPasskeyNone": "Tidak ada kunci sandi untuk sistem telepon ini di komputer ini.",
+  "desktopPolicyNote": "Administrator Anda mengatur sebagian pengaturan ini untuk komputer ini.",
+  "desktopPolicySet": "Diatur oleh administrator Anda",
   "desktopPopupOn": "Di {line}",
   "desktopRecoveryText": "Setiap kode memasukkan Anda sekali jika Anda tidak bisa lagi memakai komputer ini. Simpan di tempat yang aman. Anda hanya melihatnya sekarang.",
   "desktopRemoveFromComputer": "Hapus dari komputer ini",

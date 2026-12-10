@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Avaa lokikansio",
   "desktopOpenSystemSettings": "Avaa järjestelmäasetukset",
   "desktopPasskeyNone": "Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.",
+  "desktopPolicyNote": "Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.",
+  "desktopPolicySet": "Ylläpitäjäsi asettama",
   "desktopPopupOn": "Linjalla {line}",
   "desktopRecoveryText": "Jokainen koodi kirjaa sinut sisään kerran, jos et voi enää käyttää tätä tietokonetta. Säilytä ne turvallisessa paikassa. Näet ne vain nyt.",
   "desktopRemoveFromComputer": "Poista tältä tietokoneelta",

@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Ouvrir le dossier des journaux",
   "desktopOpenSystemSettings": "Ouvrir les réglages du système",
   "desktopPasskeyNone": "Aucune clé d'accès pour ce système téléphonique n'a été trouvée sur cet ordinateur.",
+  "desktopPolicyNote": "Votre administrateur a défini certains de ces réglages pour cet ordinateur.",
+  "desktopPolicySet": "Défini par votre administrateur",
   "desktopPopupOn": "Sur {line}",
   "desktopRecoveryText": "Chaque code vous connecte une fois si vous ne pouvez plus utiliser cet ordinateur. Gardez-les en lieu sûr. Vous ne les voyez que maintenant.",
   "desktopRemoveFromComputer": "Retirer de cet ordinateur",

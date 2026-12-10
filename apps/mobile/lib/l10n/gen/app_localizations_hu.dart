@@ -1586,6 +1586,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopPasskeyNone => 'Ezen a számítógépen nem található hozzáférési kulcs ehhez a telefonrendszerhez.';
 
   @override
+  String get desktopPolicyNote => 'A rendszergazda ezen a számítógépen beállított néhányat ezek közül.';
+
+  @override
+  String get desktopPolicySet => 'A rendszergazda állította be';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Vonal: $line';
   }

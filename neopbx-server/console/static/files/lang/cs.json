@@ -6237,6 +6237,8 @@
       "open_log_folder": "Otevřít složku s protokoly",
       "open_system_settings": "Otevřít nastavení systému",
       "passkey_none": "Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.",
+      "policy_note": "Správce nastavil některá z těchto nastavení pro tento počítač.",
+      "policy_set": "Nastavil správce",
       "popup_on": "Na {line}",
       "recovery_text": "Každý kód vás jednou přihlásí, pokud už tento počítač nebudete moci používat. Uložte je na bezpečné místo. Vidíte je jen teď.",
       "remove_from_computer": "Odebrat z tohoto počítače",

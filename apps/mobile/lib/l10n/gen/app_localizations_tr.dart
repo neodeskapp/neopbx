@@ -1581,6 +1581,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopPasskeyNone => 'Bu bilgisayarda bu telefon sistemi için geçiş anahtarı bulunamadı.';
 
   @override
+  String get desktopPolicyNote => 'Yöneticiniz bu bilgisayar için bu ayarların bazılarını belirledi.';
+
+  @override
+  String get desktopPolicySet => 'Yöneticiniz belirledi';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line hattında';
   }

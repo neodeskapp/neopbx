@@ -1587,6 +1587,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get desktopPasskeyNone => 'Na tym komputerze nie znaleziono klucza dostępu do tej centrali telefonicznej.';
 
   @override
+  String get desktopPolicyNote => 'Administrator ustawił część tych ustawień dla tego komputera.';
+
+  @override
+  String get desktopPolicySet => 'Ustawione przez administratora';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Na $line';
   }

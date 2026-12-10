@@ -1587,6 +1587,12 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopPasskeyNone => 'Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.';
 
   @override
+  String get desktopPolicyNote => 'Je beheerder heeft een deel van deze instellingen voor deze computer vastgelegd.';
+
+  @override
+  String get desktopPolicySet => 'Ingesteld door je beheerder';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Op $line';
   }

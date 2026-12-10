@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "開啟記錄檔資料夾",
   "desktopOpenSystemSettings": "開啟系統設定",
   "desktopPasskeyNone": "此電腦上找不到此電話系統的通行金鑰。",
+  "desktopPolicyNote": "管理員已為這台電腦設定其中部分設定。",
+  "desktopPolicySet": "由管理員設定",
   "desktopPopupOn": "{line}",
   "desktopRecoveryText": "如果你無法再使用此電腦，每個代碼可讓你登入一次。請妥善保存。它們只顯示這一次。",
   "desktopRemoveFromComputer": "從這台電腦移除",

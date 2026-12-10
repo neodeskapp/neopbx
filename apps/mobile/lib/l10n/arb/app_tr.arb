@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Günlük klasörünü aç",
   "desktopOpenSystemSettings": "Sistem ayarlarını aç",
   "desktopPasskeyNone": "Bu bilgisayarda bu telefon sistemi için geçiş anahtarı bulunamadı.",
+  "desktopPolicyNote": "Yöneticiniz bu bilgisayar için bu ayarların bazılarını belirledi.",
+  "desktopPolicySet": "Yöneticiniz belirledi",
   "desktopPopupOn": "{line} hattında",
   "desktopRecoveryText": "Bu bilgisayarı artık kullanamazsan her kod seni bir kez oturum açtırır. Onları güvenli bir yerde sakla. Onları yalnızca şimdi görüyorsun.",
   "desktopRemoveFromComputer": "Bu bilgisayardan kaldır",

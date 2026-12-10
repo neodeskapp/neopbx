@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Otevřít složku s protokoly",
   "desktopOpenSystemSettings": "Otevřít nastavení systému",
   "desktopPasskeyNone": "Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.",
+  "desktopPolicyNote": "Správce nastavil některá z těchto nastavení pro tento počítač.",
+  "desktopPolicySet": "Nastavil správce",
   "desktopPopupOn": "Na {line}",
   "desktopRecoveryText": "Každý kód vás jednou přihlásí, pokud už tento počítač nebudete moci používat. Uložte je na bezpečné místo. Vidíte je jen teď.",
   "desktopRemoveFromComputer": "Odebrat z tohoto počítače",

@@ -6237,6 +6237,8 @@
       "open_log_folder": "Logmap openen",
       "open_system_settings": "Systeeminstellingen openen",
       "passkey_none": "Er is op deze computer geen toegangssleutel voor deze telefooncentrale gevonden.",
+      "policy_note": "Je beheerder heeft een deel van deze instellingen voor deze computer vastgelegd.",
+      "policy_set": "Ingesteld door je beheerder",
       "popup_on": "Op {line}",
       "recovery_text": "Elke code meldt je één keer aan als je deze computer niet meer kunt gebruiken. Bewaar ze op een veilige plek. Je ziet ze alleen nu.",
       "remove_from_computer": "Van deze computer verwijderen",

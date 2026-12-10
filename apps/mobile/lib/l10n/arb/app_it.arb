@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Apri cartella dei log",
   "desktopOpenSystemSettings": "Apri impostazioni di sistema",
   "desktopPasskeyNone": "Su questo computer non è stata trovata nessuna passkey per questo centralino.",
+  "desktopPolicyNote": "L'amministratore ha impostato alcune di queste impostazioni per questo computer.",
+  "desktopPolicySet": "Impostato dall'amministratore",
   "desktopPopupOn": "Su {line}",
   "desktopRecoveryText": "Ogni codice ti fa accedere una volta se non puoi più usare questo computer. Conservali in un posto sicuro. Li vedi solo adesso.",
   "desktopRemoveFromComputer": "Rimuovi da questo computer",

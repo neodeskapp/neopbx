@@ -1586,6 +1586,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopPasskeyNone => 'No se encontró ninguna llave de acceso para esta centralita en este ordenador.';
 
   @override
+  String get desktopPolicyNote => 'Tu administrador fijó algunos de estos ajustes para este ordenador.';
+
+  @override
+  String get desktopPolicySet => 'Lo fija tu administrador';
+
+  @override
   String desktopPopupOn(String line) {
     return 'En $line';
   }

@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Otwórz folder dziennika",
   "desktopOpenSystemSettings": "Otwórz ustawienia systemu",
   "desktopPasskeyNone": "Na tym komputerze nie znaleziono klucza dostępu do tej centrali telefonicznej.",
+  "desktopPolicyNote": "Administrator ustawił część tych ustawień dla tego komputera.",
+  "desktopPolicySet": "Ustawione przez administratora",
   "desktopPopupOn": "Na {line}",
   "desktopRecoveryText": "Każdy kod zaloguje cię jeden raz, jeśli nie będziesz już mieć dostępu do tego komputera. Przechowuj je w bezpiecznym miejscu. Widzisz je tylko teraz.",
   "desktopRemoveFromComputer": "Usuń z tego komputera",

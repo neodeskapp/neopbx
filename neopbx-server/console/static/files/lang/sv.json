@@ -6237,6 +6237,8 @@
       "open_log_folder": "Öppna loggmappen",
       "open_system_settings": "Öppna systeminställningar",
       "passkey_none": "Ingen nyckel för det här telefonsystemet hittades på den här datorn.",
+      "policy_note": "Din administratör har ställt in några av inställningarna för den här datorn.",
+      "policy_set": "Inställt av din administratör",
       "popup_on": "På {line}",
       "recovery_text": "Varje kod loggar in dig en gång om du inte längre kan använda den här datorn. Förvara dem säkert. Du ser dem bara nu.",
       "remove_from_computer": "Ta bort från den här datorn",

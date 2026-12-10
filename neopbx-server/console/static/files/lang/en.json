@@ -6237,6 +6237,8 @@
       "open_log_folder": "Open log folder",
       "open_system_settings": "Open system settings",
       "passkey_none": "No passkey for this phone system was found on this computer.",
+      "policy_note": "Your administrator set some of these settings for this computer.",
+      "policy_set": "Set by your administrator",
       "popup_on": "On {line}",
       "recovery_text": "Each code signs you in once if you can no longer use this computer. Keep them somewhere safe. You see them only now.",
       "remove_from_computer": "Remove from this computer",

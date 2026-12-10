@@ -1589,6 +1589,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopPasskeyNone => 'Auf diesem Computer wurde kein Passkey für diese Telefonanlage gefunden.';
 
   @override
+  String get desktopPolicyNote =>
+      'Deine Administration hat einige dieser Einstellungen für diesen Computer festgelegt.';
+
+  @override
+  String get desktopPolicySet => 'Von deiner Administration festgelegt';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Über $line';
   }

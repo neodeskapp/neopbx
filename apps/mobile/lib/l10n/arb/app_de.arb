@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Protokollordner öffnen",
   "desktopOpenSystemSettings": "Systemeinstellungen öffnen",
   "desktopPasskeyNone": "Auf diesem Computer wurde kein Passkey für diese Telefonanlage gefunden.",
+  "desktopPolicyNote": "Deine Administration hat einige dieser Einstellungen für diesen Computer festgelegt.",
+  "desktopPolicySet": "Von deiner Administration festgelegt",
   "desktopPopupOn": "Über {line}",
   "desktopRecoveryText": "Jeder Code meldet dich einmal an, wenn du diesen Computer nicht mehr nutzen kannst. Bewahre sie sicher auf. Du siehst sie nur jetzt.",
   "desktopRemoveFromComputer": "Von diesem Computer entfernen",

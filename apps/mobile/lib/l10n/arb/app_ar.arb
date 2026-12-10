@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "فتح مجلد السجل",
   "desktopOpenSystemSettings": "فتح إعدادات النظام",
   "desktopPasskeyNone": "لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الكمبيوتر.",
+  "desktopPolicyNote": "حدّد المسؤول بعض هذه الإعدادات لهذا الكمبيوتر.",
+  "desktopPolicySet": "حدّده المسؤول",
   "desktopPopupOn": "على {line}",
   "desktopRecoveryText": "يسجّل كل رمز دخولك مرة واحدة إذا لم يعد بإمكانك استخدام هذا الكمبيوتر. احتفظ بها في مكان آمن. لن تراها إلا الآن.",
   "desktopRemoveFromComputer": "إزالة من هذا الكمبيوتر",

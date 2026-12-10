@@ -1582,6 +1582,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopPasskeyNone => 'Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.';
 
   @override
+  String get desktopPolicyNote => 'Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.';
+
+  @override
+  String get desktopPolicySet => 'Ylläpitäjäsi asettama';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Linjalla $line';
   }

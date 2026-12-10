@@ -6237,6 +6237,8 @@
       "open_log_folder": "Apri cartella dei log",
       "open_system_settings": "Apri impostazioni di sistema",
       "passkey_none": "Su questo computer non è stata trovata nessuna passkey per questo centralino.",
+      "policy_note": "L'amministratore ha impostato alcune di queste impostazioni per questo computer.",
+      "policy_set": "Impostato dall'amministratore",
       "popup_on": "Su {line}",
       "recovery_text": "Ogni codice ti fa accedere una volta se non puoi più usare questo computer. Conservali in un posto sicuro. Li vedi solo adesso.",
       "remove_from_computer": "Rimuovi da questo computer",

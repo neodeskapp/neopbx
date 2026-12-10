@@ -1580,6 +1580,12 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopPasskeyNone => 'Na tomto počítači nebyl nalezen žádný přístupový klíč pro tuto telefonní ústřednu.';
 
   @override
+  String get desktopPolicyNote => 'Správce nastavil některá z těchto nastavení pro tento počítač.';
+
+  @override
+  String get desktopPolicySet => 'Nastavil správce';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Na $line';
   }

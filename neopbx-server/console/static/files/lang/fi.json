@@ -6237,6 +6237,8 @@
       "open_log_folder": "Avaa lokikansio",
       "open_system_settings": "Avaa järjestelmäasetukset",
       "passkey_none": "Tältä tietokoneelta ei löytynyt pääsyavainta tähän puhelinjärjestelmään.",
+      "policy_note": "Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.",
+      "policy_set": "Ylläpitäjäsi asettama",
       "popup_on": "Linjalla {line}",
       "recovery_text": "Jokainen koodi kirjaa sinut sisään kerran, jos et voi enää käyttää tätä tietokonetta. Säilytä ne turvallisessa paikassa. Näet ne vain nyt.",
       "remove_from_computer": "Poista tältä tietokoneelta",

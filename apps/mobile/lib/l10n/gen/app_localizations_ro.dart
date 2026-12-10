@@ -1586,6 +1586,12 @@ class AppLocalizationsRo extends AppLocalizations {
       'Pe acest computer nu a fost găsită nicio cheie de acces pentru acest sistem telefonic.';
 
   @override
+  String get desktopPolicyNote => 'Administratorul a setat unele dintre aceste setări pentru acest computer.';
+
+  @override
+  String get desktopPolicySet => 'Setat de administrator';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Pe $line';
   }

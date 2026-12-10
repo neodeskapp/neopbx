@@ -6237,6 +6237,8 @@
       "open_log_folder": "Abrir pasta de registos",
       "open_system_settings": "Abrir definições do sistema",
       "passkey_none": "Não foi encontrada nenhuma chave de acesso para este sistema telefónico neste computador.",
+      "policy_note": "O administrador definiu algumas destas definições para este computador.",
+      "policy_set": "Definido pelo administrador",
       "popup_on": "Em {line}",
       "recovery_text": "Cada código inicia sessão uma vez se já não puder usar este computador. Guarde-os num lugar seguro. Só os vê agora.",
       "remove_from_computer": "Remover deste computador",

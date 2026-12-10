@@ -6237,6 +6237,8 @@
       "open_log_folder": "Buka folder log",
       "open_system_settings": "Buka pengaturan sistem",
       "passkey_none": "Tidak ada kunci sandi untuk sistem telepon ini di komputer ini.",
+      "policy_note": "Administrator Anda mengatur sebagian pengaturan ini untuk komputer ini.",
+      "policy_set": "Diatur oleh administrator Anda",
       "popup_on": "Di {line}",
       "recovery_text": "Setiap kode memasukkan Anda sekali jika Anda tidak bisa lagi memakai komputer ini. Simpan di tempat yang aman. Anda hanya melihatnya sekarang.",
       "remove_from_computer": "Hapus dari komputer ini",

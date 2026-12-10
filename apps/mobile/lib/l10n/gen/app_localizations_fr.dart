@@ -1590,6 +1590,12 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune clé d\'accès pour ce système téléphonique n\'a été trouvée sur cet ordinateur.';
 
   @override
+  String get desktopPolicyNote => 'Votre administrateur a défini certains de ces réglages pour cet ordinateur.';
+
+  @override
+  String get desktopPolicySet => 'Défini par votre administrateur';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Sur $line';
   }

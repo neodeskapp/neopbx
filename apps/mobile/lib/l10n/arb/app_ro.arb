@@ -469,6 +469,8 @@
   "desktopOpenLogFolder": "Deschide folderul de jurnale",
   "desktopOpenSystemSettings": "Deschide setările sistemului",
   "desktopPasskeyNone": "Pe acest computer nu a fost găsită nicio cheie de acces pentru acest sistem telefonic.",
+  "desktopPolicyNote": "Administratorul a setat unele dintre aceste setări pentru acest computer.",
+  "desktopPolicySet": "Setat de administrator",
   "desktopPopupOn": "Pe {line}",
   "desktopRecoveryText": "Fiecare cod te conectează o dată dacă nu mai poți folosi acest computer. Păstrează-le într-un loc sigur. Le vezi doar acum.",
   "desktopRemoveFromComputer": "Elimină de pe acest computer",

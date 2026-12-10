@@ -1571,6 +1571,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopPasskeyNone => '이 컴퓨터에서 이 전화 시스템의 패스키를 찾지 못했습니다.';
 
   @override
+  String get desktopPolicyNote => '관리자가 이 컴퓨터의 일부 설정을 지정했습니다.';
+
+  @override
+  String get desktopPolicySet => '관리자가 설정함';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line(으)로';
   }

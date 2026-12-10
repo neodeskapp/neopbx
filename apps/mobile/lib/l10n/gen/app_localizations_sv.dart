@@ -1584,6 +1584,12 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopPasskeyNone => 'Ingen nyckel för det här telefonsystemet hittades på den här datorn.';
 
   @override
+  String get desktopPolicyNote => 'Din administratör har ställt in några av inställningarna för den här datorn.';
+
+  @override
+  String get desktopPolicySet => 'Inställt av din administratör';
+
+  @override
   String desktopPopupOn(String line) {
     return 'På $line';
   }

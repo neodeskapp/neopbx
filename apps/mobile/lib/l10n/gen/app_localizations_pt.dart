@@ -1586,6 +1586,12 @@ class AppLocalizationsPt extends AppLocalizations {
       'Não foi encontrada nenhuma chave de acesso para este sistema telefónico neste computador.';
 
   @override
+  String get desktopPolicyNote => 'O administrador definiu algumas destas definições para este computador.';
+
+  @override
+  String get desktopPolicySet => 'Definido pelo administrador';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Em $line';
   }

@@ -1578,6 +1578,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopPasskeyNone => 'لم يُعثر على مفتاح مرور لنظام الهاتف هذا على هذا الكمبيوتر.';
 
   @override
+  String get desktopPolicyNote => 'حدّد المسؤول بعض هذه الإعدادات لهذا الكمبيوتر.';
+
+  @override
+  String get desktopPolicySet => 'حدّده المسؤول';
+
+  @override
   String desktopPopupOn(String line) {
     return 'على $line';
   }

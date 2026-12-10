@@ -1583,6 +1583,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopPasskeyNone => 'Tidak ada kunci sandi untuk sistem telepon ini di komputer ini.';
 
   @override
+  String get desktopPolicyNote => 'Administrator Anda mengatur sebagian pengaturan ini untuk komputer ini.';
+
+  @override
+  String get desktopPolicySet => 'Diatur oleh administrator Anda';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Di $line';
   }

@@ -1581,6 +1581,12 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopPasskeyNone => 'Der blev ikke fundet nogen adgangsnøgle til dette telefonsystem på denne computer.';
 
   @override
+  String get desktopPolicyNote => 'Din administrator har fastsat nogle af disse indstillinger for denne computer.';
+
+  @override
+  String get desktopPolicySet => 'Fastsat af din administrator';
+
+  @override
   String desktopPopupOn(String line) {
     return 'På $line';
   }

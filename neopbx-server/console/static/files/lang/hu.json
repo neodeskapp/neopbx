@@ -6237,6 +6237,8 @@
       "open_log_folder": "Naplómappa megnyitása",
       "open_system_settings": "Rendszerbeállítások megnyitása",
       "passkey_none": "Ezen a számítógépen nem található hozzáférési kulcs ehhez a telefonrendszerhez.",
+      "policy_note": "A rendszergazda ezen a számítógépen beállított néhányat ezek közül.",
+      "policy_set": "A rendszergazda állította be",
       "popup_on": "Vonal: {line}",
       "recovery_text": "Mindegyik kód egyszer bejelentkeztet, ha már nem tudod használni ezt a számítógépet. Tartsd őket biztonságos helyen. Csak most látod őket.",
       "remove_from_computer": "Eltávolítás erről a számítógépről",
