@@ -14,6 +14,13 @@ audio="${2:-optional}"
 port=3399
 cd "$(dirname "$0")/.."
 
+# A new person's folders on Linux: the app starts signed out, whatever ran
+# before in this session.
+if [ "$(uname -s)" = Linux ]; then
+  XDG_DATA_HOME="$(mktemp -d)" XDG_CONFIG_HOME="$(mktemp -d)" XDG_STATE_HOME="$(mktemp -d)"
+  export XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME
+fi
+
 log="$(mktemp)"
 dart run tool/fake_server.dart --port "$port" >"$log" 2>&1 &
 fake=$!

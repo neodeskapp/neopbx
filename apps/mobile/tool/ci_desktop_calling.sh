@@ -11,6 +11,13 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "$0")/../../.." && pwd)"
 mobile_dir="$repo_root/apps/mobile"
 
+# A new person's folders on Linux: the app starts signed out, whatever ran
+# before in this session.
+if [ "$(uname -s)" = Linux ]; then
+  XDG_DATA_HOME="$(mktemp -d)" XDG_CONFIG_HOME="$(mktemp -d)" XDG_STATE_HOME="$(mktemp -d)"
+  export XDG_DATA_HOME XDG_CONFIG_HOME XDG_STATE_HOME
+fi
+
 if [ -z "${NEOPBX_URL:-}" ] || [ -z "${NEOPBX_PASSWORD:-}" ] || [ -z "${DISPLAY:-}" ]; then
   echo "ci_desktop_calling.sh: NEOPBX_URL, NEOPBX_PASSWORD and DISPLAY are required" >&2
   exit 2
