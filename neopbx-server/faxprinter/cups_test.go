@@ -6,6 +6,7 @@ import (
 	"image/png"
 	"io"
 	"os"
+	"os/exec"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
@@ -293,4 +294,33 @@ func pngPage(t *testing.T, p testPage) []byte {
 		t.Fatal(err)
 	}
 	return b.Bytes()
+}
+
+func TestTheAdminPromptReadsCUPSsGroupAsRoot(t *testing.T) {
+	if _, err := exec.LookPath("sh"); err != nil {
+		t.Skip("no sh")
+	}
+	dir := t.TempDir()
+	said := filepath.Join(dir, "said")
+	usermod := filepath.Join(dir, "usermod")
+	if err := os.WriteFile(usermod, []byte("#!/bin/sh\necho \"$@\" > "+said+"\n"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for conf, want := range map[string]string{
+		"# Fedora and RHEL\nSystemGroup sys root wheel\n": "-aG sys alice",
+		"SystemGroup root lpadmin\n":                       "-aG lpadmin alice",
+		"  SystemGroup wheel admin\n":                      "-aG lpadmin alice",
+	} {
+		f := filepath.Join(dir, "cups-files.conf")
+		if err := os.WriteFile(f, []byte(conf), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if out, err := exec.Command("sh", "-c", LinuxJoinScript(f, usermod), "sh", "alice").CombinedOutput(); err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		got, _ := os.ReadFile(said)
+		if strings.TrimSpace(string(got)) != want || AdminGroup(conf, false) != strings.Fields(want)[1] {
+			t.Errorf("%q: %q, AdminGroup %q", conf, got, AdminGroup(conf, false))
+		}
+	}
 }

@@ -322,21 +322,39 @@ func AdminGroup(conf string, darwin bool) string {
 	return "lpadmin"
 }
 
+// LinuxJoinScript is what the admin prompt runs as root on Linux: it picks
+// CUPS's admin group as AdminGroup does, from cups-files.conf, which only
+// root and lp may read on Fedora and RHEL, and adds the account ($1) to it.
+func LinuxJoinScript(conf, usermod string) string {
+	return strings.Join([]string{
+		"set -eu",
+		"pick=",
+		"groups=$(sed -n 's/^[[:space:]]*SystemGroup[[:space:]][[:space:]]*//p' " + conf + " | head -n 1)",
+		"for g in $groups; do",
+		"  case \"$g\" in",
+		"    root|wheel|sudo|admin|adm) ;;",
+		"    lpadmin) pick=lpadmin; break ;;",
+		"    *) [ -n \"$pick\" ] || pick=$g ;;",
+		"  esac",
+		"done",
+		"[ -n \"$pick\" ] || pick=lpadmin",
+		"exec " + usermod + " -aG \"$pick\" \"$1\"",
+	}, "\n")
+}
+
 // AddAsAdmin lets the account manage printers through the system's admin
 // prompt (pkexec, or macOS's password dialog), then adds the queue.
 func (c *CUPS) AddAsAdmin(r Registration) error {
-	conf, _ := os.ReadFile("/etc/cups/cups-files.conf")
-	group := AdminGroup(string(conf), c.Darwin)
-	if !safeName.MatchString(r.User) || !safeName.MatchString(group) {
+	if !safeName.MatchString(r.User) {
 		return fmt.Errorf("faxprinter: an account name the app does not pass to the admin prompt")
 	}
 	var errOut string
 	var code int
 	if c.Darwin {
 		_, errOut, code = run("", 5*time.Minute, "/usr/bin/osascript", "-e",
-			fmt.Sprintf(`do shell script "/usr/sbin/dseditgroup -o edit -a %s -t user %s" with administrator privileges`, r.User, group))
+			fmt.Sprintf(`do shell script "/usr/sbin/dseditgroup -o edit -a %s -t user %s" with administrator privileges`, r.User, AdminGroup("", true)))
 	} else {
-		_, errOut, code = run("", 5*time.Minute, "pkexec", "/usr/sbin/usermod", "-aG", group, r.User)
+		_, errOut, code = run("", 5*time.Minute, "pkexec", "/bin/sh", "-c", LinuxJoinScript("/etc/cups/cups-files.conf", "/usr/sbin/usermod"), "sh", r.User)
 	}
 	if code == 126 || strings.Contains(errOut, "-128") || strings.Contains(strings.ToLower(errOut), "cancel") {
 		return ErrCancelled
