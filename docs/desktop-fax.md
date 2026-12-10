@@ -38,20 +38,31 @@ loopback port, under `/app/`, with `Authorization: Bearer <token>`:
 | `DELETE /app/printouts/{id}` | The printout was sent or cancelled |
 | `GET /app/printer`, `POST /app/printer {"want", "admin"}` | The printer's state in the system; put it in or take it out, `admin` with the system's admin prompt |
 
-What a native app has to provide to take the window over: start the program and read that line;
-follow the events; show the window (the pages from the channel, the number with the recent numbers
-and contacts of the phone system, the system and box to send from, the cover note, Send and
-Cancel); decide whether the printer should be there (a phone system with the person signed in and a
-box to send from) and say so with `POST /app/printer`; send the TIFF through the person's session
-with `POST /api/faxes` and then delete the printout; follow the fax with `GET /api/faxes/{id}` and
-say how it went. Everything else stays in the program.
+What a native app has to provide to take the window over:
+
+- start the program with `run --dir`, `--media=letter` where people print on Letter and `--icons`,
+  read its first line, and close its standard input to stop it;
+- follow the events: open the window for `printouts`, and tell the person why on `refused`;
+- show the window: the pages from the channel, the number with the recent numbers and contacts of
+  the phone system, the system and box to send from, the cover note, Send and Cancel, and
+  **Add its pages to this fax** for a waiting printout (`POST /app/printouts/{id}/join`);
+- decide whether the printer should be there (the setting, the administrator's policy file, a phone
+  system with the person signed in and a box to send from) and say so with `POST /app/printer`;
+- show the printer's state in its settings (`GET /app/printer`), with **Set up the printer**
+  (`POST /app/printer` with `admin`) where the account needs an administrator once;
+- check the system's limits (`GET /api/fax/limits`), send the TIFF through the person's session
+  with `POST /api/faxes` and then delete the printout;
+- follow the fax with `GET /api/faxes/{id}` and say how it went;
+- run `neopbx-fax-printer remove` when it is uninstalled (not on an update).
+
+Everything else stays in the program.
 
 `run --debug` writes every request the printer gets into the app's log, without the secret; the
 app passes it when it runs with `NEOPBX_FAX_PRINTER_DEBUG=1`.
 
 `neopbx-fax-printer remove --dir <folder>` takes the account's printer out and deletes its
-secret and spool (the Windows uninstaller runs it); `neopbx-fax-printer serve --port N --secret S` runs only the printer, for the
-conformance tests.
+secret and spool (the Windows uninstaller runs it); `neopbx-fax-printer serve --port N --secret S`
+runs only the printer, for the conformance tests.
 
 ## How to print to fax
 
