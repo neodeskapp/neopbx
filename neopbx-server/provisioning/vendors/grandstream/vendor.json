@@ -101,6 +101,21 @@
       "title": "GDS372x firmware release notes",
       "version": "1.0.3.9",
       "url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf"
+    },
+    {
+      "title": "GXP16xx Series Administration Guide (technical specifications: accounts, line keys, BLF keys)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/gxp16xx-series-administration-guide/"
+    },
+    {
+      "title": "GXP17xx Series Administration Guide (technical specifications)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/gxp17xx-series-administration-guide/"
+    },
+    {
+      "title": "Configuration Template archive, GXP16xx and GXP17xx P-values (accounts, line keys, MPKs, VPKs)",
+      "version": "1.0.9.1, 1.0.1.133, archive 2026-12-02",
+      "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
     }
   ],
   "client_ca": [],
@@ -805,6 +820,186 @@
         "firmware_file": "gxp2170fw.bin"
       },
       "firmware": "gxp21xx"
+    },
+    {
+      "id": "grandstream-gxp1610",
+      "name": "GXP1610",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1610",
+      "lines": 1,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1615",
+      "name": "GXP1615",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1615",
+      "lines": 1,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1620",
+      "name": "GXP1620",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1620",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1625",
+      "name": "GXP1625",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1625",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1628",
+      "name": "GXP1628",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1628",
+      "lines": 2,
+      "line_keys": 10,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1630",
+      "name": "GXP1630",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1630",
+      "lines": 3,
+      "line_keys": 11,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "3",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1760",
+      "name": "GXP1760",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1760",
+      "lines": 3,
+      "line_keys": 24,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "6",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-gxp1760w",
+      "name": "GXP1760W",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1760W",
+      "lines": 3,
+      "line_keys": 24,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "6",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-gxp1780",
+      "name": "GXP1780",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1780",
+      "lines": 4,
+      "line_keys": 32,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "8",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-gxp1782",
+      "name": "GXP1782",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1782",
+      "lines": 4,
+      "line_keys": 32,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "8",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
     },
     {
       "id": "grandstream-dp750",

@@ -53,7 +53,8 @@ var Topics = []Topic{
 	{Key: "attack", Codes: []string{eventlog.CodeAddressBlocked}},
 	{Key: "updates", Codes: []string{eventlog.CodeUpdateAvailable, eventlog.CodeUpdateRolledBack, eventlog.CodeUpdateFailed}, On: true},
 	{Key: "failover", Codes: []string{eventlog.CodeFailoverSyncFailed, eventlog.CodeFailoverActiveDown, eventlog.CodeFailoverTookOver}, On: true},
-	{Key: "accounts", Codes: []string{eventlog.CodeDirectoryDisabled, eventlog.CodeDirectoryCheckHeld, eventlog.CodeLinkedPhonesKept}, On: true},
+	{Key: "accounts", Codes: []string{eventlog.CodeDirectoryDisabled, eventlog.CodeDirectoryCheckHeld, eventlog.CodeDirectoryUnchecked,
+		eventlog.CodeLinkedPhonesKept}, On: true},
 }
 
 // Settings are the saved settings, server_config "alerts.settings".

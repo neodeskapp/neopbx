@@ -437,7 +437,7 @@
        {
         "client_certificate": false,
         "id": "<id>",
-        "models": 46,
+        "models": 56,
         "name": "Grandstream",
         "pnp": false,
         "redirect": "",
@@ -541,6 +541,21 @@
           "title": "GDS372x firmware release notes",
           "url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf",
           "version": "1.0.3.9"
+         },
+         {
+          "title": "GXP16xx Series Administration Guide (technical specifications: accounts, line keys, BLF keys)",
+          "url": "https://documentation.grandstream.com/knowledge-base/gxp16xx-series-administration-guide/",
+          "version": "online edition, read 2026-12-10"
+         },
+         {
+          "title": "GXP17xx Series Administration Guide (technical specifications)",
+          "url": "https://documentation.grandstream.com/knowledge-base/gxp17xx-series-administration-guide/",
+          "version": "online edition, read 2026-12-10"
+         },
+         {
+          "title": "Configuration Template archive, GXP16xx and GXP17xx P-values (accounts, line keys, MPKs, VPKs)",
+          "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip",
+          "version": "1.0.9.1, 1.0.1.133, archive 2026-12-02"
          }
         ],
         "unconfirmed": [

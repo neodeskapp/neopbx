@@ -105,6 +105,9 @@ const (
 	// the directory check did or held back from (emails.go).
 	AttentionDirectoryDisabled  = "directory_accounts_disabled"
 	AttentionDirectoryCheckHeld = "directory_check_held"
+	// AttentionDirectoryUnchecked: directory accounts whose entry the
+	// check could not check for longer than the set time.
+	AttentionDirectoryUnchecked = "directory_accounts_unchecked"
 )
 
 // Setup step keys.

@@ -1,0 +1,104 @@
+{
+  "format": 1,
+  "id": "stadtwerke-karlsruhe-telefonie",
+  "country": "DE",
+  "provider": "Stadtwerke Karlsruhe",
+  "product": "KA Glasfaser Telefonie",
+  "aliases": [
+    "KA Glasfaser"
+  ],
+  "sources": [
+    {
+      "url": "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/Fritzbox_Anleitung_Kundeneigener_Router_A4_Ansicht.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/TECHNI-1.PDF",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "ims.txx-systems.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "dtmf": "rfc4733",
+        "t38": true
+      },
+      "quirks": [
+        "ims.txx-systems.de publishes an SRV record for SIP over UDP on port 5060 (DNS, 2026-12-10).",
+        "KA Glasfaser has no separate voice VLAN and names no outbound proxy; the voice login is in the KA Glasfaser customer portal."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/Fritzbox_Anleitung_Kundeneigener_Router_A4_Ansicht.pdf"
+        ],
+        "/media": [
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/TECHNI-1.PDF"
+        ],
+        "/mode": [
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/TECHNI-1.PDF"
+        ],
+        "/quirks": [
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/TECHNI-1.PDF",
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/Fritzbox_Anleitung_Kundeneigener_Router_A4_Ansicht.pdf"
+        ],
+        "/registrar": [
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/Fritzbox_Anleitung_Kundeneigener_Router_A4_Ansicht.pdf",
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/TECHNI-1.PDF"
+        ],
+        "/transports": [
+          "https://www.stadtwerke-karlsruhe.de/wMedia/docs/glasfaser/TECHNI-1.PDF"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
