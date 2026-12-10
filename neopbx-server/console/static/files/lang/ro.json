@@ -7185,6 +7185,7 @@
     "mac_read": "Citit ca {mac}.",
     "mac_url": "Adresă pentru opțiunea DHCP 66",
     "mac_url_none": "Setează mai întâi adresa pentru telefoane.",
+    "manual_extension": "Interior",
     "manual_not_ready": "Nu e gata: telefonul are nevoie de un dispozitiv pornit.",
     "manual_password": "Parolă SIP",
     "manual_port": "Port",

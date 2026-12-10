@@ -7185,6 +7185,7 @@
     "mac_read": "Gelezen als {mac}.",
     "mac_url": "Adres voor DHCP-optie 66",
     "mac_url_none": "Stel eerst het adres voor telefoons in.",
+    "manual_extension": "Toestelnummer",
     "manual_not_ready": "Niet klaar: de telefoon heeft een ingeschakeld apparaat nodig.",
     "manual_password": "SIP-wachtwoord",
     "manual_port": "Poort",

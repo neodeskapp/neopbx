@@ -7185,6 +7185,7 @@
     "mac_read": "Terbaca sebagai {mac}.",
     "mac_url": "Alamat untuk opsi DHCP 66",
     "mac_url_none": "Tetapkan dulu alamat untuk telepon.",
+    "manual_extension": "Ekstensi",
     "manual_not_ready": "Belum siap: telepon membutuhkan perangkat yang aktif.",
     "manual_password": "Kata sandi SIP",
     "manual_port": "Port",

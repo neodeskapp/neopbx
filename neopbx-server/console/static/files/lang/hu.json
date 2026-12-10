@@ -7185,6 +7185,7 @@
     "mac_read": "Olvasva: {mac}.",
     "mac_url": "Cím a 66-os DHCP-opcióhoz",
     "mac_url_none": "Előbb állítsd be a telefonok címét.",
+    "manual_extension": "Mellékállomás",
     "manual_not_ready": "Nem kész: a telefonnak bekapcsolt eszköz kell.",
     "manual_password": "SIP-jelszó",
     "manual_port": "Port",

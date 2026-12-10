@@ -7185,6 +7185,7 @@
     "mac_read": "Läst som {mac}.",
     "mac_url": "Adress för DHCP-alternativ 66",
     "mac_url_none": "Ange först adressen för telefoner.",
+    "manual_extension": "Anknytning",
     "manual_not_ready": "Inte klar: telefonen behöver en påslagen enhet.",
     "manual_password": "SIP-lösenord",
     "manual_port": "Port",

@@ -7185,6 +7185,7 @@
     "mac_read": "Lido como {mac}.",
     "mac_url": "Endereço para a opção DHCP 66",
     "mac_url_none": "Define primeiro o endereço para telefones.",
+    "manual_extension": "Extensão",
     "manual_not_ready": "Não está pronto: o telefone precisa de um dispositivo ativo.",
     "manual_password": "Palavra-passe SIP",
     "manual_port": "Porta",

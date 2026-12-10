@@ -7185,6 +7185,7 @@
     "mac_read": "識別為 {mac}。",
     "mac_url": "DHCP 選項 66 的地址",
     "mac_url_none": "請先設定話機使用的地址。",
+    "manual_extension": "分機",
     "manual_not_ready": "尚未就緒：話機需要一個已啟用的裝置。",
     "manual_password": "SIP 密碼",
     "manual_port": "埠",

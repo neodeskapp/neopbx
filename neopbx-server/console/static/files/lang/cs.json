@@ -7185,6 +7185,7 @@
     "mac_read": "Přečteno jako {mac}.",
     "mac_url": "Adresa pro volbu DHCP 66",
     "mac_url_none": "Nejdřív nastav adresu pro telefony.",
+    "manual_extension": "Linka",
     "manual_not_ready": "Není připraveno: telefon potřebuje zapnuté zařízení.",
     "manual_password": "Heslo SIP",
     "manual_port": "Port",

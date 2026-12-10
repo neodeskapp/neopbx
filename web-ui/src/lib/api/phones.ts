@@ -117,7 +117,16 @@ export const PhoneProvisioning = v.object({
 		sip_port: v.number(),
 		transport: v.string(),
 		user: v.string(),
-		password: v.string()
+		password: v.string(),
+		// A DECT base's handsets past the first (#1121)
+		handsets: v.array(
+			v.object({
+				slot: v.number(),
+				extension_number: v.string(),
+				user: v.string(),
+				password: v.string()
+			})
+		)
 	})
 });
 export type PhoneProvisioning = v.InferOutput<typeof PhoneProvisioning>;

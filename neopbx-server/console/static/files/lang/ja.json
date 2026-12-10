@@ -7185,6 +7185,7 @@
     "mac_read": "{mac} として読み取りました。",
     "mac_url": "DHCP オプション 66 用のアドレス",
     "mac_url_none": "先に電話機用のアドレスを設定してください。",
+    "manual_extension": "内線",
     "manual_not_ready": "準備ができていません。電話機には有効なデバイスが必要です。",
     "manual_password": "SIP パスワード",
     "manual_port": "ポート",

@@ -7185,6 +7185,7 @@
     "mac_read": "Đọc được là {mac}.",
     "mac_url": "Địa chỉ cho tùy chọn DHCP 66",
     "mac_url_none": "Hãy đặt địa chỉ cho điện thoại trước.",
+    "manual_extension": "Số máy lẻ",
     "manual_not_ready": "Chưa sẵn sàng: điện thoại cần một thiết bị đang bật.",
     "manual_password": "Mật khẩu SIP",
     "manual_port": "Cổng",

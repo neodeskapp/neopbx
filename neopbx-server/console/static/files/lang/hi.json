@@ -7185,6 +7185,7 @@
     "mac_read": "{mac} के रूप में पढ़ा गया।",
     "mac_url": "DHCP विकल्प 66 के लिए पता",
     "mac_url_none": "पहले फ़ोनों के लिए पता सेट करें।",
+    "manual_extension": "एक्सटेंशन",
     "manual_not_ready": "तैयार नहीं: फ़ोन को चालू डिवाइस चाहिए।",
     "manual_password": "SIP पासवर्ड",
     "manual_port": "पोर्ट",

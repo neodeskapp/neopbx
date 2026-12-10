@@ -7185,6 +7185,7 @@
     "mac_read": "{mac} olarak okundu.",
     "mac_url": "DHCP seçeneği 66 için adres",
     "mac_url_none": "Önce telefonlar için adresi ayarla.",
+    "manual_extension": "Dahili numara",
     "manual_not_ready": "Hazır değil: telefonun açık bir cihaza ihtiyacı var.",
     "manual_password": "SIP parolası",
     "manual_port": "Bağlantı noktası",

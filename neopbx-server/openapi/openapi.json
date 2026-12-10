@@ -68261,7 +68261,7 @@
           },
           "manual": {
             "type": "object",
-            "required": ["sip_server", "sip_port", "transport", "user", "password"],
+            "required": ["sip_server", "sip_port", "transport", "user", "password", "handsets"],
             "additionalProperties": false,
             "properties": {
               "sip_server": { "type": "string" },
@@ -68271,6 +68271,21 @@
               "password": {
                 "type": "string",
                 "description": "The device's SIP password; empty while the phone has no usable device."
+              },
+              "handsets": {
+                "type": "array",
+                "description": "A DECT base's handsets past the first, each with the login the base's file carries, for a base set up by hand; a handset whose device is turned off or in another department has none. Empty on a desk phone.",
+                "items": {
+                  "type": "object",
+                  "required": ["slot", "extension_number", "user", "password"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "slot": { "type": "integer", "minimum": 2 },
+                    "extension_number": { "type": "string" },
+                    "user": { "type": "string" },
+                    "password": { "type": "string", "description": "The handset's SIP password." }
+                  }
+                }
               }
             }
           }

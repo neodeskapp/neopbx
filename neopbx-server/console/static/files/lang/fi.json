@@ -7185,6 +7185,7 @@
     "mac_read": "Luettu muodossa {mac}.",
     "mac_url": "Osoite DHCP-asetukselle 66",
     "mac_url_none": "Aseta ensin osoite puhelimille.",
+    "manual_extension": "Alanumero",
     "manual_not_ready": "Ei valmis: puhelin tarvitsee käytössä olevan laitteen.",
     "manual_password": "SIP-salasana",
     "manual_port": "Portti",

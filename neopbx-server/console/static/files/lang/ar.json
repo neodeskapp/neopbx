@@ -7185,6 +7185,7 @@
     "mac_read": "قُرئ على أنه {mac}.",
     "mac_url": "العنوان لخيار DHCP رقم 66",
     "mac_url_none": "عيّن العنوان للهواتف أولًا.",
+    "manual_extension": "الرقم الداخلي",
     "manual_not_ready": "غير جاهز: يحتاج الهاتف إلى جهاز مفعّل.",
     "manual_password": "كلمة مرور SIP",
     "manual_port": "المنفذ",
