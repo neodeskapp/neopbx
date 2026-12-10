@@ -1,9 +1,11 @@
 package calling
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"net/http"
+	"slices"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -41,15 +43,19 @@ func (h *handlers) registerTrunks() {
 // Provider templates.
 
 type providerField struct {
-	ID       string `json:"id"`
-	LabelKey string `json:"label_key"`
-	Required bool   `json:"required"`
+	ID        string `json:"id"`
+	LabelKey  string `json:"label_key"`
+	Required  bool   `json:"required"`
+	PerNumber bool   `json:"per_number"`
 }
 
 type providerVariant struct {
 	ID                   string             `json:"id"`
+	LabelKey             string             `json:"label_key"`
 	Mode                 string             `json:"mode"`
+	LoginPerNumber       bool               `json:"login_per_number"`
 	Transports           []string           `json:"transports"`
+	SRTPTransports       []string           `json:"srtp_transports"`
 	RecommendedTransport string             `json:"recommended_transport"`
 	Fields               []providerField    `json:"fields"`
 	Profile              *providers.Profile `json:"profile,omitempty"`
@@ -60,22 +66,38 @@ type provider struct {
 	Country  string            `json:"country"`
 	Provider string            `json:"provider"`
 	Product  string            `json:"product"`
+	Aliases  []string          `json:"aliases"`
 	Sources  []string          `json:"sources"`
 	Variants []providerVariant `json:"variants"`
 }
 
+// providerPage is the catalogue's page with the server's country, whose
+// templates come first.
+type providerPage struct {
+	Items   []provider `json:"items"`
+	Total   int        `json:"total"`
+	Limit   int        `json:"limit"`
+	Offset  int        `json:"offset"`
+	Country string     `json:"country"`
+}
+
 func providerOf(t providers.Template, withProfile bool) provider {
-	p := provider{ID: t.ID, Country: t.Country, Provider: t.Provider, Product: t.Product, Sources: []string{}, Variants: []providerVariant{}}
+	p := provider{ID: t.ID, Country: t.Country, Provider: t.Provider, Product: t.Product,
+		Aliases: append([]string{}, t.Aliases...), Sources: []string{}, Variants: []providerVariant{}}
 	for _, s := range t.Sources {
 		p.Sources = append(p.Sources, s.URL)
 	}
 	for _, v := range t.Variants {
-		pv := providerVariant{ID: v.ID, Mode: v.Mode, RecommendedTransport: v.RecommendedTransport, Transports: []string{}, Fields: []providerField{}}
+		pv := providerVariant{ID: v.ID, LabelKey: v.LabelKey, Mode: v.Mode, LoginPerNumber: v.LoginPerNumber,
+			RecommendedTransport: v.RecommendedTransport, Transports: []string{}, SRTPTransports: []string{}, Fields: []providerField{}}
 		for _, tr := range v.Transports {
 			pv.Transports = append(pv.Transports, tr.Protocol)
+			if tr.SRTP != nil && tr.SRTP.Mode != "none" {
+				pv.SRTPTransports = append(pv.SRTPTransports, tr.Protocol)
+			}
 		}
 		for _, f := range v.Fields {
-			pv.Fields = append(pv.Fields, providerField{ID: f.ID, LabelKey: f.LabelKey, Required: f.Required})
+			pv.Fields = append(pv.Fields, providerField{ID: f.ID, LabelKey: f.LabelKey, Required: f.Required, PerNumber: f.PerNumber})
 		}
 		if withProfile {
 			if prof, err := t.Profile(v.ID); err == nil {
@@ -97,13 +119,19 @@ func (h *handlers) listProviders(w http.ResponseWriter, r *http.Request) {
 		routeutil.Internal(w, r, "providers", err)
 		return
 	}
+	plan, err := calling.Plan(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "providers", err)
+		return
+	}
+	homeFirst(list, plan.Country)
 	items := []provider{}
 	for i, t := range list {
 		if i >= offset && len(items) < limit {
 			items = append(items, providerOf(t, false))
 		}
 	}
-	kit.OK(w, r, page(items, len(list), limit, offset))
+	kit.OK(w, r, providerPage{Items: items, Total: len(list), Limit: limit, Offset: offset, Country: plan.Country})
 }
 
 func (h *handlers) getProvider(w http.ResponseWriter, r *http.Request) {
@@ -639,4 +667,19 @@ func (h *handlers) deleteDID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	kit.OK(w, r, nil)
+}
+
+// homeFirst puts the templates of the server's country first and keeps the
+// catalogue's order otherwise.
+func homeFirst(list []providers.Template, country string) {
+	slices.SortStableFunc(list, func(a, b providers.Template) int {
+		return cmp.Compare(btoi(a.Country != country), btoi(b.Country != country))
+	})
+}
+
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

@@ -471,7 +471,7 @@
     {
       "name": "api-tokens list",
       "summary": "List your API tokens: name, access, expiry, last use.",
-      "description": "Tokens are made in the console (account menu, API tokens): a token never makes another one. Listing your own tokens needs no permission; --everyone needs token.manage from a system role.",
+      "description": "Tokens are made in the console (account menu, API tokens): a token never makes another one. Listing your own tokens needs no permission; a token without token.create lists only itself; --everyone needs token.manage from a system role.",
       "route": "GET /api/tokens",
       "list": true,
       "flags": [
@@ -501,7 +501,7 @@
     {
       "name": "api-tokens revoke",
       "summary": "Revoke an API token at once. Scripts that use it stop working.",
-      "description": "Your own tokens need no permission; another account's token needs token.manage. A token may always revoke itself, a read-only one too; it revokes the other tokens of its account only when it carries token.create. neopbx logout --revoke revokes the saved token and forgets it.",
+      "description": "Your own tokens need no permission; another account's token needs token.manage. A token may always revoke itself, a read-only one too; it revokes the other tokens of its account only when it carries token.create, and while signed in as someone only when that account holds token.create. neopbx logout --revoke revokes the saved token and forgets it.",
       "route": "DELETE /api/tokens/{id}",
       "args": [
         {
@@ -2038,11 +2038,12 @@
           "name": "flag",
           "in": "query",
           "type": "string",
-          "help": "only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, or a directory account disabled because its entry is gone",
+          "help": "only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, a directory account disabled because its entry is gone, or one whose entry could not be checked for a while",
           "enum": [
             "email_unconfirmed",
             "email_duplicate",
-            "directory_entry_gone"
+            "directory_entry_gone",
+            "directory_unchecked"
           ]
         }
       ],
@@ -2810,6 +2811,13 @@
           "type": "bool",
           "help": "send the browser to the provider's sign-out after the console's",
           "field": "sign_out_at_provider"
+        },
+        {
+          "name": "fresh-sign-in-days",
+          "in": "body",
+          "type": "int",
+          "help": "make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off",
+          "field": "fresh_sign_in_days"
         }
       ],
       "examples": [
@@ -2993,6 +3001,13 @@
           "type": "bool",
           "help": "send the browser to the provider's sign-out after the console's",
           "field": "sign_out_at_provider"
+        },
+        {
+          "name": "fresh-sign-in-days",
+          "in": "body",
+          "type": "int",
+          "help": "make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off",
+          "field": "fresh_sign_in_days"
         }
       ],
       "examples": [
@@ -3218,6 +3233,27 @@
           "field": "attr_group_name"
         },
         {
+          "name": "attr-entry-id",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of an entry's unique id; empty finds entryUUID or objectGUID",
+          "field": "attr_entry_id"
+        },
+        {
+          "name": "hold-back-percent",
+          "in": "body",
+          "type": "int",
+          "help": "disable nobody when this share of the directory accounts or more looks gone at once, 1 to 100",
+          "field": "hold_back_percent"
+        },
+        {
+          "name": "unchecked-alert-hours",
+          "in": "body",
+          "type": "int",
+          "help": "tell admins of accounts whose entry could not be checked for longer, 1 to 720",
+          "field": "unchecked_alert_hours"
+        },
+        {
           "name": "timeout-seconds",
           "in": "body",
           "type": "int",
@@ -3391,6 +3427,27 @@
           "type": "string",
           "help": "the attribute of a group's name",
           "field": "attr_group_name"
+        },
+        {
+          "name": "attr-entry-id",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of an entry's unique id; empty finds entryUUID or objectGUID",
+          "field": "attr_entry_id"
+        },
+        {
+          "name": "hold-back-percent",
+          "in": "body",
+          "type": "int",
+          "help": "disable nobody when this share of the directory accounts or more looks gone at once, 1 to 100",
+          "field": "hold_back_percent"
+        },
+        {
+          "name": "unchecked-alert-hours",
+          "in": "body",
+          "type": "int",
+          "help": "tell admins of accounts whose entry could not be checked for longer, 1 to 720",
+          "field": "unchecked_alert_hours"
         },
         {
           "name": "timeout-seconds",
@@ -19661,6 +19718,13 @@
           "type": "string",
           "help": "a clamd that checks uploads: host:port or a socket path",
           "field": "clamd_address"
+        },
+        {
+          "name": "visitor-retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "delete website visitors and their chats this long after they were last seen",
+          "field": "visitor_retention_days"
         }
       ],
       "examples": [
@@ -20591,6 +20655,19 @@
       ],
       "examples": [
         "neopbx live-chat embed 1 --value snippet"
+      ]
+    },
+    {
+      "name": "live-chat busy",
+      "summary": "List the widgets that hold as many chats nobody answered as they may.",
+      "description": "New visitors of these widgets are asked to try later until an agent takes a chat or one ends.",
+      "route": "GET /api/live-chat/busy",
+      "list": true,
+      "columns": [
+        "widget_id",
+        "widget_name",
+        "waiting",
+        "waiting_chats"
       ]
     },
     {

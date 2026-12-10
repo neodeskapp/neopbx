@@ -21,7 +21,7 @@ import {
 	setupStepCopy,
 	visibleFigureCount
 } from '../../../src/lib/home/home.ts';
-import { i18n } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { i18n } from '#lib/i18n/i18n.svelte.ts';
 import healthyFixture from '../../fixtures/home/healthy.json';
 import runningFixture from '../../fixtures/home/running.json';
 import setupFixture from '../../fixtures/home/setup.json';
@@ -393,7 +393,19 @@ describe('attentionCopy covers all 13 conditions (17 kinds)', () => {
 				details: {}
 			},
 			title: '1 directory account was disabled',
-			detail: 'enabled again when it is back',
+			detail: 'enabled again when their own entry is back',
+			action: 'Review in People'
+		},
+		{
+			item: {
+				kind: 'directory_accounts_unchecked',
+				severity: 'warning',
+				count: 3,
+				href: '/admin/people?flag=directory_unchecked',
+				details: { hours: '24' }
+			},
+			title: '3 directory accounts could not be checked',
+			detail: 'for more than 24 hours',
 			action: 'Review in People'
 		},
 		{

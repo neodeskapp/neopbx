@@ -534,6 +534,7 @@
           {
            "config": {
             "beep": true,
+            "heard_ms": 500,
             "max_seconds": 120,
             "prompts": [
              {
@@ -543,6 +544,7 @@
               "prompt": "flow.record_after_tone"
              }
             ],
+            "quiet_level": -45,
             "silence_seconds": 5,
             "stop_key": "#",
             "variable": "message"

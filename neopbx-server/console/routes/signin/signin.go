@@ -46,7 +46,7 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Post("/api/auth/login", h.login, login)
 	d.Router.Post("/api/auth/login/second-factor", h.secondFactor, second)
 	d.Router.Post("/api/auth/logout", h.logout)
-	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.OwnSignIns)
+	d.Router.Post("/api/auth/logout-everywhere", h.logoutEverywhere, d.RequireAuth, a.OwnSignIns, a.AppStepUp)
 	d.Router.Get("/api/auth/verify", h.verify, d.RequireAuth)
 	d.Router.Post("/api/auth/step-up", h.stepUp, d.RequireAuth, a.SessionOnly, second)
 	d.Router.Post("/api/auth/step-up/passkey", h.stepUpPasskeyOptions, d.RequireAuth, a.SessionOnly, second)
@@ -362,6 +362,8 @@ func signInError(w http.ResponseWriter, r *http.Request, err error) {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.account_signs_in_otherwise", "account_signs_in_otherwise")
 	case errors.Is(err, authn.ErrDirectoryDown):
 		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.directory_unavailable", "directory_unavailable")
+	case errors.Is(err, authn.ErrProviderSignInNeeded):
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.provider_sign_in_needed", "provider_sign_in_needed")
 	default:
 		routeutil.Internal(w, r, "sign-in", err)
 	}

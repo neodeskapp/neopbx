@@ -1,0 +1,131 @@
+{
+  "format": 1,
+  "id": "colt-sip-trunking",
+  "country": "DE",
+  "provider": "Colt",
+  "product": "SIP Trunking (VoIP Access)",
+  "sources": [
+    {
+      "url": "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "fixed-address",
+      "mode": "address",
+      "peer": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tls",
+          "port": 5061
+        }
+      ],
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "network",
+          "use": "preferred"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "session_timers": {
+        "mode": "yes",
+        "min_seconds": 90,
+        "interval_seconds": 1800
+      },
+      "quirks": [
+        "Colt trunks work between fixed addresses only: Colt names the SBC address in the order, and the system's public address is set up on Colt's side. There is no registration.",
+        "Colt screens the caller's number from P-Asserted-Identity, P-Preferred-Identity, Remote-Party-ID or From, in that order; a number outside the trunk's ranges is replaced by the default number. Forwarded calls carry the redirecting number in Diversion.",
+        "Colt enables G.729A and G.711 A-law by default and asks for G.711 A-law as the fall-back; this template offers A-law. Fax goes as T.38 with fall-back to G.711.",
+        "Colt's guide covers its SIP trunking in every country it serves."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_peer",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/caller_id": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/clir": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/media": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/mode": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/peer": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/quirks": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/session_timers": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ],
+        "/transports": [
+          "https://coltonlinehelp.colt.net/sip-trunking-external-technical-guide/"
+        ]
+      },
+      "unknown": [
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/recommended_transport",
+        "/registration",
+        "/transports/2/srtp"
+      ]
+    }
+  ]
+}

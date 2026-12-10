@@ -150,11 +150,7 @@ const (
 
 // ownExtension is the signed-in account's extension, 0 for none.
 func (h *handlers) ownExtension(r *http.Request) int64 {
-	p := authn.From(r)
-	if p == nil {
-		return 0
-	}
-	x, found, err := calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
 	if err != nil || !found {
 		return 0
 	}
@@ -297,12 +293,7 @@ func (h *handlers) forwardTargets(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx := r.Context()
 	g := authn.Grants(r)
-	var ext int64
-	if p := authn.From(r); p != nil {
-		if x, found, err := calling.ExtensionOfAccount(ctx, h.d.Store, p.Account.ID); err == nil && found {
-			ext = x.ID
-		}
-	}
+	ext := h.ownExtension(r)
 	viewScope := g.Scope(PermView)
 	editScope := g.Scope(PermEdit)
 	if ext == 0 && viewScope.None() && editScope.None() {

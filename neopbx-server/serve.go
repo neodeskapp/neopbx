@@ -596,6 +596,10 @@ func serve(args []string, stdout, stderr io.Writer, hooks serveHooks) int {
 	srv.Sockets().Close(console.ShutdownTimeout)
 	registry.Stop()
 	certManager.Stop()
+	// A flow's mail or request still out finishes while the engine runs
+	if !flowRuntime.WaitAtMost(console.ShutdownTimeout) {
+		log.Printf("WARN: call flow work was still out at the stop")
+	}
 	link.Stop()
 	cancel()
 	log.Printf("Stopped")

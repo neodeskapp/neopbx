@@ -1,0 +1,100 @@
+{
+  "format": 1,
+  "id": "intersaar-fon",
+  "country": "DE",
+  "provider": "Intersaar",
+  "product": "DSL and Wireless FON telephony",
+  "sources": [
+    {
+      "url": "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "intersaar.de",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "host": "sip.intersaar.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "realm": "intersaar.de"
+      },
+      "emergency": {
+        "notes": "Emergency and special numbers go out without an area code."
+      },
+      "media": {},
+      "quirks": [
+        "The SIP login and password are in the letter \"Ihre Zugangsdaten\".",
+        "Intersaar names no transport; neither intersaar.de nor sip.intersaar.de publishes NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ],
+        "/emergency": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ],
+        "/mode": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ],
+        "/quirks": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ],
+        "/registrar": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ],
+        "/transports": [
+          "https://www.intersaar.de/noc/download/Handbuch_DSL-Wireless+FON.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

@@ -152,6 +152,7 @@ export interface ProviderValues {
 	default_role: string;
 	group_map: RuleRow[];
 	sign_out_at_provider: boolean;
+	fresh_sign_in_days: number;
 }
 
 const URL_FIELDS = ['authorization_url', 'token_url', 'userinfo_url', 'jwks_url', 'end_session_url'] as const;
@@ -182,7 +183,8 @@ export function providerValues(p: OidcProvider | null, defaultDepartment: string
 		default_department_id: p?.default_department_id ?? defaultDepartment,
 		default_role: p?.default_role ?? 'user',
 		group_map: (p?.group_map ?? []).map((r) => ({ ...r })),
-		sign_out_at_provider: p?.sign_out_at_provider ?? false
+		sign_out_at_provider: p?.sign_out_at_provider ?? false,
+		fresh_sign_in_days: p?.fresh_sign_in_days ?? 0
 	};
 }
 
@@ -203,6 +205,9 @@ export function providerProblems(v: ProviderValues): Partial<Record<string, stri
 	if (badNet !== undefined) out.allowed_networks = 'identity.network_invalid';
 	for (const f of ['claim_username', 'claim_email', 'claim_name', 'claim_groups'] as const)
 		if (!/^[A-Za-z0-9_.:/-]{1,100}$/.test(v[f].trim())) out[f] = 'identity.claim_invalid';
+	const days = Number(v.fresh_sign_in_days);
+	if (!Number.isInteger(days) || days < 0 || days > 3650)
+		out.fresh_sign_in_days = 'identity.fresh_sign_in_days_invalid';
 	return out;
 }
 
@@ -238,7 +243,8 @@ export function providerBody(
 		default_department_id: v.default_department_id,
 		default_role: v.default_role,
 		group_map: cleanRules(v.group_map, systemRoles),
-		sign_out_at_provider: v.sign_out_at_provider
+		sign_out_at_provider: v.sign_out_at_provider,
+		fresh_sign_in_days: Math.round(Number(v.fresh_sign_in_days))
 	};
 	const out: OidcProviderInput = {};
 	if (!loaded) Object.assign(out, next);
@@ -273,6 +279,9 @@ export interface DirectoryValues {
 	group_base_dn: string;
 	group_filter: string;
 	attr_group_name: string;
+	attr_entry_id: string;
+	hold_back_percent: number;
+	unchecked_alert_hours: number;
 	timeout_seconds: number;
 	allowed_networks: string[];
 	auto_create: boolean;
@@ -301,6 +310,9 @@ export function directoryValues(s: LdapSettings | null): DirectoryValues {
 		group_base_dn: s?.group_base_dn ?? '',
 		group_filter: s?.group_filter ?? '(member={dn})',
 		attr_group_name: s?.attr_group_name ?? 'cn',
+		attr_entry_id: s?.attr_entry_id ?? '',
+		hold_back_percent: s?.hold_back_percent ?? 50,
+		unchecked_alert_hours: s?.unchecked_alert_hours ?? 24,
 		timeout_seconds: s?.timeout_seconds ?? 10,
 		allowed_networks: [...(s?.allowed_networks ?? [])],
 		auto_create: s?.auto_create ?? false,
@@ -328,6 +340,16 @@ export function directoryProblems(v: DirectoryValues): Partial<Record<string, st
 		out.direct_bind_dn = 'identity.needs_username';
 	if (!Number.isInteger(v.timeout_seconds) || v.timeout_seconds < 1 || v.timeout_seconds > 60)
 		out.timeout_seconds = 'identity.timeout_invalid';
+	if (v.attr_entry_id.trim() && !/^([A-Za-z][A-Za-z0-9-]*|[0-9]+(\.[0-9]+)+)$/.test(v.attr_entry_id.trim()))
+		out.attr_entry_id = 'identity.attr_entry_id_invalid';
+	if (!Number.isInteger(v.hold_back_percent) || v.hold_back_percent < 1 || v.hold_back_percent > 100)
+		out.hold_back_percent = 'identity.hold_back_invalid';
+	if (
+		!Number.isInteger(v.unchecked_alert_hours) ||
+		v.unchecked_alert_hours < 1 ||
+		v.unchecked_alert_hours > 720
+	)
+		out.unchecked_alert_hours = 'identity.unchecked_alert_invalid';
 	if (v.allowed_networks.some((n) => networkProblem(n))) out.allowed_networks = 'identity.network_invalid';
 	return out;
 }
@@ -355,6 +377,8 @@ export function directoryBody(
 				break;
 			case 'port':
 			case 'timeout_seconds':
+			case 'hold_back_percent':
+			case 'unchecked_alert_hours':
 				set(field, Math.round(Number(v[field])));
 				break;
 			case 'enabled':

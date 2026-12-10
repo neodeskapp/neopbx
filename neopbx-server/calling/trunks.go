@@ -189,7 +189,7 @@ func TrunkConfig(t Trunk, password string, dids []string) (astconf.Trunk, provid
 		g := t.Settings
 		codecs := g.Codecs
 		if len(codecs) == 0 {
-			codecs = []string{"alaw", "ulaw"}
+			codecs = slices.Clone(providers.DefaultCodecs)
 		}
 		header := ""
 		switch g.CallerIDMode {
@@ -287,6 +287,9 @@ func checkTrunk(t Trunk, password string) error {
 	cfg := astconf.Defaults()
 	cfg.System.TLS.Enabled = true
 	cfg.System.TLSCertFile, cfg.System.TLSKeyFile = "/etc/asterisk/check.pem", "/etc/asterisk/check.key"
+	// The same for IPv6: Part leaves out a trunk to an IPv6 address while
+	// SIP over IPv6 is off.
+	cfg.System.IPv6Address = "::"
 	cfg.Trunks = []astconf.Trunk{at}
 	if err := astconf.Validate(cfg); err != nil {
 		// Only the trunk's own fields count here; the rest of this sample

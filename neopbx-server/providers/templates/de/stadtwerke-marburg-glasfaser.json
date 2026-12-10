@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "id": "stadtwerke-marburg-glasfaser",
+  "country": "DE",
+  "provider": "Stadtwerke Marburg",
+  "product": "Glasfaser Telefonie",
+  "sources": [
+    {
+      "url": "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "versatel.sip",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "host": "2001:1438:100:657::1"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "optional",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "clir": {
+        "privacy": "id"
+      },
+      "media": {
+        "dtmf": "auto"
+      },
+      "quirks": [
+        "versatel.sip is the SIP domain of 1&1 Versatel's platform, not a DNS name: every request goes through the proxy 2001:1438:100:657::1, over IPv6 only. The line needs SIP over IPv6 on the server.",
+        "Stadtwerke Marburg sets the transport to automatic; for a proxy given as an IP address that is UDP (RFC 3263).",
+        "Stadtwerke Marburg switches on SRTP with keys in the SDP (RFC 4568) over the unencrypted transport, offered in RTP/AVP.",
+        "User name and authentication name are the same, from the data sheet in the customer portal; the caller's number goes in the user part of From. Several numbers use the same login."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/clir": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/media": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/mode": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/quirks": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/registrar": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ],
+        "/transports": [
+          "https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

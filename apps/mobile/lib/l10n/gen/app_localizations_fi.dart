@@ -1242,6 +1242,18 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Agentti lopetti kävijän keskustelun.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Kävijä poistui keskustelusta.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Kukaan ei vastannut ajoissa. Kävijää pyydettiin jättämään viesti.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Kävijä jätti viestin, kun kukaan ei ollut paikalla.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2805,6 +2817,39 @@ class AppLocalizationsFi extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'klo $time asti';
   }
+
+  @override
+  String get stepUpCode => 'Sovelluksesi koodi';
+
+  @override
+  String get stepUpCodeHint => 'Tai yksi palautuskoodeistasi.';
+
+  @override
+  String get stepUpCodeRequired => 'Anna koodi.';
+
+  @override
+  String get stepUpConfirm => 'Vahvista';
+
+  @override
+  String get stepUpFailed => 'Salasana tai koodi on väärin.';
+
+  @override
+  String get stepUpMessage => 'Tämä muutos vaatii salasanasi uudelleen.';
+
+  @override
+  String get stepUpPasskey => 'Käytä pääsyavainta';
+
+  @override
+  String get stepUpPasskeyFailed => 'Se ei onnistunut. Suojausavain ilman PIN-koodia tarvitsee myös salasanasi.';
+
+  @override
+  String get stepUpPassword => 'Salasanasi';
+
+  @override
+  String get stepUpPasswordRequired => 'Anna salasanasi.';
+
+  @override
+  String get stepUpTitle => 'Vahvista, että se olet sinä';
 
   @override
   String get stop => 'Lopeta';

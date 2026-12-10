@@ -7,8 +7,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import type { PhoneModel, PhoneVendor } from '../../../src/lib/api/phones.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import FetchLog from '../../../src/lib/phones/FetchLog.svelte';
+import ModelCatalogue from '../../../src/lib/phones/ModelCatalogue.svelte';
 import PhoneSheet from '../../../src/lib/phones/PhoneSheet.svelte';
 import ProvisioningSettingsForm from '../../../src/lib/phones/ProvisioningSettingsForm.svelte';
 import { session } from '../../../src/lib/state/session.svelte.ts';
@@ -186,6 +187,24 @@ describe('PhoneSheet', () => {
 		await fireEvent.click(screen.getByRole('button', { name: en.phones.add }));
 		expect(await screen.findByText(en.phones.mac_invalid)).toBeInTheDocument();
 		expect(sent).toHaveLength(0);
+	});
+});
+
+describe('ModelCatalogue', () => {
+	test('a model a real phone was tested on says so, the others do not, and each shows its firmware line', () => {
+		const all = models.data.items as unknown as PhoneModel[];
+		const tested: PhoneModel = { ...all[0]!, firmware: '2.12', tested_firmware: '2.12.24.19' };
+		const untested: PhoneModel = { ...all[1]!, firmware: '' };
+		render(ModelCatalogue, {
+			vendors: vendors.data.items as unknown as PhoneVendor[],
+			models: [tested, untested]
+		});
+		const testedRow = screen.getByText(tested.name, { selector: '.model-name' }).closest('tr')!;
+		const untestedRow = screen.getByText(untested.name, { selector: '.model-name' }).closest('tr')!;
+		expect(testedRow).toHaveTextContent(en.phones.model_tested);
+		expect(testedRow).toHaveTextContent('2.12');
+		expect(untestedRow).not.toHaveTextContent(en.phones.model_tested);
+		expect(untestedRow).toHaveTextContent(en.phones.cap_none);
 	});
 });
 

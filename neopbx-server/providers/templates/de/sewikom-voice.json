@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "id": "sewikom-voice",
+  "country": "DE",
+  "provider": "sewikom",
+  "product": "Telefonie (voice.sewikom.de)",
+  "aliases": [
+    "sewinet"
+  ],
+  "sources": [
+    {
+      "url": "https://www.luenecom.de/hubfs/250114-SK-Anleitung-Einrichtung-Telefonie-voice.sewikom.pdf?hsLang=de",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "voice.sewikom.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "For lines whose activation confirmation names voice.sewikom.de. The number registers with its area code; the user name starts with sk.",
+        "sewikom names no transport; voice.sewikom.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263).",
+        "The guide is sewikom GmbH's own document (its footer names sewikom GmbH, Beverungen); lünecom publishes it on luenecom.de."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.luenecom.de/hubfs/250114-SK-Anleitung-Einrichtung-Telefonie-voice.sewikom.pdf?hsLang=de"
+        ],
+        "/mode": [
+          "https://www.luenecom.de/hubfs/250114-SK-Anleitung-Einrichtung-Telefonie-voice.sewikom.pdf?hsLang=de"
+        ],
+        "/quirks": [
+          "https://www.luenecom.de/hubfs/250114-SK-Anleitung-Einrichtung-Telefonie-voice.sewikom.pdf?hsLang=de"
+        ],
+        "/registrar": [
+          "https://www.luenecom.de/hubfs/250114-SK-Anleitung-Einrichtung-Telefonie-voice.sewikom.pdf?hsLang=de"
+        ],
+        "/transports": [
+          "https://www.luenecom.de/hubfs/250114-SK-Anleitung-Einrichtung-Telefonie-voice.sewikom.pdf?hsLang=de"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

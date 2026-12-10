@@ -16,7 +16,7 @@ import Canvas from '../../../src/lib/callflows/Canvas.svelte';
 import { FlowEditor } from '../../../src/lib/callflows/editor.svelte.ts';
 import NodePanel from '../../../src/lib/callflows/NodePanel.svelte';
 import Outline from '../../../src/lib/callflows/Outline.svelte';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
 

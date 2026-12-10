@@ -76,7 +76,7 @@ func (s *Service) SessionOfSocket(r *http.Request) (ss SocketSession, reason str
 		logging.Logf("authn", "ERROR: read account %d: %v", sess.AccountID, err)
 		return SocketSession{}, SocketUnavailable, false
 	}
-	if !found || a.Status != "active" {
+	if !found || !s.Usable(ctx, a) {
 		return SocketSession{}, SocketSignedOut, false
 	}
 	if sess.Impersonating != 0 && s.now().Before(sess.ImpersonateEnd) {
@@ -107,7 +107,7 @@ func (s *Service) SocketSessionActive(ctx context.Context, ss SocketSession) boo
 		if err != nil {
 			return true
 		}
-		return active
+		return active && s.appAccountUsable(ctx, ss.App.AccountID)
 	}
 	if err != nil {
 		return true
@@ -126,7 +126,7 @@ func (s *Service) SocketSessionActive(ctx context.Context, ss SocketSession) boo
 	if err != nil {
 		return true
 	}
-	if !found || a.Status != "active" || a.ID != ss.AccountID {
+	if !found || !s.Usable(ctx, a) || a.ID != ss.AccountID {
 		return false
 	}
 	if err := s.sessions.Touch(ctx, sess); err != nil {

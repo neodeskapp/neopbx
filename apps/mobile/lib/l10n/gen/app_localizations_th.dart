@@ -1238,6 +1238,18 @@ class AppLocalizationsTh extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'เจ้าหน้าที่จบแชทของผู้เยี่ยมชมแล้ว';
+
+  @override
+  String get chatSystemVisitorLeft => 'ผู้เยี่ยมชมออกจากแชทแล้ว';
+
+  @override
+  String get chatSystemVisitorMissed => 'ไม่มีใครตอบทันเวลา ผู้เยี่ยมชมได้รับคำแนะนำให้ฝากข้อความ';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'ผู้เยี่ยมชมฝากข้อความไว้ขณะที่ไม่มีใครว่าง';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2784,6 +2796,39 @@ class AppLocalizationsTh extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'จนถึง $time';
   }
+
+  @override
+  String get stepUpCode => 'รหัสจากแอปของคุณ';
+
+  @override
+  String get stepUpCodeHint => 'หรือรหัสกู้คืนรหัสใดรหัสหนึ่งของคุณ';
+
+  @override
+  String get stepUpCodeRequired => 'ใส่รหัส';
+
+  @override
+  String get stepUpConfirm => 'ยืนยัน';
+
+  @override
+  String get stepUpFailed => 'รหัสผ่านหรือรหัสไม่ถูกต้อง';
+
+  @override
+  String get stepUpMessage => 'การเปลี่ยนนี้ต้องใช้รหัสผ่านของคุณอีกครั้ง';
+
+  @override
+  String get stepUpPasskey => 'ใช้พาสคีย์';
+
+  @override
+  String get stepUpPasskeyFailed => 'ไม่สำเร็จ คีย์ความปลอดภัยที่ไม่มี PIN ต้องใช้รหัสผ่านของคุณด้วย';
+
+  @override
+  String get stepUpPassword => 'รหัสผ่านของคุณ';
+
+  @override
+  String get stepUpPasswordRequired => 'ใส่รหัสผ่าน';
+
+  @override
+  String get stepUpTitle => 'ยืนยันว่าเป็นคุณ';
 
   @override
   String get stop => 'หยุด';

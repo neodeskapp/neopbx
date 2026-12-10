@@ -1,0 +1,9 @@
+Fanvil firmware guidance needs a separate file and a matching hardware image
+configure Fanvil SIP transport, TLS, SRTP and registration expiry on the phone
+configure Fanvil codecs, time, language and tones on the phone
+configure Fanvil periodic provisioning on the phone
+configure Fanvil phonebook, syslog, multicast and network options on the phone
+configure Fanvil programmable keys on the phone
+configure the Fanvil admin password on the phone
+configure the Fanvil line 1 label, auto answer and voicemail on the phone
+configure the Fanvil line 2 label, auto answer and voicemail on the phone

@@ -11,7 +11,8 @@
     "host": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$",
+      "pattern": "^([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?(\\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*|[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)$",
+      "format": "host",
       "maxLength": 253
     },
     "url": {
@@ -139,7 +140,7 @@
         },
         "format": {
           "type": "string",
-          "enum": ["e164", "e164_no_plus", "international_00"]
+          "enum": ["e164", "e164_no_plus", "international_00", "national"]
         }
       },
       "required": [],
@@ -331,7 +332,7 @@
           "enum": ["rfc4733", "inband", "info", "auto", "auto_info"]
         }
       },
-      "required": ["codecs", "codec_order"],
+      "required": [],
       "additionalProperties": false
     },
     "registration": {
@@ -472,6 +473,9 @@
         },
         "required": {
           "type": "boolean"
+        },
+        "per_number": {
+          "type": "boolean"
         }
       },
       "required": ["id", "label_key", "required"],
@@ -498,9 +502,16 @@
         "id": {
           "$ref": "#/$defs/id"
         },
+        "label_key": {
+          "type": "string",
+          "pattern": "^providers\\.variants\\.[a-z][a-z0-9_]*$"
+        },
         "mode": {
           "type": "string",
           "enum": ["register", "address"]
+        },
+        "login_per_number": {
+          "type": "boolean"
         },
         "registrar": {
           "$ref": "#/$defs/server"
@@ -665,6 +676,16 @@
     "product": {
       "type": "string",
       "minLength": 1
+    },
+    "aliases": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 2,
+        "maxLength": 60
+      },
+      "minItems": 1,
+      "uniqueItems": true
     },
     "sources": {
       "type": "array",

@@ -1239,6 +1239,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'أنهى أحد الموظفين دردشة الزائر.';
+
+  @override
+  String get chatSystemVisitorLeft => 'غادر الزائر الدردشة.';
+
+  @override
+  String get chatSystemVisitorMissed => 'لم يرد أحد في الوقت المناسب. طُلب من الزائر ترك رسالة.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'ترك الزائر رسالة عندما لم يكن أحد متاحًا.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2789,6 +2801,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'حتى $time';
   }
+
+  @override
+  String get stepUpCode => 'الرمز من تطبيقك';
+
+  @override
+  String get stepUpCodeHint => 'أو أحد رموز الاسترداد.';
+
+  @override
+  String get stepUpCodeRequired => 'أدخل الرمز.';
+
+  @override
+  String get stepUpConfirm => 'تأكيد';
+
+  @override
+  String get stepUpFailed => 'كلمة المرور أو الرمز غير صحيح.';
+
+  @override
+  String get stepUpMessage => 'يحتاج هذا التغيير إلى كلمة مرورك مرة أخرى.';
+
+  @override
+  String get stepUpPasskey => 'استخدام مفتاح مرور';
+
+  @override
+  String get stepUpPasskeyFailed => 'لم ينجح ذلك. يحتاج مفتاح الأمان دون رمز PIN إلى كلمة مرورك أيضًا.';
+
+  @override
+  String get stepUpPassword => 'كلمة مرورك';
+
+  @override
+  String get stepUpPasswordRequired => 'أدخل كلمة مرورك.';
+
+  @override
+  String get stepUpTitle => 'أكّد أنك أنت';
 
   @override
   String get stop => 'إيقاف';

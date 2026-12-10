@@ -17,6 +17,7 @@ import {
 	markNotificationRead,
 	type Notification
 } from './api.ts';
+import type { NotificationFeed } from '#kit/shell/NotificationsMenu.svelte';
 import type { ConsoleEvent } from './live-events.svelte.ts';
 
 export const POLL_MS = 30_000;
@@ -95,3 +96,35 @@ export function onConsoleEvent(event: ConsoleEvent): void {
 }
 
 export { safeLink } from '#lib/util/links.ts';
+
+class Feed implements NotificationFeed {
+	readonly #items = $derived(
+		notifications.items.map((n) => ({
+			id: n.id,
+			icon: n.icon,
+			title: n.title,
+			detail: n.detail,
+			link: n.link,
+			read: n.read,
+			createdAt: n.created_at
+		}))
+	);
+	get items() {
+		return this.#items;
+	}
+	get unread() {
+		return notifications.unread;
+	}
+	get loaded() {
+		return notifications.loaded;
+	}
+	get failed() {
+		return notifications.failed;
+	}
+	load = loadNotifications;
+	markRead = markRead;
+	markAllRead = markAllRead;
+}
+
+/** The bell's notifications as the kit's frame reads them */
+export const notificationFeed: NotificationFeed = new Feed();

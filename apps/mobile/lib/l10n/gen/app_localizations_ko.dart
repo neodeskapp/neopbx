@@ -1236,6 +1236,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => '상담원이 방문자의 채팅을 종료했습니다.';
+
+  @override
+  String get chatSystemVisitorLeft => '방문자가 채팅을 나갔습니다.';
+
+  @override
+  String get chatSystemVisitorMissed => '제때 답변한 사람이 없습니다. 방문자에게 메시지를 남기도록 안내했습니다.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => '응대할 사람이 없을 때 방문자가 메시지를 남겼습니다.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2766,6 +2778,39 @@ class AppLocalizationsKo extends AppLocalizations {
   String statusUntilShort(String time) {
     return '$time까지';
   }
+
+  @override
+  String get stepUpCode => '앱의 코드';
+
+  @override
+  String get stepUpCodeHint => '또는 복구 코드 중 하나.';
+
+  @override
+  String get stepUpCodeRequired => '코드를 입력하세요.';
+
+  @override
+  String get stepUpConfirm => '확인';
+
+  @override
+  String get stepUpFailed => '비밀번호나 코드가 틀렸습니다.';
+
+  @override
+  String get stepUpMessage => '이 변경에는 비밀번호가 다시 필요합니다.';
+
+  @override
+  String get stepUpPasskey => '패스키 사용';
+
+  @override
+  String get stepUpPasskeyFailed => '실패했습니다. PIN이 없는 보안 키는 비밀번호도 필요합니다.';
+
+  @override
+  String get stepUpPassword => '비밀번호';
+
+  @override
+  String get stepUpPasswordRequired => '비밀번호를 입력하세요.';
+
+  @override
+  String get stepUpTitle => '본인 확인';
 
   @override
   String get stop => '중지';

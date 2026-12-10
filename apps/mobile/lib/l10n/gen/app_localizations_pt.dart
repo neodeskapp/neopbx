@@ -1244,6 +1244,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Um agente terminou o chat do visitante.';
+
+  @override
+  String get chatSystemVisitorLeft => 'O visitante saiu do chat.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Ninguém respondeu a tempo. Foi pedido ao visitante que deixasse uma mensagem.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'O visitante deixou uma mensagem quando ninguém estava disponível.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2816,6 +2828,39 @@ class AppLocalizationsPt extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'até $time';
   }
+
+  @override
+  String get stepUpCode => 'Código da sua aplicação';
+
+  @override
+  String get stepUpCodeHint => 'Ou um dos seus códigos de recuperação.';
+
+  @override
+  String get stepUpCodeRequired => 'Introduza o código.';
+
+  @override
+  String get stepUpConfirm => 'Confirmar';
+
+  @override
+  String get stepUpFailed => 'A palavra-passe ou o código está errado.';
+
+  @override
+  String get stepUpMessage => 'Esta alteração precisa novamente da sua palavra-passe.';
+
+  @override
+  String get stepUpPasskey => 'Usar uma chave de acesso';
+
+  @override
+  String get stepUpPasskeyFailed => 'Não funcionou. Uma chave de segurança sem PIN também precisa da palavra-passe.';
+
+  @override
+  String get stepUpPassword => 'A sua palavra-passe';
+
+  @override
+  String get stepUpPasswordRequired => 'Introduza a sua palavra-passe.';
+
+  @override
+  String get stepUpTitle => 'Confirme que é você';
 
   @override
   String get stop => 'Parar';

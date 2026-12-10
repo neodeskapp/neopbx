@@ -6,7 +6,7 @@ import { authState, fail, fakeServer, ok } from './fake-server.ts';
 vi.mock('$app/paths', () => ({ resolve: (p: string) => p || '/', asset: (p: string) => '/' + p }));
 
 const SetupView = (await import('../../../src/lib/public/SetupView.svelte')).default;
-const { i18n } = await import('../../../src/lib/i18n/i18n.svelte.ts');
+const { i18n } = await import('#lib/i18n/i18n.svelte.ts');
 
 let server: ReturnType<typeof fakeServer>;
 

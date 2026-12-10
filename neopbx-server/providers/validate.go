@@ -3,9 +3,12 @@ package providers
 import (
 	"fmt"
 	"net/netip"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 func (t Template) check(document map[string]any) error {
@@ -17,8 +20,32 @@ func (t Template) check(document map[string]any) error {
 		urls[source.URL] = true
 	}
 
+	for _, variant := range t.Variants {
+		if variant.Auth == nil {
+			continue
+		}
+		for _, b := range []*Binding{variant.Auth.Username, variant.Auth.AuthUsername, variant.Auth.FromUser, variant.Auth.ContactUser, variant.Auth.ServerUser} {
+			if b != nil && b.Format == "national" {
+				if _, err := numbering.Get(t.Country); err != nil {
+					return fmt.Errorf("variant %s: a national number needs the number plan of %s", variant.ID, t.Country)
+				}
+			}
+		}
+	}
+	labels := map[string]string{}
+	modes := map[string]int{}
+	for _, variant := range t.Variants {
+		modes[variant.Mode]++
+	}
 	ids := map[string]bool{}
 	for i, variant := range t.Variants {
+		if variant.LabelKey == "" && modes[variant.Mode] > 1 {
+			return fmt.Errorf("variant %s: variants of the same mode need a label_key", variant.ID)
+		}
+		if other, ok := labels[variant.LabelKey]; ok && variant.LabelKey != "" {
+			return fmt.Errorf("variant %s: label_key already names variant %s", variant.ID, other)
+		}
+		labels[variant.LabelKey] = variant.ID
 		if ids[variant.ID] {
 			return fmt.Errorf("duplicate variant %q", variant.ID)
 		}
@@ -44,6 +71,17 @@ func (v Variant) check() error {
 	}
 	if !fields["numbers"].Required {
 		return fmt.Errorf("numbers must be a required field")
+	}
+	for _, field := range v.Fields {
+		if field.PerNumber && (!v.LoginPerNumber || field.ID == "numbers") {
+			return fmt.Errorf("field %s: per_number needs login_per_number and is not for the numbers", field.ID)
+		}
+	}
+	if v.LoginPerNumber && v.Mode != "register" {
+		return fmt.Errorf("login_per_number needs the register mode")
+	}
+	if err := v.checkPublishedHosts(); err != nil {
+		return err
 	}
 
 	if v.Mode == "register" {
@@ -168,6 +206,10 @@ func (v Variant) check() error {
 			}
 		}
 	}
+	if (len(v.Media.Codecs) == 0) != (v.Media.CodecOrder == "") ||
+		(len(v.Media.Codecs) == 0) != slices.Contains(v.Unknown, "/media/codecs") {
+		return fmt.Errorf("media needs codecs with their codec_order, or /media/codecs in unknown")
+	}
 	if (isFalse(v.Media.G722) && slices.Contains(v.Media.Codecs, "g722")) ||
 		(isFalse(v.Media.Opus) && slices.Contains(v.Media.Codecs, "opus")) {
 		return fmt.Errorf("codec list conflicts with a media capability")
@@ -184,7 +226,7 @@ func isHost(host string) bool {
 
 func metadata(path string) bool {
 	root, _, _ := strings.Cut(strings.TrimPrefix(path, "/"), "/")
-	return slices.Contains([]string{"id", "fields", "citations", "unknown"}, root)
+	return slices.Contains([]string{"id", "label_key", "fields", "citations", "unknown"}, root)
 }
 
 func (v Variant) checkCitations(settings map[string]any, urls map[string]bool) error {
@@ -280,6 +322,78 @@ func requireCitation(path string, value any, citations map[string][]string) erro
 		}
 	default:
 		return fmt.Errorf("missing source for %s", path)
+	}
+	return nil
+}
+
+// checkPublishedHosts holds every host the template publishes to the shape
+// of a host a provider can publish: a public IP address, or a DNS name of
+// at least two labels with a top-level label of letters, and no
+// placeholder such as "xxxx" where the provider hands out a host of its own
+// per account (that is a field).
+func (v Variant) checkPublishedHosts() error {
+	check := func(where, host string) error {
+		if host == "" {
+			return nil
+		}
+		if err := publishedHost(host); err != nil {
+			return fmt.Errorf("%s %q: %w", where, host, err)
+		}
+		return nil
+	}
+	for name, server := range map[string]*Server{"registrar": v.Registrar, "peer": v.Peer, "outbound_proxy": v.OutboundProxy} {
+		if server != nil {
+			if err := check(name, server.Host); err != nil {
+				return err
+			}
+		}
+	}
+	for _, transport := range v.Transports {
+		if err := check("transport host", transport.Host); err != nil {
+			return err
+		}
+	}
+	for _, addr := range v.Match {
+		if prefix, err := netip.ParsePrefix(addr); err == nil {
+			addr = prefix.Addr().String()
+		}
+		if err := check("match", addr); err != nil {
+			return err
+		}
+	}
+	if v.Auth != nil {
+		for name, b := range map[string]*Binding{"from_domain": v.Auth.FromDomain, "client_domain": v.Auth.ClientDomain} {
+			if b != nil {
+				if err := check(name, b.Literal); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+var (
+	topLabel    = regexp.MustCompile(`^[a-z]{2,63}$`)
+	placeholder = regexp.MustCompile(`(?i)xxx|\.invalid$|\.local$|\.localhost$`)
+)
+
+func publishedHost(host string) error {
+	if ip, err := netip.ParseAddr(host); err == nil {
+		if ip.Zone() != "" || !ip.IsGlobalUnicast() || ip.IsPrivate() {
+			return fmt.Errorf("is no public address")
+		}
+		return nil
+	}
+	if !isHost(host) {
+		return fmt.Errorf("is no host name")
+	}
+	labels := strings.Split(strings.ToLower(host), ".")
+	if len(labels) < 2 || !topLabel.MatchString(labels[len(labels)-1]) {
+		return fmt.Errorf("is no fully qualified host name")
+	}
+	if placeholder.MatchString(host) {
+		return fmt.Errorf("is a placeholder, not a published host")
 	}
 	return nil
 }

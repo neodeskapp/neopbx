@@ -49,6 +49,10 @@ type Outbound struct {
 	// MessageID is the chat's id of the message.
 	MessageID int64
 	Channel   string
+	// ConversationID is the chat's conversation the message belongs to.
+	ConversationID int64
+	// AuthorName is the name of the agent who wrote it.
+	AuthorName string
 	// From is NeoPBX's own address to send from.
 	From string
 	To   Identity
@@ -86,6 +90,20 @@ type Channel interface {
 	// Send hands a message to the provider and answers its id. An error
 	// wrapped with Permanent will not succeed on a retry.
 	Send(ctx context.Context, m Outbound) (providerID string, err error)
+}
+
+// Reacher is a channel that can tell whether a conversation's person can
+// still get a message (a website visitor who is still there). The chat
+// refuses an answer at once when Reachable is false, instead of queueing
+// one that cannot go out.
+type Reacher interface {
+	Reachable(ctx context.Context, conversationID int64) bool
+}
+
+// Closer is a channel that hears when an agent closes or deletes a
+// conversation on it, so the person's side can end too.
+type Closer interface {
+	Closed(ctx context.Context, conversationID int64)
 }
 
 // Receiver takes what adapters receive.

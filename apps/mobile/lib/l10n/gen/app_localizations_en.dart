@@ -1240,6 +1240,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'An agent ended the visitor\'s chat.';
+
+  @override
+  String get chatSystemVisitorLeft => 'The visitor left the chat.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Nobody answered in time. The visitor was asked to leave a message.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'The visitor left a message while nobody was available.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2797,6 +2809,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'until $time';
   }
+
+  @override
+  String get stepUpCode => 'Code from your app';
+
+  @override
+  String get stepUpCodeHint => 'Or one of your recovery codes.';
+
+  @override
+  String get stepUpCodeRequired => 'Enter the code.';
+
+  @override
+  String get stepUpConfirm => 'Confirm';
+
+  @override
+  String get stepUpFailed => 'The password or code is wrong.';
+
+  @override
+  String get stepUpMessage => 'This change needs your password again.';
+
+  @override
+  String get stepUpPasskey => 'Use a passkey';
+
+  @override
+  String get stepUpPasskeyFailed => 'That did not work. A security key without a PIN also needs your password.';
+
+  @override
+  String get stepUpPassword => 'Your password';
+
+  @override
+  String get stepUpPasswordRequired => 'Enter your password.';
+
+  @override
+  String get stepUpTitle => 'Confirm it is you';
 
   @override
   String get stop => 'Stop';

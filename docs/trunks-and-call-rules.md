@@ -27,13 +27,23 @@ live events; [lines.md](lines.md) says what each state means.
 
 **Add provider** opens a sheet in two steps:
 
-1. The provider. The country starts at Germany, whose templates the catalog has most of; a search
-   narrows the templates of the chosen country by every word typed. **Generic SIP trunk** is always there.
-2. What the provider needs. For a template: its variant when it has more than one (registration,
-   by address, ...), the transport it recommends, and only the fields that variant names, labelled
-   in the provider's own words (`providers.fields.*`). The template's notes show as hints in the
-   language of the provider's documentation. For a generic trunk: every field, by registration or
-   by address, with caller ID mode, number format, DTMF mode and codecs.
+1. The provider. The search finds a template by every word typed in the provider's or product's
+   name or in the other names people know them by ("Telekom", "QSC", "MagentaZuhause"; the
+   template's `aliases`), across punctuation ("dusnet" finds dus.net). The country starts at the
+   server's (`GET /api/providers` answers it as `country` and lists its templates first, and the
+   sheet reads every page of the list); once something is typed, the matches of the other countries
+   follow under "In other countries". A screen reader hears how many fit. **My provider is not
+   listed** is always there and opens the generic form.
+2. What the provider needs. For a template: how it connects when the product has more than one
+   way, asked as one question in plain words (encrypted or not, signing in or a fixed address; the
+   variant's `label_key`), the encryption when it offers TLS and more (encrypted with the calls too,
+   encrypted sign-in only, or not encrypted, the recommended one marked), and only the fields that
+   variant names, labelled in the provider's own words (`providers.fields.*`). An account with one
+   login per number takes its numbers one per row and adds a line per number
+   ([provider-templates.md](provider-templates.md#accounts-with-one-login-per-number)). The
+   template's notes show as hints in the language of the provider's documentation. For a generic
+   trunk: every field, by registration or by address, with caller ID mode, number format, DTMF
+   mode and codecs.
 
 Phone numbers go in one per line in any written form; the sheet turns them into E.164, names what
 is no number, and makes the first one the main number. The server checks the trunk against

@@ -59,7 +59,10 @@ func TestEmbeddedTemplates(t *testing.T) {
 	}
 }
 
-func TestEveryVariantConvertsForAsterisk(t *testing.T) {
+// asteriskConfig is the image's Asterisk configuration a converted trunk
+// has to pass.
+func asteriskConfig(t *testing.T) astconf.Config {
+	t.Helper()
 	f, err := os.Open("../../docker/asterisk/modules.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -75,6 +78,13 @@ func TestEveryVariantConvertsForAsterisk(t *testing.T) {
 	cfg.System.TLS.Enabled = true
 	cfg.System.TLSCertFile = "/etc/asterisk/example-cert.pem"
 	cfg.System.TLSKeyFile = "/etc/asterisk/example-key.pem"
+	return cfg
+}
+
+func TestEveryVariantConvertsForAsterisk(t *testing.T) {
+	cfg := asteriskConfig(t)
+	// Lines to an IPv6 proxy need SIP over IPv6 (TestAnIPv6HostConvertsForAsterisk).
+	cfg.System.IPv6Address = "::"
 	templates, err := List("")
 	if err != nil {
 		t.Fatal(err)
@@ -116,7 +126,7 @@ const testTemplate = `{
   "variants": [{
     "id": "fixed-ip",
     "mode": "address",
-    "peer": {"host":"peer.example.invalid"},
+    "peer": {"host":"peer.example.net"},
     "transports": [{"protocol":"tcp"}],
     "media": {"codecs":["alaw"],"codec_order":"listed"},
     "fields": [{"id":"numbers","label_key":"providers.fields.numbers","required":true}],
@@ -137,11 +147,11 @@ func TestDecodeRefusesBrokenTemplates(t *testing.T) {
 	for _, tc := range []struct {
 		name, from, to, want string
 	}{
-		{"unknown field", `"host":"peer.example.invalid"`, `"host":"peer.example.invalid","address":"other.example.invalid"`, "unknown field address"},
+		{"unknown field", `"host":"peer.example.net"`, `"host":"peer.example.net","address":"other.example.invalid"`, "unknown field address"},
 		{"missing source list", `"sources": [{"url":"https://example.invalid/settings","read_date":"2026-12-05"}],`, "", "missing required field sources"},
 		{"missing source for setting", `"/peer":["https://example.invalid/settings"],`, "", "missing source for /peer/host"},
 		{"uncatalogued source", `"/peer":["https://example.invalid/settings"]`, `"/peer":["https://example.invalid/another-guide"]`, "missing from sources"},
-		{"bad peer host", "peer.example.invalid", "sip://peer.example.invalid:5060", "does not match"},
+		{"bad peer host", "peer.example.net", "sip://peer.example.net:5060", "does not match"},
 		{"bad date", "2026-12-05", "2026-02-31", "expected a calendar date"},
 		{"bad URL", "https://example.invalid/settings", "https:///settings", "expected a public HTTP(S) URL"},
 		{"unknown path typo", `"unknown": []`, `"unknown": ["/typo"]`, "unknown entry must name an omitted setting"},
@@ -187,8 +197,9 @@ func TestListByCountryAndGetReturnIndependentValues(t *testing.T) {
 			t.Fatalf("unexpected country %q", template.Country)
 		}
 	}
-	id := catalog[0].ID
-	catalog[0].Variants[0].Media.Codecs[0] = "changed"
+	i := slices.IndexFunc(catalog, func(t Template) bool { return len(t.Variants[0].Media.Codecs) > 0 })
+	id := catalog[i].ID
+	catalog[i].Variants[0].Media.Codecs[0] = "changed"
 	reloaded, err := Get(id)
 	if err != nil || reloaded.Variants[0].Media.Codecs[0] == "changed" {
 		t.Fatalf("Get returned mutated catalog data: %v", err)

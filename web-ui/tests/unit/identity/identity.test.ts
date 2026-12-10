@@ -51,6 +51,7 @@ const provider: OidcProvider = {
 	default_role: 'user',
 	group_map: [{ group: 'phone-managers', role: 'manager', department_id: '1' }],
 	sign_out_at_provider: false,
+	fresh_sign_in_days: 0,
 	linked_accounts: 2,
 	redirect_url: 'https://pbx.fernhill.example/api/auth/oidc/callback',
 	created_at: '2026-12-05T09:00:00.000Z',
@@ -148,6 +149,15 @@ describe('the checks the server makes again', () => {
 		expect(providerProblems({ ...filled, allowed_networks: ['10.0.0.0/8'], claim_groups: 'groups' })).toEqual(
 			{}
 		);
+		for (const days of [-1, 3651, 1.5])
+			expect(
+				providerProblems({
+					...filled,
+					allowed_networks: ['10.0.0.0/8'],
+					claim_groups: 'groups',
+					fresh_sign_in_days: days
+				})
+			).toEqual({ fresh_sign_in_days: 'identity.fresh_sign_in_days_invalid' });
 	});
 
 	test('the field of a refusal', () => {
@@ -177,6 +187,9 @@ describe('what the provider sheet sends', () => {
 		const loaded = providerValues(provider, '1');
 		expect(providerBody({ ...loaded }, loaded, [])).toEqual({});
 		expect(providerBody({ ...loaded, enabled: false }, loaded, [])).toEqual({ enabled: false });
+		expect(providerBody({ ...loaded, fresh_sign_in_days: 30 }, loaded, [])).toEqual({
+			fresh_sign_in_days: 30
+		});
 		expect(providerBody({ ...loaded, remove_secret: true }, loaded, [])).toEqual({ client_secret: '' });
 		const map = [{ group: 'it', role: 'system_admin', department_id: '1' }];
 		expect(providerBody({ ...loaded, group_map: map }, loaded, ['system_admin'])).toEqual({

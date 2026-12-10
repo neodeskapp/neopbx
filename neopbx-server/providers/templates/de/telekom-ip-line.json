@@ -3,28 +3,52 @@
   "id": "telekom-ip-line",
   "country": "DE",
   "provider": "Deutsche Telekom",
-  "product": "IP-based fixed line",
+  "product": "IP-based fixed line (MagentaZuhause)",
+  "aliases": [
+    "Telekom",
+    "T-Online",
+    "MagentaZuhause",
+    "Festnetz",
+    "Company Start",
+    "Company Pro"
+  ],
   "sources": [
     {
       "url": "https://www.telekom.de/hilfe/downloads/1tr114",
-      "read_date": "2026-12-05"
+      "read_date": "2026-12-10"
     },
     {
       "url": "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
-      "read_date": "2026-12-05"
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.telekom.de/hilfe/werksreset-speedport/werksreset-faq/einrichtung-sip-client",
+      "read_date": "2026-12-10"
     }
   ],
   "variants": [
     {
       "id": "digest",
       "mode": "register",
+      "login_per_number": true,
       "registrar": {
-        "host": "tel.t-online.de"
+        "host": "tel.t-online.de",
+        "dns": "naptr_srv"
       },
       "transports": [
         {
           "protocol": "udp",
           "port": 5060
+        },
+        {
+          "protocol": "tcp"
+        },
+        {
+          "protocol": "tls",
+          "srtp": {
+            "mode": "optional",
+            "keying": "sdes"
+          }
         }
       ],
       "auth": {
@@ -50,7 +74,10 @@
       },
       "quirks": [
         "This variant uses the published email authentication option. The SIP ID is the line number in E.164 format.",
-        "The line-based anonymous authentication option can work without a password on an eligible access line."
+        "The line-based anonymous authentication option can work without a password on an eligible access line.",
+        "Every number of the line registers by itself with its own SIP ID; the e-mail login and its password are the same for each.",
+        "1 TR 114 asks the device to mark its SRTP offer with the attribute a=3ge2ae:requested, which Asterisk does not send. Calls over TLS may therefore keep unencrypted audio.",
+        "Telekom asks devices to find the registrar through its SRV records; an address lookup alone no longer works."
       ],
       "media": {
         "codecs": [
@@ -86,6 +113,10 @@
         "/limits": [
           "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
         ],
+        "/login_per_number": [
+          "https://www.telekom.de/hilfe/downloads/1tr114",
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+        ],
         "/media": [
           "https://www.telekom.de/hilfe/downloads/1tr114"
         ],
@@ -96,13 +127,18 @@
           "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
         ],
         "/quirks": [
-          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
+          "https://www.telekom.de/hilfe/downloads/1tr114",
+          "https://www.telekom.de/hilfe/werksreset-speedport/werksreset-faq/einrichtung-sip-client"
         ],
         "/registrar": [
-          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
+          "https://www.telekom.de/hilfe/downloads/1tr114",
+          "https://www.telekom.de/hilfe/werksreset-speedport/werksreset-faq/einrichtung-sip-client"
         ],
         "/transports": [
-          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client"
+          "https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client",
+          "https://www.telekom.de/hilfe/downloads/1tr114"
         ]
       },
       "unknown": [
@@ -114,10 +150,10 @@
         "/keep_alive",
         "/media/opus",
         "/recommended_transport",
-        "/registrar/dns",
         "/registration",
         "/session_timers",
-        "/transports/0/srtp"
+        "/transports/0/srtp",
+        "/transports/1/srtp"
       ]
     }
   ]

@@ -97,8 +97,9 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 	}
 	dial := Dialer(set)
 	dn = strings.TrimSpace(dn)
+	entryID := ""
 	if dn != "" {
-		name, ok, err := ldap.EntryName(ctx, cfg, dial, dn)
+		name, id, ok, err := ldap.EntryName(ctx, cfg, dial, dn)
 		if err != nil {
 			return out, err
 		}
@@ -108,6 +109,7 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 		if name != "" && name != a.Username {
 			return out, &EntryRefusal{Err: ErrEntryOfAnotherName, Name: name}
 		}
+		entryID = id
 	} else {
 		list, err := ldap.Candidates(ctx, cfg, dial, a.Username)
 		if err != nil {
@@ -121,23 +123,36 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 		default:
 			return out, &EntryRefusal{Err: ErrSeveralEntries, DNs: list}
 		}
+		_, id, ok, err := ldap.EntryName(ctx, cfg, dial, dn)
+		if err != nil {
+			return out, err
+		}
+		if !ok {
+			return out, ErrNoEntry
+		}
+		entryID = id
 	}
 	out.New = dn
-	if ldap.SameDN(dn, a.ExternalID) {
+	// The same entry: the same DN, and no other id in it
+	if ldap.SameDN(dn, a.ExternalID) && (!ldap.SameKindOfID(entryID, a.DirectoryEntryID) || entryID == a.DirectoryEntryID) {
 		out.Unchanged = true
+		if entryID != "" && entryID != a.DirectoryEntryID {
+			_, err := db.Exec(ctx, `UPDATE accounts SET directory_entry_id = ? WHERE id = ?`, entryID, a.ID)
+			return out, err
+		}
 		return out, nil
 	}
-	rows, err := db.Query(ctx, `SELECT username, external_id FROM accounts WHERE identity_source = 'ldap' AND id <> ?`, a.ID)
+	rows, err := db.Query(ctx, `SELECT username, external_id, directory_entry_id FROM accounts WHERE identity_source = 'ldap' AND id <> ?`, a.ID)
 	if err != nil {
 		return out, err
 	}
 	for rows.Next() {
-		var other, otherDN string
-		if err := rows.Scan(&other, &otherDN); err != nil {
+		var other, otherDN, otherID string
+		if err := rows.Scan(&other, &otherDN, &otherID); err != nil {
 			rows.Close()
 			return out, err
 		}
-		if ldap.SameDN(otherDN, dn) {
+		if ldap.SameDN(otherDN, dn) || entryID != "" && otherID == entryID {
 			rows.Close()
 			return out, &EntryRefusal{Err: ErrEntryTaken, Name: other}
 		}
@@ -147,7 +162,9 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 		return out, err
 	}
 	err = db.InTx(ctx, func(tx *store.Tx) error {
-		if _, err := tx.Exec(ctx, `UPDATE accounts SET external_id = ?, updated_at = ? WHERE id = ?`, dn, store.TimeValue(now), a.ID); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE accounts SET external_id = ?, directory_entry_id = ?, directory_gone_since = NULL,
+			directory_unchecked_since = NULL, directory_unchecked_late = 0, updated_at = ? WHERE id = ?`,
+			dn, entryID, store.TimeValue(now), a.ID); err != nil {
 			return err
 		}
 		ended, err := lifecycle.EndCredentials(ctx, tx, a.ID, now)
@@ -160,7 +177,7 @@ func BindEntry(ctx context.Context, db *store.DB, sealer *auth.Sealer, username,
 		}
 		return auditlog.Write(ctx, tx, actor, auditlog.Entry{Action: "account.directory_entry_changed", TargetType: "account",
 			TargetID: strconv.FormatInt(a.ID, 10), Details: endedDetails(map[string]any{"username": a.Username, "previous_dn": a.ExternalID,
-				"dn": dn}, ended)})
+				"dn": dn, "previous_entry_id": a.DirectoryEntryID, "entry_id": entryID}, ended)})
 	})
 	if err != nil {
 		return out, fmt.Errorf("save the entry: %w", err)
