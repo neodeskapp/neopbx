@@ -28,6 +28,7 @@
 		"#lib/shell/HelpPanel.svelte": "./kit/src/lib/shell/HelpPanel.svelte",
 		"#lib/shell/IdleWarning.svelte": "./kit/src/lib/shell/IdleWarning.svelte",
 		"#lib/shell/LanguageMenu.svelte": "./kit/src/lib/shell/LanguageMenu.svelte",
+		"#lib/shell/NavDrawer.svelte": "./kit/src/lib/shell/NavDrawer.svelte",
 		"#lib/shell/NoAccess.svelte": "./kit/src/lib/shell/NoAccess.svelte",
 		"#lib/shell/NotificationsMenu.svelte": "./kit/src/lib/shell/NotificationsMenu.svelte",
 		"#lib/shell/PhoneBottomRail.svelte": "./kit/src/lib/shell/PhoneBottomRail.svelte",

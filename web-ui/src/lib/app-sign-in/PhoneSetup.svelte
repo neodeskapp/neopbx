@@ -182,7 +182,7 @@
 	}
 	.np-qr :global(.qr) {
 		border-color: var(--np-line);
-		border-radius: var(--np-radius-s);
+		border-radius: var(--np-radius-s, var(--radius));
 	}
 	.np-link {
 		box-sizing: border-box;
@@ -192,7 +192,7 @@
 		margin-top: var(--np-space-3);
 		padding: 0 var(--np-space-3);
 		border: 1px solid var(--np-line-strong);
-		border-radius: var(--np-radius-s);
+		border-radius: var(--np-radius-s, var(--radius));
 		background: var(--np-fill);
 		color: var(--np-ink);
 		font-family: var(--np-font-text);

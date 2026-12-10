@@ -12,13 +12,14 @@ import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI, e2ePassword, stackSecret } from '../roles.ts';
 import { confirm, dialog, open, rowMenu, stepUp } from '../people/actions.ts';
 import { uniqueName } from '../stack.ts';
+import { consoleDrawn } from '../shell/frame.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.skip(!stackSecret('fake_idp_client_secret'), 'needs the fake provider of the test stack');
 
 /** The console's start page has drawn (the shell or web caller is there) */
 async function expectConsole(page: Page) {
-	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
+	await expect(consoleDrawn(page)).toBeVisible({ timeout: 15_000 });
 }
 
 /** The toast with this sentence (the live region says it too, out of sight) */
