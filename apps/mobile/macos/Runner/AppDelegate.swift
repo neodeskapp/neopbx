@@ -30,6 +30,67 @@ enum DesktopPlugins {
     InstallKeyPlugin.register(with: registry.registrar(forPlugin: "NeoPbxInstallKey"))
     AppPermissionsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxPermissions"))
     DesktopLinksPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopLinks"))
+    DesktopWindowPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopWindow"))
+  }
+}
+
+/// `org.neopbx.app/desktop_window` (lib/core/platform/desktop_window.dart):
+/// the strip at a screen edge as a borderless window over others on every
+/// Space. macOS keeps no screen edge free for an app, so other windows can
+/// go under it; the settings say so.
+final class DesktopWindowPlugin: NSObject, FlutterPlugin {
+  static weak var window: NSWindow?
+  private var saved: (style: NSWindow.StyleMask, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior)?
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/desktop_window", binaryMessenger: registrar.messenger)
+    registrar.addMethodCallDelegate(DesktopWindowPlugin(), channel: channel)
+  }
+
+  private func dock(right: Bool, width: CGFloat, focus: Bool) {
+    guard let w = Self.window, let screen = w.screen ?? NSScreen.main else { return }
+    if saved == nil {
+      saved = (w.styleMask, w.level, w.collectionBehavior)
+      w.styleMask = [.borderless, .resizable]
+      w.level = .floating
+      w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+      w.hasShadow = false
+    }
+    let area = screen.visibleFrame
+    let x = right ? area.maxX - width : area.minX
+    w.setFrame(NSRect(x: x, y: area.minY, width: width, height: area.height), display: true)
+    if focus {
+      NSApp.activate(ignoringOtherApps: true)
+      w.makeKeyAndOrderFront(nil)
+    } else {
+      w.orderFrontRegardless()
+    }
+  }
+
+  private func undock() {
+    guard let w = Self.window, let s = saved else { return }
+    w.styleMask = s.style
+    w.level = s.level
+    w.collectionBehavior = s.behavior
+    w.hasShadow = true
+    saved = nil
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "capabilities":
+      result(["mode": "floating"])
+    case "dock":
+      let args = call.arguments as? [String: Any] ?? [:]
+      let width = CGFloat((args["width"] as? NSNumber)?.doubleValue ?? 76)
+      dock(right: (args["edge"] as? String) != "left", width: width, focus: (args["focus"] as? Bool) ?? false)
+      result(nil)
+    case "undock":
+      undock()
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 }
 

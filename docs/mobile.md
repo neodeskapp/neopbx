@@ -852,8 +852,29 @@ What differs from a phone:
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the
   telecom framework or `just_audio` are silent on Windows and Linux for now
   (`SilentCallTonePlayer`); macOS plays them with `just_audio`.
-- The window opens 400 by 760 pixels (the runners: `linux/runner/my_application.cc`,
-  `windows/runner/main.cpp`, `macos/Runner/MainFlutterWindow.swift`).
+- **The window is the strip** (the owner's concept C): on a computer the router's tabs live in
+  `StripShell` (`lib/features/desktop/strip/`) instead of `HomeShell`. A 76 px strip on a screen
+  edge holds the mark, Call, the favourites with their busy lamps (a click calls, or asks first
+  with "Ask before calling from the strip"), Team, Recent, Voicemail and Chat with their counts,
+  one mark per phone system and Settings. The column beside it (340 px, wider by dragging its
+  outer edge, a list and a detail side by side from 640 px) opens on a call, when the person
+  types or picks a section, and folds 2.5 s after the last call and on Esc; a running call keeps
+  it open, the mark folds it anyway and the strip then shows the call with Hang up. Typing a name
+  or number and Enter calls the first match (`StripController`, `stripMatchesProvider`). Before
+  sign-in the window is a normal 400 by 760 window.
+- **The edge, per system** (`DesktopWindow`, channel `org.neopbx.app/desktop_window`):
+
+  | System | What the window does | The edge kept free |
+  |---|---|---|
+  | Windows | No frame, on top, an app bar (`SHAppBarMessage`, `windows/runner/desktop_window.cpp`); a full-screen app goes over it | Yes, the strip's width |
+  | macOS | A borderless window at the `.floating` level on every Space (`DesktopWindowPlugin`) | No: macOS has no way; Settings says other windows can go under it |
+  | Linux, X11 | Folded a dock window with `_NET_WM_STRUT_PARTIAL`, open a normal window without frame on top (some window managers give a dock no keyboard) (`linux/runner/desktop_window.cc`) | Yes, while folded |
+  | Linux, Wayland with layer-shell (KDE Plasma, wlroots) | A layer surface on the edge; `libgtk-layer-shell.so.0` is used when it is installed | Yes, its exclusive zone |
+  | Linux, Wayland on GNOME | A normal narrow window with the strip and the column, always open; Settings says why | No |
+
+  `NEOPBX_DOCK=off` in the environment makes it a normal window on any Linux desktop. The edge
+  (left or right) is in Settings, "Screen edge".
+- Settings, "Start and phone links" and "Screen edge", show on a computer only.
 - macOS runs without the App Sandbox and with the microphone entitlement, as the Electron app;
   the builds are unsigned (decision P60).
 
@@ -881,8 +902,9 @@ The CI job `desktop app` proves it on each system:
   system's key store and the session in its secret store; starts the app a second time with a
   `tel:` link and checks that the running app shows it; then opens the microphone and carries its
   audio between two peer connections over ICE and DTLS-SRTP. A runner without an audio input
-  device says so in the log. Windows and macOS runners have no Docker for Asterisk, so this is
-  their test.
+  device says so in the log. It also checks that the folded window is the strip's 76 px where the
+  system docks, and on X11 that `_NET_WM_STRUT_PARTIAL` keeps the right edge. Windows and macOS
+  runners have no Docker for Asterisk, so this is their test.
 
 ## Push
 

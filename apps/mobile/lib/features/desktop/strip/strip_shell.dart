@@ -81,12 +81,22 @@ class _StripShellState extends ConsumerState<StripShell> {
     final strip = ref.watch(stripProvider);
     ref.listen(stripProvider, (prev, next) {
       _syncBranch(next);
-      if (next.query.isEmpty && _field.text.isNotEmpty) _field.clear();
+      // The field follows what the state says is typed (a link's number).
+      if (next.query != _field.text) {
+        _field.value = TextEditingValue(
+          text: next.query,
+          selection: TextSelection.collapsed(offset: next.query.length),
+        );
+      }
     });
     // A normal window has no strip to fold to: the column is always open.
-    final expanded = strip.expanded || !caps.docks;
+    final wanted = strip.expanded || !caps.docks;
     final left = settings.edge == DockEdge.left;
-    final bar = _Strip(expanded: expanded, docks: caps.docks);
+    final windowWidth = MediaQuery.sizeOf(context).width;
+    // The window grows a moment after the column is asked for: until it has
+    // the room, the strip alone, at its edge.
+    final expanded = wanted && (!caps.docks || windowWidth >= StripSize.strip + stripColumnMinimum);
+    final bar = _Strip(expanded: wanted, docks: caps.docks);
     final children = <Widget>[
       if (expanded)
         Expanded(
@@ -116,6 +126,7 @@ class _StripShellState extends ConsumerState<StripShell> {
                 autofocus: true,
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisAlignment: left ? MainAxisAlignment.start : MainAxisAlignment.end,
                   children: left ? children.reversed.toList() : children,
                 ),
               ),

@@ -20,6 +20,10 @@ abstract final class StripSize {
   static const split = 640;
 }
 
+/// The narrowest the column is drawn; a window narrower than the strip and
+/// this is still growing.
+const stripColumnMinimum = 240;
+
 /// What the open column shows.
 enum StripSection { recent, team, contacts, chat, voicemail, settings, call }
 
