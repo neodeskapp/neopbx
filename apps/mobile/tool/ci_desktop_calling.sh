@@ -35,8 +35,9 @@ cd "$MOBILE_DIR"
 # The API client is not in git; flutter build compiles before its hook has
 # written it, so write it first (docs/mobile.md)
 dart run tool/gen_api.dart
-echo "=== Running desktop_calling_test.dart on Linux ==="
-flutter test integration_test/desktop_calling_test.dart -d linux ${DESKTOP_TEST_FLAGS:-} \
+test_file="${DESKTOP_TEST:-integration_test/desktop_calling_test.dart}"
+echo "=== Running $test_file on Linux ==="
+flutter test "$test_file" -d linux ${DESKTOP_TEST_FLAGS:-} \
   --dart-define=NEOPBX_ALLOW_HTTP=true \
   --dart-define="NEOPBX_TEST_URL=${NEOPBX_URL}" \
   --dart-define="NEOPBX_TEST_PASSWORD=${NEOPBX_PASSWORD}" \

@@ -122,6 +122,22 @@ void main() {
     expect(find.text('Poor connection: high packet loss'), findsOneWidget);
   });
 
+  testWidgets('a phone keeps Audio in its place, dimmed until it knows the routes', (tester) async {
+    await pumpLook(
+      tester,
+      const CallView(
+        state: CallViewState(
+          party: CallParty(name: 'Lea Brandt', number: '202'),
+          phase: CallPhase.active,
+        ),
+        actions: CallActions.none,
+      ),
+      look: Look.light,
+      height: 780,
+    );
+    expect(find.text('Audio'), findsOneWidget);
+  });
+
   testWidgets('Audio sheet lists the routes from telecom, follows the live call and picks by id', (tester) async {
     final actions = _SpyActions();
     const state = CallViewState(

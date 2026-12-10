@@ -193,7 +193,8 @@ use, on its own clock. Nothing reaches a phone, a provider or a mail server.
 
 The script names the caller's number and name, the number dialled, the start time, the keys the
 caller presses (one entry each time the flow waits), answers for each HTTP node, lookup results,
-office hours states, speech results and extension states. With `live_requests` the HTTP nodes send
+office hours states, speech results and extension states. Office hours the script names no state
+for take their own state at the start time. With `live_requests` the HTTP nodes send
 real requests through the same guard as calls. A run takes the saved draft or the published
 version.
 
@@ -221,33 +222,61 @@ The command line has the same as `neopbx call-flows` ([neopbx call-flows](https:
 
 ## Ready-made flows
 
-`menu` (1 for sales, 2 for support), `order_status` (asks the shop's API and says
-the state, with a secret `api_key`) and `after_hours` (office hours, then a message by mail).
-`POST /api/call-flows` with `template` starts a flow from one; without one a new flow plays a short
-welcome and says goodbye. The sample company in devseed has an
-order line (680), messages after hours (681) and a support triage draft (682).
+`closed_hours` (the office hours, then the team or a message by mail), `menu` (1 for sales, 2 for
+support), `queue_callback` (press 1 for a callback after the call, or wait in the queue),
+`customer_lookup` (callers the phonebook knows go to their contact, the rest to the front desk),
+`holiday` (holidays and closed days say so and hang up), `order_status` (asks the shop's API and
+says the state, with a secret `api_key`) and `after_hours` (fixed times, then a message by mail).
+What only the person can know (the destination, a mail address, who calls back) is left empty, so
+the check names it at the step; the console fills in the department's office hours when the flow is
+made. `POST /api/call-flows` with `template` starts a flow from one; without one a new flow plays a
+short welcome and says goodbye. The sample company in devseed has an order line (680), messages
+after hours (681) and a support triage draft (682).
 
 ## The designer
 
-`/admin/incoming-calls/call-flows/{id}` has a toolbar (save, publish, test run, versions, secrets, import, export, undo,
-redo), the canvas, the outline and the properties panel.
+`/admin/incoming-calls/call-flows/{id}` shows the flow as a story ([flow-designer.md](flow-designer.md)):
+each step is one sentence that reads from top to bottom ("Check the office hours Head office",
+"Put the call through to Support line (600)"), and a step with several ways on shows each way as an
+indented branch headed by when it is taken ("When closed, on a break or on a holiday"). Ways that
+lead to the same step head one branch together.
 
-- The canvas is hand-written SVG. Each node is a button named by its content; its outputs and
-  problems are in a description. It is one tab stop: the arrow keys go to the nearest node in that
-  direction, Shift with an arrow moves the node, Enter or Space opens its settings, Delete asks to
-  delete it, Ctrl+Z and Ctrl+Y undo and redo. With the mouse, nodes are dragged, and dragging from
-  an output to a node connects them.
-- The outline lists the nodes in the order a call meets them, with where each output leads, as a
-  list a screen reader reads in order.
-- The panel edits a node's label and settings and connects each output with a select, so every
-  connection can be made without a pointer.
-- Import takes a file exported from any server into the draft; export saves the canonical
-  document.
-
-The designer uses no third-party graph library. The ones considered draw edges and handles with
-their own DOM and CSS, which fights the console's design tokens and dark mode, and none of them
-connects nodes from the keyboard. A canvas of SVG plus the outline and panel keeps every action
-reachable without a mouse.
+- A step is written once, under the way that reaches it with the least indentation; every other way
+  to it is a row "Go on at: …" that goes to it. A way that leads nowhere is a row "Nothing set here
+  yet", and steps no call reaches come last under their own heading.
+- Choosing a sentence opens its settings under it: the ones the step needs first, the rest and the
+  label under More settings. A variable named in a setting is made when the flow lacks it, and a new
+  step that keeps something (a recording, digits, speech) gets its variable at once.
+- Add step (the + of a row, or Insert) asks "What should happen?" with the steps in plain words, a
+  search, "Go on at another step" and the copied steps. A new step takes the place where it was
+  added, and what came after it follows its first way on. Removing a step with one way on joins
+  the ways around it; removing one with branches removes what follows only from it too, after a
+  question.
+- Copy, cut and paste take a step with everything that follows only from it. The copy is kept in
+  the browser and written to the clipboard as JSON (`neopbx.call_flow_steps`), so it pastes into
+  another flow and another server; pasted steps get free ids and bring the variables they use.
+- The server's findings show at the step they are about, with a mark and the sentence; whole-flow
+  findings show above the story. "Changes not published" lists what the draft changes against the
+  published version, step by step.
+- Search finds sentences, prompts, labels and ids, unfolds the branch and goes to the step; Enter
+  goes to the next match.
+- By keyboard: Up and Down go from row to row, Left folds a branch or goes to the branch above,
+  Right unfolds, Enter or Space opens a step or follows a "go on at", Insert adds a step, Delete
+  removes one, Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste, Ctrl+Z and Ctrl+Y undo and redo,
+  Ctrl+F searches.
+- Prompts are picked by what they say in the reader's language (`GET /api/prompts`, prompt.view);
+  without that permission they are typed as catalogue keys.
+- The map is the second tab: the same flow on a hand-written SVG canvas. Each node is a button named
+  by its content; the arrow keys go to the nearest node, Shift with an arrow moves it, Enter opens
+  the properties panel, whose outputs are selects, so every connection can be made without a
+  pointer. The map uses no third-party graph library: the ones considered draw with their own DOM
+  and CSS, which fights the console's tokens and dark mode, and none connects nodes from the
+  keyboard.
+- Try it saves the draft and opens the debugger: keys, the time of the call, the caller's number,
+  office hours (as they are at that time, or a state picked for the try), HTTP answers. The result
+  lists what the caller hears and presses, the path, and steps through it one by one; the story and
+  the map mark the path.
+- Import takes a file exported from any server into the draft; export saves the canonical document.
 
 ## Tests
 
@@ -258,8 +287,9 @@ reachable without a mouse.
 - `console`: the routes, department scope and a text for every refusal and finding; contract cases
   for every route.
 - `calls`: two calls through the real Asterisk ([call-tests.md](call-tests.md)).
-- `web-ui`: unit tests of the model, the history and the canvas keyboard; Playwright tests of the
-  designer against the seeded stack.
+- `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
+  and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
+  flows saved back unchanged against the seeded stack.
 
 ## Not built yet
 

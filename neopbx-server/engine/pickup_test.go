@@ -343,3 +343,28 @@ func TestARefusedPickupLooksTheSameWhetherOrNotItRings(t *testing.T) {
 	o.settle()
 	o.assertClean()
 }
+
+// A pickup code is matched by its start, but never takes an emergency
+// number that starts like it: #31#112 is an emergency call also with the
+// pickup code #3.
+func TestAPickupCodeNeverTakesAnEmergencyNumber(t *testing.T) {
+	r := &Routing{
+		Plan:      germany(t),
+		Trunks:    map[string]Trunk{"1": {ID: "1", Name: "Carrier A", Enabled: true, Outbound: true, MainNumber: "+493023125000"}},
+		Emergency: EmergencyRoute{TrunkID: "1", CallerID: "+493023125000"},
+	}
+	h := newHarness(t, func(c *Config) {
+		c.Routing = StaticRouting{R: r}
+		c.Pickup.Code = "#3"
+	})
+	a1 := h.device(h.user("alice", "201", "Alice"), "a1", fake.Behaviour{})
+	carrier := h.ast.AddPhone("trk-1", asterisk.Party{}, fake.Behaviour{AnswerAfter: time.Second})
+	a1.Dial("#31#112")
+	h.advance(2 * time.Second)
+	if rec := h.call("c1"); !rec.Emergency || !a1.TalksTo(carrier) || len(carrier.Dials()) != 1 {
+		t.Fatalf("record %+v, carrier %v", rec, carrier.Dials())
+	}
+	a1.HangUp()
+	h.settle()
+	h.assertClean()
+}

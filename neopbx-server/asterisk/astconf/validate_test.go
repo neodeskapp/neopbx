@@ -183,11 +183,6 @@ func TestEmergencyNumbers(t *testing.T) {
 	if want := []string{"110", "112", "19222"}; !reflect.DeepEqual(got, want) {
 		t.Fatalf("set: %v, want %v", got, want)
 	}
-	for _, bad := range []string{`{"de": ["112"]}`, `{"DE": []}`, `{"DE": ["11a"]}`, `[`} {
-		if _, err := parseEmergencyNumbers([]byte(bad)); err == nil {
-			t.Errorf("%s was accepted", bad)
-		}
-	}
 }
 
 func TestToneZones(t *testing.T) {

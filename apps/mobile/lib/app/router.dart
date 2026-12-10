@@ -4,11 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/platform/desktop_platform.dart';
 import '../core/storage/linux_secret_store.dart';
 import '../design/design.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/contacts/contact_detail_screen.dart';
 import '../features/contacts/contacts_screen.dart';
+import '../features/desktop/strip/strip_shell.dart';
 import '../features/dialpad/dial_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/push/phone_checks.dart';
@@ -86,7 +88,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/settings/calls-closed', builder: (context, state) => const PhoneChecksScreen()),
       GoRoute(path: '/gallery', builder: (context, state) => const GalleryScreen()),
       StatefulShellRoute.indexedStack(
-        builder: (context, state, shell) => HomeShell(shell: shell),
+        builder: (context, state, shell) => isDesktopPlatform ? StripShell(shell: shell) : HomeShell(shell: shell),
         branches: [
           for (final tab in HomeTab.values)
             StatefulShellBranch(
