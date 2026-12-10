@@ -20,6 +20,11 @@ import (
 // renderer and handed to the jobs like a printout over IPP. The PDF and
 // the drawn pages live only in the account's own folder and only until
 // the pages are read.
+//
+// Windows writes every job into the same file. So the spooler holds the
+// account's jobs (Queue), and the spool lets one print at a time: the next
+// only once the file of the last one is taken. Jobs printed while the app
+// is closed wait in the spooler.
 type Spool struct {
 	// File is where the printer writes; Dir holds the files while they are drawn.
 	File, Dir string
@@ -27,6 +32,21 @@ type Spool struct {
 	// Render draws a PDF's pages as PNG files into a folder and returns them in order.
 	Render func(pdf, out string) ([]string, error)
 	Log    func(string)
+	// Queue is the spooler's queue of the account's printer; nil takes
+	// whatever lands in the file.
+	Queue SpoolQueue
+	// Tick is how often the spool looks; 0 is 500 ms.
+	Tick time.Duration
+}
+
+// SpoolQueue is the part of the spooler's queue the spool needs.
+type SpoolQueue interface {
+	// Waiting lists the jobs the spooler holds, in the order they came.
+	Waiting() ([]uint32, error)
+	// Release lets one job print.
+	Release(id uint32) error
+	// Has reports whether a job is still in the queue.
+	Has(id uint32) (bool, error)
 }
 
 // SpoolDPI is the resolution the pages are drawn at: enough for the fax's 204 dpi.
@@ -35,30 +55,76 @@ const SpoolDPI = 200
 // ErrSpoolTooManyPages is a PDF with more pages than a printout may have.
 var ErrSpoolTooManyPages = errors.New("faxprinter: too many pages")
 
+// spoolGiveUp is how long a released job may take to land in the file.
+const spoolGiveUp = 5 * time.Minute
+
 // Run looks for printouts until stop closes.
 func (s *Spool) Run(stop <-chan struct{}) {
 	// What a program that ended while drawing left behind goes at start
 	_ = os.RemoveAll(s.Dir)
 	_ = os.MkdirAll(s.Dir, 0o700)
-	seq := 0
-	t := time.NewTicker(700 * time.Millisecond)
+	// One printout is drawn at a time, in the order they were printed
+	taken := make(chan string, 64)
+	go func() {
+		for pdf := range taken {
+			s.take(pdf)
+		}
+	}()
+	defer close(taken)
+	tick := s.Tick
+	if tick == 0 {
+		tick = 500 * time.Millisecond
+	}
+	t := time.NewTicker(tick)
 	defer t.Stop()
+	seq := 0
+	var released uint32
+	var releasedAt, goneAt time.Time
 	for {
 		select {
 		case <-stop:
 			return
 		case <-t.C:
 		}
-		if _, err := os.Stat(s.File); err != nil {
+		if _, err := os.Stat(s.File); err == nil {
+			seq++
+			to := filepath.Join(s.Dir, fmt.Sprintf("printout-%d-%d.pdf", time.Now().UnixNano(), seq))
+			// The spooler holds the file while it writes; the move works once it is done
+			if err := os.Rename(s.File, to); err != nil {
+				continue
+			}
+			taken <- to
+			released, goneAt = 0, time.Time{}
 			continue
 		}
-		seq++
-		taken := filepath.Join(s.Dir, fmt.Sprintf("printout-%d-%d.pdf", time.Now().UnixNano(), seq))
-		// The spooler holds the file while it writes; the move works once it is done
-		if err := os.Rename(s.File, taken); err != nil {
+		if s.Queue == nil {
 			continue
 		}
-		go s.take(taken)
+		if released != 0 {
+			still, err := s.Queue.Has(released)
+			switch {
+			case err != nil:
+			case !still && goneAt.IsZero():
+				// Gone from the queue: its file may still be on its way
+				goneAt = time.Now()
+			case !still && time.Since(goneAt) > 3*time.Second:
+				s.log("spool: job %d left the queue without a printout", released)
+				released, goneAt = 0, time.Time{}
+			case time.Since(releasedAt) > spoolGiveUp:
+				s.log("spool: job %d did not print in %v", released, spoolGiveUp)
+				released, goneAt = 0, time.Time{}
+			}
+			continue
+		}
+		waiting, err := s.Queue.Waiting()
+		if err != nil || len(waiting) == 0 {
+			continue
+		}
+		if err := s.Queue.Release(waiting[0]); err != nil {
+			s.log("spool: job %d: %v", waiting[0], err)
+			continue
+		}
+		released, releasedAt = waiting[0], time.Now()
 	}
 }
 

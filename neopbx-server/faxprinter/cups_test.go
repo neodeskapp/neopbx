@@ -420,3 +420,80 @@ func TestAPrinterThatCannotBeRemovedIsSaidToBeStuck(t *testing.T) {
 		t.Fatalf("removal as admin: %+v, in %v, told %v", st, f.in, told)
 	}
 }
+
+// fakeSpooler holds jobs as Windows' spooler holds the fax printer's: a
+// released job is written into the one file, over whatever is there.
+type fakeSpooler struct {
+	mu      sync.Mutex
+	file    string
+	jobs    []uint32
+	content map[uint32]string
+}
+
+func (f *fakeSpooler) Waiting() ([]uint32, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]uint32(nil), f.jobs...), nil
+}
+
+func (f *fakeSpooler) Has(id uint32) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.content[id] != "", nil
+}
+
+func (f *fakeSpooler) Release(id uint32) error {
+	f.mu.Lock()
+	for i, j := range f.jobs {
+		if j == id {
+			f.jobs = append(f.jobs[:i:i], f.jobs[i+1:]...)
+		}
+	}
+	f.mu.Unlock()
+	go func() {
+		time.Sleep(30 * time.Millisecond)
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		_ = os.WriteFile(f.file, []byte(f.content[id]), 0o600)
+		delete(f.content, id)
+	}()
+	return nil
+}
+
+// Three documents printed in a row while the app was closed come out as
+// three printouts, in the order they were printed (#1115).
+func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
+	dir := t.TempDir()
+	page := pngPage(t, framedPage(8.27, 11.69, SpoolDPI, 1))
+	var mu sync.Mutex
+	var drawn []string
+	jobs := NewJobs()
+	ev, done := jobs.Subscribe()
+	defer done()
+	file := filepath.Join(dir, "printout.pdf")
+	q := &fakeSpooler{file: file, jobs: []uint32{7, 8, 9}, content: map[uint32]string{7: "%PDF first", 8: "%PDF second", 9: "%PDF third"}}
+	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
+		Render: func(pdf, out string) ([]string, error) {
+			b, _ := os.ReadFile(pdf)
+			mu.Lock()
+			drawn = append(drawn, string(b))
+			mu.Unlock()
+			f := filepath.Join(out, "page-0000.png")
+			return []string{f}, os.WriteFile(f, page, 0o600)
+		}}
+	stop := make(chan struct{})
+	defer close(stop)
+	go sp.Run(stop)
+	for range 3 {
+		select {
+		case <-ev:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("%d printouts", len(jobs.List()))
+		}
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(jobs.List()) != 3 || strings.Join(drawn, ",") != "%PDF first,%PDF second,%PDF third" {
+		t.Fatalf("%d printouts, drawn %q", len(jobs.List()), drawn)
+	}
+}
