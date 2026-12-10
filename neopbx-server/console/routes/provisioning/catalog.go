@@ -85,8 +85,13 @@ func (h *handlers) vendors(w http.ResponseWriter, r *http.Request) {
 	kit.OK(w, r, kit.Page[vendorView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
 }
 
+// modelsPerPage is the largest page of models: the whole catalogue (some
+// 200 models of every vendor) in one request, which the console's pages
+// load at their start.
+const modelsPerPage = 1000
+
 func (h *handlers) models(w http.ResponseWriter, r *http.Request) {
-	limit, offset, ok := kit.PageParams(w, r, 50, 200)
+	limit, offset, ok := kit.PageParams(w, r, 50, modelsPerPage)
 	if !ok {
 		return
 	}

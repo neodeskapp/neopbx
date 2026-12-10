@@ -67,3 +67,17 @@ func TestAnOldT46GIsToldWhichFirmwareItNeeds(t *testing.T) {
 		}
 	})
 }
+
+// TestTheWholeCatalogueComesInOnePage: the console's pages load the
+// catalogue at their start with one request, so a page of models holds
+// more than every vendor's models together.
+func TestTheWholeCatalogueComesInOnePage(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s, _ := phoneServer(t, db)
+		owner := s.setup()
+		page := owner.do("GET", "/api/provisioning/models?limit=1000", nil).want(t, 200, "models").data()
+		if total := page["total"].(float64); total <= 200 || float64(len(page["items"].([]any))) != total {
+			t.Errorf("one page of 1000 holds %d of %v models", len(page["items"].([]any)), total)
+		}
+	})
+}
