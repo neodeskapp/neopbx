@@ -95,7 +95,20 @@ once it reserves numbers.
 The server's country (its number plan reads every number and names the emergency numbers), the
 area code local numbers get, how many days the call journal keeps calls, and the extension the
 failsafe rings while the server is down. `GET /api/calling/countries` lists the countries with a
-number plan.
+number plan: Germany, Austria and Switzerland. The country also sets the tones the server and the
+phones play, the public holidays new office hours start with and the provider templates the picker
+shows first.
+
+| Country | Emergency numbers | Source |
+|---|---|---|
+| Germany | 110, 112 | Bundesnetzagentur |
+| Austria | 112, 122, 128, 133, 140, 141, 142, 144, 147 | KEM-V 2009, § 18 |
+| Switzerland | 112, 117, 118, 142, 143, 144, 147 | BAKOM |
+
+Each country's number plan is a file in `neopbx-server/numbering/countries/` with its sources; the
+emergency numbers are in it and, for Asterisk, in `astconf/emergency_numbers.json`
+(`TestEveryCountryHasItsEmergencyNumbersAndTones` keeps the two the same). An outside-line 0 in
+front of an emergency number ("0133") still reaches it.
 
 ## Command line and audit
 

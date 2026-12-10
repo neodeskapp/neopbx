@@ -1,6 +1,7 @@
 package numbering
 
 import (
+	"slices"
 	"testing"
 )
 
@@ -200,7 +201,7 @@ func TestCountryFilesAreChecked(t *testing.T) {
 	if _, err := Get("ZZ"); err == nil {
 		t.Error("an unknown country has a plan")
 	}
-	if got := Countries(); len(got) == 0 || got[0] != "DE" {
+	if got := Countries(); !slices.Contains(got, "DE") || !slices.IsSorted(got) {
 		t.Errorf("countries %v", got)
 	}
 }

@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "country": "CH",
+  "name": "Switzerland",
+  "country_code": "41",
+  "international_prefix": "00",
+  "national_prefix": "0",
+  "national_number_min_digits": 9,
+  "national_number_max_digits": 13,
+  "mobile_prefixes": ["68", "69", "72", "73", "74", "75", "76", "77", "78", "79"],
+  "emergency": {
+    "numbers": ["112", "117", "118", "142", "143", "144", "147"],
+    "dialled_prefixes": ["0"]
+  },
+  "anonymous_prefixes": [],
+  "refused_by_default": [
+    {"prefix": "+41900", "note": "Value-added services for business and marketing (0900)"},
+    {"prefix": "+41901", "note": "Value-added services for entertainment, games and response (0901)"},
+    {"prefix": "+41906", "note": "Value-added services for adult entertainment (0906)"},
+    {"prefix": "+881", "note": "Global mobile satellite systems"},
+    {"prefix": "+882", "note": "International networks"}
+  ],
+  "classes": [
+    {"prefix": "+41800", "class": "freephone", "note": "Freephone numbers (0800)"},
+    {"prefix": "+41840", "class": "shared_cost", "note": "Shared-cost numbers (0840)"},
+    {"prefix": "+41842", "class": "shared_cost", "note": "Shared-cost numbers (0842)"},
+    {"prefix": "+41844", "class": "shared_cost", "note": "Shared-cost numbers (0844)"},
+    {"prefix": "+41848", "class": "shared_cost", "note": "Shared-cost numbers (0848)"}
+  ],
+  "sources": [
+    {"url": "https://www.bakom.admin.ch/dam/de/sd-web/Z0P7gateTOUQ/Def_zur_Sig_TAV_PTA_-_2.2_-_Edition8_-_d.pdf", "read_date": "2026-12-10"},
+    {"url": "https://www.geo.admin.ch/de/datensatz-21072025", "read_date": "2026-12-10"}
+  ]
+}

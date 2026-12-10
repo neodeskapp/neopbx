@@ -1,0 +1,36 @@
+{
+  "format": 1,
+  "country": "AT",
+  "name": "Austria",
+  "country_code": "43",
+  "international_prefix": "00",
+  "national_prefix": "0",
+  "national_number_min_digits": 4,
+  "national_number_max_digits": 13,
+  "mobile_prefixes": ["650", "651", "652", "653", "655", "657", "659", "660", "661", "663", "664", "665", "666", "667", "668", "669", "670", "671", "672", "673", "674", "675", "676", "677", "678", "679", "680", "681", "682", "683", "684", "685", "686", "687", "688", "689", "690", "691", "692", "693", "694", "695", "696", "697", "698", "699"],
+  "emergency": {
+    "numbers": ["112", "122", "128", "133", "140", "141", "142", "144", "147"],
+    "dialled_prefixes": ["0"]
+  },
+  "anonymous_prefixes": [],
+  "refused_by_default": [
+    {"prefix": "+43900", "note": "Value-added services (0900)"},
+    {"prefix": "+43901", "note": "Value-added event services (0901)"},
+    {"prefix": "+43930", "note": "Value-added services, adult content allowed (0930)"},
+    {"prefix": "+43931", "note": "Value-added event services, adult content allowed (0931)"},
+    {"prefix": "+43939", "note": "Dial-up services (0939)"},
+    {"prefix": "+881", "note": "Global mobile satellite systems"},
+    {"prefix": "+882", "note": "International networks"}
+  ],
+  "classes": [
+    {"prefix": "+43800", "class": "freephone", "note": "Freephone services (0800)"},
+    {"prefix": "+43810", "class": "shared_cost", "note": "Services with a price cap of EUR 0.10 (0810)"},
+    {"prefix": "+43820", "class": "shared_cost", "note": "Services with a price cap of EUR 0.20 (0820)"},
+    {"prefix": "+43821", "class": "shared_cost", "note": "Event services with a price cap of EUR 0.20 (0821)"},
+    {"prefix": "+43720", "class": "national", "note": "Location-independent numbers (0720)"},
+    {"prefix": "+43780", "class": "national", "note": "Numbers for convergent services (0780)"}
+  ],
+  "sources": [
+    {"url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20006383", "read_date": "2026-12-10"}
+  ]
+}

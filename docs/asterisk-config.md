@@ -290,8 +290,8 @@ What Validate refuses so the failsafe keeps working:
 The tones are data too, per zone, in `astconf/tone_zones.json` (Germany first, values from
 Asterisk's sample file).
 
-The emergency numbers are data, per country, in `astconf/emergency_numbers.json`. Germany's 110 and
-112 are the first set. A config names its countries and can add more numbers. Without a route,
+The emergency numbers are data, per country, in `astconf/emergency_numbers.json`: Germany, Austria
+and Switzerland, the same as their number plans. A config names its countries and can add more numbers. Without a route,
 neither the server's nor a device's, the failsafe has no emergency route.
 
 Caller IDs are written in the format the trunk expects; the store converts them before they reach
