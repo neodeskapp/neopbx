@@ -1,0 +1,212 @@
+{
+  "format": 1,
+  "id": "dusnet-dustel",
+  "country": "DE",
+  "provider": "dus.net",
+  "product": "DUStel",
+  "sources": [
+    {
+      "url": "https://www.dus.net/de/sip",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "encrypted",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "secure.dus.net"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "nat": {
+        "notes": [
+          "dus.net names stun.dus.net (port 3478, or 10000) for IPv4; IPv6 lines need no STUN."
+        ]
+      },
+      "quirks": [
+        "Every number that should be reachable on its own needs a SIP account of its own; each account has its own user and password."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/login_per_number": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/media": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/mode": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/nat": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/quirks": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/registrar": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/transports": [
+          "https://www.dus.net/de/sip"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "registration",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "proxy.dus.net"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "nat": {
+        "notes": [
+          "dus.net names stun.dus.net (port 3478, or 10000) for IPv4; IPv6 lines need no STUN."
+        ]
+      },
+      "quirks": [
+        "Every number that should be reachable on its own needs a SIP account of its own; each account has its own user and password."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/login_per_number": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/media": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/mode": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/nat": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/quirks": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/registrar": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/transports": [
+          "https://www.dus.net/de/sip"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

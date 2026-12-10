@@ -1,0 +1,151 @@
+{
+  "format": 1,
+  "id": "deutsche-giganetz-pronet",
+  "country": "DE",
+  "provider": "Deutsche GigaNetz",
+  "product": "ProNet (SIP trunk)",
+  "aliases": [
+    "DGN"
+  ],
+  "sources": [
+    {
+      "url": "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "match": [
+        "185.39.86.96/27"
+      ],
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "international_00",
+            "e164",
+            "e164_no_plus",
+            "national"
+          ]
+        }
+      ],
+      "clir": {
+        "privacy": "id"
+      },
+      "inbound": [
+        {
+          "source": "request_uri"
+        }
+      ],
+      "media": {
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "nat": {
+        "notes": [
+          "Deutsche GigaNetz names stun.purtel.com (port 3478) for PBXs that detect NAT with STUN.",
+          "At most one NAT; keep UDP sessions open for at least 10 minutes when the PBX sends no keep-alives; turn a SIP ALG off."
+        ]
+      },
+      "quirks": [
+        "The user name is the connection number (Anschlussnummer) from the access data; the registrar is the server named there.",
+        "The number format is set per connection: 00, +, country code without prefix, or national with 0.",
+        "Deutsche GigaNetz supports no encryption of SIP or RTP."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/caller_id": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/clir": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/inbound": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/match": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/media": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/mode": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/nat": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/quirks": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/registrar": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ],
+        "/transports": [
+          "https://deutsche-giganetz.de/images/dgn/download-center/anleitungen-geschaeftskunden/DGN_Konfigurationsanleitung_SIP-TK-Anlage.pdf"
+        ]
+      },
+      "unknown": [
+        "/dial_formats",
+        "/emergency",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

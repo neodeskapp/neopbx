@@ -3,6 +3,16 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Call flow recordings need the caller to be heard
+
+A call flow's recording step keeps a recording only when the caller said something into it: at
+least half a second louder than -45 dBFS. A caller who says nothing until the silence limit, or
+waits and hangs up, now takes "if nothing was recorded", and no mail goes out for them. The two
+values are under More settings of the step (**Quieter than this is silence** and **Speech
+needed**); flows saved before take the defaults. A caller who hangs up after a message now also
+gets every step after it that needs no caller, such as a lookup before the mail, where the flow
+used to stop at the first one ([call-flows.md](call-flows.md)).
+
 ## Addresses that link single sign-on (migration 0050, 0.0.158)
 
 **Link accounts by e-mail address** now links a provider's person only to a local account whose
