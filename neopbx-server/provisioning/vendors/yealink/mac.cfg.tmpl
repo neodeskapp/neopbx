@@ -39,5 +39,12 @@ account.{{$n}}.codec.{{.Name}}.priority = {{.Priority}}
 ## The model's other accounts stay off.
 {{- range .UnusedAccounts}}
 account.{{.}}.enable = 0
+{{- if $.ClearUnused}}
+account.{{.}}.label = {{v ""}}
+account.{{.}}.display_name = {{v ""}}
+account.{{.}}.auth_name = {{v ""}}
+account.{{.}}.user_name = {{v ""}}
+account.{{.}}.password = {{v ""}}
+{{- end}}
 {{- end}}
 {{- end}}

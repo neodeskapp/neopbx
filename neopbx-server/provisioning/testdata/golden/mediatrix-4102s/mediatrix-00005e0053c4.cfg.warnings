@@ -1,0 +1,9 @@
+NeoPBX does not upgrade the 4102S's firmware yet
+NeoPBX gives the 4102S one time server, ntp1.example.com
+an analogue adapter takes no keys, phone book or paging
+port 1: dial *97 for voicemail on the analogue phone
+port 2: the analogue phone on it has to answer by itself
+set the 4102S's VLAN on the unit: a wrong network setting in a script cuts it off
+set the 4102S's admin password on the unit (Management, Users)
+set the 4102S's country (tones and ringing) on the unit
+the 4102S does not relay fax over T.38 on a call set up with SRTP; such a fax goes as G.711 audio

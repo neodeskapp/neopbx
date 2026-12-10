@@ -1316,6 +1316,19 @@ jobs:
         working-directory: apps/desktop
         run: npx -y npm@11.6.2 ci --no-audit --no-fund
 
+      # Electron fetches its binary from GitHub's releases when it first
+      # starts, once and without a retry (a 504 failed a run: #1231); here
+      # a broken download is tried again
+      - name: Electron's binary, tried again when the download breaks
+        working-directory: apps/desktop
+        run: |
+          for i in 1 2 3; do
+            node node_modules/electron/install.js && exit 0
+            echo "::warning::Electron's download failed, try $i of 3"
+            sleep $((20 * i))
+          done
+          exit 1
+
       - name: The extension's type check, unit tests and zips
         if: runner.os == 'Linux'
         working-directory: apps/browser-extension
@@ -1929,6 +1942,19 @@ jobs:
       - name: Install the desktop app's packages
         working-directory: apps/desktop
         run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      # Electron fetches its binary from GitHub's releases when it first
+      # starts, once and without a retry (a 504 failed a run: #1231); here
+      # a broken download is tried again
+      - name: Electron's binary, tried again when the download breaks
+        working-directory: apps/desktop
+        run: |
+          for i in 1 2 3; do
+            node node_modules/electron/install.js && exit 0
+            echo "::warning::Electron's download failed, try $i of 3"
+            sleep $((20 * i))
+          done
+          exit 1
 
       - name: The system libraries of Chromium, which Electron needs too
         uses: ./.github/actions/playwright
@@ -3519,6 +3545,19 @@ jobs:
       - name: Install the app's packages
         working-directory: apps/desktop
         run: npx -y npm@11.6.2 ci --no-audit --no-fund
+
+      # Electron fetches its binary from GitHub's releases when it first
+      # starts, once and without a retry (a 504 failed a run: #1231); here
+      # a broken download is tried again
+      - name: Electron's binary, tried again when the download breaks
+        working-directory: apps/desktop
+        run: |
+          for i in 1 2 3; do
+            node node_modules/electron/install.js && exit 0
+            echo "::warning::Electron's download failed, try $i of 3"
+            sleep $((20 * i))
+          done
+          exit 1
 
       - name: Build the app's installer
         working-directory: apps/desktop

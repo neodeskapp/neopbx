@@ -626,6 +626,17 @@ func (s *Service) takeGreeting(token string) (greetingRequest, bool) {
 	return r, true
 }
 
+// callerPlayer is the prompt player a caller hears at a box: in the
+// language they chose (a menu's language key, a call flow's language
+// step), else the box's.
+func (s *Service) callerPlayer(c *engine.Call, snap *snapshot, b Box) prompts.Player {
+	p := s.player(snap, b)
+	if call := c.StringValue(engine.ValueLanguage); call != "" {
+		p.Languages = prompts.Languages(call, b.Language, snap.deptLanguage(b.DepartmentID), s.o.DefaultLanguage())
+	}
+	return p
+}
+
 // player is the prompt player of a box.
 func (s *Service) player(snap *snapshot, b Box) prompts.Player {
 	var lib *prompts.Library
@@ -644,4 +655,12 @@ func (s *Service) player(snap *snapshot, b Box) prompts.Player {
 func (s *Service) background(c *engine.Call, timeout time.Duration, work func(ctx context.Context) error, done func(c *engine.Call, err error)) {
 	s.pending.Add(1)
 	c.BackgroundSettled(timeout, work, done, func() { s.pending.Add(-1) })
+}
+
+// deptLanguage is a department's language, "" for none.
+func (snap *snapshot) deptLanguage(dept int64) string {
+	if snap == nil {
+		return ""
+	}
+	return snap.deptLang[dept]
 }

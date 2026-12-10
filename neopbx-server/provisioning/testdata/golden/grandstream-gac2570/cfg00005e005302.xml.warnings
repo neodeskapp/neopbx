@@ -1,0 +1,4 @@
+Grandstream GAC2570 firmware needs a server folder with the documented image name
+Grandstream call-progress tones need individual tone definitions
+the Grandstream GAC2570 keeps its own NTP update interval
+the Grandstream GAC2570 takes one time server

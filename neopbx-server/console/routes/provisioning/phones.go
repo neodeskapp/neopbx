@@ -44,6 +44,9 @@ type phoneView struct {
 	// RedirectError is set on an update the redirect service could not
 	// follow; null otherwise.
 	RedirectError *string `json:"redirect_error"`
+	// ResyncError is set on a handset change the base could not be told
+	// of (#1120): it takes the change at its next fetch. Absent otherwise.
+	ResyncError *string `json:"resync_error,omitempty"`
 	// FirmwareNeeded is the oldest firmware the phone needs when its
 	// newest request named an older one; null otherwise, and always in
 	// lists.
@@ -459,8 +462,14 @@ func (h *handlers) syncRedirect(r *http.Request, before, after prov.Phone) *stri
 		}
 		h.audit(r, "phone.redirect_removed", after, map[string]any{"mac": prov.FormatMAC(before.MAC), "service": before.Redirect, "why": "changed"})
 		if !sameService {
-			after.Redirect = ""
-			if err := h.svc.Store.UpdatePhone(ctx, after); err != nil {
+			// A fresh copy: the change before this one moved updated_at
+			cur, err := h.svc.Store.Phone(ctx, after.ID)
+			if err != nil {
+				return failed(err)
+			}
+			cur.Redirect = ""
+			cur.UpdatedAt = h.now().UTC()
+			if err := h.svc.Store.UpdatePhone(ctx, cur); err != nil {
 				return failed(err)
 			}
 			return nil
@@ -515,6 +524,18 @@ type manualView struct {
 	Transport string `json:"transport"`
 	User      string `json:"user"`
 	Password  string `json:"password"`
+	// Handsets are the logins of a DECT base's handsets past the first,
+	// for a base set up by hand (#1121): the ones the base's file would
+	// carry, so a handset whose device is off or in another department
+	// has none. Empty on a desk phone.
+	Handsets []manualHandset `json:"handsets"`
+}
+
+type manualHandset struct {
+	Slot            int    `json:"slot"`
+	ExtensionNumber string `json:"extension_number"`
+	User            string `json:"user"`
+	Password        string `json:"password"`
 }
 
 func (h *handlers) provisioningOf(w http.ResponseWriter, r *http.Request, ph prov.Phone) (provisioningView, bool) {
@@ -532,9 +553,16 @@ func (h *handlers) provisioningOf(w http.ResponseWriter, r *http.Request, ph pro
 	mac, _ := h.svc.MACURL(set)
 	v := provisioningView{URL: url, MACURL: mac, WindowUntil: routeutil.TimeOrNil(ph.WindowUntil),
 		KnownAddresses: append([]string{}, ph.KnownAddresses...), AdminUser: "admin", AdminPassword: ph.AdminPassword}
+	v.Manual.Handsets = []manualHandset{}
 	if p, err := h.svc.Profile(ctx, set, ph); err == nil {
 		v.Manual = manualView{SIPServer: p.Server.Host, SIPPort: p.Server.Port, Transport: p.Server.Transport,
-			User: p.Lines[0].User, Password: p.Lines[0].Password}
+			User: p.Lines[0].User, Password: p.Lines[0].Password, Handsets: []manualHandset{}}
+		for _, l := range p.Lines {
+			if l.Handset > 1 {
+				v.Manual.Handsets = append(v.Manual.Handsets, manualHandset{Slot: l.Handset, ExtensionNumber: l.Extension,
+					User: l.User, Password: l.Password})
+			}
+		}
 	}
 	return v, true
 }
@@ -548,7 +576,15 @@ func (h *handlers) provisioning(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	h.audit(r, "phone.secrets_viewed", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC)})
+	details := map[string]any{"mac": prov.FormatMAC(ph.MAC)}
+	if len(v.Manual.Handsets) > 0 {
+		slots := make([]int, 0, len(v.Manual.Handsets))
+		for _, hs := range v.Manual.Handsets {
+			slots = append(slots, hs.Slot)
+		}
+		details["handset_slots"] = slots
+	}
+	h.audit(r, "phone.secrets_viewed", ph, details)
 	kit.OK(w, r, v)
 }
 

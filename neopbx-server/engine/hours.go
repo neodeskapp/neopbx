@@ -81,7 +81,16 @@ func (c *Call) Hours(h Hours) (HoursState, Ref) {
 		c.Logger().Warn("office hours do not read; the call goes on as during office hours", "schedule", h.Schedule, "err", err)
 		state = HoursOpen
 	}
-	c.OpenSegment(SegmentHours, Ref{Kind: DestinationSchedule, ID: h.Schedule})
+	target := Ref{Kind: DestinationSchedule, ID: h.Schedule}
+	if c.segment >= 0 {
+		// An application that checks hours in the middle (a call flow)
+		// keeps its open segment: the check is a finished stretch of its
+		// own after it (#1012)
+		now := c.e.now()
+		c.AppendSegment(Segment{Kind: SegmentHours, StartedAt: now, EndedAt: now, Result: string(state), Target: target})
+		return state, h.For(state)
+	}
+	c.OpenSegment(SegmentHours, target)
 	c.CloseSegmentWith(string(state), "")
 	return state, h.For(state)
 }

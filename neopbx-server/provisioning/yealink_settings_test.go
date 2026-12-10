@@ -348,8 +348,11 @@ func TestAW70BHandsetRingsOnItsOwnAccountOnly(t *testing.T) {
 			t.Errorf("%s = %q, want %q", key, got, want)
 		}
 	}
-	if _, ok := lines["account.2.user_name"]; ok {
-		t.Error("handset 2 has no extension but account 2 has a login")
+	// A base keeps what a file leaves out: account 2's old login is emptied
+	for _, key := range []string{"account.2.user_name", "account.2.auth_name", "account.2.password", "account.2.label"} {
+		if got := one(t, lines, key); got != "" {
+			t.Errorf("%s = %q on a handset without an extension", key, got)
+		}
 	}
 	if _, ok := lines["lang.gui"]; ok {
 		t.Error("the base has no lang.gui")

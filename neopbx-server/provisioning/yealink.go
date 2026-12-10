@@ -115,6 +115,10 @@ type yealinkSettingSet struct {
 	// NoAutoAnswer leaves out account.X.auto_answer, which a DECT base
 	// does not have per account
 	NoAutoAnswer bool
+	// ClearUnused empties the login of every account no line uses: a
+	// base keeps what a file leaves out, and a handset's account passes
+	// to whoever gets the handset next
+	ClearUnused bool
 }
 
 var yealinkSettingSets = map[string]yealinkSettingSet{
@@ -126,7 +130,7 @@ var yealinkSettingSets = map[string]yealinkSettingSet{
 	// W70B DECT base (and its W73P, W76P, W79P bundles): Administrator's
 	// Guide for DECT IP Phones V85.30; one iLBC setting, no G.723, web
 	// languages without Arabic, Czech and Chinese
-	"85-dect": {NoLangGUI: true, NoAutoAnswer: true, NoLanguages: []string{"Arabic", "Czech", "Chinese_S", "Chinese_T"},
+	"85-dect": {NoLangGUI: true, NoAutoAnswer: true, ClearUnused: true, NoLanguages: []string{"Arabic", "Czech", "Chinese_S", "Chinese_T"},
 		Codecs: []string{"opus", "g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "ilbc"}},
 	// T40P, T40G, T23P, T23G, T21P E2, T19P E2: Opus, no G.723
 	"84": {NoLanguages: []string{"Arabic", "Czech"},
@@ -176,7 +180,7 @@ type yealinkData struct {
 	Accounts                                   []yealinkAccount
 	UnusedAccounts                             []int
 	Handsets                                   []yealinkHandset
-	NoLangGUI, NoAutoAnswer                    bool
+	NoLangGUI, NoAutoAnswer, ClearUnused       bool
 	TimeZoneOffset, TimeZoneName               string
 	LanguageName, Tones, LangPrefix            string
 	SSLMethod                                  int
@@ -206,7 +210,7 @@ func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...
 	if !ok {
 		return nil, fmt.Errorf("model %s: firmware line %q has no setting set", m.ID, m.Firmware)
 	}
-	d := yealinkData{LangPrefix: set.LangPrefix, NoLangGUI: set.NoLangGUI, NoAutoAnswer: set.NoAutoAnswer, ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL,
+	d := yealinkData{LangPrefix: set.LangPrefix, NoLangGUI: set.NoLangGUI, NoAutoAnswer: set.NoAutoAnswer, ClearUnused: set.ClearUnused, ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL,
 		CommonFile: m.Vars["common_file"], MACFile: in.MAC + ".cfg"}
 	if spec.Kind != FileConfig {
 		return d, nil
