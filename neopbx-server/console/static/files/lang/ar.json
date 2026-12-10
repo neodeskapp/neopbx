@@ -2238,6 +2238,8 @@
       "day_range": "من {from} إلى {to}",
       "disconnect": "إنهاء المكالمة",
       "done": "تم",
+      "either": "{rest} أو {last}",
+      "either_separator": "، ",
       "email": "بريد إلى {to}: {subject}",
       "email_none": "إرسال بريد (لا عنوان بعد)",
       "every_day": "كل يوم",

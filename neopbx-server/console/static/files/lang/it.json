@@ -2238,6 +2238,8 @@
       "day_range": "da {from} a {to}",
       "disconnect": "Riagganciare",
       "done": "Fatto",
+      "either": "{rest} o {last}",
+      "either_separator": ", ",
       "email": "Scrivere a {to}: {subject}",
       "email_none": "Inviare una mail (ancora senza indirizzo)",
       "every_day": "ogni giorno",

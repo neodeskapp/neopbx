@@ -2238,6 +2238,8 @@
       "day_range": "{from}~{to}",
       "disconnect": "전화 끊기",
       "done": "완료",
+      "either": "{rest} 또는 {last}",
+      "either_separator": ", ",
       "email": "{to}에 메일: {subject}",
       "email_none": "메일 보내기 (아직 주소 없음)",
       "every_day": "매일",

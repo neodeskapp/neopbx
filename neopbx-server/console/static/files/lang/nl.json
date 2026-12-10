@@ -2238,6 +2238,8 @@
       "day_range": "{from} tot {to}",
       "disconnect": "Ophangen",
       "done": "Klaar",
+      "either": "{rest} of {last}",
+      "either_separator": ", ",
       "email": "Mail naar {to}: {subject}",
       "email_none": "Een mail sturen (nog geen adres)",
       "every_day": "elke dag",

@@ -2238,6 +2238,8 @@
       "day_range": "{from}–{to}",
       "disconnect": "Завершити дзвінок",
       "done": "Готово",
+      "either": "{rest} або {last}",
+      "either_separator": ", ",
       "email": "Лист на {to}: {subject}",
       "email_none": "Надіслати лист (ще без адреси)",
       "every_day": "щодня",

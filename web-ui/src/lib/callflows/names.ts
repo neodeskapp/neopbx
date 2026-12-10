@@ -10,7 +10,8 @@ import * as v from 'valibot';
 import { api, wrapped } from '#lib/api/client.ts';
 import { pageOf } from '#lib/api/users.ts';
 import type { DestinationOption } from '#lib/api/trunks.ts';
-import { formatList, formatWeekday, formatWords } from '#lib/i18n/format.ts';
+import { formatWeekday, formatWords } from '#lib/i18n/format.ts';
+import { t } from '#lib/i18n/i18n.svelte.ts';
 import type { Names } from './sentence.ts';
 
 const PromptText = v.object({ form: v.string(), text: v.string() });
@@ -68,6 +69,18 @@ export function makeNames(src: NameSources): Names {
 		extension: (id) => extensions.get(id),
 		weekday,
 		list: (items) => formatWords(items),
-		either: (items) => formatList(items, { type: 'or' })
+		either
 	};
+}
+
+/**
+ * Choices as "A, B or C" in the console language, from its own words: the
+ * console's lists of choices are short and few
+ */
+export function either(items: readonly string[]): string {
+	if (items.length < 2) return items[0] ?? '';
+	return t('callflows.story.either', {
+		rest: items.slice(0, -1).join(t('callflows.story.either_separator')),
+		last: items[items.length - 1] ?? ''
+	});
 }

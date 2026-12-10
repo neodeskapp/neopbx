@@ -2238,6 +2238,8 @@
       "day_range": "{from} 至 {to}",
       "disconnect": "挂断",
       "done": "完成",
+      "either": "{rest}或{last}",
+      "either_separator": "、",
       "email": "发邮件给 {to}：{subject}",
       "email_none": "发送邮件（还没有地址）",
       "every_day": "每天",

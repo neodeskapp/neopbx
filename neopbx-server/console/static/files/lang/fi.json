@@ -2238,6 +2238,8 @@
       "day_range": "{from}–{to}",
       "disconnect": "Lopeta puhelu",
       "done": "Valmis",
+      "either": "{rest} tai {last}",
+      "either_separator": ", ",
       "email": "Sähköposti osoitteeseen {to}: {subject}",
       "email_none": "Lähetä sähköposti (ei vielä osoitetta)",
       "every_day": "joka päivä",

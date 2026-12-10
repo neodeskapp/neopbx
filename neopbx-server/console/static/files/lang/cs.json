@@ -2238,6 +2238,8 @@
       "day_range": "{from} až {to}",
       "disconnect": "Zavěsit",
       "done": "Hotovo",
+      "either": "{rest} nebo {last}",
+      "either_separator": ", ",
       "email": "E-mail na {to}: {subject}",
       "email_none": "Poslat e-mail (zatím bez adresy)",
       "every_day": "každý den",

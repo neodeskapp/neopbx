@@ -2238,6 +2238,8 @@
       "day_range": "{from}–{to}",
       "disconnect": "Bontás",
       "done": "Kész",
+      "either": "{rest} vagy {last}",
+      "either_separator": ", ",
       "email": "E-mail neki: {to}: {subject}",
       "email_none": "E-mail küldése (még nincs cím)",
       "every_day": "minden nap",
