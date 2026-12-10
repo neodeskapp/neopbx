@@ -281,6 +281,127 @@ test("another account of the computer cannot print through this account's printe
 	expect(fake.faxes.length).toBe(before);
 });
 
+/** Prints a text file with a system program: Out-Printer on Windows, lp on macOS. */
+function printText(file: string): void {
+	if (win) {
+		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
+		ps(`Get-Content -Raw '${file}' | Out-Printer -Name '${name}'`);
+	} else execFileSync('lp', ['-d', ourQueue(), file]);
+}
+
+test('three documents printed in a row arrive as three printouts', async () => {
+	// Windows writes every printout into the same file: the printer program
+	// releases the account's jobs from the spooler one at a time
+	for (const n of [1, 2, 3]) {
+		const f = path.join(work, `note-${n}.txt`);
+		fs.writeFileSync(f, [`Note ${n} of 3`, '', ...Array.from({ length: n * 5 }, (_, i) => `Line ${i + 1}`)].join('\r\n'));
+		printText(f);
+	}
+	const w = await faxWindow();
+	await expect(w.getByText('2 more printouts are waiting.')).toBeVisible({ timeout: 120_000 });
+	await w.getByRole('button', { name: 'Add its pages to this fax' }).click();
+	await expect(w.getByText('Another printout is waiting.')).toBeVisible();
+	await w.getByRole('button', { name: 'Add its pages to this fax' }).click();
+	await expect(w.locator('.fax-pages img')).toHaveCount(3);
+	await expect(w.locator('#waiting-line')).toBeHidden();
+	await w.getByRole('button', { name: 'Cancel' }).click();
+	await expect.poll(() => pages().some((p) => !p.isClosed() && p.url().endsWith('/fax.html')), { timeout: 30_000 }).toBe(false);
+});
+
+test('documents printed while the app is closed wait and come up once it runs again', async () => {
+	await browser.close().catch(() => undefined);
+	child.kill();
+	await new Promise((r) => setTimeout(r, 5000));
+	// Windows: the program took its spool folder away, so the spooler keeps the jobs; CUPS retries them
+	for (const n of [1, 2]) {
+		const f = path.join(work, `closed-${n}.txt`);
+		fs.writeFileSync(f, [`Printed while NeoPBX was closed, ${n} of 2`, '', ...Array.from({ length: n * 4 }, (_, i) => `Line ${i + 1}`)].join('\r\n'));
+		printText(f);
+	}
+	await new Promise((r) => setTimeout(r, 15_000));
+	await launch();
+	const w = await faxWindow();
+	await expect(w.getByText('Another printout is waiting.')).toBeVisible({ timeout: 180_000 });
+	await w.getByRole('button', { name: 'Add its pages to this fax' }).click();
+	await expect(w.locator('.fax-pages img')).toHaveCount(2);
+	await w.getByRole('button', { name: 'Cancel' }).click();
+	await expect.poll(() => pages().some((p) => !p.isClosed() && p.url().endsWith('/fax.html')), { timeout: 30_000 }).toBe(false);
+});
+
+/** Runs a PowerShell script as another local account (a scheduled task) and returns what it printed. */
+async function asAccount(name: string, pw: string, body: string): Promise<string> {
+	const id = Math.random().toString(36).slice(2, 10);
+	const out = path.join('C:\\Users\\Public', `neopbx-${id}.txt`);
+	const script = path.join('C:\\Users\\Public', `neopbx-${id}.ps1`);
+	fs.writeFileSync(script, `& {\r\n${body}\r\n} *>&1 | Out-File '${out}' -Encoding utf8\r\n'END-OF-RUN' | Out-File '${out}' -Append -Encoding utf8\r\n`);
+	ps(
+		[
+			`schtasks /create /tn neopbx-${id} /tr "powershell -NoProfile -ExecutionPolicy Bypass -File ${script}" /sc once /st 23:59 /ru ${name} /rp '${pw}' /f | Out-Null`,
+			`schtasks /run /tn neopbx-${id} | Out-Null`
+		].join('\n')
+	);
+	await expect.poll(() => (fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : ''), { timeout: 180_000 }).toContain('END-OF-RUN');
+	ps(`schtasks /delete /tn neopbx-${id} /f | Out-Null`);
+	return fs.readFileSync(out, 'utf8').replace('END-OF-RUN', '').trim();
+}
+
+test('a standard account gets its printer from an administrator once, prints, and removes it itself', async () => {
+	test.skip(!win, 'Windows: on macOS a standard account sets the printer up through the system password dialog');
+	const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a!`;
+	const program = path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe');
+	ps(
+		[
+			`New-LocalUser -Name faxstd -Password (ConvertTo-SecureString '${pw}' -AsPlainText -Force) -PasswordNeverExpires | Out-Null`,
+			"Add-LocalGroupMember -Group 'Users' -Member faxstd -ErrorAction SilentlyContinue",
+			"Add-LocalGroupMember -Group 'Performance Log Users' -Member faxstd"
+		].join('\n')
+	);
+	try {
+		const appData = (await asAccount('faxstd', pw, '$env:APPDATA')).split(/\r?\n/).pop()!.trim();
+		const dir = path.join(appData, 'NeoPBX', 'fax-printer');
+		// Windows lets a standard account add no printer: the app says an administrator is needed
+		const self = await asAccount('faxstd', pw, `& '${program}' add --dir '${dir}'; 'exit ' + $LASTEXITCODE`);
+		console.log(self);
+		expect(self).toContain('"state":"needs-admin"');
+		expect(printers()).not.toContain('NeoPBX Fax (faxstd)');
+		// What the admin prompt does: an administrator sets it up for the account
+		const admin = execFileSync(program, ['add', '--dir', dir, '--account', 'faxstd'], { encoding: 'utf8' });
+		console.log(admin);
+		expect(admin).toContain('"state":"ready"');
+		expect(printers()).toContain(path.join(dir, 'spool', 'printout.pdf'));
+		const name = printers().split('\n').find((l) => l.includes(path.join(dir, 'spool')))!.split(' | ')[0]!.trim();
+		// The account prints to it: the spooler takes the job as the account's
+		const printed = await asAccount('faxstd', pw, `'Standard account test page' | Out-Printer -Name '${name}'; 'printed'; (Get-PrintJob -PrinterName '${name}' | ForEach-Object { 'job of ' + $_.UserName }) -join ', '`);
+		console.log(printed);
+		expect(printed).toMatch(/job of faxstd/i);
+		// And takes it out with its own rights, as at sign-out and on uninstalling
+		const removed = await asAccount('faxstd', pw, `& '${program}' remove --dir '${dir}'; 'exit ' + $LASTEXITCODE`);
+		console.log(removed);
+		expect(removed).toContain('exit 0');
+		expect(printers()).not.toContain(name);
+	} finally {
+		ps("Get-Printer | Where-Object { $_.Name -like 'NeoPBX Fax (faxstd)*' } | Remove-Printer -ErrorAction SilentlyContinue; Remove-LocalUser -Name faxstd -ErrorAction SilentlyContinue");
+	}
+});
+
+test('an administrator with a filtered token removes the printer without a prompt', async () => {
+	test.skip(!win, 'Windows only');
+	const program = path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe');
+	const dir = path.join(userData(), 'fax-printer');
+	const out = path.join('C:\\Users\\Public', 'neopbx-filtered.txt');
+	const cmd = path.join('C:\\Users\\Public', 'neopbx-filtered.cmd');
+	fs.rmSync(out, { force: true });
+	fs.writeFileSync(cmd, `@"${program}" remove --dir "${dir}" > "${out}" 2>&1\r\n`);
+	// runas /trustlevel:0x20000 runs with the administrators group for deny only, as an admin's token with UAC on
+	execFileSync('runas', ['/trustlevel:0x20000', cmd], { stdio: 'ignore' });
+	await expect.poll(() => (fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : ''), { timeout: 60_000 }).toContain('"state"');
+	console.log(fs.readFileSync(out, 'utf8'));
+	await expect.poll(hasPrinter, { timeout: 60_000 }).toBe(false);
+	// The app puts it back while the person is signed in
+	await reloadSystem();
+	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
+});
+
 test('signing out of the phone system takes the printer away, signing in brings it back', async () => {
 	fake.state.signedIn = false;
 	await reloadSystem();

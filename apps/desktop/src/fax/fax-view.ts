@@ -55,14 +55,6 @@ export const readSendRequest = (v: unknown): FaxSendRequest | null => {
 	return { printoutId, systemId, boxId, number, cover };
 };
 
-/**
- * The sentence of a ready printer. CUPS keeps printouts in its queue while
- * the app is closed; Windows writes each one into the same file, so there
- * a second printout made while the app is closed replaces the first.
- */
-export const faxReadyKey = (platform: string): 'desktop.fax_state_ready' | 'desktop.fax_state_ready_open' =>
-	/^win/i.test(platform) ? 'desktop.fax_state_ready_open' : 'desktop.fax_state_ready';
-
 /** The printer's state, for the settings: one sentence and, where it helps, one action. */
 export type FaxPrinterStatus =
 	| { state: 'ready'; name: string }

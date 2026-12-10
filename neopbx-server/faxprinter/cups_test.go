@@ -430,6 +430,8 @@ type fakeSpooler struct {
 	content map[uint32]string
 }
 
+func (f *fakeSpooler) Hold(uint32) error { return nil }
+
 func (f *fakeSpooler) Waiting() ([]uint32, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -470,9 +472,9 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 	jobs := NewJobs()
 	ev, done := jobs.Subscribe()
 	defer done()
-	file := filepath.Join(dir, "printout.pdf")
+	file := filepath.Join(dir, "spool", "printout.pdf")
 	q := &fakeSpooler{file: file, jobs: []uint32{7, 8, 9}, content: map[uint32]string{7: "%PDF first", 8: "%PDF second", 9: "%PDF third"}}
-	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
+	sp := &Spool{File: file, Dir: filepath.Join(dir, "spool", "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
 		Render: func(pdf, out string) ([]string, error) {
 			b, _ := os.ReadFile(pdf)
 			mu.Lock()
@@ -481,9 +483,8 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 			f := filepath.Join(out, "page-0000.png")
 			return []string{f}, os.WriteFile(f, page, 0o600)
 		}}
-	stop := make(chan struct{})
-	defer close(stop)
-	go sp.Run(stop)
+	stop, ended := make(chan struct{}), make(chan struct{})
+	go func() { sp.Run(stop); close(ended) }()
 	for range 3 {
 		select {
 		case <-ev:
@@ -495,5 +496,11 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 	defer mu.Unlock()
 	if len(jobs.List()) != 3 || strings.Join(drawn, ",") != "%PDF first,%PDF second,%PDF third" {
 		t.Fatalf("%d printouts, drawn %q", len(jobs.List()), drawn)
+	}
+	// Without the spool the spooler finds no folder to write into, and keeps the jobs
+	close(stop)
+	<-ended
+	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
+		t.Fatalf("the spool folder is still there: %v", err)
 	}
 }

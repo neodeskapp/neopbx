@@ -5,14 +5,16 @@ package faxprinter
 import (
 	"errors"
 	"fmt"
+	"sort"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 )
 
 // The Windows print spooler's own interface (winspool.drv), for what
-// PowerShell's print cmdlets cannot do with an account's own rights: hold
-// and release the account's jobs, and delete its printer.
+// PowerShell's print cmdlets cannot do with an account's own rights: pause
+// and resume the account's jobs, and delete its printer.
 
 var (
 	winspool          = windows.NewLazySystemDLL("winspool.drv")
@@ -20,24 +22,20 @@ var (
 	procClosePrinter  = winspool.NewProc("ClosePrinter")
 	procDeletePrinter = winspool.NewProc("DeletePrinter")
 	procEnumJobs      = winspool.NewProc("EnumJobsW")
-	procGetJob        = winspool.NewProc("GetJobW")
 	procSetJob        = winspool.NewProc("SetJobW")
-	procGetPrinter    = winspool.NewProc("GetPrinterW")
-	procSetPrinter    = winspool.NewProc("SetPrinterW")
 )
 
 // The access rights of a printer handle.
 const (
-	printerAccessAdminister = 0x4
-	printerAccessUse        = 0x8
-	accessDelete            = 0x10000
+	printerAccessUse = 0x8
+	accessDelete     = 0x10000
 )
 
 // The commands of SetJob without a structure.
 const (
-	jobControlPause  = 1
-	jobControlResume = 2
-	jobControlDelete = 5
+	jobControlPause   = 1
+	jobControlResume  = 2
+	jobControlRestart = 4
 )
 
 // The job states the queue needs.
@@ -45,10 +43,12 @@ const (
 	jobStatusPaused   = 0x1
 	jobStatusError    = 0x2
 	jobStatusDeleting = 0x4
-	jobStatusSpooling = 0x8
 	jobStatusPrinting = 0x10
 	jobStatusPrinted  = 0x80
 	jobStatusDeleted  = 0x100
+	jobStatusComplete = 0x1000
+	// done is a job that will not print again
+	jobDone = jobStatusDeleting | jobStatusPrinted | jobStatusDeleted | jobStatusComplete
 )
 
 type printerDefaults struct {
@@ -82,31 +82,6 @@ type jobInfo2 struct {
 	Submitted          windows.Systemtime
 	Time               uint32
 	PagesPrinted       uint32
-}
-
-// printerInfo2 is PRINTER_INFO_2W.
-type printerInfo2 struct {
-	ServerName         *uint16
-	PrinterName        *uint16
-	ShareName          *uint16
-	PortName           *uint16
-	DriverName         *uint16
-	Comment            *uint16
-	Location           *uint16
-	DevMode            uintptr
-	SepFile            *uint16
-	PrintProcessor     *uint16
-	Datatype           *uint16
-	Parameters         *uint16
-	SecurityDescriptor uintptr
-	Attributes         uint32
-	Priority           uint32
-	DefaultPriority    uint32
-	StartTime          uint32
-	UntilTime          uint32
-	Status             uint32
-	Jobs               uint32
-	AveragePPM         uint32
 }
 
 // SpoolJob is a job in a printer's queue.
@@ -177,66 +152,13 @@ func (p *spoolPrinter) Jobs() ([]SpoolJob, error) {
 	return out, nil
 }
 
-// SetJobTimes sets the hours a job may print in, in minutes after midnight UTC (0 and 0: any time).
-func (p *spoolPrinter) SetJobTimes(id, start, until uint32) error {
-	buf, err := sized(func(b *byte, size uint32, needed *uint32) (uintptr, error) {
-		r, _, e := procGetJob.Call(uintptr(p.h), uintptr(id), 2, uintptr(unsafe.Pointer(b)), uintptr(size), uintptr(unsafe.Pointer(needed)))
-		return r, e
-	})
-	if err != nil {
-		return fmt.Errorf("faxprinter: job %d: %w", id, err)
-	}
-	j := (*jobInfo2)(unsafe.Pointer(&buf[0]))
-	j.StartTime, j.UntilTime = start, until
-	// The spooler sets a job's place and state itself
-	j.Position, j.Status, j.StatusText = 0, 0, nil
-	r, _, e := procSetJob.Call(uintptr(p.h), uintptr(id), 2, uintptr(unsafe.Pointer(j)), 0)
-	if r == 0 {
-		return fmt.Errorf("faxprinter: job %d: %w", id, e)
-	}
-	return nil
-}
-
-// ControlJob pauses, resumes or deletes a job.
+// ControlJob pauses, resumes or restarts a job.
 func (p *spoolPrinter) ControlJob(id, command uint32) error {
 	r, _, e := procSetJob.Call(uintptr(p.h), uintptr(id), 0, 0, uintptr(command))
 	if r == 0 {
 		return fmt.Errorf("faxprinter: job %d: %w", id, e)
 	}
 	return nil
-}
-
-// SetPrinterTimes sets the hours the printer prints in (it needs the right to manage the printer).
-func (p *spoolPrinter) SetPrinterTimes(start, until uint32) error {
-	buf, err := sized(func(b *byte, size uint32, needed *uint32) (uintptr, error) {
-		r, _, e := procGetPrinter.Call(uintptr(p.h), 2, uintptr(unsafe.Pointer(b)), uintptr(size), uintptr(unsafe.Pointer(needed)))
-		return r, e
-	})
-	if err != nil {
-		return fmt.Errorf("faxprinter: the printer: %w", err)
-	}
-	pi := (*printerInfo2)(unsafe.Pointer(&buf[0]))
-	pi.StartTime, pi.UntilTime = start, until
-	// Leave the security descriptor as it is
-	pi.SecurityDescriptor = 0
-	r, _, e := procSetPrinter.Call(uintptr(p.h), 2, uintptr(unsafe.Pointer(pi)), 0)
-	if r == 0 {
-		return fmt.Errorf("faxprinter: the printer's hours: %w", e)
-	}
-	return nil
-}
-
-// PrinterTimes reads the hours the printer prints in.
-func (p *spoolPrinter) PrinterTimes() (uint32, uint32, error) {
-	buf, err := sized(func(b *byte, size uint32, needed *uint32) (uintptr, error) {
-		r, _, e := procGetPrinter.Call(uintptr(p.h), 2, uintptr(unsafe.Pointer(b)), uintptr(size), uintptr(unsafe.Pointer(needed)))
-		return r, e
-	})
-	if err != nil {
-		return 0, 0, err
-	}
-	pi := (*printerInfo2)(unsafe.Pointer(&buf[0]))
-	return pi.StartTime, pi.UntilTime, nil
 }
 
 // deletePrinter deletes a printer with nothing but the right to delete it.
@@ -256,4 +178,107 @@ func deletePrinter(name string) error {
 		return fmt.Errorf("faxprinter: delete %q: %w", name, e)
 	}
 	return nil
+}
+
+// WindowsQueue is the spooler's queue of the account's printer for the
+// spool. The account may pause and resume its own jobs: each job is paused
+// as it comes (Hold), and the spool resumes one at a time. A job printed
+// while the program is not running finds no spool folder, waits in the
+// spooler with an error, and is restarted once the program runs.
+func WindowsQueue(printer func() string) SpoolQueue {
+	return &winQueue{printer: printer, restarted: map[uint32]time.Time{}}
+}
+
+type winQueue struct {
+	printer   func() string
+	restarted map[uint32]time.Time
+}
+
+func (q *winQueue) jobs() (*spoolPrinter, []SpoolJob, error) {
+	p, err := openSpoolPrinter(q.printer(), printerAccessUse)
+	if err != nil {
+		return nil, nil, err
+	}
+	jobs, err := p.Jobs()
+	if err != nil {
+		p.Close()
+		return nil, nil, err
+	}
+	sort.Slice(jobs, func(a, b int) bool { return jobs[a].Position < jobs[b].Position })
+	return p, jobs, nil
+}
+
+// Hold pauses every job that came since, but the one released.
+func (q *winQueue) Hold(except uint32) error {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.ID == except || j.Status&(jobStatusPaused|jobStatusPrinting|jobDone) != 0 {
+			continue
+		}
+		if err := p.ControlJob(j.ID, jobControlPause); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Waiting lists the paused jobs in order, or none while a job prints: one
+// that failed while the program was away is restarted now.
+func (q *winQueue) Waiting() ([]uint32, error) {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return nil, err
+	}
+	defer p.Close()
+	var out []uint32
+	for _, j := range jobs {
+		switch {
+		case j.Status&jobDone != 0:
+		case j.Status&jobStatusPrinting != 0 && j.Status&jobStatusPaused == 0:
+			if j.Status&jobStatusError != 0 && time.Since(q.restarted[j.ID]) > 10*time.Second {
+				q.restarted[j.ID] = time.Now()
+				_ = p.ControlJob(j.ID, jobControlRestart)
+			}
+			return nil, nil
+		case j.Status&jobStatusPaused != 0:
+			out = append(out, j.ID)
+		}
+	}
+	return out, nil
+}
+
+// Release resumes a job, and restarts one that failed while it was away.
+func (q *winQueue) Release(id uint32) error {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	if err := p.ControlJob(id, jobControlResume); err != nil {
+		return err
+	}
+	for _, j := range jobs {
+		if j.ID == id && j.Status&jobStatusError != 0 {
+			return p.ControlJob(id, jobControlRestart)
+		}
+	}
+	return nil
+}
+
+func (q *winQueue) Has(id uint32) (bool, error) {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return false, err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.ID == id && j.Status&jobStatusDeleted == 0 {
+			return true, nil
+		}
+	}
+	return false, nil
 }

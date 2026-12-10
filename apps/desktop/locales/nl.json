@@ -126,7 +126,6 @@
 	"desktop.fax_settings_switch": "Vanuit elk programma faxen versturen met de printer NeoPBX Fax",
 	"desktop.fax_setup": "Printer instellen",
 	"desktop.fax_state_ready": "{name} is klaar. Afdrukken wachten in de afdrukwachtrij zolang NeoPBX gesloten is.",
-	"desktop.fax_state_ready_open": "{name} is klaar. Druk erop af terwijl NeoPBX open is.",
 	"desktop.fax_state_missing": "De printer is nog niet ingesteld.",
 	"desktop.fax_state_stuck": "{name} staat nog bij de printers van deze computer: je account mag hem niet verwijderen.",
 	"desktop.fax_remove": "Printer verwijderen",

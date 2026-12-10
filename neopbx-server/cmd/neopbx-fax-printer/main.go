@@ -12,6 +12,7 @@ package main
 
 import (
 	"bufio"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -22,6 +23,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync/atomic"
 	"syscall"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/faxprinter"
@@ -210,20 +212,32 @@ func runCmd(args []string) int {
 		st.Port = faxprinter.RandomPort()
 		_ = faxprinter.SaveState(*dir, st)
 	}
-	if runtime.GOOS == "windows" {
-		// Windows' printer writes PDFs into the account's folder (faxprinter.Spool)
-		stop := make(chan struct{})
-		defer close(stop)
-		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "spool", "taken"), Jobs: jobs,
-			Render: faxprinter.RenderWithWindows, Log: func(line string) { fmt.Fprintln(os.Stderr, line) }}
-		_ = os.MkdirAll(filepath.Dir(sp.File), 0o700)
-		go sp.Run(stop)
-	}
 	s.Control = control(*dir, &st, registration(st), *manage, s.SetSecret)
+	stopSpool := func() {}
+	if runtime.GOOS == "windows" {
+		// Windows' printer writes PDFs into the account's folder, one job at a time (faxprinter.Spool)
+		var name atomic.Value
+		name.Store(cmp.Or(st.Queue, faxprinter.PrinterName))
+		told := s.Control.OnRegistered
+		s.Control.OnRegistered = func(in bool, queue string) {
+			told(in, queue)
+			if queue != "" {
+				name.Store(queue)
+			}
+		}
+		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "spool", "taken"), Jobs: jobs,
+			Render: faxprinter.RenderWithWindows, Log: func(line string) { fmt.Fprintln(os.Stderr, line) },
+			Queue: faxprinter.WindowsQueue(func() string { return name.Load().(string) })}
+		stop, done := make(chan struct{}), make(chan struct{})
+		go func() { sp.Run(stop); close(done) }()
+		// The spool folder goes when the program does, so the spooler keeps what is printed meanwhile
+		stopSpool = func() { close(stop); <-done }
+	}
 	hello, _ := json.Marshal(map[string]any{"port": port, "token": s.AppToken, "registered": st.Registered})
 	fmt.Println(string(hello))
 	// Gone with the app: its end of standard input closes
 	_, _ = io.Copy(io.Discard, bufio.NewReader(os.Stdin))
+	stopSpool()
 	s.Close()
 	return 0
 }

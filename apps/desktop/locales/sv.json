@@ -126,7 +126,6 @@
 	"desktop.fax_settings_switch": "Skicka fax från alla program med skrivaren NeoPBX Fax",
 	"desktop.fax_setup": "Konfigurera skrivaren",
 	"desktop.fax_state_ready": "{name} är klar. Utskrifter väntar i utskriftskön medan NeoPBX är stängt.",
-	"desktop.fax_state_ready_open": "{name} är klar. Skriv ut till den medan NeoPBX är öppet.",
 	"desktop.fax_state_missing": "Skrivaren är inte konfigurerad än.",
 	"desktop.fax_state_stuck": "{name} finns kvar bland datorns skrivare: ditt konto får inte ta bort den.",
 	"desktop.fax_remove": "Ta bort skrivaren",

@@ -60,9 +60,12 @@ Everything else stays in the program.
 `run --debug` writes every request the printer gets into the app's log, without the secret; the
 app passes it when it runs with `NEOPBX_FAX_PRINTER_DEBUG=1`.
 
-`neopbx-fax-printer remove --dir <folder>` takes the account's printer out and deletes its
-secret and spool (the Windows uninstaller runs it); `neopbx-fax-printer serve --port N --secret S`
-runs only the printer, for the conformance tests.
+`neopbx-fax-printer add --dir <folder>` puts the account's printer into the system and
+`neopbx-fax-printer remove --dir <folder>` takes it out and deletes its secret and spool (the
+Windows uninstaller runs it); both print the printer's state as JSON, and with `--admin` ask for the
+system's admin prompt. On Windows an administrator can set the printer up for another account with
+`add --dir <that account's folder> --account <name>`, which is what the admin prompt does.
+`neopbx-fax-printer serve --port N --secret S` runs only the printer, for the conformance tests.
 
 ## How to print to fax
 
@@ -88,9 +91,12 @@ printed in parts. Closing the window cancels the printout on screen; a waiting o
 Printing to a phone system you are signed out of keeps the pages in the window and offers **Sign
 in**, which opens that system's window at its sign-in. Printing while NeoPBX is closed leaves the
 printout in the computer's print queue, where it waits until the app runs (CUPS's queue keeps
-trying, `printer-error-policy retry-job`); the app does not start by itself for it (#1081). On
-Windows the printer writes every printout into the same file, so while the app is closed only the
-last one waits there, and the settings say to print while NeoPBX is open (#1115).
+trying, `printer-error-policy retry-job`); the app does not start by itself for it (#1081).
+Windows writes every printout into the same file, so the program lets the spooler print the
+account's jobs one at a time: it pauses each job as it comes (an account may pause and resume its
+own jobs) and resumes the next once it has taken the last one's file. While the program is not
+running its spool folder is gone, so the spooler cannot write a job and keeps it with an error
+until the program runs again and restarts it.
 
 ## What each system needs
 
@@ -98,7 +104,7 @@ last one waits there, and the settings say to print while NeoPBX is open (#1115)
 |---|---|---|---|
 | Linux | A CUPS queue `NeoPBX_Fax` (Linux's print dialogs show the queue's name; a second account of the computer gets `NeoPBX_Fax_<account>`), described as "NeoPBX Fax", whose driver CUPS builds from the printer itself (`ppd-name everywhere`). The program adds it over cupsd's local socket. | An account in CUPS's admin group (`lpadmin` on Debian and Ubuntu, where the first account is a member) adds it without a password. Any other account sees "Your account may not add printers. An administrator can allow it once." and **Set up the printer**, which asks for an administrator's password (pkexec) once and adds the account to the group. The elevated step reads the group from CUPS's `SystemGroup` itself, since only root may read `cups-files.conf` on Fedora and RHEL; there it is `sys`, which owns nothing but CUPS's own certificates. Either group makes the account an administrator of every CUPS queue of the computer. Without CUPS the app says to install it. | Removing the deb or rpm takes every account's fax queue out of CUPS; an upgrade keeps them. The AppImage has no uninstall step: turn the printer off in the settings before deleting it. |
 | macOS | The same CUPS queue, shown as "NeoPBX Fax". macOS's cupsd does not build the driver itself: `lpadmin -m everywhere` builds it from the printer's address without the secret, and the address with the secret goes in over the socket. | Administrators add it without a password. A standard account gets **Set up the printer**, which shows macOS's password dialog once and adds the account to `_lpadmin`. | None: a macOS app is removed by moving it to the Bin, which runs nothing. Turn the printer off in the settings first, or remove it in System Settings, Printers. |
-| Windows 10 and 11 | A printer "NeoPBX Fax" on Windows' own Microsoft Print To PDF driver, whose port is a file in the account's folder (`fax-printer\spool\printout.pdf` in the app's data). The program takes each printout from there and draws its pages with Windows' own PDF renderer (`Windows.Data.Pdf`). Its security descriptor lets only this account print to it. Windows' IPP class driver against the IPP printer was the first choice: Windows adds that printer and renders a printout, but on the GitHub runners its IPP port never sent the job (#1112). | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. | Uninstalling runs `neopbx-fax-printer remove`, which removes this account's printer. An update keeps it. |
+| Windows 10 and 11 | A printer "NeoPBX Fax" on Windows' own Microsoft Print To PDF driver, whose port is a file in the account's folder (`fax-printer\spool\printout.pdf` in the app's data). The program takes each printout from there and draws its pages with Windows' own PDF renderer (`Windows.Data.Pdf`). Its security descriptor lets only this account print to it. Windows' IPP class driver against the IPP printer was the first choice: Windows adds that printer and renders a printout, but on the GitHub runners its IPP port never sent the job (#1112). | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. The printer's security descriptor lets the account delete it, so turning the printer off, signing out and uninstalling need no administrator; its port stays behind (only administrators delete ports) and the next set-up takes it again. If a printer cannot be removed, Settings says so and **Remove the printer** asks for elevation once. | Uninstalling runs `neopbx-fax-printer remove`, which removes this account's printer. An update keeps it. |
 
 The builds are unsigned (P60). Nothing of the printer needs a signature: Microsoft Print To PDF
 and CUPS's driverless printing are the systems' own. Unsigned builds still bring the warnings of
@@ -120,7 +126,10 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
   claims (`printer-op-policy` `authenticated`, so `lp -U` with another account's name is
   refused), and the Windows printer's security descriptor grants printing to its account only.
 - On Windows the printouts go into the account's own folder, and the program moves each one away
-  from the spooler at once. The second one to set up gets the name "NeoPBX Fax (<account>)".
+  from the spooler at once. The spooler writes that file as the account, so a junction in the
+  folder leads nowhere the account could not write itself, and other accounts cannot reach the
+  folder. The account may delete its printer but not change it. The second one to set up gets the
+  name "NeoPBX Fax (<account>)".
 - The secret is never on a command line another account could read: CUPS gets it over its
   socket.
 - The app's channel needs a token that is new on every start and goes only through the pipe

@@ -21,10 +21,11 @@ import (
 // the drawn pages live only in the account's own folder and only until
 // the pages are read.
 //
-// Windows writes every job into the same file. So the spooler holds the
-// account's jobs (Queue), and the spool lets one print at a time: the next
-// only once the file of the last one is taken. Jobs printed while the app
-// is closed wait in the spooler.
+// Windows writes every job into the same file. So the account's jobs are
+// held in the spooler (Queue), and the spool lets one print at a time: the
+// next only once the file of the last one is taken. The spool folder is
+// there only while the spool runs: a job printed while the app is closed
+// cannot be written, and waits in the spooler until it runs again.
 type Spool struct {
 	// File is where the printer writes; Dir holds the files while they are drawn.
 	File, Dir string
@@ -41,6 +42,8 @@ type Spool struct {
 
 // SpoolQueue is the part of the spooler's queue the spool needs.
 type SpoolQueue interface {
+	// Hold holds every job that came since, but the one released.
+	Hold(except uint32) error
 	// Waiting lists the jobs the spooler holds, in the order they came.
 	Waiting() ([]uint32, error)
 	// Release lets one job print.
@@ -58,11 +61,14 @@ var ErrSpoolTooManyPages = errors.New("faxprinter: too many pages")
 // spoolGiveUp is how long a released job may take to land in the file.
 const spoolGiveUp = 5 * time.Minute
 
-// Run looks for printouts until stop closes.
+// Run looks for printouts until stop closes, and takes the spool folder
+// away when it ends.
 func (s *Spool) Run(stop <-chan struct{}) {
 	// What a program that ended while drawing left behind goes at start
 	_ = os.RemoveAll(s.Dir)
 	_ = os.MkdirAll(s.Dir, 0o700)
+	_ = os.MkdirAll(filepath.Dir(s.File), 0o700)
+	defer s.close()
 	// One printout is drawn at a time, in the order they were printed
 	taken := make(chan string, 64)
 	go func() {
@@ -80,6 +86,7 @@ func (s *Spool) Run(stop <-chan struct{}) {
 	seq := 0
 	var released uint32
 	var releasedAt, goneAt time.Time
+	var lastErr string
 	for {
 		select {
 		case <-stop:
@@ -100,6 +107,15 @@ func (s *Spool) Run(stop <-chan struct{}) {
 		if s.Queue == nil {
 			continue
 		}
+		if err := s.Queue.Hold(released); err != nil {
+			// The printer may be out of the system: said once, not twice a second
+			if msg := err.Error(); msg != lastErr {
+				lastErr = msg
+				s.log("spool: %v", err)
+			}
+			continue
+		}
+		lastErr = ""
 		if released != 0 {
 			still, err := s.Queue.Has(released)
 			switch {
@@ -126,6 +142,17 @@ func (s *Spool) Run(stop <-chan struct{}) {
 		}
 		released, releasedAt = waiting[0], time.Now()
 	}
+}
+
+// close takes the spool folder away while nobody takes what lands there:
+// the spooler keeps the account's jobs until the spool runs again. A
+// printout that came at the last moment stays for the next start.
+func (s *Spool) close() {
+	if _, err := os.Stat(s.File); err == nil {
+		return
+	}
+	_ = os.RemoveAll(s.Dir)
+	_ = os.Remove(filepath.Dir(s.File))
 }
 
 func (s *Spool) log(format string, a ...any) {

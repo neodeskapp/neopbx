@@ -126,7 +126,6 @@
 	"desktop.fax_settings_switch": "Надсилати факси з будь-якої програми принтером NeoPBX Fax",
 	"desktop.fax_setup": "Налаштувати принтер",
 	"desktop.fax_state_ready": "{name} готовий. Друк чекає в черзі друку, поки NeoPBX закрито.",
-	"desktop.fax_state_ready_open": "{name} готовий. Друкуй на нього, поки NeoPBX відкритий.",
 	"desktop.fax_state_missing": "Принтер ще не налаштовано.",
 	"desktop.fax_state_stuck": "{name} досі серед принтерів цього комп'ютера: твій обліковий запис не може його видалити.",
 	"desktop.fax_remove": "Видалити принтер",
