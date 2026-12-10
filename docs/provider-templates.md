@@ -125,7 +125,7 @@ the providers package's tests fail when it is not what the templates say.
 
 ### Germany
 
-40 products of 23 providers.
+43 products of 24 providers.
 
 | Provider | Product | Template | How it connects | Also found as |
 |---|---|---|---|---|
@@ -148,10 +148,13 @@ the providers package's tests fail when it is not what the templates say.
 | EWE TEL | SIP Line over another provider's access (EXT) | [`ewe-sip-line-ext`](../neopbx-server/providers/templates/de/ewe-sip-line-ext.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP | EWE, swb, osnatel |
 | EWE TEL | SIP Trunk | [`ewe-sip-trunk`](../neopbx-server/providers/templates/de/ewe-sip-trunk.json) | `registration` registers over UDP | EWE, swb, osnatel |
 | EWE TEL | SIP Trunk over another provider's access (EXT) | [`ewe-sip-trunk-ext`](../neopbx-server/providers/templates/de/ewe-sip-trunk-ext.json) | `registration` registers over UDP | EWE, swb, osnatel |
+| fonial | Cloud PBX SIP account (device) | [`fonial-sip-account`](../neopbx-server/providers/templates/de/fonial-sip-account.json) | `registration` registers over UDP |  |
 | fonial | SIP-Trunking | [`fonial-trunking`](../neopbx-server/providers/templates/de/fonial-trunking.json) | `registration` registers over UDP |  |
 | htp | Business FleX SIP-Trunk pure | [`htp-business-flex-pure`](../neopbx-server/providers/templates/de/htp-business-flex-pure.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP, TCP | htp Hannover |
 | htp | Business FleX SIP-Trunk smart | [`htp-business-flex-smart`](../neopbx-server/providers/templates/de/htp-business-flex-smart.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP, TCP | htp Hannover |
 | htp | SIP-Trunk (with htp's access device) | [`htp-sip-trunk`](../neopbx-server/providers/templates/de/htp-sip-trunk.json) | `registration` registers over UDP | htp Hannover |
+| inexio | SIP-Mehrgeräteanschluss (also Deutsche Glasfaser Business) | [`inexio-mehrgeraete`](../neopbx-server/providers/templates/de/inexio-mehrgeraete.json) | `registration` registers over UDP | Deutsche Glasfaser Business |
+| inexio | SIP-TK-Anlagenanschluss (also Deutsche Glasfaser Business) | [`inexio-sip-trunk`](../neopbx-server/providers/templates/de/inexio-sip-trunk.json) | `registration` registers over UDP | Deutsche Glasfaser Business |
 | M-net | SIP-Trunk Basic | [`mnet-sip-trunk-basic`](../neopbx-server/providers/templates/de/mnet-sip-trunk-basic.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
 | M-net | SIP-Trunk Premium | [`mnet-sip-trunk-premium`](../neopbx-server/providers/templates/de/mnet-sip-trunk-premium.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
 | NFON | SIP Trunk Flexx | [`nfon-sip-trunk`](../neopbx-server/providers/templates/de/nfon-sip-trunk.json) | `registration` registers over UDP, TCP; `fixed-ip` by address over UDP | Deutsche Telefon Standard, DTS, Cloudya |
@@ -199,7 +202,7 @@ the providers package's tests fail when it is not what the templates say.
 | DOKOM21 | DOKOM21 publishes the interface description of its internet access, not of its SIP products. |
 | Avacon Connect | The SIP trunk interface description link now returns a web page instead of the document (2026-12-10). |
 | wilhelm.tel home lines (voip3.wtnet.de) | The interface description covers wtSIPfon and wtSIPfon2 only (templates `wilhelmtel-wtsipfon`, `wilhelmtel-wtsipfon2`). |
-| Deutsche Glasfaser business and inexio | Deutsche Glasfaser's public guides cover the home lines (template `deutsche-glasfaser-privat`); business.voip.dg-w.de and the inexio hosts appear only in a PBX maker's list. |
+| inexio BusinessConnect and SIPTone (sip.inexio.net, sip3.inexio.net) | The current interface description of Deutsche Glasfaser Business and inexio names business.voip.inexio.net and tel.voip.inexio.net only (templates `inexio-sip-trunk`, `inexio-mehrgeraete`); the older hosts appear only in PBX makers' lists. |
 | VSE NET NGN-Protect (Class 4) | Fixed-address trunks need planning with VSE NET; the interface description gives no peer (template `vsenet-sip` covers the registered Class 5 lines). |
 | R-KOM SIP (single numbers) | R-KOM's technical notes cover R-FON VoIP-Trunk only (template `rkom-rfon-voip-trunk`). |
 | htp Business FleX Fon and Pure (single numbers) | htp's FRITZ!Box guides for these products show the values only in screenshots; htp's specifications cover the SIP trunks (templates `htp-business-flex-smart`, `htp-business-flex-pure`, `htp-sip-trunk`). |
@@ -207,6 +210,11 @@ the providers package's tests fail when it is not what the templates say.
 | goetel | No connection guide of goetel's own was found; the registrars in circulation come from PBX makers and a forum. |
 | Vodafone DSL (former Arcor lines, GigaZuhause DSL) | The settings appear only in a Vodafone community post, which now redirects to an unrelated page. |
 | Purtel | The purtel platform's settings come only from PBX makers' guides; Deutsche GigaNetz's guide (template `deutsche-giganetz-pronet`) describes one carrier on it. |
+| AGFEOtel | No connection guide of AGFEOtel's own was found. |
+| WOBCOM | No interface description or guide of WOBCOM's own was found; the settings in circulation come from PBX makers. |
+| 1&1 Versatel Glasfaser and VT ngn trunks | The registrar these products use (versatel.sip) is no DNS name, and 1&1 Versatel's public material covers 1&1 Voice SIP only (template `1und1-versatel-voice-sip`). |
+| fonial accounts on sip.solucon.com | fonial's help covers the platform on sip.plusnet.de (templates `fonial-trunking`, `fonial-sip-account`). |
+| TelemaxX | The product sheets describe SIP-Trunk Basic and NGN Protect without SIP settings. |
 
 ## Accounts with one login per number
 
