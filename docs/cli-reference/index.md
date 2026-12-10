@@ -31,7 +31,7 @@ The command line is the server binary under the name `neopbx`; `neopbx-server cl
 | [settings](settings.md) | Server settings: general, network for calls, appearance, sign-in. | 17 |
 | [users](users.md) | Accounts: create, change, disable, delete, and their system role. | 22 |
 | [backups](backups.md) | Backups of the whole server: make, download, restore and delete them, their schedule and the targets they are copied to. | 15 |
-| [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 22 |
+| [phones](phones.md) | Desk phones: provisioning, keys, resync and reboot, the fetch log, models and vendors. | 23 |
 | [prompt-sets](prompt-sets.md) | Prompt sets: recordings admins upload that take the place of the sound packs' prompts. | 5 |
 | [prompts](prompts.md) | What the phone system says: the prompt catalogue, the sound packs and the recordings of each prompt set. | 8 |
 | [extensions](extensions.md) | Extensions: the internal numbers of people, with their departments and accounts. | 7 |

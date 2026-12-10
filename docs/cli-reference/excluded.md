@@ -387,3 +387,7 @@ Your own passkeys are sign-in data: API tokens cannot read or change them, and a
 - `PATCH /api/me/passkeys/{id}`
 - `POST /api/me/passkeys`
 - `POST /api/me/passkeys/options`
+
+neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full.
+
+- `GET /api/phones`
