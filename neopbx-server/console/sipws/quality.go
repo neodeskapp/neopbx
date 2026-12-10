@@ -25,12 +25,23 @@ type qualityReport struct {
 	calling.QualitySummary
 }
 
-// ownsDevice reports whether the device is the person's: their web device
-// (the same check as the socket's, an expired password included, since a
-// call may outlast it), or an app device of their own extension.
-func (p *Proxy) ownsDevice(ctx context.Context, accountID int64, deviceID string) bool {
-	_, err := p.devices.Device(ctx, accountID, deviceID)
-	if err == nil || errors.Is(err, ErrExpired) || errors.Is(err, ErrDisabled) {
+// ownsDevice reports whether the device is the person's: the device of the
+// app session that reports (a desktop install's is of kind web, #1156), their
+// web device (the same checks as the socket's, an expired password included,
+// since a call may outlast it), or an app device of their own extension.
+func (p *Proxy) ownsDevice(ctx context.Context, pr *authn.Principal, deviceID string) bool {
+	usable := func(err error) bool {
+		return err == nil || errors.Is(err, ErrExpired) || errors.Is(err, ErrDisabled)
+	}
+	if pr.App != nil {
+		if apps, ok := p.devices.(appDevices); ok {
+			if _, err := apps.AppDevice(ctx, *pr.App, deviceID); usable(err) {
+				return true
+			}
+		}
+	}
+	accountID := pr.Account.ID
+	if _, err := p.devices.Device(ctx, accountID, deviceID); usable(err) {
 		return true
 	}
 	if p.d.Store == nil {
@@ -63,7 +74,7 @@ func (p *Proxy) quality(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	pr := authn.From(r)
-	if pr == nil || !p.ownsDevice(r.Context(), pr.Account.ID, in.DeviceID) {
+	if pr == nil || !p.ownsDevice(r.Context(), pr, in.DeviceID) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_quality_no_call", "call_quality_no_call")
 		return
 	}

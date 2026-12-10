@@ -137,6 +137,12 @@ func TestGoldenFiles(t *testing.T) {
 				p.Lines = p.Lines[:m.Lines]
 				p.Keys = nil
 			}
+			if m.DECTHandsets > 0 {
+				// Line n rings on handset n, as Service.Profile writes it
+				for i := range p.Lines {
+					p.Lines[i].Handset = i + 1
+				}
+			}
 			if m.KeyCapacity() == 0 {
 				p.Keys = nil
 			} else if m.KeyCapacity() == 1 {

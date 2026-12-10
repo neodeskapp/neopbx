@@ -12,6 +12,7 @@
 				"device_name": "Desk phone",
 				"extension_number": "200",
 				"extension_name": "Clara Fernhill",
+				"handsets": [],
 				"keys": [],
 				"settings": {
 					"language": "",
@@ -53,6 +54,7 @@
 				"device_name": "Desk phone",
 				"extension_number": "203",
 				"extension_name": "Lukas Meyer",
+				"handsets": [],
 				"keys": [],
 				"settings": {
 					"language": "",
@@ -89,6 +91,7 @@
 				"device_name": "Desk phone",
 				"extension_number": "202",
 				"extension_name": "Lea Brandt",
+				"handsets": [],
 				"keys": [],
 				"settings": {
 					"language": "",
@@ -130,6 +133,7 @@
 				"device_name": "",
 				"extension_number": "",
 				"extension_name": "",
+				"handsets": [],
 				"keys": [],
 				"settings": {
 					"language": "",

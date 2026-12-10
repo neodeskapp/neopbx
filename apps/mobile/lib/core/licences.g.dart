@@ -3,14 +3,18 @@
 
 import 'package:flutter/foundation.dart';
 
-/// One package pinned in pubspec.lock and used by the phone app.
+/// Where a package ships.
+enum PackageShips { all, phone, desktop }
+
+/// One package pinned in pubspec.lock and used by the app.
 @immutable
 class PackageLicence {
-  const PackageLicence({required this.name, required this.version, required this.licence});
+  const PackageLicence({required this.name, required this.version, required this.licence, this.ships = PackageShips.all});
 
   final String name;
   final String version;
   final String licence;
+  final PackageShips ships;
 }
 
 /// One entry from the phone app section of THIRD_PARTY_NOTICES.md.
@@ -39,20 +43,20 @@ const appPackageLicences = <PackageLicence>[
   PackageLicence(name: 'dbus', version: '0.8.1', licence: 'MPL-2.0'),
   PackageLicence(name: 'ffi', version: '2.2.0', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'file_selector', version: '1.1.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'file_selector_android', version: '0.5.2+11', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'file_selector_ios', version: '0.5.3+7', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'file_selector_linux', version: '0.9.4+1', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'file_selector_macos', version: '0.9.5+2', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'file_selector_android', version: '0.5.2+11', licence: 'BSD-3-Clause', ships: PackageShips.phone),
+  PackageLicence(name: 'file_selector_ios', version: '0.5.3+7', licence: 'BSD-3-Clause', ships: PackageShips.phone),
+  PackageLicence(name: 'file_selector_linux', version: '0.9.4+1', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
+  PackageLicence(name: 'file_selector_macos', version: '0.9.5+2', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'file_selector_platform_interface', version: '2.7.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'file_selector_windows', version: '0.9.3+6', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'file_selector_windows', version: '0.9.3+6', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'fixnum', version: '1.1.1', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'flutter_plugin_android_lifecycle', version: '2.0.35', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'flutter_riverpod', version: '3.5.0', licence: 'MIT'),
   PackageLicence(name: 'flutter_secure_storage', version: '11.2.0', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'flutter_secure_storage_darwin', version: '0.4.3', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'flutter_secure_storage_linux', version: '3.0.3', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'flutter_secure_storage_linux', version: '3.0.3', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'flutter_secure_storage_platform_interface', version: '2.1.1', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'flutter_secure_storage_windows', version: '4.2.2', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'flutter_secure_storage_windows', version: '4.2.2', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'flutter_webrtc', version: '1.7.0', licence: 'MIT'),
   PackageLicence(name: 'go_router', version: '18.1.5', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'hooks', version: '2.2.0', licence: 'BSD-3-Clause'),
@@ -66,10 +70,10 @@ const appPackageLicences = <PackageLicence>[
   PackageLicence(name: 'just_audio_platform_interface', version: '4.6.0', licence: 'MIT'),
   PackageLicence(name: 'listen', version: '1.0.1', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'local_auth', version: '3.0.2', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'local_auth_android', version: '2.3.1', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'local_auth_android', version: '2.3.1', licence: 'BSD-3-Clause', ships: PackageShips.phone),
   PackageLicence(name: 'local_auth_darwin', version: '2.0.5', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'local_auth_platform_interface', version: '1.1.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'local_auth_windows', version: '2.0.2', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'local_auth_windows', version: '2.0.2', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'logger', version: '2.8.0', licence: 'MIT'),
   PackageLicence(name: 'logging', version: '1.3.0', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'material_color_utilities', version: '0.13.0', licence: 'Apache-2.0'),
@@ -79,31 +83,31 @@ const appPackageLicences = <PackageLicence>[
   PackageLicence(name: 'package_config', version: '3.0.0', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'path', version: '1.9.1', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'path_provider', version: '2.1.6', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'path_provider_android', version: '2.3.1', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'path_provider_android', version: '2.3.1', licence: 'BSD-3-Clause', ships: PackageShips.phone),
   PackageLicence(name: 'path_provider_foundation', version: '2.6.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'path_provider_linux', version: '2.2.2', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'path_provider_linux', version: '2.2.2', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'path_provider_platform_interface', version: '2.1.3', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'path_provider_windows', version: '2.3.0', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'path_provider_windows', version: '2.3.0', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'petitparser', version: '7.3.0', licence: 'MIT'),
   PackageLicence(name: 'platform', version: '3.2.0', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'plugin_platform_interface', version: '2.1.8', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'pointycastle', version: '4.0.0', licence: 'MIT'),
   PackageLicence(name: 'pub_semver', version: '2.2.1', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'record', version: '7.2.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'record_android', version: '2.3.0', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'record_android', version: '2.3.0', licence: 'BSD-3-Clause', ships: PackageShips.phone),
   PackageLicence(name: 'record_darwin', version: '2.0.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'record_linux', version: '2.2.0', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'record_linux', version: '2.2.0', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'record_platform_interface', version: '2.2.0', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'record_use', version: '1.1.1', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'record_windows', version: '2.4.0', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'record_windows', version: '2.4.0', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'riverpod', version: '3.5.0', licence: 'MIT'),
   PackageLicence(name: 'rxdart', version: '0.28.0', licence: 'Apache-2.0'),
   PackageLicence(name: 'shared_preferences', version: '2.5.6', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'shared_preferences_android', version: '2.5.5', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'shared_preferences_android', version: '2.5.5', licence: 'BSD-3-Clause', ships: PackageShips.phone),
   PackageLicence(name: 'shared_preferences_foundation', version: '2.6.2', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'shared_preferences_linux', version: '2.4.1', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'shared_preferences_linux', version: '2.4.1', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'shared_preferences_platform_interface', version: '2.4.2', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'shared_preferences_windows', version: '2.4.1', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'shared_preferences_windows', version: '2.4.1', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'source_span', version: '1.10.2', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'stack_trace', version: '1.12.2', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'state_notifier', version: '1.0.0', licence: 'MIT'),
@@ -112,8 +116,8 @@ const appPackageLicences = <PackageLicence>[
   PackageLicence(name: 'uuid', version: '4.6.0', licence: 'MIT'),
   PackageLicence(name: 'vector_math', version: '2.4.3', licence: 'BSD-3-Clause'),
   PackageLicence(name: 'webrtc_interface', version: '1.6.0', licence: 'MIT'),
-  PackageLicence(name: 'win32', version: '6.4.0', licence: 'BSD-3-Clause'),
-  PackageLicence(name: 'xdg_directories', version: '1.1.0', licence: 'BSD-3-Clause'),
+  PackageLicence(name: 'win32', version: '6.4.0', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
+  PackageLicence(name: 'xdg_directories', version: '1.1.0', licence: 'BSD-3-Clause', ships: PackageShips.desktop),
   PackageLicence(name: 'xml', version: '7.2.0', licence: 'MIT'),
   PackageLicence(name: 'yaml', version: '3.1.4', licence: 'MIT'),
 ];
