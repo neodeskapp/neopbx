@@ -50,6 +50,9 @@ const (
 	// the room's audio to the bot and put its channel into the
 	// application.
 	discordMediaTimeout = 10 * time.Second
+	// discordRejoinNotice: callers hear that the connection is being
+	// restored when the bot has been joining the channel again that long.
+	discordRejoinNotice = 3 * time.Second
 	// DiscordMuteKey mutes and unmutes the caller.
 	DiscordMuteKey = "1"
 )
@@ -126,6 +129,14 @@ type DiscordLink interface {
 	Close()
 }
 
+// DiscordRejoiner is a DiscordLink that leaves and joins its channel
+// again to repair its connection: Rejoining says true when it starts and
+// false when it is back. The callers hear nothing from the channel
+// meanwhile, so the engine tells them after discordRejoinNotice.
+type DiscordRejoiner interface {
+	Rejoining() <-chan bool
+}
+
 // Discord sets up Discord voice channels. A nil *Discord in Config turns
 // them off.
 type Discord struct {
@@ -190,6 +201,9 @@ type discordRoom struct {
 	media     asterisk.ChannelID
 	link      DiscordLink
 	mediaWait *timer
+	// rejoin runs while the bot repairs its connection, until callers
+	// are told.
+	rejoin *timer
 	open      bool
 	closed    bool
 	// abandoned is set when the room closed; a bot that has not started
@@ -676,6 +690,18 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 		return
 	}
 	r.link = link
+	if rj, ok := link.(DiscordRejoiner); ok {
+		go func() {
+			for {
+				select {
+				case on := <-rj.Rejoining():
+					e.post(func() { e.discordRejoining(r, link, on) })
+				case <-link.Done():
+					return
+				}
+			}
+		}()
+	}
 	// The bot may leave on Discord's side at any time from now on.
 	go func() {
 		<-link.Done()
@@ -711,6 +737,40 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 		r.mediaWait = nil
 		if !r.closed && !r.open {
 			e.discordFailed(r, "discord.unavailable", errors.New("the audio channel did not enter the application in time"))
+		}
+	})
+}
+
+// discordRejoining runs when the room's bot starts joining the channel
+// again to repair its connection (on) and when it is back: callers who
+// have heard nothing for discordRejoinNotice are told why.
+func (e *Engine) discordRejoining(r *discordRoom, link DiscordLink, on bool) {
+	if r.closed || r.link != link {
+		return
+	}
+	if r.rejoin != nil {
+		e.cancel(r.rejoin)
+		r.rejoin = nil
+	}
+	if !on {
+		return
+	}
+	r.rejoin = e.after(discordRejoinNotice, func() {
+		r.rejoin = nil
+		if r.closed || r.link != link {
+			return
+		}
+		for _, a := range r.members {
+			if a.step != "joined" || a.call.ended {
+				continue
+			}
+			c := a.call
+			if a.playback != "" {
+				id := a.playback
+				a.playback, a.then = "", nil
+				_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+			}
+			a.say(c, func() {}, Say{Key: "discord.reconnecting"})
 		}
 	})
 }
@@ -810,6 +870,10 @@ func (e *Engine) closeDiscordRoom(r *discordRoom) {
 	if r.mediaWait != nil {
 		e.cancel(r.mediaWait)
 		r.mediaWait = nil
+	}
+	if r.rejoin != nil {
+		e.cancel(r.rejoin)
+		r.rejoin = nil
 	}
 	if link := r.link; link != nil {
 		e.discordLeave(r, link)

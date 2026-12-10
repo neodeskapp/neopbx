@@ -70,7 +70,11 @@ type discordLink struct {
 	// leave, when set, holds Close until it is closed: the bot takes a
 	// moment to leave Discord.
 	leave chan struct{}
+	// rejoining is what Rejoining says.
+	rejoining chan bool
 }
+
+func (l *discordLink) Rejoining() <-chan bool { return l.rejoining }
 
 func (l *discordLink) Address() string       { return "127.0.0.1:40000" }
 func (l *discordLink) Session() string       { return "0f6c3b5e-1d2a-4b7c-9e8f-102030405060" }
@@ -150,7 +154,7 @@ func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink,
 	if fail != nil {
 		return nil, fail
 	}
-	l := &discordLink{done: make(chan struct{}), humans: 2, leave: leave}
+	l := &discordLink{done: make(chan struct{}), humans: 2, leave: leave, rejoining: make(chan bool, 4)}
 	p.mu.Lock()
 	p.links = append(p.links, l)
 	p.mu.Unlock()
@@ -979,4 +983,65 @@ func TestAnAudioChannelAsteriskMakesLateIsHungUp(t *testing.T) {
 			w.assertClean()
 		})
 	}
+}
+
+// While the bot leaves and joins the channel again to repair its
+// connection, the callers in the room hear nothing from it; after a few
+// seconds each hears why, in their language. A short rejoin says nothing
+// (#1126).
+func TestCallersHearWhileTheBotRejoins(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.a1.Dial("850")
+	w.b1.Dial("850")
+	w.until("both in the channel", func() bool {
+		st := w.channels()
+		return len(st) == 1 && st[0].Connected && len(st[0].Members) == 2
+	})
+	w.advance(10 * time.Second)
+	w.settle()
+	count := func() int { return strings.Count(w.said(), "discord.reconnecting") }
+	link := w.peer.link(0)
+	// tell hands the engine a rejoin notice and waits until it took it.
+	tell := func(on bool) {
+		link.rejoining <- on
+		for len(link.rejoining) > 0 {
+			time.Sleep(time.Millisecond)
+		}
+		// The watcher took it; its post reaches the loop right after.
+		time.Sleep(20 * time.Millisecond)
+		w.settle()
+	}
+
+	// A rejoin that is back within a second says nothing.
+	tell(true)
+	w.advance(time.Second)
+	tell(false)
+	w.advance(5 * time.Second)
+	w.settle()
+	if n := count(); n != 0 {
+		t.Fatalf("a short rejoin was announced %d times", n)
+	}
+
+	// A longer one is announced to both callers after a few seconds.
+	tell(true)
+	w.advance(2 * time.Second)
+	w.settle()
+	if n := count(); n != 0 {
+		t.Fatalf("the rejoin was announced after two seconds (%d times)", n)
+	}
+	w.advance(2 * time.Second)
+	w.settle()
+	if n := count(); n != 2 {
+		t.Fatalf("%d callers were told, want both; heard %s", n, w.said())
+	}
+	tell(false)
+	st := w.channels()
+	if len(st) != 1 || len(st[0].Members) != 2 {
+		t.Fatalf("after the rejoin the room is %+v", st)
+	}
+	w.a1.HangUp()
+	w.b1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", link.isClosed)
+	w.assertClean()
 }

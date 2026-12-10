@@ -109,6 +109,18 @@ func TestDAVEThatResyncsCannotFixRejoinsOnce(t *testing.T) {
 	if n := f.BotJoins(); n != 2 {
 		t.Fatalf("the bot joined %d times, want once more", n)
 	}
+	// The engine was told when the rejoin started and when it was back,
+	// to tell the callers.
+	for _, want := range []bool{true, false} {
+		select {
+		case got := <-l.Rejoining():
+			if got != want {
+				t.Fatalf("Rejoining said %v, want %v", got, want)
+			}
+		default:
+			t.Fatalf("Rejoining did not say %v", want)
+		}
+	}
 	select {
 	case <-l.Done():
 		t.Fatalf("the link ended: %s %v", l.Reason(), l.Err())

@@ -92,6 +92,9 @@ type Link struct {
 	// bring it back into step.
 	dave     *daveReport
 	rejoined time.Time
+	// rejoining says true when the link starts leaving and joining the
+	// channel again, false when it is back (Rejoining).
+	rejoining chan bool
 }
 
 // Open joins a voice channel for callers. It tries the channel's own bot
@@ -152,7 +155,8 @@ func (m *Manager) openWith(ctx context.Context, b *Bot, req LinkRequest) (*Link,
 	}
 	lctx, lcancel := context.WithCancel(context.Background())
 	l := &Link{m: m, bot: b, guild: req.GuildID, channel: req.ChannelID, swap: make(chan struct{}, 1), media: media, session: newUUID(),
-		nick: req.Nick, nickSet: make(chan struct{}, 1), done: make(chan struct{}), ctx: lctx, cancel: lcancel, dave: newDaveReport()}
+		nick: req.Nick, nickSet: make(chan struct{}, 1), done: make(chan struct{}), ctx: lctx, cancel: lcancel, dave: newDaveReport(),
+		rejoining: make(chan bool, 8)}
 	// Claim the server's voice slot of this bot before joining, so a
 	// second channel of the same server waits for it.
 	b.mu.Lock()
@@ -449,6 +453,7 @@ func (l *Link) rejoinForDAVE(vc *voiceConn) bool {
 	l.rejoined = time.Now()
 	l.moving.Store(true)
 	defer l.moving.Store(false)
+	l.tellRejoining(true)
 	l.bot.log.Warn("leaving and joining a Discord voice channel again to bring its end-to-end encryption back into step", "guild", l.guild, "channel", l.channel)
 	l.bot.leaveVoice(l.guild)
 	ctx, cancel := context.WithTimeout(l.ctx, 20*time.Second)
@@ -463,7 +468,21 @@ func (l *Link) rejoinForDAVE(vc *voiceConn) bool {
 	case l.swap <- struct{}{}:
 	default:
 	}
+	l.tellRejoining(false)
 	return true
+}
+
+// Rejoining says true when the link starts leaving and joining the
+// channel again to repair its end-to-end encryption, and false once it is
+// back; the callers hear nothing from the channel in between. When the
+// rejoin fails the link ends (Done).
+func (l *Link) Rejoining() <-chan bool { return l.rejoining }
+
+func (l *Link) tellRejoining(on bool) {
+	select {
+	case l.rejoining <- on:
+	default:
+	}
 }
 
 // uplink carries the callers' audio to Discord: AudioSocket from
