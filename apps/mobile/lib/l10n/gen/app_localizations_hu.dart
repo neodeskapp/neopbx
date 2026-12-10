@@ -1245,6 +1245,18 @@ class AppLocalizationsHu extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Egy ügyintéző befejezte a látogató chatjét.';
+
+  @override
+  String get chatSystemVisitorLeft => 'A látogató kilépett a chatből.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Senki sem válaszolt időben. A látogatót üzenethagyásra kértük.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'A látogató üzenetet hagyott, amikor senki sem volt elérhető.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2811,6 +2823,39 @@ class AppLocalizationsHu extends AppLocalizations {
   String statusUntilShort(String time) {
     return '$time-ig';
   }
+
+  @override
+  String get stepUpCode => 'Kód az alkalmazásodból';
+
+  @override
+  String get stepUpCodeHint => 'Vagy az egyik helyreállító kódod.';
+
+  @override
+  String get stepUpCodeRequired => 'Add meg a kódot.';
+
+  @override
+  String get stepUpConfirm => 'Megerősítés';
+
+  @override
+  String get stepUpFailed => 'A jelszó vagy a kód hibás.';
+
+  @override
+  String get stepUpMessage => 'Ehhez a módosításhoz újra kell a jelszavad.';
+
+  @override
+  String get stepUpPasskey => 'Jelkulcs használata';
+
+  @override
+  String get stepUpPasskeyFailed => 'Nem sikerült. A PIN nélküli biztonsági kulcshoz a jelszavad is kell.';
+
+  @override
+  String get stepUpPassword => 'A jelszavad';
+
+  @override
+  String get stepUpPasswordRequired => 'Add meg a jelszavad.';
+
+  @override
+  String get stepUpTitle => 'Erősítsd meg, hogy te vagy';
 
   @override
   String get stop => 'Leállítás';

@@ -26,7 +26,9 @@ type handlers struct {
 func Register(d *kit.Deps, a *authn.Service) {
 	h := &handlers{d: d, a: a}
 	// Listing and revoking one's own tokens needs no permission: an
-	// account that lost token.create can still end the tokens it made
+	// account that lost token.create can still end the tokens it made.
+	// A token sees and ends only itself without token.create, and so does
+	// "sign in as" (mayHandleOwn)
 	d.Router.Get("/api/tokens", h.list, d.RequireAuth)
 	d.Router.Get("/api/tokens/current", h.current, d.RequireAuth)
 	d.Router.Post("/api/tokens", h.create, d.RequirePermission("token.create"), a.SessionOnly)
@@ -34,14 +36,29 @@ func Register(d *kit.Deps, a *authn.Service) {
 	d.Router.Get("/api/audit-log", h.audit, d.RequirePermission("audit.view"))
 }
 
+// mayHandleOwn reports whether the request may list and revoke every
+// token of its account, not just the one it is signed with: a browser
+// session or the phone app of the person themselves, or a token that
+// carries token.create. "Sign in as" needs token.create in the viewed
+// account too, the rule from before #89: the admin may not reach the
+// person's tokens through it unless the person could make tokens (#118).
+func mayHandleOwn(p *authn.Principal) bool {
+	if p.Token == nil && p.Impersonator == nil {
+		return true
+	}
+	return p.Grants.Has("token.create")
+}
+
 // list lists the person's own tokens; with ?all=1 (or true) and
-// token.manage, everyone's.
+// token.manage, everyone's. A token without token.create lists only
+// itself (#118).
 func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 	limit, offset, ok := kit.PageParams(w, r, 50, 200)
 	if !ok {
 		return
 	}
-	g := authn.Grants(r)
+	p := authn.From(r)
+	g := p.Grants
 	account := g.AccountID
 	if all := r.URL.Query().Get("all"); all == "1" || all == "true" {
 		if !g.HasSystem("token.manage") {
@@ -49,11 +66,36 @@ func (h *handlers) list(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		account = 0
+	} else if !mayHandleOwn(p) {
+		if p.Token == nil {
+			routeutil.Forbidden(w, r)
+			return
+		}
+		h.listSelf(w, r, p.Token.ID, limit, offset)
+		return
 	}
 	items, total, err := h.a.Tokens().List(r.Context(), account, limit, offset)
 	if err != nil {
 		routeutil.Internal(w, r, "tokens", err)
 		return
+	}
+	kit.OK(w, r, kit.Page[admintoken.Token]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// listSelf answers a page that holds only the request's own token.
+func (h *handlers) listSelf(w http.ResponseWriter, r *http.Request, id string, limit, offset int) {
+	t, found, err := h.a.Tokens().Get(r.Context(), id)
+	if err != nil {
+		routeutil.Internal(w, r, "tokens", err)
+		return
+	}
+	items := []admintoken.Token{}
+	total := 0
+	if found {
+		total = 1
+		if offset == 0 {
+			items = append(items, t)
+		}
 	}
 	kit.OK(w, r, kit.Page[admintoken.Token]{Items: items, Total: total, Limit: limit, Offset: offset})
 }
@@ -152,7 +194,8 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 // revoke ends a token: one's own, or anyone's with token.manage. An API
 // token may always revoke itself, even a read-only one; another token of
 // its account only when it carries token.create, so a token given to one
-// script cannot cut off the others.
+// script cannot cut off the others. "Sign in as" ends the viewed
+// account's tokens only when that account holds token.create (#118).
 func (h *handlers) revoke(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := r.PathValue("id")
@@ -163,7 +206,7 @@ func (h *handlers) revoke(w http.ResponseWriter, r *http.Request) {
 	}
 	p := authn.From(r)
 	g := p.Grants
-	own := t.UserID == g.AccountID && (p.Token == nil || p.Token.ID == t.ID || g.Has("token.create"))
+	own := t.UserID == g.AccountID && ((p.Token != nil && p.Token.ID == t.ID) || mayHandleOwn(p))
 	if !found || (!own && !g.HasSystem("token.manage")) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.token_not_found", "token_not_found")
 		return

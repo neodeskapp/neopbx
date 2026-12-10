@@ -1,5 +1,6 @@
 {
   "agent": "Operatore",
+  "busy": "In questo momento ci scrivono molte persone. Riprova tra qualche minuto.",
   "call": "Chiamaci",
   "call_connected": "Connesso",
   "call_ended": "La chiamata è terminata.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Scrivi un messaggio",
   "messages": "Messaggi",
   "mic_denied": "Il browser non ha consentito il microfono.",
+  "missed": "Nessuno ha potuto rispondere in tempo. Lasciaci un messaggio e ti ricontatteremo.",
   "mute": "Silenzia",
   "name": "Nome",
   "new_chat": "Inizia una nuova chat",

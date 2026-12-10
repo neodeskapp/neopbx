@@ -471,7 +471,7 @@
     {
       "name": "api-tokens list",
       "summary": "List your API tokens: name, access, expiry, last use.",
-      "description": "Tokens are made in the console (account menu, API tokens): a token never makes another one. Listing your own tokens needs no permission; --everyone needs token.manage from a system role.",
+      "description": "Tokens are made in the console (account menu, API tokens): a token never makes another one. Listing your own tokens needs no permission; a token without token.create lists only itself; --everyone needs token.manage from a system role.",
       "route": "GET /api/tokens",
       "list": true,
       "flags": [
@@ -501,7 +501,7 @@
     {
       "name": "api-tokens revoke",
       "summary": "Revoke an API token at once. Scripts that use it stop working.",
-      "description": "Your own tokens need no permission; another account's token needs token.manage. A token may always revoke itself, a read-only one too; it revokes the other tokens of its account only when it carries token.create. neopbx logout --revoke revokes the saved token and forgets it.",
+      "description": "Your own tokens need no permission; another account's token needs token.manage. A token may always revoke itself, a read-only one too; it revokes the other tokens of its account only when it carries token.create, and while signed in as someone only when that account holds token.create. neopbx logout --revoke revokes the saved token and forgets it.",
       "route": "DELETE /api/tokens/{id}",
       "args": [
         {
@@ -19668,6 +19668,13 @@
           "type": "string",
           "help": "a clamd that checks uploads: host:port or a socket path",
           "field": "clamd_address"
+        },
+        {
+          "name": "visitor-retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "delete website visitors and their chats this long after they were last seen",
+          "field": "visitor_retention_days"
         }
       ],
       "examples": [
@@ -20598,6 +20605,19 @@
       ],
       "examples": [
         "neopbx live-chat embed 1 --value snippet"
+      ]
+    },
+    {
+      "name": "live-chat busy",
+      "summary": "List the widgets that hold as many chats nobody answered as they may.",
+      "description": "New visitors of these widgets are asked to try later until an agent takes a chat or one ends.",
+      "route": "GET /api/live-chat/busy",
+      "list": true,
+      "columns": [
+        "widget_id",
+        "widget_name",
+        "waiting",
+        "waiting_chats"
       ]
     },
     {

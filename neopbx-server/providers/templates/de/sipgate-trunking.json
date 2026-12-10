@@ -17,6 +17,7 @@
   "variants": [
     {
       "id": "tls",
+      "label_key": "providers.variants.encrypted",
       "mode": "register",
       "registrar": {
         "host": "sipgate.de"
@@ -179,6 +180,7 @@
     },
     {
       "id": "udp",
+      "label_key": "providers.variants.unencrypted",
       "mode": "register",
       "registrar": {
         "host": "sipgate.de"

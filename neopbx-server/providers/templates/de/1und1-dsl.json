@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "id": "1und1-dsl",
+  "country": "DE",
+  "provider": "1&1",
+  "product": "DSL and Glasfaser telephony",
+  "aliases": [
+    "1und1",
+    "Einsundeins",
+    "1&1 Telecom",
+    "1&1 HomeServer"
+  ],
+  "sources": [
+    {
+      "url": "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://hilfe-center.1und1.de/festnetznummer-anlegen-einrichten",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://hilfe-center.1und1.de/voip-telefonie-verschluesseln",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "sip.1und1.de"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "host": "tls-sip.1und1.de",
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        },
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "e164_no_plus"
+        },
+        "from_domain": {
+          "input": "service_host"
+        },
+        "realm": "1und1.de"
+      },
+      "media": {},
+      "limits": {
+        "notes": "Up to 10 numbers, depending on the contract."
+      },
+      "nat": {
+        "notes": [
+          "1&1 names stun.1und1.de as its STUN server."
+        ]
+      },
+      "quirks": [
+        "The user name is the number with the country code, without + or 00, such as 4930...",
+        "Each number gets its own telephony password when it is set up in the 1&1 Control-Center.",
+        "Encrypted telephony registers at tls-sip.1und1.de over TLS with SRTP keyed by SDES; it encrypts up to 1&1's server, not end to end."
+      ],
+      "fields": [
+        {
+          "id": "password",
+          "label_key": "providers.fields.telephony_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie"
+        ],
+        "/limits": [
+          "https://hilfe-center.1und1.de/festnetznummer-anlegen-einrichten"
+        ],
+        "/login_per_number": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie",
+          "https://hilfe-center.1und1.de/festnetznummer-anlegen-einrichten"
+        ],
+        "/mode": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie"
+        ],
+        "/nat": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie"
+        ],
+        "/quirks": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie",
+          "https://hilfe-center.1und1.de/festnetznummer-anlegen-einrichten",
+          "https://hilfe-center.1und1.de/voip-telefonie-verschluesseln"
+        ],
+        "/registrar": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie"
+        ],
+        "/transports/0": [
+          "https://hilfe-center.1und1.de/voip-telefonie-verschluesseln"
+        ],
+        "/transports/1": [
+          "https://hilfe-center.1und1.de/konfigurationsdaten-internettelefonie",
+          "https://hilfe-center.1und1.de/voip-telefonie-verschluesseln"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

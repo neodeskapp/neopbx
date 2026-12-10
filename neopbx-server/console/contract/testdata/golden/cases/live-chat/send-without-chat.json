@@ -19,7 +19,7 @@
    "roles": [
     "owner"
    ],
-   "status": 503,
+   "status": 409,
    "headers": {
     "access-control-allow-origin": "https://contract.fernhill.example",
     "cache-control": "no-store",
@@ -41,8 +41,8 @@
    "body": {
     "kind": "json",
     "json": {
-     "code": "widget_chat_unavailable",
-     "error": "The chat is not available on this server.",
+     "code": "widget_offline",
+     "error": "Nobody is available right now. Leave a message instead.",
      "success": false
     }
    }

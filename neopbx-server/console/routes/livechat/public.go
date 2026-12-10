@@ -180,7 +180,7 @@ func (p *public) challenge(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	c, err := p.s.Challenge(x)
+	c, err := p.s.Challenge(r.Context(), x)
 	if err != nil {
 		routeutil.Internal(w, r, "challenge", err)
 		return

@@ -80,11 +80,7 @@ func audit(r *http.Request, tx *store.Tx, e auditlog.Entry) error {
 
 // own returns the signed-in person's extension.
 func (h *handlers) own(r *http.Request) (calling.Extension, bool, error) {
-	p := authn.From(r)
-	if p == nil {
-		return calling.Extension{}, false, nil
-	}
-	return calling.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	return routeutil.OwnExtension(r, h.d.Store)
 }
 
 // mustOwn answers queue_no_extension for a person without an extension.

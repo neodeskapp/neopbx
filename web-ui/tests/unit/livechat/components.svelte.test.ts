@@ -42,7 +42,7 @@ const visitor: Visitor = {
 	id: '7',
 	widget_id: '4',
 	address: '192.0.2.10',
-	user_agent: 'Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0',
+	browser: 'Firefox, Linux',
 	page_url: 'https://www.fernhill.example/pricing',
 	page_title: 'Pricing',
 	referrer: '',
@@ -78,6 +78,14 @@ describe('VisitorFacts', () => {
 		expect(fact('Name').textContent).toContain('<img src=x onerror=alert(1)>Pia');
 		expect(fact('Rating').textContent).toContain('Good: <b>fast</b>');
 		expect(fact('Browser').textContent).toContain('Firefox, Linux');
+	});
+
+	test('the address shows only when the server sent it (#1032)', () => {
+		render(VisitorFacts, { props: { visitor } });
+		expect(fact('Address').textContent).toContain('192.0.2.10');
+		cleanup();
+		render(VisitorFacts, { props: { visitor: { ...visitor, address: '' } } });
+		expect(screen.queryAllByText('Address').filter((el) => el.tagName === 'DT')).toHaveLength(0);
 	});
 
 	test('the page is a link only on one of the widget’s own sites', () => {

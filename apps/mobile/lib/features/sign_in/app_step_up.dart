@@ -1,0 +1,256 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../core/api/api_caller.dart';
+import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
+import '../../core/phone_systems/connection.dart';
+import '../../core/platform/passkey_sign_in.dart';
+import '../../design/design.dart';
+import '../../l10n/l10n.dart';
+
+/// What the person proves in the app's step-up: the password when the
+/// account has one, and the code of a second factor when it has one.
+@immutable
+class AppStepUpNeeds {
+  const AppStepUpNeeds({required this.password, required this.code});
+
+  final bool password;
+  final bool code;
+}
+
+/// The app's own step-up, `POST /api/app/step-up`. The server asks for it
+/// (403 `step_up_required`) before this phone ends another sign-in of the
+/// person: a browser session, another install, or every session (#1026).
+/// It counts for five minutes.
+abstract interface class AppStepUp {
+  Future<AppStepUpNeeds> needs();
+
+  Future<void> withPassword(String password, String code);
+
+  /// Confirms with a passkey on this phone; false when the person cancelled.
+  Future<bool> withPasskey();
+}
+
+/// Server-backed [AppStepUp] on the active phone system.
+class ServerAppStepUp implements AppStepUp {
+  const ServerAppStepUp(this._ref);
+
+  final Ref _ref;
+
+  Future<ServerConnection> _connection() async {
+    final conn = await _ref.read(activeConnectionProvider.future);
+    if (conn == null) throw const ApiException(ApiFailure.network);
+    return conn;
+  }
+
+  @override
+  Future<AppStepUpNeeds> needs() async {
+    final c = await _connection();
+    final me = await c.api.getMe();
+    return AppStepUpNeeds(password: me.hasPassword, code: me.secondFactor.isNotEmpty);
+  }
+
+  @override
+  Future<void> withPassword(String password, String code) async {
+    final c = await _connection();
+    await c.api.stepUpAppSession(
+      body: StepUpAppSessionBody(password: password, code: code.isEmpty ? null : code),
+    );
+  }
+
+  @override
+  Future<bool> withPasskey() async {
+    final c = await _connection();
+    final options = await c.api.getAppStepUpPasskeyOptions();
+    final requestOptions = extractPublicKeyRequestOptions(
+      options.options,
+      expectedHost: c.address.uri.host,
+      allowPlainHttp: _ref.read(appConfigProvider).allowPlainHttp,
+    );
+    if (requestOptions == null) throw const PasskeyException(PasskeyFailure.failed);
+    final credential = await _ref.read(passkeySignInProvider).getAssertion(requestOptions);
+    if (credential == null) return false;
+    await c.api.stepUpAppSession(
+      body: StepUpAppSessionBody(
+        passkey: AppPasskeyProof(ceremony: options.ceremony, credential: credential),
+      ),
+    );
+    return true;
+  }
+}
+
+final appStepUpProvider = Provider<AppStepUp>(ServerAppStepUp.new);
+
+/// Whether [e] is the server asking for the app's step-up.
+bool isStepUpRequired(Object e) => e is ApiException && e.status == 403 && e.code == 'step_up_required';
+
+/// Runs [action]; when the server asks for the app's step-up, shows the
+/// step-up sheet and, once the person confirmed, runs [action] again. A
+/// cancelled step-up rethrows the server's answer.
+Future<T> withAppStepUp<T>(BuildContext context, WidgetRef ref, Future<T> Function() action) async {
+  try {
+    return await action();
+  } on ApiException catch (e) {
+    if (!isStepUpRequired(e) || !context.mounted) rethrow;
+    final confirmed = await showAppStepUpSheet(context, ref);
+    if (!confirmed) rethrow;
+    return action();
+  }
+}
+
+/// Asks for the password (and code) or a passkey and steps the app session
+/// up. Returns true once the server confirmed.
+Future<bool> showAppStepUpSheet(BuildContext context, WidgetRef ref) async {
+  final stepUp = ref.read(appStepUpProvider);
+  final confirmed = await showNeoSheet<bool>(
+    context: context,
+    builder: (context, bottom) => _StepUpSheet(stepUp: stepUp, bottom: bottom),
+  );
+  return confirmed ?? false;
+}
+
+class _StepUpSheet extends StatefulWidget {
+  const _StepUpSheet({required this.stepUp, required this.bottom});
+
+  final AppStepUp stepUp;
+  final bool bottom;
+
+  @override
+  State<_StepUpSheet> createState() => _StepUpSheetState();
+}
+
+class _StepUpSheetState extends State<_StepUpSheet> {
+  final _password = TextEditingController();
+  final _code = TextEditingController();
+  AppStepUpNeeds _needs = const AppStepUpNeeds(password: true, code: false);
+  bool _busy = false;
+  String? _problem;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.stepUp.needs().then((n) {
+      if (mounted) setState(() => _needs = n);
+    }, onError: (Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    final l10n = context.l10n;
+    if (_password.text.isEmpty) {
+      setState(() => _problem = l10n.stepUpPasswordRequired);
+      return;
+    }
+    if (_needs.code && _code.text.trim().isEmpty) {
+      setState(() => _problem = l10n.stepUpCodeRequired);
+      return;
+    }
+    await _run(() async {
+      await widget.stepUp.withPassword(_password.text, _code.text.trim());
+      return true;
+    }, failed: l10n.stepUpFailed);
+  }
+
+  Future<void> _passkey() => _run(widget.stepUp.withPasskey, failed: context.l10n.stepUpPasskeyFailed);
+
+  Future<void> _run(Future<bool> Function() step, {required String failed}) async {
+    setState(() {
+      _busy = true;
+      _problem = null;
+    });
+    try {
+      final done = await step();
+      if (!mounted) return;
+      if (done) {
+        Navigator.of(context).pop(true);
+        return;
+      }
+      setState(() => _busy = false);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = e.code == 'step_up_failed' || e.message.isEmpty ? failed : e.message;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _problem = failed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.neo;
+    final height = widget.bottom ? 48.0 : 44.0;
+    return NeoSheet(
+      title: l10n.stepUpTitle,
+      bottom: widget.bottom,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(l10n.stepUpMessage, style: NeoText.body.copyWith(color: c.ink2)),
+          const SizedBox(height: NeoSpace.s4),
+          if (_needs.password) ...[
+            NeoTextField(
+              fieldKey: const ValueKey('step-up-password'),
+              label: l10n.stepUpPassword,
+              controller: _password,
+              obscure: true,
+              autofocus: true,
+              autofillHints: const [AutofillHints.password],
+              textInputAction: _needs.code ? TextInputAction.next : TextInputAction.go,
+              enabled: !_busy,
+              onSubmitted: _needs.code ? null : (_) => _confirm(),
+            ),
+            const SizedBox(height: NeoSpace.s3),
+          ],
+          if (_needs.code) ...[
+            NeoTextField(
+              fieldKey: const ValueKey('step-up-code'),
+              label: l10n.stepUpCode,
+              hint: l10n.stepUpCodeHint,
+              controller: _code,
+              keyboardType: TextInputType.visiblePassword,
+              autofillHints: const [AutofillHints.oneTimeCode],
+              textInputAction: TextInputAction.go,
+              enabled: !_busy,
+              onSubmitted: (_) => _confirm(),
+            ),
+            const SizedBox(height: NeoSpace.s3),
+          ],
+          NeoTextButton(
+            key: const ValueKey('step-up-passkey'),
+            label: l10n.stepUpPasskey,
+            onPressed: _busy ? null : _passkey,
+          ),
+          if (_problem != null) ...[
+            const SizedBox(height: NeoSpace.s3),
+            NoticeBox(icon: NeoIcons.problem, text: _problem!),
+          ],
+        ],
+      ),
+      actions: [
+        NeoButton(label: l10n.cancel, height: height, onPressed: _busy ? null : () => Navigator.of(context).pop(false)),
+        if (_needs.password)
+          NeoButton(
+            key: const ValueKey('step-up-confirm'),
+            label: l10n.stepUpConfirm,
+            kind: NeoButtonKind.primary,
+            height: height,
+            onPressed: _busy ? null : _confirm,
+          ),
+      ],
+    );
+  }
+}

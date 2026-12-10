@@ -98,7 +98,7 @@ func (h *handlers) extension(w http.ResponseWriter, r *http.Request, need int) (
 		fail(w, r, "read", err)
 		return x, false
 	}
-	if p := authn.From(r); p != nil && x.AccountID != nil && *x.AccountID == p.Account.ID {
+	if p := authn.From(r); p != nil && p.Grants.ActsForSelf() && x.AccountID != nil && *x.AccountID == p.Account.ID {
 		return x, true
 	}
 	g := authn.Grants(r)
@@ -194,7 +194,10 @@ func (h *handlers) myStatus(w http.ResponseWriter, r *http.Request) {
 		routeutil.Forbidden(w, r)
 		return
 	}
-	x, err := forwarding.ExtensionOfAccount(r.Context(), h.d.Store, p.Account.ID)
+	x, found, err := routeutil.OwnExtension(r, h.d.Store)
+	if err == nil && !found {
+		err = forwarding.ErrNoExtension
+	}
 	if err != nil {
 		fail(w, r, "read", err)
 		return

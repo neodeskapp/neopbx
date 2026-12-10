@@ -14,7 +14,7 @@
 	import Status from '#lib/ui/Status.svelte';
 	import Time from '#lib/ui/Time.svelte';
 	import ValueCopy from '#lib/ui/ValueCopy.svelte';
-	import { VISITOR_STATE_KEY, VISITOR_STATE_TONE, browserName, visitorState } from './widgets.ts';
+	import { VISITOR_STATE_KEY, VISITOR_STATE_TONE, visitorState } from './widgets.ts';
 
 	let { visitor }: { visitor: Visitor } = $props();
 
@@ -31,8 +31,8 @@
 		{ label: t('live_chat.fact_widget'), value: visitor.widget_name },
 		{ label: t('live_chat.fact_page'), value: visitor.page_url ? pageValue : '' },
 		{ label: t('live_chat.fact_referrer'), value: visitor.referrer },
-		{ label: t('live_chat.fact_browser'), value: browserName(visitor.user_agent) || visitor.user_agent },
-		{ label: t('live_chat.fact_address'), value: addressValue },
+		{ label: t('live_chat.fact_browser'), value: visitor.browser },
+		...(visitor.address ? [{ label: t('live_chat.fact_address'), value: addressValue } as Fact] : []),
 		{ label: t('live_chat.fact_started'), value: startedValue },
 		{ label: t('live_chat.fact_seen'), value: seenValue },
 		...(visitor.rating ? [{ label: t('live_chat.fact_rating'), value: ratingText() } as Fact] : [])
