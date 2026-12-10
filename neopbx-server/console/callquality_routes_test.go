@@ -9,6 +9,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/appsession"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -203,4 +204,103 @@ func TestADesktopInstallReportsTheQualityOfItsOwnCalls(t *testing.T) {
 		}
 		ulla.request("POST", "/api/webcaller/quality", up.AccessToken, "", qualityReport(ullaDevice, 40_000, "fair")).want(t, 201, "ulla's own report")
 	})
+}
+
+// Who may report for a desktop install's device (#1156), in two
+// departments and, with multi-company mode on, two companies: only that
+// install. Another install of the same person, a person of another
+// department or company, the person's browser session and both kinds of
+// API token get the answer of a call the journal lacks, as before; a phone
+// install still reports for its own device. A report stores only the
+// summary's own fields.
+func TestOnlyTheDesktopInstallReportsForItsDevice(t *testing.T) {
+	for _, multi := range []bool{false, true} {
+		t.Run(map[bool]string{false: "departments", true: "companies"}[multi], func(t *testing.T) {
+			eachDB(t, func(t *testing.T, db *store.DB) {
+				s := newServer(t, db, nil)
+				owner := s.setup()
+				owner.https = true
+				ownerID := owner.do("GET", "/api/me", nil).want(t, 200, "me").data()["id"].(string)
+				dept := defaultDepartment(t, owner)
+				owner.do("POST", "/api/extensions", map[string]any{"number": "209", "name": "Olivia", "department_id": dept, "account_id": ownerID}).
+					want(t, 201, "extension")
+				sales := s.department(owner, "Sales")
+				ullaID := s.addUser(owner, "ulla", sales, "user")
+				owner.do("POST", "/api/extensions", map[string]any{"number": "301", "name": "Ulla", "department_id": sales, "account_id": ullaID}).
+					want(t, 201, "ulla's extension")
+				full := owner.do("POST", "/api/tokens", map[string]any{"name": "cli", "full": true}).want(t, 201, "full token").data()["token"].(string)
+				scoped := owner.do("POST", "/api/tokens", map[string]any{"name": "scoped", "permissions": []string{"account.view"}}).
+					want(t, 201, "scoped token").data()["token"].(string)
+				if multi {
+					if _, err := db.Exec(context.Background(), `INSERT INTO server_config (key, value, updated_at) VALUES (?, '1', ?)`,
+						access.MultiCompanyKey, store.TimeValue(time.Now())); err != nil {
+						t.Fatal(err)
+					}
+				}
+
+				signIn := func(username, password, name, kind string) (func(body map[string]any) answer, string) {
+					app := newPhoneApp(s)
+					p := passwordTokens(t, app.request("POST", "/api/app/sign-in/password", "", "", map[string]any{
+						"username": username, "password": password,
+						"install": map[string]string{"name": name, "kind": kind},
+					}))
+					cred := app.request("POST", "/api/app/sip-credentials", p.AccessToken, "", nil).want(t, 200, name+" sip credentials").data()
+					report := func(body map[string]any) answer {
+						return app.request("POST", "/api/webcaller/quality", p.AccessToken, "", body)
+					}
+					return report, cred["device_id"].(string)
+				}
+				laptop, device := signIn("olivia", ownerPassword, "Olivia Laptop", "desktop")
+				otherLaptop, otherDevice := signIn("olivia", ownerPassword, "Olivia Desk", "desktop")
+				ulla, _ := signIn("ulla", "ulla-password", "Ulla Laptop", "desktop")
+				phone, phoneDevice := signIn("olivia", ownerPassword, "Olivia Phone", "mobile")
+				if device == otherDevice {
+					t.Fatalf("two installs share device %s", device)
+				}
+
+				now := time.Now()
+				writeLeg(t, db, dept, "d1", device, now, 40*time.Second, false)
+				writeLeg(t, db, dept, "p1", phoneDevice, now, 30*time.Second, false)
+
+				noCall := func(who string, r answer) {
+					t.Helper()
+					if r.status != 404 || r.code() != "call_quality_no_call" {
+						t.Fatalf("%s for the laptop's device: %d %s", who, r.status, r.raw)
+					}
+				}
+				noCall("the same person's other install", otherLaptop(qualityReport(device, 40_000, "fair")))
+				noCall("an install in another department or company", ulla(qualityReport(device, 40_000, "fair")))
+				noCall("the person's browser session", owner.do("POST", "/api/webcaller/quality", qualityReport(device, 40_000, "fair")))
+				for name, tok := range map[string]string{"a full API token": full, "a scoped API token": scoped} {
+					c := secureClient(s, "198.51.100.90")
+					c.bearer = tok
+					noCall(name, c.do("POST", "/api/webcaller/quality", qualityReport(device, 40_000, "fair")))
+				}
+
+				// A report with a call id or another field the summary does not
+				// have is refused, as is a number out of its range; the laptop's
+				// own report lands on its own call, not on the named one.
+				bad := qualityReport(device, 40_000, "fair")
+				bad["mos"] = 9.9
+				if r := laptop(bad); r.status != 400 || r.code() != "call_quality_invalid" {
+					t.Fatalf("a mos of 9.9: %d %s", r.status, r.raw)
+				}
+				body := qualityReport(device, 40_000, "fair")
+				body["note"] = "written by the app"
+				body["call_id"] = "p1"
+				if r := laptop(body); r.status != 400 || r.code() != "invalid_body" {
+					t.Fatalf("a report with fields of its own: %d %s", r.status, r.raw)
+				}
+				laptop(qualityReport(device, 40_000, "fair")).want(t, 201, "the laptop's own report")
+				phone(qualityReport(phoneDevice, 30_000, "fair")).want(t, 201, "the phone's own report")
+
+				for _, id := range []string{"d1", "p1"} {
+					raw := string(owner.do("GET", "/api/calls/"+id, nil).want(t, 200, "call").raw)
+					if !strings.Contains(raw, `"level":"fair"`) || strings.Contains(raw, "written by the app") {
+						t.Fatalf("call %s: %s", id, raw)
+					}
+				}
+			})
+		})
+	}
 }
