@@ -109,7 +109,8 @@
       "items": [
        {
         "active": false,
-        "address": "192.0.2.41",
+        "address": "",
+        "browser": "Firefox, Linux",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "pia.brandt@example.com",
@@ -127,13 +128,13 @@
         "rating": "",
         "rating_comment": "",
         "referrer": "https://www.example.org/search",
-        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
         "widget_id": "<id>",
         "widget_name": "Website"
        },
        {
         "active": false,
-        "address": "198.51.100.23",
+        "address": "",
+        "browser": "Edge, Windows",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "",
@@ -151,7 +152,6 @@
         "rating": "good",
         "rating_comment": "Quick and friendly.",
         "referrer": "",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
         "widget_id": "<id>",
         "widget_name": "Website"
        }
@@ -196,6 +196,7 @@
        {
         "active": false,
         "address": "203.0.113.77",
+        "browser": "Safari, iOS",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "lena.vogt@example.com",
@@ -213,7 +214,6 @@
         "rating": "",
         "rating_comment": "",
         "referrer": "",
-        "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
         "widget_id": "<id>",
         "widget_name": "Shop"
        }
@@ -261,6 +261,7 @@
        {
         "active": false,
         "address": "192.0.2.41",
+        "browser": "Firefox, Linux",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "pia.brandt@example.com",
@@ -278,13 +279,13 @@
         "rating": "",
         "rating_comment": "",
         "referrer": "https://www.example.org/search",
-        "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0",
         "widget_id": "<id>",
         "widget_name": "Website"
        },
        {
         "active": false,
         "address": "198.51.100.23",
+        "browser": "Edge, Windows",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "",
@@ -302,13 +303,13 @@
         "rating": "good",
         "rating_comment": "Quick and friendly.",
         "referrer": "",
-        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
         "widget_id": "<id>",
         "widget_name": "Website"
        },
        {
         "active": false,
         "address": "203.0.113.77",
+        "browser": "Safari, iOS",
         "conversation_id": "",
         "created_at": "<time>",
         "email": "lena.vogt@example.com",
@@ -326,7 +327,6 @@
         "rating": "",
         "rating_comment": "",
         "referrer": "",
-        "user_agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
         "widget_id": "<id>",
         "widget_name": "Shop"
        }

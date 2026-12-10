@@ -1239,6 +1239,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'أنهى أحد الموظفين دردشة الزائر.';
+
+  @override
+  String get chatSystemVisitorLeft => 'غادر الزائر الدردشة.';
+
+  @override
+  String get chatSystemVisitorMissed => 'لم يرد أحد في الوقت المناسب. طُلب من الزائر ترك رسالة.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'ترك الزائر رسالة عندما لم يكن أحد متاحًا.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

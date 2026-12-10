@@ -1242,6 +1242,18 @@ class AppLocalizationsFi extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Agentti lopetti kävijän keskustelun.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Kävijä poistui keskustelusta.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Kukaan ei vastannut ajoissa. Kävijää pyydettiin jättämään viesti.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Kävijä jätti viestin, kun kukaan ei ollut paikalla.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

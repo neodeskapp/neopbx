@@ -1,5 +1,6 @@
 {
   "agent": "客服",
+  "busy": "目前有很多人在聯繫我們，請幾分鐘後再試。",
   "call": "打電話給我們",
   "call_connected": "已接通",
   "call_ended": "通話已結束。",
@@ -26,6 +27,7 @@
   "message_placeholder": "輸入訊息",
   "messages": "訊息",
   "mic_denied": "瀏覽器未允許使用麥克風。",
+  "missed": "目前無人能及時回覆。請留言，我們會再與你聯繫。",
   "mute": "靜音",
   "name": "姓名",
   "new_chat": "開始新的聊天",

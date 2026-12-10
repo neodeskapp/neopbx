@@ -118,7 +118,8 @@
        ".ppt"
       ],
       "max_file_bytes": 26214400,
-      "retention_days": 0
+      "retention_days": 0,
+      "visitor_retention_days": 30
      },
      "success": true
     }
@@ -176,7 +177,8 @@
        ".ppt"
       ],
       "max_file_bytes": 26214400,
-      "retention_days": 0
+      "retention_days": 0,
+      "visitor_retention_days": 30
      },
      "success": true
     }
