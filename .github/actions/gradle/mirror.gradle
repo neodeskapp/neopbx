@@ -8,7 +8,21 @@
 // A build whose settings own the repositories (repositoriesMode
 // PREFER_SETTINGS or FAIL_ON_PROJECT_REPOS) gets it there only: a project
 // repository would fail or be ignored in it.
+//
+// Flutter's own artifacts (io.flutter) are only in Flutter's repository,
+// which Flutter's Gradle plugin adds after the others. Gradle asks the
+// repositories in order and stops at a refusal, so a 429 from Maven Central
+// for an artifact it never has failed the build (the car plugin's release
+// build, #1240). Maven Central and the mirror are never asked for them.
 import org.gradle.api.initialization.resolve.RepositoriesMode
+import org.gradle.api.artifacts.repositories.MavenArtifactRepository
+
+def central = ['repo.maven.apache.org', 'repo1.maven.org', 'maven-central.storage-download.googleapis.com']
+def notFlutter = { repo ->
+    if (repo instanceof MavenArtifactRepository && repo.url?.host in central) {
+        repo.content { excludeGroupByRegex 'io\\.flutter(\\..*)?' }
+    }
+}
 
 def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
 def name = 'MavenCentralMirror'
@@ -20,6 +34,8 @@ beforeSettings { settings ->
     settings.pluginManagement.repositories.maven { url = mirror; it.name = name }
     settings.pluginManagement.repositories.gradlePluginPortal()
     settings.dependencyResolutionManagement.repositories.maven { url = mirror; it.name = name }
+    settings.pluginManagement.repositories.configureEach(notFlutter)
+    settings.dependencyResolutionManagement.repositories.configureEach(notFlutter)
 }
 
 settingsEvaluated { settings ->
@@ -28,6 +44,8 @@ settingsEvaluated { settings ->
 }
 
 allprojects { project ->
+    project.buildscript.repositories.configureEach(notFlutter)
+    project.repositories.configureEach(notFlutter)
     if (project.gradle.ext.has('mavenCentralMirrorInProjects') && project.gradle.ext.mavenCentralMirrorInProjects) {
         project.buildscript.repositories.maven { url = mirror; it.name = name }
         project.repositories.maven { url = mirror; it.name = name }
