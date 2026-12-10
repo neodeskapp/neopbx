@@ -7319,6 +7319,7 @@
     "unconfirmed_self_signed_trust": "Palvelinvarmenteeseen, jota mikään julkinen varmentaja ei ole allekirjoittanut, on luotettava puhelimessa käsin.",
     "unconfirmed_sha1_certificates": "Vanhempia puhelimia, joilla on SHA-1-laitevarmenteet, ei voi tarkistaa.",
     "unconfirmed_title": "Vielä vahvistettava oikealla puhelimella",
+    "unconfirmed_tls_versions": "Mitä TLS-versioita puhelin käyttää: valmistajan asiakirjat eivät mainitse yhtäkään.",
     "unconfirmed_user_agent_firmware": "Laiteohjelmistoversion tarkka muoto User-Agentissa.",
     "unconfirmed_user_agent_form": "Kunkin mallin tarkka User-Agent.",
     "unconfirmed_user_agent_mac": "Mihin puhelin laittaa MAC-osoitteensa User-Agentissa.",

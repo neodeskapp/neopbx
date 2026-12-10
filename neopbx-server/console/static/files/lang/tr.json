@@ -7319,6 +7319,7 @@
     "unconfirmed_self_signed_trust": "Genel bir yetkilinin imzalamadığı sunucu sertifikasına telefonda elle güvenilmesi gerekir.",
     "unconfirmed_sha1_certificates": "SHA-1 cihaz sertifikalı eski telefonlar denetlenemez.",
     "unconfirmed_title": "Gerçek bir telefonda henüz doğrulanacaklar",
+    "unconfirmed_tls_versions": "Telefonun hangi TLS sürümlerini kullandığı: üreticinin belgeleri hiçbirini belirtmiyor.",
     "unconfirmed_user_agent_firmware": "User-Agent içindeki ürün yazılımı sürümünün tam biçimi.",
     "unconfirmed_user_agent_form": "Her modelin tam User-Agent değeri.",
     "unconfirmed_user_agent_mac": "Telefonun MAC adresini User-Agent içinde nereye koyduğu.",

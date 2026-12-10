@@ -384,8 +384,13 @@ func (s *Service) decideMAC(ctx context.Context, set Settings, req PhoneRequest)
 			o.phone, o.mac = &ph, mac
 			return o
 		}
-		// Snom's names carry the phone type: it must be the phone's model
-		if t := snomTypeMACFile.FindStringSubmatch(req.File); t != nil && !strings.EqualFold(t[1], m.UserAgentModel) {
+		// Snom's and Panasonic's names carry the phone type: it must be the
+		// phone's model
+		t := snomTypeMACFile.FindStringSubmatch(req.File)
+		if t == nil {
+			t = panasonicModelFile.FindStringSubmatch(req.File)
+		}
+		if t != nil && !strings.EqualFold(t[1], m.UserAgentModel) {
 			o := refuse(ReasonUserAgent, true)
 			o.phone, o.mac = &ph, mac
 			return o

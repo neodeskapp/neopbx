@@ -7319,6 +7319,7 @@
     "unconfirmed_self_signed_trust": "공인 기관이 서명하지 않은 서버 인증서는 전화기에서 직접 신뢰해야 합니다.",
     "unconfirmed_sha1_certificates": "SHA-1 장치 인증서를 쓰는 오래된 전화기는 확인할 수 없습니다.",
     "unconfirmed_title": "실제 전화기에서 아직 확인할 사항",
+    "unconfirmed_tls_versions": "전화기가 사용하는 TLS 버전: 제조사 문서에 나와 있지 않습니다.",
     "unconfirmed_user_agent_firmware": "User-Agent에 담긴 펌웨어 버전의 정확한 형식.",
     "unconfirmed_user_agent_form": "모델별 정확한 User-Agent.",
     "unconfirmed_user_agent_mac": "전화기가 User-Agent 어디에 MAC 주소를 넣는지.",

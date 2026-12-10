@@ -77,7 +77,9 @@ func TestFilesUseOnlyTheirFirmwaresSettings(t *testing.T) {
 							t.Errorf("%s writes %s, which firmware %s does not list (vendors/%s/firmware/%s.json)", spec.Name, name, line.Name, vendor, line.ID)
 						}
 					}
-					if seen == 0 {
+					// A placeholder may be empty; a configuration file holds
+					// settings, or the reader reads nothing
+					if seen == 0 && spec.Kind == FileConfig {
 						t.Fatalf("%s: no setting read", spec.Name)
 					}
 				}

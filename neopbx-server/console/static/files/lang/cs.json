@@ -7319,6 +7319,7 @@
     "unconfirmed_self_signed_trust": "Certifikátu serveru, který nepodepsala veřejná autorita, je třeba na telefonu ručně důvěřovat.",
     "unconfirmed_sha1_certificates": "Starší telefony s certifikáty SHA-1 nelze ověřit.",
     "unconfirmed_title": "Zbývá potvrdit na skutečném telefonu",
+    "unconfirmed_tls_versions": "Které verze TLS telefon podporuje: dokumenty výrobce žádnou neuvádějí.",
     "unconfirmed_user_agent_firmware": "Přesná podoba verze firmwaru v hlavičce User-Agent.",
     "unconfirmed_user_agent_form": "Přesná hlavička User-Agent každého modelu.",
     "unconfirmed_user_agent_mac": "Kam telefon v hlavičce User-Agent dává svou adresu MAC.",
