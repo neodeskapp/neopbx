@@ -578,6 +578,36 @@ phone on it calls out and rings; a fax machine on a port sends and receives a pa
 (with `adapter_t38` on, over T.38, and once with it off); NeoPBX's Resync makes the unit fetch its
 file; the fetch log shows the unit's MAC address in the User-Agent after the first fetch.
 
+### Algo
+
+The Algo 8301, 8305 and 8373 paging adapters read `parameter = value` files, as Algo's "Paging
+Adapter Provisioning Parameters" (firmware 5.5) describes. A unit fetches `algop<model>.conf`, the
+same for every unit of a model, and `algom<MAC>.conf`, its own with the MAC address in upper case,
+from the server DHCP option 66 names; the option may carry the protocol and path ("Central
+Provisioning of Algo IP Endpoints"). Line 1 is the page extension (`sip.u1`), which the unit answers
+and plays; line 2, on the 8301 and 8305, is the ring extension (`sip.alert1`), which rings the
+speaker with a tone.
+
+| | Algo |
+|---|---|
+| Models | [algo.md](provisioning/algo.md) |
+| Files | `algop<model>.conf` (empty) and `algom<MAC>.conf` in the unit's own folder |
+| MAC path | DHCP option 66 `https://<server>/provisioning/mac`; `algop<model>.conf` is empty, `algom<MAC>.conf` sets `prov.server.method` static, `prov.server.static` and `prov.download.cfgpath` to the unit's own folder over HTTPS, and holds no login |
+| By hand | Advanced Settings, Provisioning: Server Method Static, the server and the configuration path of the unit's folder, Download Method HTTPS |
+| File | `sip.proxy` (`host:port`), `sip.transp`, `sip.regexp`, `sip.srtp` (`avp` when SRTP is optional, Algo's non-standard AVP offer; `savp` when required), `audio.codec.g722`, DTMF as RTP events, the page and ring extensions, `admin.timezone`, one NTP server, syslog (`log.server`, the standard port), `admin.pwd`, and `sip.interop.checksync` conditional-reboot: a check-sync NOTIFY reboots the unit only when its file changed |
+| Left on the unit | VLAN (a wrong one cuts the unit off), multicast zones, tones and volumes, firmware, a daily sync time |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header naming Algo and
+the model, and the MAC address when there is one); that `prov.server.static` takes a port with the
+address (the page says "IP address"); that `admin.pwd` is the web login (Algo's partner guide sets it
+in its sample file, the parameter page lists it with the API and SCI settings); the time zone names
+past the page's example `US/Eastern`; that G.711 a-law is offered (the page names only µ-law, so the
+catalog lists G.722 and G.711 µ-law).
+
+What a person with an Algo should check: a call to the page extension is answered and heard on the
+speaker; a call to the ring extension plays the ring tone; NeoPBX's Resync makes the unit fetch its
+file without a reboot when nothing changed.
+
 ## Supported models
 
 Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
