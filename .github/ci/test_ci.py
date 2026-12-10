@@ -298,6 +298,35 @@ class Rules(unittest.TestCase):
         self.assertFalse(jobs.matches("apps/mobile/packages/car/lib/ios.dart", "apps/mobile/packages/*/ios/**"))
         self.assertFalse(jobs.matches("apps/mobile/ios/x", "apps/mobile/packages/*/ios/**"))
 
+    def test_every_app_job_writes_the_api_client_before_it_builds(self):
+        # The client is not in git; flutter build compiles while the build hook
+        # runs, and the analyzer runs no hook
+        text = ci_yml()
+        for job in ("mobile", "mobile-ios"):
+            with self.subTest(job=job):
+                body = text[text.index("\n  %s:\n" % job) + 1:]
+                nxt = re.search(r"^  [a-z0-9-]+:\n", body[1:], re.M)
+                body = body[: nxt.start() + 1] if nxt else body
+                body = "\n".join(l for l in body.split("\n") if not l.lstrip().startswith("#"))
+                gen = body.find("run: dart run tool/gen_api.dart")
+                first = re.search(r"flutter (analyze|build|drive|test)\b", body)
+                self.assertTrue(0 <= gen < first.start(), "write the API client before the first flutter step")
+
+    def test_every_app_script_writes_the_api_client_before_it_builds(self):
+        # flutter build, run and drive compile while the build hook runs, so a
+        # script that builds the app must write the client first
+        tool = os.path.join(ROOT, "apps", "mobile", "tool")
+        scripts = sorted(f for f in os.listdir(tool) if f.startswith("ci_") and f.endswith(".sh"))
+        self.assertGreaterEqual(len(scripts), 5)
+        for name in scripts:
+            with self.subTest(script=name):
+                with open(os.path.join(tool, name), encoding="utf-8") as f:
+                    text = f.read()
+                build = re.search(r"^\s*[^#\n]*\bflutter (build|test|drive|run)\b", text, re.M)
+                self.assertIsNotNone(build)
+                gen = text.find("\ndart run tool/gen_api.dart\n")
+                self.assertTrue(0 <= gen < build.start(), "write the API client before the first flutter build")
+
     def test_the_vm_image_is_built_for_its_own_parts_only(self):
         self.assertNotIn("vm-image", run(".github/workflows/ci.yml"))
         self.assertNotIn("vm-image", run("neopbx-server/openapi/openapi.json"))

@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# The typed API client: hook/build.dart writes it from openapi.json
+/lib/core/api/generated/

@@ -48,6 +48,11 @@
       "url": "https://documentation.grandstream.com/knowledge-base/dp755-administration-guide/"
     },
     {
+      "title": "Configuration Template archive, GAC2570 XML aliases (gac2570_config_alias_1.0.3.38.xml: two accounts, Android names, its own time zone list)",
+      "version": "1.0.3.38, archive 2026-12-02",
+      "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
+    },
+    {
       "title": "DP752 Administration Guide",
       "version": "online edition",
       "url": "https://documentation.grandstream.com/knowledge-base/dp752-administration-guide/"
@@ -181,6 +186,17 @@
       "pt": "pt"
     },
     "tones": {},
+    "language_gac": {
+      "cs": "cz", "de": "de", "en": "en", "es": "es", "fr": "fr", "it": "it", "nl": "nl", "pl": "pl", "sv": "sv", "tr": "tr"
+    },
+    "timezone_gac": {
+      "America/Chicago": "America/Chicago", "America/Denver": "America/Denver",
+      "America/Los_Angeles": "America/Los_Angeles", "America/New_York": "America/New_York",
+      "Europe/Amsterdam": "Europe/Amsterdam", "Europe/Brussels": "Europe/Brussels", "Europe/London": "Europe/London",
+      "Europe/Madrid": "Europe/Madrid", "Europe/Berlin": "Europe/Amsterdam", "Europe/Paris": "Europe/Amsterdam",
+      "Europe/Prague": "Europe/Amsterdam", "Europe/Rome": "Europe/Amsterdam", "Europe/Vienna": "Europe/Amsterdam",
+      "Europe/Warsaw": "Europe/Amsterdam"
+    },
     "timezone": {
       "Europe/Berlin": "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00",
       "Europe/Paris": "CET-1CEST-2,M3.5.0/02:00:00,M10.5.0/03:00:00",
@@ -1239,6 +1255,24 @@
         "firmware_file": ""
       },
       "firmware": "wp8x6"
+    },
+    {
+      "id": "grandstream-gac2570",
+      "name": "GAC2570",
+      "family": "GAC2570",
+      "user_agent_model": "GAC2570",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "gac2570"
     },
     {
       "id": "grandstream-wp810",
