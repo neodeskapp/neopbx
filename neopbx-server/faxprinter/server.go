@@ -41,6 +41,8 @@ type Server struct {
 	Icons   map[int][]byte
 	// Control is the printer's place in the system, nil where the app may not change it.
 	Control *Control
+	// Log gets a line for every refused request, never with the secret.
+	Log func(string)
 
 	port   int
 	srv    *http.Server
@@ -61,10 +63,15 @@ func NewSecret() string {
 
 func same(a, b string) bool { return subtle.ConstantTimeCompare([]byte(a), []byte(b)) == 1 }
 
-// LoopbackHost reports whether a Host header names the loopback address on the port.
+// LoopbackHost reports whether a Host header names the loopback address,
+// on the port or without one (some IPP clients leave it out).
 func LoopbackHost(host string, port int) bool {
 	p := strconv.Itoa(port)
-	return host == "127.0.0.1:"+p || host == "localhost:"+p || host == "[::1]:"+p
+	switch host {
+	case "127.0.0.1:" + p, "localhost:" + p, "[::1]:" + p, "127.0.0.1", "localhost", "[::1]":
+		return true
+	}
+	return false
 }
 
 // Where says what a path is: the printer with or without its secret, a wrong secret, or else.
@@ -143,8 +150,20 @@ func plain(w http.ResponseWriter, status int, text string) {
 	_, _ = io.WriteString(w, text)
 }
 
+func (s *Server) refused(r *http.Request, why string) {
+	if s.Log == nil {
+		return
+	}
+	path := r.URL.Path
+	if strings.HasPrefix(path, "/ipp/print/") {
+		path = "/ipp/print/<secret>"
+	}
+	s.Log(fmt.Sprintf("refused %s %s: %s (host %q, client %q)", r.Method, path, why, r.Host, r.UserAgent()))
+}
+
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !LoopbackHost(r.Host, s.port) {
+		s.refused(r, "not the loopback address")
 		plain(w, 400, "Use the loopback address.")
 		return
 	}
@@ -175,10 +194,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	where := Where(r.URL.Path, s.Secret)
 	if where == "other" || where == "wrong-secret" {
+		s.refused(r, where)
 		plain(w, 404, "Not found.")
 		return
 	}
 	if ct, _, _ := strings.Cut(r.Header.Get("Content-Type"), ";"); strings.TrimSpace(strings.ToLower(ct)) != "application/ipp" {
+		s.refused(r, "content type "+r.Header.Get("Content-Type"))
 		plain(w, 415, "IPP only.")
 		return
 	}
@@ -197,6 +218,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !authorized && !anonymousOp(binary.BigEndian.Uint16(head[2:])) {
+		s.refused(r, fmt.Sprintf("operation 0x%04x without the secret", binary.BigEndian.Uint16(head[2:])))
 		w.Header().Set("WWW-Authenticate", `Basic realm="NeoPBX Fax", charset="UTF-8"`)
 		w.Header().Set("Connection", "close")
 		plain(w, 401, "This printer needs its password.")
@@ -217,6 +239,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		uri += "/" + s.Secret
 	}
 	answer := s.Printer.Handle(append(head, rest...), RequestContext{PrinterURI: uri, User: s.User, Authorized: authorized})
+	if len(answer) >= 4 && binary.BigEndian.Uint16(answer[2:]) >= 0x0400 {
+		s.refused(r, fmt.Sprintf("operation 0x%04x answered 0x%04x", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:])))
+	}
 	w.Header().Set("Content-Type", "application/ipp")
 	w.Header().Set("Content-Length", strconv.Itoa(len(answer)))
 	_, _ = w.Write(answer)
