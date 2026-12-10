@@ -32,8 +32,8 @@ async function main(): Promise<void> {
 		view = v;
 		render?.(v);
 	});
-	const t = await setUpTexts(() => api.texts());
-	document.title = t('desktop.fax_title');
+	const tr = await setUpTexts(() => api.texts());
+	document.title = tr('desktop.fax_title');
 
 	const number = $<HTMLInputElement>('number');
 	const list = $('suggestions');
@@ -41,8 +41,8 @@ async function main(): Promise<void> {
 	const box = $<HTMLSelectElement>('box');
 	const cover = $<HTMLTextAreaElement>('cover');
 	const send = $<HTMLButtonElement>('send');
-	number.placeholder = t('desktop.fax_to_placeholder');
-	cover.placeholder = t('desktop.fax_cover_placeholder');
+	number.placeholder = tr('desktop.fax_to_placeholder');
+	cover.placeholder = tr('desktop.fax_cover_placeholder');
 
 	let recent: FaxNumberSuggestion[] = [];
 	let contacts: FaxNumberSuggestion[] = [];
@@ -181,11 +181,11 @@ async function main(): Promise<void> {
 		signIn.hidden = s?.state !== 'signed-out';
 		const message =
 			s?.state === 'signed-out'
-				? t('desktop.fax_signed_out', { system: s.name })
+				? tr('desktop.fax_signed_out', { system: s.name })
 				: s?.state === 'no-box'
-					? t('desktop.fax_no_box', { system: s.name })
+					? tr('desktop.fax_no_box', { system: s.name })
 					: s?.state === 'offline'
-						? t('desktop.fax_offline', { system: s.name })
+						? tr('desktop.fax_offline', { system: s.name })
 						: '';
 		text.textContent = message;
 		line.hidden = !message;
@@ -209,18 +209,18 @@ async function main(): Promise<void> {
 		printoutId = v.printoutId;
 		const pages = $('pages');
 		pages.textContent = '';
-		pages.setAttribute('aria-label', t('desktop.fax_pages', { count: v.pages.length }));
+		pages.setAttribute('aria-label', tr('desktop.fax_pages', { count: v.pages.length }));
 		v.pages.forEach((src, i) => {
 			const f = document.createElement('figure');
 			const img = document.createElement('img');
 			img.src = src;
-			img.alt = t('desktop.fax_page_of', { page: i + 1, pages: v.pages.length });
+			img.alt = tr('desktop.fax_page_of', { page: i + 1, pages: v.pages.length });
 			const cap = document.createElement('figcaption');
 			cap.textContent = String(i + 1);
 			f.append(img, cap);
 			pages.append(f);
 		});
-		const count = v.pages.length === 1 ? t('desktop.fax_one_page') : t('desktop.fax_pages', { count: v.pages.length });
+		const count = v.pages.length === 1 ? tr('desktop.fax_one_page') : tr('desktop.fax_pages', { count: v.pages.length });
 		$('fax-doc').textContent = v.name ? `${v.name}, ${count}` : count;
 
 		const keep = fresh ? v.systemId : system.value || v.systemId;
@@ -237,7 +237,7 @@ async function main(): Promise<void> {
 		drawSystem();
 
 		$('waiting-line').hidden = v.waiting === 0;
-		$('waiting-text').textContent = v.waiting === 1 ? t('desktop.fax_waiting_one') : t('desktop.fax_waiting_other', { count: v.waiting });
+		$('waiting-text').textContent = v.waiting === 1 ? tr('desktop.fax_waiting_one') : tr('desktop.fax_waiting_other', { count: v.waiting });
 
 		if (fresh) {
 			number.value = '';
@@ -245,7 +245,7 @@ async function main(): Promise<void> {
 			showError('form', '');
 			showError('number', '');
 			sending = false;
-			send.textContent = t('desktop.fax_send');
+			send.textContent = tr('desktop.fax_send');
 			drawSystem();
 			number.focus();
 		}
@@ -268,20 +268,20 @@ async function main(): Promise<void> {
 		if (sending || !view) return;
 		const checked = checkFaxNumber(number.value);
 		if (!checked.ok) {
-			showError('number', t(NUMBER_ERROR_KEY[checked.reason]));
+			showError('number', tr(NUMBER_ERROR_KEY[checked.reason]));
 			number.focus();
 			return;
 		}
 		sending = true;
 		send.disabled = true;
-		send.textContent = t('desktop.fax_sending');
+		send.textContent = tr('desktop.fax_sending');
 		showError('form', '');
 		void api
 			.send({ printoutId, systemId: system.value, boxId: box.value, number: number.value, cover: cover.value })
 			.then((r) => {
 				if (r.ok) return;
 				sending = false;
-				send.textContent = t('desktop.fax_send');
+				send.textContent = tr('desktop.fax_send');
 				drawSystem();
 				if (r.field === 'number') {
 					showError('number', r.message);

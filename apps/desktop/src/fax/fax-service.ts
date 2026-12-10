@@ -242,16 +242,16 @@ export class FaxService {
 	// ---- printouts
 
 	private onEvent(e: PrinterEvent): void {
-		const t = this.d.tr();
+		const tr = this.d.tr();
 		this.d.info('fax.event', `${e.type}${e.reason ? ` ${e.reason}` : ''}`);
 		if (e.type === 'refused') {
 			this.notify(
 				PRINTER_NAME,
 				e.reason === 'too_many_pages'
-					? t('desktop.fax_printout_too_many', { max: e.max ?? 200 })
+					? tr('desktop.fax_printout_too_many', { max: e.max ?? 200 })
 					: e.reason === 'full'
-						? t('desktop.fax_refused_full')
-						: t('desktop.fax_unreadable')
+						? tr('desktop.fax_refused_full')
+						: tr('desktop.fax_unreadable')
 			);
 			return;
 		}
@@ -398,40 +398,40 @@ export class FaxService {
 	}
 
 	private async send(v: unknown): Promise<FaxSendResult> {
-		const t = this.d.tr();
+		const tr = this.d.tr();
 		const req = readSendRequest(v);
 		const cur = this.list[0];
-		if (!req || !cur || cur.id !== req.printoutId) return { ok: false, message: t('desktop.fax_gone') };
+		if (!req || !cur || cur.id !== req.printoutId) return { ok: false, message: tr('desktop.fax_gone') };
 		const sys = this.d.systems().find((s) => s.id === req.systemId);
 		const fetch = sys ? this.d.fetchFor(sys.id) : null;
-		if (!sys || !fetch) return { ok: false, field: 'system', message: t('desktop.fax_offline', { system: sys?.name ?? '' }) };
+		if (!sys || !fetch) return { ok: false, field: 'system', message: tr('desktop.fax_offline', { system: sys?.name ?? '' }) };
 		const number = checkFaxNumber(req.number);
-		if (!number.ok) return { ok: false, field: 'number', message: t(NUMBER_ERROR_KEY[number.reason]) };
+		if (!number.ok) return { ok: false, field: 'number', message: tr(NUMBER_ERROR_KEY[number.reason]) };
 		const client = new FaxClient(sys.origin, fetch);
 		let csrf = '';
 		try {
 			const auth = await client.authState();
-			if (!auth.signedIn) return { ok: false, signIn: true, message: t('desktop.fax_signed_out', { system: sys.name }) };
+			if (!auth.signedIn) return { ok: false, signIn: true, message: tr('desktop.fax_signed_out', { system: sys.name }) };
 			csrf = auth.csrf;
 		} catch {
-			return { ok: false, field: 'system', message: t('desktop.fax_offline', { system: sys.name }) };
+			return { ok: false, field: 'system', message: tr('desktop.fax_offline', { system: sys.name }) };
 		}
 		const view = this.viewSystems.get(sys.id);
 		if (view && cur.pages > view.maxPages)
-			return { ok: false, message: t('desktop.fax_too_many_pages', { pages: cur.pages, system: sys.name, max: view.maxPages }) };
+			return { ok: false, message: tr('desktop.fax_too_many_pages', { pages: cur.pages, system: sys.name, max: view.maxPages }) };
 		const tiff = await this.link.tiff(cur.id).catch(() => null);
-		if (!tiff) return { ok: false, message: t('desktop.fax_gone') };
-		if (view && view.maxBytes > 0 && tiff.length > view.maxBytes) return { ok: false, message: t('desktop.fax_too_large', { system: sys.name }) };
+		if (!tiff) return { ok: false, message: tr('desktop.fax_gone') };
+		if (view && view.maxBytes > 0 && tiff.length > view.maxBytes) return { ok: false, message: tr('desktop.fax_too_large', { system: sys.name }) };
 		let sent: SentFax;
 		try {
 			sent = await client.send({ csrf, boxId: req.boxId, number: number.number, cover: req.cover, tiff, fileName: 'printout.tif' });
 		} catch (e) {
 			if (e instanceof FaxApiError) {
-				if (e.status === 401) return { ok: false, signIn: true, message: t('desktop.fax_signed_out', { system: sys.name }) };
+				if (e.status === 401) return { ok: false, signIn: true, message: tr('desktop.fax_signed_out', { system: sys.name }) };
 				const field = e.code === 'fax_recipient_invalid' || e.code === 'fax_number_invalid' ? 'number' : e.code === 'fax_box_not_found' ? 'box' : undefined;
-				return { ok: false, ...(field ? { field } : {}), message: e.message || t('desktop.fax_send_failed') };
+				return { ok: false, ...(field ? { field } : {}), message: e.message || tr('desktop.fax_send_failed') };
 			}
-			return { ok: false, message: t('desktop.fax_offline', { system: sys.name }) };
+			return { ok: false, message: tr('desktop.fax_offline', { system: sys.name }) };
 		}
 		this.last = { systemId: sys.id, boxId: req.boxId };
 		try {
@@ -447,10 +447,10 @@ export class FaxService {
 
 	// ---- following a fax
 
-	private follow(tr: Tracked, first: SentFax): void {
-		this.noteFax(tr, first);
+	private follow(item: Tracked, first: SentFax): void {
+		this.noteFax(item, first);
 		if (faxDone(first)) return;
-		this.tracked.push(tr);
+		this.tracked.push(item);
 		if (!this.trackTimer) {
 			this.trackTimer = setInterval(() => void this.poll(), 10_000);
 			this.trackTimer.unref();
@@ -458,19 +458,19 @@ export class FaxService {
 	}
 
 	private async poll(): Promise<void> {
-		for (const tr of [...this.tracked]) {
-			const sys = this.d.systems().find((s) => s.id === tr.systemId);
+		for (const item of [...this.tracked]) {
+			const sys = this.d.systems().find((s) => s.id === item.systemId);
 			const fetch = sys ? this.d.fetchFor(sys.id) : null;
 			// Followed for a day at most: a fax that waits that long is in the list
-			if (!sys || !fetch || Date.now() - tr.since > 24 * 3600_000) {
-				this.tracked = this.tracked.filter((x) => x !== tr);
+			if (!sys || !fetch || Date.now() - item.since > 24 * 3600_000) {
+				this.tracked = this.tracked.filter((x) => x !== item);
 				continue;
 			}
 			try {
-				const f = await new FaxClient(sys.origin, fetch).fax(tr.faxId);
+				const f = await new FaxClient(sys.origin, fetch).fax(item.faxId);
 				if (faxDone(f)) {
-					this.tracked = this.tracked.filter((x) => x !== tr);
-					this.noteFax(tr, f);
+					this.tracked = this.tracked.filter((x) => x !== item);
+					this.noteFax(item, f);
 				}
 			} catch {
 				/* the next round tries again */
@@ -483,21 +483,21 @@ export class FaxService {
 	}
 
 	/** The notification of a fax's state; a click opens the sent faxes of its box in the app. */
-	private noteFax(tr: Tracked, f: SentFax): void {
-		const t = this.d.tr();
-		const title = t('desktop.fax_note_title', { number: tr.number });
+	private noteFax(item: Tracked, f: SentFax): void {
+		const tr = this.d.tr();
+		const title = tr('desktop.fax_note_title', { number: item.number });
 		let body: string;
 		if (f.status === 'sent') {
-			const pages = f.pages || tr.pages;
-			body = pages === 1 ? t('desktop.fax_note_sent_one') : t('desktop.fax_note_sent', { pages });
-		} else if (f.status === 'cancelled') body = t('desktop.fax_note_cancelled');
+			const pages = f.pages || item.pages;
+			body = pages === 1 ? tr('desktop.fax_note_sent_one') : tr('desktop.fax_note_sent', { pages });
+		} else if (f.status === 'cancelled') body = tr('desktop.fax_note_cancelled');
 		else if (f.status === 'failed') {
 			const key = `fax.error.${f.error || 'failed'}`;
-			const reason = t(key) === key ? t('fax.error.failed') : t(key);
-			const fix = FIX[f.error] ? t(FIX[f.error]!) : '';
+			const reason = tr(key) === key ? tr('fax.error.failed') : tr(key);
+			const fix = FIX[f.error] ? tr(FIX[f.error]!) : '';
 			body = [reason, fix].filter(Boolean).join(' ');
-		} else body = t('desktop.fax_note_queued');
-		this.notify(title, body, () => this.d.showSystem(tr.systemId, `/phone/fax?tab=sent&box=${encodeURIComponent(tr.boxId)}`));
+		} else body = tr('desktop.fax_note_queued');
+		this.notify(title, body, () => this.d.showSystem(item.systemId, `/phone/fax?tab=sent&box=${encodeURIComponent(item.boxId)}`));
 		this.d.info('fax.state', `status=${f.status}${f.error ? ` error=${f.error}` : ''}`);
 	}
 
