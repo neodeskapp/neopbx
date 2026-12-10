@@ -1504,6 +1504,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteLabel => 'Supprimer';
 
   @override
+  String get desktopAppLockHint =>
+      'Verrouille l\'ouverture de l\'app avec Windows Hello, Touch ID ou le mot de passe de l\'ordinateur. Les appels entrants et les notifications s\'affichent toujours.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Configurez d\'abord Windows Hello ou Touch ID sur cet ordinateur.';
+
+  @override
   String get desktopIncomingTitle => 'Appel entrant';
 
   @override
@@ -1524,13 +1531,40 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopLinkTitle => 'Appeler depuis un lien téléphonique';
 
   @override
+  String get desktopNameOnComputer => 'Nom sur cet ordinateur';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Les notifications sont désactivées dans les réglages de l\'ordinateur.';
+
+  @override
   String get desktopOpenLinks => 'Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Ouvrir les réglages du système';
 
   @override
   String get desktopRemoveFromComputer => 'Retirer de cet ordinateur';
 
   @override
+  String get desktopRingToneSystem => 'Par défaut';
+
+  @override
   String get desktopSameAsComputer => 'Comme l\'ordinateur';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Cela déconnecte cet ordinateur de ce système téléphonique. Vous pourrez vous reconnecter plus tard.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Cet ordinateur';
+
+  @override
+  String get desktopSignOutComputer => 'Se déconnecter de cet ordinateur';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Vous ne recevrez plus d\'appels de $name sur cet ordinateur tant que vous ne vous reconnecterez pas.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Démarrer NeoPBX à l\'ouverture de session sur cet ordinateur';

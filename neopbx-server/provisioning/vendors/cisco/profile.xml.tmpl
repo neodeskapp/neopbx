@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX writes this profile for the Cisco {{.ModelName}} {{.MACColons}} alone. It holds the SIP passwords and
+     is sent only over HTTPS. Parameters named after the ATA 191 and ATA 192 Provisioning Guide for
+     Multiplatform Firmware; ua="na" keeps a value off the adapter's own pages. -->
+<flat-profile>
+  <!-- Provisioning: this profile's own URL, a fetch at start and on a resync NOTIFY -->
+  <Provision_Enable ua="na">Yes</Provision_Enable>
+  <Resync_On_Reset ua="na">Yes</Resync_On_Reset>
+  <Resync_From_SIP ua="na">Yes</Resync_From_SIP>
+  <Resync_Periodic ua="na">{{.ResyncSeconds}}</Resync_Periodic>
+  <Profile_Rule ua="na">{{x .ProfileRule}}</Profile_Rule>
+{{- if .FirmwareURL}}
+  <Upgrade_Enable ua="na">Yes</Upgrade_Enable>
+  <Upgrade_Rule ua="na">{{x .FirmwareURL}}</Upgrade_Rule>
+{{- else}}
+  <Upgrade_Enable ua="na">No</Upgrade_Enable>
+{{- end}}
+{{- range .Lines}}
+  <!-- Port {{.N}} -->
+  <Line_Enable_{{.N}}_ ua="na">Yes</Line_Enable_{{.N}}_>
+  <Proxy_{{.N}}_ ua="na">{{x .Proxy}}</Proxy_{{.N}}_>
+  <SIP_Transport_{{.N}}_ ua="na">{{.Transport}}</SIP_Transport_{{.N}}_>
+  <Register_{{.N}}_ ua="na">Yes</Register_{{.N}}_>
+  <Register_Expires_{{.N}}_ ua="na">{{$.Server.RegisterSeconds}}</Register_Expires_{{.N}}_>
+  <Display_Name_{{.N}}_ ua="na">{{x .DisplayName}}</Display_Name_{{.N}}_>
+  <User_ID_{{.N}}_ ua="na">{{x .User}}</User_ID_{{.N}}_>
+  <Password_{{.N}}_ ua="na">{{x .Password}}</Password_{{.N}}_>
+  <Use_Auth_ID_{{.N}}_ ua="na">No</Use_Auth_ID_{{.N}}_>
+  <Preferred_Codec_{{.N}}_ ua="na">{{index .Codecs 0}}</Preferred_Codec_{{.N}}_>
+  <Second_Preferred_Codec_{{.N}}_ ua="na">{{index .Codecs 1}}</Second_Preferred_Codec_{{.N}}_>
+  <Third_Preferred_Codec_{{.N}}_ ua="na">{{index .Codecs 2}}</Third_Preferred_Codec_{{.N}}_>
+  <Use_Pref_Codec_Only_{{.N}}_ ua="na">No</Use_Pref_Codec_Only_{{.N}}_>
+  <Secure_Call_Setting_{{.N}}_ ua="na">{{.Secure}}</Secure_Call_Setting_{{.N}}_>
+  <DTMF_Tx_Method_{{.N}}_ ua="na">AVT</DTMF_Tx_Method_{{.N}}_>
+  <FAX_Enable_T38_{{.N}}_ ua="na">Yes</FAX_Enable_T38_{{.N}}_>
+  <FAX_Passthru_Method_{{.N}}_ ua="na">ReINVITE</FAX_Passthru_Method_{{.N}}_>
+  <FAX_Passthru_Codec_{{.N}}_ ua="na">{{.FaxCodec}}</FAX_Passthru_Codec_{{.N}}_>
+{{- end}}
+{{- range .Unused}}
+  <!-- Port {{.}}: not used -->
+  <Line_Enable_{{.}}_ ua="na">No</Line_Enable_{{.}}_>
+  <Password_{{.}}_ ua="na"></Password_{{.}}_>
+{{- end}}
+  <router-configuration>
+{{- if or .TimeZone .NTP}}
+    <Time_Setup>
+{{- if .TimeZone}}
+      <Time_Zone>{{x .TimeZone}}</Time_Zone>
+      <Auto_Adjust_Clock>1</Auto_Adjust_Clock>
+{{- end}}
+{{- if .NTP}}
+      <Time_Server_Mode>manual</Time_Server_Mode>
+      <Time_Mode>0</Time_Mode>
+      <Time_Server>{{x .NTP}}</Time_Server>
+{{- if .NTPSeconds}}
+      <Resync_Timer>{{.NTPSeconds}}</Resync_Timer>
+{{- end}}
+{{- end}}
+    </Time_Setup>
+{{- end}}
+    <WAN_VLAN_Setting>
+      <WAN_VLAN_Enable>{{if .Network.VLANID}}1{{else}}0{{end}}</WAN_VLAN_Enable>
+{{- if .Network.VLANID}}
+      <WAN_VLAN_ID>{{.Network.VLANID}}</WAN_VLAN_ID>
+{{- end}}
+    </WAN_VLAN_Setting>
+{{- if .Syslog}}
+    <Log_Configuration>
+      <Syslog_Server_IP>{{x .Syslog.Host}}</Syslog_Server_IP>
+      <Syslog_Server_Port>{{.Syslog.Port}}</Syslog_Server_Port>
+    </Log_Configuration>
+{{- end}}
+{{- if .AdminPassword}}
+    <Web_Login_Admin_Name>admin</Web_Login_Admin_Name>
+    <Web_Login_Admin_Password>{{x .AdminPassword}}</Web_Login_Admin_Password>
+{{- end}}
+  </router-configuration>
+</flat-profile>

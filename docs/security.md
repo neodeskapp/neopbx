@@ -244,8 +244,8 @@ device, 3CX's three modes and a rule that phones must use TLS are not built yet 
 
 Every change needs a step-up in a browser session and none with an API token (decision P26).
 The command line has the group `neopbx security` (`neopbx security list`, `add`, `remove`, `check`,
-`settings-set`, `feed-add`, `password-policy-set`, `call-limits-set`, ...); docs/cli-reference has
-every command.
+`settings-set`, `feed-add`, `password-policy-set`, `call-limits-set`, ...); the
+[command reference](https://docs.neopbx.org/command-line/reference/security) has every command.
 
 ## The console page
 

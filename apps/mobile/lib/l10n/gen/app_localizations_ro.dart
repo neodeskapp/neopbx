@@ -1500,6 +1500,13 @@ class AppLocalizationsRo extends AppLocalizations {
   String get deleteLabel => 'Șterge';
 
   @override
+  String get desktopAppLockHint =>
+      'Blochează deschiderea aplicației cu Windows Hello, Touch ID sau parola computerului. Apelurile primite și notificările apar în continuare.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Configurează mai întâi Windows Hello sau Touch ID pe acest computer.';
+
+  @override
   String get desktopIncomingTitle => 'Apel primit';
 
   @override
@@ -1520,13 +1527,40 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopLinkTitle => 'Apelează dintr-un link de telefon';
 
   @override
+  String get desktopNameOnComputer => 'Nume pe acest computer';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Notificările sunt oprite în setările computerului.';
+
+  @override
   String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Deschide setările sistemului';
 
   @override
   String get desktopRemoveFromComputer => 'Elimină de pe acest computer';
 
   @override
+  String get desktopRingToneSystem => 'Implicit';
+
+  @override
   String get desktopSameAsComputer => 'La fel ca computerul';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Aceasta deconectează acest computer de la acest sistem telefonic. Te poți conecta din nou mai târziu.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Acest computer';
+
+  @override
+  String get desktopSignOutComputer => 'Deconectează-te de pe acest computer';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Nu vei mai primi apeluri de la $name pe acest computer până te conectezi din nou.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Pornește NeoPBX când te conectezi la acest calculator';

@@ -1,0 +1,33 @@
+{
+  "id": "cisco",
+  "name": "Cisco",
+  "sources": [
+    {"title": "Cisco ATA 191 and ATA 192 Analog Telephone Adapter Provisioning Guide for Multiplatform Firmware (Profile_Rule and macros, Voice Parameters, Router Configuration Parameters, the XML sample profile, Time Zone Settings)", "version": "first published 2018-02-05, copy attached to Cisco's community forum", "url": "https://community.cisco.com/kxiwq67737/attachments/kxiwq67737/5961-discussions-ip-telephony/373703/1/at1x_b_ata191-ata192-mpp-prov.pdf"},
+    {"title": "The same guide on cisco.com (answers 403 to automated downloads)", "version": "current", "url": "https://www.cisco.com/c/en/us/td/docs/voice_ip_comm/cata/19x/3PCC/english/provguide/at1x_b_ata191-ata192-mpp-prov.pdf"}
+  ],
+  "client_ca": [],
+  "unconfirmed": ["notify_auth", "device_ca_missing", "tls_versions"],
+  "check_sync": {"resync": "resync", "reboot": "reboot_now"},
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "codecs": {
+      "g722": "G722", "pcma": "G711a", "pcmu": "G711u", "g729": "G729a"
+    },
+    "time_zone": {
+      "Europe/Amsterdam": "+01 2 2", "Europe/Berlin": "+01 2 2", "Europe/Brussels": "+01 2 2",
+      "Europe/Madrid": "+01 2 2", "Europe/Paris": "+01 2 2", "Europe/Prague": "+01 2 2", "Europe/Rome": "+01 2 2",
+      "Europe/Vienna": "+01 2 2", "Europe/Warsaw": "+01 2 2", "Europe/London": "+00 2 2",
+      "America/New_York": "-05 2 1", "America/Chicago": "-06 2 1", "America/Denver": "-07 2 1",
+      "America/Los_Angeles": "-08 1 1"
+    }
+  },
+  "models": [
+    {"id": "cisco-ata191", "name": "ATA 191", "family": "ATA 19x", "user_agent_model": "ATA191-MPP", "lines": 2, "line_keys": 0,
+     "expansion": null, "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {}, "firmware": "mpp"},
+    {"id": "cisco-ata192", "name": "ATA 192", "family": "ATA 19x", "user_agent_model": "ATA192-MPP", "lines": 2, "line_keys": 0,
+     "expansion": null, "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {}, "firmware": "mpp"}
+  ]
+}

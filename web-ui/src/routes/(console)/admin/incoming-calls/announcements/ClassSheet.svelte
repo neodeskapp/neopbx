@@ -254,7 +254,7 @@
 		justify-content: space-between;
 	}
 	.file-title {
-		font-weight: 600;
+		font-weight: var(--strong);
 		overflow-wrap: anywhere;
 	}
 	.file-meta {

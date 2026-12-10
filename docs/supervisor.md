@@ -201,7 +201,7 @@ are not in it: a page that shows them loads its route again when the message com
 `neopbx monitor start|sessions|set-mode|stop|settings|update-settings`, `neopbx supervisor
 queues|queue|set-agent`, `neopbx queues supervisors|set-supervisors`, `neopbx wallboards
 list|get|create|update|delete|live|kiosk-link|kiosk-revoke`, `neopbx switchboard show` and
-`neopbx calls divert` ([cli-reference](cli-reference/index.md)).
+`neopbx calls divert` ([command reference](https://docs.neopbx.org/command-line/reference)).
 
 ## Tests
 

@@ -128,7 +128,7 @@ Refusals have codes, among them `bridge_prefix_invalid`, `bridge_prefix_taken`,
 ## The command line
 
 `neopbx bridges list|show|create|pair|update|delete|code|new-password|status`
-([cli-reference/bridges.md](cli-reference/bridges.md)). `pair` reads the code from a flag;
+([neopbx bridges](https://docs.neopbx.org/command-line/reference/bridges)). `pair` reads the code from a flag;
 `code` and `new-password` print the code.
 
 ## The console page

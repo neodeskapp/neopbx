@@ -1502,6 +1502,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deleteLabel => 'Verwijderen';
 
   @override
+  String get desktopAppLockHint =>
+      'Vergrendelt het openen van de app met Windows Hello, Touch ID of het wachtwoord van de computer. Inkomende gesprekken en meldingen verschijnen nog steeds.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Stel eerst Windows Hello of Touch ID in op deze computer.';
+
+  @override
   String get desktopIncomingTitle => 'Inkomend gesprek';
 
   @override
@@ -1522,13 +1529,40 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopLinkTitle => 'Bellen via telefoonlink';
 
   @override
+  String get desktopNameOnComputer => 'Naam op deze computer';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Meldingen staan uit in de instellingen van de computer.';
+
+  @override
   String get desktopOpenLinks => 'Open telefoonlinks (tel:, callto: en sip:) met NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Systeeminstellingen openen';
 
   @override
   String get desktopRemoveFromComputer => 'Van deze computer verwijderen';
 
   @override
+  String get desktopRingToneSystem => 'Standaard';
+
+  @override
   String get desktopSameAsComputer => 'Zoals de computer';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Hiermee wordt deze computer afgemeld bij deze telefooncentrale. Je kunt je later weer aanmelden.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Deze computer';
+
+  @override
+  String get desktopSignOutComputer => 'Afmelden op deze computer';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Je krijgt op deze computer geen gesprekken van $name meer tot je je weer aanmeldt.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'NeoPBX starten als je je op deze computer aanmeldt';
