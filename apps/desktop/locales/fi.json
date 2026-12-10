@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Faksi numeroon {number}",
 	"desktop.fax_note_queued": "Odottaa lähetystä.",
 	"desktop.fax_note_sent": "Lähetetty, {pages} sivua.",
+	"desktop.fax_note_sent_one": "Lähetetty, 1 sivu.",
 	"desktop.fax_note_cancelled": "Peruttu.",
 	"desktop.fax_fix_later": "Lähetä se myöhemmin uudelleen lähetettyjen faksien luettelosta.",
 	"desktop.fax_fix_not_fax": "Tarkista, että numero kuuluu faksilaitteelle.",

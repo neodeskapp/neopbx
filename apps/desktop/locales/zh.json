@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "发往 {number} 的传真",
 	"desktop.fax_note_queued": "等待发送。",
 	"desktop.fax_note_sent": "已发送，{pages} 页。",
+	"desktop.fax_note_sent_one": "已发送，1 页。",
 	"desktop.fax_note_cancelled": "已取消。",
 	"desktop.fax_fix_later": "稍后可从已发送传真列表中重新发送。",
 	"desktop.fax_fix_not_fax": "请确认该号码属于传真机。",

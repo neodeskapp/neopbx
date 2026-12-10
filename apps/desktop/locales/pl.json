@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Faks do {number}",
 	"desktop.fax_note_queued": "Czeka na wysłanie.",
 	"desktop.fax_note_sent": "Wysłano, strony: {pages}.",
+	"desktop.fax_note_sent_one": "Wysłano, 1 strona.",
 	"desktop.fax_note_cancelled": "Anulowano.",
 	"desktop.fax_fix_later": "Wyślij go ponownie później z listy wysłanych faksów.",
 	"desktop.fax_fix_not_fax": "Sprawdź, czy numer należy do faksu.",

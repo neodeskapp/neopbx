@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax către {number}",
 	"desktop.fax_note_queued": "Așteaptă să fie trimis.",
 	"desktop.fax_note_sent": "Trimis, {pages} pagini.",
+	"desktop.fax_note_sent_one": "Trimis, 1 pagină.",
 	"desktop.fax_note_cancelled": "Anulat.",
 	"desktop.fax_fix_later": "Trimite-l din nou mai târziu din lista faxurilor trimise.",
 	"desktop.fax_fix_not_fax": "Verifică dacă numărul aparține unui aparat de fax.",

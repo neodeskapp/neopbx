@@ -26,7 +26,10 @@ const CUPS_GET_PRINTERS = 0x4002;
 /** cupsd's local socket: Debian, Ubuntu and Fedora put it in /run/cups, macOS in /private/var/run. */
 export const CUPS_SOCKETS = ['/run/cups/cups.sock', '/var/run/cups/cups.sock', '/private/var/run/cupsd', '/var/run/cupsd'];
 
-export function findCupsSocket(exists: (p: string) => boolean = fs.existsSync): string | null {
+/** cupsd's socket: CUPS_SERVER when it names one (as for CUPS's own tools), else the system's. */
+export function findCupsSocket(exists: (p: string) => boolean = fs.existsSync, env: NodeJS.ProcessEnv = process.env): string | null {
+	const named = env.CUPS_SERVER ?? '';
+	if (named.startsWith('/')) return exists(named) ? named : null;
 	return CUPS_SOCKETS.find((p) => exists(p)) ?? null;
 }
 

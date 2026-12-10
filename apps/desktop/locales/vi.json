@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax tới {number}",
 	"desktop.fax_note_queued": "Đang chờ gửi.",
 	"desktop.fax_note_sent": "Đã gửi, {pages} trang.",
+	"desktop.fax_note_sent_one": "Đã gửi, 1 trang.",
 	"desktop.fax_note_cancelled": "Đã hủy.",
 	"desktop.fax_fix_later": "Gửi lại sau từ danh sách fax đã gửi.",
 	"desktop.fax_fix_not_fax": "Kiểm tra xem số này có thuộc về máy fax không.",

@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "{number} へのファクス",
 	"desktop.fax_note_queued": "送信待ちです。",
 	"desktop.fax_note_sent": "送信しました。{pages} ページ。",
+	"desktop.fax_note_sent_one": "送信しました。1 ページ。",
 	"desktop.fax_note_cancelled": "キャンセルしました。",
 	"desktop.fax_fix_later": "あとで送信済みファクスの一覧からもう一度送ってください。",
 	"desktop.fax_fix_not_fax": "番号がファクス機のものか確認してください。",

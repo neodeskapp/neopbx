@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax til {number}",
 	"desktop.fax_note_queued": "Venter på at blive sendt.",
 	"desktop.fax_note_sent": "Sendt, {pages} sider.",
+	"desktop.fax_note_sent_one": "Sendt, 1 side.",
 	"desktop.fax_note_cancelled": "Annulleret.",
 	"desktop.fax_fix_later": "Send den igen senere fra listen over sendte faxer.",
 	"desktop.fax_fix_not_fax": "Kontroller, at nummeret hører til en faxmaskine.",

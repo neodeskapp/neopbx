@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "แฟกซ์ถึง {number}",
 	"desktop.fax_note_queued": "รอส่ง",
 	"desktop.fax_note_sent": "ส่งแล้ว {pages} หน้า",
+	"desktop.fax_note_sent_one": "ส่งแล้ว 1 หน้า",
 	"desktop.fax_note_cancelled": "ยกเลิกแล้ว",
 	"desktop.fax_fix_later": "ส่งอีกครั้งภายหลังจากรายการแฟกซ์ที่ส่งแล้ว",
 	"desktop.fax_fix_not_fax": "ตรวจสอบว่าหมายเลขเป็นของเครื่องแฟกซ์",

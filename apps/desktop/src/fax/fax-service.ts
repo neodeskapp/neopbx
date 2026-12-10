@@ -490,12 +490,19 @@ export class FaxService {
 
 	private async pushView(): Promise<void> {
 		const v = await this.view();
-		if (!this.win || this.win.isDestroyed()) return;
-		if (!v) {
-			this.win.close();
+		const win = this.win;
+		if (!win || win.isDestroyed()) {
+			// A printout that came while the window was closing gets a window of its own
+			if (v) this.showWindow();
 			return;
 		}
-		this.win.webContents.send(FAX_CHANNEL.show, v);
+		if (!v) {
+			// Let go of the window before it closes, so a printout arriving now opens a new one
+			this.win = null;
+			win.close();
+			return;
+		}
+		win.webContents.send(FAX_CHANNEL.show, v);
 	}
 
 	private showWindow(): void {
@@ -519,7 +526,15 @@ export class FaxService {
 			})();
 		});
 		win.on('closed', () => {
+			if (this.win !== win) return;
+			// Closed by the person: that is Cancel for the printout on screen; the next one comes up
 			this.win = null;
+			const cur = this.queue.current;
+			if (cur) {
+				this.dropPreviews(cur.id);
+				this.queue.finishCurrent(cur.id);
+				if (this.queue.current) this.showWindow();
+			}
 		});
 		void win.loadURL(this.d.appUrl('fax'));
 	}
@@ -679,7 +694,10 @@ export class FaxService {
 		const t = this.d.tr();
 		const title = t('desktop.fax_note_title', { number: tr.number });
 		let body: string;
-		if (f.status === 'sent') body = t('desktop.fax_note_sent', { pages: f.pages || tr.pages });
+		if (f.status === 'sent') {
+			const pages = f.pages || tr.pages;
+			body = pages === 1 ? t('desktop.fax_note_sent_one') : t('desktop.fax_note_sent', { pages });
+		}
 		else if (f.status === 'cancelled') body = t('desktop.fax_note_cancelled');
 		else if (f.status === 'failed') {
 			const reason = f.error ? t(`fax.error.${f.error}`) : t('fax.error.failed');

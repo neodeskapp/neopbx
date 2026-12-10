@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax à {number}",
 	"desktop.fax_note_queued": "En attente d'envoi.",
 	"desktop.fax_note_sent": "Envoyé, {pages} pages.",
+	"desktop.fax_note_sent_one": "Envoyé, 1 page.",
 	"desktop.fax_note_cancelled": "Annulé.",
 	"desktop.fax_fix_later": "Renvoyez-le plus tard depuis la liste des fax envoyés.",
 	"desktop.fax_fix_not_fax": "Vérifiez que le numéro est celui d'un télécopieur.",

@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax ide: {number}",
 	"desktop.fax_note_queued": "Küldésre vár.",
 	"desktop.fax_note_sent": "Elküldve, {pages} oldal.",
+	"desktop.fax_note_sent_one": "Elküldve, 1 oldal.",
 	"desktop.fax_note_cancelled": "Megszakítva.",
 	"desktop.fax_fix_later": "Küldd el később újra az elküldött faxok listájából.",
 	"desktop.fax_fix_not_fax": "Ellenőrizd, hogy a szám faxkészüléké-e.",

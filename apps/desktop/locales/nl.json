@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax naar {number}",
 	"desktop.fax_note_queued": "Wacht om verstuurd te worden.",
 	"desktop.fax_note_sent": "Verstuurd, {pages} pagina's.",
+	"desktop.fax_note_sent_one": "Verstuurd, 1 pagina.",
 	"desktop.fax_note_cancelled": "Geannuleerd.",
 	"desktop.fax_fix_later": "Verstuur hem later opnieuw vanuit de lijst met verstuurde faxen.",
 	"desktop.fax_fix_not_fax": "Controleer of het nummer bij een faxapparaat hoort.",

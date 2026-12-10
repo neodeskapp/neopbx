@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "{number} को फ़ैक्स",
 	"desktop.fax_note_queued": "भेजे जाने का इंतज़ार।",
 	"desktop.fax_note_sent": "भेजा गया, {pages} पेज।",
+	"desktop.fax_note_sent_one": "भेजा गया, 1 पेज।",
 	"desktop.fax_note_cancelled": "रद्द किया गया।",
 	"desktop.fax_fix_later": "इसे बाद में भेजे गए फ़ैक्स की सूची से फिर से भेजें।",
 	"desktop.fax_fix_not_fax": "जाँचें कि नंबर किसी फ़ैक्स मशीन का है।",

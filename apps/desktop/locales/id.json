@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Faks ke {number}",
 	"desktop.fax_note_queued": "Menunggu dikirim.",
 	"desktop.fax_note_sent": "Terkirim, {pages} halaman.",
+	"desktop.fax_note_sent_one": "Terkirim, 1 halaman.",
 	"desktop.fax_note_cancelled": "Dibatalkan.",
 	"desktop.fax_fix_later": "Kirim lagi nanti dari daftar faks terkirim.",
 	"desktop.fax_fix_not_fax": "Periksa apakah nomor itu milik mesin faks.",

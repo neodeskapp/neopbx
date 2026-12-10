@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax a {number}",
 	"desktop.fax_note_queued": "In attesa di invio.",
 	"desktop.fax_note_sent": "Inviato, {pages} pagine.",
+	"desktop.fax_note_sent_one": "Inviato, 1 pagina.",
 	"desktop.fax_note_cancelled": "Annullato.",
 	"desktop.fax_fix_later": "Invialo di nuovo più tardi dall'elenco dei fax inviati.",
 	"desktop.fax_fix_not_fax": "Controlla che il numero sia di un apparecchio fax.",

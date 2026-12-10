@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "{number} numarasına faks",
 	"desktop.fax_note_queued": "Gönderilmeyi bekliyor.",
 	"desktop.fax_note_sent": "Gönderildi, {pages} sayfa.",
+	"desktop.fax_note_sent_one": "Gönderildi, 1 sayfa.",
 	"desktop.fax_note_cancelled": "İptal edildi.",
 	"desktop.fax_fix_later": "Daha sonra gönderilen fakslar listesinden yeniden gönder.",
 	"desktop.fax_fix_not_fax": "Numaranın bir faks makinesine ait olduğunu kontrol et.",

@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax to {number}",
 	"desktop.fax_note_queued": "Waiting to be sent.",
 	"desktop.fax_note_sent": "Sent, {pages} pages.",
+	"desktop.fax_note_sent_one": "Sent, 1 page.",
 	"desktop.fax_note_cancelled": "Cancelled.",
 	"desktop.fax_fix_later": "Send it again later from the list of sent faxes.",
 	"desktop.fax_fix_not_fax": "Check that the number belongs to a fax machine.",

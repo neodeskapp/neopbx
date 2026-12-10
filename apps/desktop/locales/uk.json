@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Факс на {number}",
 	"desktop.fax_note_queued": "Чекає на надсилання.",
 	"desktop.fax_note_sent": "Надіслано, сторінок: {pages}.",
+	"desktop.fax_note_sent_one": "Надіслано, 1 сторінка.",
 	"desktop.fax_note_cancelled": "Скасовано.",
 	"desktop.fax_fix_later": "Надішліть його пізніше ще раз зі списку надісланих факсів.",
 	"desktop.fax_fix_not_fax": "Перевірте, чи номер належить факсимільному апарату.",

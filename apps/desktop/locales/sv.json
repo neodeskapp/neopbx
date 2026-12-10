@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax till {number}",
 	"desktop.fax_note_queued": "Väntar på att skickas.",
 	"desktop.fax_note_sent": "Skickat, {pages} sidor.",
+	"desktop.fax_note_sent_one": "Skickat, 1 sida.",
 	"desktop.fax_note_cancelled": "Avbrutet.",
 	"desktop.fax_fix_later": "Skicka det igen senare från listan över skickade fax.",
 	"desktop.fax_fix_not_fax": "Kontrollera att numret hör till en faxapparat.",

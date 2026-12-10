@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "{number}(으)로 보내는 팩스",
 	"desktop.fax_note_queued": "보내기를 기다리는 중입니다.",
 	"desktop.fax_note_sent": "보냈습니다. {pages}페이지.",
+	"desktop.fax_note_sent_one": "보냈습니다. 1페이지.",
 	"desktop.fax_note_cancelled": "취소했습니다.",
 	"desktop.fax_fix_later": "나중에 보낸 팩스 목록에서 다시 보내세요.",
 	"desktop.fax_fix_not_fax": "번호가 팩스기 번호인지 확인하세요.",

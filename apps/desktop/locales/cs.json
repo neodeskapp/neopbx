@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "Fax na {number}",
 	"desktop.fax_note_queued": "Čeká na odeslání.",
 	"desktop.fax_note_sent": "Odesláno, stran: {pages}.",
+	"desktop.fax_note_sent_one": "Odesláno, 1 strana.",
 	"desktop.fax_note_cancelled": "Zrušeno.",
 	"desktop.fax_fix_later": "Odešlete ho později znovu ze seznamu odeslaných faxů.",
 	"desktop.fax_fix_not_fax": "Zkontrolujte, zda číslo patří faxovému přístroji.",

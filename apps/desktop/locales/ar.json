@@ -110,6 +110,7 @@
 	"desktop.fax_note_title": "فاكس إلى {number}",
 	"desktop.fax_note_queued": "بانتظار الإرسال.",
 	"desktop.fax_note_sent": "أُرسل، {pages} صفحات.",
+	"desktop.fax_note_sent_one": "أُرسل، صفحة واحدة.",
 	"desktop.fax_note_cancelled": "أُلغي.",
 	"desktop.fax_fix_later": "أرسله مرة أخرى لاحقًا من قائمة الفاكسات المرسلة.",
 	"desktop.fax_fix_not_fax": "تحقق من أن الرقم يخص جهاز فاكس.",
