@@ -312,6 +312,20 @@
 				hint={t('identity.sign_out_at_provider_hint')}
 				bind:checked={form.values.sign_out_at_provider}
 			/>
+			<Field
+				label={t('identity.fresh_sign_in_days')}
+				hint={t('identity.fresh_sign_in_days_hint')}
+				error={form.errors.fresh_sign_in_days}
+				width="short"
+			>
+				{#snippet children(f)}<Input
+						{...f}
+						type="number"
+						min={0}
+						max={3650}
+						bind:value={form.values.fresh_sign_in_days}
+					/>{/snippet}
+			</Field>
 		</FormSection>
 
 		<FormSection title={t('identity.section_roles')}>

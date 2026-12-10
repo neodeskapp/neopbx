@@ -1,0 +1,94 @@
+{
+  "format": 1,
+  "id": "dslmobil-voip",
+  "country": "DE",
+  "provider": "DSLmobil",
+  "product": "VoIP",
+  "sources": [
+    {
+      "url": "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "voip1.dslmobil.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The user name (such as 111300012341) and the VoIP password come from DSLmobil; with several numbers the entries are repeated for each.",
+        "DSLmobil names no transport; voip1.dslmobil.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf"
+        ],
+        "/login_per_number": [
+          "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf"
+        ],
+        "/mode": [
+          "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf"
+        ],
+        "/quirks": [
+          "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf"
+        ],
+        "/registrar": [
+          "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf"
+        ],
+        "/transports": [
+          "https://www.dslmobil.de/download/tutorial/tutorial-fritzbox-voip.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

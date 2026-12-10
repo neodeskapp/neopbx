@@ -1,0 +1,91 @@
+{
+  "format": 1,
+  "id": "zollernalb-data-telefonie",
+  "country": "DE",
+  "provider": "zollernalb-data",
+  "product": "Telefonie",
+  "aliases": [
+    "Stadtwerke Balingen"
+  ],
+  "sources": [
+    {
+      "url": "https://www.zollernalbdata.de/faqs/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.zadata.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The SIP user name from zollernalb-data has the form 0049…; zollernalb-data warns that its passwords may mix up the minus sign and the hyphen.",
+        "zollernalb-data names no transport; sip.zadata.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.zollernalbdata.de/faqs/"
+        ],
+        "/mode": [
+          "https://www.zollernalbdata.de/faqs/"
+        ],
+        "/quirks": [
+          "https://www.zollernalbdata.de/faqs/"
+        ],
+        "/registrar": [
+          "https://www.zollernalbdata.de/faqs/"
+        ],
+        "/transports": [
+          "https://www.zollernalbdata.de/faqs/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
