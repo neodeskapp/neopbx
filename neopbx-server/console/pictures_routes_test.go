@@ -12,6 +12,7 @@ import (
 	"net/http/httptest"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -62,6 +63,8 @@ func upload(c *client, path string, data []byte) answer {
 
 func TestProviderPictureIsFetchedReencodedAndServedByTheServer(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
+		// Registered first, so it runs after the server waited for its fetches
+		t.Cleanup(func() { pictures.SetTestTLS(nil) })
 		s := newServer(t, db, nil)
 		owner := s.setup()
 		owner.stepUp(ownerPassword)
@@ -70,9 +73,9 @@ func TestProviderPictureIsFetchedReencodedAndServedByTheServer(t *testing.T) {
 
 		// The picture's host is https on 127.0.0.1, which the provider's
 		// allowed networks open
-		var hits int
+		var hits atomic.Int32
 		host := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			hits++
+			hits.Add(1)
 			var buf bytes.Buffer
 			img := image.NewNRGBA(image.Rect(0, 0, 300, 200))
 			for i := range img.Pix {
@@ -82,8 +85,7 @@ func TestProviderPictureIsFetchedReencodedAndServedByTheServer(t *testing.T) {
 			_, _ = w.Write(append(append([]byte{}, buf.Bytes()[:2]...), append([]byte("\xff\xfe\x00\x10PROVIDER-SECRET"), buf.Bytes()[2:]...)...))
 		}))
 		defer host.Close()
-		pictures.TestTLS = host.Client().Transport.(*http.Transport).TLSClientConfig
-		defer func() { pictures.TestTLS = nil }()
+		pictures.SetTestTLS(host.Client().Transport.(*http.Transport).TLSClientConfig)
 
 		person := mira
 		person.Picture = host.URL + "/avatars/mira.jpg"
@@ -126,8 +128,8 @@ func TestProviderPictureIsFetchedReencodedAndServedByTheServer(t *testing.T) {
 		// The next sign-in with the same claim fetches nothing
 		providerSignIn(t, s.client("192.0.2.42"), p, id, person)
 		time.Sleep(100 * time.Millisecond)
-		if hits != 1 {
-			t.Errorf("the picture was fetched %d times", hits)
+		if n := hits.Load(); n != 1 {
+			t.Errorf("the picture was fetched %d times", n)
 		}
 
 		// A data: address is decoded in place
@@ -146,6 +148,7 @@ func TestProviderPictureIsFetchedReencodedAndServedByTheServer(t *testing.T) {
 
 func TestProviderSignInDoesNotWaitForASlowPictureHost(t *testing.T) {
 	eachDB(t, func(t *testing.T, db *store.DB) {
+		t.Cleanup(func() { pictures.SetTestTLS(nil) })
 		s := newServer(t, db, nil)
 		owner := s.setup()
 		owner.stepUp(ownerPassword)
@@ -160,8 +163,7 @@ func TestProviderSignInDoesNotWaitForASlowPictureHost(t *testing.T) {
 		}))
 		defer host.Close()
 		defer close(release)
-		pictures.TestTLS = host.Client().Transport.(*http.Transport).TLSClientConfig
-		defer func() { pictures.TestTLS = nil }()
+		pictures.SetTestTLS(host.Client().Transport.(*http.Transport).TLSClientConfig)
 
 		person := ben
 		person.Picture = host.URL + "/hangs.png"

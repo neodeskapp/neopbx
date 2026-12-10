@@ -216,7 +216,10 @@ describe('Avatar', () => {
 						new URL(input, 'http://localhost').pathname === '/api/users/avatars'
 							? {
 									success: true,
-									data: { items: [{ id: '5', username: 'anna', avatar_version: 'v9' }], total: 1 }
+									data: {
+										items: [{ id: '5', username: 'anna', avatar_version: 'v9', extension_numbers: [] }],
+										total: 1
+									}
 								}
 							: { success: false }
 					),
@@ -249,7 +252,10 @@ describe('Avatar', () => {
 						new URL(input, 'http://localhost').pathname === '/api/users/avatars'
 							? {
 									success: true,
-									data: { items: [{ id: '5', username: 'anna', avatar_version: 'v9' }], total: 1 }
+									data: {
+										items: [{ id: '5', username: 'anna', avatar_version: 'v9', extension_numbers: [] }],
+										total: 1
+									}
 								}
 							: { success: false }
 					),

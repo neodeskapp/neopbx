@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
@@ -31,13 +32,18 @@ type Fetcher struct {
 	Policy ssrfguard.Policy
 	// Timeout is FetchTimeout when zero.
 	Timeout time.Duration
-	// TLS is the TLS configuration, nil for TestTLS.
+	// TLS is the TLS configuration, nil for the system's (or SetTestTLS).
 	TLS *tls.Config
 }
 
-// TestTLS is the TLS configuration of fetches without their own, nil for
-// the system's. Tests set it to trust their picture server.
-var TestTLS *tls.Config
+// testTLS is the TLS configuration of fetches without their own, nil for
+// the system's (SetTestTLS).
+var testTLS atomic.Pointer[tls.Config]
+
+// SetTestTLS makes fetches without a TLS configuration of their own use
+// c; nil goes back to the system's. Tests set it to trust their picture
+// server.
+func SetTestTLS(c *tls.Config) { testTLS.Store(c) }
 
 // dataPrefixes are the data: addresses decoded in place. SVG is not
 // among them: it can carry script.
@@ -67,10 +73,9 @@ func (f Fetcher) Fetch(ctx context.Context, raw string) ([]byte, error) {
 		timeout = FetchTimeout
 	}
 	client := f.Policy.HTTPClient(timeout)
-	if tc := f.TLS; tc != nil || TestTLS != nil {
-		if tc == nil {
-			tc = TestTLS
-		}
+	if tc := f.TLS; tc != nil {
+		client.Transport.(*http.Transport).TLSClientConfig = tc
+	} else if tc := testTLS.Load(); tc != nil {
 		client.Transport.(*http.Transport).TLSClientConfig = tc
 	}
 	client.CheckRedirect = func(req *http.Request, via []*http.Request) error {
