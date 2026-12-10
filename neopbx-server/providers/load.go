@@ -11,6 +11,9 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"unicode"
+
+	"golang.org/x/text/unicode/norm"
 )
 
 //go:embed templates/*/*.json
@@ -123,14 +126,15 @@ var readCatalog = sync.OnceValues(func() (catalog, error) { return loadCatalog(t
 
 func loadCatalog(files fs.FS) (catalog, error) {
 	c := catalog{byID: map[string]string{}, byCountry: map[string][]string{}}
-	names, err := fs.Glob(files, "templates/*/*.json")
+	names := newNameIndex()
+	paths, err := fs.Glob(files, "templates/*/*.json")
 	if err != nil {
 		return catalog{}, err
 	}
-	if len(names) == 0 {
+	if len(paths) == 0 {
 		return catalog{}, errors.New("no embedded provider templates")
 	}
-	for _, name := range names {
+	for _, name := range paths {
 		data, err := fs.ReadFile(files, name)
 		if err != nil {
 			return catalog{}, err
@@ -144,6 +148,9 @@ func loadCatalog(files fs.FS) (catalog, error) {
 		}
 		if name != path.Join("templates", strings.ToLower(t.Country), t.ID+".json") {
 			return catalog{}, fmt.Errorf("%s: path must match the country and id", name)
+		}
+		if err := names.add(t, name); err != nil {
+			return catalog{}, fmt.Errorf("%s: %w", name, err)
 		}
 		c.byID[t.ID] = name
 		c.byCountry[t.Country] = append(c.byCountry[t.Country], name)
@@ -198,4 +205,58 @@ func readTemplate(name string) (Template, error) {
 	// The immutable catalog files have already been validated.
 	err = json.Unmarshal(data, &t)
 	return t, err
+}
+
+// nameIndex keeps what a person searches the catalogue by unambiguous:
+// no two templates of a country are the same provider and product, and an
+// alias names one provider of its country and is no other provider's
+// name.
+type nameIndex struct {
+	products  map[string]string // country, provider and product: path
+	providers map[string]string // country and provider name: provider
+	aliases   map[string]string // country and alias: provider
+}
+
+func newNameIndex() nameIndex {
+	return nameIndex{products: map[string]string{}, providers: map[string]string{}, aliases: map[string]string{}}
+}
+
+// foldName is a name as the console's search compares it: lower case,
+// without accents and with single spaces.
+func foldName(s string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(s) {
+		if !unicode.Is(unicode.Mn, r) {
+			b.WriteRune(unicode.ToLower(r))
+		}
+	}
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
+func (x nameIndex) add(t Template, name string) error {
+	country := t.Country + "|"
+	provider := foldName(t.Provider)
+	product := country + provider + "|" + foldName(t.Product)
+	if other, ok := x.products[product]; ok {
+		return fmt.Errorf("provider %q and product %q already in %s", t.Provider, t.Product, other)
+	}
+	x.products[product] = name
+	if owner, ok := x.aliases[country+provider]; ok && owner != provider {
+		return fmt.Errorf("provider name %q is an alias of %s", t.Provider, owner)
+	}
+	x.providers[country+provider] = provider
+	for _, alias := range t.Aliases {
+		a := foldName(alias)
+		if a == provider {
+			return fmt.Errorf("alias %q repeats the provider name", alias)
+		}
+		if owner, ok := x.aliases[country+a]; ok && owner != provider {
+			return fmt.Errorf("alias %q already names %s", alias, owner)
+		}
+		if owner, ok := x.providers[country+a]; ok && owner != provider {
+			return fmt.Errorf("alias %q is the name of %s", alias, owner)
+		}
+		x.aliases[country+a] = provider
+	}
+	return nil
 }

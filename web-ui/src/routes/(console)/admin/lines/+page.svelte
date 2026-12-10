@@ -47,6 +47,8 @@
 	let rows = $state.raw<Trunk[]>([]);
 	let states = $state.raw<LineState[]>([]);
 	let providers = $state.raw<Provider[]>([]);
+	/** The server's country, whose templates the provider search starts in */
+	let home = $state('');
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let generation = 0;
@@ -84,7 +86,10 @@
 		untrack(() => void load());
 		const ctrl = new AbortController();
 		listProviders(ctrl.signal).then(
-			(p) => (providers = p.items),
+			(p) => {
+				providers = p.items;
+				home = p.country;
+			},
 			() => (providers = [])
 		);
 		const stop = onConsoleEvents((event) => {
@@ -187,10 +192,13 @@
 	{#if adding}
 		<TrunkCreateSheet
 			{providers}
+			{home}
 			onclose={() => (adding = false)}
-			onsaved={(tr) => {
-				void load();
-				open(tr);
+			onadded={() => void load()}
+			onsaved={(lines) => {
+				// One line opens; several, one per number, stay in the list
+				const [only] = lines;
+				if (only && lines.length === 1) open(only);
 			}}
 		/>
 	{/if}
