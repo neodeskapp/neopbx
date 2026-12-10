@@ -51,11 +51,12 @@ last), or the weekday before a date (Buß- und Bettag). `from` and `until` limit
 England and Wales, `sunday_before` for King's Day in the Netherlands).
 
 The sets: Germany nationwide (`de`) and each of the 16 states (`de-bw` to `de-th`, each including
-`de`), Austria, Switzerland (the days most cantons keep), France, the Netherlands, England and
-Wales, and the federal holidays of the United States. Holidays that hold in some communities only
+`de`), Austria, Switzerland (the days most cantons keep), France, Italy (with 4 October from
+2026), Luxembourg, the Netherlands, England and Wales, and the federal holidays of the United
+States. Holidays that hold in some communities only
 (Corpus Christi in Saxony and Thuringia, Augsburg's peace festival) are left out and named in the
 set's source; add them to a schedule as its own holidays. New office hours start with the
-nationwide set of the server's country (`de`, `at` or `ch`), and `GET /api/holiday-sets` answers
+nationwide set of the server's country (`de`, `at`, `ch`, `fr`, `it` or `lu`), and `GET /api/holiday-sets` answers
 that country as `country` so the console lists its sets first. Another country is a new file;
 `TestEverySetHasASourceAndEveryGermanStateIsThere` and the loader check every file.
 

@@ -69,8 +69,10 @@ class _SpyActions implements CallActions {
   void join() {}
   @override
   void holdAndAnswer() {}
+  int micSettingsOpened = 0;
+
   @override
-  void openMicrophoneSettings() {}
+  void openMicrophoneSettings() => micSettingsOpened++;
 }
 
 void main() {
@@ -136,6 +138,38 @@ void main() {
       height: 780,
     );
     expect(find.text('Audio'), findsOneWidget);
+  });
+
+  testWidgets('an emergency call without the microphone says so and offers the one action that turns it on (P84)', (
+    tester,
+  ) async {
+    final actions = _SpyActions();
+    await pumpLook(
+      tester,
+      CallView(
+        state: const CallViewState(
+          party: CallParty(name: '112', number: '112'),
+          phase: CallPhase.active,
+          microphoneMissing: true,
+        ),
+        actions: actions,
+      ),
+      look: Look.light,
+      height: 780,
+    );
+    expect(find.text("Your microphone is off: the other side can't hear you."), findsOneWidget);
+    expect(
+      tester.getSemantics(find.text("Your microphone is off: the other side can't hear you.")),
+      isSemantics(isLiveRegion: true),
+      reason: 'a screen reader says it when it appears',
+    );
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Mute')),
+      isSemantics(label: 'Mute', hint: "Your microphone is off: the other side can't hear you."),
+      reason: 'nothing to mute without a microphone',
+    );
+    await tester.tap(find.byKey(const ValueKey('call-mic-turn-on')));
+    expect(actions.micSettingsOpened, 1);
   });
 
   testWidgets('Audio sheet lists the routes from telecom, follows the live call and picks by id', (tester) async {
