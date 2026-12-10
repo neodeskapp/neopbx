@@ -1153,6 +1153,7 @@ void main() {
       final localTelecom = tc.FakeTelecom();
       final localUas = <String, _FakeSipUa>{};
       final localTones = FakeCallTonePlayer();
+      var doNotDisturb = false;
       final desktop = MobileCallService(
         telecom: localTelecom,
         permissions: permissions,
@@ -1160,6 +1161,7 @@ void main() {
         connectivity: connectivity,
         tonePlayer: localTones,
         ringsItself: true,
+        mayRing: () async => !doNotDisturb,
         engineBuilder: (systemId, config) => ce.CallEngine(
           ce.CallEngineConfig(
             socketBase: config.socketBase,
@@ -1208,9 +1210,19 @@ void main() {
 
       // A second call while talking does not ring over the call.
       final starts = localTones.ringtoneStarts;
-      localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
+      final second = localUas['fernhill']!.simulateIncoming(number: '202', displayName: 'Lea');
       await _pumpMicrotasks();
       expect(localTones.ringtoneStarts, starts);
+      desktop.hangUp();
+      second.simulateRemoteEnd(statusCode: 487, cause: 'cancelled');
+      await _pumpMicrotasks();
+
+      // Do not disturb: the call shows, silently.
+      doNotDisturb = true;
+      localUas['fernhill']!.simulateIncoming(number: '204', displayName: 'Aylin');
+      await _pumpMicrotasks();
+      expect(desktop.current?.phase, CallPhase.incoming);
+      expect(localTones.ringtonePlaying, isNull);
     });
 
     test('on a phone the call system rings, not the app', () async {

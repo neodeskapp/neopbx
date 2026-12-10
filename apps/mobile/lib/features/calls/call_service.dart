@@ -75,6 +75,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.endToneHold = Duration.zero,
     this.emergencyToPhoneDialer = true,
     this.ringsItself = false,
+    this.mayRing,
     RingToneFileWriter? ringToneFile,
     CallDiagnosticsLog? diagnosticsLog,
   }) : _telecom = telecom,
@@ -103,6 +104,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// the desktop app plays the ring tone while a call rings and nothing
   /// else runs.
   final bool ringsItself;
+
+  /// Asked before the app rings itself: false while the computer's do not
+  /// disturb is on (the call still shows, silently).
+  final Future<bool> Function()? mayRing;
   bool _ringing = false;
 
   void _syncOwnRinging() {
@@ -114,7 +119,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (ring == _ringing) return;
     _ringing = ring;
     if (ring) {
-      unawaited(_tonePlayer.playRingtone(_settings.ringTone).catchError((Object _) {}));
+      unawaited(
+        () async {
+          if (mayRing != null && !await mayRing!.call().catchError((Object _) => true)) return;
+          if (_ringing && !_disposed) await _tonePlayer.playRingtone(_settings.ringTone);
+        }().catchError((Object _) {}),
+      );
     } else {
       unawaited(_tonePlayer.stopRingtone().catchError((Object _) {}));
     }

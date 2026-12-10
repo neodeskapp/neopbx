@@ -15,6 +15,7 @@ import '../../core/platform/app_permissions.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/phone_platform.dart';
 import '../desktop/desktop_tone_player.dart';
+import '../desktop/system_do_not_disturb.dart';
 import '../recent/recent_providers.dart';
 import '../settings/settings_providers.dart';
 import 'call_service.dart';
@@ -93,6 +94,7 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
     endToneHold: const Duration(milliseconds: 1500),
     emergencyToPhoneDialer: !isDesktopPlatform,
     ringsItself: isDesktopPlatform,
+    mayRing: isDesktopPlatform ? () async => !await SystemDoNotDisturb().active() : null,
     screenShown: _screenShownAtStart(),
     onVibrate: () async {
       // Android's ringer vibrates as the phone is set to (CallRinger.kt).
