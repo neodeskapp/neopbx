@@ -204,6 +204,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Virker, når opkaldet er besvaret';
 
   @override
+  String get callMicMissing => 'Din mikrofon er slået fra: den anden part kan ikke høre dig.';
+
+  @override
   String get callMicOpen => 'Åbn telefonens indstillinger';
 
   @override
@@ -212,6 +215,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Tillad mikrofonen';
+
+  @override
+  String get callMicTurnOn => 'Slå mikrofonen til';
 
   @override
   String get callMove => 'Flyt dette opkald';
@@ -1495,6 +1501,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Konfigurer først Windows Hello eller Touch ID på denne computer.';
+
+  @override
+  String get desktopLinkEmergency => 'Dette er et alarmnummer. Tjek det, før du ringer.';
 
   @override
   String desktopLinkFrom(String scheme) {

@@ -207,6 +207,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'A hívás fogadása után működik';
 
   @override
+  String get callMicMissing => 'A mikrofonod ki van kapcsolva: a másik fél nem hall téged.';
+
+  @override
   String get callMicOpen => 'Telefon beállításainak megnyitása';
 
   @override
@@ -215,6 +218,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Mikrofon engedélyezése';
+
+  @override
+  String get callMicTurnOn => 'Mikrofon bekapcsolása';
 
   @override
   String get callMove => 'Hívás áthelyezése';
@@ -1500,6 +1506,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
+
+  @override
+  String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
 
   @override
   String desktopLinkFrom(String scheme) {
