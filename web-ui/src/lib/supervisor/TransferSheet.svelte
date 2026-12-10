@@ -12,6 +12,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from '#lib/util/display.ts';
 
 	interface Props {
@@ -105,7 +106,7 @@
 							onclick={() => void onselect(a.number, a.name)}
 						>
 							<span class="rail-avatar" aria-hidden="true">
-								{initials(a.name, i18n.lang)}
+								{initials(a.name, i18n.lang)}<AvatarPicture number={a.number} />
 								<span class={`pm pm-${kind}`}></span>
 							</span>
 							<span class="transfer-info">
@@ -147,15 +148,15 @@
 		flex: 1 1 200px;
 		display: flex;
 		align-items: center;
-		height: 38px;
-		padding: 0 12px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 10px;
-		background: var(--np-bg);
+		height: var(--control-h);
+		padding: 0 var(--control-pad-x-sm);
+		border: var(--field-bw) solid var(--field-line);
+		border-radius: var(--field-radius);
+		background: var(--field-bg);
 	}
 	.transfer-input-wrap:focus-within {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 1px;
+		outline: var(--focus-ring);
+		outline-offset: var(--focus-offset);
 	}
 	.transfer-input-wrap input {
 		width: 100%;

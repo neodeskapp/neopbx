@@ -70,7 +70,11 @@ type discordLink struct {
 	// leave, when set, holds Close until it is closed: the bot takes a
 	// moment to leave Discord.
 	leave chan struct{}
+	// rejoining is what Rejoining says.
+	rejoining chan bool
 }
+
+func (l *discordLink) Rejoining() <-chan bool { return l.rejoining }
 
 func (l *discordLink) Address() string       { return "127.0.0.1:40000" }
 func (l *discordLink) Session() string       { return "0f6c3b5e-1d2a-4b7c-9e8f-102030405060" }
@@ -150,7 +154,7 @@ func (p *discordPeer) Open(ctx context.Context, ch DiscordChannel) (DiscordLink,
 	if fail != nil {
 		return nil, fail
 	}
-	l := &discordLink{done: make(chan struct{}), humans: 2, leave: leave}
+	l := &discordLink{done: make(chan struct{}), humans: 2, leave: leave, rejoining: make(chan bool, 4)}
 	p.mu.Lock()
 	p.links = append(p.links, l)
 	p.mu.Unlock()
@@ -847,5 +851,203 @@ func TestACallerWhoHangsUpAsTheRoomOpensIsNotRefused(t *testing.T) {
 	}
 	wantSegments(t, rec, "discord_channel:alice:left")
 	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// An audio request that fails on NeoPBX's side although Asterisk made the
+// channel (its answer did not come in time): the caller hears that the
+// channel is not reachable, and the channel Asterisk made is hung up
+// instead of becoming a call of its own (#1048).
+func TestAFailedAudioRequestLeavesNoChannelBehind(t *testing.T) {
+	for _, delay := range []time.Duration{0, 2 * time.Second} {
+		t.Run(delay.String(), func(t *testing.T) {
+			w := newDiscordWorld(t, supportChannel())
+			w.stopEngine()
+			w.cfg.CommandTimeout = 200 * time.Millisecond
+			w.startEngine()
+			w.ast.SetExternalEnterDelay(delay)
+			w.ast.LoseAnswers("external media", 1)
+			w.a1.Dial("850")
+			w.until("the call to end", w.ended("c1"))
+			if !strings.Contains(w.said(), "discord.unavailable") {
+				t.Fatalf("alice heard %s", w.said())
+			}
+			w.advance(3 * time.Second)
+			w.settle()
+			if _, ok := w.journal.Get("c2"); ok {
+				t.Fatalf("the room's audio channel became a call: %+v", w.call("c2"))
+			}
+			waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+			w.assertClean()
+		})
+	}
+}
+
+// The room's audio channel enters the application while the connection
+// to Asterisk is down, so its StasisStart is lost: after the reconnect
+// the room opens at once instead of refusing the caller when the time for
+// the audio is up (#1048).
+func TestAudioThatConnectsDuringAnAsteriskReconnectOpensTheRoom(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(2 * time.Second)
+	w.a1.Dial("850")
+	w.until("the audio channel", func() bool { return w.media() != "" })
+	w.ast.Disconnect()
+	w.advance(3 * time.Second)
+	w.ast.Reconnect()
+	w.settle()
+	st := w.channels()
+	if len(st) != 1 || !st[0].Connected || len(st[0].Members) != 1 {
+		t.Fatalf("after the reconnect the room is %+v; alice heard %s", st, w.said())
+	}
+	w.advance(15 * time.Second)
+	w.settle()
+	if strings.Contains(w.said(), "discord.unavailable") {
+		t.Fatalf("alice was refused: %s", w.said())
+	}
+	if got := w.a1.Audible(); !slices.Equal(got, []string{"external:127.0.0.1:40000"}) {
+		t.Fatalf("alice hears %v, want the channel", got)
+	}
+	w.a1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// The room's audio channel ends while the connection to Asterisk is down:
+// after the reconnect the waiting caller hears why at once.
+func TestAudioThatEndsDuringAnAsteriskReconnectIsExplained(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.ast.SetExternalEnterDelay(time.Hour)
+	w.a1.Dial("850")
+	w.until("the audio channel", func() bool { return w.media() != "" })
+	w.ast.Disconnect()
+	w.ast.RequestHangup(w.media(), asterisk.CauseNormal)
+	w.ast.Reconnect()
+	w.settle()
+	w.until("the call to end", w.ended("c1"))
+	if !strings.Contains(w.said(), "discord.unavailable") {
+		t.Fatalf("alice heard %s", w.said())
+	}
+	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+	w.assertClean()
+}
+
+// The bot is removed on Discord's side while the connection to Asterisk
+// is down, so the room cannot hang up its audio channel: after the
+// reconnect the orphan check removes it like any channel no call knows
+// (#1048).
+func TestARoomThatClosesWhileAsteriskIsAwayLeavesNoChannelBehind(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.a1.Dial("850")
+	w.connected()
+	media := w.media()
+	w.ast.Disconnect()
+	w.settle()
+	w.peer.link(0).remove("discord.removed")
+	w.until("the room to close", func() bool { return len(w.channels()) == 0 })
+	w.ast.Reconnect()
+	w.settle()
+	w.advance(3 * time.Second)
+	w.settle()
+	if _, ok := w.ast.ExternalChannels()[media]; ok {
+		t.Fatalf("the closed room's audio channel %s is still in Asterisk", media)
+	}
+	w.until("the call to end", w.ended("c1"))
+	w.assertClean()
+}
+
+// Asterisk gets to the audio request only after the engine gave up on it,
+// so closing the room finds no channel to hang up; the channel that comes
+// later is hung up when it enters the application, soon after or long
+// after, and never becomes a call of its own (#1126).
+func TestAnAudioChannelAsteriskMakesLateIsHungUp(t *testing.T) {
+	for _, late := range []time.Duration{4 * time.Second, 15 * time.Second} {
+		t.Run(late.String(), func(t *testing.T) {
+			w := newDiscordWorld(t, supportChannel())
+			w.stopEngine()
+			w.cfg.CommandTimeout = 200 * time.Millisecond
+			w.startEngine()
+			w.ast.MakeExternalLate(late)
+			w.a1.Dial("850")
+			w.until("the call to end", w.ended("c1"))
+			if !strings.Contains(w.said(), "discord.unavailable") {
+				t.Fatalf("alice heard %s", w.said())
+			}
+			w.advance(max(late, discordMediaTimeout) + 2*time.Second)
+			w.settle()
+			if _, ok := w.journal.Get("c2"); ok {
+				t.Fatalf("the late audio channel became a call: %+v", w.call("c2"))
+			}
+			waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+			w.assertClean()
+		})
+	}
+}
+
+// While the bot leaves and joins the channel again to repair its
+// connection, the callers in the room hear nothing from it; after a few
+// seconds each hears why, in their language. A short rejoin says nothing
+// (#1126).
+func TestCallersHearWhileTheBotRejoins(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.a1.Dial("850")
+	w.b1.Dial("850")
+	w.until("both in the channel", func() bool {
+		st := w.channels()
+		return len(st) == 1 && st[0].Connected && len(st[0].Members) == 2
+	})
+	w.advance(10 * time.Second)
+	w.settle()
+	count := func() int { return strings.Count(w.said(), "discord.reconnecting") }
+	link := w.peer.link(0)
+	// tell hands the engine a rejoin notice and waits until it took it.
+	tell := func(on bool) {
+		link.rejoining <- on
+		for len(link.rejoining) > 0 {
+			time.Sleep(time.Millisecond)
+		}
+		// The watcher took it; its post reaches the loop right after.
+		time.Sleep(20 * time.Millisecond)
+		w.settle()
+	}
+
+	// A rejoin that is back within a second says nothing.
+	tell(true)
+	w.advance(time.Second)
+	tell(false)
+	w.advance(5 * time.Second)
+	w.settle()
+	if n := count(); n != 0 {
+		t.Fatalf("a short rejoin was announced %d times", n)
+	}
+
+	// A longer one is announced to both callers after a few seconds.
+	tell(true)
+	w.advance(2 * time.Second)
+	w.settle()
+	if n := count(); n != 0 {
+		t.Fatalf("the rejoin was announced after two seconds (%d times)", n)
+	}
+	w.advance(2 * time.Second)
+	w.settle()
+	if n := count(); n != 2 {
+		t.Fatalf("%d callers were told, want both; heard %s", n, w.said())
+	}
+	// The bot is back while the notice still plays: it stops, so the
+	// callers hear the channel again at once.
+	stops := w.ast.Count("stop-playback")
+	tell(false)
+	if n := w.ast.Count("stop-playback") - stops; n != 2 {
+		t.Fatalf("%d notices were stopped when the bot was back, want both", n)
+	}
+	st := w.channels()
+	if len(st) != 1 || len(st[0].Members) != 2 {
+		t.Fatalf("after the rejoin the room is %+v", st)
+	}
+	w.a1.HangUp()
+	w.b1.HangUp()
+	w.settle()
+	waitTrue(t, "the bot to leave", link.isClosed)
 	w.assertClean()
 }

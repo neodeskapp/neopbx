@@ -191,6 +191,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callJoin => 'รวมสาย';
 
   @override
+  String get callKeyOffOnHold => 'ใช้ได้เมื่อกลับมาคุยสายต่อ';
+
+  @override
+  String get callKeyOffReconnecting => 'ใช้ได้อีกครั้งเมื่อสายกลับมา';
+
+  @override
+  String get callKeyOffTwoCalls => 'ใช้ได้เมื่อมีสายเดียว: รวมหรือวางอีกสายก่อน';
+
+  @override
+  String get callKeyOffUntilAnswered => 'ใช้ได้เมื่อรับสายแล้ว';
+
+  @override
   String get callMicOpen => 'เปิดการตั้งค่าโทรศัพท์';
 
   @override
@@ -1475,6 +1487,67 @@ class AppLocalizationsTh extends AppLocalizations {
   String get deleteLabel => 'ลบ';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'จากลิงก์ $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง';
+
+  @override
+  String get desktopLinkPrefill => 'ใส่ลงในแป้นกด';
+
+  @override
+  String get desktopLinkTitle => 'โทรจากลิงก์โทรศัพท์';
+
+  @override
+  String get desktopOpenLinks => 'เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX';
+
+  @override
+  String get desktopRemoveFromComputer => 'นำออกจากคอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopSameAsComputer => 'เหมือนคอมพิวเตอร์';
+
+  @override
+  String get desktopStartAtSignIn => 'เริ่ม NeoPBX เมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopStartTitle => 'การเริ่มและลิงก์โทรศัพท์';
+
+  @override
+  String get desktopStripAskBeforeCall => 'ถามก่อนโทรจากแถบ';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'โทรหา $name ไหม';
+  }
+
+  @override
+  String get desktopStripEdge => 'ขอบหน้าจอ';
+
+  @override
+  String get desktopStripEdgeLeft => 'ซ้าย';
+
+  @override
+  String get desktopStripEdgeRight => 'ขวา';
+
+  @override
+  String get desktopStripFold => 'พับเก็บ';
+
+  @override
+  String get desktopStripMacCovers => 'macOS ไม่เว้นขอบหน้าจอไว้ให้แอป หน้าต่างอื่นจึงอาจอยู่ใต้ NeoPBX ได้';
+
+  @override
+  String get desktopStripNoDock => 'เดสก์ท็อปนี้ไม่ให้แอปมีพื้นที่ที่ขอบหน้าจอ NeoPBX จึงเปิดเป็นหน้าต่างปกติ';
+
+  @override
+  String get desktopStripOpen => 'เปิด';
+
+  @override
+  String get desktopStripSearch => 'ชื่อหรือหมายเลข';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'โทรหา $name อีกครั้ง, $number';
   }
@@ -2619,6 +2692,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
+
+  @override
+  String get signInNoKeyring =>
+      'คอมพิวเตอร์เครื่องนี้ไม่มีพวงกุญแจสำหรับเก็บการลงชื่อเข้าใช้ของคุณอย่างปลอดภัย ตั้งค่า GNOME Keyring หรือ KWallet แล้วลองอีกครั้ง';
 
   @override
   String get signInNoMethods => 'ระบบโทรศัพท์นี้ไม่มีวิธีเข้าสู่ระบบสำหรับแอปนี้';

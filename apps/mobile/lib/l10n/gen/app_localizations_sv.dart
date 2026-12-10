@@ -192,6 +192,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callJoin => 'Slå ihop';
 
   @override
+  String get callKeyOffOnHold => 'Fungerar när du återupptar samtalet';
+
+  @override
+  String get callKeyOffReconnecting => 'Fungerar igen när samtalet är tillbaka';
+
+  @override
+  String get callKeyOffTwoCalls => 'Fungerar med ett samtal: koppla ihop eller avsluta det andra först';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Fungerar när samtalet har besvarats';
+
+  @override
   String get callMicOpen => 'Öppna telefonens inställningar';
 
   @override
@@ -1481,6 +1493,69 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deleteLabel => 'Ta bort';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Från en $scheme-länk';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Lägg först till ett telefonsystem och öppna sedan länken igen.';
+
+  @override
+  String get desktopLinkPrefill => 'Fyll i på knappsatsen';
+
+  @override
+  String get desktopLinkTitle => 'Ring från telefonlänk';
+
+  @override
+  String get desktopOpenLinks => 'Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX';
+
+  @override
+  String get desktopRemoveFromComputer => 'Ta bort från den här datorn';
+
+  @override
+  String get desktopSameAsComputer => 'Som datorn';
+
+  @override
+  String get desktopStartAtSignIn => 'Starta NeoPBX när du loggar in på den här datorn';
+
+  @override
+  String get desktopStartTitle => 'Start och telefonlänkar';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Fråga innan samtal från listen';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ringa $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Skärmkant';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vänster';
+
+  @override
+  String get desktopStripEdgeRight => 'Höger';
+
+  @override
+  String get desktopStripFold => 'Fäll ihop';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS håller ingen skärmkant fri för appar, så andra fönster kan hamna under NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Det här skrivbordet låter inte appar ha en plats vid skärmkanten, så NeoPBX öppnas som ett vanligt fönster.';
+
+  @override
+  String get desktopStripOpen => 'Öppna';
+
+  @override
+  String get desktopStripSearch => 'Namn eller nummer';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring $name igen, $number';
   }
@@ -2640,6 +2715,10 @@ class AppLocalizationsSv extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.';
+
+  @override
+  String get signInNoKeyring =>
+      'Den här datorn har ingen nyckelring som kan förvara din inloggning säkert. Konfigurera GNOME Keyring eller KWallet och försök igen.';
 
   @override
   String get signInNoMethods => 'Telefonsystemet erbjuder inget sätt att logga in från den här appen.';

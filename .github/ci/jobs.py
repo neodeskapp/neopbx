@@ -3,30 +3,39 @@
 
 A job runs when a changed file matches one of its patterns, or when a
 changed file is shared (SHARED) or known to no rule at all: then every job
-runs. A push to main (a merge) runs ON_MAIN; the nightly run and a run by
-hand run every job. "CI passed" fails when a job this script names did not
-succeed (.github/ci/passed.py), so a skipped job can only be one no rule
-asked for.
+runs, but for the jobs marked "!", which run for their own paths alone.
+Three files most pull requests change have rules of their own instead of
+the patterns: openapi.json (OPENAPI_JOBS), commands.json (COMMANDS_JOBS)
+and the language files (LANG_JOBS, and APP_JOBS for the texts the apps
+take). A file under .github runs the jobs whose block in ci.yml, or an
+action they use, names it (github_jobs). A push to main (a merge) runs
+ON_MAIN, and the jobs of ON_MAIN_IF whose paths the merged commits touch;
+the nightly run and a run by hand run every job. "CI passed" fails when a
+job this script names did not succeed (.github/ci/passed.py), so a skipped
+job can only be one no rule asked for.
 
-A pattern is a path; "/**" at its end takes everything under it.
+A pattern is a path; "/**" at its end takes everything under it, and "*"
+stands for any part of a path.
 
-  jobs.py [--event <name>] < changed-files     one job id per line
+  jobs.py [--event <name>] [--base-rev <rev>] < changed-files
+                                               one job id per line; with the
+                                               base, a change of ci.yml or of
+                                               the texts is read in detail
   jobs.py --table                              the table in ci.yml's head
 """
 
 import argparse
 import fnmatch
+import glob
+import os
+import re
 import sys
 
-# Every job runs when one of these changes: the workflows and their tools,
-# the test stack, the images and the files every part is made from.
+# Every job runs when one of these changes: the images, the design tokens,
+# the server's modules and the files every part is built with.
 SHARED = [
-    ".github/**",
     "docker/**",
     "design/**",
-    "neopbx-server/openapi/openapi.json",
-    "neopbx-server/pbxcli/commands.json",
-    "neopbx-server/console/static/files/lang/**",
     "neopbx-server/go.mod",
     "neopbx-server/go.sum",
     "VERSION",
@@ -35,10 +44,72 @@ SHARED = [
     ".gitignore",
 ]
 
+SERVER = "neopbx-server/**"
+WEB = "web-ui/**"
+DOCS = "docs/**"
+INSTALL = "install/**"
+APP = "apps/mobile/**"
+OPENAPI = "neopbx-server/openapi/openapi.json"
+COMMANDS = "neopbx-server/pbxcli/commands.json"
+LANG = "neopbx-server/console/static/files/lang/"
+APP_KEYS = "apps/mobile/l10n/keys.json"
+
+# openapi.json describes the API; the server serves it as it is and checks
+# nothing against it at run time. It is read by the repo checks (merge check),
+# the Go tests (the API description tests of the console and the call flows),
+# the contract suite (every answer against its schema), the web unit tests
+# (their fixtures against the schemas) and the phone app (its API client,
+# checked and built in "mobile"; the other app jobs build the same client
+# and test the server's behaviour, which has its own paths).
+OPENAPI_JOBS = ["checks", "go", "go-foundation", "contract", "web", "mobile"]
+# commands.json is the command line's and MCP's table: the repo checks, the
+# Go tests (pbxcli, the command reference in docs, the console's command and
+# MCP tests) read it. No other job runs the command line.
+COMMANDS_JOBS = ["checks", "go", "go-foundation"]
+# The language files: every job that shows or asserts the console's texts
+# (the web checks and unit tests, the browser tests, the web caller, the
+# meetings, the Electron app and extension, the desktop calls), the Go tests
+# (mails, the i18n check) and the contract suite (error messages).
+LANG_JOBS = [
+    "checks", "go", "go-foundation", "web", "browser-calls", "e2e", "contract",
+    "meetings", "apps", "desktop-calls",
+]
+# The phone app's jobs, which take only the keys of apps/mobile/l10n/keys.json
+# and show the server's error messages (api_errors, server): a change of other
+# texts cannot reach them.
+APP_JOBS = ["mobile", "mobile-calling-android", "mobile-car-e2e-android", "mobile-push-android", "desktop-app"]
+SERVER_TEXTS = ("api_errors.", "server.")
+# A .github file no job's block names (another workflow, the JavaScript
+# allow list): the repo checks, which run the repository tool's tests that
+# read the workflows and the allow list
+GITHUB_FALLBACK = ["checks"]
+# What an app's build for iOS or macOS takes beyond the Dart code: Flutter's
+# version and the plugins (pubspec), the plugins' native code
+APPLE = [
+    "apps/mobile/pubspec.yaml",
+    "apps/mobile/pubspec.lock",
+    "apps/mobile/packages/*/pubspec.yaml",
+    "apps/mobile/packages/*/darwin/**",
+]
+
 # A merge to main runs these: what breaks when two pull requests that passed
 # alone meet (a route or a setting next to another one, a name both use, a
 # generated file), in a few runners. The nightly run runs the rest.
 ON_MAIN = ["checks", "go", "web", "contract"]
+
+# The jobs on Apple's runners, of which GitHub gives a pull request far fewer
+# than of Linux ones, build only what their Linux, Android and Windows twins
+# cannot prove: the native code and settings of iOS and macOS. A pull request
+# runs them for that alone ("!" in JOBS); a change to the app's Dart code, to
+# the files it is generated from or to the server runs them on main after the
+# merge (here) and in the nightly run, whose failures open an issue.
+ON_MAIN_IF = {
+    "mobile-ios": [APP, "design/**", "neopbx-server/openapi/openapi.json",
+                   "neopbx-server/console/static/files/lang/**"],
+    "desktop-app-macos": [APP, "design/**", "neopbx-server/openapi/openapi.json",
+                          "neopbx-server/console/static/files/lang/**"],
+    "apps-macos": ["apps/desktop/**", WEB],
+}
 
 # The paths of files no test reads: they run the repo checks alone.
 DOCS_ONLY = [
@@ -51,11 +122,6 @@ DOCS_ONLY = [
     "THIRD_PARTY_NOTICES.md",
 ]
 
-SERVER = "neopbx-server/**"
-WEB = "web-ui/**"
-DOCS = "docs/**"
-INSTALL = "install/**"
-APP = "apps/mobile/**"
 # A name that starts with "@" stands for a group of patterns
 GROUPS = {
     # Where the phone app's sign-in is served and checked: its own routes
@@ -81,6 +147,17 @@ GROUPS = {
         "neopbx-server/subcommands_update.go",
         "neopbx-server/console/routes/sysadmin/updates.go",
     ],
+    "@ios": ["apps/mobile/ios/**", "apps/mobile/packages/*/ios/**"] + APPLE,
+    "@macos": [
+        "apps/mobile/macos/**",
+        "apps/mobile/packages/*/macos/**",
+        "apps/mobile/lib/core/platform/**",
+        "apps/mobile/lib/features/desktop/**",
+        "apps/mobile/integration_test/desktop_smoke_test.dart",
+        "apps/mobile/tool/ci_desktop_smoke.sh",
+        "apps/mobile/tool/fake_server.dart",
+    ]
+    + APPLE,
     "@calls": [
         "neopbx-server/calling/**",
         "neopbx-server/engine/**",
@@ -111,15 +188,21 @@ JOBS = {
     "helm": [SERVER, WEB, "deploy/**"],
     "meetings": [SERVER, WEB],
     "apps": [SERVER, WEB, "apps/desktop/**", "apps/browser-extension/**"],
+    "apps-macos": ["!", "apps/desktop/**", "web-ui/static/fonts/**"],
     "sbc": [SERVER, INSTALL],
     "mobile-call-engine": ["apps/mobile/packages/call_engine/**", "@calls"],
-    "mobile-car-android": ["apps/mobile/packages/car/**"],
-    "mobile-car-ios": ["apps/mobile/packages/car/**"],
+    "mobile-car-android": ["!", "apps/mobile/packages/car/**"],
+    "mobile-car-ios": ["!", "apps/mobile/packages/car/**"],
     "desktop-calls": [SERVER, WEB, "apps/desktop/**"],
-    "mobile-telecom-android": ["apps/mobile/packages/telecom/**"],
-    "mobile-telecom-ios": ["apps/mobile/packages/telecom/**"],
+    "mobile-telecom-android": ["!", "apps/mobile/packages/telecom/**"],
+    "mobile-telecom-ios": ["!", "apps/mobile/packages/telecom/**"],
     "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**", "@sign-in"],
+    "mobile-ios": ["!", "@ios"],
     "mobile-calling-android": [APP, "@calls"],
+    # The desktop app is the phone app on Windows, macOS and Linux: its calls
+    # on Linux go through the server's calling stack like the emulator's.
+    "desktop-app": [APP, "@calls"],
+    "desktop-app-macos": ["!", "@macos"],
     "mobile-car-e2e-android": [APP, "@calls"],
     "mobile-push-android": [
         APP,
@@ -141,33 +224,165 @@ def patterns(job):
     return out
 
 
+WORKFLOW = ".github/workflows/ci.yml"
+
+
+def blocks(text):
+    """The workflow's part before jobs: without its comments, and each job's
+    block under jobs:, by job id."""
+    head, _, body = text.partition("\njobs:\n")
+    head = "\n".join(l for l in head.split("\n") if l.strip() and not l.lstrip().startswith("#"))
+    out, job = {}, None
+    for line in body.split("\n"):
+        m = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if m:
+            job = m.group(1)
+            out[job] = []
+        elif job and (line.startswith("   ") or not line.strip()):
+            out[job].append(line)
+        elif line.startswith("  #"):
+            continue
+    return head, {j: "\n".join(ls).strip() for j, ls in out.items()}
+
+
+def actions_used(text, root="."):
+    """The local actions a text uses, and the ones those use in turn."""
+    seen, todo = set(), set(re.findall(r"\./\.github/actions/([A-Za-z0-9_-]+)", text))
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        seen.add(name)
+        for f in glob.glob(os.path.join(root, ".github", "actions", name, "action.y*ml")):
+            todo |= set(re.findall(r"\./\.github/actions/([A-Za-z0-9_-]+)", open(f, encoding="utf-8").read()))
+    return seen
+
+
+def references(block, root="."):
+    """What a job's block names, with the texts of the actions it uses."""
+    texts = [block]
+    for name in actions_used(block, root):
+        texts += [name and "./.github/actions/" + name]
+        for f in glob.glob(os.path.join(root, ".github", "actions", name, "*")):
+            if os.path.isfile(f):
+                texts.append(open(f, encoding="utf-8", errors="replace").read())
+    return "\n".join(texts)
+
+
+def github_jobs(path, workflow, root="."):
+    """The jobs a change of the file path under .github concerns. workflow is
+    the pair (base text, head text) of ci.yml, or None: then the head is read
+    from root, and a change of ci.yml itself runs every job but the VM image."""
+    if workflow is None:
+        try:
+            with open(os.path.join(root, WORKFLOW), encoding="utf-8") as f:
+                workflow = (None, f.read())
+        except OSError:
+            workflow = (None, None)
+    if workflow[1] is None or (path == WORKFLOW and workflow[0] is None):
+        return [j for j in JOBS if j != "vm-image"]
+    head_head, head_jobs = blocks(workflow[1])
+    if path == WORKFLOW:
+        base_head, base_jobs = blocks(workflow[0])
+        # The part before jobs: (triggers, permissions, concurrency) and the
+        # job that picks the jobs concern every job
+        if base_head != head_head or base_jobs.get("changes") != head_jobs.get("changes"):
+            return [j for j in JOBS if j != "vm-image"]
+        out = [j for j in JOBS if base_jobs.get(j) != head_jobs.get(j)]
+        return out or ["checks"]
+    name = path.split("/")[-1]
+    parts = path.split("/")
+    # The file, or a folder it is in (.github/test-stack names every
+    # script in it: they call each other)
+    names = {path} | {"/".join(parts[:i]) for i in range(2, len(parts))}
+    names -= {".github/workflows", ".github/actions"}
+    out = []
+    for j in JOBS:
+        refs = references(head_jobs.get(j, ""), root)
+        if path.startswith(".github/actions/"):
+            if parts[2] in actions_used(head_jobs.get(j, ""), root) or path in refs:
+                out.append(j)
+        elif any(n in refs for n in names) or (len(parts) == 2 and "/" + name in refs):
+            out.append(j)
+    return out or list(GITHUB_FALLBACK)
+
+
+def flatten(tree, prefix=""):
+    out = {}
+    for k, v in (tree or {}).items():
+        if not prefix and k == "meta":
+            continue
+        if isinstance(v, dict):
+            out.update(flatten(v, prefix + k + "."))
+        else:
+            out[prefix + k] = v
+    return out
+
+
+def changed_keys(base, head):
+    """The keys whose text differs between two language files (parsed)."""
+    a, b = flatten(base), flatten(head)
+    return {k for k in set(a) | set(b) if a.get(k) != b.get(k)}
+
+
+def app_keys(root="."):
+    import json
+    with open(os.path.join(root, APP_KEYS), encoding="utf-8") as f:
+        return set(json.load(f).values())
+
+
+def lang_jobs(keys, root="."):
+    """The jobs a change of the language files concerns. keys is the set of
+    changed keys, or None when unknown."""
+    out = list(LANG_JOBS)
+    if keys is None or any(k.startswith(SERVER_TEXTS) for k in keys) or keys & app_keys(root):
+        out += APP_JOBS
+    return out
+
+
 def own_paths_only(job):
     return JOBS[job][:1] == ["!"]
 
 
 KNOWN = sorted({p for j in JOBS for p in patterns(j) if p != "**"} | set(SHARED) | set(DOCS_ONLY))
+# Read per file before the patterns (jobs_for)
 
 
 def matches(path, pattern):
     if pattern.endswith("/**"):
-        return path.startswith(pattern[:-2])
+        pattern = pattern[:-2]
+        if "*" not in pattern:
+            return path.startswith(pattern)
+        return fnmatch.fnmatchcase(path, pattern + "*")
     return fnmatch.fnmatchcase(path, pattern)
 
 
-def jobs_for(files, event="pull_request"):
+def jobs_for(files, event="pull_request", workflow=None, keys=None, root="."):
     files = [f.strip() for f in files if f.strip()]
     if event == "push":
-        return list(ON_MAIN)
+        # No list of the merged files: every job of ON_MAIN_IF
+        return list(ON_MAIN) + [
+            j for j, ps in ON_MAIN_IF.items() if not files or any(matches(f, p) for f in files for p in ps)
+        ]
     if event != "pull_request" or not files:
         return list(JOBS)
-    everything = any(
-        any(matches(f, p) for p in SHARED) or not any(matches(f, p) for p in KNOWN) for f in files
-    )
-    return [
-        j
-        for j in JOBS
-        if (everything and not own_paths_only(j)) or any(matches(f, p) for f in files for p in patterns(j))
-    ]
+    picked = set()
+    everything = False
+    for f in files:
+        if f.startswith(".github/"):
+            picked.update(github_jobs(f, workflow, root))
+            picked.update(j for j in JOBS if any(matches(f, p) for p in patterns(j)))
+        elif f == OPENAPI:
+            picked.update(OPENAPI_JOBS)
+        elif f == COMMANDS:
+            picked.update(COMMANDS_JOBS)
+        elif f.startswith(LANG):
+            picked.update(lang_jobs(keys, root))
+        elif any(matches(f, p) for p in SHARED) or not any(matches(f, p) for p in KNOWN):
+            everything = True
+        else:
+            picked.update(j for j in JOBS if any(matches(f, p) for p in patterns(j)))
+    return [j for j in JOBS if j in picked or j == "checks" or (everything and not own_paths_only(j))]
 
 
 def _names(ps):
@@ -201,6 +416,19 @@ def table():
     for name, ps in GROUPS.items():
         out += _rows(name, width, _names(ps))
     out.append("#")
+    out += _rows("openapi.json", width, OPENAPI_JOBS)
+    out += _rows("commands.json", width, COMMANDS_JOBS)
+    out += _rows("lang/*.json", width, LANG_JOBS)
+    pad = "#   %-*s  " % (width, "")
+    out.append(pad + "and for a key of apps/mobile/l10n/keys.json, api_errors.*")
+    out.append(pad + "or server.*:")
+    out += _rows("", width, APP_JOBS)
+    out.append("#   %-*s  %s" % (width, ".github", "the jobs whose block in ci.yml, or an action they"))
+    out.append(pad + "use, names the file or its folder; for ci.yml the jobs")
+    out.append(pad + "whose block changed, every job when the part before")
+    out.append(pad + "jobs: or the job changes changed; the repo checks for")
+    out.append(pad + "a file no job names")
+    out.append("#")
     out.append("#   These run every job but the ones marked, and so does any path no")
     out.append("#   rule names:")
     out += _rows("", width, _names(SHARED))
@@ -208,18 +436,58 @@ def table():
     out += _rows("", width, DOCS_ONLY)
     out.append("#   A merge to main runs:")
     out += _rows("", width, ON_MAIN)
+    out.append("#   and, when the merged commits touch their paths:")
+    for job, ps in ON_MAIN_IF.items():
+        out += _rows(job, width, _names(ps))
     return out
+
+
+def from_git(rev, files):
+    """ci.yml at rev and now, and the keys of the language files that changed
+    since rev; None for what git cannot tell."""
+    import json
+    import subprocess
+
+    def at(path):
+        r = subprocess.run(["git", "show", "%s:%s" % (rev, path)], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+
+    def now(path):
+        try:
+            with open(path, encoding="utf-8") as f:
+                return f.read()
+        except OSError:
+            return None
+
+    workflow = None
+    base = at(WORKFLOW)
+    if base is not None and now(WORKFLOW) is not None:
+        workflow = (base, now(WORKFLOW))
+    keys = set()
+    try:
+        for f in files:
+            if f.startswith(LANG) and f.endswith(".json"):
+                a, b = at(f), now(f)
+                keys |= changed_keys(json.loads(a) if a else {}, json.loads(b) if b else {})
+    except ValueError:
+        keys = None
+    return workflow, keys
 
 
 def main(argv):
     ap = argparse.ArgumentParser()
     ap.add_argument("--event", default="pull_request")
     ap.add_argument("--table", action="store_true")
+    ap.add_argument("--base-rev", help="the commit the change is made on (git), to read ci.yml and the texts as they were")
     args = ap.parse_args(argv)
     if args.table:
         print("\n".join(table()))
         return 0
-    for job in jobs_for(sys.stdin.read().splitlines(), args.event):
+    files = [f.strip() for f in sys.stdin.read().splitlines() if f.strip()]
+    workflow, keys = None, None
+    if args.base_rev:
+        workflow, keys = from_git(args.base_rev, files)
+    for job in jobs_for(files, args.event, workflow, keys):
         print(job)
     return 0
 

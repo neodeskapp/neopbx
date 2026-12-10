@@ -225,7 +225,7 @@ type Call struct {
 	wakeDevices    map[string]Device
 	declinedWake   map[string]bool
 	pendingAnswers map[*Leg]*pendingAnswer
-	heldGiveUp     *heldGiveUp // a no answer that waits for a woken phone (pending.go)
+	noAnswerWaits  []*noAnswerWait // steps at no answer that wait for a woken phone (pending.go)
 	caller         *Leg
 	legs           []*Leg
 	bridge         asterisk.BridgeID
@@ -376,8 +376,11 @@ func (e *Engine) routeDeviceCall(c *Call, ch asterisk.Channel) {
 	c.setCaller(dev, from)
 	pctx, pcancel := e.command()
 	code := e.pickupCode(pctx)
+	// An emergency number is never a pickup, also when it starts like the
+	// code ("#31#112" and a code "#3").
+	pickup := code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) && !e.emergencyNumber(pctx, ch.Dialplan.Extension)
 	pcancel()
-	if code != "" && strings.HasPrefix(ch.Dialplan.Extension, code) {
+	if pickup {
 		e.pickup(c, from, ch.Dialplan.Extension, strings.TrimPrefix(ch.Dialplan.Extension, code))
 		return
 	}
@@ -803,7 +806,7 @@ func (c *Call) Enter(app Application) {
 		old.Leave(c)
 	}
 	c.abortPendingAnswers(nil, false)
-	c.heldGiveUp = nil
+	c.dropWaits()
 	c.cancelTimers()
 	c.clearWake()
 	c.app = app
@@ -820,11 +823,10 @@ func (c *Call) GiveUp(outcome Outcome, cause asterisk.Cause) {
 	if c.ended {
 		return
 	}
-	if outcome == OutcomeNoAnswer && c.answerPending() {
-		c.heldGiveUp = &heldGiveUp{outcome: outcome, cause: cause}
+	if outcome == OutcomeNoAnswer && c.AwaitPendingAnswer("", func() { c.GiveUp(outcome, cause) }) {
 		return
 	}
-	c.heldGiveUp = nil
+	c.dropWaits()
 	c.closeSegment(string(outcome))
 	if c.e.cfg.Next != nil {
 		if next := c.e.cfg.Next(c, outcome); next != nil {
@@ -863,7 +865,7 @@ func (c *Call) Connect(leg *Leg) {
 		old.Leave(c)
 	}
 	c.abortPendingAnswers(leg, true)
-	c.heldGiveUp = nil
+	c.dropWaits()
 	pickedUp := c.pickedUp
 	c.pickedUp = false
 	c.cancelTimers()
@@ -1005,6 +1007,7 @@ func (c *Call) End(outcome Outcome, by EndedBy, cause asterisk.Cause) {
 	}
 	c.abortMove()
 	c.abortPendingAnswers(nil, false)
+	c.dropWaits()
 	c.endCompanions()
 	c.ended = true
 	c.cancelTimers()

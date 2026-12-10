@@ -61,7 +61,10 @@ func run() error {
 	if err := api.signInAndStepUp("e2e_owner", password); err != nil {
 		return fmt.Errorf("admin sign-in: %w", err)
 	}
-	if driverCmd != "" {
+	// The emulator reaches this machine as 10.0.2.2; the desktop app runs on
+	// it and needs no help.
+	desktop := os.Getenv("CALL_ENGINE_DESKTOP") == "1"
+	if driverCmd != "" && !desktop {
 		if err := api.configureEmulatorICECandidates(); err != nil {
 			return fmt.Errorf("configure emulator ICE candidates: %w", err)
 		}
@@ -182,9 +185,13 @@ func run() error {
 	if driverCmd != "" {
 		fmt.Printf("asterisk_test: running external driver (control %s, port %d)\n", ctlURL, ctlPort)
 		cmd = exec.CommandContext(ctx, "bash", "-c", driverCmd)
+		controlHost := "10.0.2.2"
+		if desktop {
+			controlHost = "127.0.0.1"
+		}
 		cmd.Env = append(os.Environ(),
 			fmt.Sprintf("NEOPBX_CONTROL_PORT=%d", ctlPort),
-			fmt.Sprintf("NEOPBX_CONTROL_URL=http://10.0.2.2:%d", ctlPort),
+			fmt.Sprintf("NEOPBX_CONTROL_URL=http://%s:%d", controlHost, ctlPort),
 			"NEOPBX_HOST_CONTROL_URL="+ctlURL,
 		)
 	} else {
@@ -299,6 +306,7 @@ func (c *controlServer) start(listenAddr string) (string, int, func(), error) {
 	c.addAndroidSteps(mux)
 	c.addPushSteps(mux)
 	c.addCarSteps(mux)
+	c.addDesktopSteps(mux)
 
 	ln, err := net.Listen("tcp", listenAddr)
 	if err != nil {

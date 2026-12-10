@@ -282,6 +282,11 @@ A directory account steps up with its directory password. The password must prov
 own account: when the directory's entry for the account's name belongs to another account now, the
 step-up fails. Either kind of account adds its first passkey after such a step-up.
 
+A provider's `picture` claim becomes the person's profile picture, fetched beside the sign-in
+through the provider's allowed networks; the sign-in never waits for it (see "Profile pictures"
+in [accounts.md](accounts.md)). Answers of the token and userinfo endpoints may have 4 MiB,
+because a provider may put an uploaded picture into both as a `data:` address.
+
 ## Sign-in button icons
 
 Open Settings, Single sign-on, and edit a saved provider. Choose a file next to the button name
@@ -313,6 +318,9 @@ is asked for as for a local one.
 
 Connections are StartTLS by default, LDAPS or plain on request. Certificates are verified against
 the system's authorities and an optional CA certificate unless **Skip certificate check** is on.
+
+The entry's `thumbnailPhoto`, else its `jpegPhoto`, becomes the person's profile picture at each
+directory sign-in unless they set their own (see "Profile pictures" in [accounts.md](accounts.md)).
 
 ## Where the server may connect
 

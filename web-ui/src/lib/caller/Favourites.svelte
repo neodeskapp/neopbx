@@ -30,7 +30,7 @@
 						class="who"
 						onclick={() => (ui.selected = { kind: 'person', extensionId: c.extension_id })}
 					>
-						<Avatar name={c.name} />
+						<Avatar name={c.name} number={c.number} />
 						<span class="copy"
 							><strong>{c.name}</strong><span><PresenceMark mark={p.mark} label={t(p.key)} /></span></span
 						>

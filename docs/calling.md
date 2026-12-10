@@ -39,8 +39,9 @@ The code:
 Every internal number someone can dial is a row of `numbers` with its kind and the id of what owns
 it. Extensions take their numbers through `calling.Reserve`, and ring groups, queues, IVR menus,
 parking and conference rooms will too, so two things can never share a number. An internal number
-has 2 to 8 digits, does not start with 0 and is no emergency number of the server's country. In
-multi-company mode (decision P14) it lies in its department's range.
+has 2 to 8 digits, does not start with 0 and is no emergency number of the server's country (no
+other form of one, see below, has that shape). In multi-company mode (decision P14) it lies in its
+department's range.
 
 `GET /api/numbers` lists what is taken, `GET /api/numbers/free` suggests free numbers (in the
 department's range, else 100 to 999), `GET /api/numbers/{number}` says who owns one.
@@ -195,19 +196,42 @@ Every number of the outside world is stored and compared in E.164 (`+49302312500
 country-specific is data in `numbering/countries/<country>.json`:
 
 - the country code, the international prefix (`00`) and the national prefix (`0`);
-- the emergency numbers (110, 112) and the prefixes people dial before them out of habit (`0`, so
-  `0112` is an emergency call and goes out as `112`; this settles #36);
+- the emergency numbers (Germany's 110 and 112, the lists of Austria and Switzerland in
+  [trunks-and-call-rules.md](trunks-and-call-rules.md)) and the prefixes people dial before them
+  out of habit (`0`, so `0112` is an emergency call and goes out as `112`; this settles #36);
 - the prefix that hides the caller's number for one call (`#31#`);
 - the mobile ranges, and the ranges refused by default: premium rate (0900), mass traffic (0137),
   directory enquiry (0118), innovative services (012), and two international networks;
 - classes of special ranges (`classes`: shared-cost 0180, personal 0700, freephone 0800, national
   032), which rules can treat as data (#411).
 
+An emergency number is an emergency call in every form a phone, an app, a link or a redial can
+carry it, and goes out as the bare number. `numbering.Plan.EmergencyForms` derives the forms from
+the plan alone, so a new country's file brings them with it. For Germany's 112:
+
+- `112`, and with the national or an outside-line 0: `0112`;
+- in international form, also with the national 0 kept by mistake: `+49112`, `+490112`,
+  `0049112`, `00490112`;
+- after a plus or `00` alone: `+112`, `00112` (no number of any country is that short);
+- the national and the `00` forms after an outside-line 0: `00112`, `00049112`, `000490112`;
+- each of these after the code that hides or shows the caller's number for one call: `#31#112`,
+  `*31#+49112` (an emergency call always shows it);
+- each written with spaces, also no-break spaces, tabs, hyphens, dots, slashes or brackets, as a
+  `tel:` link or a contact carries them (`+49 (0) 112`, `0049-112`).
+
+Only these whole forms match, and a number with any other character is no emergency number
+(`112,1`, `11x2`). `1120`, `112112`, `+491120`, `+4930112`, `049112` (which reads as a national
+number) and other countries' emergency numbers (`+43112`) are ordinary numbers. So is E.164
+without its plus, `49112`: with an area code that is a local number, and NeoPBX reads no other
+number that way. Emergency numbers come before everything else: the engine checks them first
+(`engine.Decide`), before dial codes and the pickup code, and no internal number can be one.
+Through the failsafe exactly the same strings reach the emergency route (asterisk-config.md).
+
 `numbering.Plan` turns what a person dials into E.164 (`Dialled`, with the server's area code for
 local numbers), what a provider sends into E.164 (`Received`), and E.164 into the form a provider
 wants (`Format`: `e164`, `e164_no_plus`, `national`, `international_00`). The server's country and
-area code are calling settings (`PATCH /api/calling/settings`). Germany is the first country;
-another country is a new file.
+area code are calling settings (`PATCH /api/calling/settings`). Germany, Austria and Switzerland
+have a plan; another country is a new file.
 
 The refused ranges are a table an admin changes (`/api/refused-ranges`); the country's defaults go
 in once, at the first start.
@@ -274,6 +298,20 @@ At call time the engine tries the trunks in order (`engine.OutboundDial`):
 - The trunk's leg is made without a caller channel, with the caller ID in `CONNECTEDLINE(...)`:
   chan_pjsip writes From and P-Asserted-Identity from the outgoing channel's connected line. A
   provider that reads P-Preferred-Identity gets it through `PJSIP_HEADER(add,...)`.
+
+### Numbers in SIP URIs
+
+A phone names what it calls or transfers to with a SIP URI, such as `sip:203@pbx.example`.
+NeoPBX routes by the number, the URI's user part, with the rules above; it does not look at the
+URI's host. Asterisk passes on only the user part, for a call (the dialled extension) as for a
+transfer (Refer-To). So `sip:203@another-system.example` rings this server's 203, and
+`sip:+493023125099@provider.example` goes out by the outbound rules like the number itself, with
+the extension's rights.
+
+This is a choice and not a gap: phones put this server's name, one of its addresses, a name it has
+on the LAN or the To URI of an earlier call into these URIs, and the host does not tell this
+server apart from another one. Another phone system is reached through a bridge and its prefix
+([bridges.md](bridges.md)), an outside number through a trunk.
 
 ### Emergency calls
 

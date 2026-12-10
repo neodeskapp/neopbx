@@ -178,7 +178,7 @@
 							checked={kind === 'direct' ? pickedId === p.id : groupIds.includes(p.id)}
 							onpick={() => (kind === 'direct' ? (pickedId = p.id) : toggleMember(p.id))}
 						>
-							{#snippet start()}<Avatar name={p.name} />{/snippet}
+							{#snippet start()}<Avatar name={p.name} id={p.id} />{/snippet}
 						</Option>
 					{/each}
 				</Rows>
@@ -238,6 +238,10 @@
 	.field textarea {
 		min-height: 84px;
 		resize: vertical;
+	}
+	/* Quiet keeps the browser's own select arrow (the console's base styles draw their own) */
+	.field select {
+		appearance: auto;
 	}
 	.field input:focus-visible,
 	.field select:focus-visible,

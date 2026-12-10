@@ -3,16 +3,14 @@
 // (pbxcli/commands.json):
 //
 //	go run ./cmd/clidocs -out /tmp/clidocs -version 0.1.0
-//	go run ./cmd/clidocs -out ../docs/cli-reference
 //
 // It writes index.md (usage, sign-in, the groups, the flags every command
 // has, the environment, the exit statuses), one <group>.md per group with
 // every command, excluded.md with the routes the command line leaves out
 // and why, and commands.json, what `neopbx describe` prints. The website's
-// cli-reference.ts takes the pages from there. The repository keeps a
-// copy without a version in docs/cli-reference; a test fails when it is
-// not what clidocs writes. -out removes the .md and .json files it does
-// not write, so a group that is gone loses its page.
+// cli-reference.ts runs it and takes the pages from there; the repository
+// keeps no copy. -out removes the .md and .json files it does not write,
+// so a group that is gone loses its page.
 package main
 
 import (

@@ -1,10 +1,16 @@
 package callflows
 
 import (
+	"bytes"
+	"context"
+	"io"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/fake"
 )
 
 // A message the caller ends by hanging up is kept (#1021): the flow takes
@@ -276,4 +282,64 @@ func TestTheStopWaitsForAFlowsWorkAWhile(t *testing.T) {
 	if r.WaitAtMost(50 * time.Millisecond) {
 		t.Error("the work is still out, and the wait said it came back")
 	}
+}
+
+// cutFirst hands out the first stored recording cut off, as Asterisk does
+// while it still closes the file of a recording stopped by a hang-up.
+type cutFirst struct {
+	*fake.Fake
+	mu    sync.Mutex
+	reads int
+}
+
+func (c *cutFirst) StoredRecording(ctx context.Context, name string, w io.Writer) error {
+	c.mu.Lock()
+	c.reads++
+	first := c.reads == 1
+	c.mu.Unlock()
+	if !first {
+		return c.Fake.StoredRecording(ctx, name, w)
+	}
+	var buf bytes.Buffer
+	if err := c.Fake.StoredRecording(ctx, name, &buf); err != nil {
+		return err
+	}
+	_, err := w.Write(buf.Bytes()[:40])
+	return err
+}
+
+// A silent message ended by a hang-up is no message also when the file
+// does not read at once: the flow reads it again instead of keeping it
+// unchecked.
+func TestASilentRecordingIsCheckedWhenItsFileComesLate(t *testing.T) {
+	d := newFlow().variable("message", "string", "").node("start", TypeStart, StartConfig{}).
+		node("rec", TypeRecord, RecordConfig{Prompts: prompt("flow.record_after_tone"), Variable: "message", MaxSeconds: 60,
+			SilenceSeconds: 5, Beep: true, StopKey: "#"}).
+		node("mail", TypeEmail, EmailConfig{To: "office@fernhill.example", Subject: "Message", Body: "Recording {{message}}"}).
+		node("bye", TypeDisconnect, bye()).node("empty", TypeDisconnect, DisconnectConfig{}).
+		edge("start", "next", "rec").edge("rec", "recorded", "mail").edge("rec", "empty", "empty").
+		edge("mail", "sent", "bye").edge("mail", "failed", "bye").Document
+	h := newHarness(t, d)
+	cut := &cutFirst{Fake: h.ast}
+	h.rt.SetRecordings(cut)
+	h.callIn()
+	h.advance(4 * time.Second)
+	if err := h.ast.MuteRecording(t.Context(), "callflows/1-c1-1"); err != nil {
+		t.Fatal(err)
+	}
+	h.advance(3 * time.Second)
+	h.trunk.HangUp()
+	h.settle()
+	h.rt.Wait()
+	h.settle()
+	h.mailer.mu.Lock()
+	mails := len(h.mailer.sent)
+	h.mailer.mu.Unlock()
+	if mails != 0 || cut.reads < 2 {
+		t.Errorf("%d mails after %d reads", mails, cut.reads)
+	}
+	if !slices.Contains(h.ast.Actions(), "delete-stored-recording callflows/1-c1-1") {
+		t.Errorf("the silent recording stayed: %q", h.ast.Actions())
+	}
+	h.clean()
 }

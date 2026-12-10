@@ -193,6 +193,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callJoin => 'Об’єднати';
 
   @override
+  String get callKeyOffOnHold => 'Працює, щойно ви відновите виклик';
+
+  @override
+  String get callKeyOffReconnecting => 'Знову працюватиме, щойно виклик відновиться';
+
+  @override
+  String get callKeyOffTwoCalls => 'Працює з одним викликом: спершу об\'єднайте або завершіть інший';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Працює, щойно на виклик відповіли';
+
+  @override
   String get callMicOpen => 'Відкрити налаштування телефона';
 
   @override
@@ -1480,6 +1492,69 @@ class AppLocalizationsUk extends AppLocalizations {
   String get deleteLabel => 'Видалити';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Із посилання $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Спершу додай телефонну систему, а потім відкрий посилання знову.';
+
+  @override
+  String get desktopLinkPrefill => 'Вставити на клавіатуру';
+
+  @override
+  String get desktopLinkTitle => 'Виклик за телефонним посиланням';
+
+  @override
+  String get desktopOpenLinks => 'Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX';
+
+  @override
+  String get desktopRemoveFromComputer => 'Вилучити з цього комп\'ютера';
+
+  @override
+  String get desktopSameAsComputer => 'Як на комп\'ютері';
+
+  @override
+  String get desktopStartAtSignIn => 'Запускати NeoPBX під час входу на цей комп\'ютер';
+
+  @override
+  String get desktopStartTitle => 'Запуск і телефонні посилання';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Питати перед дзвінком зі смуги';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Подзвонити $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Край екрана';
+
+  @override
+  String get desktopStripEdgeLeft => 'Ліворуч';
+
+  @override
+  String get desktopStripEdgeRight => 'Праворуч';
+
+  @override
+  String get desktopStripFold => 'Згорнути';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS не залишає застосункам вільного краю екрана, тож інші вікна можуть опинитися під NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Цей робочий стіл не дає застосункам місця біля краю екрана, тому NeoPBX відкривається звичайним вікном.';
+
+  @override
+  String get desktopStripOpen => 'Відкрити';
+
+  @override
+  String get desktopStripSearch => 'Ім’я або номер';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Подзвонити $name ще раз, $number';
   }
@@ -2638,6 +2713,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Твоя телефонна система спершу вимагає другий фактор. Налаштуй його у вебконсолі, а потім увійди тут.';
+
+  @override
+  String get signInNoKeyring =>
+      'На цьому комп’ютері немає в’язки ключів, щоб безпечно зберегти твій вхід. Налаштуй GNOME Keyring або KWallet і спробуй ще раз.';
 
   @override
   String get signInNoMethods => 'Ця телефонна система не пропонує жодного способу входу для цього застосунку.';

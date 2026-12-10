@@ -41,6 +41,9 @@ type Person struct {
 	EmailVerified bool
 	Name          string
 	Groups        []string
+	// Picture is the picture claim (an https or data: address), left
+	// out when "".
+	Picture string
 }
 
 // Spoil names a way to spoil the next ID token.
@@ -337,6 +340,9 @@ func (p *Provider) token(w http.ResponseWriter, r *http.Request) {
 		"preferred_username": g.person.Username, "email": g.person.Email, "email_verified": g.person.EmailVerified,
 		"name": g.person.Name, "groups": g.person.Groups,
 	}
+	if g.person.Picture != "" {
+		claims["picture"] = g.person.Picture
+	}
 	switch spoil {
 	case WrongAudience:
 		claims["aud"] = "another-client"
@@ -399,6 +405,9 @@ func (p *Provider) userinfo(w http.ResponseWriter, r *http.Request) {
 	info := map[string]any{
 		"sub": person.Subject, "preferred_username": person.Username, "email": person.Email,
 		"email_verified": person.EmailVerified, "name": person.Name, "groups": person.Groups,
+	}
+	if person.Picture != "" {
+		info["picture"] = person.Picture
 	}
 	if spoil == UserinfoOtherEmail {
 		info["email"] = OtherEmail

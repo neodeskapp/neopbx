@@ -368,7 +368,7 @@
 	}
 	.contents dt {
 		flex-basis: 100%;
-		font-weight: 600;
+		font-weight: var(--strong);
 		color: var(--text);
 	}
 	.contents dd {
@@ -380,6 +380,6 @@
 	.file-label {
 		display: block;
 		margin-block-end: var(--space-1);
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 </style>

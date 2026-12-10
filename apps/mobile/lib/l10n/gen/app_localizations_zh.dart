@@ -190,6 +190,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callJoin => '合并';
 
   @override
+  String get callKeyOffOnHold => '恢复通话后可用';
+
+  @override
+  String get callKeyOffReconnecting => '通话恢复后可再次使用';
+
+  @override
+  String get callKeyOffTwoCalls => '仅一路通话时可用：请先合并或结束另一路';
+
+  @override
+  String get callKeyOffUntilAnswered => '接通后可用';
+
+  @override
   String get callMicOpen => '打开手机设置';
 
   @override
@@ -1472,6 +1484,67 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteLabel => '删除';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '来自 $scheme 链接';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '请先添加电话系统，然后重新打开链接。';
+
+  @override
+  String get desktopLinkPrefill => '填入拨号盘';
+
+  @override
+  String get desktopLinkTitle => '通过电话链接拨号';
+
+  @override
+  String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopRemoveFromComputer => '从此电脑移除';
+
+  @override
+  String get desktopSameAsComputer => '跟随电脑';
+
+  @override
+  String get desktopStartAtSignIn => '登录这台电脑时启动 NeoPBX';
+
+  @override
+  String get desktopStartTitle => '启动和电话链接';
+
+  @override
+  String get desktopStripAskBeforeCall => '从侧边栏拨号前先询问';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '要呼叫 $name 吗？';
+  }
+
+  @override
+  String get desktopStripEdge => '屏幕边缘';
+
+  @override
+  String get desktopStripEdgeLeft => '左侧';
+
+  @override
+  String get desktopStripEdgeRight => '右侧';
+
+  @override
+  String get desktopStripFold => '收起';
+
+  @override
+  String get desktopStripMacCovers => 'macOS 不会为应用保留屏幕边缘，因此其他窗口可能位于 NeoPBX 下方。';
+
+  @override
+  String get desktopStripNoDock => '这个桌面不让应用占用屏幕边缘，因此 NeoPBX 以普通窗口打开。';
+
+  @override
+  String get desktopStripOpen => '打开';
+
+  @override
+  String get desktopStripSearch => '姓名或号码';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '再次呼叫 $name，$number';
   }
@@ -2603,6 +2676,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
 
   @override
+  String get signInNoKeyring => '这台电脑没有可安全保存登录信息的密钥环。请设置 GNOME Keyring 或 KWallet 后重试。';
+
+  @override
   String get signInNoMethods => '此电话系统未提供适用于此应用的登录方式。';
 
   @override
@@ -3505,6 +3581,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callJoin => '合併';
+
+  @override
+  String get callKeyOffOnHold => '恢復通話後可用';
+
+  @override
+  String get callKeyOffReconnecting => '通話恢復後可再次使用';
+
+  @override
+  String get callKeyOffTwoCalls => '僅一通通話時可用：請先合併或結束另一通';
+
+  @override
+  String get callKeyOffUntilAnswered => '接通後可用';
 
   @override
   String get callMicOpen => '開啟手機設定';
@@ -4789,6 +4877,67 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get deleteLabel => '刪除';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '來自 $scheme 連結';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '請先新增電話系統，再重新開啟連結。';
+
+  @override
+  String get desktopLinkPrefill => '填入撥號盤';
+
+  @override
+  String get desktopLinkTitle => '透過電話連結撥號';
+
+  @override
+  String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopRemoveFromComputer => '從這台電腦移除';
+
+  @override
+  String get desktopSameAsComputer => '跟隨電腦';
+
+  @override
+  String get desktopStartAtSignIn => '登入這台電腦時啟動 NeoPBX';
+
+  @override
+  String get desktopStartTitle => '啟動和電話連結';
+
+  @override
+  String get desktopStripAskBeforeCall => '從側邊列撥號前先詢問';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '要撥給 $name 嗎？';
+  }
+
+  @override
+  String get desktopStripEdge => '螢幕邊緣';
+
+  @override
+  String get desktopStripEdgeLeft => '左側';
+
+  @override
+  String get desktopStripEdgeRight => '右側';
+
+  @override
+  String get desktopStripFold => '收合';
+
+  @override
+  String get desktopStripMacCovers => 'macOS 不會為應用程式保留螢幕邊緣，因此其他視窗可能位於 NeoPBX 下方。';
+
+  @override
+  String get desktopStripNoDock => '這個桌面不讓應用程式佔用螢幕邊緣，因此 NeoPBX 以一般視窗開啟。';
+
+  @override
+  String get desktopStripOpen => '開啟';
+
+  @override
+  String get desktopStripSearch => '姓名或號碼';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '再次撥打給 $name，$number';
   }
@@ -5918,6 +6067,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
+
+  @override
+  String get signInNoKeyring => '這台電腦沒有可安全保存登入資訊的鑰匙圈。請設定 GNOME Keyring 或 KWallet 後再試一次。';
 
   @override
   String get signInNoMethods => '這個電話系統未提供適用於此 App 的登入方式。';

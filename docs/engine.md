@@ -400,7 +400,7 @@ bob := ast.AddPhone("dev-b1", asterisk.Party{Name: "Bob", Number: "202"},
 | `RespondAfter` | waits that long before it rings or says busy |
 
 A phone can also act by hand: `Dial(number)`, `Answer()`, `HangUp()` (declines a ringing call),
-`SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`, `Transfer(number)` and `AttendedTransfer()` (the events
+`SendDTMF`, `Hold` and `Resume` (the phone stops and starts its audio), `SetOnline(false)`, `Transfer(number)`, `AttendedTransfer()` and `ReferReplacing(Replaces)` (REFER with Replaces that names a number in Refer-To, a dialog Asterisk does not know, another phone's call or a call that still rings; the events
 Asterisk sends for a phone's REFER: `ChannelTransfer` when the engine set the `ari-only` handling,
 Local channels after `LetAsteriskTransfer`), and `LeaveApplication()` (the channel leaves Stasis by
 itself, as when Asterisk moves it into a bridge outside the application). `RequestHangup(id, cause)`

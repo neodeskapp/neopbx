@@ -192,6 +192,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callJoin => 'जोड़ें';
 
   @override
+  String get callKeyOffOnHold => 'कॉल फिर से शुरू करने पर काम करता है';
+
+  @override
+  String get callKeyOffReconnecting => 'कॉल वापस जुड़ने पर फिर काम करेगा';
+
+  @override
+  String get callKeyOffTwoCalls => 'एक कॉल के साथ काम करता है: पहले दूसरी कॉल जोड़ें या समाप्त करें';
+
+  @override
+  String get callKeyOffUntilAnswered => 'कॉल उठाए जाने पर काम करता है';
+
+  @override
   String get callMicOpen => 'फ़ोन की सेटिंग्स खोलें';
 
   @override
@@ -1479,6 +1491,69 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deleteLabel => 'हटाएँ';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '$scheme लिंक से';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'पहले एक फ़ोन सिस्टम जोड़ें, फिर लिंक दोबारा खोलें.';
+
+  @override
+  String get desktopLinkPrefill => 'डायल पैड में डालें';
+
+  @override
+  String get desktopLinkTitle => 'फ़ोन लिंक से कॉल करें';
+
+  @override
+  String get desktopOpenLinks => 'फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें';
+
+  @override
+  String get desktopRemoveFromComputer => 'इस कंप्यूटर से हटाएँ';
+
+  @override
+  String get desktopSameAsComputer => 'कंप्यूटर के समान';
+
+  @override
+  String get desktopStartAtSignIn => 'इस कंप्यूटर में साइन इन करने पर NeoPBX शुरू करें';
+
+  @override
+  String get desktopStartTitle => 'शुरुआत और फ़ोन लिंक';
+
+  @override
+  String get desktopStripAskBeforeCall => 'स्ट्रिप से कॉल करने से पहले पूछें';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name को कॉल करें?';
+  }
+
+  @override
+  String get desktopStripEdge => 'स्क्रीन का किनारा';
+
+  @override
+  String get desktopStripEdgeLeft => 'बायाँ';
+
+  @override
+  String get desktopStripEdgeRight => 'दायाँ';
+
+  @override
+  String get desktopStripFold => 'समेटें';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS ऐप्स के लिए स्क्रीन का कोई किनारा खाली नहीं रखता, इसलिए दूसरी विंडो NeoPBX के नीचे जा सकती हैं.';
+
+  @override
+  String get desktopStripNoDock =>
+      'यह डेस्कटॉप ऐप्स को स्क्रीन के किनारे पर जगह नहीं देता, इसलिए NeoPBX एक सामान्य विंडो में खुलता है.';
+
+  @override
+  String get desktopStripOpen => 'खोलें';
+
+  @override
+  String get desktopStripSearch => 'नाम या नंबर';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name को फिर कॉल करें, $number';
   }
@@ -2632,6 +2707,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'आपका फ़ोन सिस्टम पहले दूसरा फ़ैक्टर माँगता है. उसे वेब कंसोल में सेट करें, फिर यहाँ साइन इन करें.';
+
+  @override
+  String get signInNoKeyring =>
+      'इस कंप्यूटर पर आपका साइन-इन सुरक्षित रखने के लिए कोई कीरिंग नहीं है. GNOME Keyring या KWallet सेट अप करें, फिर दोबारा कोशिश करें.';
 
   @override
   String get signInNoMethods => 'यह फ़ोन सिस्टम इस ऐप से साइन इन करने का कोई तरीका नहीं देता.';

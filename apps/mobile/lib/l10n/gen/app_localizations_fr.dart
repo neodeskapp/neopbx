@@ -196,6 +196,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callJoin => 'Réunir';
 
   @override
+  String get callKeyOffOnHold => 'Disponible dès que vous reprenez l\'appel';
+
+  @override
+  String get callKeyOffReconnecting => 'Disponible dès que l\'appel est rétabli';
+
+  @override
+  String get callKeyOffTwoCalls => 'Disponible avec un seul appel : réunissez ou terminez l\'autre d\'abord';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Disponible dès que l\'appel est décroché';
+
+  @override
   String get callMicOpen => 'Ouvrir les réglages du téléphone';
 
   @override
@@ -1486,6 +1498,69 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteLabel => 'Supprimer';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Depuis un lien $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Ajoutez d’abord un système téléphonique, puis rouvrez le lien.';
+
+  @override
+  String get desktopLinkPrefill => 'Mettre dans le clavier';
+
+  @override
+  String get desktopLinkTitle => 'Appeler depuis un lien téléphonique';
+
+  @override
+  String get desktopOpenLinks => 'Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX';
+
+  @override
+  String get desktopRemoveFromComputer => 'Retirer de cet ordinateur';
+
+  @override
+  String get desktopSameAsComputer => 'Comme l\'ordinateur';
+
+  @override
+  String get desktopStartAtSignIn => 'Démarrer NeoPBX à l\'ouverture de session sur cet ordinateur';
+
+  @override
+  String get desktopStartTitle => 'Démarrage et liens téléphoniques';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Demander avant d’appeler depuis la barre';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Appeler $name ?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Bord de l’écran';
+
+  @override
+  String get desktopStripEdgeLeft => 'Gauche';
+
+  @override
+  String get desktopStripEdgeRight => 'Droite';
+
+  @override
+  String get desktopStripFold => 'Replier';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS ne réserve aucun bord de l’écran aux applications, d’autres fenêtres peuvent donc passer sous NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Ce bureau ne laisse pas les applications occuper le bord de l’écran, NeoPBX s’ouvre donc dans une fenêtre normale.';
+
+  @override
+  String get desktopStripOpen => 'Ouvrir';
+
+  @override
+  String get desktopStripSearch => 'Nom ou numéro';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Rappeler $name, $number';
   }
@@ -2655,6 +2730,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Votre standard demande d’abord un second facteur. Configurez-le dans la console web, puis connectez-vous ici.';
+
+  @override
+  String get signInNoKeyring =>
+      'Cet ordinateur n’a pas de trousseau pour garder votre connexion en sécurité. Configurez GNOME Keyring ou KWallet, puis réessayez.';
 
   @override
   String get signInNoMethods => 'Ce standard ne propose aucun moyen de connexion pour cette application.';

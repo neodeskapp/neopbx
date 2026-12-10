@@ -251,9 +251,23 @@ func TestCountriesNameTheirEmergencyNumbers(t *testing.T) {
 		s := newServer(t, db, nil)
 		owner := s.setup()
 		items := owner.do("GET", "/api/calling/countries", nil).want(t, 200, "countries").items()
-		de := items[0].(map[string]any)
-		if de["country"] != "DE" || de["country_code"] != "49" || fmt.Sprint(de["emergency_numbers"]) != "[110 112]" {
-			t.Errorf("countries %v", items)
+		want := map[string]string{
+			"DE": "49 [110 112]",
+			"AT": "43 [112 122 128 133 140 141 142 144 147]",
+			"CH": "41 [112 117 118 142 143 144 145 147 1414 1415]",
+		}
+		for _, it := range items {
+			c := it.(map[string]any)
+			country, _ := c["country"].(string)
+			if w, ok := want[country]; ok {
+				if got := fmt.Sprint(c["country_code"], " ", c["emergency_numbers"]); got != w {
+					t.Errorf("%s: %s, want %s", country, got, w)
+				}
+				delete(want, country)
+			}
+		}
+		if len(want) > 0 {
+			t.Errorf("countries %v lack %v", items, want)
 		}
 	})
 }

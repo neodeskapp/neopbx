@@ -447,12 +447,45 @@ func (f *Fake) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRequ
 		format:   req.Format,
 		vars:     map[string]string{},
 	}
-	f.channels[c.ID] = c
-	f.afterLocked(c, f.externalEnterDelay, func() {
-		c.inApp = true
-		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel})
-	})
+	create := func() {
+		f.channels[c.ID] = c
+		f.afterLocked(c, f.externalEnterDelay, func() {
+			c.inApp = true
+			f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel})
+		})
+	}
+	if d := f.externalLate; d > 0 {
+		// Asterisk gets to the request late: the answer does not come in
+		// time and the channel appears d later.
+		f.externalLate = 0
+		f.clock.AfterFunc(d, func() {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			if _, ok := f.channels[c.ID]; !ok {
+				c.CreatedAt = f.clock.Now()
+				create()
+			}
+		})
+		f.recordLocked("lost the answer to %s", op)
+		f.mu.Unlock()
+		<-ctx.Done()
+		f.mu.Lock()
+		return asterisk.Channel{}, &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: ctx.Err()}
+	}
+	create()
+	if err := f.loseAnswerLocked(ctx, op); err != nil {
+		return asterisk.Channel{}, err
+	}
 	return c.Channel, nil
+}
+
+// MakeExternalLate makes the next ExternalMedia request lose its answer
+// and its channel appear only d later (on the fake's clock), as when
+// Asterisk gets to a request after the caller gave up on it.
+func (f *Fake) MakeExternalLate(d time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.externalLate = d
 }
 
 // SetExternalEnterDelay changes Options.ExternalEnterDelay for the

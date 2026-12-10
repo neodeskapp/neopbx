@@ -212,7 +212,7 @@
 		overflow-wrap: anywhere;
 	}
 	.speaker {
-		font-weight: 600;
+		font-weight: var(--strong);
 		margin-inline-end: var(--space-1);
 	}
 	.speaker::after {

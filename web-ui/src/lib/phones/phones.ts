@@ -6,7 +6,7 @@
  * language test finds them.
  */
 
-import type { FetchReason, Phone, PhoneModel } from '#lib/api/phones.ts';
+import type { DeskPhone, DeskSetup, FetchReason, Phone, PhoneModel } from '#lib/api/phones.ts';
 
 /**
  * The MAC address in what a person typed or a barcode scanner sent:
@@ -96,7 +96,8 @@ export const UNCONFIRMED_KEY: Record<string, string> = {
 	notify_events: 'phones.unconfirmed_notify_events',
 	first_contact_switch: 'phones.unconfirmed_first_contact_switch',
 	notify_auth: 'phones.unconfirmed_notify_auth',
-	redirect_partner: 'phones.unconfirmed_redirect_partner'
+	redirect_partner: 'phones.unconfirmed_redirect_partner',
+	tls_versions: 'phones.unconfirmed_tls_versions'
 };
 
 export function unconfirmedKeys(codes: readonly string[]): string[] {
@@ -114,11 +115,32 @@ export type PhonesTab = (typeof TABS)[number];
 export interface PhonesView {
 	tab: PhonesTab;
 	search: string;
+	/** How the phones are set up, '' for both */
+	setup: '' | DeskSetup;
 	vendor: string;
 	page: number;
 }
 
-/** The view of /phones from its address: ?tab=&q=&vendor=&page= */
+export type RegistrationKey = 'phones.registered' | 'phones.not_registered' | 'phones.registration_unknown';
+
+/** Whether a desk phone is registered now, as the list says it */
+export function registrationState(p: Pick<DeskPhone, 'registration'>): {
+	key: RegistrationKey;
+	tone: string;
+} {
+	if (p.registration === 'online') return { key: 'phones.registered', tone: 'good' };
+	if (p.registration === 'offline') return { key: 'phones.not_registered', tone: 'warning' };
+	return { key: 'phones.registration_unknown', tone: 'neutral' };
+}
+
+/** The page of a desk phone: a provisioned one's own, else the by-hand values of its device */
+export function deskPhonePath(p: Pick<DeskPhone, 'phone_id' | 'device_id'>): string | null {
+	if (p.phone_id) return `/admin/devices/phones/${encodeURIComponent(p.phone_id)}`;
+	if (p.device_id) return `/admin/devices/phones/by-hand/${encodeURIComponent(p.device_id)}`;
+	return null;
+}
+
+/** The view of /phones from its address: ?tab=&q=&setup=&vendor=&page= */
 export function phonesViewFromParams(params: { get(name: string): string | null }): PhonesView {
 	const tab = params.get('tab') ?? '';
 	const page = Number(params.get('page'));
@@ -126,6 +148,10 @@ export function phonesViewFromParams(params: { get(name: string): string | null 
 	return {
 		tab: (TABS as readonly string[]).includes(tab) ? (tab as PhonesTab) : 'phones',
 		search: params.get('q')?.trim() ?? '',
+		setup:
+			params.get('setup') === 'automatic' || params.get('setup') === 'manual'
+				? (params.get('setup') as DeskSetup)
+				: '',
 		vendor: /^[a-z0-9]{1,32}$/.test(vendor) ? vendor : '',
 		page: Number.isInteger(page) && page > 1 ? page : 1
 	};
@@ -136,6 +162,7 @@ export function phonesViewSearch(v: PhonesView): string {
 	const p = new URLSearchParams();
 	if (v.tab !== 'phones') p.set('tab', v.tab);
 	if (v.search) p.set('q', v.search);
+	if (v.setup) p.set('setup', v.setup);
 	if (v.vendor) p.set('vendor', v.vendor);
 	if (v.page > 1) p.set('page', String(v.page));
 	const s = p.toString();

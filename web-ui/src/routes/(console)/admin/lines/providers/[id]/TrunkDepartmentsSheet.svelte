@@ -119,7 +119,7 @@
 		padding: var(--space-2) 0;
 		color: var(--text-muted);
 		font-size: var(--text-sm);
-		font-weight: 600;
+		font-weight: var(--strong);
 		text-align: start;
 	}
 	.assign td {

@@ -1,0 +1,221 @@
+{
+  "format": 1,
+  "id": "drei-sip-connect",
+  "country": "AT",
+  "provider": "Drei",
+  "product": "SIP Connect",
+  "aliases": [
+    "Tele2",
+    "Tele2 Business SIP Connect"
+  ],
+  "sources": [
+    {
+      "url": "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.drei.at/media/common/info/agb/fruehere-agb/lb-sip-connect-august2010.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "drei-access",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "registrar": {
+        "input": "host",
+        "dns": "naptr_srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5083,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "dial_formats": [
+        "national",
+        "e164"
+      ],
+      "media": {
+        "t38": false
+      },
+      "quirks": [
+        "The login is user@domain with a password from Drei; the domain is the registrar, which Drei publishes with NAPTR and SRV records. Without them Drei names 62.218.251.59 port 5083 (UDP) and 62.218.251.58 port 5088 (TLS).",
+        "Drei uses neither STUN, SIP over TCP nor port 5060. The Contact address must reach Drei unchanged.",
+        "Without CLIP no screening Drei appends the extension from Remote-Party-ID (or From) to the head number; with it, From is shown as written and read as international. P-Asserted-Identity must not be sent.",
+        "Incoming calls carry either the extension or the whole number in To. Fax goes as G.711; one head number per trunk.",
+        "Over a Drei internet line.",
+        "Drei keeps Tele2's 2010 description of Tele2 Business SIP Connect among its earlier terms: the same design (login user@domain, registrar found by NAPTR and SRV, no STUN, TCP or port 5060), then with the proxy sip-reg.utanet.at on port 5082."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/media": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/mode": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/quirks": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf",
+          "https://www.drei.at/media/common/info/agb/fruehere-agb/lb-sip-connect-august2010.pdf"
+        ],
+        "/registrar": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/transports": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/registration",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "other-access",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "registrar": {
+        "input": "host",
+        "dns": "naptr_srv"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5088
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "dial_formats": [
+        "national",
+        "e164"
+      ],
+      "media": {
+        "t38": false
+      },
+      "quirks": [
+        "The login is user@domain with a password from Drei; the domain is the registrar, which Drei publishes with NAPTR and SRV records. Without them Drei names 62.218.251.59 port 5083 (UDP) and 62.218.251.58 port 5088 (TLS).",
+        "Drei uses neither STUN, SIP over TCP nor port 5060. The Contact address must reach Drei unchanged.",
+        "Without CLIP no screening Drei appends the extension from Remote-Party-ID (or From) to the head number; with it, From is shown as written and read as international. P-Asserted-Identity must not be sent.",
+        "Incoming calls carry either the extension or the whole number in To. Fax goes as G.711; one head number per trunk.",
+        "Over another provider's internet line signalling and voice must be encrypted, and Drei has to enable the line's address first.",
+        "Drei keeps Tele2's 2010 description of Tele2 Business SIP Connect among its earlier terms: the same design (login user@domain, registrar found by NAPTR and SRV, no STUN, TCP or port 5060), then with the proxy sip-reg.utanet.at on port 5082."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/media": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/mode": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/quirks": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf",
+          "https://www.drei.at/media/common/info/agb/fruehere-agb/lb-sip-connect-august2010.pdf"
+        ],
+        "/registrar": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ],
+        "/transports": [
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

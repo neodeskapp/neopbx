@@ -192,6 +192,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callJoin => 'Gộp';
 
   @override
+  String get callKeyOffOnHold => 'Dùng được khi bạn tiếp tục cuộc gọi';
+
+  @override
+  String get callKeyOffReconnecting => 'Dùng lại được khi cuộc gọi kết nối lại';
+
+  @override
+  String get callKeyOffTwoCalls => 'Dùng được khi chỉ có một cuộc gọi: hãy gộp hoặc kết thúc cuộc kia trước';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Dùng được khi cuộc gọi được trả lời';
+
+  @override
   String get callMicOpen => 'Mở cài đặt điện thoại';
 
   @override
@@ -1478,6 +1490,69 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deleteLabel => 'Xóa';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Từ liên kết $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.';
+
+  @override
+  String get desktopLinkPrefill => 'Đưa vào bàn phím số';
+
+  @override
+  String get desktopLinkTitle => 'Gọi từ liên kết điện thoại';
+
+  @override
+  String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
+
+  @override
+  String get desktopRemoveFromComputer => 'Xóa khỏi máy tính này';
+
+  @override
+  String get desktopSameAsComputer => 'Giống máy tính';
+
+  @override
+  String get desktopStartAtSignIn => 'Khởi động NeoPBX khi bạn đăng nhập vào máy tính này';
+
+  @override
+  String get desktopStartTitle => 'Khởi động và liên kết điện thoại';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Hỏi trước khi gọi từ dải';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Gọi cho $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Cạnh màn hình';
+
+  @override
+  String get desktopStripEdgeLeft => 'Trái';
+
+  @override
+  String get desktopStripEdgeRight => 'Phải';
+
+  @override
+  String get desktopStripFold => 'Thu gọn';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS không chừa cạnh màn hình cho ứng dụng, nên cửa sổ khác có thể nằm dưới NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Màn hình nền này không cho ứng dụng giữ chỗ ở cạnh màn hình, nên NeoPBX mở thành cửa sổ thường.';
+
+  @override
+  String get desktopStripOpen => 'Mở';
+
+  @override
+  String get desktopStripSearch => 'Tên hoặc số';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Gọi lại $name, $number';
   }
@@ -2635,6 +2710,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
+
+  @override
+  String get signInNoKeyring =>
+      'Máy tính này không có chùm khóa để giữ thông tin đăng nhập của bạn an toàn. Hãy thiết lập GNOME Keyring hoặc KWallet rồi thử lại.';
 
   @override
   String get signInNoMethods => 'Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.';

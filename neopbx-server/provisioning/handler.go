@@ -388,13 +388,27 @@ func (s *Service) decideMAC(ctx context.Context, set Settings, req PhoneRequest)
 			return o
 		}
 		m := s.Catalog.Model(ph.Model)
+		if m.VendorID != id && id < m.VendorID {
+			// Two vendors spell this name alike (<mac>.cfg): the phone's own
+			// vendor answers when it knows the name too; the loop reaches it
+			if other, ok := s.Drivers[m.VendorID]; ok {
+				if spec, _, ok := other.BootstrapFile(req.File); ok && spec.Kind == FileBootstrap {
+					continue
+				}
+			}
+		}
 		if m.VendorID != id || !uaOK {
 			o := refuse(ReasonUserAgent, true)
 			o.phone, o.mac = &ph, mac
 			return o
 		}
-		// Snom's names carry the phone type: it must be the phone's model
-		if t := snomTypeMACFile.FindStringSubmatch(req.File); t != nil && !strings.EqualFold(t[1], m.UserAgentModel) {
+		// Snom's and Panasonic's names carry the phone type: it must be the
+		// phone's model
+		t := snomTypeMACFile.FindStringSubmatch(req.File)
+		if t == nil {
+			t = panasonicModelFile.FindStringSubmatch(req.File)
+		}
+		if t != nil && !strings.EqualFold(t[1], m.UserAgentModel) {
 			o := refuse(ReasonUserAgent, true)
 			o.phone, o.mac = &ph, mac
 			return o

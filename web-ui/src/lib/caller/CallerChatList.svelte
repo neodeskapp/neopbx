@@ -113,7 +113,7 @@
 					>
 						{#snippet start()}
 							{#if initials(title)}
-								<Avatar name={title} />
+								<Avatar name={title} id={c.kind === 'direct' ? c.peer?.id : null} />
 							{:else}
 								<span class="avatar-glyph" aria-hidden="true"><Glyph name="chat" size={18} /></span>
 							{/if}

@@ -64,7 +64,7 @@
 			const body = { ...v, name: v.name.trim(), department_id: v.department_id || undefined };
 			const saved = schedule
 				? await updateSchedule(schedule.id, body)
-				: await createSchedule({ ...body, hours: WEEK, holiday_sets: ['de'] });
+				: await createSchedule({ ...body, hours: WEEK });
 			toast.success(t(adding ? 'officehours.added_done' : 'officehours.saved_done', { name: saved.name }));
 			onsaved(saved);
 			onclose();

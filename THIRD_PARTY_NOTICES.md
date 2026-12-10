@@ -39,7 +39,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 | github.com/go-text/typesetting | BSD-3-Clause (or the Unlicense) | Shapes and wraps the text of report PDFs (`neopbx-server/pdfdoc`) in every script of the console's languages |
 | golang.org/x/image | BSD-3-Clause | Fax: reading uploaded WebP, BMP and colour TIFF images, and the Go fonts (also BSD-3-Clause, by Bigelow & Holmes) the cover page is set in; also part of go-text/typesetting |
-| github.com/thomas-vilte/dave-go | Apache-2.0 | DAVE, the end-to-end encryption Discord requires in voice channels ([docs/discord.md](docs/discord.md)) |
+| github.com/thomas-vilte/dave-go | Apache-2.0 | DAVE, the end-to-end encryption Discord requires in voice channels ([docs/discord.md](docs/discord.md)); carried with a small change in neopbx-server/third_party/dave-go ([NOTICE.md](neopbx-server/third_party/dave-go/NOTICE.md)) |
 | github.com/thomas-vilte/mls-go | MIT | Messaging Layer Security (RFC 9420), part of dave-go |
 | github.com/disgoorg/godave | Apache-2.0 | The DAVE session interface dave-go implements |
 | github.com/darui3018823/opus | BSD-2-Clause; a Go port of libopus (BSD-3-Clause, Xiph.Org Foundation and others) | Opus, the codec of Discord voice channels: decodes the people in a channel and encodes the callers |
@@ -163,7 +163,11 @@ licence page lists every package's licence text, which Flutter collects at build
 | material_ui, cupertino_ui | BSD-3-Clause | Flutter's Material and Cupertino widgets, which the design's widgets are built on |
 | flutter_riverpod, riverpod, state_notifier | MIT | State and dependency injection |
 | go_router | BSD-3-Clause | Navigation: the tabs and the pages over them |
-| flutter_secure_storage and its platform packages | BSD-3-Clause | The sessions in the iOS keychain and the Android keystore |
+| flutter_secure_storage and its platform packages | BSD-3-Clause | The sessions in the iOS and macOS keychain, the Android keystore and Windows' Credential Manager |
+| dbus 0.8.1 | MPL-2.0 | The sessions and the install key in the Linux keyring (the Secret Service) over D-Bus |
+| xml, petitparser | MIT | Parts of dbus |
+| file_selector and its platform packages, cross_file | BSD-3-Clause | The system's file dialog on a computer, for a setup file |
+| pointycastle 4.0.0 | MIT | The install key's P-256 signatures on Linux, which has no key store every computer has |
 | local_auth and its platform packages | BSD-3-Clause | App lock with fingerprint, face or the device's unlock prompt |
 | shared_preferences and its platform packages | BSD-3-Clause | Settings that are no secret: the phone systems, the theme, the language |
 | intl | BSD-3-Clause | The app's texts in 26 languages (with flutter_localizations from the SDK) |
@@ -174,15 +178,14 @@ licence page lists every package's licence text, which Flutter collects at build
 | rxdart | Apache-2.0 | Reactive streams used by just_audio and audio_session |
 | material_color_utilities, clock, fake_async | Apache-2.0 | Parts of material_ui and the SDK |
 | uuid, yaml | MIT | Parts of the SDK's tools that come with the packages above |
-| collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
+| collection, characters, meta, path, path_provider, plugin_platform_interface, platform, async, vector_math, web, win32, ffi, jni, objective_c, xdg_directories, http, http_parser and the other parts of the packages above | BSD-3-Clause | Parts of the packages above |
 | androidx.browser:browser 1.9.0 | Apache-2.0 | Android Auth Tab and Custom Tabs for identity provider sign-in |
 | androidx.credentials:credentials 1.5.0 | Apache-2.0 | Android Credential Manager for passkey sign-in (optional androidx.credentials:credentials-play-services-auth 1.5.0 for Android 9 to 13 compiled in only with -PneopbxEnablePlayServices=true or google-services.json) |
 | androidx.camera:camera-core, camera-camera2, camera-lifecycle, camera-view 1.4.2 | Apache-2.0 | Android camera preview and analysis for QR code setup scanning |
 | com.google.zxing:core 3.5.3 | Apache-2.0 | Android QR code decoding for one-time phone setup |
 
 Tested with `flutter_test`, `integration_test` and `flutter_driver` from the Flutter SDK
-(BSD-3-Clause), `flutter_lints` (BSD-3-Clause) and `pointycastle` 4.0.0 (MIT, used only by test
-fakes and vector checks); none of them ships in the app.
+(BSD-3-Clause) and `flutter_lints` (BSD-3-Clause); none of them ships in the app.
 
 ### Phone app fonts and images
 

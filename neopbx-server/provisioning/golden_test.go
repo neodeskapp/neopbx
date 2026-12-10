@@ -5,6 +5,8 @@ import (
 	"encoding/xml"
 	"errors"
 	"flag"
+	"fmt"
+	"hash/fnv"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,12 +17,10 @@ import (
 
 var update = flag.Bool("update", false, "write the golden files from this run")
 
-// goldenModels are the models whose files are compared with reviewed
-// golden files, at least three per vendor; every model of the vendors in
-// everyModelGolden comes on top.
-var goldenModels = []string{
-	"yealink-t54w", "yealink-t46u", "yealink-t31g",
-}
+// Every model of every vendor has golden files, so a new vendor touches
+// no shared list. A vendor listed in someModelsGolden keeps the goldens of
+// the models named there until it has all.
+var someModelsGolden = map[string][]string{}
 
 func testDrivers(t *testing.T) (*Catalog, Drivers) {
 	t.Helper()
@@ -83,19 +83,27 @@ func macFor(vendor string) string {
 		return "00005e005302"
 	case "auerswald":
 		return "00005e005304"
-	default:
+	case "yealink":
 		return "001565aabb01"
+	default:
+		// A new vendor gets an address of the documentation range
+		// 00-00-5E-00-53-00 to -FF (RFC 7042) from its name, so it needs
+		// no case here; 10 to FF leave the cases above alone
+		h := fnv.New32a()
+		h.Write([]byte(vendor))
+		return fmt.Sprintf("00005e0053%02x", 0x10+h.Sum32()%0xf0)
 	}
 }
 
-// everyModelGolden are the vendors whose every model has golden files.
-var everyModelGolden = []string{"auerswald", "fanvil", "grandstream", "snom"}
-
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)
-	ids := append([]string(nil), goldenModels...)
-	for _, vendor := range everyModelGolden {
-		for _, m := range c.Vendor(vendor).Models {
+	var ids []string
+	for _, v := range c.Vendors() {
+		if some, ok := someModelsGolden[v.ID]; ok {
+			ids = append(ids, some...)
+			continue
+		}
+		for _, m := range v.Models {
 			ids = append(ids, m.ID)
 		}
 	}
@@ -127,6 +135,12 @@ func TestGoldenFiles(t *testing.T) {
 				p.Lines = p.Lines[:m.Lines]
 				p.Keys = nil
 			}
+			if m.DECTHandsets > 0 {
+				// Line n rings on handset n, as Service.Profile writes it
+				for i := range p.Lines {
+					p.Lines[i].Handset = i + 1
+				}
+			}
 			if m.KeyCapacity() == 0 {
 				p.Keys = nil
 			} else if m.KeyCapacity() == 1 {
@@ -146,13 +160,9 @@ func TestGoldenFiles(t *testing.T) {
 				if err != nil {
 					t.Fatalf("%s: %v", spec.Name, err)
 				}
-				body := r.Body
-				if m.VendorID == "fanvil" {
-					// Git stores text fixtures with LF. Check the on-wire
-					// CRLF structure before comparing the fixture.
-					fanvilParameters(t, body)
-					body = bytes.ReplaceAll(body, []byte("\r\n"), []byte("\n"))
-				}
+				// Git stores text fixtures with LF. The vendors' readers
+				// (readsFirmwareSettings) check an on-wire CRLF structure
+				body := bytes.ReplaceAll(r.Body, []byte("\r\n"), []byte("\n"))
 				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name), body)
 				compareGolden(t, filepath.Join("testdata", "golden", id, spec.Name+".warnings"), []byte(strings.Join(r.Warnings, "\n")+"\n"))
 			}
@@ -392,6 +402,28 @@ func (s snomSettings) settings(name string) []string {
 	}
 	return out
 }
+
+var _ = checksInjection("yealink", injectionCheck{model: "yealink-t54w", read: yealinkLines})
+
+// Snom has no line label, and its driver sets no phone book and no paging
+// yet
+var _ = checksInjection("snom", injectionCheck{
+	model: "snom-d385",
+	read: func(t *testing.T, body []byte) map[string][]string {
+		s := parseSnom(t, body)
+		out := map[string][]string{}
+		for _, it := range s.Settings.Items {
+			name := it.XMLName.Local + "/" + it.Idx + "/" + it.Perm
+			out[name] = append(out[name], it.Value)
+		}
+		for _, k := range s.Keys {
+			name := "fkey/" + k.Idx + "/" + k.Context
+			out[name] = append(out[name], k.Label, k.Value)
+		}
+		return out
+	},
+	unwritten: []string{"label", "phonebook_name", "paging_label"},
+})
 
 func parseSnom(t *testing.T, body []byte) snomSettings {
 	t.Helper()

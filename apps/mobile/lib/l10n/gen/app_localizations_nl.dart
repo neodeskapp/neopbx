@@ -193,6 +193,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callJoin => 'Samenvoegen';
 
   @override
+  String get callKeyOffOnHold => 'Werkt zodra je het gesprek hervat';
+
+  @override
+  String get callKeyOffReconnecting => 'Werkt weer zodra het gesprek terug is';
+
+  @override
+  String get callKeyOffTwoCalls => 'Werkt met één gesprek: voeg het andere eerst samen of beëindig het';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Werkt zodra het gesprek is aangenomen';
+
+  @override
   String get callMicOpen => 'Instellingen van de telefoon openen';
 
   @override
@@ -1484,6 +1496,69 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deleteLabel => 'Verwijderen';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Van een $scheme-link';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.';
+
+  @override
+  String get desktopLinkPrefill => 'In kiestoetsen zetten';
+
+  @override
+  String get desktopLinkTitle => 'Bellen via telefoonlink';
+
+  @override
+  String get desktopOpenLinks => 'Open telefoonlinks (tel:, callto: en sip:) met NeoPBX';
+
+  @override
+  String get desktopRemoveFromComputer => 'Van deze computer verwijderen';
+
+  @override
+  String get desktopSameAsComputer => 'Zoals de computer';
+
+  @override
+  String get desktopStartAtSignIn => 'NeoPBX starten als je je op deze computer aanmeldt';
+
+  @override
+  String get desktopStartTitle => 'Starten en telefoonlinks';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Vragen voor bellen vanuit de balk';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name bellen?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Schermrand';
+
+  @override
+  String get desktopStripEdgeLeft => 'Links';
+
+  @override
+  String get desktopStripEdgeRight => 'Rechts';
+
+  @override
+  String get desktopStripFold => 'Inklappen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS houdt geen schermrand vrij voor apps, dus andere vensters kunnen onder NeoPBX vallen.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Deze desktop geeft apps geen plek aan de schermrand, dus NeoPBX opent als een normaal venster.';
+
+  @override
+  String get desktopStripOpen => 'Openen';
+
+  @override
+  String get desktopStripSearch => 'Naam of nummer';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name opnieuw bellen, $number';
   }
@@ -2645,6 +2720,10 @@ class AppLocalizationsNl extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.';
+
+  @override
+  String get signInNoKeyring =>
+      'Deze computer heeft geen sleutelbos om je aanmelding veilig te bewaren. Stel GNOME Keyring of KWallet in en probeer het opnieuw.';
 
   @override
   String get signInNoMethods => 'Deze telefooncentrale biedt geen manier om met deze app aan te melden.';

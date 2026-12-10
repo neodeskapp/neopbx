@@ -159,7 +159,8 @@ guard it:
   route with neither, and for a command or exclusion whose route does not exist.
 - `TestCommandsFollowTheOpenAPIFile` fails when `permission`, `public` or `list` differ from the
   route's operation, or a DELETE command is not destructive.
-- `TestTheReferenceInTheRepositoryIsCurrent` fails until `docs/cli-reference` is generated again.
+- `TestTheReferenceDocumentsEveryCommand` fails when a command is missing from its group's page
+  of the reference, and `TestClidocsWritesTheReference` when clidocs cannot write it.
 - `TestTheTableIsValidAndCoversItsGroups` fails for a group without a command and for a summary
   that is no sentence. Loading the table also refuses an unknown field, a flag name the command
   line itself takes, and args that differ from the route's path parameters.
@@ -227,11 +228,11 @@ route `GET /api/extensions` that takes `limit`, `offset` and `search`:
    {"route": "GET /api/auth/oidc/callback", "reason": "The identity provider calls it during a browser sign-in; nobody calls it by hand."}
    ```
 
-4. Generate the reference and run the tests (in `neopbx-server`):
+4. Run the tests (in `neopbx-server`). The reference is not in the repository, so there is
+   nothing to generate:
 
    ```sh
-   go run ./cmd/clidocs -out ../docs/cli-reference
-   go test ./pbxcli/ ./console/
+   go test ./pbxcli/ ./cmd/clidocs/ ./console/
    ```
 
    Shell completion is built from the table when it runs (`neopbx completion bash`), so there
@@ -246,8 +247,9 @@ route `GET /api/extensions` that takes `limit`, `offset` and `search`:
 (usage, sign-in, groups, the flags every command takes, the environment, the exit statuses),
 one `<group>.md` per group, `excluded.md` and `commands.json` (what `neopbx describe` prints).
 The website's `cli-reference.ts` runs it in a checkout and turns the files into the pages under
-`docs/command-line/reference`. The repository keeps a copy without a version in
-`docs/cli-reference`.
+[docs/command-line/reference](https://docs.neopbx.org/command-line/reference). The repository
+keeps no copy, so two pull requests that add commands never conflict in it; to read the pages
+before a release, run clidocs into a folder of your own.
 
 ## The MCP server
 

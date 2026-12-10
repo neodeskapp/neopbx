@@ -9,6 +9,7 @@ import (
 
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/access"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
 
@@ -199,7 +200,9 @@ func TestCallFlowRoutesKeepDepartmentsApart(t *testing.T) {
 		for _, req := range []struct{ method, path string }{
 			{"GET", "/api/call-flows/" + other}, {"PATCH", "/api/call-flows/" + other}, {"DELETE", "/api/call-flows/" + other},
 			{"GET", "/api/call-flows/" + other + "/versions"}, {"POST", "/api/call-flows/" + other + "/publish"},
-			{"GET", "/api/call-flows/" + other + "/secrets"},
+			{"GET", "/api/call-flows/" + other + "/secrets"}, {"POST", "/api/call-flows/" + other + "/test"},
+			{"PUT", "/api/call-flows/" + other + "/draft"}, {"GET", "/api/call-flows/" + other + "/versions/1"},
+			{"POST", "/api/call-flows/" + other + "/versions/1/publish"}, {"POST", "/api/call-flows/" + other + "/versions/1/restore"},
 		} {
 			var body any
 			if req.method == "PATCH" {
@@ -229,6 +232,47 @@ func TestCallFlowRoutesKeepDepartmentsApart(t *testing.T) {
 			t.Errorf("a department role read the request settings: %d %s", a.status, a.raw)
 		}
 		gina.do("DELETE", "/api/call-flows/"+own, nil).want(t, 200, "delete own")
+	})
+}
+
+// A try asks the office hours the flow names for their state, so it must
+// not run with office hours of another company: their state would tell
+// when that company is open. The check refuses them first.
+func TestCallFlowTryReadsOnlyItsOwnCompanysOfficeHours(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		alpha, beta := s.department(owner, "Alpha"), s.department(owner, "Beta")
+		hours := func(dept string) string {
+			return owner.do("POST", "/api/schedules", map[string]any{"name": "Hours " + dept, "department_id": dept,
+				"time_zone": "Europe/Berlin"}).want(t, 201, "schedule").data()["id"].(string)
+		}
+		own, foreign := hours(alpha), hours(beta)
+		if err := db.SetConfig(t.Context(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		id := owner.do("POST", "/api/call-flows", map[string]any{"number": "720", "name": "Alpha line", "department_id": alpha}).
+			want(t, 201, "create").data()["id"].(string)
+		try := func(schedule string) answer {
+			doc := map[string]any{"format": callflows.Format, "version": 1, "variables": []any{},
+				"nodes": []any{
+					map[string]any{"id": "start", "type": "start", "label": "", "x": 0, "y": 0, "config": map[string]any{}},
+					map[string]any{"id": "hours", "type": "office_hours", "label": "", "x": 0, "y": 0,
+						"config": map[string]any{"schedule_id": schedule}},
+					map[string]any{"id": "bye", "type": "disconnect", "label": "", "x": 0, "y": 0, "config": map[string]any{"prompts": []any{}}},
+				},
+				"edges": []any{
+					map[string]any{"from": "start", "port": "next", "to": "hours"},
+					map[string]any{"from": "hours", "port": "open", "to": "bye"}, map[string]any{"from": "hours", "port": "closed", "to": "bye"},
+					map[string]any{"from": "hours", "port": "break", "to": "bye"}, map[string]any{"from": "hours", "port": "holiday", "to": "bye"},
+				}}
+			owner.do("PUT", "/api/call-flows/"+id+"/draft", map[string]any{"document": doc}).want(t, 200, "save")
+			return owner.do("POST", "/api/call-flows/"+id+"/test", map[string]any{"script": map[string]any{}})
+		}
+		try(own).want(t, 200, "a try with the company's own office hours")
+		if a := try(foreign); a.status != 422 || a.code() != "call_flow_has_problems" {
+			t.Errorf("a try with another company's office hours: %d %s", a.status, a.raw)
+		}
 	})
 }
 

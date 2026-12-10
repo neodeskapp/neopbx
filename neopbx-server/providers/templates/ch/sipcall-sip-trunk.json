@@ -1,0 +1,119 @@
+{
+  "format": 1,
+  "id": "sipcall-sip-trunk",
+  "country": "CH",
+  "provider": "sipcall",
+  "product": "sip trunk",
+  "aliases": [
+    "sipcall.ch"
+  ],
+  "sources": [
+    {
+      "url": "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://kb.sipcall.ch/en/enddevices/phonesystems/3cx_v20/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "inbound": [
+        {
+          "source": "to"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "g722",
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "dtmf": "rfc4733"
+      },
+      "quirks": [
+        "The SIP server, the user ID (user name and authentication name) and the password are in the sipcall customer portal; sipcall runs several SIP servers, some found by DNS SRV (then without a port).",
+        "One registration with the trunk main number carries every trunk participant; calls arrive with the called number in To.",
+        "For SIP over TLS sipcall names a separate SIPS server on port 5061 (3CX guide). sipcall's FreePBX guide switches forced rport off and sends RTP keep-alives every second."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/"
+        ],
+        "/inbound": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/"
+        ],
+        "/media": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/"
+        ],
+        "/mode": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/"
+        ],
+        "/quirks": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/",
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/3cx_v20/"
+        ],
+        "/registrar": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/"
+        ],
+        "/transports": [
+          "https://kb.sipcall.ch/en/enddevices/phonesystems/freepbx/"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/keep_alive",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

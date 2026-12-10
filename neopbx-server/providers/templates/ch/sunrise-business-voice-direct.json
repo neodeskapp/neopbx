@@ -1,0 +1,83 @@
+{
+  "format": 1,
+  "id": "sunrise-business-voice-direct",
+  "country": "CH",
+  "provider": "Sunrise",
+  "product": "SIP-Trunk (Business voice direct)",
+  "sources": [
+    {
+      "url": "https://www.sunrise.ch/content/dam/sunrise/business/b2b-website-relaunch/refreshb2b/documents/165887_SIP-Trunk_flyer_E.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "fixed-address",
+      "mode": "address",
+      "peer": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "listed"
+      },
+      "quirks": [
+        "Sunrise puts its own gateway into the customer's voice LAN or DMZ; its LAN address, set by the customer's administrator, is the peer. There is no registration and no login.",
+        "The trunk runs through a voice VPN over Sunrise's own network, not over the internet. Sunrise asks for the system's SIP address, its UDP port and the codec order (G.711 A-law first in its form), and hands out installation guidelines for certified systems at activation."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_peer",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/media": [
+          "https://www.sunrise.ch/content/dam/sunrise/business/b2b-website-relaunch/refreshb2b/documents/165887_SIP-Trunk_flyer_E.pdf"
+        ],
+        "/mode": [
+          "https://www.sunrise.ch/content/dam/sunrise/business/b2b-website-relaunch/refreshb2b/documents/165887_SIP-Trunk_flyer_E.pdf"
+        ],
+        "/peer": [
+          "https://www.sunrise.ch/content/dam/sunrise/business/b2b-website-relaunch/refreshb2b/documents/165887_SIP-Trunk_flyer_E.pdf"
+        ],
+        "/quirks": [
+          "https://www.sunrise.ch/content/dam/sunrise/business/b2b-website-relaunch/refreshb2b/documents/165887_SIP-Trunk_flyer_E.pdf"
+        ],
+        "/transports": [
+          "https://www.sunrise.ch/content/dam/sunrise/business/b2b-website-relaunch/refreshb2b/documents/165887_SIP-Trunk_flyer_E.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

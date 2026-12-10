@@ -679,6 +679,12 @@ void main() {
       expect(EmergencyNumbers.match('+1 911', countryIso: 'DE'), '911');
       expect(EmergencyNumbers.isEmergency('999', countryIso: 'DE'), isFalse);
       expect(EmergencyNumbers.match('144', countryIso: 'CH'), '144');
+      for (final n in ['128', '140', '141', '147']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'AT'), n);
+      }
+      for (final n in ['142', '143', '145', '147', '1414', '1415', '01415']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'CH'), n.replaceFirst(RegExp('^0'), ''));
+      }
       expect(EmergencyNumbers.match('000', countryIso: 'AU'), '000');
       expect(EmergencyNumbers.match('tel:112'), '112');
       expect(EmergencyNumbers.match('tel:112;phone-context=+49'), '112');
@@ -1006,6 +1012,67 @@ void main() {
       expect(uas['fernhill']!.dialedTargets, ['201']);
       expect(service.current?.consulting, isFalse);
       expect(service.current?.phase, CallPhase.active);
+    });
+
+    test('on a computer emergency numbers go through the phone system, with no dialer (#1098)', () async {
+      final localTelecom = tc.FakeTelecom();
+      final localUas = <String, _FakeSipUa>{};
+      final localNotices = <CallNotice>[];
+      final desktop = MobileCallService(
+        telecom: localTelecom,
+        permissions: permissions,
+        phoneDialer: dialer,
+        connectivity: connectivity,
+        tonePlayer: tones,
+        emergencyToPhoneDialer: false,
+        engineBuilder: (systemId, config) => ce.CallEngine(
+          ce.CallEngineConfig(
+            socketBase: config.socketBase,
+            credentialProvider: config.credentialProvider,
+            iceServerProvider: config.iceServerProvider,
+            connectivityMonitor: config.connectivityMonitor,
+            audioRouteController: config.audioRouteController,
+            noiseSuppressionController: config.noiseSuppressionController,
+            mergeDelegate: config.mergeDelegate,
+            mediaEngine: media,
+            userAgentFactory: (uaCfg) {
+              final ua = _FakeSipUa(uaCfg);
+              localUas[systemId] = ua;
+              return ua;
+            },
+            clock: config.clock,
+            statisticsInterval: const Duration(hours: 1),
+          ),
+        ),
+      );
+      final sub = desktop.notices.listen(localNotices.add);
+      addTearDown(() async {
+        await sub.cancel();
+        await desktop.dispose();
+        await localTelecom.dispose();
+      });
+      final s1 = _system('fernhill');
+      await desktop.syncSystems(
+        [s1],
+        activeSystemId: 'fernhill',
+        connectionFor: (_) async => _conn(s1, _FakeApiCaller()..emergencyNumbers = const ['110', '112']),
+      );
+      await _pumpMicrotasks();
+
+      await desktop.call('112');
+      await _pumpMicrotasks();
+      expect(localUas['fernhill']!.dialedTargets, ['112']);
+      expect(dialer.openedNumbers, isEmpty);
+      expect(localNotices.where((n) => n.kind == CallNoticeKind.emergencyHandedToDialer), isEmpty);
+
+      // A transfer to an emergency number goes to the phone system too.
+      final session = localUas['fernhill']!.sessions.single;
+      await session.simulateRemoteAnswer();
+      await _pumpMicrotasks();
+      desktop.transfer('110', askFirst: false);
+      await _pumpMicrotasks();
+      expect(session.lastReferTarget, contains('110'));
+      expect(dialer.openedNumbers, isEmpty);
     });
 
     test('cold-start countryIso is awaited before emergency check and car outgoing call binds existing callId', () async {

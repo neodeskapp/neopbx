@@ -105,6 +105,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 60,
@@ -116,11 +117,12 @@
          "y000000000097.cfg",
          "{mac}.cfg"
         ],
-        "firmware": "",
+        "firmware": "86",
         "id": "<id>",
         "key_capacity": 209,
         "line_keys": 29,
         "lines": 16,
+        "min_firmware": null,
         "name": "T57W",
         "srtp": true,
         "tested_firmware": "",
@@ -138,6 +140,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 60,
@@ -149,11 +152,12 @@
          "y000000000096.cfg",
          "{mac}.cfg"
         ],
-        "firmware": "",
+        "firmware": "86",
         "id": "<id>",
         "key_capacity": 207,
         "line_keys": 27,
         "lines": 16,
+        "min_firmware": null,
         "name": "T54W",
         "srtp": true,
         "tested_firmware": "",
@@ -171,6 +175,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 60,
@@ -182,11 +187,12 @@
          "y000000000095.cfg",
          "{mac}.cfg"
         ],
-        "firmware": "",
+        "firmware": "86",
         "id": "<id>",
         "key_capacity": 201,
         "line_keys": 21,
         "lines": 12,
+        "min_firmware": null,
         "name": "T53W",
         "srtp": true,
         "tested_firmware": "",
@@ -199,7 +205,7 @@
       ],
       "limit": 3,
       "offset": 0,
-      "total": 10
+      "total": 33
      },
      "success": true
     }
