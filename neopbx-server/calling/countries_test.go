@@ -18,7 +18,7 @@ import (
 // them from, and a tone zone.
 func TestEveryCountryHasItsEmergencyNumbersAndTones(t *testing.T) {
 	countries := numbering.Countries()
-	for _, want := range []string{"AT", "CH", "DE"} {
+	for _, want := range []string{"AT", "CH", "DE", "FR", "IT", "LU"} {
 		if !slices.Contains(countries, want) {
 			t.Errorf("no number plan for %s", want)
 		}
@@ -43,6 +43,9 @@ func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
 	}{
 		{"AT", "1", "+4315880000", []string{"112", "122", "128", "133", "140", "141", "142", "144", "147"}},
 		{"CH", "", "+41446681800", []string{"112", "117", "118", "142", "143", "144", "145", "147", "1414", "1415"}},
+		{"FR", "", "+33199001234", []string{"112", "15", "17", "18", "114", "115", "119", "191", "196", "197", "116000", "116117"}},
+		{"IT", "", "+390612345678", []string{"112", "113", "114", "115", "118", "1530"}},
+		{"LU", "", "+35247961234", []string{"112", "113"}},
 	} {
 		t.Run(tc.country, func(t *testing.T) {
 			storetest.Each(t, func(t *testing.T, db *store.DB) {
@@ -73,7 +76,11 @@ func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
 				}
 				forms := plan.EmergencyForms()
 				for _, n := range tc.numbers {
-					for _, f := range []string{n, "0" + n, "+" + plan.CountryCode + n, "00" + plan.CountryCode + "0" + n} {
+					want := []string{n, "0" + n, "+" + plan.CountryCode + n, "00" + plan.CountryCode + n}
+					if plan.NationalPrefix != "" {
+						want = append(want, "00"+plan.CountryCode+plan.NationalPrefix+n)
+					}
+					for _, f := range want {
 						if forms[f] != n {
 							t.Errorf("%s is no form of %s", f, n)
 						}
@@ -120,4 +127,41 @@ func TestACountryWhoseEmergencyNumbersAreTakenIsRefused(t *testing.T) {
 			t.Fatalf("emergency %+v %v", e, err)
 		}
 	})
+}
+
+// France's two-digit 15, 17 and 18, its 3651 forms, and Italy's and
+// Luxembourg's 113 as internal numbers keep a server out of the country
+// whose emergency numbers they are; Germany is fine with all of them.
+func TestFranceItalyAndLuxembourgAreRefusedWhileTheirEmergencyNumbersAreInternal(t *testing.T) {
+	for _, tc := range []struct {
+		number  string
+		refused []string
+	}{
+		{"15", []string{"FR"}},
+		{"17", []string{"FR"}},
+		{"18", []string{"FR"}},
+		{"365115", []string{"FR"}},
+		{"113", []string{"IT", "LU"}},
+		{"1530", []string{"IT"}},
+		{"118", []string{"IT"}},
+	} {
+		t.Run(tc.number, func(t *testing.T) {
+			storetest.Each(t, func(t *testing.T, db *store.DB) {
+				f := newFixture(t, db)
+				f.extension(tc.number, f.sales)
+				for _, c := range []string{"FR", "IT", "LU"} {
+					err := f.try(func(tx *store.Tx) error {
+						return f.s.SetServerEmergency(f.ctx, tx, c, "", "", "")
+					})
+					if slices.Contains(tc.refused, c) {
+						wantProblem(t, err, ErrCountryNumbersTaken)
+					} else if err != nil {
+						t.Errorf("%s with extension %s: %v", c, tc.number, err)
+					} else {
+						f.tx(func(tx *store.Tx) error { return f.s.SetServerEmergency(f.ctx, tx, "DE", "30", "", "") })
+					}
+				}
+			})
+		})
+	}
 }

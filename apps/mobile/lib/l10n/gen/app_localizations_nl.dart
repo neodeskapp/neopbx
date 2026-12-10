@@ -205,6 +205,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Werkt zodra het gesprek is aangenomen';
 
   @override
+  String get callMicMissing => 'Je microfoon staat uit: de andere kant hoort je niet.';
+
+  @override
   String get callMicOpen => 'Instellingen van de telefoon openen';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Microfoon toestaan';
+
+  @override
+  String get callMicTurnOn => 'Microfoon inschakelen';
 
   @override
   String get callMove => 'Dit gesprek verplaatsen';
@@ -1501,6 +1507,9 @@ class AppLocalizationsNl extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Stel eerst Windows Hello of Touch ID in op deze computer.';
+
+  @override
+  String get desktopLinkEmergency => 'Dit is een alarmnummer. Controleer het voordat je belt.';
 
   @override
   String desktopLinkFrom(String scheme) {

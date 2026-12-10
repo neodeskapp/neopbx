@@ -99,6 +99,8 @@ const _proseEmergencyNumbers = {
   '191',
   '192',
   '193',
+  '196',
+  '197',
   '199',
   '911',
   '997',
@@ -106,7 +108,10 @@ const _proseEmergencyNumbers = {
   '999',
   '1414',
   '1415',
+  '1530',
   '1669',
+  '116000',
+  '116117',
 };
 
 String _sanitizePasteText(String raw) =>

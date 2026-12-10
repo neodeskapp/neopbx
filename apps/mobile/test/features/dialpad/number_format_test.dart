@@ -95,7 +95,7 @@ void main() {
     expect(extractPastedPhoneNumber('Use tel:+49 30 23125 417 to reach us'), '+493023125417');
     expect(extractPastedPhoneNumber('Emergency: 112.'), '112');
     // Austria's and Switzerland's short emergency and help numbers too
-    for (final n in const ['128', '140', '141', '143', '145', '147', '1414', '1415']) {
+    for (final n in const ['128', '140', '141', '143', '145', '147', '1414', '1415', '196', '197', '1530', '116117']) {
       expect(extractPastedPhoneNumber('Notruf: $n.'), n);
     }
     expect(extractPastedPhoneNumber('After 14:30 on 17.04.2026 call 030 23125 417'), '03023125417');

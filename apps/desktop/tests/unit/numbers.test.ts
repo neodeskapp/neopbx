@@ -49,6 +49,9 @@ describe('numbers from outside', () => {
 		// Austria's and Switzerland's emergency numbers ask too
 		for (const n of ['122', '128', '133', '140', '141', '142', '143', '145', '147', '117', '118', '1414', '1415'])
 			expect(isEmergencyNumber(n)).toBe(true);
+		// and France's, Italy's and Luxembourg's
+		for (const n of ['15', '17', '18', '114', '115', '119', '191', '196', '197', '116000', '116117', '113', '1530'])
+			expect(isEmergencyNumber(n)).toBe(true);
 		for (const n of ['202', '+493023125112', '03023125000', '1120']) expect(isEmergencyNumber(n)).toBe(false);
 		expect(formatDisplayNumber('+493023125417')).toBe('+49 30 23125 417');
 		expect(formatDisplayNumber('03023125234')).toBe('030 23125 234');
