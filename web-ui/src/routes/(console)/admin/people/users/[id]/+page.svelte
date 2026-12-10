@@ -19,7 +19,7 @@
     panel access, sessions.
   - App invitations (InvitationsSection): Invite to the app for an account
     that never signed in, the invitations with where each stands, withdraw.
-  - The menu: a password link, Invite to the app, removing the second factor, Sign in as, the
+  - The menu: change or remove the profile picture (account.edit), a password link, Invite to the app, removing the second factor, Sign in as, the
     audit log, all rules and statuses, the extension's other settings.
   - Disable, enable and delete the account, switch off and delete the
     extension, apart at the end.
@@ -43,6 +43,8 @@
 		disableUser,
 		enableUser,
 		removeSecondFactor,
+		removeUserAvatar,
+		setUserAvatar,
 		updateUser,
 		type PasswordLink
 	} from '#lib/api/users.ts';
@@ -63,6 +65,7 @@
 	import { onConsoleEvents } from '#lib/shell/live-events.svelte.ts';
 	import NoAccess from '#lib/shell/NoAccess.svelte';
 	import { setPageTitle } from '#lib/shell/page.svelte.ts';
+	import { avatarDirectory, setDirectoryVersion } from '#lib/state/avatars.svelte.ts';
 	import { can, canWrite, session } from '#lib/state/session.svelte.ts';
 	import AttentionRow from '#lib/ui/AttentionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
@@ -483,6 +486,25 @@
 		}
 	}
 
+	/** The hidden file control of Change picture */
+	let pictureInput = $state<HTMLInputElement | null>(null);
+	const hasPicture = $derived(!!person && avatarDirectory.versions.has(person.user.id));
+
+	async function changePicture(remove: boolean) {
+		if (!person) return;
+		const u = person.user;
+		const file = pictureInput?.files?.[0];
+		if (pictureInput) pictureInput.value = '';
+		if (!remove && !file) return;
+		try {
+			const s = remove ? await removeUserAvatar(u.id) : await setUserAvatar(u.id, file as File);
+			setDirectoryVersion(u.id, s.avatar_version, u.username);
+			toast.success(remove ? t('account.picture_removed') : t('account.picture_saved'));
+		} catch (err) {
+			failed(err);
+		}
+	}
+
 	async function dropFactor() {
 		if (!person) return;
 		const u = person.user;
@@ -691,7 +713,7 @@
 			{t('server.nav.entry_people')}
 		</a>
 		<div class="head">
-			<PersonMark name={p.user.display_name} size="lg" mark={markOf(p)} />
+			<PersonMark name={p.user.display_name} size="lg" mark={markOf(p)} id={p.user.id} />
 			<div class="head-copy">
 				<h1>{p.user.display_name}</h1>
 				<p class="meta">
@@ -714,6 +736,16 @@
 					<MenuItem class="act-invite" icon={ICONS.add} haspopup="dialog" onselect={() => inviteRequest++}
 						>{t('people.invite_menu')}</MenuItem
 					>
+				{/if}
+				{#if canEditAccount}
+					<MenuItem class="act-picture" icon={ICONS.upload} onselect={() => pictureInput?.click()}
+						>{hasPicture ? t('account.picture_change') : t('account.picture_choose')}</MenuItem
+					>
+					{#if hasPicture}
+						<MenuItem class="act-picture-remove" icon={ICONS.delete} onselect={() => void changePicture(true)}
+							>{t('account.picture_remove')}</MenuItem
+						>
+					{/if}
 				{/if}
 				{#if canEditAccount && p.user.second_factor}
 					<MenuItem class="act-factor" icon={ICONS.password} onselect={() => void dropFactor()}
@@ -753,6 +785,15 @@
 					>
 				{/if}
 			</MenuButton>
+			<input
+				bind:this={pictureInput}
+				type="file"
+				class="picture-file"
+				accept="image/jpeg,image/png,image/webp,image/gif"
+				tabindex="-1"
+				aria-hidden="true"
+				onchange={() => void changePicture(false)}
+			/>
 		</div>
 
 		{#if band}
@@ -1213,5 +1254,8 @@
 			grid-column: 1 / -1;
 			justify-self: start;
 		}
+	}
+	.picture-file {
+		display: none;
 	}
 </style>

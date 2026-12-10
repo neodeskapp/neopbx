@@ -10,6 +10,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/branding"
 	identityservice "github.com/neodeskapp/neopbx/neopbx-server/console/identity"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/appsignin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/backups"
 	bridgeroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/bridges"
@@ -77,6 +78,9 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 		return nil
 	}
 	brand := newBranding(d)
+	if d.Pictures == nil && d.Store != nil {
+		d.Pictures = pictures.New(d.Store, a.Now)
+	}
 	signin.Register(d, a)
 	certificates.Register(d, a)
 	shell.Register(d, a, brand)
@@ -109,6 +113,7 @@ func registerRoutes(d *kit.Deps, a *authn.Service, phones *provisioning.Service,
 	tokens.Register(d, a)
 	me.Register(d, a)
 	id := identityservice.New(a)
+	id.SetPictures(d.Pictures)
 	identity.Register(d, a, id, appsignin.Register(d, a, id))
 	lookuproutes.Register(d, a)
 	mailsettings.Register(d, a)

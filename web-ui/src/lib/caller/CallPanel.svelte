@@ -14,6 +14,7 @@
 	import type { LookupContact } from '#lib/api/lookup.ts';
 	import { formatClock, formatNumber } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Avatar from './Avatar.svelte';
 	import Btn from './Btn.svelte';
 	import Control from './Control.svelte';
 	import Glyph from './Glyph.svelte';
@@ -131,6 +132,7 @@
 	{/if}
 
 	<div class={['party', call.held && 'held']}>
+		<Avatar name={call.name} number={call.number} size="l" pictureOnly />
 		<h2 class="name">{call.name}</h2>
 		{#if call.meta}<p class="meta">{call.meta}</p>{/if}
 		{#if reconnecting}
@@ -292,6 +294,9 @@
 	.party {
 		padding-top: var(--np-space-7);
 		text-align: center;
+	}
+	.party > :global(.np-avatar) {
+		margin: 0 auto var(--np-space-4);
 	}
 	.column .party,
 	.two .party {
