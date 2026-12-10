@@ -43,15 +43,20 @@ export const ALLOW: FlatAllow[] = [
 		reason: 'the rail is the frame of the console, not content on a page; it keeps its own tone'
 	},
 	{
-		selector: '.code-block, pre, .value-field',
+		selector: '.code-block, pre',
 		kinds: ['box'],
-		reason:
-			'a block of code or a value to copy reads as one piece, and is copied as one, only on its own surface'
+		reason: 'a block of code reads as one piece, and is copied as one, only on its own surface'
 	},
 	{
 		selector: '.chart',
 		kinds: ['box'],
 		reason: "a chart's plot area is drawn, not a container"
+	},
+	{
+		selector: '.search-trigger',
+		kinds: ['outlined'],
+		reason:
+			"the top bar's search opens the search dialog; it is drawn as the search field it stands for, outlined like every field"
 	}
 ];
 

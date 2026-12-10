@@ -4,6 +4,7 @@
 
 #include <cstring>
 
+#include "desktop_window.h"
 #include "flutter/generated_plugin_registrant.h"
 
 // One NeoPBX per session: GApplication registers APPLICATION_ID on the
@@ -94,6 +95,7 @@ static void my_application_activate(GApplication* application) {
   self->window = window;
   gtk_window_set_default_size(window, 400, 760);
   gtk_window_set_title(window, "NeoPBX");
+  desktop_window_prepare(window);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
@@ -122,6 +124,8 @@ static void my_application_activate(GApplication* application) {
       "org.neopbx.app/desktop_links", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(self->links_channel,
                                             links_method_cb, self, nullptr);
+  desktop_window_register(
+      window, fl_engine_get_binary_messenger(fl_view_get_engine(view)));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

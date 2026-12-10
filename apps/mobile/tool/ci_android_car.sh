@@ -58,6 +58,9 @@ trap cleanup EXIT
 control_port="${CALL_ENGINE_CONTROL_PORT:-18954}"
 
 cd "$mobile_dir"
+# The API client is not in git; flutter build compiles before its hook has
+# written it, so write it first (docs/mobile.md)
+dart run tool/gen_api.dart
 echo "=== Building debug integration test APK ==="
 flutter build apk --debug \
   -t integration_test/car_test.dart \

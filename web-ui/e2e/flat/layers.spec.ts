@@ -124,8 +124,32 @@ const LAYERS: Record<string, Layer> = {
 		page: '/admin/settings/integrations',
 		open: button('Connect a bot')
 	},
-	'Integrations: add a route point': { page: '/admin/settings/integrations', open: button('Add route point') }
+	'Integrations: add a route point': {
+		page: '/admin/settings/integrations',
+		open: button('Add route point')
+	},
+	'Call flows: add a call flow': { page: '/admin/incoming-calls/call-flows', open: button('Add call flow') },
+	'A call flow: add a step': {
+		page: '/admin/incoming-calls/call-flows',
+		open: inFlow(button(/^Add step after/))
+	},
+	'A call flow: try it': { page: '/admin/incoming-calls/call-flows', open: inFlow(button('Try it')) },
+	'A call flow: publish': { page: '/admin/incoming-calls/call-flows', open: inFlow(button('Publish…')) },
+	'A call flow: more': { page: '/admin/incoming-calls/call-flows', open: inFlow(button('More')) }
 };
+
+/** Opens the seeded flow "Order line" from the call flows' list (its rows are table rows), then does `then` */
+function inFlow(then: (page: Page) => Promise<void>) {
+	return async (page: Page): Promise<void> => {
+		await page
+			.locator('main')
+			.getByRole('row', { name: /Order line/ })
+			.click();
+		await expect(page.locator('main h1')).toHaveText('Order line');
+		await settle(page);
+		await then(page);
+	};
+}
 
 async function settle(page: Page): Promise<void> {
 	await expect(page.locator('main').getByRole('heading').first()).toBeVisible({ timeout: 15_000 });

@@ -23,8 +23,12 @@ func items(keys ...string) []Item {
 	return out
 }
 
-// Templates are the ready-made flows: a menu, an order status line that
-// asks a shop's API, and a line that takes messages outside office hours.
+// Templates are the ready-made flows: closed hours with a message by
+// mail, a menu, a queue with a callback, a lookup of the caller, holidays
+// and closed days, an order status line that asks a shop's API, and
+// messages outside fixed times. What only the person can know (their
+// office hours, where calls go, a mail address, who calls back) is left
+// empty, and the check names it at the step.
 // Their names and descriptions are texts of the console
 // (callflows.template.<id>).
 func Templates() []Template {
@@ -83,7 +87,76 @@ func Templates() []Template {
 			{From: "open", Port: "no_match", To: "record"}, {From: "record", Port: "recorded", To: "mail"},
 			{From: "record", Port: "empty", To: "thanks"}, {From: "mail", Port: "sent", To: "thanks"}, {From: "mail", Port: "failed", To: "thanks"}},
 	}
-	out := []Template{{ID: "menu", Document: menu}, {ID: "order_status", Document: orders}, {ID: "after_hours", Document: night}}
+	// The company's office hours, then the office, or a message by mail;
+	// the office hours, the destination and the address are the person's
+	// to choose (the designer takes the department's office hours).
+	closed := Document{Format: Format, Version: FormatVersion, Limits: DefaultLimits,
+		Variables: []Variable{{Name: "message", Type: "string"}},
+		Nodes: []Node{
+			{ID: "start", Type: TypeStart, X: 40, Y: 40, Config: cfg(StartConfig{})},
+			{ID: "hours", Type: TypeOfficeHours, X: 40, Y: 180, Config: cfg(OfficeHoursConfig{})},
+			{ID: "team", Type: TypeTransfer, X: 40, Y: 340, Config: cfg(TransferConfig{Target: "destination"})},
+			{ID: "closed", Type: TypePlay, X: 320, Y: 340, Config: cfg(PlayConfig{Prompts: items("hours.closed")})},
+			{ID: "record", Type: TypeRecord, X: 320, Y: 480, Config: cfg(RecordConfig{Prompts: items("flow.record_after_tone"),
+				Variable: "message", MaxSeconds: 120, SilenceSeconds: 5, Beep: true, StopKey: "#", QuietLevel: DefaultQuietLevel, HeardMS: DefaultHeardMS})},
+			{ID: "mail", Type: TypeEmail, X: 320, Y: 640, Config: cfg(EmailConfig{
+				Subject: "Message from {{caller.number}}", Body: "{{caller.name}} ({{caller.number}}) left a message: {{message}}"})},
+			{ID: "thanks", Type: TypeDisconnect, X: 320, Y: 800, Config: cfg(DisconnectConfig{Prompts: items("flow.recorded", "general.goodbye")})},
+		},
+		Edges: []Edge{{From: "start", Port: "next", To: "hours"}, {From: "hours", Port: "open", To: "team"},
+			{From: "hours", Port: "closed", To: "closed"}, {From: "hours", Port: "break", To: "closed"},
+			{From: "hours", Port: "holiday", To: "closed"}, {From: "closed", Port: "next", To: "record"},
+			{From: "record", Port: "recorded", To: "mail"}, {From: "record", Port: "empty", To: "thanks"},
+			{From: "mail", Port: "sent", To: "thanks"}, {From: "mail", Port: "failed", To: "thanks"}},
+	}
+	// Holidays and closed days say so and hang up; open hours go on.
+	holiday := Document{Format: Format, Version: FormatVersion, Limits: DefaultLimits, Variables: []Variable{},
+		Nodes: []Node{
+			{ID: "start", Type: TypeStart, X: 40, Y: 40, Config: cfg(StartConfig{})},
+			{ID: "hours", Type: TypeOfficeHours, X: 40, Y: 180, Config: cfg(OfficeHoursConfig{})},
+			{ID: "team", Type: TypeTransfer, X: 40, Y: 340, Config: cfg(TransferConfig{Target: "destination"})},
+			{ID: "holiday", Type: TypeDisconnect, X: 320, Y: 340, Config: cfg(DisconnectConfig{Prompts: items("hours.holiday", "hours.call_again")})},
+			{ID: "closed", Type: TypeDisconnect, X: 600, Y: 340, Config: cfg(DisconnectConfig{Prompts: items("hours.closed", "hours.call_again")})},
+		},
+		Edges: []Edge{{From: "start", Port: "next", To: "hours"}, {From: "hours", Port: "open", To: "team"},
+			{From: "hours", Port: "holiday", To: "holiday"}, {From: "hours", Port: "closed", To: "closed"},
+			{From: "hours", Port: "break", To: "closed"}},
+	}
+	// The caller waits in a queue or presses 1 and is called back from an
+	// extension once they hung up.
+	callback := Document{Format: Format, Version: FormatVersion, Limits: DefaultLimits, Variables: []Variable{},
+		Nodes: []Node{
+			{ID: "start", Type: TypeStart, X: 40, Y: 40, Config: cfg(StartConfig{})},
+			{ID: "offer", Type: TypeMenu, X: 40, Y: 180, Config: cfg(MenuConfig{
+				Prompts: []Item{{Prompt: "general.thank_you_for_calling"}, {Prompt: "queue.callback_offer", Vars: map[string]string{"key": "'1'"}}},
+				Options: []string{"1"}, TimeoutSeconds: 5, Repeats: 0, MaxInvalid: 1})},
+			{ID: "booked", Type: TypePlay, X: 40, Y: 340, Config: cfg(PlayConfig{Prompts: items("queue.callback_registered")})},
+			{ID: "call_back", Type: TypeMakeCall, X: 40, Y: 480, Config: cfg(MakeCallConfig{Number: "{{caller.number}}", When: "after_call"})},
+			{ID: "goodbye", Type: TypeDisconnect, X: 40, Y: 620, Config: cfg(DisconnectConfig{Prompts: items("general.goodbye")})},
+			{ID: "queue", Type: TypeTransfer, X: 320, Y: 340, Config: cfg(TransferConfig{Target: "destination"})},
+		},
+		Edges: []Edge{{From: "start", Port: "next", To: "offer"}, {From: "offer", Port: "1", To: "booked"},
+			{From: "offer", Port: "timeout", To: "queue"}, {From: "offer", Port: "invalid", To: "queue"},
+			{From: "booked", Port: "next", To: "call_back"}, {From: "call_back", Port: "next", To: "goodbye"}},
+	}
+	// Callers the phonebook knows go straight to their contact person;
+	// everyone else to the front desk.
+	known := Document{Format: Format, Version: FormatVersion, Limits: DefaultLimits,
+		Variables: []Variable{{Name: "name", Type: "string"}, {Name: "company", Type: "string"}},
+		Nodes: []Node{
+			{ID: "start", Type: TypeStart, X: 40, Y: 40, Config: cfg(StartConfig{})},
+			{ID: "lookup", Type: TypeLookup, X: 40, Y: 180, Config: cfg(LookupConfig{Provider: "phonebook", Number: "caller.number",
+				NameVariable: "name", CompanyVariable: "company"})},
+			{ID: "known", Type: TypeTransfer, X: 40, Y: 340, Config: cfg(TransferConfig{Target: "destination"})},
+			{ID: "welcome", Type: TypePlay, X: 320, Y: 340, Config: cfg(PlayConfig{Prompts: items("general.thank_you_for_calling")})},
+			{ID: "front_desk", Type: TypeTransfer, X: 320, Y: 480, Config: cfg(TransferConfig{Target: "destination"})},
+		},
+		Edges: []Edge{{From: "start", Port: "next", To: "lookup"}, {From: "lookup", Port: "found", To: "known"},
+			{From: "lookup", Port: "not_found", To: "welcome"}, {From: "welcome", Port: "next", To: "front_desk"}},
+	}
+	out := []Template{{ID: "closed_hours", Document: closed}, {ID: "menu", Document: menu}, {ID: "queue_callback", Document: callback},
+		{ID: "customer_lookup", Document: known}, {ID: "holiday", Document: holiday}, {ID: "order_status", Document: orders},
+		{ID: "after_hours", Document: night}}
 	for i := range out {
 		out[i].Document = canonical(out[i].Document)
 	}

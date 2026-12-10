@@ -1,0 +1,8 @@
+an analogue adapter takes no keys, phone book or paging
+line 1: dial *97 for voicemail on the analogue phone
+line 2: the analogue phone on port 2 has to answer by itself
+set the ATA 192's tones and region on the adapter
+the ATA 192 encrypts every call or only those dialled with *18; it does not encrypt
+the ATA 192 takes a syslog server as an IPv4 address; log.example.com is left out
+the ATA 192 takes one time server; it gets ntp1.example.com
+the guide names CDP and LLDP settings for the ATA 192 that NeoPBX does not set yet

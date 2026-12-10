@@ -320,7 +320,7 @@ folder. `GET /api/fax/mail-to-fax/me` gives the signed-in person their address w
 | `GET/PATCH /api/fax/mail-to-fax`, `POST /api/fax/mail-to-fax/check` | Mail to fax: the mailbox and a check of it |
 | `GET /api/fax/mail-to-fax/me`, `POST /api/fax/mail-to-fax/me/secret` | The signed-in person's address for faxes by mail, and a new secret |
 
-The CLI has the same as `neopbx fax ...` ([cli-reference/fax.md](cli-reference/fax.md)). The audit
+The CLI has the same as `neopbx fax ...` ([neopbx fax](https://docs.neopbx.org/command-line/reference/fax)). The audit
 log names `fax_box.created`, `fax_box.updated`, `fax_box.deleted`, `fax.queued`, `fax.sent_internal`,
 `fax.retried`, `fax.cancelled`, `fax.deleted`, `fax_detection.set`, `fax_detection.removed` and
 `fax_settings.updated`, `fax_settings.mail_updated` and `fax.mail_secret_renewed` for people,
