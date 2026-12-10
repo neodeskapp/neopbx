@@ -3151,9 +3151,9 @@ jobs:
 
       - name: Self-test and the patches' tests in the Asterisk image
         run: |
-          run() { docker run --rm --network none --entrypoint "/b/$1" -v "$RUNNER_TEMP/trixie/prefix/bin:/b:ro" neopbx-asterisk:dev "${@:2}"; }
-          $NATIVE/selftest.sh run sipcore-cli
-          run sipcore-patches-test mwi
+          bin="$RUNNER_TEMP/trixie/prefix/bin"
+          $NATIVE/selftest.sh docker run --rm --network none --entrypoint /b/sipcore-cli -v "$bin:/b:ro" neopbx-asterisk:dev
+          docker run --rm --network none --entrypoint /b/sipcore-patches-test -v "$bin:/b:ro" neopbx-asterisk:dev mwi
 
       - name: Calls through Asterisk with the phone farm
         working-directory: neopbx-server
@@ -3296,6 +3296,11 @@ jobs:
           flutter-version: '3.50.2'
           channel: stable
           cache: true
+
+      - name: Gradle with retried downloads
+        uses: ./.github/actions/gradle
+        with:
+          project: apps/mobile/packages/sip_core/example
 
       # The hook builds the engine for each of the three ABIs a release
       # carries.
