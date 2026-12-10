@@ -40,3 +40,7 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | T23G | T2 | 84 | 3 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T21P E2 | T2 | 84 | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | T19P E2 | T2 | 84 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| W70B | W7 | 85 (DECT) | 10 | 0 | 10 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| W73P | W7 | 85 (DECT) | 10 | 0 | 10 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| W76P | W7 | 85 (DECT) | 10 | 0 | 10 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| W79P | W7 | 85 (DECT) | 10 | 0 | 10 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |

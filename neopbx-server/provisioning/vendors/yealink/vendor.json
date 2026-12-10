@@ -8,6 +8,7 @@
     {"title": "Yealink SIP IP Phones Auto Provisioning Guide (common file names of the T54S and T52S)", "version": "83.13", "url": "https://support-cdn.yealink.com/attachment/upload/attachment/2019-1-31/3/cff6e9a3-dec9-4cca-9c34-62f61c1015f8/Yealink+SIP+IP+Phones+Auto+Provisioning+Guide_V83_13.pdf"},
     {"title": "Yealink SIP IP Phones Release Notes of Version 81 (TLS 1.1 and 1.2 from x.81.0.70)", "version": "x.81.0.70, March 2017", "url": "https://www.voipinfo.net/docs/yealink/Yealink_SIP_Phones_Release_Note_Of_Version_V81.pdf"},
     {"title": "3CX, IP Phone Guides and Firmware Updates (the firmware Yealink released so the T29G, T41P, T42G, T46G and T48G fetch without DHE ciphers)", "version": "February 2023", "url": "https://www.3cx.com/blog/docs/ip-phone-updates/"},
+    {"title": "Administrator's Guide for DECT IP Phones (W70B base with the W73H, W78H, W56H, W59R and W53H handsets): accounts 1 to 10, Number Assignment (handset.X.incoming_lines, dial_out_lines, dial_out_default_line, name), the common file y000000000146.cfg", "version": "85.30", "url": "https://data.nag.wiki/Yealink/W77P/Yealink%20W70B%20IP%20DECT%20Phone%20Administrator%20Guide%20V85.30.pdf"},
     {"title": "API for Yealink Management Cloud Service", "version": "38.10.0.2", "url": "https://support-cdn.yealink.com/attachment/document/20230424/e25e1e2a-1d55-48ee-ad4e-99ab1bef51ea.pdf"}
   ],
   "client_ca": [],
@@ -143,6 +144,18 @@
      "tls_versions": ["1.2"], "srtp": true, "firmware": "84", "min_firmware": "52.81.0.70", "vars": {"common_file": "y000000000052.cfg"}},
     {"id": "yealink-t19pe2", "name": "T19P E2", "family": "T2", "user_agent_model": "T19P_E2", "lines": 1, "line_keys": 0,
      "expansion": null, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
-     "tls_versions": ["1.2"], "srtp": true, "firmware": "84", "min_firmware": "53.81.0.70", "vars": {"common_file": "y000000000053.cfg"}}
+     "tls_versions": ["1.2"], "srtp": true, "firmware": "84", "min_firmware": "53.81.0.70", "vars": {"common_file": "y000000000053.cfg"}},
+    {"id": "yealink-w70b", "name": "W70B", "family": "W7", "user_agent_model": "W70B", "lines": 10, "line_keys": 0,
+     "expansion": null, "dect_handsets": 10, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2"], "srtp": true, "firmware": "85-dect", "vars": {"common_file": "y000000000146.cfg"}},
+    {"id": "yealink-w73p", "name": "W73P", "family": "W7", "user_agent_model": "W70B", "lines": 10, "line_keys": 0,
+     "expansion": null, "dect_handsets": 10, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2"], "srtp": true, "firmware": "85-dect", "vars": {"common_file": "y000000000146.cfg"}},
+    {"id": "yealink-w76p", "name": "W76P", "family": "W7", "user_agent_model": "W70B", "lines": 10, "line_keys": 0,
+     "expansion": null, "dect_handsets": 10, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2"], "srtp": true, "firmware": "85-dect", "vars": {"common_file": "y000000000146.cfg"}},
+    {"id": "yealink-w79p", "name": "W79P", "family": "W7", "user_agent_model": "W70B", "lines": 10, "line_keys": 0,
+     "expansion": null, "dect_handsets": 10, "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+     "tls_versions": ["1.2"], "srtp": true, "firmware": "85-dect", "vars": {"common_file": "y000000000146.cfg"}}
   ]
 }

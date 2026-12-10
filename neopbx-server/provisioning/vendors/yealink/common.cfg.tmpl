@@ -45,11 +45,25 @@ local_time.interval = {{.NTPIntervalSeconds}}
 ## Language and tones ("Language", "Tones"). Firmware 83 names the language parameters
 ## static.lang.gui and static.lang.wui (Administrator Guide V83.10).
 {{- if .LanguageName}}
+{{- if not .NoLangGUI}}
 {{.LangPrefix}}lang.gui = {{v .LanguageName}}
+{{- end}}
 {{.LangPrefix}}lang.wui = {{v .LanguageName}}
 {{- end}}
 {{- if .Tones}}
 voice.tone.country = {{v .Tones}}
+{{- end}}
+
+{{- if .Handsets}}
+
+## DECT handsets (DECT guide V85.30, "Number Assignment"): handset N rings on and calls out with
+## account N alone; a handset without an extension keeps the base's name for it.
+{{- range .Handsets}}
+handset.{{.N}}.name = {{v .Name}}
+handset.{{.N}}.incoming_lines = {{.N}}
+handset.{{.N}}.dial_out_lines = {{.N}}
+handset.{{.N}}.dial_out_default_line = {{.N}}
+{{- end}}
 {{- end}}
 
 ## Line keys ("Line Keys"): type 15 Line, 16 BLF, 13 Speed Dial, 11 DTMF, 14 Intercom, 12 Voice
