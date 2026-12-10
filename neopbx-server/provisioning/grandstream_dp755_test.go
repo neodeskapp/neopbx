@@ -152,3 +152,37 @@ func TestADP755FetchesThroughTheGuard(t *testing.T) {
 		t.Errorf("a new address after the window: %d (%s)", got.status, e.lastFetch().Reason)
 	}
 }
+
+// TestADP755ResetsWhatAnAccountMustNotCarryOver: every account, the used
+// and the unused, gets no secondary server or proxy, the template's dial
+// plan without a prefix and SIP from the proxy only, so what someone set
+// by hand on account N does not move with it to another person's handset
+// (#1252).
+func TestADP755ResetsWhatAnAccountMustNotCarryOver(t *testing.T) {
+	c, drivers := testDrivers(t)
+	m := c.Model("grandstream-dp755")
+	mac := macFor("grandstream")
+	p := sampleProfile(m.ID, mac, 2)
+	p.Keys = nil
+	d := drivers["grandstream"]
+	r, err := d.Render(d.Files(m, mac)[0], RenderInput{Profile: &p, Model: m, MAC: mac})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, params := grandstreamParameters(t, r.Body)
+	for _, acct := range [][8]string{
+		// account 1, in use
+		{"P2312", "P48", "P2333", "P66", "P290", "P2347", "P258", "P2346"},
+		// account 20, unused
+		{"P31612", "P31203", "P31633", "P31219", "P31259", "P31647", "P31249", "P31646"},
+	} {
+		for i, name := range acct {
+			if got := one(t, params, name); got != dp755ResetValues[i] {
+				t.Errorf("%s = %q, want %q", name, got, dp755ResetValues[i])
+			}
+		}
+	}
+	if dp755ResetValues[7] != "0" {
+		t.Error("Authenticate Incoming INVITE on: the handsets would refuse NeoPBX's calls")
+	}
+}

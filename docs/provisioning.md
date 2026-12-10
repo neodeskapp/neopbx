@@ -602,7 +602,10 @@ without a line gets no account and cannot call with somebody else's login. Pairi
 on the base. The DP755 (1.0.3.27) binds the other way round: each account's Account Assignment names
 the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its handset's number, and of
 its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
-on. An account without a line is off and rings on no handset. Every handset gets its name
+on. An account without a line is off and rings on no handset. Because account N moves to another person's handset when a handset before it leaves, every account
+also gets, at each fetch, no secondary SIP server and no outbound proxies, the template's dial plan
+without a prefix, Accept Incoming SIP from Proxy Only and Check SIP User ID for Incoming INVITE on;
+Authenticate Incoming INVITE stays off, because the handset would challenge NeoPBX's own calls. Every handset gets its name
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
 
