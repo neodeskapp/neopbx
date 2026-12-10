@@ -62,3 +62,26 @@ body {
 .actions button {
 	flex: 1 1 0;
 }
+
+/* The caller's profile picture beside the name, when a colleague calls */
+.head {
+	display: flex;
+	align-items: center;
+	gap: var(--space-3);
+	min-width: 0;
+}
+.copy {
+	min-width: 0;
+}
+.picture {
+	flex: none;
+	display: block;
+	width: 48px;
+	height: 48px;
+	border: 1px solid var(--line-strong);
+	border-radius: 50%;
+	object-fit: cover;
+}
+.picture[hidden] {
+	display: none;
+}
