@@ -13,9 +13,9 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
 )
 
-// Every country a server can choose has the same emergency numbers in its
-// number plan and in Asterisk's configuration, and a tone zone: the plan
-// decides what is an emergency call, Asterisk routes it.
+// Every country a server can choose has emergency numbers in its number
+// plan, which is the one list the engine and Asterisk's failsafe both take
+// them from, and a tone zone.
 func TestEveryCountryHasItsEmergencyNumbersAndTones(t *testing.T) {
 	countries := numbering.Countries()
 	for _, want := range []string{"AT", "CH", "DE"} {
@@ -24,15 +24,7 @@ func TestEveryCountryHasItsEmergencyNumbersAndTones(t *testing.T) {
 		}
 	}
 	for _, c := range countries {
-		plan, err := numbering.Get(c)
-		if err != nil {
-			t.Fatal(err)
-		}
-		got := astconf.EmergencyNumbersFor(c)
-		if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(plan.EmergencyPlan.Numbers))) {
-			t.Errorf("%s: Asterisk knows %v, the number plan %v", c, got, plan.EmergencyPlan.Numbers)
-		}
-		if len(got) == 0 {
+		if len(astconf.EmergencyNumbersFor(c)) == 0 {
 			t.Errorf("Asterisk knows no emergency numbers of %s", c)
 		}
 		if astconf.ToneZoneForCountry(c) == "" {
@@ -42,7 +34,8 @@ func TestEveryCountryHasItsEmergencyNumbersAndTones(t *testing.T) {
 }
 
 // A server in Austria or Switzerland routes that country's emergency
-// numbers, with the outside-line 0 in front too, and not Germany's 110.
+// numbers in every form its plan gives (with the outside-line 0, +43 or
+// 0041 in front, ...) through the failsafe, and not Germany's 110.
 func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
 	for _, tc := range []struct {
 		country, area, callerID string
@@ -74,15 +67,27 @@ func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
 					t.Fatal(err)
 				}
 				ext := string(files[astconf.FileExtensions])
+				plan, err := numbering.Get(tc.country)
+				if err != nil {
+					t.Fatal(err)
+				}
+				forms := plan.EmergencyForms()
 				for _, n := range tc.numbers {
-					for _, dialled := range []string{n, "0" + n} {
-						if !strings.Contains(ext, "exten => "+dialled+",1,Goto("+astconf.FailsafeEmergencyContext+",") {
-							t.Errorf("%s does not reach the emergency context", dialled)
+					for _, f := range []string{n, "0" + n, "+" + plan.CountryCode + n, "00" + plan.CountryCode + "0" + n} {
+						if forms[f] != n {
+							t.Errorf("%s is no form of %s", f, n)
 						}
 					}
 				}
-				if strings.Contains(ext, "exten => 110,1,Goto("+astconf.FailsafeEmergencyContext) {
-					t.Error("Germany's 110 is an emergency number here")
+				for f := range forms {
+					if !strings.Contains(ext, "exten => "+f+",1,Goto("+astconf.FailsafeEmergencyContext+",") {
+						t.Errorf("%s does not reach the emergency context", f)
+					}
+				}
+				for _, f := range []string{"110", "0110", "+49110", "+49112"} {
+					if strings.Contains(ext, "exten => "+f+",1,Goto("+astconf.FailsafeEmergencyContext) {
+						t.Errorf("Germany's %s is an emergency number here", f)
+					}
 				}
 			})
 		})
