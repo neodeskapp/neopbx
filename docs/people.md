@@ -49,7 +49,9 @@ the voicemail box.
   open one ([app-sign-in.md](app-sign-in.md), Invitation). The new invitation's QR code, link,
   steps and Print show once.
 - Sign-in and access: departments and roles, the system role, panel access, sessions.
-- The More menu: Password link (a step-up first, [accounts.md](accounts.md), Password links), Invite
+- The More menu: Choose picture or Change picture, and Remove picture (account.edit, the
+  person's own counts as theirs; [accounts.md](accounts.md), Profile pictures), Password link (a
+  step-up first, [accounts.md](accounts.md), Password links), Invite
   to the app, Remove second factor, Sign in as, all statuses and forwarding
   rules (`/supervisor/live/statuses/<extension>`), the extension's other settings (outside calls,
   emergency caller ID, ring time, DIDs, in the extension sheet), the audit log.

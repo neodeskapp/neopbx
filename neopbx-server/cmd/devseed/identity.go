@@ -1,8 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/base64"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"net"
 	"os"
 	"os/signal"
@@ -54,7 +59,7 @@ var (
 		{Subject: "fernhill-0001", Username: "nora.vogel", Email: "nora.vogel@fernhill.example", EmailVerified: true,
 			Name: "Nora Vogel", Groups: []string{"fernhill-support-leads"}},
 		{Subject: "fernhill-0002", Username: "emil.hartmann", Email: "emil.hartmann@fernhill.example", EmailVerified: true,
-			Name: "Emil Hartmann", Groups: []string{"fernhill-staff"}},
+			Name: "Emil Hartmann", Groups: []string{"fernhill-staff"}, Picture: colourPicture()},
 	}
 	ldapPeople = []struct{ uid, first, last, group string }{
 		{"lena.richter", "Lena", "Richter", "reception"},
@@ -217,4 +222,16 @@ func seedIdentity(ctx context.Context, s *seeder, tx *store.Tx) (string, error) 
 		return "the provider Fernhill Login and directory settings, both off (no fake provider running)", nil
 	}
 	return "the provider Fernhill Login and the directory, both at the fake provider", nil
+}
+
+// colourPicture is a plain colour field as a data: address, the picture
+// claim of one fake person (no real face): the server decodes it in place.
+func colourPicture() string {
+	img := image.NewNRGBA(image.Rect(0, 0, 64, 64))
+	for i := 0; i < 64*64; i++ {
+		img.Set(i%64, i/64, color.NRGBA{R: 46, G: 125, B: 160, A: 255})
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	return "data:image/png;base64," + base64.StdEncoding.EncodeToString(buf.Bytes())
 }

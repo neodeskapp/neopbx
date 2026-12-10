@@ -481,7 +481,16 @@ remove one; the body of a `PUT` is the image. `GET /api/me` and the console's bo
 `directory`). The command line has `neopbx users avatars`, `avatar`, `set-avatar` and
 `remove-avatar`. The audit log has `account.picture_set` and `account.picture_removed`.
 
-**The switch**: **Take pictures from the sign-in provider and the directory** in the sign-in
+**Where it shows**: every avatar finds the picture in the list by account id, username or
+extension number and shows the initials until the picture has loaded. In the console: the
+account menu, the People list and a person's page, the live board's people and transfer sheets.
+In the web caller: Team, favourites, colleagues, search, the transfer list, new chats and direct
+chats, and above the name on the call and ringing screens (only when there is a picture). The
+phone app shows it in the same places and on its call screens. The desktop app fetches a calling
+colleague's picture with that phone system's session and puts it on its incoming call window and
+notification. A person sets their own on Your account (**Choose picture**, **Remove picture**).
+
+**The switch**: **Pictures from the sign-in provider and the directory** in the sign-in
 settings (`pictures_from_sign_in` of `/api/settings/accounts`, `auth.pictures_from_sign_in`) is on
 by default. Switched off, the server takes none, and the pictures it took go; uploads stay.
 
