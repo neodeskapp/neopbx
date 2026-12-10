@@ -28,7 +28,7 @@ const virtual: Plugin = {
 	}
 };
 
-const PAGE_SCRIPTS = ['setup', 'incoming', 'offline', 'link-confirm', 'hid-picker', 'screen-picker'];
+const PAGE_SCRIPTS = ['setup', 'incoming', 'offline', 'link-confirm', 'hid-picker', 'screen-picker', 'fax'];
 
 fs.rmSync(dist, { recursive: true, force: true });
 fs.mkdirSync(path.join(dist, 'pages', 'fonts'), { recursive: true });
@@ -49,6 +49,16 @@ await Promise.all([
 		external: ['electron'],
 		outExtension: { '.js': '.cjs' }
 	}),
+	// Print to fax turns printouts into fax pages in a worker thread
+	build({
+		...common,
+		entryPoints: { 'fax-worker': path.join(here, 'src/fax/fax-convert.ts') },
+		outdir: dist,
+		platform: 'node',
+		format: 'cjs',
+		target: 'node22',
+		outExtension: { '.js': '.cjs' }
+	}),
 	build({
 		...common,
 		entryPoints: PAGE_SCRIPTS.map((n) => path.join(here, 'src/pages', `${n}.ts`)),
@@ -64,6 +74,10 @@ if (fs.existsSync(fontsSrc)) {
 	for (const f of fs.readdirSync(fontsSrc).filter((x) => /^IBMPlexSans-.*\.woff2$/.test(x)))
 		fs.copyFileSync(path.join(fontsSrc, f), path.join(dist, 'pages', 'fonts', f));
 }
+// The printer's icons for the print dialogs
+fs.mkdirSync(path.join(dist, 'fax-icons'), { recursive: true });
+for (const size of [48, 128, 512])
+	fs.copyFileSync(path.join(here, 'build/icons', `${size}x${size}.png`), path.join(dist, 'fax-icons', `${size}.png`));
 // electron-builder reads the version from package.json: write the repository's
 const version = fs.readFileSync(path.join(here, '../../VERSION'), 'utf8').trim();
 fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ version }) + '\n');

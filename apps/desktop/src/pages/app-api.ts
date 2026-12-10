@@ -2,6 +2,7 @@
 
 import type { CallPageTrigger, HotkeySettings } from '../config.ts';
 import type { HotkeyAction, HotkeyError } from '../hotkey.ts';
+import type { FaxPrinterStatus } from '../fax/fax-view.ts';
 import type { TrayStatus } from '../tray-model.ts';
 
 export interface Texts {
@@ -37,6 +38,8 @@ export interface AppSettings {
 	/** The dial shortcut reads the selection (Linux), not the clipboard */
 	selection: boolean;
 	version: string;
+	faxPrinter: boolean;
+	faxPrinterStatus: FaxPrinterStatus;
 }
 
 export interface SaveSettingsPayload {
@@ -47,6 +50,7 @@ export interface SaveSettingsPayload {
 	hotkeys?: HotkeySettings;
 	callPage?: string;
 	callPageTrigger?: CallPageTrigger;
+	faxPrinter?: boolean;
 }
 
 export interface SaveSettingsResult {
@@ -56,6 +60,7 @@ export interface SaveSettingsResult {
 	hotkeyConflicts?: Partial<Record<HotkeyAction, HotkeyError>>;
 	callPage?: string;
 	callPageTrigger?: CallPageTrigger;
+	faxPrinterStatus?: FaxPrinterStatus;
 }
 
 export interface IncomingAlertItem {
@@ -123,6 +128,7 @@ export interface AppApi {
 	moveSystem(id: string, delta: -1 | 1): Promise<{ ok: boolean }>;
 	removeSystem(id: string): Promise<{ ok: boolean }>;
 	saveDiagnostics(): Promise<{ ok: boolean; canceled?: boolean }>;
+	faxPrinterSetup(): Promise<FaxPrinterStatus>;
 	onRinging(listener: (calls: IncomingAlertItem[]) => void): void;
 	callAction(a: { action: 'answer' | 'decline'; call_id: string; system_id: string }): void;
 	onLinkPrompt(listener: (payload: LinkPromptPayload) => void): void;
