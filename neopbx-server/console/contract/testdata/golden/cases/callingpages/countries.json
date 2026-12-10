@@ -96,6 +96,36 @@
      "data": {
       "items": [
        {
+        "country": "AT",
+        "country_code": "43",
+        "emergency_numbers": [
+         "112",
+         "122",
+         "128",
+         "133",
+         "140",
+         "141",
+         "142",
+         "144",
+         "147"
+        ],
+        "national_prefix": "0"
+       },
+       {
+        "country": "CH",
+        "country_code": "41",
+        "emergency_numbers": [
+         "112",
+         "117",
+         "118",
+         "142",
+         "143",
+         "144",
+         "147"
+        ],
+        "national_prefix": "0"
+       },
+       {
         "country": "DE",
         "country_code": "49",
         "emergency_numbers": [
@@ -107,7 +137,7 @@
       ],
       "limit": 100,
       "offset": 0,
-      "total": 1
+      "total": 3
      },
      "success": true
     }
