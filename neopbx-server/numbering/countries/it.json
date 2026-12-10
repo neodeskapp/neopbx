@@ -7,6 +7,7 @@
   "national_prefix": "",
   "national_number_min_digits": 6,
   "national_number_max_digits": 11,
+  "not_public_prefixes": ["00"],
   "mobile_prefixes": ["3"],
   "emergency": {
     "numbers": ["112", "113", "114", "115", "118", "1530"],

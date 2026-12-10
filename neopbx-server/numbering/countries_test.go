@@ -192,7 +192,9 @@ func TestItalianNumbers(t *testing.T) {
 			t.Errorf("Dialled(%q, %q) = %q, %v, want %s", tc.in, tc.area, got, err, tc.want)
 		}
 	}
-	for _, in := range []string{"0112", "0113", "1530", "06123", "061234567890"} {
+	// District codes never start with 0 (Allegato A, art. 7 (3)): "00" is
+	// only ever the international prefix.
+	for _, in := range []string{"0112", "0113", "1530", "06123", "061234567890", "+39 001530", "+39 0012345678"} {
 		if got, err := p.Dialled(in, ""); err == nil {
 			t.Errorf("Dialled(%q) = %q, want no number", in, got)
 		}
