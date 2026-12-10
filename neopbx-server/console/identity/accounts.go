@@ -256,7 +256,18 @@ func findExternal(ctx context.Context, q store.Querier, p Person) (authn.Account
 			return authn.Account{}, false, err
 		}
 		if ok {
-			return authn.GetAccount(ctx, q, id)
+			a, found, err := authn.GetAccount(ctx, q, id)
+			if err != nil || !found {
+				return a, found, err
+			}
+			// An id is the account's only with its DN or its name: an id
+			// attribute people can write, set to a colleague's value, never
+			// signs in to the colleague's account
+			if !ldap.SameDN(a.ExternalID, p.ExternalID) && a.Username != p.Username {
+				return authn.Account{}, false, &EntryError{AccountID: a.ID, Username: a.Username, StoredDN: a.ExternalID,
+					SignInDN: p.ExternalID, StoredID: a.DirectoryEntryID, SignInID: p.EntryID}
+			}
+			return a, true, nil
 		}
 	}
 	id, ok, err := accountID(ctx, q, `SELECT id FROM accounts WHERE identity_source = 'ldap' AND external_id <> '' AND lower(external_id) = lower(?)`,
