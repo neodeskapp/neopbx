@@ -22982,7 +22982,6 @@
         "tags": ["call_rules"],
         "summary": "Change the calling settings",
         "description": "A new country is refused with 409 (country_numbers_taken) while an internal number is one of its emergency numbers.",
-        "description": "",
         "x-permission": "server.config",
         "security": [
           { "session": [] },
