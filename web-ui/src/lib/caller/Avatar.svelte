@@ -9,7 +9,7 @@
 -->
 <script lang="ts">
 	import { pictureUrl, refreshAvatarDirectory } from '#lib/state/avatars.svelte.ts';
-	import AvatarPicture from '#lib/ui/AvatarPicture.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from './people.ts';
 
 	interface Props {

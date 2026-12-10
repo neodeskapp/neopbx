@@ -101,6 +101,21 @@
       "title": "GDS372x firmware release notes",
       "version": "1.0.3.9",
       "url": "https://firmware.grandstream.com/Release_Note_GDS372x_1.0.3.9.pdf"
+    },
+    {
+      "title": "GXP16xx Series Administration Guide (technical specifications: accounts, line keys, BLF keys)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/gxp16xx-series-administration-guide/"
+    },
+    {
+      "title": "GXP17xx Series Administration Guide (technical specifications)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/gxp17xx-series-administration-guide/"
+    },
+    {
+      "title": "Configuration Template archive, GXP16xx and GXP17xx P-values (accounts, line keys, MPKs, VPKs)",
+      "version": "1.0.9.1, 1.0.1.133, archive 2026-12-02",
+      "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
     }
   ],
   "client_ca": [],
@@ -167,7 +182,8 @@
         "fixed_keys": "0",
         "virtual_keys": "0",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2601p",
@@ -184,7 +200,8 @@
         "fixed_keys": "0",
         "virtual_keys": "0",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2601w",
@@ -201,7 +218,8 @@
         "fixed_keys": "0",
         "virtual_keys": "0",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2602",
@@ -218,7 +236,8 @@
         "fixed_keys": "4",
         "virtual_keys": "8",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2602p",
@@ -235,7 +254,8 @@
         "fixed_keys": "4",
         "virtual_keys": "8",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2602g",
@@ -252,7 +272,8 @@
         "fixed_keys": "4",
         "virtual_keys": "8",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2602w",
@@ -269,7 +290,8 @@
         "fixed_keys": "4",
         "virtual_keys": "8",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2603",
@@ -286,7 +308,8 @@
         "fixed_keys": "6",
         "virtual_keys": "12",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2603p",
@@ -303,7 +326,8 @@
         "fixed_keys": "6",
         "virtual_keys": "12",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2604",
@@ -320,7 +344,8 @@
         "fixed_keys": "6",
         "virtual_keys": "12",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2604p",
@@ -337,7 +362,8 @@
         "fixed_keys": "6",
         "virtual_keys": "12",
         "firmware_file": "grp2600fw.bin"
-      }
+      },
+      "firmware": "grp260x"
     },
     {
       "id": "grandstream-grp2610",
@@ -354,7 +380,8 @@
         "fixed_keys": "2",
         "virtual_keys": "8",
         "firmware_file": "grp26xxafw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2610p",
@@ -371,7 +398,8 @@
         "fixed_keys": "2",
         "virtual_keys": "8",
         "firmware_file": "grp26xxafw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2611g",
@@ -388,7 +416,8 @@
         "fixed_keys": "3",
         "virtual_keys": "12",
         "firmware_file": "grp26xxafw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2612",
@@ -405,7 +434,8 @@
         "fixed_keys": "4",
         "virtual_keys": "16",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2612p",
@@ -422,7 +452,8 @@
         "fixed_keys": "4",
         "virtual_keys": "16",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2612w",
@@ -439,7 +470,8 @@
         "fixed_keys": "4",
         "virtual_keys": "16",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2612g",
@@ -456,7 +488,8 @@
         "fixed_keys": "4",
         "virtual_keys": "16",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2613",
@@ -473,7 +506,8 @@
         "fixed_keys": "6",
         "virtual_keys": "24",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2613w",
@@ -490,7 +524,8 @@
         "fixed_keys": "6",
         "virtual_keys": "24",
         "firmware_file": "grp26xxbfw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2614",
@@ -507,7 +542,8 @@
         "fixed_keys": "4",
         "virtual_keys": "16",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2615",
@@ -528,7 +564,8 @@
         "fixed_keys": "5",
         "virtual_keys": "40",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2616",
@@ -545,7 +582,8 @@
         "fixed_keys": "6",
         "virtual_keys": "24",
         "firmware_file": ""
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2624",
@@ -566,7 +604,8 @@
         "fixed_keys": "4",
         "virtual_keys": "32",
         "firmware_file": "grp26xxbfw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2634",
@@ -583,7 +622,8 @@
         "fixed_keys": "4",
         "virtual_keys": "32",
         "firmware_file": "grp26xxbfw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2636",
@@ -600,7 +640,8 @@
         "fixed_keys": "12",
         "virtual_keys": "48",
         "firmware_file": "grp26xxbfw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2650",
@@ -621,7 +662,8 @@
         "fixed_keys": "12",
         "virtual_keys": "56",
         "firmware_file": "grp26xxbfw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2670",
@@ -642,7 +684,8 @@
         "fixed_keys": "12",
         "virtual_keys": "48",
         "firmware_file": "grp26xxbfw.bin"
-      }
+      },
+      "firmware": "grp26xx"
     },
     {
       "id": "grandstream-grp2624pro",
@@ -659,7 +702,8 @@
         "fixed_keys": "8",
         "virtual_keys": "40",
         "firmware_file": "grp26xx_profw.bin"
-      }
+      },
+      "firmware": "grp26xxpro"
     },
     {
       "id": "grandstream-grp2615pro",
@@ -676,7 +720,8 @@
         "fixed_keys": "10",
         "virtual_keys": "40",
         "firmware_file": "grp26xx_profw.bin"
-      }
+      },
+      "firmware": "grp26xxpro"
     },
     {
       "id": "grandstream-gxp2130",
@@ -693,7 +738,8 @@
         "fixed_keys": "3",
         "virtual_keys": "12",
         "firmware_file": "gxp2130fw.bin"
-      }
+      },
+      "firmware": "gxp21xx"
     },
     {
       "id": "grandstream-gxp2135",
@@ -710,7 +756,8 @@
         "fixed_keys": "8",
         "virtual_keys": "32",
         "firmware_file": "gxp2135fw.bin"
-      }
+      },
+      "firmware": "gxp21xx"
     },
     {
       "id": "grandstream-gxp2140",
@@ -731,7 +778,8 @@
         "fixed_keys": "4",
         "virtual_keys": "16",
         "firmware_file": "gxp2140fw.bin"
-      }
+      },
+      "firmware": "gxp21xx"
     },
     {
       "id": "grandstream-gxp2160",
@@ -748,7 +796,8 @@
         "fixed_keys": "6",
         "virtual_keys": "24",
         "firmware_file": "gxp2160fw.bin"
-      }
+      },
+      "firmware": "gxp21xx"
     },
     {
       "id": "grandstream-gxp2170",
@@ -769,7 +818,188 @@
         "fixed_keys": "12",
         "virtual_keys": "48",
         "firmware_file": "gxp2170fw.bin"
-      }
+      },
+      "firmware": "gxp21xx"
+    },
+    {
+      "id": "grandstream-gxp1610",
+      "name": "GXP1610",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1610",
+      "lines": 1,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1615",
+      "name": "GXP1615",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1615",
+      "lines": 1,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1620",
+      "name": "GXP1620",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1620",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1625",
+      "name": "GXP1625",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1625",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1628",
+      "name": "GXP1628",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1628",
+      "lines": 2,
+      "line_keys": 10,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "2",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1630",
+      "name": "GXP1630",
+      "family": "GXP16xx",
+      "user_agent_model": "GXP1630",
+      "lines": 3,
+      "line_keys": 11,
+      "expansion": null,
+      "codecs": ["g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "3",
+        "firmware_file": ""
+      },
+      "firmware": "gxp16xx"
+    },
+    {
+      "id": "grandstream-gxp1760",
+      "name": "GXP1760",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1760",
+      "lines": 3,
+      "line_keys": 24,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "6",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-gxp1760w",
+      "name": "GXP1760W",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1760W",
+      "lines": 3,
+      "line_keys": 24,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "6",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-gxp1780",
+      "name": "GXP1780",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1780",
+      "lines": 4,
+      "line_keys": 32,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "8",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-gxp1782",
+      "name": "GXP1782",
+      "family": "GXP17xx",
+      "user_agent_model": "GXP1782",
+      "lines": 4,
+      "line_keys": 32,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "format": "numbered",
+        "fixed_keys": "8",
+        "firmware_file": ""
+      },
+      "firmware": "gxp17xx"
     },
     {
       "id": "grandstream-dp750",
@@ -785,7 +1015,8 @@
       "vars": {
         "format": "numbered"
       },
-      "dect_handsets": 5
+      "dect_handsets": 5,
+      "firmware": "dp75x"
     },
     {
       "id": "grandstream-dp752",
@@ -801,7 +1032,8 @@
       "vars": {
         "format": "numbered"
       },
-      "dect_handsets": 5
+      "dect_handsets": 5,
+      "firmware": "dp75x"
     },
     {
       "id": "grandstream-ht801v2",
@@ -817,7 +1049,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "ht80xv2fw.bin"
-      }
+      },
+      "firmware": "ht80xv2"
     },
     {
       "id": "grandstream-ht802v2",
@@ -833,7 +1066,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "ht80xv2fw.bin"
-      }
+      },
+      "firmware": "ht80xv2"
     },
     {
       "id": "grandstream-ht812v2",
@@ -849,7 +1083,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "ht81xv2fw.bin"
-      }
+      },
+      "firmware": "ht81xv2"
     },
     {
       "id": "grandstream-ht814v2",
@@ -865,7 +1100,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "ht81xv2fw.bin"
-      }
+      },
+      "firmware": "ht81xv2"
     },
     {
       "id": "grandstream-ht818v2",
@@ -881,7 +1117,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "ht81xv2fw.bin"
-      }
+      },
+      "firmware": "ht81xv2"
     },
     {
       "id": "grandstream-gds3725",
@@ -897,7 +1134,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "gds372xfw.bin"
-      }
+      },
+      "firmware": "gds372x"
     },
     {
       "id": "grandstream-gds3726",
@@ -913,7 +1151,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "gds372xfw.bin"
-      }
+      },
+      "firmware": "gds372x"
     },
     {
       "id": "grandstream-gds3726q",
@@ -929,7 +1168,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "gds372xfw.bin"
-      }
+      },
+      "firmware": "gds372x"
     },
     {
       "id": "grandstream-gds3727",
@@ -945,7 +1185,8 @@
       "vars": {
         "format": "numbered",
         "firmware_file": "gds372xfw.bin"
-      }
+      },
+      "firmware": "gds372x"
     }
   ]
 }

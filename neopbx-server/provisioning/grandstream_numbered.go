@@ -3,6 +3,7 @@ package provisioning
 import (
 	"fmt"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -13,7 +14,12 @@ import (
 type grandstreamAccount struct {
 	active, label, server, user, auth, password, display, register int
 	transport, expiry, domain, chain, srtp, autoAnswer             int
-	codec                                                          []int
+	// voicemail is the account's voicemail access number, 0 where the
+	// template has none
+	voicemail int
+	// opus is the template's vocoder number for Opus
+	opus  int
+	codec []int
 }
 
 var grandstreamFXS = []grandstreamAccount{
@@ -31,6 +37,24 @@ var grandstreamDoorAccounts = []grandstreamAccount{
 	{active: 501, label: 517, server: 502, user: 504, auth: 505, password: 506, display: 507, register: 510,
 		transport: 548, expiry: 512, domain: 2511, chain: 2567, srtp: 543, autoAnswer: 525, codec: []int{551, 552, 553, 554, 555, 556, 557, 558}},
 }
+
+// grandstreamDeskAccounts are the accounts of the GXP16xx 1.0.9.1 and
+// GXP17xx 1.0.1.133 numbered templates ("Account N / General Settings",
+// "SIP Settings", "Audio Settings"): accounts 1 to 3 are the door station's
+// numbers, account 4 (GXP1780/1782 only) is the 600 block.
+var grandstreamDeskAccounts = func() []grandstreamAccount {
+	out := slices.Clone(grandstreamDoorAccounts)
+	for i, vm := range []int{33, 426, 526} {
+		out[i].voicemail = vm
+	}
+	out = append(out, grandstreamAccount{active: 601, label: 617, server: 602, user: 604, auth: 605, password: 606,
+		display: 607, register: 610, transport: 648, expiry: 612, domain: 2611, chain: 2667, srtp: 643, autoAnswer: 625,
+		voicemail: 626, codec: []int{651, 652, 653, 654, 655, 656, 657, 658}})
+	for i := range out {
+		out[i].opus = 125
+	}
+	return out
+}()
 
 func (c *grandstreamConfig) number(n int, value string) {
 	c.set("P"+strconv.Itoa(n), value)
@@ -54,7 +78,10 @@ func (c *grandstreamConfig) configServer(m *Model, url string) {
 		c.integer(212, 2)
 		c.number(237, strings.TrimPrefix(url, "https://"))
 		c.integer(145, 0)
-		c.integer(22030, 1)
+		if m.Family != "GXP17xx" {
+			// GXP17xx 1.0.1.133 has no setting for the hostname check
+			c.integer(22030, 1)
+		}
 		c.integer(8463, gsBit(m.Family != "GDS372x"))
 		return
 	}
@@ -71,7 +98,8 @@ func (c *grandstreamConfig) numbered(v *Vendor, m *Model, p *Profile, warn func(
 	if len(codecs) == 0 {
 		return invalid("codecs", "none of the requested codecs are available on the %s", m.Name)
 	}
-	if len(p.Keys) > 0 {
+	desk := m.Family == "GXP16xx" || m.Family == "GXP17xx"
+	if len(p.Keys) > 0 && !desk {
 		return invalid("keys", "%s has no keys this driver provisions", m.Name)
 	}
 	if p.Server.RegisterSeconds%60 != 0 {
@@ -84,6 +112,18 @@ func (c *grandstreamConfig) numbered(v *Vendor, m *Model, p *Profile, warn func(
 		c.numberedAccounts(p, codecs, grandstreamFXS[:m.Lines], warn)
 	case "GDS372x":
 		c.numberedAccounts(p, codecs, grandstreamDoorAccounts[:m.Lines], warn)
+	case "GXP16xx", "GXP17xx":
+		accounts := slices.Clone(grandstreamDeskAccounts[:m.Lines])
+		if m.Family == "GXP16xx" {
+			// GXP16xx 1.0.9.1 has seven vocoder choices per account
+			for i := range accounts {
+				accounts[i].codec = accounts[i].codec[:7]
+			}
+		}
+		c.numberedAccounts(p, codecs, accounts, warn)
+		if err := c.numberedKeys(m, p, warn); err != nil {
+			return err
+		}
 	default:
 		return fmt.Errorf("provisioning: unknown Grandstream parameter layout for %s", m.Name)
 	}
@@ -113,11 +153,17 @@ func (c *grandstreamConfig) numberedAccounts(p *Profile, codecs []string, accoun
 		} else if line.AutoAnswer {
 			warn("line %d needs an analogue phone that handles auto answer", i+1)
 		}
-		if line.VoicemailNumber != "" {
+		if a.voicemail != 0 {
+			c.number(a.voicemail, line.VoicemailNumber)
+		} else if line.VoicemailNumber != "" {
 			warn("line %d has no provisioned voicemail key", i+1)
 		}
 		c.numberedSIP(p.Server, a, false)
-		c.numberedCodecs(codecs, a.codec, false)
+		opus := a.opus
+		if opus == 0 {
+			opus = 123
+		}
+		c.numberedCodecs(codecs, a.codec, opus, false)
 	}
 }
 
@@ -134,11 +180,10 @@ func (c *grandstreamConfig) numberedSIP(s Server, a grandstreamAccount, dect boo
 	c.integer(a.srtp, srtp)
 }
 
-func (c *grandstreamConfig) numberedCodecs(codecs []string, params []int, dect bool) {
-	numbers := map[string]int{CodecPCMU: 0, CodecPCMA: 8, CodecG722: 9, CodecG729: 18, CodecOpus: 123}
-	if dect {
-		numbers[CodecOpus] = 125
-	}
+// numberedCodecs writes the vocoder choices. Opus is 123 in the HT8xx V2
+// templates and 125 in the DP75x and GXP17xx ones (opus).
+func (c *grandstreamConfig) numberedCodecs(codecs []string, params []int, opus int, dect bool) {
+	numbers := map[string]int{CodecPCMU: 0, CodecPCMA: 8, CodecG722: 9, CodecG729: 18, CodecOpus: opus}
 	for i, param := range params {
 		value := numbers[codecs[min(i, len(codecs)-1)]]
 		if dect && i >= len(codecs) {
@@ -171,7 +216,11 @@ func (c *grandstreamConfig) sharedAccounts(m *Model, p *Profile, codecs []string
 	c.number(47, net.JoinHostPort(p.Server.Host, strconv.Itoa(p.Server.Port)))
 	c.integer(31, 1)
 	c.numberedSIP(p.Server, grandstreamFXS[0], dect)
-	c.numberedCodecs(codecs, grandstreamFXS[0].codec, dect)
+	opus := 123
+	if dect {
+		opus = 125
+	}
+	c.numberedCodecs(codecs, grandstreamFXS[0].codec, opus, dect)
 	if dect {
 		warn("DECT handset pairing and line assignment are managed on the base")
 	} else {
@@ -252,7 +301,11 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 	case p.ResyncMinutes < minimum:
 		warn("Grandstream %s periodic provisioning requires at least %d minutes", m.Family, minimum)
 	default:
+		// DP75x and GDS372x: 3 checks every P193 minutes; GXP: 1 does
 		periodicMode := 3
+		if m.Family == "GXP16xx" || m.Family == "GXP17xx" {
+			periodicMode = 1
+		}
 		if isATA {
 			periodicMode = 1
 		}

@@ -21,7 +21,7 @@ import {
 	setupStepCopy,
 	visibleFigureCount
 } from '../../../src/lib/home/home.ts';
-import { i18n } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { i18n } from '#lib/i18n/i18n.svelte.ts';
 import healthyFixture from '../../fixtures/home/healthy.json';
 import runningFixture from '../../fixtures/home/running.json';
 import setupFixture from '../../fixtures/home/setup.json';

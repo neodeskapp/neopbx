@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "id": "stiegeler-telefonie",
+  "country": "DE",
+  "provider": "Stiegeler",
+  "product": "Telefonie (Glasfaser)",
+  "sources": [
+    {
+      "url": "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "voip.stiegeler.com"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "clir": {
+        "privacy": "id"
+      },
+      "emergency": {
+        "notes": "Stiegeler asks for emergency calls to go out without any area code in front."
+      },
+      "media": {},
+      "quirks": [
+        "The number registers with its area code, such as 03023125000; user name and password are in the letter \"Zugangsdaten Telefonie-Anmeldung\" and the customer portal. Stiegeler's guide shows the registrar in its screenshot of the settings.",
+        "Stiegeler names no transport; voip.stiegeler.com publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263).",
+        "Caller ID presentation and number suppression are set in Stiegeler's customer portal."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ],
+        "/clir": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ],
+        "/emergency": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ],
+        "/mode": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ],
+        "/quirks": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ],
+        "/registrar": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ],
+        "/transports": [
+          "https://stiegeler.com/wp-content/uploads/FRITZBox-Konfiguration_Telefonie.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

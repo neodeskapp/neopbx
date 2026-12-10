@@ -1,0 +1,110 @@
+{
+  "format": 1,
+  "id": "deutsche-glasfaser-privat",
+  "country": "DE",
+  "provider": "Deutsche Glasfaser",
+  "product": "Glasfaser telephony for home customers",
+  "aliases": [
+    "DG"
+  ],
+  "sources": [
+    {
+      "url": "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/DG_kundeneigener_router_genexis_anleitung.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/handbuch_eigener_router.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "dg.voip.dg-w.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        },
+        {
+          "protocol": "tcp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed"
+      },
+      "quirks": [
+        "The SIP user name and password are in the order or porting confirmation under SIP account data.",
+        "Deutsche Glasfaser names no transport. dg.voip.dg-w.de publishes SRV records for SIP over UDP and TCP on port 5060 (DNS, 2026-12-10).",
+        "Deutsche Glasfaser gives no support for customer routers beyond the access data."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/handbuch_eigener_router.pdf"
+        ],
+        "/media": [
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/DG_kundeneigener_router_genexis_anleitung.pdf"
+        ],
+        "/mode": [
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/DG_kundeneigener_router_genexis_anleitung.pdf"
+        ],
+        "/quirks": [
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/DG_kundeneigener_router_genexis_anleitung.pdf",
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/handbuch_eigener_router.pdf"
+        ],
+        "/registrar": [
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/DG_kundeneigener_router_genexis_anleitung.pdf"
+        ],
+        "/transports": [
+          "https://www.deutsche-glasfaser.de/fileadmin/content/pdf/downloads/anleitungen/DG_kundeneigener_router_genexis_anleitung.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp",
+        "/transports/1/srtp"
+      ]
+    }
+  ]
+}

@@ -7,7 +7,7 @@
   readers: the state is written next to it.
 -->
 <script lang="ts">
-	import AvatarPicture from '#lib/ui/AvatarPicture.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from '#lib/util/display.ts';
 	import type { Mark } from './reach.ts';
 	let {

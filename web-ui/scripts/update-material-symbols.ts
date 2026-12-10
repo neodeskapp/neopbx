@@ -13,7 +13,7 @@
  * Symbols doesn't have are reported and left out. The font is built by
  * scripts/build-material-symbols.py from the pinned source (the commit and
  * SHA-256 are there), which also writes MATERIAL_SYMBOLS_VERSION.txt and the
- * ?v= cache busters in src/lib/styles/base.css and src/app.html.
+ * ?v= cache busters in src/lib/brand/brand.css and src/app.html.
  * tests/unit/icons.test.ts and icon-font.test.ts check the result.
  */
 /* eslint-disable no-console -- a command-line tool that reports its progress */

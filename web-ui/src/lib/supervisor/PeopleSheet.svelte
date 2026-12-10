@@ -20,7 +20,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
-	import AvatarPicture from '#lib/ui/AvatarPicture.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from '#lib/util/display.ts';
 
 	interface Props {

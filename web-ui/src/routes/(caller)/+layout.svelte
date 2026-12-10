@@ -66,10 +66,18 @@
 	import PhoneBottomRail from '#lib/shell/PhoneBottomRail.svelte';
 	import Rail from '#lib/shell/Rail.svelte';
 	import RailIcon from '#lib/shell/RailIcon.svelte';
-	import { hasRail, phoneMoreEntries } from '#lib/shell/nav-model.ts';
-	import { goLogin, startGuard, stopGuard } from '#lib/shell/session-guard.svelte.ts';
+	import { hasRail } from '#lib/shell/nav-model.ts';
+	import { phoneMoreEntries } from '#lib/shell/phone-nav.ts';
+	import {
+		dismissEnding,
+		goLogin,
+		guard,
+		staySignedIn,
+		startGuard,
+		stopGuard
+	} from '#lib/shell/session-guard.svelte.ts';
 	import { signOut } from '#lib/shell/sign-out.ts';
-	import ViewingAsBanner from '#lib/shell/ViewingAsBanner.svelte';
+	import ViewingAs from '#lib/shell/ViewingAs.svelte';
 	import { viewedName, viewingTitle } from '#lib/shell/viewing-as.ts';
 	import { ERROR_KEY } from '#lib/softphone/labels.ts';
 	import type { CallSnapshot } from '#lib/softphone/types.ts';
@@ -543,7 +551,7 @@
 
 {#if session.ready}
 	<SkipLink />
-	{#if session.impersonation}<ViewingAsBanner />{/if}
+	{#if session.impersonation}<ViewingAs />{/if}
 	<div class="caller-frame">
 		{#if showAreaRail}
 			<Rail
@@ -773,7 +781,7 @@
 		opener={showAreaRail ? helpButton : moreButton}
 	/>
 	<SheetHost />
-	<IdleWarning />
+	<IdleWarning {guard} onstay={staySignedIn} ondismiss={dismissEnding} />
 	<DialogHost />
 	<ToastHost />
 {:else if session.error}

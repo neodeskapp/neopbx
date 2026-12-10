@@ -1,0 +1,177 @@
+{
+  "format": 1,
+  "id": "inexio-mehrgeraete",
+  "country": "DE",
+  "provider": "inexio",
+  "product": "SIP-Mehrgeräteanschluss (also Deutsche Glasfaser Business)",
+  "aliases": [
+    "Deutsche Glasfaser Business"
+  ],
+  "sources": [
+    {
+      "url": "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.inexio.net/fileadmin/content/pdf/unternehmen/anleitungen/sip_info_de.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "tel.voip.inexio.net"
+      },
+      "match": [
+        "37.157.47.128/28",
+        "128.0.99.128/28"
+      ],
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "primary_number",
+          "format": "e164"
+        },
+        "contact_user": {
+          "input": "primary_number",
+          "format": "e164"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "purpose": "display"
+        },
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "use": "accepted"
+        }
+      ],
+      "clir": {
+        "privacy": "id"
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 600,
+        "min_seconds": 600,
+        "max_seconds": 3600
+      },
+      "nat": {
+        "notes": [
+          "inexio needs no STUN server; keep the firewall's UDP NAT timeout above 60 seconds."
+        ]
+      },
+      "quirks": [
+        "The user name is the number in international form without + (4968314711).",
+        "inexio supports no encryption."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/caller_id": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf",
+          "https://www.inexio.net/fileadmin/content/pdf/unternehmen/anleitungen/sip_info_de.pdf"
+        ],
+        "/clir": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/inbound": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/match": [
+          "https://www.inexio.net/fileadmin/content/pdf/unternehmen/anleitungen/sip_info_de.pdf"
+        ],
+        "/media": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/mode": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/nat": [
+          "https://www.inexio.net/fileadmin/content/pdf/unternehmen/anleitungen/sip_info_de.pdf"
+        ],
+        "/quirks": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf",
+          "https://www.inexio.net/fileadmin/content/pdf/unternehmen/anleitungen/sip_info_de.pdf"
+        ],
+        "/registrar": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/registration": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ],
+        "/transports": [
+          "https://www.inexio.net/fileadmin/content/pdf/anleitungen/sip_anschluesse.pdf"
+        ]
+      },
+      "unknown": [
+        "/emergency",
+        "/keep_alive",
+        "/media/opus",
+        "/registrar/dns",
+        "/session_timers"
+      ]
+    }
+  ]
+}

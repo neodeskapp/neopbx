@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import { afterEach, expect, test, vi } from 'vitest';
 import CallerAvatar from '../../../src/lib/caller/Avatar.svelte';
+import PersonMark from '../../../src/lib/people/PersonMark.svelte';
 import {
 	avatarDirectory,
 	resetAvatarDirectory,
 	setDirectoryVersion
 } from '../../../src/lib/state/avatars.svelte.ts';
-import Avatar from '../../../src/lib/ui/Avatar.svelte';
 
 // The list is filled by hand here: no request goes out
 vi.mock('../../../src/lib/api/client.ts', async (orig) => ({
@@ -20,11 +20,14 @@ afterEach(() => {
 	resetAvatarDirectory();
 });
 
-const user = { id: '7', username: 'lea', display_name: 'Lea Brandt', avatar_version: 'abc123' };
+// PersonMark draws the console's people with AvatarPicture over the
+// initials; the kit's Avatar (account menu, a person's page) is the kit's
+const lea = { name: 'Lea Brandt', mark: 'good' as const, id: '7' };
 
 test('a picture covers the initials only once it has loaded, so nothing flashes', () => {
-	const { container } = render(Avatar, { user, size: 'md' });
-	const box = container.querySelector('.avatar') as HTMLElement;
+	setDirectoryVersion('7', 'abc123', 'lea');
+	const { container } = render(PersonMark, lea);
+	const box = container.querySelector('.person-mark') as HTMLElement;
 	const img = box.querySelector('img') as HTMLImageElement;
 	expect(img.getAttribute('src')).toBe('/api/users/7/avatar?v=abc123&size=small');
 	expect(img.getAttribute('alt')).toBe('');
@@ -34,30 +37,28 @@ test('a picture covers the initials only once it has loaded, so nothing flashes'
 	fireEvent.load(img);
 	flushSync();
 	expect(img.classList.contains('is-shown')).toBe(true);
-	// The coloured tint goes once the picture is there
-	expect([...box.classList].some((c) => /^is-c\d$/.test(c))).toBe(false);
 });
 
-test('a large avatar loads the large copy', () => {
-	const { container } = render(Avatar, { user, size: 'lg' });
+test('a large mark loads the large copy', () => {
+	setDirectoryVersion('7', 'abc123', 'lea');
+	const { container } = render(PersonMark, { ...lea, size: 'lg' });
 	expect(container.querySelector('img')?.getAttribute('src')).toBe('/api/users/7/avatar?v=abc123');
 });
 
 test('without a picture there is no image, only the initials', () => {
-	const { container } = render(Avatar, { user: { ...user, avatar_version: null } });
+	const { container } = render(PersonMark, lea);
 	expect(container.querySelector('img')).toBeNull();
 	expect(container.textContent).toContain('LB');
 });
 
 test('a picture that fails to load leaves the initials and is not shown', () => {
-	const { container } = render(Avatar, { user });
+	setDirectoryVersion('7', 'abc123', 'lea');
+	const { container } = render(PersonMark, lea);
 	const img = container.querySelector('img') as HTMLImageElement;
 	fireEvent.error(img);
 	flushSync();
 	expect(container.querySelector('img')).toBeNull();
 	expect(container.textContent).toContain('LB');
-	const box = container.querySelector('.avatar') as HTMLElement;
-	expect([...box.classList].some((c) => /^is-c\d$/.test(c))).toBe(true);
 });
 
 test('the caller finds a colleague by extension number in the list', () => {

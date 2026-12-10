@@ -95,7 +95,7 @@
 	import { confirm } from '#lib/ui/dialogs.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { initials } from '#lib/util/display.ts';
-	import AvatarPicture from '#lib/ui/AvatarPicture.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import SupervisorsDialog from './queues/SupervisorsDialog.svelte';
 
 	const baseAllowed = $derived(
