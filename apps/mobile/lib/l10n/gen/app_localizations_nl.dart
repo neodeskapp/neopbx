@@ -1673,6 +1673,11 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopTrayShow => 'NeoPBX tonen';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return 'Versie $version installeren';
+  }
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name opnieuw bellen, $number';
   }

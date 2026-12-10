@@ -495,6 +495,7 @@
   "desktopTrayRinging": "Ein Anruf klingelt",
   "desktopTraySettings": "Einstellungen…",
   "desktopTrayShow": "NeoPBX zeigen",
+  "desktopUpdateInstall": "Version {version} installieren",
   "dialCallAgain": "{name} noch einmal anrufen, {number}",
   "dialCallTarget": "{name} anrufen",
   "dialErase": "Letztes Zeichen löschen",

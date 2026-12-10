@@ -1661,6 +1661,11 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopTrayShow => 'แสดง NeoPBX';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return 'ติดตั้งเวอร์ชัน $version';
+  }
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'โทรหา $name อีกครั้ง, $number';
   }

@@ -1655,6 +1655,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopTrayShow => 'NeoPBX を表示';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return 'バージョン $version をインストール';
+  }
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name に再発信、$number';
   }

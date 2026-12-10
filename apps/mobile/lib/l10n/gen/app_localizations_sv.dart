@@ -1670,6 +1670,11 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopTrayShow => 'Visa NeoPBX';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return 'Installera version $version';
+  }
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring $name igen, $number';
   }

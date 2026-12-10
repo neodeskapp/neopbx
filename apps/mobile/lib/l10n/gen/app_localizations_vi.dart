@@ -1667,6 +1667,11 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopTrayShow => 'Hiện NeoPBX';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return 'Cài đặt phiên bản $version';
+  }
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Gọi lại $name, $number';
   }

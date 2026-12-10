@@ -1655,6 +1655,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopTrayShow => '显示 NeoPBX';
 
   @override
+  String desktopUpdateInstall(String version) {
+    return '安装版本 $version';
+  }
+
+  @override
   String dialCallAgain(String name, String number) {
     return '再次呼叫 $name，$number';
   }
@@ -5156,6 +5161,11 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopTrayShow => '顯示 NeoPBX';
+
+  @override
+  String desktopUpdateInstall(String version) {
+    return '安裝版本 $version';
+  }
 
   @override
   String dialCallAgain(String name, String number) {
