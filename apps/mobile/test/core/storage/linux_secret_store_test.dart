@@ -19,6 +19,10 @@ class _FakeSecretService {
   final items = <String, _Item>{};
   bool lockedItems = false;
   bool dismissPrompts = false;
+
+  /// The keyring locks between the search and the read: the search still
+  /// names the item unlocked.
+  bool lockedAfterSearch = false;
   var _next = 0;
   final sessions = <String>[];
 
@@ -106,8 +110,8 @@ class _ServiceObject extends DBusObject {
             if (_FakeSecretService._same(i.attributes, want)) i.path,
         ];
         return DBusMethodSuccessResponse([
-          DBusArray.objectPath(fake.lockedItems ? const [] : found),
-          DBusArray.objectPath(fake.lockedItems ? found : const []),
+          DBusArray.objectPath(fake.lockedItems && !fake.lockedAfterSearch ? const [] : found),
+          DBusArray.objectPath(fake.lockedItems && !fake.lockedAfterSearch ? found : const []),
         ]);
       case 'Unlock':
         return DBusMethodSuccessResponse([DBusArray.objectPath(const []), await fake.promptPath()]);
@@ -125,7 +129,7 @@ class _CollectionObject extends DBusObject {
 
   @override
   Future<DBusMethodResponse> getProperty(String interface, String name) async {
-    if (name == 'Locked') return DBusGetPropertyResponse(const DBusBoolean(false));
+    if (name == 'Locked') return DBusGetPropertyResponse(DBusBoolean(fake.lockedItems));
     return DBusMethodErrorResponse.unknownProperty();
   }
 
@@ -208,6 +212,28 @@ void main() {
     fake
       ..lockedItems = true
       ..dismissPrompts = true;
+    await expectLater(
+      store.read('session.a'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+  });
+
+  test('a keyring left locked keeps a new secret out', () async {
+    fake
+      ..lockedItems = true
+      ..dismissPrompts = true;
+    await expectLater(
+      store.write('session.a', 'secret'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+    expect(fake.items, isEmpty);
+  });
+
+  test('a keyring that locks during a read says it is locked', () async {
+    await store.write('session.a', 'secret');
+    fake
+      ..lockedItems = true
+      ..lockedAfterSearch = true;
     await expectLater(
       store.read('session.a'),
       throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
