@@ -6099,6 +6099,7 @@
       "invite_note": "Jatka vain, jos tämä olet sinä ja luotat tähän puhelinjärjestelmään. Seuraavaksi valitset, miten kirjaudut.",
       "invite_title": "Kutsusi",
       "must_enrol": "Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.",
+      "no_keyring": "Tässä tietokoneessa ei ole avainnippua, joka säilyttäisi kirjautumisesi turvassa. Ota käyttöön GNOME Keyring tai KWallet ja yritä uudelleen.",
       "no_methods": "Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.",
       "other_address": "Käytä toista osoitetta",
       "passkey_none": "Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.",

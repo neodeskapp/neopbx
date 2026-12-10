@@ -6099,6 +6099,7 @@
       "invite_note": "Continuă doar dacă ești tu și ai încredere în acest sistem telefonic. Apoi alegi cum te autentifici.",
       "invite_title": "Invitația ta",
       "must_enrol": "Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.",
+      "no_keyring": "Acest computer nu are un inel de chei care să-ți păstreze conectarea în siguranță. Configurează GNOME Keyring sau KWallet, apoi încearcă din nou.",
       "no_methods": "Această centrală nu oferă nicio metodă de conectare pentru această aplicație.",
       "other_address": "Folosește altă adresă",
       "passkey_none": "Nu a fost găsită nicio cheie de acces pentru această centrală pe acest telefon.",

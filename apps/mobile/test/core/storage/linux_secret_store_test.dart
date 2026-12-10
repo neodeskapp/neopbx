@@ -1,0 +1,236 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dbus/dbus.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/storage/linux_secret_store.dart';
+
+const _service = 'org.freedesktop.secrets';
+
+Map<String, String> _strings(DBusValue v) => {for (final e in v.asDict().entries) e.key.asString(): e.value.asString()};
+
+/// A Secret Service as GNOME Keyring answers, on a private bus: one default
+/// collection, items found by their attributes, a prompt for locked items
+/// that the person accepts or dismisses.
+class _FakeSecretService {
+  _FakeSecretService(this.client);
+
+  final DBusClient client;
+  final items = <String, _Item>{};
+  bool lockedItems = false;
+  bool dismissPrompts = false;
+  var _next = 0;
+  final sessions = <String>[];
+
+  Future<void> start() async {
+    await client.requestName(_service);
+    await client.registerObject(_ServiceObject(this));
+    await client.registerObject(_CollectionObject(this));
+  }
+
+  Future<DBusObjectPath> promptPath() async {
+    final prompt = _PromptObject(this, DBusObjectPath('/org/freedesktop/secrets/prompt/p${_next++}'));
+    await client.registerObject(prompt);
+    return prompt.path;
+  }
+
+  Future<DBusObjectPath> addItem(Map<String, String> attributes, List<int> secret) async {
+    final existing = items.values.where((i) => _same(i.attributes, attributes)).firstOrNull;
+    if (existing != null) {
+      existing.secret = secret;
+      return existing.path;
+    }
+    final item = _Item(
+      this,
+      DBusObjectPath('/org/freedesktop/secrets/collection/login/i${_next++}'),
+      attributes,
+      secret,
+    );
+    items[item.path.value] = item;
+    await client.registerObject(item);
+    return item.path;
+  }
+
+  static bool _same(Map<String, String> a, Map<String, String> b) =>
+      a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
+}
+
+class _Item extends DBusObject {
+  _Item(this.fake, super.path, this.attributes, this.secret);
+
+  final _FakeSecretService fake;
+  final Map<String, String> attributes;
+  List<int> secret;
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.interface != 'org.freedesktop.Secret.Item') return DBusMethodErrorResponse.unknownInterface();
+    switch (call.name) {
+      case 'GetSecret':
+        if (fake.lockedItems) return DBusMethodErrorResponse('org.freedesktop.Secret.Error.IsLocked');
+        return DBusMethodSuccessResponse([
+          DBusStruct([
+            call.values[0],
+            DBusArray.byte(const []),
+            DBusArray.byte(secret),
+            const DBusString('text/plain'),
+          ]),
+        ]);
+      case 'Delete':
+        fake.items.remove(path.value);
+        return DBusMethodSuccessResponse([DBusObjectPath('/')]);
+    }
+    return DBusMethodErrorResponse.unknownMethod();
+  }
+}
+
+class _ServiceObject extends DBusObject {
+  _ServiceObject(this.fake) : super(DBusObjectPath('/org/freedesktop/secrets'));
+
+  final _FakeSecretService fake;
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    switch (call.name) {
+      case 'OpenSession':
+        if (call.values[0].asString() != 'plain') return DBusMethodErrorResponse.notSupported();
+        fake.sessions.add('s');
+        return DBusMethodSuccessResponse([
+          const DBusVariant(DBusString('')),
+          DBusObjectPath('/org/freedesktop/secrets/session/s1'),
+        ]);
+      case 'SearchItems':
+        final want = _strings(call.values[0]);
+        final found = [
+          for (final i in fake.items.values)
+            if (_FakeSecretService._same(i.attributes, want)) i.path,
+        ];
+        return DBusMethodSuccessResponse([
+          DBusArray.objectPath(fake.lockedItems ? const [] : found),
+          DBusArray.objectPath(fake.lockedItems ? found : const []),
+        ]);
+      case 'Unlock':
+        return DBusMethodSuccessResponse([DBusArray.objectPath(const []), await fake.promptPath()]);
+      case 'ReadAlias':
+        return DBusMethodSuccessResponse([DBusObjectPath('/org/freedesktop/secrets/collection/login')]);
+    }
+    return DBusMethodErrorResponse.unknownMethod();
+  }
+}
+
+class _CollectionObject extends DBusObject {
+  _CollectionObject(this.fake) : super(DBusObjectPath('/org/freedesktop/secrets/collection/login'));
+
+  final _FakeSecretService fake;
+
+  @override
+  Future<DBusMethodResponse> getProperty(String interface, String name) async {
+    if (name == 'Locked') return DBusGetPropertyResponse(const DBusBoolean(false));
+    return DBusMethodErrorResponse.unknownProperty();
+  }
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.name != 'CreateItem') return DBusMethodErrorResponse.unknownMethod();
+    final props = call.values[0].asStringVariantDict();
+    final attributes = _strings(props['org.freedesktop.Secret.Item.Attributes']!);
+    final secret = call.values[1].asStruct()[2].asByteArray().toList();
+    final item = await fake.addItem(attributes, secret);
+    return DBusMethodSuccessResponse([item, DBusObjectPath('/')]);
+  }
+}
+
+class _PromptObject extends DBusObject {
+  _PromptObject(this.fake, super.path);
+
+  final _FakeSecretService fake;
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.name != 'Prompt') return DBusMethodErrorResponse.unknownMethod();
+    Future<void>.delayed(const Duration(milliseconds: 10), () async {
+      if (!fake.dismissPrompts) fake.lockedItems = false;
+      await emitSignal('org.freedesktop.Secret.Prompt', 'Completed', [
+        DBusBoolean(fake.dismissPrompts),
+        const DBusVariant(DBusString('')),
+      ]);
+    });
+    return DBusMethodSuccessResponse();
+  }
+}
+
+void main() {
+  late Directory dir;
+  late DBusServer server;
+  late DBusAddress address;
+  late DBusClient serviceClient;
+  late _FakeSecretService fake;
+  late LinuxSecretStore store;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('neopbx-dbus');
+    server = DBusServer();
+    address = await server.listenAddress(DBusAddress.unix(path: '${dir.path}/bus'));
+    serviceClient = DBusClient(address);
+    fake = _FakeSecretService(serviceClient);
+    await fake.start();
+    store = LinuxSecretStore(client: () => DBusClient(address));
+  });
+
+  tearDown(() async {
+    await store.close();
+    await serviceClient.close();
+    await server.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('keeps, replaces and deletes a secret by its key', () async {
+    expect(await store.read('session.a'), isNull);
+    await store.write('session.a', 'first');
+    await store.write('session.b', 'other');
+    expect(await store.read('session.a'), 'first');
+    await store.write('session.a', 'second ü');
+    expect(await store.read('session.a'), 'second ü');
+    expect(fake.items, hasLength(2), reason: 'a write replaces the item of its key');
+    expect(fake.items.values.first.attributes, {'application': 'org.neopbx.app', 'key': 'session.a'});
+    expect(utf8.decode(fake.items.values.first.secret), 'second ü');
+
+    await store.delete('session.a');
+    expect(await store.read('session.a'), isNull);
+    expect(await store.read('session.b'), 'other');
+  });
+
+  test('a locked item is unlocked through the prompt; a dismissed prompt is an error', () async {
+    await store.write('session.a', 'secret');
+    fake.lockedItems = true;
+    expect(await store.read('session.a'), 'secret');
+
+    fake
+      ..lockedItems = true
+      ..dismissPrompts = true;
+    await expectLater(
+      store.read('session.a'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+  });
+
+  test('without a keyring on the bus it says so instead of ending the app', () async {
+    final empty = LinuxSecretStore(client: () => DBusClient(address), application: 'org.neopbx.app');
+    await serviceClient.releaseName(_service);
+    addTearDown(empty.close);
+    await expectLater(
+      empty.write('session.a', 'x'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.noKeyring)),
+    );
+    await expectLater(empty.read('session.a'), throwsA(isA<SecretStoreException>()));
+  });
+
+  test('without a session bus at all it says there is no keyring', () async {
+    final none = LinuxSecretStore(client: () => DBusClient(DBusAddress.unix(path: '${dir.path}/nothing')));
+    addTearDown(none.close);
+    await expectLater(
+      none.read('session.a'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.noKeyring)),
+    );
+  });
+}

@@ -793,6 +793,7 @@
   "signInInviteNote": "Kontynuuj tylko wtedy, gdy to ty i ufasz temu systemowi telefonicznemu. Potem wybierzesz sposób logowania.",
   "signInInviteTitle": "Twoje zaproszenie",
   "signInMustEnrol": "Twoja centrala najpierw wymaga drugiego składnika. Skonfiguruj go w konsoli internetowej, a potem zaloguj się tutaj.",
+  "signInNoKeyring": "Ten komputer nie ma pęku kluczy, który bezpiecznie przechowa Twoje logowanie. Skonfiguruj GNOME Keyring lub KWallet i spróbuj ponownie.",
   "signInNoMethods": "Ta centrala nie udostępnia żadnego sposobu logowania dla tej aplikacji.",
   "signInOtherAddress": "Użyj innego adresu",
   "signInPasskey": "Zaloguj się kluczem dostępu",

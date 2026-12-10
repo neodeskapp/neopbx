@@ -1,0 +1,236 @@
+import AVFoundation
+import Cocoa
+import FlutterMacOS
+import Security
+import UserNotifications
+
+@main
+class AppDelegate: FlutterAppDelegate {
+  override func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+    return true
+  }
+
+  override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
+    return true
+  }
+}
+
+/// The app's own channels on macOS. They live in this file, as on iOS, so the
+/// Xcode project keeps its file list.
+enum DesktopPlugins {
+  static func register(with registry: FlutterPluginRegistry) {
+    InstallKeyPlugin.register(with: registry.registrar(forPlugin: "NeoPbxInstallKey"))
+    AppPermissionsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxPermissions"))
+  }
+}
+
+/// `org.neopbx.app/install_key` (lib/core/platform/install_key.dart): one
+/// P-256 key per install and phone system that never leaves the system. In
+/// the Secure Enclave when the app is signed with a team (the data protection
+/// keychain needs one); an unsigned build (P60) keeps it in the login
+/// keychain, not extractable.
+final class InstallKeyPlugin: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/install_key", binaryMessenger: registrar.messenger)
+    registrar.addMethodCallDelegate(InstallKeyPlugin(), channel: channel)
+  }
+
+  private static let idPattern = try! NSRegularExpression(pattern: "^[A-Za-z0-9._-]{1,128}$")
+
+  private func tag(_ keyId: String) -> Data {
+    Data("org.neopbx.app.install.\(keyId)".utf8)
+  }
+
+  private func validId(_ args: Any?) -> String? {
+    guard let map = args as? [String: Any], let id = map["keyId"] as? String else { return nil }
+    let range = NSRange(id.startIndex..., in: id)
+    return InstallKeyPlugin.idPattern.firstMatch(in: id, range: range) == nil ? nil : id
+  }
+
+  private func findKey(_ keyId: String) -> (SecKey, Bool)? {
+    for enclave in [true, false] {
+      var query: [String: Any] = [
+        kSecClass as String: kSecClassKey,
+        kSecAttrApplicationTag as String: tag(keyId),
+        kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+        kSecReturnRef as String: true,
+      ]
+      if enclave { query[kSecUseDataProtectionKeychain as String] = true }
+      var item: CFTypeRef?
+      if SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let found = item {
+        return ((found as! SecKey), enclave)
+      }
+    }
+    return nil
+  }
+
+  private func createKey(_ keyId: String) -> (SecKey, Bool)? {
+    if let access = SecAccessControlCreateWithFlags(
+      nil, kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly, .privateKeyUsage, nil)
+    {
+      let enclave: [String: Any] = [
+        kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+        kSecAttrKeySizeInBits as String: 256,
+        kSecAttrTokenID as String: kSecAttrTokenIDSecureEnclave,
+        kSecUseDataProtectionKeychain as String: true,
+        kSecPrivateKeyAttrs as String: [
+          kSecAttrIsPermanent as String: true,
+          kSecAttrApplicationTag as String: tag(keyId),
+          kSecAttrAccessControl as String: access,
+        ],
+      ]
+      if let key = SecKeyCreateRandomKey(enclave as CFDictionary, nil) { return (key, true) }
+    }
+    let login: [String: Any] = [
+      kSecAttrKeyType as String: kSecAttrKeyTypeECSECPrimeRandom,
+      kSecAttrKeySizeInBits as String: 256,
+      kSecPrivateKeyAttrs as String: [
+        kSecAttrIsPermanent as String: true,
+        kSecAttrApplicationTag as String: tag(keyId),
+        kSecAttrIsExtractable as String: false,
+        kSecAttrLabel as String: "NeoPBX install key",
+      ],
+    ]
+    if let key = SecKeyCreateRandomKey(login as CFDictionary, nil) { return (key, false) }
+    return nil
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "installName":
+      let name = Host.current().localizedName ?? ""
+      result(name.isEmpty ? "NeoPBX" : "NeoPBX on \(name)")
+      return
+    case "lockDirectory":
+      let fm = FileManager.default
+      guard
+        let base = try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+      else {
+        result(nil)
+        return
+      }
+      let dir = base.appendingPathComponent("org.neopbx.app/locks", isDirectory: true)
+      do {
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        result(dir.path)
+      } catch {
+        result(nil)
+      }
+      return
+    default:
+      break
+    }
+    guard let keyId = validId(call.arguments) else {
+      result(FlutterError(code: "bad_args", message: "keyId", details: nil))
+      return
+    }
+    switch call.method {
+    case "ensureKey":
+      guard let found = findKey(keyId) ?? createKey(keyId),
+        let pub = SecKeyCopyPublicKey(found.0),
+        let raw = SecKeyCopyExternalRepresentation(pub, nil) as Data?,
+        raw.count == 65, raw.first == 0x04
+      else {
+        result(FlutterError(code: "key_error", message: "macOS could not make the install key", details: nil))
+        return
+      }
+      result([
+        "x": FlutterStandardTypedData(bytes: raw.subdata(in: 1..<33)),
+        "y": FlutterStandardTypedData(bytes: raw.subdata(in: 33..<65)),
+        "hardwareBacked": found.1,
+      ])
+    case "sign":
+      guard let map = call.arguments as? [String: Any], let message = map["message"] as? FlutterStandardTypedData
+      else {
+        result(FlutterError(code: "bad_args", message: "message", details: nil))
+        return
+      }
+      guard let key = findKey(keyId)?.0 else {
+        result(FlutterError(code: "key_not_found", message: "install key missing", details: nil))
+        return
+      }
+      var error: Unmanaged<CFError>?
+      guard
+        let der = SecKeyCreateSignature(
+          key, .ecdsaSignatureMessageX962SHA256, message.data as CFData, &error) as Data?
+      else {
+        result(FlutterError(code: "sign_failed", message: "macOS could not sign", details: nil))
+        return
+      }
+      result(FlutterStandardTypedData(bytes: der))
+    case "deleteKey":
+      for enclave in [true, false] {
+        var query: [String: Any] = [
+          kSecClass as String: kSecClassKey,
+          kSecAttrApplicationTag as String: tag(keyId),
+        ]
+        if enclave { query[kSecUseDataProtectionKeychain as String] = true }
+        SecItemDelete(query as CFDictionary)
+      }
+      result(nil)
+    case "hasKey":
+      result(findKey(keyId) != nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}
+
+/// `org.neopbx.app/permissions` (lib/core/platform/desktop_permissions.dart):
+/// the microphone and notifications, as macOS asks for them.
+final class AppPermissionsPlugin: NSObject, FlutterPlugin {
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/permissions", binaryMessenger: registrar.messenger)
+    registrar.addMethodCallDelegate(AppPermissionsPlugin(), channel: channel)
+  }
+
+  private func micState() -> String {
+    switch AVCaptureDevice.authorizationStatus(for: .audio) {
+    case .authorized: return "granted"
+    case .denied, .restricted: return "denied"
+    default: return "notDetermined"
+    }
+  }
+
+  private func notificationState(_ done: @escaping (String) -> Void) {
+    UNUserNotificationCenter.current().getNotificationSettings { settings in
+      let state: String
+      switch settings.authorizationStatus {
+      case .authorized, .provisional: state = "granted"
+      case .denied: state = "denied"
+      default: state = "notDetermined"
+      }
+      DispatchQueue.main.async { done(state) }
+    }
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "microphoneStatus":
+      result(micState())
+    case "requestMicrophone":
+      if AVCaptureDevice.authorizationStatus(for: .audio) != .notDetermined {
+        result(micState())
+        return
+      }
+      AVCaptureDevice.requestAccess(for: .audio) { _ in
+        DispatchQueue.main.async { result(self.micState()) }
+      }
+    case "notificationsStatus":
+      notificationState { result($0) }
+    case "requestNotifications":
+      UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in
+        self.notificationState { result($0) }
+      }
+    case "bluetoothStatus", "requestBluetooth":
+      result("granted")
+    case "openAppSettings":
+      let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!
+      result(NSWorkspace.shared.open(url))
+    case "callsHeldByDoNotDisturb", "openDoNotDisturbSettings":
+      result(false)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
+  }
+}

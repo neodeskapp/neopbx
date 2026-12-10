@@ -2604,6 +2604,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get signInMustEnrol => '전화 시스템이 먼저 2단계 인증을 요구합니다. 웹 콘솔에서 설정한 뒤 여기서 로그인하세요.';
 
   @override
+  String get signInNoKeyring => '이 컴퓨터에는 로그인 정보를 안전하게 보관할 키링이 없습니다. GNOME Keyring 또는 KWallet을 설정한 뒤 다시 시도하세요.';
+
+  @override
   String get signInNoMethods => '이 전화 시스템은 이 앱으로 로그인할 방법을 제공하지 않습니다.';
 
   @override

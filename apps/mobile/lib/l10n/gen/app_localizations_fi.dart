@@ -2642,6 +2642,10 @@ class AppLocalizationsFi extends AppLocalizations {
       'Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.';
 
   @override
+  String get signInNoKeyring =>
+      'Tässä tietokoneessa ei ole avainnippua, joka säilyttäisi kirjautumisesi turvassa. Ota käyttöön GNOME Keyring tai KWallet ja yritä uudelleen.';
+
+  @override
   String get signInNoMethods => 'Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.';
 
   @override

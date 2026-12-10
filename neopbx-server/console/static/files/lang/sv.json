@@ -6099,6 +6099,7 @@
       "invite_note": "Fortsätt bara om det här är du och du litar på telefonsystemet. Sedan väljer du hur du loggar in.",
       "invite_title": "Din inbjudan",
       "must_enrol": "Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.",
+      "no_keyring": "Den här datorn har ingen nyckelring som kan förvara din inloggning säkert. Konfigurera GNOME Keyring eller KWallet och försök igen.",
       "no_methods": "Telefonsystemet erbjuder inget sätt att logga in från den här appen.",
       "other_address": "Använd en annan adress",
       "passkey_none": "Ingen nyckel för det här telefonsystemet hittades på den här telefonen.",

@@ -2638,6 +2638,10 @@ class AppLocalizationsNb extends AppLocalizations {
       'Telefonsystemet ditt krever først en annen faktor. Sett den opp i nettkonsollen, og logg deretter inn her.';
 
   @override
+  String get signInNoKeyring =>
+      'Denne datamaskinen har ingen nøkkelring som kan ta vare på påloggingen din. Sett opp GNOME Keyring eller KWallet, og prøv igjen.';
+
+  @override
   String get signInNoMethods => 'Telefonsystemet tilbyr ingen måte å logge inn fra denne appen.';
 
   @override

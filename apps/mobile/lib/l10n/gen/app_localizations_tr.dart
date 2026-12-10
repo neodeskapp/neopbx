@@ -2640,6 +2640,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.';
 
   @override
+  String get signInNoKeyring =>
+      'Bu bilgisayarda oturum açma bilgini güvenle saklayacak bir anahtarlık yok. GNOME Keyring veya KWallet\'ı kur ve yeniden dene.';
+
+  @override
   String get signInNoMethods => 'Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.';
 
   @override

@@ -2647,6 +2647,10 @@ class AppLocalizationsHu extends AppLocalizations {
       'A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.';
 
   @override
+  String get signInNoKeyring =>
+      'Ezen a számítógépen nincs kulcstartó, amely biztonságban tartaná a bejelentkezésedet. Állítsd be a GNOME Keyringet vagy a KWalletet, majd próbáld újra.';
+
+  @override
   String get signInNoMethods => 'Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.';
 
   @override

@@ -2626,6 +2626,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'يطلب نظام الهاتف عاملًا ثانيًا أولًا. اضبطه في وحدة التحكم على الويب، ثم سجّل الدخول هنا.';
 
   @override
+  String get signInNoKeyring =>
+      'لا يوجد على هذا الكمبيوتر حلقة مفاتيح تحفظ تسجيل دخولك بأمان. أعدّ GNOME Keyring أو KWallet، ثم حاول مرة أخرى.';
+
+  @override
   String get signInNoMethods => 'لا يوفّر نظام الهاتف هذا طريقة لتسجيل الدخول من هذا التطبيق.';
 
   @override

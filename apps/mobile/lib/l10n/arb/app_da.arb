@@ -793,6 +793,7 @@
   "signInInviteNote": "Fortsæt kun, hvis det er dig, og du stoler på dette telefonsystem. Bagefter vælger du, hvordan du logger ind.",
   "signInInviteTitle": "Din invitation",
   "signInMustEnrol": "Dit telefonsystem kræver først en anden faktor. Opsæt den i webkonsollen, og log så ind her.",
+  "signInNoKeyring": "Denne computer har ingen nøglering, der kan gemme dit login sikkert. Sæt GNOME Keyring eller KWallet op, og prøv igen.",
   "signInNoMethods": "Telefonsystemet tilbyder ingen måde at logge ind fra denne app.",
   "signInOtherAddress": "Brug en anden adresse",
   "signInPasskey": "Log ind med en adgangsnøgle",

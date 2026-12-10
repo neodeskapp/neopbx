@@ -793,6 +793,7 @@
   "signInInviteNote": "只有在這是你本人且你信任此電話系統時才繼續。接下來你將選擇登入方式。",
   "signInInviteTitle": "你的邀請",
   "signInMustEnrol": "你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。",
+  "signInNoKeyring": "這台電腦沒有可安全保存登入資訊的鑰匙圈。請設定 GNOME Keyring 或 KWallet 後再試一次。",
   "signInNoMethods": "這個電話系統未提供適用於此 App 的登入方式。",
   "signInOtherAddress": "使用其他位址",
   "signInPasskey": "用通行金鑰登入",

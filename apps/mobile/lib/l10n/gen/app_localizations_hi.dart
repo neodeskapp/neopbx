@@ -2634,6 +2634,10 @@ class AppLocalizationsHi extends AppLocalizations {
       'आपका फ़ोन सिस्टम पहले दूसरा फ़ैक्टर माँगता है. उसे वेब कंसोल में सेट करें, फिर यहाँ साइन इन करें.';
 
   @override
+  String get signInNoKeyring =>
+      'इस कंप्यूटर पर आपका साइन-इन सुरक्षित रखने के लिए कोई कीरिंग नहीं है. GNOME Keyring या KWallet सेट अप करें, फिर दोबारा कोशिश करें.';
+
+  @override
   String get signInNoMethods => 'यह फ़ोन सिस्टम इस ऐप से साइन इन करने का कोई तरीका नहीं देता.';
 
   @override

@@ -2651,6 +2651,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.';
 
   @override
+  String get signInNoKeyring =>
+      'Dieser Computer hat keinen Schlüsselbund, der deine Anmeldung sicher aufbewahrt. Richte GNOME Keyring oder KWallet ein und versuche es noch einmal.';
+
+  @override
   String get signInNoMethods => 'Diese Telefonanlage bietet keine Anmeldeart für diese App an.';
 
   @override

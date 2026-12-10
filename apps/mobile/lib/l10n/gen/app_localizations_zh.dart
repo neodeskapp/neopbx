@@ -2603,6 +2603,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
 
   @override
+  String get signInNoKeyring => '这台电脑没有可安全保存登录信息的密钥环。请设置 GNOME Keyring 或 KWallet 后重试。';
+
+  @override
   String get signInNoMethods => '此电话系统未提供适用于此应用的登录方式。';
 
   @override
@@ -5918,6 +5921,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
+
+  @override
+  String get signInNoKeyring => '這台電腦沒有可安全保存登入資訊的鑰匙圈。請設定 GNOME Keyring 或 KWallet 後再試一次。';
 
   @override
   String get signInNoMethods => '這個電話系統未提供適用於此 App 的登入方式。';

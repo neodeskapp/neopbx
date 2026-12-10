@@ -2657,6 +2657,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Votre standard demande d’abord un second facteur. Configurez-le dans la console web, puis connectez-vous ici.';
 
   @override
+  String get signInNoKeyring =>
+      'Cet ordinateur n’a pas de trousseau pour garder votre connexion en sécurité. Configurez GNOME Keyring ou KWallet, puis réessayez.';
+
+  @override
   String get signInNoMethods => 'Ce standard ne propose aucun moyen de connexion pour cette application.';
 
   @override

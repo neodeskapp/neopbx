@@ -2642,6 +2642,10 @@ class AppLocalizationsSv extends AppLocalizations {
       'Ditt telefonsystem kräver först en andra faktor. Ställ in den i webbkonsolen och logga sedan in här.';
 
   @override
+  String get signInNoKeyring =>
+      'Den här datorn har ingen nyckelring som kan förvara din inloggning säkert. Konfigurera GNOME Keyring eller KWallet och försök igen.';
+
+  @override
   String get signInNoMethods => 'Telefonsystemet erbjuder inget sätt att logga in från den här appen.';
 
   @override

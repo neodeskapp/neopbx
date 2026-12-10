@@ -2633,6 +2633,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.';
 
   @override
+  String get signInNoKeyring =>
+      'This computer has no keyring to keep your sign-in safe. Set up GNOME Keyring or KWallet, then try again.';
+
+  @override
   String get signInNoMethods => 'This phone system offers no way for this app to sign in.';
 
   @override

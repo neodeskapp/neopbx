@@ -2621,6 +2621,10 @@ class AppLocalizationsTh extends AppLocalizations {
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
 
   @override
+  String get signInNoKeyring =>
+      'คอมพิวเตอร์เครื่องนี้ไม่มีพวงกุญแจสำหรับเก็บการลงชื่อเข้าใช้ของคุณอย่างปลอดภัย ตั้งค่า GNOME Keyring หรือ KWallet แล้วลองอีกครั้ง';
+
+  @override
   String get signInNoMethods => 'ระบบโทรศัพท์นี้ไม่มีวิธีเข้าสู่ระบบสำหรับแอปนี้';
 
   @override

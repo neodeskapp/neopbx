@@ -2646,6 +2646,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Twoja centrala najpierw wymaga drugiego składnika. Skonfiguruj go w konsoli internetowej, a potem zaloguj się tutaj.';
 
   @override
+  String get signInNoKeyring =>
+      'Ten komputer nie ma pęku kluczy, który bezpiecznie przechowa Twoje logowanie. Skonfiguruj GNOME Keyring lub KWallet i spróbuj ponownie.';
+
+  @override
   String get signInNoMethods => 'Ta centrala nie udostępnia żadnego sposobu logowania dla tej aplikacji.';
 
   @override

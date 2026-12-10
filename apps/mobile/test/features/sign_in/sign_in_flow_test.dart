@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/app/providers.dart';
@@ -12,6 +13,7 @@ import 'package:neopbx/core/phone_systems/connection.dart';
 import 'package:neopbx/core/platform/browser_sign_in.dart';
 import 'package:neopbx/core/platform/enrolment_platform.dart';
 import 'package:neopbx/core/platform/passkey_sign_in.dart';
+import 'package:neopbx/core/storage/linux_secret_store.dart';
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/sign_in/provider_sign_in.dart';
 import 'package:neopbx/features/sign_in/sign_in_controller.dart';
@@ -72,6 +74,18 @@ class _FakePasskey implements PasskeySignIn {
       },
     };
   }
+}
+
+/// A computer whose keyring does not answer.
+class _NoKeyring implements SecretStore {
+  @override
+  Future<String?> read(String key) async => throw const SecretStoreException(SecretStoreFailure.noKeyring);
+
+  @override
+  Future<void> write(String key, String value) async => throw const SecretStoreException(SecretStoreFailure.noKeyring);
+
+  @override
+  Future<void> delete(String key) async => throw const SecretStoreException(SecretStoreFailure.noKeyring);
 }
 
 void main() {
@@ -205,6 +219,42 @@ void main() {
     expect(creds.accessToken, startsWith('at_'));
     expect(creds.refreshToken, startsWith('rt_'));
     expect(rawSecret, isNot(contains('neopbx.sid')));
+  });
+
+  test('a computer without a keyring is told so before the password, and nothing is sent', () async {
+    final noKeyring = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+        secretStoreProvider.overrideWithValue(_NoKeyring()),
+        preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+      ],
+    );
+    addTearDown(noKeyring.dispose);
+    noKeyring.listen(signInProvider, (_, _) {});
+    await noKeyring.read(signInProvider.notifier).checkAddress(url);
+    expect(noKeyring.read(signInProvider).problem, SignInProblem.noKeyring);
+    expect(noKeyring.read(signInProvider).step, SignInStep.address);
+    expect(server.requests, isEmpty);
+  });
+
+  test('on a computer the install signs in as a desktop and offers no identity provider yet', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    await flow().checkAddress(url);
+    expect(state().providers, isEmpty);
+    await flow().signIn('e2e_owner', server.password);
+    expect(state().step, SignInStep.done);
+    expect(server.appSessionKinds, ['desktop']);
+  });
+
+  test('on a phone the install signs in as a mobile', () async {
+    await flow().checkAddress(url);
+    expect(state().providers, isNotEmpty);
+    await flow().signIn('e2e_owner', server.password);
+    expect(server.appSessionKinds, ['mobile']);
   });
 
   test(

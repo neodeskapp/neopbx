@@ -6099,6 +6099,7 @@
       "invite_note": "Yalnızca bu sensen ve bu telefon sistemine güveniyorsan devam et. Sonra nasıl oturum açacağını seçersin.",
       "invite_title": "Davetin",
       "must_enrol": "Telefon sistemin önce ikinci bir faktör istiyor. Web konsolunda kur, sonra burada oturum aç.",
+      "no_keyring": "Bu bilgisayarda oturum açma bilgini güvenle saklayacak bir anahtarlık yok. GNOME Keyring veya KWallet'ı kur ve yeniden dene.",
       "no_methods": "Bu telefon sistemi bu uygulama için bir oturum açma yöntemi sunmuyor.",
       "other_address": "Başka bir adres kullan",
       "passkey_none": "Bu telefonda bu telefon sistemi için geçiş anahtarı bulunamadı.",

@@ -6099,6 +6099,7 @@
       "invite_note": "Pokračujte jen tehdy, pokud jste to vy a tomuto telefonnímu systému důvěřujete. Potom si zvolíte, jak se budete přihlašovat.",
       "invite_title": "Vaše pozvánka",
       "must_enrol": "Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.",
+      "no_keyring": "Tenhle počítač nemá klíčenku, která by bezpečně uložila tvoje přihlášení. Nastav GNOME Keyring nebo KWallet a zkus to znovu.",
       "no_methods": "Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.",
       "other_address": "Použít jinou adresu",
       "passkey_none": "V tomto telefonu nebyl nalezen žádný přístupový klíč pro tuto ústřednu.",

@@ -793,6 +793,7 @@
   "signInInviteNote": "Chỉ tiếp tục nếu đây là bạn và bạn tin hệ thống điện thoại này. Tiếp theo bạn chọn cách đăng nhập.",
   "signInInviteTitle": "Lời mời của bạn",
   "signInMustEnrol": "Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.",
+  "signInNoKeyring": "Máy tính này không có chùm khóa để giữ thông tin đăng nhập của bạn an toàn. Hãy thiết lập GNOME Keyring hoặc KWallet rồi thử lại.",
   "signInNoMethods": "Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.",
   "signInOtherAddress": "Dùng địa chỉ khác",
   "signInPasskey": "Đăng nhập bằng khóa truy cập",

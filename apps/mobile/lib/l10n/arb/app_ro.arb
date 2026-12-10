@@ -793,6 +793,7 @@
   "signInInviteNote": "Continuă doar dacă ești tu și ai încredere în acest sistem telefonic. Apoi alegi cum te autentifici.",
   "signInInviteTitle": "Invitația ta",
   "signInMustEnrol": "Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.",
+  "signInNoKeyring": "Acest computer nu are un inel de chei care să-ți păstreze conectarea în siguranță. Configurează GNOME Keyring sau KWallet, apoi încearcă din nou.",
   "signInNoMethods": "Această centrală nu oferă nicio metodă de conectare pentru această aplicație.",
   "signInOtherAddress": "Folosește altă adresă",
   "signInPasskey": "Conectează-te cu o cheie de acces",

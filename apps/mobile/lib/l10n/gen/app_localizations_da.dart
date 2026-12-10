@@ -2637,6 +2637,10 @@ class AppLocalizationsDa extends AppLocalizations {
       'Dit telefonsystem kræver først en anden faktor. Opsæt den i webkonsollen, og log så ind her.';
 
   @override
+  String get signInNoKeyring =>
+      'Denne computer har ingen nøglering, der kan gemme dit login sikkert. Sæt GNOME Keyring eller KWallet op, og prøv igen.';
+
+  @override
   String get signInNoMethods => 'Telefonsystemet tilbyder ingen måde at logge ind fra denne app.';
 
   @override

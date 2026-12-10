@@ -17,12 +17,15 @@ import '../core/phone_systems/connection.dart';
 import '../core/phone_systems/phone_system.dart';
 import '../core/phone_systems/phone_systems_repository.dart';
 import '../core/platform/browser_sign_in.dart';
+import '../core/platform/desktop_enrolment.dart';
+import '../core/platform/desktop_platform.dart';
 import '../core/platform/device_contacts.dart';
 import '../core/platform/dial_clipboard.dart';
 import '../core/platform/enrolment_platform.dart';
 import '../core/platform/install_key.dart';
 import '../core/platform/passkey_sign_in.dart';
 import '../core/platform/recording_audio.dart';
+import '../core/platform/secret_install_key.dart';
 import '../core/storage/stores.dart';
 import '../features/chat/chat_providers.dart';
 import '../features/settings/app_lock_guard.dart';
@@ -59,8 +62,13 @@ final preferencesProvider = Provider<PreferencesStore>(
 final connectionFactoryProvider = Provider<ConnectionFactory>((ref) => HttpConnectionFactory());
 
 /// Non-exportable P-256 install keys in the platform's Keychain or Android
-/// Keystore, one per install and phone system.
-final installKeyStoreProvider = Provider<InstallKeyStore>((ref) => const PlatformInstallKeyStore());
+/// Keystore (Windows: CNG, macOS: the keychain), one per install and phone
+/// system. Linux has no such store: the key lives in its secret service.
+final installKeyStoreProvider = Provider<InstallKeyStore>(
+  (ref) => defaultTargetPlatform == TargetPlatform.linux
+      ? SecretInstallKeyStore(ref.watch(secretStoreProvider))
+      : const PlatformInstallKeyStore(),
+);
 
 /// Serializes token refreshes per phone system across callers and isolates.
 final sessionRefreshLockProvider = Provider<SessionRefreshLock>(
@@ -80,6 +88,11 @@ final passkeyCreatorProvider = Provider<PasskeyCreator>((ref) => const PlatformP
 
 /// Platform QR scanner, `.enrolment` file picker and `neopbx://enrol#...` deep links.
 final enrolmentPlatformProvider = Provider<EnrolmentPlatform>((ref) {
+  if (isDesktopPlatform) {
+    final desktop = DesktopEnrolmentPlatform();
+    ref.onDispose(desktop.dispose);
+    return desktop;
+  }
   final platform = PlatformEnrolmentPlatform();
   ref.onDispose(platform.dispose);
   return platform;

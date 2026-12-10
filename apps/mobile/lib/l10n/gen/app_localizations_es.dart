@@ -2649,6 +2649,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Tu centralita pide primero un segundo factor. Configúralo en la consola web y luego inicia sesión aquí.';
 
   @override
+  String get signInNoKeyring =>
+      'Este ordenador no tiene un llavero para guardar tu inicio de sesión de forma segura. Configura GNOME Keyring o KWallet y vuelve a intentarlo.';
+
+  @override
   String get signInNoMethods => 'Esta centralita no ofrece ningún método para iniciar sesión en esta app.';
 
   @override

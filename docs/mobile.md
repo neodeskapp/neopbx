@@ -1,8 +1,9 @@
 # The phone app
 
-`apps/mobile` is NeoPBX's phone app for iOS and Android: one Flutter app with the app id
-`org.neopbx.app` and the name NeoPBX. It talks to the person's own phone systems and to nothing
-else. This page is for people who work on it: how it is built, where things are and how to add a
+`apps/mobile` is NeoPBX's phone app for iOS and Android, and the native desktop app for
+Windows, macOS and Linux: one Flutter app with the app id `org.neopbx.app` and the name NeoPBX.
+It talks to the person's own phone systems and to nothing else. The desktop part is in
+"The desktop app" below. This page is for people who work on it: how it is built, where things are and how to add a
 screen, a feature, a text or a platform channel. Each part of the app adds its section here.
 
 The app opens on the dial pad in the middle of six tabs: Team, Contacts, Dial pad, Recent, Chat
@@ -16,6 +17,9 @@ pad on the start side and the five list tabs on the end side.
 | Flutter | 3.50.2 (Dart 3.14.2), pinned in `pubspec.yaml` (`environment.flutter`) | The stable release at the start; CI reads it from there |
 | iOS | 16.0 and later, iPhone and iPad | CallKit with PushKit (iOS 13 and later), passkeys through `ASAuthorizationPlatformPublicKeyCredentialProvider` (16 and later), `ASWebAuthenticationSession` with ephemeral sessions |
 | Android | 9 (API 28) and later, phones and tablets | A self-managed `ConnectionService` (8.0 and later) and passkeys through the Credential Manager (9 and later) |
+| Windows | 10 and later, x64 | Flutter's Windows embedder; CNG for the install key |
+| macOS | 12 and later | Flutter's macOS deployment target |
+| Linux | x64 with GTK 3, PulseAudio or PipeWire, and a keyring (GNOME Keyring, KWallet) | Flutter's GTK embedder, libwebrtc's PulseAudio audio, the Secret Service for secrets |
 
 Material lives in the package `material_ui` since Flutter 3.47; the app imports
 `package:material_ui/material_ui.dart`, never `package:flutter/material.dart`.
@@ -790,6 +794,65 @@ flutter run --dart-define=NEOPBX_ALLOW_HTTP=true   # debug build that may use th
 
 Golden pictures are made and compared on Linux, because text is drawn slightly differently on
 each system; on other systems those tests mark themselves skipped.
+
+## The desktop app
+
+The same app runs on Windows, macOS and Linux (`windows/`, `macos/`, `linux/` next to `android/`
+and `ios/`). It stays in `apps/mobile`: every screen, the call engine and the stores are the
+phone app's, and moving the folder would break every branch that works on the app now. The
+folder can take a name that fits both once the Electron app (`apps/desktop`) is gone.
+
+A computer is told apart by `isDesktopPlatform` (`lib/core/platform/desktop_platform.dart`,
+following `defaultTargetPlatform`, so widget tests can set it with `TargetPlatformVariant`).
+What differs from a phone:
+
+| Part | Windows | macOS | Linux |
+|---|---|---|---|
+| Install key (`InstallKeyStore`) | CNG: the TPM where there is one, else the software key storage, not exportable (`windows/runner/install_key.cpp`) | The keychain; the Secure Enclave once the app is signed with a team (`InstallKeyPlugin` in `macos/Runner/AppDelegate.swift`) | Made in the app (`SecretInstallKeyStore`), the private part in the keyring |
+| Secrets (`SecretStore`) | `flutter_secure_storage` (DPAPI) | `flutter_secure_storage`, the login keychain (the data protection keychain needs a signed app) | `LinuxSecretStore`: the Secret Service over D-Bus |
+| Microphone permission | Settings, Privacy, Microphone, read from the registry (`DesktopAppPermissions`) | Asked by the system (`AppPermissionsPlugin`) | None |
+| Setup file | The system's file dialog (`DesktopEnrolmentPlatform`) | Same | Same |
+
+- The install signs in with the kind `desktop`; the server gives it a calling device with the
+  client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
+- There is no QR scanner on a computer: the sign-in starts with the server address, a setup
+  file below it. A sign-in through an identity provider waits for the app's link handler and is
+  not offered on a computer yet.
+- Linux without a keyring: `LinuxSecretStore` throws `SecretStoreException`, and the sign-in
+  says so before the password (`SignInProblem.noKeyring`). It talks to the Secret Service itself
+  because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
+- CallKit, the telecom framework, push and the car have no desktop part: the call service runs
+  without them, and a computer stays registered while the app runs.
+- Sound: libwebrtc plays and records the call itself. The tones the phones play through the
+  telecom framework or `just_audio` are silent on Windows and Linux for now
+  (`SilentCallTonePlayer`); macOS plays them with `just_audio`.
+- The window opens 400 by 760 pixels (the runners: `linux/runner/my_application.cc`,
+  `windows/runner/main.cpp`, `macos/Runner/MainFlutterWindow.swift`).
+- macOS runs without the App Sandbox and with the microphone entitlement, as the Electron app;
+  the builds are unsigned (decision P60).
+
+Building needs the system's Flutter desktop tools (Visual Studio with C++ on Windows, Xcode on
+macOS; on Linux `clang cmake ninja-build pkg-config libgtk-3-dev libsecret-1-dev libpulse-dev`),
+and a JDK for the `jni` package that comes with `path_provider`:
+
+```sh
+cd apps/mobile
+flutter run -d linux --dart-define=NEOPBX_ALLOW_HTTP=true    # or -d windows, -d macos
+```
+
+The CI job `desktop app` proves it on each system:
+
+- **Linux**: `integration_test/desktop_calling_test.dart` (`tool/ci_desktop_calling.sh`) signs in
+  to a seeded server with Asterisk and the phone farm, registers, calls phone B and takes a call
+  from it, with two-way audio checked by frequency through PulseAudio's virtual microphone and
+  speaker, hold with music on hold, DTMF and hang-up. The harness takes the window's pictures
+  (`/step/desktop-shot`); they are the artifact `desktop-screenshots`. The session has a login
+  keyring (`gnome-keyring-daemon --login`), as a desktop login makes one.
+- **Windows and macOS**: the runners have no Docker for Asterisk.
+  `integration_test/desktop_smoke_test.dart` (`tool/ci_desktop_smoke.sh`) signs in to the fake
+  server, which checks every DPoP proof, with the install key in the system's key store and the
+  session in its secret store, then opens the microphone and carries its audio between two peer
+  connections over ICE and DTLS-SRTP. A runner without an audio input device says so in the log.
 
 ## Push
 

@@ -793,6 +793,7 @@
   "signInInviteNote": "本人であり、この電話システムを信頼できる場合にだけ続けてください。次にサインイン方法を選びます。",
   "signInInviteTitle": "あなたへの招待",
   "signInMustEnrol": "電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。",
+  "signInNoKeyring": "このコンピューターには、サインイン情報を安全に保管するキーリングがありません。GNOME Keyring または KWallet を設定してから、もう一度お試しください。",
   "signInNoMethods": "この電話システムには、このアプリからサインインする方法がありません。",
   "signInOtherAddress": "別のアドレスを使う",
   "signInPasskey": "パスキーでサインイン",

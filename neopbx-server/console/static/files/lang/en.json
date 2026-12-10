@@ -6099,6 +6099,7 @@
       "invite_note": "Continue only if this is you and you trust this phone system. Next you choose how you sign in.",
       "invite_title": "Your invitation",
       "must_enrol": "Your phone system asks for a second factor first. Set one up in the web console, then sign in here.",
+      "no_keyring": "This computer has no keyring to keep your sign-in safe. Set up GNOME Keyring or KWallet, then try again.",
       "no_methods": "This phone system offers no way for this app to sign in.",
       "other_address": "Use another address",
       "passkey_none": "No passkey for this phone system was found on this phone.",

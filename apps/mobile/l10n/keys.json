@@ -792,6 +792,7 @@
   "signInInviteNote": "mobile.sign_in.invite_note",
   "signInInviteTitle": "mobile.sign_in.invite_title",
   "signInMustEnrol": "mobile.sign_in.must_enrol",
+  "signInNoKeyring": "mobile.sign_in.no_keyring",
   "signInNoMethods": "mobile.sign_in.no_methods",
   "signInOtherAddress": "mobile.sign_in.other_address",
   "signInPasskey": "auth.passkey_sign_in",

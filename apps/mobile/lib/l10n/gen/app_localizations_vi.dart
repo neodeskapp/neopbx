@@ -2637,6 +2637,10 @@ class AppLocalizationsVi extends AppLocalizations {
       'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
 
   @override
+  String get signInNoKeyring =>
+      'Máy tính này không có chùm khóa để giữ thông tin đăng nhập của bạn an toàn. Hãy thiết lập GNOME Keyring hoặc KWallet rồi thử lại.';
+
+  @override
   String get signInNoMethods => 'Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.';
 
   @override

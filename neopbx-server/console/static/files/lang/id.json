@@ -6099,6 +6099,7 @@
       "invite_note": "Lanjutkan hanya jika ini Anda dan Anda memercayai sistem telepon ini. Berikutnya Anda memilih cara masuk.",
       "invite_title": "Undangan Anda",
       "must_enrol": "Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.",
+      "no_keyring": "Komputer ini tidak punya keyring untuk menyimpan proses masuk Anda dengan aman. Siapkan GNOME Keyring atau KWallet, lalu coba lagi.",
       "no_methods": "Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.",
       "other_address": "Gunakan alamat lain",
       "passkey_none": "Tidak ada kunci sandi untuk sistem telepon ini di ponsel ini.",

@@ -4897,6 +4897,12 @@ abstract class AppLocalizations {
   /// **'Your phone system asks for a second factor first. Set one up in the web console, then sign in here.'**
   String get signInMustEnrol;
 
+  /// Product key mobile.sign_in.no_keyring
+  ///
+  /// In en, this message translates to:
+  /// **'This computer has no keyring to keep your sign-in safe. Set up GNOME Keyring or KWallet, then try again.'**
+  String get signInNoKeyring;
+
   /// Product key mobile.sign_in.no_methods
   ///
   /// In en, this message translates to:

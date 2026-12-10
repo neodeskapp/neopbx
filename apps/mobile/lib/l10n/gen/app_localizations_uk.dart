@@ -2640,6 +2640,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Твоя телефонна система спершу вимагає другий фактор. Налаштуй його у вебконсолі, а потім увійди тут.';
 
   @override
+  String get signInNoKeyring =>
+      'На цьому комп’ютері немає в’язки ключів, щоб безпечно зберегти твій вхід. Налаштуй GNOME Keyring або KWallet і спробуй ще раз.';
+
+  @override
   String get signInNoMethods => 'Ця телефонна система не пропонує жодного способу входу для цього застосунку.';
 
   @override

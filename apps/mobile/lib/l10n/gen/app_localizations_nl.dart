@@ -2647,6 +2647,10 @@ class AppLocalizationsNl extends AppLocalizations {
       'Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.';
 
   @override
+  String get signInNoKeyring =>
+      'Deze computer heeft geen sleutelbos om je aanmelding veilig te bewaren. Stel GNOME Keyring of KWallet in en probeer het opnieuw.';
+
+  @override
   String get signInNoMethods => 'Deze telefooncentrale biedt geen manier om met deze app aan te melden.';
 
   @override

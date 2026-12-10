@@ -2645,6 +2645,10 @@ class AppLocalizationsId extends AppLocalizations {
       'Sistem telepon Anda meminta faktor kedua lebih dulu. Siapkan di konsol web, lalu masuk di sini.';
 
   @override
+  String get signInNoKeyring =>
+      'Komputer ini tidak punya keyring untuk menyimpan proses masuk Anda dengan aman. Siapkan GNOME Keyring atau KWallet, lalu coba lagi.';
+
+  @override
   String get signInNoMethods => 'Sistem telepon ini tidak menyediakan cara masuk untuk aplikasi ini.';
 
   @override

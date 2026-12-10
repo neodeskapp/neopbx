@@ -793,6 +793,7 @@
   "signInInviteNote": "Continua solo se sei tu e ti fidi di questo centralino. Dopo scegli come accedere.",
   "signInInviteTitle": "Il tuo invito",
   "signInMustEnrol": "Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.",
+  "signInNoKeyring": "Questo computer non ha un portachiavi per custodire il tuo accesso. Configura GNOME Keyring o KWallet e riprova.",
   "signInNoMethods": "Questo centralino non offre alcun modo per accedere da questa app.",
   "signInOtherAddress": "Usa un altro indirizzo",
   "signInPasskey": "Accedi con una passkey",

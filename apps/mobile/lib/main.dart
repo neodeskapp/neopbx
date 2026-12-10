@@ -24,7 +24,7 @@ ProviderContainer createAppContainer() {
     // failure instead and lets the person try again.
     retry: (retryCount, error) => null,
     overrides: [
-      secretStoreProvider.overrideWithValue(PlatformSecretStore()),
+      secretStoreProvider.overrideWithValue(platformSecretStore()),
       preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
     ],
   );

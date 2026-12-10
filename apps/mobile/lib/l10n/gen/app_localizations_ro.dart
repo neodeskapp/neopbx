@@ -2648,6 +2648,10 @@ class AppLocalizationsRo extends AppLocalizations {
       'Centrala ta cere mai întâi un al doilea factor. Configurează-l în consola web, apoi conectează-te aici.';
 
   @override
+  String get signInNoKeyring =>
+      'Acest computer nu are un inel de chei care să-ți păstreze conectarea în siguranță. Configurează GNOME Keyring sau KWallet, apoi încearcă din nou.';
+
+  @override
   String get signInNoMethods => 'Această centrală nu oferă nicio metodă de conectare pentru această aplicație.';
 
   @override

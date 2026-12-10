@@ -2633,6 +2633,10 @@ class AppLocalizationsCs extends AppLocalizations {
       'Tvoje ústředna nejdřív vyžaduje druhý faktor. Nastav ho ve webové konzoli a pak se přihlas tady.';
 
   @override
+  String get signInNoKeyring =>
+      'Tenhle počítač nemá klíčenku, která by bezpečně uložila tvoje přihlášení. Nastav GNOME Keyring nebo KWallet a zkus to znovu.';
+
+  @override
   String get signInNoMethods => 'Tahle ústředna nenabízí žádný způsob přihlášení pro tuto aplikaci.';
 
   @override

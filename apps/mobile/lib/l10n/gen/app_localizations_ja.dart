@@ -2603,6 +2603,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get signInMustEnrol => '電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。';
 
   @override
+  String get signInNoKeyring => 'このコンピューターには、サインイン情報を安全に保管するキーリングがありません。GNOME Keyring または KWallet を設定してから、もう一度お試しください。';
+
+  @override
   String get signInNoMethods => 'この電話システムには、このアプリからサインインする方法がありません。';
 
   @override

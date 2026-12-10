@@ -2649,6 +2649,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.';
 
   @override
+  String get signInNoKeyring =>
+      'Questo computer non ha un portachiavi per custodire il tuo accesso. Configura GNOME Keyring o KWallet e riprova.';
+
+  @override
   String get signInNoMethods => 'Questo centralino non offre alcun modo per accedere da questa app.';
 
   @override

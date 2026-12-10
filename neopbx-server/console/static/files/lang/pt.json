@@ -6099,6 +6099,7 @@
       "invite_note": "Continue só se for você e confiar neste sistema telefônico. A seguir escolhe como entra.",
       "invite_title": "O seu convite",
       "must_enrol": "A tua central pede primeiro um segundo fator. Configura-o na consola web e depois inicia sessão aqui.",
+      "no_keyring": "Este computador não tem um porta-chaves para guardar o teu início de sessão em segurança. Configura o GNOME Keyring ou o KWallet e tenta novamente.",
       "no_methods": "Esta central não oferece nenhuma forma de iniciar sessão nesta app.",
       "other_address": "Usar outro endereço",
       "passkey_none": "Não foi encontrada nenhuma chave de acesso para esta central neste telefone.",

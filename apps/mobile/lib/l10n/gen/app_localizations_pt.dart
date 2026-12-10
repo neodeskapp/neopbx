@@ -2651,6 +2651,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A tua central pede primeiro um segundo fator. Configura-o na consola web e depois inicia sessão aqui.';
 
   @override
+  String get signInNoKeyring =>
+      'Este computador não tem um porta-chaves para guardar o teu início de sessão em segurança. Configura o GNOME Keyring ou o KWallet e tenta novamente.';
+
+  @override
   String get signInNoMethods => 'Esta central não oferece nenhuma forma de iniciar sessão nesta app.';
 
   @override

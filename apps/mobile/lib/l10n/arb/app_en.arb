@@ -3779,6 +3779,10 @@
   "@signInMustEnrol": {
     "description": "Product key mobile.sign_in.must_enrol"
   },
+  "signInNoKeyring": "This computer has no keyring to keep your sign-in safe. Set up GNOME Keyring or KWallet, then try again.",
+  "@signInNoKeyring": {
+    "description": "Product key mobile.sign_in.no_keyring"
+  },
   "signInNoMethods": "This phone system offers no way for this app to sign in.",
   "@signInNoMethods": {
     "description": "Product key mobile.sign_in.no_methods"
