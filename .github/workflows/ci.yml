@@ -2957,6 +2957,11 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Not in git (#1174): every package must hold the client
+      - name: The API client from openapi.json
+        working-directory: apps/mobile
+        run: dart run tool/gen_api.dart
+
       - name: Linux build tools and a desktop session
         if: matrix.part == 'linux'
         uses: ./.github/actions/apt
