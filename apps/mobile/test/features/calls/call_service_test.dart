@@ -691,6 +691,22 @@ void main() {
       for (final n in ['113', '114', '115', '118', '1530']) {
         expect(EmergencyNumbers.match(n, countryIso: 'IT'), n);
       }
+      for (final n in [
+        '365115',
+        '3651 17',
+        '3651 0 18',
+        '#31#3651112',
+        '3651 0033 15',
+        '+15',
+        '0015',
+        '0033 0 116117',
+      ]) {
+        expect(EmergencyNumbers.match(n, countryIso: 'FR'), isNotNull, reason: n);
+      }
+      for (final n in ['36510', '3651', '3651 0199001234', '3651 116111', '150', '+33 150', '0015 5']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'FR'), isNull, reason: n);
+      }
+      expect(EmergencyNumbers.match('365115', countryIso: 'DE'), isNull);
       expect(EmergencyNumbers.match('113', countryIso: 'LU'), '113');
       expect(EmergencyNumbers.match('+352 113', countryIso: 'DE'), '113');
       expect(EmergencyNumbers.isEmergency('113', countryIso: 'DE'), isFalse);

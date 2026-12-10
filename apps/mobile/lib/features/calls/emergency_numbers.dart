@@ -201,6 +201,13 @@ class EmergencyNumbers {
       return cleaned;
     }
 
+    // France's 3651 hides the caller's number for one call; the server's
+    // number plan reads an emergency number after it as one ("365115").
+    if (iso == 'FR' && cleaned.length > 4 && cleaned.startsWith('3651')) {
+      final rest = match(cleaned.substring(4), countryIso: iso, extraNumbers: extras);
+      if (rest != null) return rest;
+    }
+
     // 2. Outside-line leading '0' prefix (e.g. "0112" -> "112", "0110" -> "110").
     // NeoPBX internal extensions never start with '0'.
     if (cleaned.startsWith('0') && cleaned.length > 1) {
@@ -221,6 +228,12 @@ class EmergencyNumbers {
     }
 
     if (intlDigits != null && intlDigits.isNotEmpty) {
+      // A lone plus or 00 before the number ("+112", "0015"): no number of
+      // any country is that short, so the server's plan reads it as the
+      // emergency number.
+      if (localAllowed.contains(intlDigits)) {
+        return intlDigits;
+      }
       for (final ccLen in const [3, 2, 1]) {
         if (intlDigits.length <= ccLen) continue;
         final cc = intlDigits.substring(0, ccLen);
