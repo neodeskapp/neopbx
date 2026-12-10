@@ -96,6 +96,9 @@
     "kind": "json",
     "json": {
      "data": {
+      "aliases": [
+       "QSC"
+      ],
       "country": "DE",
       "id": "<id>",
       "product": "IPfonie Extended",
@@ -109,20 +112,25 @@
          {
           "id": "<id>",
           "label_key": "providers.fields.sip_login",
+          "per_number": false,
           "required": true
          },
          {
           "id": "<id>",
           "label_key": "providers.fields.sip_password",
+          "per_number": false,
           "required": true
          },
          {
           "id": "<id>",
           "label_key": "providers.fields.numbers",
+          "per_number": false,
           "required": true
          }
         ],
         "id": "<id>",
+        "label_key": "",
+        "login_per_number": false,
         "mode": "register",
         "profile": {
          "anonymous_from": true,
@@ -145,6 +153,7 @@
          "privacy_id": true
         },
         "recommended_transport": "",
+        "srtp_transports": [],
         "transports": [
          "udp"
         ]

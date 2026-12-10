@@ -91,6 +91,9 @@ var matrixVolatile = map[string][]string{
 	// The seeded lookup provider NeoDesk asks the test stack's fake
 	// NeoDesk, on a port that changes from run to run
 	"GET /api/lookup/providers": {"data.items[*].base_url"},
+	// The provider catalogue grows with every template: the answer is held
+	// against openapi.json, and the case "provider" keeps one template
+	"GET /api/providers": {"data.items", "data.total"},
 	// Whether a seeded schedule is open, closed or on a holiday depends on
 	// the day and the time the contract runs (#697)
 	"GET /api/schedules": {"data.items[*].state.state", "data.items[*].state.reason", "data.items[*].state.holiday"},
