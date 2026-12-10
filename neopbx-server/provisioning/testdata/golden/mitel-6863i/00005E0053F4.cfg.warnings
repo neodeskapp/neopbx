@@ -1,0 +1,7 @@
+Mitel checks the SIP server against its trusted certificates: load the server's CA into sips trusted certificates on the phone
+Mitel loads languages as language packs; set the language on the phone
+Mitel takes an admin password of up to 15 letters and digits; the phone keeps its own
+NeoPBX gives Mitel phones one time server
+set auto answer for line 2 on the Mitel phone
+set the Mitel call progress tones on the phone
+set the Mitel phone book, paging and firmware on the phone

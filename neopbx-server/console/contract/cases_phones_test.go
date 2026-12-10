@@ -24,7 +24,9 @@ func init() {
 	// password: both differ from run to run
 	secrets := []string{"data.url", "data.admin_password"}
 	contract.Group("phones",
-		contract.Case{Name: "vendors", Path: "/api/provisioning/vendors"},
+		// One maker: the whole list grows with every maker, and two phone
+		// pull requests would collide in its golden
+		contract.Case{Name: "vendors", Path: "/api/provisioning/vendors", Query: url.Values{"limit": {"1"}}, Volatile: []string{"data.total"}},
 		contract.Case{Name: "models", Path: "/api/provisioning/models", Query: url.Values{"vendor": {"yealink"}, "limit": {"3"}}},
 		contract.Case{Name: "model", Path: "/api/provisioning/models/yealink-t54w"},
 		contract.Case{Name: "model-unknown", Path: "/api/provisioning/models/yealink-t99x", Roles: admin},
@@ -47,6 +49,15 @@ func init() {
 			Body: map[string]any{"mac": "001565AABB01", "model": "snom-d385"}, Roles: admin,
 		},
 		contract.Case{Name: "list", Path: "/api/phones", Query: url.Values{"vendor": {"yealink"}}},
+		// Every desk phone: the seed's provisioned phones and its desk phone
+		// devices that no phone uses, set up by hand
+		contract.Case{Name: "desk-phones", Path: "/api/desk-phones", Query: url.Values{"limit": {"10"}}},
+		contract.Case{
+			Name: "desk-phones-by-hand", Path: "/api/desk-phones", Query: url.Values{"setup": {"manual"}, "limit": {"3"}},
+			Capture: map[string]string{"hand_device": "data.items[0].device_id"},
+		},
+		contract.Case{Name: "desk-phones-bad-setup", Path: "/api/desk-phones", Query: url.Values{"setup": {"other"}}, Roles: admin},
+		contract.Case{Name: "device-sip", Path: "/api/devices/{hand_device}/sip"},
 		contract.Case{Name: "read", Path: "/api/phones/{phone}"},
 		contract.Case{
 			Name: "update", Method: "PATCH", Path: "/api/phones/{phone}",

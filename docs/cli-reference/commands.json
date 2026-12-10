@@ -4731,7 +4731,7 @@
         {
           "name": "users avatar",
           "action": "avatar",
-          "summary": "Download an account's profile picture (use --output).",
+          "summary": "Download an account's profile picture, a JPEG or PNG square (use --output).",
           "usage": "neopbx users avatar \u003cid\u003e [flags]",
           "method": "GET",
           "path": "/api/users/{id}/avatar",
@@ -4741,7 +4741,18 @@
               "help": "the account's id, from neopbx users list"
             }
           ],
-          "flags": [],
+          "flags": [
+            {
+              "name": "size",
+              "in": "query",
+              "type": "string",
+              "help": "small (96 pixels) or large (up to 512, the default)",
+              "enum": [
+                "small",
+                "large"
+              ]
+            }
+          ],
           "permission": "a signed-in account",
           "public": false,
           "list": false,
@@ -4752,13 +4763,14 @@
           "changes_access": false,
           "asks_first": false,
           "examples": [
-            "neopbx users avatar 15 --output anna.webp"
+            "neopbx users avatar 15 --output anna.jpg",
+            "neopbx users avatar 15 --size small --output anna-small.jpg"
           ]
         },
         {
           "name": "users avatars",
           "action": "avatars",
-          "summary": "List which accounts have a profile picture.",
+          "summary": "List the accounts with a profile picture whose name you see, with their extension numbers.",
           "usage": "neopbx users avatars [flags]",
           "method": "GET",
           "path": "/api/users/avatars",
@@ -5195,6 +5207,63 @@
           "changes_access": true,
           "asks_first": true,
           "examples": []
+        },
+        {
+          "name": "users remove-avatar",
+          "action": "remove-avatar",
+          "summary": "Remove an account's profile picture; the initials show again.",
+          "description": "A picture from the sign-in provider or the directory is not taken again until it changes there.",
+          "usage": "neopbx users remove-avatar \u003cid\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/users/{id}/avatar",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id, from neopbx users list"
+            }
+          ],
+          "flags": [],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": [
+            "neopbx users remove-avatar 15 --yes"
+          ]
+        },
+        {
+          "name": "users set-avatar",
+          "action": "set-avatar",
+          "summary": "Set an account's profile picture from a JPEG, PNG, WebP or GIF file of up to 8 MiB.",
+          "description": "The server cuts the middle square and keeps its own copy without the file's metadata. It wins over the picture from the sign-in provider or the directory until it is removed.",
+          "usage": "neopbx users set-avatar \u003cid\u003e --file PATH [flags]",
+          "method": "PUT",
+          "path": "/api/users/{id}/avatar",
+          "args": [
+            {
+              "name": "id",
+              "help": "the account's id, from neopbx users list"
+            }
+          ],
+          "flags": [],
+          "permission": "account.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "upload": "*",
+          "examples": [
+            "neopbx users set-avatar 15 --file anna.jpg"
+          ]
         },
         {
           "name": "users show",
@@ -6344,29 +6413,34 @@
         {
           "name": "phones list",
           "action": "list",
-          "summary": "List the desk phones.",
+          "summary": "List every desk phone, set up automatically or by hand.",
+          "description": "A phone set up by hand is a desk phone or adapter device of an extension that no provisioned phone uses; neopbx devices create --kind desk_phone adds one, neopbx phones create one NeoPBX provisions. neopbx phones get shows a provisioned one by its phone_id, neopbx phones sip one set up by hand by its device_id.",
           "usage": "neopbx phones list [flags]",
           "method": "GET",
-          "path": "/api/phones",
+          "path": "/api/desk-phones",
           "args": [],
           "flags": [
+            {
+              "name": "setup",
+              "in": "query",
+              "type": "string",
+              "help": "only phones set up this way",
+              "enum": [
+                "automatic",
+                "manual"
+              ]
+            },
             {
               "name": "vendor",
               "in": "query",
               "type": "string",
-              "help": "only this vendor's phones"
-            },
-            {
-              "name": "model",
-              "in": "query",
-              "type": "string",
-              "help": "only this model"
+              "help": "only this vendor's provisioned phones"
             },
             {
               "name": "search",
               "in": "query",
               "type": "string",
-              "help": "only MAC addresses that hold this"
+              "help": "only phones whose MAC address, extension, device or model holds this"
             }
           ],
           "permission": "device.view",
@@ -6380,7 +6454,7 @@
           "asks_first": false,
           "examples": [
             "neopbx phones list",
-            "neopbx phones list --vendor snom --all --value mac"
+            "neopbx phones list --setup manual --all --value device_id"
           ]
         },
         {
@@ -6782,6 +6856,34 @@
           "asks_first": true,
           "examples": [
             "neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional"
+          ]
+        },
+        {
+          "name": "phones sip",
+          "action": "sip",
+          "summary": "Show what to type into a phone set up by hand, without the password.",
+          "usage": "neopbx phones sip \u003cid\u003e [flags]",
+          "method": "GET",
+          "path": "/api/devices/{id}/sip",
+          "args": [
+            {
+              "name": "id",
+              "help": "the device's id, from neopbx phones list"
+            }
+          ],
+          "flags": [],
+          "permission": "device.view",
+          "public": false,
+          "list": false,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones sip 9",
+            "neopbx devices password 9 --value sip_password"
           ]
         },
         {
@@ -29395,6 +29497,10 @@
   ],
   "excluded": [
     {
+      "route": "GET /api/phones",
+      "reason": "neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full."
+    },
+    {
       "route": "POST /api/app/invitation",
       "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
     },
@@ -29945,11 +30051,19 @@
     {
       "route": "GET /api/voicemail/forward-targets",
       "reason": "Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes."
+    },
+    {
+      "route": "PUT /api/me/avatar",
+      "reason": "A person sets their own picture on their profile page in a browser session; with a token, neopbx users set-avatar sets it."
+    },
+    {
+      "route": "DELETE /api/me/avatar",
+      "reason": "A person removes their own picture on their profile page in a browser session; with a token, neopbx users remove-avatar removes it."
     }
   ],
   "counts": {
-    "commands": 699,
-    "excluded": 138,
+    "commands": 702,
+    "excluded": 141,
     "groups": 75
   }
 }

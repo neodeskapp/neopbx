@@ -29,6 +29,15 @@ async function main(): Promise<void> {
 		$('who').textContent = current.name || current.number || tr('desktop.incoming_unknown');
 		$('number').textContent = current.name ? current.number : '';
 		$('second-note').hidden = !current.other_call_active;
+		// A colleague's profile picture, fetched by the app with the system's session
+		const picture = $<HTMLImageElement>('picture');
+		if (current.picture?.startsWith('data:image/')) {
+			if (picture.src !== current.picture) picture.src = current.picture;
+			picture.hidden = false;
+		} else {
+			picture.hidden = true;
+			picture.removeAttribute('src');
+		}
 		document.title = title;
 		$('answer').focus();
 	};

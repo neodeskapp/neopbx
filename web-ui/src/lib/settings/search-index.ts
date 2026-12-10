@@ -569,6 +569,14 @@ export const SEARCH_INDEX: readonly IndexRow[] = [
 		'server.config'
 	],
 	[
+		'signin',
+		'pictures-from-sign-in',
+		'settings.pictures_from_sign_in',
+		'settings.factor_title',
+		['settings.pictures_from_sign_in_help'],
+		'server.config'
+	],
+	[
 		'mail',
 		'mail-host',
 		'settings.mail.host',

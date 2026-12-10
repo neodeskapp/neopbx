@@ -228,6 +228,57 @@ export function listPhones(query: PhoneQuery, signal?: AbortSignal): Promise<Pho
 	return api(wrapped(PhonePage), '/api/phones', { query: { ...query }, signal });
 }
 
+/* ── Every desk phone, set up automatically or by hand: /api/desk-phones ── */
+
+export const DESK_SETUPS = ['automatic', 'manual'] as const;
+export type DeskSetup = (typeof DESK_SETUPS)[number];
+
+export const DeskPhone = v.object({
+	setup: v.picklist(DESK_SETUPS),
+	/** The provisioned phone; null for one set up by hand */
+	phone_id: v.nullable(v.string()),
+	/** Null only for a provisioned phone without a device */
+	device_id: v.nullable(v.string()),
+	device_name: v.string(),
+	model: v.string(),
+	vendor: v.string(),
+	mac: v.string(),
+	extension_number: v.string(),
+	extension_name: v.string(),
+	department_id: v.nullable(v.string()),
+	registration: v.picklist(['online', 'offline', 'unknown']),
+	last_fetch_at: v.nullable(v.string())
+});
+export type DeskPhone = v.InferOutput<typeof DeskPhone>;
+export const DeskPhonePage = pageOf(DeskPhone);
+export type DeskPhonePage = v.InferOutput<typeof DeskPhonePage>;
+
+export interface DeskPhoneQuery extends PhoneQuery {
+	setup?: DeskSetup;
+}
+
+export function listDeskPhones(query: DeskPhoneQuery, signal?: AbortSignal): Promise<DeskPhonePage> {
+	return api(wrapped(DeskPhonePage), '/api/desk-phones', { query: { ...query }, signal });
+}
+
+/** What to type into a phone set up by hand, without the password */
+export const DeviceSIP = v.object({
+	device_id: v.string(),
+	name: v.string(),
+	kind: v.string(),
+	sip_server: v.string(),
+	sip_port: v.number(),
+	transport: v.string(),
+	sip_username: v.string(),
+	/** The provisioned phone that uses the device, null for none */
+	phone_id: v.nullable(v.string())
+});
+export type DeviceSIP = v.InferOutput<typeof DeviceSIP>;
+
+export function getDeviceSIP(id: string, signal?: AbortSignal): Promise<DeviceSIP> {
+	return api(wrapped(DeviceSIP), `/api/devices/${enc(id)}/sip`, { signal });
+}
+
 export function getPhone(id: string, signal?: AbortSignal): Promise<Phone> {
 	return api(wrapped(Phone), `/api/phones/${enc(id)}`, { signal });
 }

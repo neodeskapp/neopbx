@@ -858,6 +858,11 @@ Who else can use the install key and the session on the same computer:
   seconds up to ten minutes. A refresh waits at most five seconds for the store in all, and an unlock
   prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
   opens, the next start has only the spent token, and the person signs in again.
+- **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
+  has no phone dialer and no mobile network that knows where it is
+  (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
+  them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing
+  them to its own dialer.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the
@@ -882,7 +887,9 @@ The CI job `desktop app` proves it on each system:
 - **Linux**: `integration_test/desktop_calling_test.dart` (`tool/ci_desktop_calling.sh`) signs in
   to a seeded server with Asterisk and the phone farm, registers, calls phone B and takes a call
   from it, with two-way audio checked by frequency through PulseAudio's virtual microphone and
-  speaker, hold with music on hold, DTMF and hang-up. The harness takes the window's pictures
+  speaker, hold with music on hold, DTMF and hang-up; then 112, which the phone system journals
+  as an emergency call from the desktop device (the test stack's trunks are off, so it goes no
+  further). The harness takes the window's pictures
   (`/step/desktop-shot`); they are the artifact `desktop-screenshots`. The session has a login
   keyring (`gnome-keyring-daemon --login`), as a desktop login makes one.
 - **Every system**: `integration_test/desktop_smoke_test.dart` (`tool/ci_desktop_smoke.sh`)
