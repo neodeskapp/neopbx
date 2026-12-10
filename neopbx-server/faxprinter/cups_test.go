@@ -217,3 +217,10 @@ func TestTheAppDecidesWhetherThePrinterIsInTheSystem(t *testing.T) {
 		t.Fatalf("no CUPS: %+v", st)
 	}
 }
+
+func TestPowerShellGetsItsScriptAsUTF16Base64(t *testing.T) {
+	// "$a" in UTF-16LE is 24 00 61 00
+	if got := encodedCommand("$a"); got != "JABhAA==" {
+		t.Fatal(got)
+	}
+}

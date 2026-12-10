@@ -97,9 +97,9 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
   cannot print through it: CUPS takes jobs for the queue only from its account
   (`requesting-user-name-allowed`), and the Windows printer's security descriptor grants printing
   to its account only. The second one to set up gets the name "NeoPBX Fax (<account>)".
-- The secret is never on a command line another account could read: CUPS gets it over its socket,
-  PowerShell reads its script from standard input, and only the elevated PowerShell of a UAC
-  prompt has it in its arguments, which only administrators read.
+- The secret is never on a command line another account could read: CUPS gets it over its
+  socket, and PowerShell gets its scripts as an encoded command, which Windows shows only to the
+  account itself and to administrators.
 - The app's channel needs a token that is new on every start and goes only through the pipe
   between the app and the program.
 - Printouts are held in the program's memory only, from the moment they arrive until they are

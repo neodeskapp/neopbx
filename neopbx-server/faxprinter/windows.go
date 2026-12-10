@@ -16,10 +16,11 @@ import (
 // (Add-Printer -IppURL), with no driver to download, and lets only the
 // account print to it (its security descriptor). Windows adds local
 // printers only for administrators: the one action asks for elevation
-// (UAC) once. PowerShell reads its scripts from standard input, so the
-// secret is on no command line other accounts can read; only the elevated
-// PowerShell of the UAC prompt has it in its arguments, which only
-// administrators read.
+// (UAC) once. PowerShell gets its scripts as an encoded command: Windows
+// shows a process's command line to its own account and to administrators
+// only, so other accounts do not see the secret in it. (PowerShell reading
+// a script from standard input runs it line by line and leaves blocks of
+// several lines unfinished.)
 type Windows struct{}
 
 // WindowsURL is the address Windows keeps: the secret in the path.
@@ -86,10 +87,8 @@ func windowsRemoveScript(name string) string {
 const windowsListScript = "$ErrorActionPreference = 'SilentlyContinue'\n" +
 	"Get-Printer | Where-Object { $_.Name -like 'NeoPBX Fax*' } | ForEach-Object { [pscustomobject]@{ name = $_.Name; port = $_.PortName } | ConvertTo-Json -Compress }"
 
-var psArgs = []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"}
-
 func powershell(script string, timeout time.Duration) (string, string, int) {
-	return run(script, timeout, "powershell.exe", psArgs...)
+	return run("", timeout, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand", encodedCommand(script))
 }
 
 type winPrinter struct{ Name, Port string }
