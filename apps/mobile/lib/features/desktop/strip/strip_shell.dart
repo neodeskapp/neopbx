@@ -54,32 +54,50 @@ const _sectionTabs = {
 };
 
 class _StripShellState extends ConsumerState<StripShell> {
+  /// The window narrows to the strip only once the strip's page has slid in
+  /// and nothing leaves over it: the pages before it (sign-in, first run)
+  /// are laid out for a full window and would be drawn 76 px wide. Decided
+  /// after a frame and on every step of the page's animations, since a page
+  /// can report itself in place before its slide begins.
   bool _arrived = false;
-  Animation<double>? _routeAnimation;
+  final _routeAnimations = <Animation<double>>[];
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final animation = ModalRoute.of(context)?.animation;
-    if (identical(animation, _routeAnimation)) return;
-    _routeAnimation?.removeStatusListener(_onRoute);
-    _routeAnimation = animation;
-    if (animation == null || animation.isCompleted) {
-      _arrived = true;
-    } else {
-      animation.addStatusListener(_onRoute);
+    final route = ModalRoute.of(context);
+    final animations = [?route?.animation, ?route?.secondaryAnimation];
+    final same =
+        animations.length == _routeAnimations.length &&
+        [for (var i = 0; i < animations.length; i++) identical(animations[i], _routeAnimations[i])].every((s) => s);
+    if (same) return;
+    for (final a in _routeAnimations) {
+      a.removeStatusListener(_onRoute);
     }
+    _routeAnimations
+      ..clear()
+      ..addAll(animations);
+    for (final a in animations) {
+      a.addStatusListener(_onRoute);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onRoute(AnimationStatus.completed));
   }
 
-  void _onRoute(AnimationStatus status) {
-    if (status == AnimationStatus.completed && !_arrived && mounted) setState(() => _arrived = true);
+  void _onRoute(AnimationStatus _) {
+    if (_arrived || !mounted) return;
+    final route = ModalRoute.of(context);
+    final own = route?.animation;
+    final over = route?.secondaryAnimation;
+    if ((own == null || own.isCompleted) && (over == null || over.isDismissed)) setState(() => _arrived = true);
   }
 
   final _field = TextEditingController();
 
   @override
   void dispose() {
-    _routeAnimation?.removeStatusListener(_onRoute);
+    for (final a in _routeAnimations) {
+      a.removeStatusListener(_onRoute);
+    }
     _field.dispose();
     super.dispose();
   }

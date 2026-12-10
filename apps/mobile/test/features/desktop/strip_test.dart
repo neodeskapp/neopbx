@@ -17,6 +17,7 @@ import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
+import 'package:neopbx/features/settings/first_run_screen.dart';
 
 import '../../support/harness.dart';
 
@@ -77,6 +78,7 @@ Future<(ProviderContainer, FixedDesktopWindow)> _pump(
   List<Override> overrides = const [],
   _Calls? callSource,
   double textScale = 1,
+  Map<String, String> extraPrefs = const {},
 }) async {
   final window = FixedDesktopWindow(DockCapabilities(mode));
   final calls = callSource ?? _Calls();
@@ -85,6 +87,7 @@ Future<(ProviderContainer, FixedDesktopWindow)> _pump(
     size: const Size(416, 720),
     dark: dark,
     textScale: textScale,
+    extraPrefs: extraPrefs,
     overrides: [
       desktopWindowProvider.overrideWithValue(window),
       // Nothing written to this machine's autostart or links.
@@ -126,6 +129,22 @@ void main() {
     await _settle(tester);
     expect(container.read(stripProvider).expanded, isFalse);
     expect(find.byKey(const ValueKey('strip-field')), findsNothing);
+  }, variant: _desktop);
+
+  testWidgets('the window narrows to the strip only after the first run has gone', (tester) async {
+    final (_, window) = await _pump(tester, extraPrefs: {'first_run_pending': 'true'});
+    expect(find.byType(FirstRunScreen), findsOneWidget);
+    expect(window.docks, isEmpty, reason: 'the first run needs the whole window');
+    await tester.tap(find.text('Skip'));
+    // Frame by frame: never docked while the first run is still drawn.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 25));
+      if (find.byType(FirstRunScreen).evaluate().isNotEmpty) {
+        expect(window.docks, isEmpty, reason: 'docked under the first run, frame $i');
+      }
+    }
+    expect(find.byType(FirstRunScreen), findsNothing);
+    expect(window.docks, isNotEmpty);
   }, variant: _desktop);
 
   testWidgets('typing searches; a section opens and the same section folds', (tester) async {
