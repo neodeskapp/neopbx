@@ -233,6 +233,35 @@ Grandstream partner redirection require the corresponding contract before a clie
   factory certificate roots and MAC identity, plus how to install an encryption password before
   using encrypted files.
 
+### Panasonic
+
+The KX-HDV130, KX-HDV230, KX-HDV330, KX-HDV340 and KX-HDV430 take one file per phone,
+`Config<mac>.cfg`, in the format of the KX-HDV Administrator Guide (Document Version 2019-02): lines
+end in CR LF, the first is `# Panasonic SIP Phone Standard Format File # DO NOT CHANGE THIS LINE!`,
+every setting is `NAME="value"`, and an empty line ends the file. `_n` is the line, so
+`SIP_PASS_1` is line 1's password. NeoPBX writes:
+
+| Settings | What |
+|---|---|
+| Lines (2 to 16 by model) | `PHONE_NUMBER_n` and `SIP_AUTHID_n` (the device's SIP login), `SIP_PASS_n`, `DISPLAY_NAME_n`, `SIP_RGSTR_ADDR_n` and `PORT`, `SIP_PRXY_ADDR_n` and `PORT`, `SIP_SVCDOMAIN_n`, `REG_EXPIRE_TIME_n`, `SIP_TRANSPORT_n` (0 UDP, 1 TCP, 2 TLS), `SIP_TLS_MODE_n` 1 (SIP-TLS), `SRTP_CONNECT_MODE_n` (0 SRTP only, 3 SRTP with RTP when the answer has no `a=crypto`, 1 RTP outgoing: the guide has no mode without SRTP for incoming calls), `VM_NUMBER_n`, `CODEC_ENABLEx_n` and `CODEC_PRIORITYx_n` (x: 0 G.722, 1 G.711 A-law, 3 G.729A, 4 G.711 µ-law); an unused line has an empty number and password |
+| Keys | `FLEX_BUTTON_FACILITY_ACTx`, `ARGx` and `LABELx` (2 keys on the KX-HDV130, 24 on the others): `X_PANASONIC_IPTEL_LINE` (line), `_BLF` and `_ONETOUCH` (number and line), `_CALLPARK`; `DSS_BUTTON_*` for the KX-HDV20 consoles, 40 keys each, console 1 keys 1 to 40 |
+| Device | `ADMIN_PASS`, `NTP_ADDR` (one server), `LOCAL_TIME_ZONE_POSIX` (a POSIX rule per zone, so summer time follows the zone), `DEFAULT_LANGUAGE`, `VLAN_ENABLE`, `VLAN_ID_IP_PHONE` and `VLAN_PRI_IP_PHONE` or `LLDP_ENABLE`, `SYSLOG_ADDR` and `SYSLOG_PORT`, `CFG_CYCLIC` and `CFG_CYCLIC_INTVL` |
+| Provisioning | `CFG_STANDARD_FILE_PATH` the phone's own URL, `OPTION66_ENABLE`, `OPTION159_PROV_ENABLE`, `OPTION160_PROV_ENABLE`, `DHCPV6_OPTION17_PROV_ENABLE` and `SIPPNP_PROV_ENABLE` off, so no other source takes the phone elsewhere, and `CFG_RESYNC_FROM_SIP` `check-sync` |
+
+| | Panasonic |
+|---|---|
+| Models | [panasonic.md](provisioning/panasonic.md) |
+| Files | `Config<mac>.cfg`; the phone's URL ends in `Config{mac}.cfg`, `{mac}` is a macro the phone replaces with its MAC in lower case |
+| MAC path | DHCP option 66 the MAC path and option 67 `{MODEL}.cfg`: the pre-provisioning file names the phone's own URL as `CFG_STANDARD_FILE_PATH`, over HTTPS only. The name carries the model, the User-Agent the MAC address |
+| By hand | the phone's own URL as Standard File URL (web: Maintenance, Provisioning Maintenance) |
+| User-Agent | `Panasonic_{MODEL}/{fwver} ({mac})`, the default of `HTTP_USER_AGENT` |
+| Resync | NOTIFY `check-sync`, set as `CFG_RESYNC_FROM_SIP`; no reboot event |
+| Device certificate | per model from Panasonic, no CA file published: not checked |
+| Left on the phone | tones, phone book, paging, firmware, auto answer, DTMF, intercom and voicemail keys (no key type) |
+
+Not confirmed: the TLS versions (the guide and the release notes name none; the catalog lists 1.2);
+that the phone moves to the Standard File URL at first contact.
+
 ### What is not confirmed
 
 These follow the vendors' documents as far as they go; a real phone has to confirm them (the
@@ -266,6 +295,34 @@ owner's acceptance run):
 - SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
+
+### Mitel
+
+The 6863i, 6865i, 6867i, 6869i, 6873i, 6905, 6910, 6915, 6920, 6930, 6940 and 6970 read
+`parameter: value` lines, as the Mitel 6800/6900/6900w Series SIP Phones Administrator Guide
+(Release 6.4 SP3) describes. A `#` starts a comment unless it is in double quotes, so NeoPBX quotes
+a value that holds one. A phone fetches `startup.cfg`, then `<model>.cfg` (`6930.cfg`), then
+`<MAC>.cfg` with the MAC address in upper case. NeoPBX writes:
+
+| File | What |
+|---|---|
+| `startup.cfg`, `<model>.cfg` | comments only, the same for every phone |
+| `<MAC>.cfg` | `sip transport protocol` (1 UDP, 2 TCP, 4 TLS), `sip customized codec` (`payload=9;ptime=20;silsupp=off,...`: 0 G.711 µ-law, 8 A-law, 9 G.722, 18 G.729, 120 Opus); per line (2 or 24 by model) `sip lineN auth name` and `user name` (the device's SIP login), `password`, `display name`, `screen name`, `mode` 0 (generic), `proxy ip` and `port`, `registrar ip` and `port`, `registration period`, `srtp mode` (0 off, 1 preferred, 2 only) and `vmail`; an unused line has an empty login. Keys: `prgkeyN` (6863i, 6865i, 6905, 6910) or `topsoftkeyN` (the others) and `expmodN keyM` for the M685i and M695 modules, each with `type`, `label`, `value` and `line`: `line`, `blf`, `speeddial` (also for DTMF: it sends its digits during a call), `speeddialmwi` (voicemail), `icom`, `park`, `none`. Then `admin password` (up to 15 letters and digits), `time server1`, `time zone name` (`DE-Berlin`, `US-Eastern` and the other names of the guide's table), `tagging enabled` and `vlan id`, `log server ip` and `port`, and `auto resync mode` 1 for the daily check |
+
+| | Mitel |
+|---|---|
+| Models | [mitel.md](provisioning/mitel.md) |
+| Files | `startup.cfg`, `<model>.cfg`, `<MAC>.cfg` in the phone's own folder |
+| MAC path | `startup.cfg` and `<model>.cfg` go to anyone; `<MAC>.cfg` sets `download protocol` HTTPS, `https server`, `https port` and `https path` to the phone's own folder, over HTTPS only |
+| By hand | the phone's own folder as its configuration server (web: Advanced Settings, Configuration Server: HTTPS server, port and path) |
+| Resync | NOTIFY `check-sync` compares and loads the files |
+| Device certificate | none documented |
+| Left on the phone | language (Mitel loads language packs), tones, phone book, paging, firmware, auto answer, bottom softkeys, and for SIP over TLS the server's CA in sips trusted certificates |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names Mitel
+or Aastra and a 68xx or 69xx model); that the phone takes the new configuration server from
+`<MAC>.cfg` at once rather than at its next start; whether the phone trusts a certificate from a
+public authority without a CA loaded by hand.
 
 ### A server certificate no public authority signed
 
@@ -372,6 +429,36 @@ for (each line's `vendors/<vendor>/firmware/<line>.json` lists the settings the 
 documents for it, and a test fails when a file uses another), lines, keys, expansion modules,
 codecs, TLS versions, SRTP and the firmware a real phone of the model was tested on (`tested_firmware`
 in `vendor.json` and in the API; a model without it is built from the vendor's documents alone).
+
+## DECT bases
+
+A DECT base is one phone with several handsets, and each handset rings for its own extension. A
+model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the base's own device
+(the phone's `device_id`). Every further handset gets a device of its own, kept in the table
+`phone_handsets` (phone, slot from 2, device), and so gets a line in the base's file:
+`Service.Profile` adds one line per handset in slot order and marks each line with its handset
+(`Line.Handset`). The driver binds the account to the handset. For the Grandstream DP75x that is
+handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
+handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
+without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
+on the base.
+
+| Rule | Where |
+|---|---|
+| A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
+| Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
+| Another device in place of a handset's old one gives the base a new URL | the route |
+| The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
+| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+
+`PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
+(`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
+takes a handset off its extension. The audit log has `phone.handset_set` and
+`phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
+On the base's page in the console, the Handsets section lists every handset the model pairs: handset
+1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
+offers the extensions of the base's department, then one of their desk phone devices or a new one.
 
 ## How a phone finds its URL
 
@@ -695,8 +782,9 @@ A vendor is data, templates and a small driver:
    catalog), reviewed line by line against the vendor's parameter reference; `go run ./cmd/phonedocs`
    for its models file `docs/provisioning/<vendor>.md`; a
    model change test; the injection test, which the vendor's test file joins with
-   `checksInjection` (a model, a reader of its files, the fields it leaves out); the fake phone of
-   `e2e_calls_test.go` for the new vendor.
+   `checksInjection` (a model, a reader of its files, the fields it leaves out); a fake phone that
+   provisions, registers and calls through Asterisk in `<vendor>_calls_test.go` with the build tag
+   `calls` (the helpers are in `e2e_calls_test.go`).
 
 ## Tests
 

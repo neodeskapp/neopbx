@@ -95,7 +95,8 @@ export const UNCONFIRMED_KEY: Record<string, string> = {
 	notify_events: 'phones.unconfirmed_notify_events',
 	first_contact_switch: 'phones.unconfirmed_first_contact_switch',
 	notify_auth: 'phones.unconfirmed_notify_auth',
-	redirect_partner: 'phones.unconfirmed_redirect_partner'
+	redirect_partner: 'phones.unconfirmed_redirect_partner',
+	tls_versions: 'phones.unconfirmed_tls_versions'
 };
 
 export function unconfirmedKeys(codes: readonly string[]): string[] {

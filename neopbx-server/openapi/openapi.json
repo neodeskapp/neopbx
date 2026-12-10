@@ -16726,6 +16726,95 @@
         }
       }
     },
+    "/api/phones/{id}/handsets/{slot}": {
+      "put": {
+        "operationId": "setPhoneHandset",
+        "tags": ["phones"],
+        "summary": "Give a DECT handset an extension",
+        "description": "Puts an existing device (`device_id`) or a new desk phone device on an extension (`new_device`) on handset `slot` of a DECT base. The device must be in the base's department (400 `handset_department`), of a kind a phone may use (400 `device_kind`) and on no other phone or handset (409 `device_taken`). Its SIP password goes into the base's files, so a browser session needs a step-up first (403 `step_up_required`). Another device in place of the handset's old one gives the base a new URL. 404 `handset_not_found` for a slot the model lacks or a phone that is no DECT base, 409 `phone_not_ready` for a base without a device.",
+        "x-permission": "device.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "The phone's id." },
+          { "name": "slot", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9]+$" }, "description": "The handset's number on the base, from 2." }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "device_id": { "type": "string", "description": "An existing device of the base's department." },
+                  "new_device": {
+                    "type": "object",
+                    "required": ["extension_id"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "extension_id": { "type": "string", "description": "An extension of the base's department." },
+                      "name": { "type": "string", "description": "The new device's name; empty names it after the handset." }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/Phone" } }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "removePhoneHandset",
+        "tags": ["phones"],
+        "summary": "Take a DECT handset off its extension",
+        "description": "The handset keeps its pairing on the base and gets no account. 404 `handset_not_found` for a handset without a device.",
+        "x-permission": "device.edit",
+        "security": [{ "session": [] }, { "apiToken": [] }],
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" }, "description": "The phone's id." },
+          { "name": "slot", "in": "path", "required": true, "schema": { "type": "string", "pattern": "^[0-9]+$" }, "description": "The handset's number on the base, from 2." }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": { "success": { "const": true }, "data": { "$ref": "#/components/schemas/Phone" } }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/phones/{id}/provisioning": {
       "get": {
         "operationId": "getPhoneProvisioning",
@@ -67642,7 +67731,8 @@
           "srtp",
           "files",
           "firmware",
-          "tested_firmware"
+          "tested_firmware",
+          "dect_handsets"
         ],
         "additionalProperties": false,
         "properties": {
@@ -67698,6 +67788,10 @@
           "tested_firmware": {
             "type": "string",
             "description": "The firmware a real phone of the model ran when NeoPBX set it up; empty for a model built from the vendor's documents alone."
+          },
+          "dect_handsets": {
+            "type": "integer",
+            "description": "How many handsets a DECT base pairs, each with its own extension (PUT /api/phones/{id}/handsets/{slot}); 0 for any other phone."
           }
         }
       },
@@ -67710,6 +67804,18 @@
           }
         },
         "unevaluatedProperties": false
+      },
+      "PhoneHandset": {
+        "type": "object",
+        "required": ["slot", "device_id", "device_name", "extension_number", "extension_name"],
+        "additionalProperties": false,
+        "properties": {
+          "slot": { "type": "integer", "minimum": 2, "description": "The handset's number on the base." },
+          "device_id": { "type": "string", "description": "An id: digits as text." },
+          "device_name": { "type": "string" },
+          "extension_number": { "type": "string" },
+          "extension_name": { "type": "string" }
+        }
       },
       "PhoneKey": {
         "type": "object",
@@ -67924,6 +68030,7 @@
           "device_name",
           "extension_number",
           "extension_name",
+          "handsets",
           "keys",
           "settings",
           "redirect",
@@ -67948,6 +68055,11 @@
           "device_name": { "type": "string", "description": "The device's name; empty without a device." },
           "extension_number": { "type": "string", "description": "The number of the device's extension; empty without a device." },
           "extension_name": { "type": "string", "description": "The name of the device's extension; empty without a device." },
+          "handsets": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/PhoneHandset" },
+            "description": "A DECT base's handsets past the first, by slot; handset 1 uses the base's own device. Empty for any other phone."
+          },
           "keys": {
             "type": "array",
             "items": { "$ref": "#/components/schemas/PhoneKey" }
