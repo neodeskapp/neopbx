@@ -93,19 +93,12 @@ func TestFlowsThatAreEachOthersFallbackEndTheCall(t *testing.T) {
 				d.Fallback = next
 				docs[i] = d
 			}
-			done := make(chan struct{})
 			var h *harness
-			go func() {
-				defer close(done)
+			within(t, 10*time.Second, func() {
 				h = newHarness(t, docs...)
 				h.callIn()
 				h.advance(10 * time.Second)
-			}()
-			select {
-			case <-done:
-			case <-time.After(20 * time.Second):
-				t.Fatal("the engine's loop did not come back: the call goes round without end")
-			}
+			})
 			if got := h.plays(); !slices.Contains(got, "1400") {
 				t.Errorf("the caller did not hear that the service is not available: %v", got)
 			}
