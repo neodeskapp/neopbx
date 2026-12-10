@@ -16,6 +16,7 @@ import '../models/errors.dart';
 import '../models/ice_server.dart';
 import '../models/network_status.dart';
 import '../sip/io_sip_socket.dart';
+import '../sip/late_sockets.dart';
 import '../sip/sip_client.dart';
 import '../sip/sip_socket.dart';
 import '../sip/sip_ua.dart';
@@ -157,6 +158,8 @@ class CallEngine {
 
   bool _started = false;
   bool _disposed = false;
+  // The handshakes this engine's SIP clients left behind (#1295)
+  final LateSockets _lateSockets = LateSockets();
   bool _everConnected = false;
   bool _refetchingCredentials = false;
   int _generation = 0;
@@ -852,6 +855,7 @@ class CallEngine {
     return SipClient(
       config: config,
       connectSocket: _config.socketConnector ?? IoSipSocket.connect,
+      lateSockets: _lateSockets,
     );
   }
 

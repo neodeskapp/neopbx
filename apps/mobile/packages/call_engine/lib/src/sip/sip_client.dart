@@ -4,6 +4,7 @@ import 'dart:math';
 import '../models/call_snapshot.dart';
 import '../models/call_state.dart';
 import 'digest_auth.dart';
+import 'late_sockets.dart';
 import 'sip_message.dart';
 import 'sip_socket.dart';
 import 'sip_ua.dart';
@@ -27,8 +28,10 @@ class SipClient implements SipUserAgent {
     required SipUaConfig config,
     required SipSocketConnector connectSocket,
     Random? random,
+    LateSockets? lateSockets,
   })  : _config = config,
         _connectSocket = connectSocket,
+        _late = lateSockets ?? LateSockets(),
         _random = random ?? Random.secure(),
         _digest = DigestAuth(random: random) {
     _instanceHost = '${_randomToken(12)}.invalid';
@@ -42,6 +45,11 @@ class SipClient implements SipUserAgent {
 
   final SipUaConfig _config;
   final SipSocketConnector _connectSocket;
+  final LateSockets _late;
+  LateSocketAttempt? _attempt;
+  // A 4000 caused by a late handshake of this app was taken for a lost
+  // socket once; a second one is final.
+  bool _replacedByOwnRetried = false;
   final Random _random;
   final DigestAuth _digest;
 
@@ -130,6 +138,9 @@ class SipClient implements SipUserAgent {
   Future<void> stop() async {
     if (_stopped) {
       return;
+    }
+    if (_connecting) {
+      _attempt?.leave(_late);
     }
     _stopped = true;
     _started = false;
@@ -226,6 +237,7 @@ class SipClient implements SipUserAgent {
     }
     _reconnectWhenOpen = false;
     _abandonIfSlow = false;
+    _attempt?.leave(_late);
     _connecting = false;
     // _openSocket moves the generation on: the stuck socket is closed as
     // superseded if it ever opens.
@@ -284,11 +296,18 @@ class SipClient implements SipUserAgent {
     }
     _connecting = true;
     final generation = ++_connectGeneration;
+    final attempt = LateSocketAttempt();
+    _attempt = attempt;
     try {
-      final socket = await _connectSocket(
-        _config.socketUri,
-        headers: _socketHeaders,
-      );
+      final SipSocket socket;
+      try {
+        socket = await _connectSocket(
+          _config.socketUri,
+          headers: _socketHeaders,
+        );
+      } finally {
+        attempt.settle(_late);
+      }
       if (_stopped || generation != _connectGeneration) {
         await socket.close(1000, 'superseded');
         return;
@@ -350,7 +369,14 @@ class SipClient implements SipUserAgent {
     }
   }
 
-  void _handleSocketClosed(SipSocketCloseEvent event) {
+  void _handleSocketClosed(SipSocketCloseEvent closed) {
+    var event = closed;
+    if (event.code == 4000 && _late.any && !_replacedByOwnRetried) {
+      // A handshake this app left opened after this socket: the server kept
+      // that one and closed this one. Not another app: connect again (#1295).
+      _replacedByOwnRetried = true;
+      event = const SipSocketCloseEvent(code: 1006, reason: 'replaced by a late socket of this app');
+    }
     _cancelSocketTimers();
     if (_messageSub != null) {
       unawaited(_messageSub!.cancel());
