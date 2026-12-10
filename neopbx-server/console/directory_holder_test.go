@@ -3,6 +3,7 @@ package console
 import (
 	"context"
 	"encoding/json"
+	"image/color"
 	"strings"
 	"testing"
 	"time"
@@ -69,6 +70,7 @@ func TestAnotherDirectoryEntryEndsEveryCredentialOfTheAccount(t *testing.T) {
 		script.bearer = token
 		script.do("GET", "/api/me", nil).want(t, 200, "the token works before")
 		passkeySignIn(t, secureClient(s, "192.0.2.142"), key, "").want(t, 200, "the passkey works before")
+		upload(lea, "/api/me/avatar", colourField(t, color.NRGBA{R: 200, A: 255}, 40)).want(t, 200, "the former holder's picture")
 
 		sealer, err := auth.NewSealer("a-test-secret-of-length")
 		if err != nil {
@@ -95,8 +97,10 @@ func TestAnotherDirectoryEntryEndsEveryCredentialOfTheAccount(t *testing.T) {
 		var factor string
 		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM passkeys WHERE account_id = ?`, id).Scan(&passkeys)
 		_ = db.QueryRow(ctx, `SELECT second_factor FROM accounts WHERE id = ?`, id).Scan(&factor)
-		if passkeys != 0 || factor != "" {
-			t.Errorf("passkeys %d, second factor %q after the change", passkeys, factor)
+		var pictureRows int
+		_ = db.QueryRow(ctx, `SELECT COUNT(*) FROM account_pictures WHERE account_id = ?`, id).Scan(&pictureRows)
+		if passkeys != 0 || factor != "" || pictureRows != 0 {
+			t.Errorf("passkeys %d, second factor %q, picture rows %d after the change", passkeys, factor, pictureRows)
 		}
 		entries := owner.do("GET", "/api/audit-log?action=account.directory_entry_changed", nil).want(t, 200, "audit").items()
 		if len(entries) != 1 {

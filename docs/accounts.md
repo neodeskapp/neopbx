@@ -408,7 +408,8 @@ same transaction (`lifecycle.EndCredentials`): console sessions with their step-
 and grants, sign-in challenges and the impersonations that speak for it, API tokens, passkeys, the
 second factor and recovery codes, the password and its links, open app invitations, an address
 change that waits, web push subscriptions, the secret of faxes sent by mail, and click to call
-pairings that were approved but have not fetched their token yet. The audit entry
+pairings that were approved but have not fetched their token yet. The profile picture goes as well,
+and the new holder's is taken from the provider or the directory at their sign-in. The audit entry
 `account.identity_linked` counts what ended, and the account's address gets `identity_linked`.
 That address is the one the account had confirmed and the provider's verified one, so the person
 who signed in and the account's former holder both read it. What belongs to the account and is no
