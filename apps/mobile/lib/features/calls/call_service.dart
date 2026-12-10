@@ -73,6 +73,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this.idleUnregisterAfter = const Duration(seconds: 5),
     this._screenShown = true,
     this.endToneHold = Duration.zero,
+    this.emergencyToPhoneDialer = true,
     RingToneFileWriter? ringToneFile,
     CallDiagnosticsLog? diagnosticsLog,
   }) : _telecom = telecom,
@@ -89,6 +90,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     _platformMetaReady = _initPlatformMeta();
     unawaited(_platformMetaReady.then((_) => _configureTelecom()));
   }
+
+  /// Whether emergency numbers go to the phone's own dialer instead of the
+  /// phone system: a phone has a dialer and a mobile network that knows
+  /// where it is. A computer has neither, so the desktop app places them
+  /// through the phone system as the web caller does (#1098).
+  final bool emergencyToPhoneDialer;
 
   /// How long the busy or call-ended tone plays before the call leaves the
   /// phone's call system (Telecom keeps the call's audio route meanwhile).
@@ -1197,6 +1204,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   Future<void> call(String target) => _startCall(target);
 
   Future<bool> _handoffEmergencyIfMatched(String target, {_SystemSlot? slot}) async {
+    if (!emergencyToPhoneDialer) return false;
     final trimmed = target.trim();
     if (trimmed.isEmpty) return false;
     await _platformMetaReady;
@@ -1227,7 +1235,8 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       return;
     }
 
-    // 1. Emergency numbers NEVER go through NeoPBX; hand directly to phone dialer.
+    // 1. On a phone emergency numbers never go through NeoPBX: the phone's
+    // own dialer takes them.
     final activeSlot = _activeSlot();
     if (await _handoffEmergencyIfMatched(trimmed, slot: activeSlot)) {
       if (existingTelecomCallId != null) {

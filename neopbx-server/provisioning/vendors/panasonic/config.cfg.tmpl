@@ -1,0 +1,74 @@
+# Panasonic SIP Phone Standard Format File # DO NOT CHANGE THIS LINE!
+# NeoPBX writes this file for the Panasonic {{.ModelName}} {{.MAC}} alone. It holds the SIP passwords
+# and is sent only over HTTPS. Parameters after the KX-HDV Administrator Guide, 2019-02.
+{{- range $l := .Lines}}
+PHONE_NUMBER_{{.N}}={{q .User}}
+SIP_AUTHID_{{.N}}={{q .User}}
+SIP_PASS_{{.N}}={{q .Password}}
+{{- if .Active}}
+DISPLAY_NAME_{{.N}}={{q .DisplayName}}
+SIP_RGSTR_ADDR_{{.N}}={{q .Host}}
+SIP_RGSTR_PORT_{{.N}}={{q .Port}}
+SIP_PRXY_ADDR_{{.N}}={{q .Host}}
+SIP_PRXY_PORT_{{.N}}={{q .Port}}
+SIP_SVCDOMAIN_{{.N}}={{q .Host}}
+REG_EXPIRE_TIME_{{.N}}={{q .Expires}}
+SIP_TRANSPORT_{{.N}}={{q .Transport}}
+{{- if .TLS}}
+SIP_TLS_MODE_{{.N}}="1"
+{{- end}}
+SRTP_CONNECT_MODE_{{.N}}={{q .SRTP}}
+VM_NUMBER_{{.N}}={{q .Voicemail}}
+{{- range .Codecs}}
+CODEC_ENABLE{{.Index}}_{{$l.N}}={{q .Enable}}
+{{- if .Priority}}
+CODEC_PRIORITY{{.Index}}_{{$l.N}}={{q .Priority}}
+{{- end}}
+{{- end}}
+{{- end}}
+{{- end}}
+{{- range .Keys}}
+{{.Prefix}}_FACILITY_ACT{{.X}}={{q .Act}}
+{{.Prefix}}_FACILITY_ARG{{.X}}={{q .Arg}}
+{{.Prefix}}_LABEL{{.X}}={{q .Label}}
+{{- end}}
+{{- if .AdminPassword}}
+ADMIN_PASS={{q .AdminPassword}}
+{{- end}}
+{{- if .NTP}}
+NTP_ADDR={{q .NTP}}
+{{- end}}
+{{- if .POSIX}}
+LOCAL_TIME_ZONE_POSIX={{q .POSIX}}
+{{- end}}
+{{- if .Language}}
+DEFAULT_LANGUAGE={{q .Language}}
+{{- end}}
+{{- if .VLAN}}
+VLAN_ENABLE="Y"
+VLAN_ID_IP_PHONE={{q .VLAN}}
+VLAN_PRI_IP_PHONE={{q .VLANPriority}}
+{{- end}}
+{{- if .LLDP}}
+LLDP_ENABLE="Y"
+{{- end}}
+{{- if .Syslog}}
+SYSLOG_ADDR={{q .Syslog}}
+SYSLOG_PORT={{q .SyslogPort}}
+{{- end}}
+{{- if .ProvisioningURL}}
+CFG_STANDARD_FILE_PATH={{q .ProvisioningURL}}
+OPTION66_ENABLE="N"
+OPTION159_PROV_ENABLE="N"
+OPTION160_PROV_ENABLE="N"
+DHCPV6_OPTION17_PROV_ENABLE="N"
+SIPPNP_PROV_ENABLE="N"
+CFG_RESYNC_FROM_SIP="check-sync"
+{{- end}}
+{{- if .ResyncMinutes}}
+CFG_CYCLIC="Y"
+CFG_CYCLIC_INTVL={{q .ResyncMinutes}}
+{{- else}}
+CFG_CYCLIC="N"
+{{- end}}
+

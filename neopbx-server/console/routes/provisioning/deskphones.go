@@ -104,8 +104,10 @@ func (h *handlers) deskPhones(w http.ResponseWriter, r *http.Request) {
 	var all []deskPhoneView
 	used := map[string]bool{}
 	for _, ph := range phones {
-		if ph.DeviceID != "" {
-			used[ph.DeviceID] = true
+		// A DECT base's handsets use their own devices: they are part of the
+		// base, not desk phones set up by hand
+		for _, d := range ph.Devices() {
+			used[d] = true
 		}
 		if setup == SetupManual {
 			continue

@@ -144,6 +144,22 @@ void main() {
       expect(ran.last, 'explorer.exe ms-settings:privacy-microphone');
     });
 
+    test('Windows: off for the whole computer means denied (#1159)', () async {
+      final asked = <String>[];
+      final p = DesktopAppPermissions(
+        platform: TargetPlatform.windows,
+        run: (exe, args) async {
+          asked.add(args[1].split(r'\').first);
+          return (
+            exitCode: 0,
+            stdout: args[1].startsWith('HKLM') && !args[1].endsWith('NonPackaged') ? denied : allowed,
+          );
+        },
+      );
+      expect(await p.microphoneStatus(), PermissionState.denied);
+      expect(asked, contains('HKLM'));
+    });
+
     test('Windows: on, or no answer from the registry, means granted', () async {
       final on = DesktopAppPermissions(
         platform: TargetPlatform.windows,
