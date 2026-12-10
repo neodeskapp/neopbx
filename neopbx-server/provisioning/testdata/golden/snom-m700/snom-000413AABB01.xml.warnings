@@ -1,0 +1,6 @@
+the M700 cannot answer calls by itself on handset 2
+the M700 has no multicast paging
+the M700 takes its firmware from a firmware-settings file NeoPBX does not write yet; update it on the base
+the M700 takes one time server; it gets ntp1.example.com
+the Snom driver does not set a remote phone book on the M700 yet
+the guide names no timer for the M700 to fetch its settings again; it fetches when it starts and when NeoPBX tells it

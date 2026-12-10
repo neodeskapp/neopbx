@@ -37,6 +37,11 @@ var yealinkGuide = map[string]yealinkGuideModel{
 	"T54W": {16, 27, 3, 60, ylCodecsFull, false},
 	"T53W": {12, 21, 3, 60, ylCodecsFull, false},
 	"T53":  {12, 21, 3, 60, ylCodecsFull, false},
+	"T53C": {12, 21, 3, 60, ylCodecsFull, false},
+	// The datasheets of the T44U, T44W and T34W: no Opus
+	"T44U": {12, 21, 3, 60, ylCodecsG, false},
+	"T44W": {12, 21, 3, 60, ylCodecsG, false},
+	"T34W": {4, 12, 0, 0, ylCodecsG, false},
 	"T54S": {16, 27, 3, 60, ylCodecsFull, false},
 	"T52S": {12, 21, 3, 60, ylCodecsFull, false},
 	"T48U": {16, 29, 3, 60, ylCodecsFull, false},

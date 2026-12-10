@@ -203,6 +203,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'ใช้ได้เมื่อรับสายแล้ว';
 
   @override
+  String get callMicMissing => 'ไมโครโฟนของคุณปิดอยู่: ปลายสายไม่ได้ยินเสียงคุณ';
+
+  @override
   String get callMicOpen => 'เปิดการตั้งค่าโทรศัพท์';
 
   @override
@@ -211,6 +214,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get callMicTitle => 'อนุญาตไมโครโฟน';
+
+  @override
+  String get callMicTurnOn => 'เปิดไมโครโฟน';
 
   @override
   String get callMove => 'ย้ายสายนี้';
@@ -1492,6 +1498,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน';
+
+  @override
+  String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
 
   @override
   String desktopLinkFrom(String scheme) {

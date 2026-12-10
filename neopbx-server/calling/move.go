@@ -34,6 +34,36 @@ var moveChecks struct {
 	list []MoveCheck
 }
 
+// MoveHook runs in the transaction that moves a destination's number to
+// the department dept, after the move: a part outside calling keeps its
+// own rows in step (a DECT handset leaves a base of the department its
+// extension left, #1118).
+type MoveHook func(ctx context.Context, tx *store.Tx, d Destination, dept int64) error
+
+var moveHooks struct {
+	list []MoveHook
+}
+
+// RegisterMoveHook adds a MoveHook. Call it from an init function.
+func RegisterMoveHook(fn MoveHook) {
+	destinations.Lock()
+	defer destinations.Unlock()
+	moveHooks.list = append(moveHooks.list, fn)
+}
+
+// moved runs the MoveHooks for a move of the destination to dept.
+func moved(ctx context.Context, tx *store.Tx, d Destination, dept int64) error {
+	destinations.RLock()
+	hooks := slices.Clone(moveHooks.list)
+	destinations.RUnlock()
+	for _, fn := range hooks {
+		if err := fn(ctx, tx, d, dept); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // RegisterMoveCheck adds a MoveCheck that CheckMove runs after the
 // registered columns. Call it from an init function.
 func RegisterMoveCheck(fn MoveCheck) {

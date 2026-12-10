@@ -61,6 +61,7 @@ class CallSnapshot {
     this.merged = false,
     this.takeCallId,
     this.statistics,
+    this.microphoneMissing = false,
   });
 
   final String id;
@@ -89,6 +90,10 @@ class CallSnapshot {
   final String? takeCallId;
 
   final CallStatistics? statistics;
+
+  /// True while a call placed with the microphone optional (an emergency
+  /// number) runs without one: the other side hears nothing from here.
+  final bool microphoneMissing;
 
   bool get isEnded => state == CallState.ended;
 
@@ -123,6 +128,7 @@ class CallSnapshot {
     String? takeCallId,
     CallStatistics? statistics,
     bool clearStatistics = false,
+    bool? microphoneMissing,
   }) {
     return CallSnapshot(
       id: id ?? this.id,
@@ -141,6 +147,7 @@ class CallSnapshot {
       merged: merged ?? this.merged,
       takeCallId: takeCallId ?? this.takeCallId,
       statistics: clearStatistics ? null : (statistics ?? this.statistics),
+      microphoneMissing: microphoneMissing ?? this.microphoneMissing,
     );
   }
 
@@ -165,7 +172,8 @@ class CallSnapshot {
         other.transferring == transferring &&
         other.merged == merged &&
         other.takeCallId == takeCallId &&
-        other.statistics == statistics;
+        other.statistics == statistics &&
+        other.microphoneMissing == microphoneMissing;
   }
 
   @override
@@ -186,6 +194,7 @@ class CallSnapshot {
         merged,
         takeCallId,
         statistics,
+        microphoneMissing,
       );
 
   @override
