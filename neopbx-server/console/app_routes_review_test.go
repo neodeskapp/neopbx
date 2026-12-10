@@ -118,6 +118,9 @@ func TestReview1VoicemailLiveEventsPermissionsAndRevocation(t *testing.T) {
 			if ev == nil {
 				t.Fatalf("%s did not receive personal voicemail.message_created", tc.name)
 			}
+			// The time can hold the number's last digits by chance
+			// (20:02:05.911Z): only the event's content counts.
+			delete(ev, "at")
 			raw, _ := json.Marshal(ev)
 			if strings.Contains(string(raw), secretCaller) || strings.Contains(string(raw), "911") {
 				t.Fatalf("%s event leaked caller number: %s", tc.name, raw)
