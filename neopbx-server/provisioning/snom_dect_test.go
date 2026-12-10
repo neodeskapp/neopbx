@@ -126,8 +126,25 @@ func TestSnomDECTBaseConfigurationFile(t *testing.T) {
 	} {
 		want1(t, s, key, want)
 	}
-	if _, ok := s["user_name/2"]; ok {
-		t.Error("a free slot names a login")
+	// A free slot keeps no login name of whoever had it before
+	for _, key := range []string{"user_name/2", "user_pname/2", "user_realname/2", "subscr_sip_line_name/2", "user_mailnumber/2"} {
+		want1(t, s, key, "")
+	}
+	// What a person may have set by hand on the base for an account goes
+	// back to the default, on handsets in use and free slots alike, so it
+	// carries over to nobody who gets the handset next
+	for _, n := range []string{"1", "2", "5", "1000"} {
+		for key, want := range map[string]string{"fwd_all_enabled": "off", "fwd_busy_enabled": "off", "fwd_time_enabled": "off",
+			"fwd_all_target": "", "fwd_busy_target": "", "fwd_time_target": "", "subscr_sip_pincode_dialout": "",
+			"subscr_sip_ua_pref_outg_sip_id": "", "user_shared_line": "0"} {
+			want1(t, s, key+"/"+n, want)
+		}
+	}
+	// user_mailnumber runs from 1 to 200 in the guide
+	for _, n := range []string{"201", "1000"} {
+		if _, ok := s["user_mailnumber/"+n]; ok {
+			t.Errorf("user_mailnumber is written for account %s", n)
+		}
 	}
 	for key := range s {
 		if strings.HasPrefix(key, "subscr_sip_ua_subscribed_hs/") {
@@ -135,8 +152,10 @@ func TestSnomDECTBaseConfigurationFile(t *testing.T) {
 		}
 	}
 	for n := 1; n <= c.Model("snom-m900").DECTHandsets; n++ {
-		if len(s["user_active/"+strconv.Itoa(n)]) != 1 {
-			t.Fatalf("account %d is written %d times", n, len(s["user_active/"+strconv.Itoa(n)]))
+		for _, name := range []string{"user_active", "subscr_sip_hs_idx", "fwd_all_enabled", "subscr_sip_ua_pref_outg_sip_id"} {
+			if got := len(s[name+"/"+strconv.Itoa(n)]); got != 1 {
+				t.Fatalf("%s of account %d is written %d times", name, n, got)
+			}
 		}
 	}
 	if !slices.ContainsFunc(warnings, func(w string) bool { return strings.Contains(w, "timer") }) {

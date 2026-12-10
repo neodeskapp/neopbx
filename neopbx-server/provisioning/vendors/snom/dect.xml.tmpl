@@ -56,6 +56,8 @@
     <user_dtmf_info idx="1">off</user_dtmf_info>
   </server>
   <extension>
+    <!-- Every account's forwarding, dial-out PIN, preferred identity and shared line are written:
+         set by hand on the base, they would carry over to whoever gets the handset next -->
 {{- range .Accounts}}
     <!-- Handset {{.Slot}}: account {{.Slot}} on server 1 -->
     <subscr_sip_hs_idx idx="{{.Slot}}">{{.Slot}}</subscr_sip_hs_idx>
@@ -69,13 +71,16 @@
     <user_pname idx="{{.Slot}}">{{x .User}}</user_pname>
     <user_pass idx="{{.Slot}}">{{x .Password}}</user_pass>
     <user_realname idx="{{.Slot}}">{{x .DisplayName}}</user_realname>
+{{- if le .Slot 200}}
     <user_mailnumber idx="{{.Slot}}">{{x .VoicemailNumber}}</user_mailnumber>
 {{- end}}
+    <fwd_all_enabled idx="{{.Slot}}">off</fwd_all_enabled><fwd_busy_enabled idx="{{.Slot}}">off</fwd_busy_enabled><fwd_time_enabled idx="{{.Slot}}">off</fwd_time_enabled><fwd_all_target idx="{{.Slot}}"/><fwd_busy_target idx="{{.Slot}}"/><fwd_time_target idx="{{.Slot}}"/><subscr_sip_pincode_dialout idx="{{.Slot}}"/><subscr_sip_ua_pref_outg_sip_id idx="{{.Slot}}"/><user_shared_line idx="{{.Slot}}">0</user_shared_line>
+{{- end}}
 {{- if .Unused}}
-    <!-- Handsets without an extension, one per line: no account, no password left on the base -->
+    <!-- Handsets without an extension, one per line: no account, no login left on the base -->
 {{- end}}
 {{- range .Unused}}
-    <subscr_sip_hs_idx idx="{{.}}"/>{{if $.SubscribedHS}}<subscr_sip_ua_subscribed_hs idx="{{.}}"/>{{end}}<user_active idx="{{.}}">off</user_active><user_pass idx="{{.}}"/>
+    <subscr_sip_hs_idx idx="{{.}}"/>{{if $.SubscribedHS}}<subscr_sip_ua_subscribed_hs idx="{{.}}"/>{{end}}<user_active idx="{{.}}">off</user_active><user_name idx="{{.}}"/><user_pname idx="{{.}}"/><user_pass idx="{{.}}"/><user_realname idx="{{.}}"/><subscr_sip_line_name idx="{{.}}"/>{{if le . 200}}<user_mailnumber idx="{{.}}"/>{{end}}<fwd_all_enabled idx="{{.}}">off</fwd_all_enabled><fwd_busy_enabled idx="{{.}}">off</fwd_busy_enabled><fwd_time_enabled idx="{{.}}">off</fwd_time_enabled><fwd_all_target idx="{{.}}"/><fwd_busy_target idx="{{.}}"/><fwd_time_target idx="{{.}}"/><subscr_sip_pincode_dialout idx="{{.}}"/><subscr_sip_ua_pref_outg_sip_id idx="{{.}}"/><user_shared_line idx="{{.}}">0</user_shared_line>
 {{- end}}
   </extension>
 </settings>

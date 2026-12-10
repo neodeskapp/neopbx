@@ -457,8 +457,11 @@ on the base.
 
 The Snom M300, M400, M700 and M900 hold one account per handset: account N on handset N
 (`subscr_sip_hs_idx`), all on one SIP server, and the M300 also gets handset N's bit in
-`subscr_sip_ua_subscribed_hs`. Every account without a handset is written off with its password
-emptied, because a base keeps any setting a file leaves out. The file never sets a handset's IPUI,
+`subscr_sip_ua_subscribed_hs`. Every account without a handset is written off with its login,
+name and password emptied, because a base keeps any setting a file leaves out. Every account's
+forwarding, dial-out PIN, preferred outgoing identity and shared-line flag go back to the guide's
+defaults at each fetch: set by hand on the base, they would carry over to whoever gets the handset
+next. Forwarding is set in NeoPBX instead. The file never sets a handset's IPUI,
 so a slot takes the next handset paired on the base. The M300 and M400 pair 20 handsets. The M700
 and M900 are multicell systems with up to 1000 handsets in the guide's settings (the M900 datasheet
 names 4,000 with a later firmware, #1225): register the primary base, whose file carries every handset's
