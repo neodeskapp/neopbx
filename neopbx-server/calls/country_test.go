@@ -12,16 +12,17 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-// A server in Austria or Switzerland sends its country's emergency
-// numbers, in the forms its number plan gives, to the emergency trunk, with
+// A server in Austria, Switzerland, France, Italy or Luxembourg sends its
+// country's emergency numbers, in the forms its number plan gives, to the
+// emergency trunk, with
 // the engine running and through the failsafe with the engine stopped, and
 // the carrier's emergency sink hears the bare number. Numbers that only
 // look like one (a digit more, another country's code, Germany's 110) are
 // not taken for one. The simulator stands in for the carrier; no call
 // leaves the sandbox. Every form of every number is checked against the
-// plan without Asterisk in engine.TestEveryFormOfAnAustrianOrSwissEmergencyNumberIsAnEmergencyCall
+// plan without Asterisk in engine.TestEveryFormOfACountrysEmergencyNumberIsAnEmergencyCall
 // and astconf.TestFailsafeTakesExactlyTheEnginesEmergencyNumbers.
-func TestAustrianAndSwissEmergencyNumbersReachTheEmergencySink(t *testing.T) {
+func TestEmergencyNumbersOfOtherCountriesReachTheEmergencySink(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		country    string
@@ -46,6 +47,29 @@ func TestAustrianAndSwissEmergencyNumbersReachTheEmergencySink(t *testing.T) {
 			"+41(0)145":  "145",
 			"#31#+41143": "143",
 		}, []string{"14140", "1416", "110", "+43133", "+411440"}},
+		// France's two-digit numbers, and 3651 before them.
+		{"FR", map[string]string{
+			"15":          "15",
+			"017":         "17",
+			"+3318":       "18",
+			"365115":      "15",
+			"36510033112": "112",
+			"#31#114":     "114",
+			"116117":      "116117",
+		}, []string{"150", "1700", "0150", "110", "+4915"}},
+		// Italy and Luxembourg have no national prefix.
+		{"IT", map[string]string{
+			"113":     "113",
+			"0118":    "118",
+			"+39115":  "115",
+			"1530":    "1530",
+			"#31#112": "112",
+		}, []string{"1131", "117", "1522", "+390113"}},
+		{"LU", map[string]string{
+			"113":     "113",
+			"0112":    "112",
+			"+352113": "113",
+		}, []string{"1130", "15", "+3520113"}},
 	} {
 		for _, mode := range []string{"engine", "failsafe"} {
 			t.Run(tc.country+"/"+mode, func(t *testing.T) {

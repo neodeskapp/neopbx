@@ -691,6 +691,31 @@ void main() {
       for (final n in ['142', '143', '145', '147', '1414', '1415', '01415']) {
         expect(EmergencyNumbers.match(n, countryIso: 'CH'), n.replaceFirst(RegExp('^0'), ''));
       }
+      for (final n in ['15', '17', '18', '114', '115', '119', '191', '196', '197', '116000', '116117']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'FR'), n);
+      }
+      for (final n in ['113', '114', '115', '118', '1530']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'IT'), n);
+      }
+      for (final n in [
+        '365115',
+        '3651 17',
+        '3651 0 18',
+        '#31#3651112',
+        '3651 0033 15',
+        '+15',
+        '0015',
+        '0033 0 116117',
+      ]) {
+        expect(EmergencyNumbers.match(n, countryIso: 'FR'), isNotNull, reason: n);
+      }
+      for (final n in ['36510', '3651', '3651 0199001234', '3651 116111', '150', '+33 150', '0015 5']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'FR'), isNull, reason: n);
+      }
+      expect(EmergencyNumbers.match('365115', countryIso: 'DE'), isNull);
+      expect(EmergencyNumbers.match('113', countryIso: 'LU'), '113');
+      expect(EmergencyNumbers.match('+352 113', countryIso: 'DE'), '113');
+      expect(EmergencyNumbers.isEmergency('113', countryIso: 'DE'), isFalse);
       expect(EmergencyNumbers.match('000', countryIso: 'AU'), '000');
       expect(EmergencyNumbers.match('tel:112'), '112');
       expect(EmergencyNumbers.match('tel:112;phone-context=+49'), '112');

@@ -10,7 +10,11 @@
   "mobile_prefixes": ["15", "16", "17"],
   "emergency": {
     "numbers": ["110", "112"],
-    "dialled_prefixes": ["0"]
+    "dialled_prefixes": ["0"],
+    "basis": {
+      "110": "TKG § 164 (1): the additional national emergency number",
+      "112": "TKG § 164 (1): the European emergency number"
+    }
   },
   "help_lines": [
     {"number": "116000", "note": "Hotline for missing children (Bundesnetzagentur, 116xyz assignments)"},

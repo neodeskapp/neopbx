@@ -195,11 +195,17 @@ DIDs, inbound rules and IVR menus that follow them in `schedules.Store.Update`.
 Every number of the outside world is stored and compared in E.164 (`+493023125000`). Everything
 country-specific is data in `numbering/countries/<country>.json`:
 
-- the country code, the international prefix (`00`) and the national prefix (`0`);
-- the emergency numbers (Germany's 110 and 112, the lists of Austria and Switzerland in
-  [trunks-and-call-rules.md](trunks-and-call-rules.md)) and the prefixes people dial before them
-  out of habit (`0`, so `0112` is an emergency call and goes out as `112`; this settles #36);
-- the prefix that hides the caller's number for one call (`#31#`);
+- the country code, the international prefix (`00`) and the national prefix (`0`; none for the
+  open numbering of Italy and Luxembourg, where the national number is dialled whole, a leading 0
+  included);
+- the emergency numbers (Germany's 110 and 112, the lists of the other countries in
+  [trunks-and-call-rules.md](trunks-and-call-rules.md)), the article behind each (`basis`) and the
+  prefixes people dial before them out of habit (`0`, so `0112` is an emergency call and goes out
+  as `112`; this settles #36);
+- the prefixes that hide the caller's number for one call (`#31#`; France also `3651`, digits
+  that can begin an internal number, which then wins);
+- starts of national numbers nobody can dial from a public line (`not_public_prefixes`:
+  Luxembourg's 0);
 - the mobile ranges, and the ranges refused by default: premium rate (0900), mass traffic (0137),
   directory enquiry (0118), innovative services (012), and two international networks;
 - classes of special ranges (`classes`: shared-cost 0180, personal 0700, freephone 0800, national
@@ -230,8 +236,10 @@ Through the failsafe exactly the same strings reach the emergency route (asteris
 `numbering.Plan` turns what a person dials into E.164 (`Dialled`, with the server's area code for
 local numbers), what a provider sends into E.164 (`Received`), and E.164 into the form a provider
 wants (`Format`: `e164`, `e164_no_plus`, `national`, `international_00`). The server's country and
-area code are calling settings (`PATCH /api/calling/settings`). Germany, Austria and Switzerland
-have a plan; another country is a new file.
+area code are calling settings (`PATCH /api/calling/settings`). Germany, Austria, Switzerland,
+France, Italy and Luxembourg have a plan; another country is a new file.
+`TestNoEmergencyFormIsANumber` checks for every plan that no form of an emergency number is also a
+number of the country.
 
 The refused ranges are a table an admin changes (`/api/refused-ranges`); the country's defaults go
 in once, at the first start.
@@ -241,7 +249,8 @@ in once, at the first start.
 `engine.Decide` decides what a number dialled by an extension does. The engine routes every call
 from a device with it, and the dry runs of the API answer with it, so both always agree.
 
-1. An anonymous prefix is taken off and the call is marked anonymous.
+1. An anonymous prefix is taken off and the call is marked anonymous, unless the whole number is
+   an internal one (France's 3651 is digits).
 2. **Emergency first.** A number of the country's emergency list, also with a dialled prefix, is an
    emergency call. It skips every rule, block, limit and barring (below).
 3. An internal number goes to its destination.

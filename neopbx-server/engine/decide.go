@@ -98,7 +98,11 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 	d := Decision{Dialled: dialled, Anonymous: anonymous}
 	if r != nil && r.Plan != nil {
 		if rest, ok := r.Plan.StripAnonymous(dialled); ok {
-			d.Dialled, d.Anonymous = rest, true
+			// A prefix of digits (France's 3651) can also begin an
+			// internal number: the internal number wins.
+			if _, err := dir.ResolveNumber(ctx, dialled); err != nil {
+				d.Dialled, d.Anonymous = rest, true
+			}
 		}
 		_, d.HelpLine = r.Plan.HelpLine(dialled)
 		// Emergency numbers come first: from any device, in any state,

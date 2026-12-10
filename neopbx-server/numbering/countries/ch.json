@@ -10,7 +10,19 @@
   "mobile_prefixes": ["68", "69", "72", "73", "74", "75", "76", "77", "78", "79"],
   "emergency": {
     "numbers": ["112", "117", "118", "142", "143", "144", "145", "147", "1414", "1415"],
-    "dialled_prefixes": ["0"]
+    "dialled_prefixes": ["0"],
+    "basis": {
+      "112": "AEFV Art. 28: European emergency number",
+      "117": "AEFV Art. 28: police",
+      "118": "AEFV Art. 28: fire brigade",
+      "142": "AEFV Art. 28a (1) c: victim support",
+      "143": "AEFV Art. 28a (1) a: help for adults (Dargebotene Hand)",
+      "144": "AEFV Art. 28: ambulance",
+      "145": "AEFV Art. 28a (1) d: poisoning",
+      "147": "AEFV Art. 28a (1) b: help for children and young people",
+      "1414": "AEFV Art. 29: air rescue (Rega)",
+      "1415": "AEFV Art. 29: air rescue (Air-Glaciers)"
+    }
   },
   "help_lines": [
     {"number": "143", "note": "Help for adults (AEFV Art. 28a para. 1 let. a; FDV Art. 81 para. 2)"},

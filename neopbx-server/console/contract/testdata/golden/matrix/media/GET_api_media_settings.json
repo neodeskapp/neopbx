@@ -447,6 +447,13 @@
         "zone": "lt"
        },
        {
+        "busy": "425/480,0/480",
+        "description": "Luxembourg",
+        "dial": "425",
+        "ring": "425/1000,0/4000",
+        "zone": "lu"
+       },
+       {
         "busy": "425/250,0/250",
         "description": "Mexico",
         "dial": "425",

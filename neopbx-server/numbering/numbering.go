@@ -95,13 +95,20 @@ type Plan struct {
 	NationalMin    int      `json:"national_number_min_digits"`
 	NationalMax    int      `json:"national_number_max_digits"`
 	MobilePrefixes []string `json:"mobile_prefixes"`
-	EmergencyPlan  struct {
+	// NotPublic are starts of national numbers no one can dial from a
+	// public line (Luxembourg's numbers beginning with 0 are an operator's
+	// own); Dialled refuses them.
+	NotPublic     []string `json:"not_public_prefixes"`
+	EmergencyPlan struct {
 		// Numbers reach the emergency services.
 		Numbers []string `json:"numbers"`
 		// DialledPrefixes are prefixes people dial before an emergency
 		// number out of habit, such as an outside-line 0 ("0112"). The
 		// number goes out without them.
 		DialledPrefixes []string `json:"dialled_prefixes"`
+		// Basis names, for each number, the regulator's text and article
+		// that makes it one.
+		Basis map[string]string `json:"basis"`
 	} `json:"emergency"`
 	// HelpLines are the country's help lines (decision P86): calls to them
 	// are placed like any other, but the number is stored and shown
@@ -221,6 +228,14 @@ func Parse(b []byte) (*Plan, error) {
 		if !reShort.MatchString(n) {
 			return nil, fmt.Errorf("emergency number %q must be 2 to 6 digits", n)
 		}
+		if strings.TrimSpace(p.EmergencyPlan.Basis[n]) == "" {
+			return nil, fmt.Errorf("emergency number %s needs its legal basis", n)
+		}
+	}
+	for n := range p.EmergencyPlan.Basis {
+		if !slices.Contains(p.EmergencyPlan.Numbers, n) {
+			return nil, fmt.Errorf("basis for %s, which is no emergency number", n)
+		}
 	}
 	for _, n := range p.EmergencyPlan.DialledPrefixes {
 		if !reDigits.MatchString(n) {
@@ -237,6 +252,11 @@ func Parse(b []byte) (*Plan, error) {
 	for _, n := range p.AnonymousPrefixes {
 		if !reAnon.MatchString(n) {
 			return nil, fmt.Errorf("anonymous prefix %q must be 2 to 8 of 0-9, * and #", n)
+		}
+	}
+	for _, n := range p.NotPublic {
+		if !reDigits.MatchString(n) {
+			return nil, fmt.Errorf("not public prefix %q must be digits", n)
 		}
 	}
 	for _, n := range p.MobilePrefixes {
@@ -532,7 +552,9 @@ var ErrNotANumber = errors.New("numbering: not a phone number")
 // Dialled turns what a person dials into E.164: "+49 30 23125000",
 // "0049 30 23125000" and "030 23125000" all give "+493023125000". With an
 // area code ("30"), a local number without the national prefix
-// ("23125000") is completed with it; without one it is refused. Internal
+// ("23125000") is completed with it; without one it is refused. A plan
+// without a national prefix (open numbering: Italy, Luxembourg) takes the
+// national number as dialled, "06 12345678" as "+390612345678". Internal
 // numbers must be looked up before this.
 func (p *Plan) Dialled(s, areaCode string) (string, error) {
 	// A help line that is a short code (116 123) is no local number: it
@@ -553,6 +575,14 @@ func (p *Plan) Dialled(s, areaCode string) (string, error) {
 			return "", ErrNotANumber
 		}
 		e = "+" + p.CountryCode + nsn
+	case p.NationalPrefix == "" && reDigits.MatchString(d):
+		// Open numbering (Italy, Luxembourg): the national number is
+		// dialled whole, a leading 0 included, and there are no local
+		// numbers to complete.
+		if len(d) < p.NationalMin || len(d) > p.NationalMax {
+			return "", ErrNotANumber
+		}
+		e = "+" + p.CountryCode + d
 	case areaCode != "" && reDigits.MatchString(d) && d[0] != '0':
 		nsn := areaCode + d
 		if len(nsn) > p.NationalMax {
@@ -567,8 +597,13 @@ func (p *Plan) Dialled(s, areaCode string) (string, error) {
 	}
 	if p.Domestic(e) {
 		nsn := e[1+len(p.CountryCode):]
-		if len(nsn) < p.NationalMin || len(nsn) > p.NationalMax || nsn[0] == '0' {
+		if len(nsn) < p.NationalMin || len(nsn) > p.NationalMax || (nsn[0] == '0' && p.NationalPrefix != "") {
 			return "", ErrNotANumber
+		}
+		for _, np := range p.NotPublic {
+			if strings.HasPrefix(nsn, np) {
+				return "", ErrNotANumber
+			}
 		}
 	}
 	return e, nil
