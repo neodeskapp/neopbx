@@ -597,8 +597,9 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         icon: state.muted ? NeoIcons.micOff : NeoIcons.mic,
         label: l10n.mute,
         on: state.muted,
-        enabled: talking,
-        whyOff: whyTalking,
+        // Without a microphone there is nothing to mute.
+        enabled: talking && !state.microphoneMissing,
+        whyOff: state.microphoneMissing ? l10n.callMicMissing : whyTalking,
         onPressed: (_) => actions.setMuted(!state.muted),
       ),
       _Key(

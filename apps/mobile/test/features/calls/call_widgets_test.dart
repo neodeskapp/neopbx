@@ -158,6 +158,11 @@ void main() {
       height: 780,
     );
     expect(find.text("Your microphone is off: the other side can't hear you."), findsOneWidget);
+    expect(
+      tester.getSemantics(find.bySemanticsLabel('Mute')),
+      isSemantics(label: 'Mute', hint: "Your microphone is off: the other side can't hear you."),
+      reason: 'nothing to mute without a microphone',
+    );
     await tester.tap(find.byKey(const ValueKey('call-mic-turn-on')));
     expect(actions.micSettingsOpened, 1);
   });
