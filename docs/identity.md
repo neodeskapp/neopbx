@@ -63,6 +63,13 @@ another entry, made after the account's was deleted, and never signs into it. Wi
 DN alone decides, as below; then a renamed or moved OU looks to the server like entries that are
 gone, and each account needs `forget-directory-entry`.
 
+Name an attribute in **Unique ID attribute** only when the directory sets it and people cannot
+change it in their own entry. As a guard against one they can change, an id found under another DN
+counts as the account's entry only when the entry's name attribute still gives the account's name:
+otherwise a sign-in is refused with `account_signs_in_otherwise`, and the job treats the answer as
+unclear and changes nothing. An entry renamed and moved at once is refused the same way, until an
+admin runs `forget-directory-entry`.
+
 Another entry that the user filter finds for a name and whose name attribute gives the same account
 name never signs into the account: the sign-in is refused with `account_signs_in_otherwise` and the
 audit log says `auth.directory_entry_refused` with both DNs (and both ids). This matters where the name attribute is not unique,

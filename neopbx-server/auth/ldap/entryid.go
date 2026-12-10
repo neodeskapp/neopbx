@@ -134,10 +134,12 @@ const (
 	EntryUnchecked
 )
 
-// EntryRef is an entry as an account keeps it: its DN and its id ("" for
-// none).
+// EntryRef is an entry as an account keeps it: its DN, its id ("" for
+// none) and the account's name. An entry of the id under another DN whose
+// name attribute gives another name is not taken for the account's
+// (EntryUnclear): the id may be an attribute people can write.
 type EntryRef struct {
-	DN, ID string
+	DN, ID, Name string
 }
 
 // EntryAnswer is what the directory said about an entry.
@@ -200,7 +202,8 @@ func stateOf(e *ldapv3.Entry) EntryState {
 //     none, or they are of different attributes), that is the answer.
 //  2. Otherwise, for an entry with an id, its id under the base DN, with
 //     the user filter: found, the entry moved (the answer's DN). An
-//     entry of the id that the filter does not find is EntryUnclear.
+//     entry of the id that the filter does not find, or whose name is not
+//     the account's, is EntryUnclear.
 //  3. Not found anywhere: EntryMissing when the DN had no object,
 //     EntryReplaced when the DN holds an entry of another id.
 //
@@ -224,7 +227,7 @@ func EntryStates(ctx context.Context, c Config, d Dialer, refs []EntryRef) ([]En
 	if c.DirectBindDN == "" {
 		filter = strings.ReplaceAll(c.UserFilter, "{username}", "*")
 	}
-	attrs := append([]string{"userAccountControl"}, c.idAttrs()...)
+	attrs := append([]string{"userAccountControl", c.AttrUsername}, c.idAttrs()...)
 	for i, ref := range refs {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -297,6 +300,10 @@ func entryState(conn *ldapv3.Conn, c Config, filter string, attrs []string, ref 
 		return EntryAnswer{}, err
 	case len(sr.Entries) == 1:
 		e := sr.Entries[0]
+		if name := accountName(e.GetEqualFoldAttributeValue(c.AttrUsername), ""); name != "" && ref.Name != "" && name != ref.Name {
+			// Another name under another DN: not the account's entry
+			return EntryAnswer{State: EntryUnclear}, nil
+		}
 		return EntryAnswer{State: stateOf(e), DN: e.DN, ID: ref.ID}, nil
 	case len(sr.Entries) > 1:
 		return EntryAnswer{State: EntryUnclear}, nil

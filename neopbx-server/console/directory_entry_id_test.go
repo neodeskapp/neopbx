@@ -522,3 +522,67 @@ func refusedEntry(t *testing.T, db *store.DB, multi bool) {
 		t.Errorf("notices: %d, want two", n)
 	}
 }
+
+// An admin may name an id attribute that people can write themselves. A
+// person who copies a colleague's value into their own entry signs in to
+// neither account, and the job does not move the colleague's account to
+// that entry when the colleague leaves.
+func TestAnIDOfAnotherNameElsewhereIsNotTheAccounts(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServer(t, db, nil)
+		owner := s.setup()
+		owner.stepUp(ownerPassword)
+		const malDN = "uid=mal,ou=people,dc=fernhill,dc=test"
+		d, err := fakeldap.Start("127.0.0.1", fakeldap.Entry{DN: dirService, Password: dirPassword},
+			person(leaStaff, "lea", "lea-directory-pass", "employeeNumber", "E1"),
+			person(malDN, "mal", "mal-directory-pass", "employeeNumber", "E2"),
+			person("uid=bea,ou=people,dc=fernhill,dc=test", "bea", "bea-directory-pass", "employeeNumber", "E3"),
+			person("uid=ben,ou=people,dc=fernhill,dc=test", "ben", "ben-directory-pass", "employeeNumber", "E4"),
+		)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(d.Close)
+		owner.do("PATCH", "/api/settings/ldap", directorySettings(t, owner, d, map[string]any{
+			"base_dn": "dc=fernhill,dc=test", "user_filter": peopleFilter, "group_map": []any{}, "attr_entry_id": "employeeNumber",
+			"default_role": "manager"})).want(t, 200, "save")
+		for i, name := range []string{"lea", "mal", "bea", "ben"} {
+			s.client(fmt.Sprintf("192.0.2.%d", 200+i)).do("POST", "/api/auth/login", map[string]any{"username": name,
+				"password": name + "-directory-pass"}).want(t, 200, name)
+		}
+		lea := secureClient(s, "192.0.2.205")
+		lea.do("POST", "/api/auth/login", map[string]any{"username": "lea", "password": "lea-directory-pass"}).want(t, 200, "lea")
+		lea.stepUp("lea-directory-pass")
+		key := passkeytest.New(pbxOrigin)
+		addPasskey(t, lea, key, "Laptop").want(t, 201, "passkey")
+		run := entryJob(t, s, db)
+		run("first")
+
+		// Mal writes Lea's value into her own entry
+		d.Put(person(malDN, "mal", "mal-directory-pass", "employeeNumber", "E1"))
+		if a := s.client("192.0.2.206").do("POST", "/api/auth/login", map[string]any{"username": "mal", "password": "mal-directory-pass"}); a.status == 200 ||
+			a.code() != "account_signs_in_otherwise" {
+			t.Fatalf("mal with lea's id while lea is there: %d %s", a.status, a.raw)
+		}
+		// Lea leaves: her account is not moved to Mal's entry, and her
+		// passkey no longer signs in
+		d.Remove(leaStaff)
+		for i := range 3 {
+			if got := run("after lea left"); len(got.Moved) != 0 {
+				t.Fatalf("run %d moved %v", i, got.Moved)
+			}
+		}
+		var dn string
+		_ = db.QueryRow(context.Background(), `SELECT external_id FROM accounts WHERE username = 'lea'`).Scan(&dn)
+		if dn != leaStaff {
+			t.Errorf("lea's account follows mal's entry: %s", dn)
+		}
+		if a := s.client("192.0.2.207").do("POST", "/api/auth/login", map[string]any{"username": "mal", "password": "mal-directory-pass"}); a.status == 200 ||
+			a.code() != "account_signs_in_otherwise" {
+			t.Errorf("mal with lea's id after lea left: %d %s", a.status, a.raw)
+		}
+		if a := passkeySignIn(t, secureClient(s, "192.0.2.208"), key, ""); a.status != 403 {
+			t.Errorf("lea's passkey after she left: %d %s", a.status, a.raw)
+		}
+	})
+}

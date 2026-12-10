@@ -111,7 +111,7 @@ func (d directory) Holds(ctx context.Context, a authn.Account) error {
 	if err != nil {
 		return authn.ErrDirectoryDown
 	}
-	answers, err := ldap.EntryStates(ctx, cfg, Dialer(set), []ldap.EntryRef{{DN: a.ExternalID, ID: a.DirectoryEntryID}})
+	answers, err := ldap.EntryStates(ctx, cfg, Dialer(set), []ldap.EntryRef{{DN: a.ExternalID, ID: a.DirectoryEntryID, Name: a.Username}})
 	if err != nil {
 		d.s.log("directory entry of %s: %v", a.Username, err)
 		return authn.ErrDirectoryDown
@@ -337,7 +337,7 @@ func askEntries(ctx context.Context, sealer *auth.Sealer, set Directory, list []
 	}
 	refs := make([]ldap.EntryRef, len(list))
 	for i, a := range list {
-		refs[i] = ldap.EntryRef{DN: a.dn, ID: a.entryID}
+		refs[i] = ldap.EntryRef{DN: a.dn, ID: a.entryID, Name: a.name}
 	}
 	return ldap.EntryStates(ctx, cfg, Dialer(set), refs)
 }
