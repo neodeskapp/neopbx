@@ -22,4 +22,5 @@ test('without the kit and no way to fetch it, one line says what to run', () => 
 	} finally {
 		fs.rmSync(dir, { recursive: true, force: true });
 	}
-});
+	// git looks for a repository above the folder first, which takes a while on Windows
+}, 20_000);

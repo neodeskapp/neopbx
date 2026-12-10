@@ -3,14 +3,18 @@
  * the signed-in person, the navigation, NeoPBX's logo and links, and what
  * saving a language, a theme or the accessibility settings means here.
  * The root layout calls setupNeoPBXKit() before anything draws; the unit
- * tests call it in tests/unit/setup.ts.
+ * tests call it in tests/unit/setup.ts. Nothing here is read before the kit
+ * asks, so a test's mock of one of these modules still works.
  */
 
 import { saveAccessibility } from '#lib/api/accessibility.ts';
 import { ApiError } from '#lib/api/client.ts';
 import { t } from '#lib/i18n/i18n.svelte.ts';
 import { link } from '#lib/nav.ts';
+import { chooseLanguage } from '#lib/shell/language.ts';
 import { logoAddress, logoPicture } from '#lib/shell/logo.ts';
+import { signOut } from '#lib/shell/sign-out.ts';
+import { chooseTheme } from '#lib/shell/theme-choice.ts';
 import { avatarDirectory, refreshAvatarDirectory } from '#lib/state/avatars.svelte.ts';
 import { homeBadge } from '#lib/state/home-badge.svelte.ts';
 import { canWrite, session } from '#lib/state/session.svelte.ts';
@@ -34,7 +38,7 @@ export function setupNeoPBXKit(): void {
 		appName: () => session.appName,
 		serverName: () => session.serverName,
 		appVersion: () => session.appVersion,
-		railLogo,
+		railLogo: (dark) => railLogo(dark),
 		helpLinks: () => [
 			{ href: DOCS_URL, icon: 'menu_book', label: t('help.panel.link_docs') },
 			{ href: REPO_URL, icon: 'code', label: t('help.panel.link_repo') },
@@ -62,14 +66,18 @@ export function setupNeoPBXKit(): void {
 					}
 				: null;
 		},
-		canWrite,
+		canWrite: (permission) => canWrite(permission),
 		isOwner: () => session.isOwner,
 		accountHref: '/account',
 		avatarUrl: (id, version) =>
 			`/api/users/${encodeURIComponent(id)}/avatar?v=${encodeURIComponent(version)}`,
 		avatars: {
-			versions: avatarDirectory.versions,
-			ids: avatarDirectory.ids,
+			get versions() {
+				return avatarDirectory.versions;
+			},
+			get ids() {
+				return avatarDirectory.ids;
+			},
 			refresh: () => refreshAvatarDirectory()
 		},
 		loadStrings: async (code) => {
@@ -80,10 +88,9 @@ export function setupNeoPBXKit(): void {
 			if (!res.ok) throw new Error(`HTTP ${res.status}`);
 			return (await res.json()) as Record<string, unknown>;
 		},
-		// Loaded when used: they pull in the API and the sign-out (and the tests mock them)
-		chooseLanguage: async (code) => (await import('#lib/shell/language.ts')).chooseLanguage(code),
-		chooseTheme: async (choice) => (await import('#lib/shell/theme-choice.ts')).chooseTheme(choice),
-		signOut: async () => (await import('#lib/shell/sign-out.ts')).signOut(),
+		chooseLanguage: (code) => chooseLanguage(code),
+		chooseTheme: (choice) => chooseTheme(choice),
+		signOut: () => signOut(),
 		saveA11y: (settings) => saveAccessibility(settings),
 		readError: (err) => {
 			if (!(err instanceof ApiError)) return null;
