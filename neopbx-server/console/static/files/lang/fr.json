@@ -5947,6 +5947,13 @@
       "source_company": "Annuaire de l'entreprise",
       "source_personal": "Annuaire personnel"
     },
+    "desktop": {
+      "link_from": "Depuis un lien {scheme}",
+      "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
+      "link_prefill": "Mettre dans le clavier",
+      "link_title": "Appeler depuis un lien téléphonique",
+      "open_links": "Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX"
+    },
     "dial": {
       "call_again": "Rappeler {name}, {number}",
       "call_target": "Appeler {name}",
@@ -6128,6 +6135,7 @@
       "invite_note": "Continuez seulement si c'est vous et si vous faites confiance à ce standard. Ensuite, vous choisissez comment vous connecter.",
       "invite_title": "Votre invitation",
       "must_enrol": "Votre standard demande d’abord un second facteur. Configurez-le dans la console web, puis connectez-vous ici.",
+      "no_keyring": "Cet ordinateur n’a pas de trousseau pour garder votre connexion en sécurité. Configurez GNOME Keyring ou KWallet, puis réessayez.",
       "no_methods": "Ce standard ne propose aucun moyen de connexion pour cette application.",
       "other_address": "Utiliser une autre adresse",
       "passkey_none": "Aucune clé d’accès pour ce standard n’a été trouvée sur ce téléphone.",

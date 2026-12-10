@@ -5947,6 +5947,13 @@
       "source_company": "会社の電話帳",
       "source_personal": "個人の電話帳"
     },
+    "desktop": {
+      "link_from": "{scheme} リンクから",
+      "link_no_system": "先に電話システムを追加してから、もう一度リンクを開いてください。",
+      "link_prefill": "ダイヤルパッドに入力",
+      "link_title": "電話リンクから発信",
+      "open_links": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く"
+    },
     "dial": {
       "call_again": "{name} に再発信、{number}",
       "call_target": "{name} に発信",
@@ -6128,6 +6135,7 @@
       "invite_note": "本人であり、この電話システムを信頼できる場合にだけ続けてください。次にサインイン方法を選びます。",
       "invite_title": "あなたへの招待",
       "must_enrol": "電話システムは先に第 2 要素を求めています。ウェブコンソールで設定してから、ここでサインインしてください。",
+      "no_keyring": "このコンピューターには、サインイン情報を安全に保管するキーリングがありません。GNOME Keyring または KWallet を設定してから、もう一度お試しください。",
       "no_methods": "この電話システムには、このアプリからサインインする方法がありません。",
       "other_address": "別のアドレスを使う",
       "passkey_none": "この電話システム用のパスキーがこの端末に見つかりませんでした。",

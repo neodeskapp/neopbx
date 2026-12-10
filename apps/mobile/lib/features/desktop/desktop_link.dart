@@ -1,0 +1,82 @@
+import 'package:flutter/foundation.dart';
+
+import '../dialpad/number_format.dart';
+
+/// What a link the system hands the desktop app asks for.
+@immutable
+sealed class DesktopLink {
+  const DesktopLink();
+}
+
+/// A setup or invitation link (`neopbx://enrol#...`, `neopbx://invite#...`):
+/// the sign-in screen asks whose account it is.
+final class SetupLink extends DesktopLink {
+  const SetupLink(this.raw);
+
+  final String raw;
+}
+
+/// The system browser's way back after an identity provider's sign-in
+/// (`org.neopbx.app:/sign-in#...`).
+final class SignInReturnLink extends DesktopLink {
+  const SignInReturnLink(this.uri);
+
+  final Uri uri;
+}
+
+/// A phone link from another program: `tel:`, `callto:` or `sip:`. It never
+/// calls by itself: the app asks first.
+final class PhoneLink extends DesktopLink {
+  const PhoneLink({required this.number, required this.scheme});
+
+  /// The number as the dial pad takes it.
+  final String number;
+
+  /// `tel`, `callto` or `sip`.
+  final String scheme;
+
+  @override
+  bool operator ==(Object other) => other is PhoneLink && other.number == number && other.scheme == scheme;
+
+  @override
+  int get hashCode => Object.hash(number, scheme);
+
+  @override
+  String toString() => 'PhoneLink($scheme, $number)';
+}
+
+final _phoneScheme = RegExp(r'^(tel|callto|sips?):(?://)?([^?;#]*)', caseSensitive: false);
+
+/// What [raw] asks for, or null for anything else (a file name, another
+/// program's switch, a link of another kind).
+DesktopLink? classifyDesktopLink(String raw) {
+  final text = raw.trim();
+  if (text.isEmpty || text.length > 4096) return null;
+  final lower = text.toLowerCase();
+  if (lower.startsWith('neopbx://enrol') || lower.startsWith('neopbx://invite')) return SetupLink(text);
+  if (lower.startsWith('org.neopbx.app:/sign-in') || lower.startsWith('org.neopbx.app:/oauth/callback')) {
+    final uri = Uri.tryParse(text);
+    return uri == null ? null : SignInReturnLink(uri);
+  }
+  final m = _phoneScheme.firstMatch(text);
+  if (m == null) return null;
+  var scheme = m.group(1)!.toLowerCase();
+  if (scheme == 'sips') scheme = 'sip';
+  var target = m.group(2)!;
+  if (scheme == 'sip') {
+    // sip:202@pbx.example.com: the number is the user part.
+    final at = target.indexOf('@');
+    if (at >= 0) target = target.substring(0, at);
+  }
+  String decoded;
+  try {
+    decoded = Uri.decodeComponent(target);
+  } on ArgumentError {
+    return null;
+  } on FormatException {
+    return null;
+  }
+  final number = extractPastedPhoneNumber(decoded);
+  if (number == null || number.isEmpty) return null;
+  return PhoneLink(number: number, scheme: scheme);
+}

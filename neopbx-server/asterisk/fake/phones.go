@@ -591,6 +591,62 @@ func (p *Phone) AttendedTransfer() bool {
 	return true
 }
 
+// Replaces is what a phone's REFER with Replaces names, for
+// ReferReplacing.
+type Replaces struct {
+	// Destination is the user part of Refer-To, which Asterisk passes on
+	// as the transfer's destination: baresip, Linphone and desk phones put
+	// the target's number there ("203", "+493023125203", a number with a
+	// prefix), also in a URI of another domain, whose host Asterisk drops.
+	Destination string
+	// Channel is the channel of the dialog Replaces names. Empty means the
+	// phone's newest call, which may still ring (an early dialog).
+	Channel asterisk.ChannelID
+	// Unknown says Asterisk found no dialog for Replaces: it reports the
+	// Call-ID without a channel.
+	Unknown bool
+}
+
+// ReferReplacing makes the phone send REFER with Replaces on its oldest
+// call that is up and in a bridge, the way phones that name the target in
+// Refer-To do. It needs "ari-only" transfer handling on that call's
+// channel, as the engine sets it: Asterisk then sends ChannelTransfer with
+// the destination, the Call-ID of Replaces and, when it knows that dialog,
+// its channel as Replaced. It reports false when the phone has no such
+// call or the dialog named is missing or is that call's own.
+func (p *Phone) ReferReplacing(r Replaces) bool {
+	f := p.f
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	var first *channel
+	for _, id := range p.channels {
+		if c := f.channels[id]; c != nil && c.bridge != "" && c.inApp {
+			first = c
+			break
+		}
+	}
+	if first == nil || first.vars[asterisk.TransferHandlingVar] != asterisk.TransferHandlingARI {
+		return false
+	}
+	id := r.Channel
+	if id == "" && len(p.channels) > 0 {
+		id = p.channels[len(p.channels)-1]
+	}
+	consult := f.channels[id]
+	if consult == nil || consult == first {
+		return false
+	}
+	ev := asterisk.ChannelTransfer{At: f.at(), Channel: first.Channel, Peer: f.snapshotPeerLocked(first),
+		Destination: r.Destination, ReplacesCallID: "call-" + string(consult.ID),
+		Params: map[string]string{"from": "tag-" + string(consult.ID), "to": "tag-" + string(first.ID)}}
+	if !r.Unknown {
+		ref := consult.Channel
+		ev.Replaced, ev.ReplacedPeer = &ref, f.snapshotPeerLocked(consult)
+	}
+	f.emitLocked(ev)
+	return true
+}
+
 // localPairLocked makes the two halves of a Local channel, both in the
 // application.
 func (f *Fake) localPairLocked(base string, s1, s2 asterisk.ChannelState) (*channel, *channel) {

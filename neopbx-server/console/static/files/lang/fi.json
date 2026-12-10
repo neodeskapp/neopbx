@@ -5947,6 +5947,13 @@
       "source_company": "Yrityksen puhelinluettelo",
       "source_personal": "Henkilökohtainen puhelinluettelo"
     },
+    "desktop": {
+      "link_from": "Linkistä {scheme}",
+      "link_no_system": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",
+      "link_prefill": "Lisää numeronäppäimistöön",
+      "link_title": "Soita puhelinlinkistä",
+      "open_links": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä"
+    },
     "dial": {
       "call_again": "Soita uudelleen: {name}, {number}",
       "call_target": "Soita: {name}",
@@ -6128,6 +6135,7 @@
       "invite_note": "Jatka vain, jos tämä olet sinä ja luotat tähän puhelinjärjestelmään. Seuraavaksi valitset, miten kirjaudut.",
       "invite_title": "Kutsusi",
       "must_enrol": "Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.",
+      "no_keyring": "Tässä tietokoneessa ei ole avainnippua, joka säilyttäisi kirjautumisesi turvassa. Ota käyttöön GNOME Keyring tai KWallet ja yritä uudelleen.",
       "no_methods": "Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.",
       "other_address": "Käytä toista osoitetta",
       "passkey_none": "Tästä puhelimesta ei löytynyt pääsyavainta tälle puhelinjärjestelmälle.",

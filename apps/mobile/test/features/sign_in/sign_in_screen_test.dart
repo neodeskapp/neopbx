@@ -297,6 +297,19 @@ void main() {
     expect(find.text('Phone system: pbx.fernhill.example'), findsOneWidget);
   });
 
+  testWidgets('on a computer the address comes first, with no scanner, and the setup file after it', (tester) async {
+    final enrolment = FakeEnrolmentPlatform();
+    addTearDown(enrolment.dispose);
+    await pumpApp(tester, systems: [], enrolmentPlatform: enrolment);
+
+    expect(find.text('Scan QR code'), findsNothing);
+    final continueButton = tester.widget<NeoButton>(find.widgetWithText(NeoButton, 'Continue'));
+    expect(continueButton.kind, NeoButtonKind.primary);
+    final addressRect = tester.getRect(find.byKey(const ValueKey('address')));
+    final fileRect = tester.getRect(find.widgetWithText(NeoButton, 'Import setup file'));
+    expect(addressRect.bottom, lessThan(fileRect.top), reason: 'the address comes before the setup file');
+  }, variant: TargetPlatformVariant.desktop());
+
   testWidgets('Scan QR code is also the first primary way in inside Add a phone system', (tester) async {
     final enrolment = FakeEnrolmentPlatform(
       qrResult: 'neopbx://enrol#v=1&server=https%3A%2F%2Fpbx.fernhill.example&secret=qr_add_secret_1234567890',

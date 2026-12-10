@@ -5947,6 +5947,13 @@
       "source_company": "公司通訊錄",
       "source_personal": "個人通訊錄"
     },
+    "desktop": {
+      "link_from": "來自 {scheme} 連結",
+      "link_no_system": "請先新增電話系統，再重新開啟連結。",
+      "link_prefill": "填入撥號盤",
+      "link_title": "透過電話連結撥號",
+      "open_links": "使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）"
+    },
     "dial": {
       "call_again": "再次撥打給 {name}，{number}",
       "call_target": "撥打給 {name}",
@@ -6128,6 +6135,7 @@
       "invite_note": "只有在這是你本人且你信任此電話系統時才繼續。接下來你將選擇登入方式。",
       "invite_title": "你的邀請",
       "must_enrol": "你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。",
+      "no_keyring": "這台電腦沒有可安全保存登入資訊的鑰匙圈。請設定 GNOME Keyring 或 KWallet 後再試一次。",
       "no_methods": "這個電話系統未提供適用於此 App 的登入方式。",
       "other_address": "使用其他位址",
       "passkey_none": "此手機上找不到此電話系統的通行金鑰。",

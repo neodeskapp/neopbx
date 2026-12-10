@@ -1478,6 +1478,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deleteLabel => 'Xóa';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Từ liên kết $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.';
+
+  @override
+  String get desktopLinkPrefill => 'Đưa vào bàn phím số';
+
+  @override
+  String get desktopLinkTitle => 'Gọi từ liên kết điện thoại';
+
+  @override
+  String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Khởi động NeoPBX khi bạn đăng nhập vào máy tính này';
+
+  @override
+  String get desktopStartTitle => 'Khởi động và liên kết điện thoại';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Gọi lại $name, $number';
   }
@@ -2635,6 +2658,10 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Hệ thống điện thoại của bạn yêu cầu yếu tố thứ hai trước. Hãy thiết lập trong bảng điều khiển web rồi đăng nhập ở đây.';
+
+  @override
+  String get signInNoKeyring =>
+      'Máy tính này không có chùm khóa để giữ thông tin đăng nhập của bạn an toàn. Hãy thiết lập GNOME Keyring hoặc KWallet rồi thử lại.';
 
   @override
   String get signInNoMethods => 'Hệ thống điện thoại này không cung cấp cách đăng nhập nào cho ứng dụng này.';

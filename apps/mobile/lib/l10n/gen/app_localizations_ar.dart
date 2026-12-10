@@ -1476,6 +1476,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteLabel => 'حذف';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'من رابط $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'أضف نظام هاتف أولًا، ثم افتح الرابط مرة أخرى.';
+
+  @override
+  String get desktopLinkPrefill => 'وضع في لوحة الأرقام';
+
+  @override
+  String get desktopLinkTitle => 'الاتصال من رابط هاتف';
+
+  @override
+  String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'شغّل NeoPBX عند تسجيل دخولك إلى هذا الحاسوب';
+
+  @override
+  String get desktopStartTitle => 'التشغيل وروابط الهاتف';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'الاتصال بـ $name مرة أخرى، $number';
   }
@@ -2624,6 +2647,10 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'يطلب نظام الهاتف عاملًا ثانيًا أولًا. اضبطه في وحدة التحكم على الويب، ثم سجّل الدخول هنا.';
+
+  @override
+  String get signInNoKeyring =>
+      'لا يوجد على هذا الكمبيوتر حلقة مفاتيح تحفظ تسجيل دخولك بأمان. أعدّ GNOME Keyring أو KWallet، ثم حاول مرة أخرى.';
 
   @override
   String get signInNoMethods => 'لا يوفّر نظام الهاتف هذا طريقة لتسجيل الدخول من هذا التطبيق.';

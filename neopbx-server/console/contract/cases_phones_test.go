@@ -24,7 +24,9 @@ func init() {
 	// password: both differ from run to run
 	secrets := []string{"data.url", "data.admin_password"}
 	contract.Group("phones",
-		contract.Case{Name: "vendors", Path: "/api/provisioning/vendors"},
+		// One maker: the whole list grows with every maker, and two phone
+		// pull requests would collide in its golden
+		contract.Case{Name: "vendors", Path: "/api/provisioning/vendors", Query: url.Values{"limit": {"1"}}, Volatile: []string{"data.total"}},
 		contract.Case{Name: "models", Path: "/api/provisioning/models", Query: url.Values{"vendor": {"yealink"}, "limit": {"3"}}},
 		contract.Case{Name: "model", Path: "/api/provisioning/models/yealink-t54w"},
 		contract.Case{Name: "model-unknown", Path: "/api/provisioning/models/yealink-t99x", Roles: admin},

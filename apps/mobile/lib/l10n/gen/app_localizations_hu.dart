@@ -1483,6 +1483,29 @@ class AppLocalizationsHu extends AppLocalizations {
   String get deleteLabel => 'Törlés';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Ebből: $scheme hivatkozás';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.';
+
+  @override
+  String get desktopLinkPrefill => 'Beírás a tárcsázóba';
+
+  @override
+  String get desktopLinkTitle => 'Hívás telefonhivatkozásból';
+
+  @override
+  String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
+
+  @override
+  String get desktopStartAtSignIn => 'A NeoPBX indítása, amikor bejelentkezel erre a számítógépre';
+
+  @override
+  String get desktopStartTitle => 'Indítás és telefonos linkek';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name újrahívása, $number';
   }
@@ -2645,6 +2668,10 @@ class AppLocalizationsHu extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'A telefonrendszered először második faktort kér. Állítsd be a webes konzolon, majd jelentkezz be itt.';
+
+  @override
+  String get signInNoKeyring =>
+      'Ezen a számítógépen nincs kulcstartó, amely biztonságban tartaná a bejelentkezésedet. Állítsd be a GNOME Keyringet vagy a KWalletet, majd próbáld újra.';
 
   @override
   String get signInNoMethods => 'Ez a telefonrendszer nem kínál bejelentkezési módot ehhez az alkalmazáshoz.';

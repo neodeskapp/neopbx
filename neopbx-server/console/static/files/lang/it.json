@@ -5947,6 +5947,13 @@
       "source_company": "Rubrica aziendale",
       "source_personal": "Rubrica personale"
     },
+    "desktop": {
+      "link_from": "Da un link {scheme}",
+      "link_no_system": "Aggiungi prima un centralino, poi apri di nuovo il link.",
+      "link_prefill": "Inserisci nel tastierino",
+      "link_title": "Chiama da link telefonico",
+      "open_links": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX"
+    },
     "dial": {
       "call_again": "Richiama {name}, {number}",
       "call_target": "Chiama {name}",
@@ -6128,6 +6135,7 @@
       "invite_note": "Continua solo se sei tu e ti fidi di questo centralino. Dopo scegli come accedere.",
       "invite_title": "Il tuo invito",
       "must_enrol": "Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.",
+      "no_keyring": "Questo computer non ha un portachiavi per custodire il tuo accesso. Configura GNOME Keyring o KWallet e riprova.",
       "no_methods": "Questo centralino non offre alcun modo per accedere da questa app.",
       "other_address": "Usa un altro indirizzo",
       "passkey_none": "Nessuna passkey per questo centralino trovata su questo telefono.",

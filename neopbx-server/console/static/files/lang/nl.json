@@ -5947,6 +5947,13 @@
       "source_company": "Bedrijfstelefoonboek",
       "source_personal": "Persoonlijk telefoonboek"
     },
+    "desktop": {
+      "link_from": "Van een {scheme}-link",
+      "link_no_system": "Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.",
+      "link_prefill": "In kiestoetsen zetten",
+      "link_title": "Bellen via telefoonlink",
+      "open_links": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX"
+    },
     "dial": {
       "call_again": "{name} opnieuw bellen, {number}",
       "call_target": "{name} bellen",
@@ -6128,6 +6135,7 @@
       "invite_note": "Ga alleen verder als dit jij bent en je deze telefooncentrale vertrouwt. Daarna kies je hoe je je aanmeldt.",
       "invite_title": "Je uitnodiging",
       "must_enrol": "Je telefooncentrale vraagt eerst om een tweede factor. Stel die in de webconsole in en meld je dan hier aan.",
+      "no_keyring": "Deze computer heeft geen sleutelbos om je aanmelding veilig te bewaren. Stel GNOME Keyring of KWallet in en probeer het opnieuw.",
       "no_methods": "Deze telefooncentrale biedt geen manier om met deze app aan te melden.",
       "other_address": "Ander adres gebruiken",
       "passkey_none": "Er is geen toegangssleutel voor deze telefooncentrale gevonden op deze telefoon.",

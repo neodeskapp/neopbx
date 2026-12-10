@@ -1475,6 +1475,29 @@ class AppLocalizationsTh extends AppLocalizations {
   String get deleteLabel => 'ลบ';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'จากลิงก์ $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง';
+
+  @override
+  String get desktopLinkPrefill => 'ใส่ลงในแป้นกด';
+
+  @override
+  String get desktopLinkTitle => 'โทรจากลิงก์โทรศัพท์';
+
+  @override
+  String get desktopOpenLinks => 'เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'เริ่ม NeoPBX เมื่อคุณลงชื่อเข้าใช้คอมพิวเตอร์เครื่องนี้';
+
+  @override
+  String get desktopStartTitle => 'การเริ่มและลิงก์โทรศัพท์';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'โทรหา $name อีกครั้ง, $number';
   }
@@ -2619,6 +2642,10 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get signInMustEnrol => 'ระบบโทรศัพท์ของคุณต้องการปัจจัยที่สองก่อน ตั้งค่าในเว็บคอนโซลแล้วเข้าสู่ระบบที่นี่';
+
+  @override
+  String get signInNoKeyring =>
+      'คอมพิวเตอร์เครื่องนี้ไม่มีพวงกุญแจสำหรับเก็บการลงชื่อเข้าใช้ของคุณอย่างปลอดภัย ตั้งค่า GNOME Keyring หรือ KWallet แล้วลองอีกครั้ง';
 
   @override
   String get signInNoMethods => 'ระบบโทรศัพท์นี้ไม่มีวิธีเข้าสู่ระบบสำหรับแอปนี้';

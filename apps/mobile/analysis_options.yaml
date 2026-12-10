@@ -18,6 +18,9 @@ analyzer:
     - packages/**
     # Generated; their generators have their own tests.
     - lib/l10n/gen/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 linter:
   rules:

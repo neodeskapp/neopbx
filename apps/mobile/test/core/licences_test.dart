@@ -15,7 +15,7 @@ void main() {
     );
   });
 
-  test('the generated licences include mobile runtime dependencies and exclude dev or desktop-only packages', () {
+  test('the generated licences include what ships on phones and computers and exclude test tools', () {
     final names = appPackageLicences.map((p) => p.name).toSet();
     expect(
       names,
@@ -31,6 +31,14 @@ void main() {
         'material_ui',
         'shared_preferences',
         'webrtc_interface',
+        // The desktop app's parts.
+        'dbus',
+        'file_selector_windows',
+        'local_auth_windows',
+        'pointycastle',
+        'shared_preferences_linux',
+        'win32',
+        'xdg_directories',
       ]),
     );
     for (final unbundled in [
@@ -44,12 +52,7 @@ void main() {
       'matcher',
       'leak_tracker',
       'vm_service',
-      'win32',
-      'xdg_directories',
-      'local_auth_windows',
-      'shared_preferences_linux',
       'shared_preferences_web',
-      'shared_preferences_windows',
     ]) {
       expect(names, isNot(contains(unbundled)), reason: 'must not list unbundled package $unbundled');
     }
