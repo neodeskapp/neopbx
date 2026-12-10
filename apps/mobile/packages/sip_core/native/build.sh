@@ -144,7 +144,9 @@ android-*|ios-*)
 				./Configure "$ossl" -D__ANDROID_API__=28 no-shared no-tests no-apps no-docs \
 					--prefix="$prefix" --libdir=lib > /dev/null
 			else
-				./Configure "$ossl" -mios-version-min=16.0 no-shared no-tests no-apps no-docs \
+				minver=-mios-version-min=16.0
+				[ "$target" = ios-sim-arm64 ] && minver=-mios-simulator-version-min=16.0
+				./Configure "$ossl" "$minver" no-shared no-tests no-apps no-docs \
 					--prefix="$prefix" --libdir=lib > /dev/null
 			fi
 			make -s -j"$jobs" build_libs > /dev/null
