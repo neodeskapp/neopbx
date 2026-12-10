@@ -129,9 +129,9 @@ test('the installed app puts NeoPBX Fax into the system, with no driver to insta
 
 test('a print from a system program reaches the window and the fax reaches the phone system', async () => {
 	if (win) {
-		// Notepad prints through Windows' spooler and its IPP class driver
+		// PowerShell's Out-Printer prints through Windows' spooler and its IPP class driver, as any program does
 		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
-		spawn('notepad.exe', ['/pt', path.join(work, 'offer.txt'), name], { stdio: 'ignore' });
+		ps(`Get-Content -Raw ${JSON.stringify(path.join(work, 'offer.txt')).replace(/"/g, "'")} | Out-Printer -Name '${name}'`);
 	} else execFileSync('lp', ['-d', ourQueue(), '-o', 'media=A4', path.join(work, 'offer.pdf')]);
 	const w = await faxWindow();
 	await expect(w.locator('.fax-pages img').first()).toBeVisible();

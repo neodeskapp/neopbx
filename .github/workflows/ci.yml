@@ -1361,7 +1361,7 @@ jobs:
         if: failure()
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
-            powershell -NoProfile -Command "Get-Printer | Format-List Name,PortName,DriverName,Shared" || true
+            powershell -NoProfile -Command "Get-Printer | Format-List Name,PortName,DriverName,Shared,PrinterStatus; Get-PrintJob -PrinterName 'NeoPBX Fax' | Format-List *; Get-WinEvent -LogName Microsoft-Windows-PrintService/Admin -MaxEvents 20 | Format-List TimeCreated,Message" || true
             cat "$APPDATA/NeoPBX/logs/"* 2>/dev/null | tail -n 80 || true
           else
             lpstat -t || true

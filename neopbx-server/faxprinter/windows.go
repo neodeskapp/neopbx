@@ -108,7 +108,15 @@ func (Windows) list() []winPrinter {
 	return rows
 }
 
+// mine finds the account's printer: by the name the program gave it
+// (Windows gives a printer added by its IPP address a WSD port, not the
+// address), or by its address where the port shows it.
 func (w Windows) mine(rows []winPrinter, r Registration) *winPrinter {
+	for i := range rows {
+		if r.Queue != "" && rows[i].Name == r.Queue {
+			return &rows[i]
+		}
+	}
 	for i := range rows {
 		if strings.Contains(rows[i].Port, fmt.Sprintf("127.0.0.1:%d/ipp/print", r.Port)) || (r.Secret != "" && strings.Contains(rows[i].Port, r.Secret)) {
 			return &rows[i]
