@@ -18,11 +18,9 @@ import (
 var update = flag.Bool("update", false, "write the golden files from this run")
 
 // Every model of every vendor has golden files, so a new vendor touches
-// no shared list. Yealink, which another part of the build owns, keeps the
-// goldens of the models listed in someModelsGolden until it has all.
-var someModelsGolden = map[string][]string{
-	"yealink": {"yealink-t54w", "yealink-t46u", "yealink-t31g"},
-}
+// no shared list. A vendor listed in someModelsGolden keeps the goldens of
+// the models named there until it has all.
+var someModelsGolden = map[string][]string{}
 
 func testDrivers(t *testing.T) (*Catalog, Drivers) {
 	t.Helper()

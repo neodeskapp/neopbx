@@ -1,0 +1,279 @@
+package provisioning
+
+import (
+	"fmt"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+// yealinkGuide is what Yealink's documents say each model takes, written
+// down apart from the catalog and the driver: the account and line key
+// ranges ("X is the account ID", "X is the line key ID"), the expansion
+// module ranges ("X is the expansion module ID, Y is the EXT key ID"),
+// the codecs ("Supported Audio Codecs" per phone model) and the name of
+// the language parameter. Administrator's Guide V86.60 for every model it
+// covers, V83.10 for the T54S and T52S and for the firmware 83 line of the
+// T48G, T46G, T42G, T41P and T29G.
+type yealinkGuideModel struct {
+	accounts, lineKeys  int
+	modules, moduleKeys int
+	codecs              []string
+	staticLang          bool
+}
+
+var (
+	ylCodecsFull = []string{"g722", "pcma", "pcmu", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "opus", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}
+	// T48G/T46G/T42G/T41P/T29G: no Opus
+	ylCodecsG = []string{"g722", "pcma", "pcmu", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}
+	// T40P/T40G/T23P/T23G/T21(P) E2/T19(P) E2: no G.723
+	ylCodecsE2 = []string{"g722", "pcma", "pcmu", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "opus", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}
+)
+
+var yealinkGuide = map[string]yealinkGuideModel{
+	"T57W": {16, 29, 3, 60, ylCodecsFull, false},
+	"T54W": {16, 27, 3, 60, ylCodecsFull, false},
+	"T53W": {12, 21, 3, 60, ylCodecsFull, false},
+	"T53":  {12, 21, 3, 60, ylCodecsFull, false},
+	"T54S": {16, 27, 3, 60, ylCodecsFull, false},
+	"T52S": {12, 21, 3, 60, ylCodecsFull, false},
+	"T48U": {16, 29, 3, 60, ylCodecsFull, false},
+	"T46U": {16, 27, 3, 60, ylCodecsFull, false},
+	"T43U": {12, 21, 3, 60, ylCodecsFull, false},
+	"T42U": {12, 15, 0, 0, ylCodecsFull, false},
+	"T48S": {16, 29, 6, 40, ylCodecsFull, false},
+	"T46S": {16, 27, 6, 40, ylCodecsFull, false},
+	"T42S": {12, 15, 0, 0, ylCodecsFull, false},
+	"T41S": {6, 15, 0, 0, ylCodecsFull, false},
+	"T48G": {16, 29, 6, 40, ylCodecsG, true},
+	"T46G": {16, 27, 6, 40, ylCodecsG, true},
+	"T42G": {12, 15, 0, 0, ylCodecsG, true},
+	"T41P": {6, 15, 0, 0, ylCodecsG, true},
+	"T40P": {3, 3, 0, 0, ylCodecsE2, false},
+	"T40G": {3, 3, 0, 0, ylCodecsE2, false},
+	"T33G": {4, 12, 0, 0, ylCodecsFull, false},
+	"T33P": {4, 12, 0, 0, ylCodecsFull, false},
+	"T31G": {2, 2, 0, 0, ylCodecsFull, false},
+	"T31P": {2, 2, 0, 0, ylCodecsFull, false},
+	"T31":  {2, 2, 0, 0, ylCodecsFull, false},
+	"T30P": {1, 0, 0, 0, ylCodecsFull, false},
+	"T30":  {1, 0, 0, 0, ylCodecsFull, false},
+	// Module keys 1-20 and 22-40: NeoPBX uses 1-20
+	"T29G":    {16, 27, 6, 20, ylCodecsG, true},
+	"T27G":    {6, 21, 6, 20, ylCodecsFull, false},
+	"T23P":    {3, 3, 0, 0, ylCodecsE2, false},
+	"T23G":    {3, 3, 0, 0, ylCodecsE2, false},
+	"T21P E2": {2, 2, 0, 0, ylCodecsE2, false},
+	"T19P E2": {1, 0, 0, 0, ylCodecsE2, false},
+}
+
+// ylCommon are the parameters every firmware line knows (the parameter
+// tables of V83.10 and V86.60, "Supported Devices" all). N is a number.
+var ylCommon = []string{
+	"static.auto_provision.server.url", "static.auto_provision.power_on", "static.auto_provision.user_agent_mac.enable",
+	"static.auto_provision.repeat.enable", "static.auto_provision.repeat.minutes", "static.auto_provision.reboot_force.enable",
+	"sip.notify_reboot_enable", "static.security.default_ssl_method", "static.security.trust_certificates",
+	"static.security.cn_validation", "static.security.user_password",
+	"local_time.time_zone", "local_time.time_zone_name", "local_time.summer_time", "local_time.ntp_server1",
+	"local_time.ntp_server2", "local_time.interval", "voice.tone.country",
+	"features.remote_phonebook.enable", "features.remote_phonebook.flash_time", "remote_phonebook.data.N.url", "remote_phonebook.data.N.name",
+	"static.firmware.url", "static.syslog.enable", "static.syslog.server", "static.syslog.server_port",
+	"static.syslog.transport_type", "static.syslog.level",
+	"static.network.vlan.internet_port_enable", "static.network.vlan.internet_port_vid",
+	"static.network.vlan.internet_port_priority", "static.network.lldp.enable",
+	"multicast.listen_address.N.ip_address", "multicast.listen_address.N.label",
+	"account.N.enable", "account.N.label", "account.N.display_name", "account.N.auth_name", "account.N.user_name",
+	"account.N.password", "account.N.sip_server.1.address", "account.N.sip_server.1.port",
+	"account.N.sip_server.1.transport_type", "account.N.sip_server.1.expires", "account.N.srtp_encryption",
+	"account.N.dtmf.type", "account.N.auto_answer", "account.N.subscribe_mwi", "account.N.subscribe_mwi_to_vm",
+	"voice_mail.number.N",
+}
+
+var ylNumber = regexp.MustCompile(`\.[0-9]+(\.|$)`)
+
+// Yealink's files for TestFilesUseOnlyTheirFirmwaresSettings: the
+// parameter names of "name = value" lines, every number between dots
+// written as X, as the guides write them.
+var _ = readsFirmwareSettings("yealink", func(t *testing.T, body []byte) []string {
+	var out []string
+	for _, line := range strings.Split(string(body), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		name, _, ok := strings.Cut(line, " = ")
+		if !ok {
+			t.Fatalf("not a parameter line: %q", line)
+		}
+		out = append(out, ylNumber.ReplaceAllString(name, ".X$1"))
+	}
+	return out
+})
+
+// ylAllowed reports whether the model's firmware knows the parameter,
+// with the numbers in it inside the model's ranges.
+func ylAllowed(g yealinkGuideModel, param string) error {
+	nums := []int{}
+	for _, m := range regexp.MustCompile(`\.([0-9]+)`).FindAllStringSubmatch(param, -1) {
+		n, _ := strconv.Atoi(m[1])
+		nums = append(nums, n)
+	}
+	generic := param
+	for ylNumber.MatchString(generic) {
+		generic = ylNumber.ReplaceAllString(generic, ".N$1")
+	}
+	generic = strings.Replace(generic, "sip_server.N.", "sip_server.1.", 1)
+	lang := "lang."
+	if g.staticLang {
+		lang = "static.lang."
+	}
+	switch {
+	case slices.Contains(ylCommon, generic):
+		if strings.HasPrefix(param, "account.") || strings.HasPrefix(param, "voice_mail.number.") {
+			if nums[0] > g.accounts {
+				return fmt.Errorf("account %d past the model's %d", nums[0], g.accounts)
+			}
+		}
+		return nil
+	case generic == lang+"gui" || generic == lang+"wui":
+		return nil
+	case strings.HasPrefix(generic, "account.N.codec."):
+		parts := strings.Split(param, ".")
+		if nums[0] > g.accounts || !slices.Contains(g.codecs, parts[3]) || (parts[4] != "enable" && parts[4] != "priority") {
+			return fmt.Errorf("codec setting not in the model's list")
+		}
+		return nil
+	case strings.HasPrefix(generic, "linekey.N."):
+		if g.lineKeys == 0 || nums[0] > g.lineKeys {
+			return fmt.Errorf("line key %d past the model's %d", nums[0], g.lineKeys)
+		}
+		return nil
+	case strings.HasPrefix(generic, "expansion_module.N.key.N."):
+		if g.modules == 0 || nums[0] > g.modules || nums[1] > g.moduleKeys {
+			return fmt.Errorf("module key %d.%d past the model's %dx%d", nums[0], nums[1], g.modules, g.moduleKeys)
+		}
+		return nil
+	}
+	return fmt.Errorf("not a parameter of this firmware")
+}
+
+// TestYealinkFilesUseOnlyTheModelsSettings renders every Yealink model
+// with every part of a profile, every key filled, and checks that each
+// parameter in its files is one the model's firmware knows.
+func TestYealinkFilesUseOnlyTheModelsSettings(t *testing.T) {
+	c, drivers := testDrivers(t)
+	d := drivers["yealink"]
+	seen := 0
+	for _, m := range c.Vendor("yealink").Models {
+		t.Run(m.ID, func(t *testing.T) {
+			g, ok := yealinkGuide[m.Name]
+			if !ok {
+				t.Fatalf("the %s is not in the test's transcription of the guides", m.Name)
+			}
+			// The catalog says what the guide says
+			if m.Lines != g.accounts || m.LineKeys != g.lineKeys {
+				t.Errorf("lines %d, line keys %d; the guide says %d and %d", m.Lines, m.LineKeys, g.accounts, g.lineKeys)
+			}
+			mods, keys := 0, 0
+			if m.Expansion != nil {
+				mods, keys = m.Expansion.Modules, m.Expansion.Keys
+			}
+			if mods != g.modules || keys != g.moduleKeys {
+				t.Errorf("modules %dx%d; the guide says %dx%d", mods, keys, g.modules, g.moduleKeys)
+			}
+			if m.Supports(CodecOpus) != slices.Contains(g.codecs, "opus") {
+				t.Errorf("opus in the catalog: %v", m.Supports(CodecOpus))
+			}
+			p := sampleProfile(m.ID, "001565aabb01", min(2, m.Lines))
+			p.Codecs = slices.Clone(m.Codecs)
+			p.Language = "de"
+			p.Keys = nil
+			for i := 1; i <= m.KeyCapacity(); i++ {
+				p.Keys = append(p.Keys, Key{Index: i, Kind: KeyBLF, Value: "202", Label: "Ben"})
+			}
+			for _, spec := range d.Files(m, "001565aabb01") {
+				r, err := d.Render(spec, RenderInput{Profile: &p, Model: m, MAC: "001565aabb01"})
+				if err != nil {
+					t.Fatalf("%s: %v", spec.Name, err)
+				}
+				for _, line := range strings.Split(string(r.Body), "\n") {
+					if line == "" || strings.HasPrefix(line, "#") {
+						continue
+					}
+					name, _, ok := strings.Cut(line, " = ")
+					if !ok {
+						t.Fatalf("%s: not a parameter line: %q", spec.Name, line)
+					}
+					if err := ylAllowed(g, name); err != nil {
+						t.Errorf("%s: %s: %v", spec.Name, name, err)
+					}
+				}
+			}
+			seen++
+		})
+	}
+	if seen < 30 {
+		t.Fatalf("only %d Yealink models", seen)
+	}
+}
+
+// TestOlderYealinksKeepTheirLanguageWithoutCzech: the firmware 83 and 84
+// lines have no Czech or Arabic menus (V86.60, lang.gui), so the file
+// leaves the language out and says so.
+func TestOlderYealinksKeepTheirLanguageWithoutCzech(t *testing.T) {
+	c, drivers := testDrivers(t)
+	for id, old := range map[string]bool{"yealink-t46g": true, "yealink-t23g": true, "yealink-t46s": false} {
+		m := c.Model(id)
+		p := sampleProfile(id, "001565aabb01", 1)
+		p.Language = "cs"
+		p.Keys = nil
+		spec := drivers["yealink"].Files(m, "001565aabb01")[0]
+		r, err := drivers["yealink"].Render(spec, RenderInput{Profile: &p, Model: m, MAC: "001565aabb01"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		has := strings.Contains(string(r.Body), "lang.gui = Czech")
+		if has == old || (old && !strings.Contains(strings.Join(r.Warnings, "\n"), "no Czech menus")) {
+			t.Errorf("%s: Czech written %v, warnings %q", id, has, r.Warnings)
+		}
+	}
+}
+
+// TestYealinkUserAgentsOfTheOlderModels reads the headers the older
+// models send, with the E2 models' underscore.
+func TestYealinkUserAgentsOfTheOlderModels(t *testing.T) {
+	_, drivers := testDrivers(t)
+	d := drivers["yealink"]
+	for ua, want := range map[string]UserAgent{
+		"Yealink SIP-T46G 28.83.0.136 00:15:65:aa:bb:01":   {Model: "T46G", Firmware: "28.83.0.136", MAC: "001565aabb01"},
+		"Yealink SIP-T21P_E2 52.84.0.15 00:15:65:aa:bb:02": {Model: "T21P_E2", Firmware: "52.84.0.15", MAC: "001565aabb02"},
+		"Yealink SIP-T19P_E2 53.84.0.15":                   {Model: "T19P_E2", Firmware: "53.84.0.15"},
+		"Yealink SIP-T23G 44.84.0.140":                     {Model: "T23G", Firmware: "44.84.0.140"},
+	} {
+		got, ok := d.ParseUserAgent(ua)
+		if !ok || got != want {
+			t.Errorf("%s: %+v, want %+v", ua, got, want)
+		}
+	}
+}
+
+// TestFirmwareTooOld compares the firmware a phone names with the oldest
+// one that fetches from NeoPBX.
+func TestFirmwareTooOld(t *testing.T) {
+	c, _ := testDrivers(t)
+	t46g := c.Model("yealink-t46g")
+	if t46g == nil || t46g.MinFirmware != "28.83.0.136" {
+		t.Fatalf("the T46G needs 28.83.0.136: %+v", t46g)
+	}
+	for fw, old := range map[string]bool{
+		"28.83.0.120": true, "28.81.0.70": true, "28.80.193.175": true, "28.83.0.136": false, "28.83.0.140": false, "": false,
+	} {
+		if got := t46g.FirmwareTooOld(fw); got != old {
+			t.Errorf("%q: %v", fw, got)
+		}
+	}
+	if c.Model("yealink-t54w").FirmwareTooOld("96.1.0.1") {
+		t.Error("a model without a minimum")
+	}
+}

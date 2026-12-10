@@ -193,6 +193,7 @@
  "discord.removed": "Die Telefonverbindung wurde aus dem Discord-Kanal entfernt. Auf Wiederhören.",
  "discord.lost": "Die Verbindung zum Discord-Kanal ist abgebrochen. Bitte rufen Sie noch einmal an.",
  "discord.ended": "Dieser Anruf wurde von einem Administrator beendet. Auf Wiederhören.",
+ "discord.reconnecting": "Einen Moment bitte. Die Verbindung zum Discord-Kanal wird wiederhergestellt.",
  "conference.not_open": "Diese Konferenz ist zurzeit nicht geöffnet.",
  "recording.notice": "Dieses Gespräch wird zu Qualitäts- und Schulungszwecken aufgezeichnet. Wenn Sie damit nicht einverstanden sind, sagen Sie es bitte Ihrem Gesprächspartner. Die Aufzeichnung wird dann beendet.",
  "recording.notice_key": "Dieses Gespräch wird zu Qualitäts- und Schulungszwecken aufgezeichnet. Wenn Sie damit nicht einverstanden sind, drücken Sie jetzt die Taste {key}. Das Gespräch wird dann nicht aufgezeichnet.",
