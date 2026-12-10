@@ -18,7 +18,13 @@ import { pageOf } from './users.ts';
 
 /* ── Provider templates ── */
 
-export const ProviderField = v.object({ id: v.string(), label_key: v.string(), required: v.boolean() });
+export const ProviderField = v.object({
+	id: v.string(),
+	label_key: v.string(),
+	required: v.boolean(),
+	/** The provider hands this value out for each number (each number's own password) */
+	per_number: v.boolean()
+});
 export type ProviderField = v.InferOutput<typeof ProviderField>;
 
 export const ProviderProfile = v.object({
@@ -40,9 +46,15 @@ export type ProviderProfile = v.InferOutput<typeof ProviderProfile>;
 
 export const ProviderVariant = v.object({
 	id: v.string(),
+	/** providers.variants.*, the variant in plain words; empty when the mode says enough */
+	label_key: v.string(),
 	/** register or address */
 	mode: v.string(),
+	/** Every number signs in by itself: one line per number */
+	login_per_number: v.boolean(),
 	transports: v.array(v.string()),
+	/** The transports on which the calls' audio is encrypted too */
+	srtp_transports: v.array(v.string()),
 	recommended_transport: v.string(),
 	fields: v.array(ProviderField),
 	/** Only in the answer of one template */
@@ -55,16 +67,42 @@ export const Provider = v.object({
 	country: v.string(),
 	provider: v.string(),
 	product: v.string(),
+	/** Other names people know the provider or product by, for the search */
+	aliases: v.array(v.string()),
 	sources: v.array(v.string()),
 	variants: v.array(ProviderVariant)
 });
 export type Provider = v.InferOutput<typeof Provider>;
 
-export const ProviderPage = pageOf(Provider);
+export const ProviderPage = v.object({
+	...pageOf(Provider).entries,
+	/** The server's country, whose templates come first */
+	country: v.string()
+});
 export type ProviderPage = v.InferOutput<typeof ProviderPage>;
 
-export function listProviders(signal?: AbortSignal): Promise<ProviderPage> {
-	return api(wrapped(ProviderPage), '/api/providers', { query: { limit: 500 }, signal });
+/** The most templates one page of /api/providers holds */
+const PROVIDER_PAGE = 500;
+
+/**
+ * The whole catalogue, page by page: a catalogue larger than one page
+ * must not end at its first page.
+ */
+export async function listProviders(signal?: AbortSignal): Promise<ProviderPage> {
+	const first = await api(wrapped(ProviderPage), '/api/providers', {
+		query: { limit: PROVIDER_PAGE },
+		signal
+	});
+	const items = [...first.items];
+	while (items.length < first.total) {
+		const next = await api(wrapped(ProviderPage), '/api/providers', {
+			query: { limit: PROVIDER_PAGE, offset: items.length },
+			signal
+		});
+		if (!next.items.length) break;
+		items.push(...next.items);
+	}
+	return { ...first, items, limit: items.length };
 }
 
 export function getProvider(id: string, signal?: AbortSignal): Promise<Provider> {
