@@ -376,7 +376,6 @@ func TestTheDirectoryCheckActsOnlyOnAClearAnswerForTheEntry(t *testing.T) {
 		owner.stepUp(ownerPassword)
 		d, _, key, _, id := twoLeas(t, s, owner)
 		d.Remove(leaContractors)
-		const tomDN = "uid=tom,ou=people,dc=fernhill,dc=test"
 		tom := s.client("192.0.2.160")
 		tom.do("POST", "/api/auth/login", map[string]any{"username": "tom.berg@fernhill.test", "password": "tom-directory-pass"}).want(t, 200, "tom")
 		sealer, err := auth.NewSealer("a-test-secret-of-length")
@@ -425,23 +424,18 @@ func TestTheDirectoryCheckActsOnlyOnAClearAnswerForTheEntry(t *testing.T) {
 		if got, err := run(); err != nil || len(got.Disabled) != 0 {
 			t.Fatalf("a second answer too soon: %+v %v", got, err)
 		}
-		// Then every kind of unclear answer for her entry; one that fails
-		// the search (all but the referral) for Tom's entry stops the run
+		// Then every kind of unclear answer and refusal for her entry
+		// (a refusal for another entry is TestOneEntryTheDirectoryRefusesStopsNoOtherCheck)
 		for _, code := range []int64{10, 3, 4, 11, 50, 51, 52, 53, 80} {
-			for _, dn := range []string{leaStaff, tomDN} {
-				if code == 10 && dn == tomDN {
-					continue
+			d.AnswerSearches(func(base string) int64 {
+				if ldapSame(base, leaStaff) {
+					return code
 				}
-				d.AnswerSearches(func(base string) int64 {
-					if ldapSame(base, dn) {
-						return code
-					}
-					return 0
-				})
-				got, _ := run()
-				if len(got.Disabled) != 0 || status() != "active" {
-					t.Fatalf("result %d for %s disabled lea: %+v", code, dn, got)
-				}
+				return 0
+			})
+			got, _ := run()
+			if len(got.Disabled) != 0 || status() != "active" {
+				t.Fatalf("result %d for her entry disabled lea: %+v", code, got)
 			}
 		}
 		d.AnswerSearches(nil)

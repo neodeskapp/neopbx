@@ -35,7 +35,8 @@
       "media": {},
       "quirks": [
         "For lines whose activation confirmation names sip.sewikom.com. Each number is set up on its own: the user name is 0049 followed by the number with area code without its 0, with the number's own telephony password.",
-        "sewikom names no transport; sip.sewikom.com publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+        "sewikom names no transport; sip.sewikom.com publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263).",
+        "The guide is sewikom GmbH's own document (its footer names sewikom GmbH, Beverungen); lünecom publishes it on luenecom.de."
       ],
       "fields": [
         {

@@ -1,6 +1,7 @@
 package providers
 
 import (
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
 	"os"
 	"path/filepath"
 	"strings"
@@ -209,4 +210,37 @@ func TestANationalLoginIsWrittenWithTheNationalPrefix(t *testing.T) {
 		t.Fatalf("username %q, want 03023125100", trunk.Username)
 	}
 	checkError(t, strings.Replace(reg, `"country": "DE"`, `"country": "FR"`, 1), "needs the number plan of FR")
+}
+
+// A provider that names an IPv6 address (#1134) gets a template; the trunk
+// it makes passes Asterisk's checks when SIP over IPv6 is on, and only then.
+func TestAnIPv6HostConvertsForAsterisk(t *testing.T) {
+	v6 := strings.Replace(testTemplate, `"host":"peer.example.net"`, `"host":"2001:db8:100:657::1"`, 1)
+	tpl, err := Decode([]byte(v6))
+	if err != nil {
+		t.Fatalf("a template with an IPv6 peer: %v", err)
+	}
+	trunk, _, err := tpl.ToTrunk(accountInput())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if trunk.Host != "2001:db8:100:657::1" || !trunk.IPv6() {
+		t.Fatalf("host %q, IPv6 %v", trunk.Host, trunk.IPv6())
+	}
+	cfg := asteriskConfig(t)
+	cfg.Trunks = []astconf.Trunk{trunk}
+	if err := astconf.Validate(cfg); err == nil || !strings.Contains(err.Error(), "turn on SIP over IPv6") {
+		t.Fatalf("Validate without IPv6 = %v", err)
+	}
+	cfg.System.IPv6Address = "::"
+	if err := astconf.Validate(cfg); err != nil {
+		t.Fatalf("Validate with IPv6: %v", err)
+	}
+	for _, bad := range []string{"[2001:db8::1]", "2001:db8::1%eth0", ":::", "fe80::1", "fd00::1"} {
+		t.Run(bad, func(t *testing.T) {
+			if _, err := Decode([]byte(strings.Replace(testTemplate, `"host":"peer.example.net"`, `"host":"`+bad+`"`, 1))); err == nil {
+				t.Fatalf("Decode accepted %s", bad)
+			}
+		})
+	}
 }

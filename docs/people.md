@@ -13,8 +13,9 @@ direct number or the role. Search, the department and the filters Cannot be reac
 are in the address (`?q=&department=&reach=&flag=&page=`); the server filters, counts and pages.
 For those who may change accounts, **Accounts** picks a flag the Admin home's rows lead to:
 **Address not confirmed** (`email_unconfirmed`), with **Mark addresses as confirmed** for the
-people on the page, **Address on several accounts** (`email_duplicate`) and **Directory entry
-gone** (`directory_entry_gone`) ([accounts.md](accounts.md#e-mail-addresses)). The page
+people on the page, **Address on several accounts** (`email_duplicate`), **Directory entry
+gone** (`directory_entry_gone`) and **Directory entry not checked** (`directory_unchecked`)
+([accounts.md](accounts.md#e-mail-addresses), [identity.md](identity.md#accounts)). The page
 loads the list once and then follows the console events (`device.registration`,
 `extension.presence`, `extension.status`; `pbx.link` and `resync` load it again), so it never asks
 the server in a loop. The counts above the list cover everyone the search and the department

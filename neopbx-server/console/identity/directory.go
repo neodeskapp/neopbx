@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"strings"
 	"time"
 
@@ -30,22 +31,31 @@ type Directory struct {
 	BindDN        string `json:"bind_dn"`
 	// SealedBindPassword is the service account's password sealed with
 	// the server's secret.
-	SealedBindPassword string   `json:"bind_password_sealed"`
-	BaseDN             string   `json:"base_dn"`
-	UserFilter         string   `json:"user_filter"`
-	DirectBindDN       string   `json:"direct_bind_dn"`
-	AttrUsername       string   `json:"attr_username"`
-	AttrEmail          string   `json:"attr_email"`
-	AttrName           string   `json:"attr_name"`
-	GroupBaseDN        string   `json:"group_base_dn"`
-	GroupFilter        string   `json:"group_filter"`
-	AttrGroupName      string   `json:"attr_group_name"`
-	TimeoutSeconds     int      `json:"timeout_seconds"`
-	AllowedNetworks    []string `json:"allowed_networks"`
-	AutoCreate         bool     `json:"auto_create"`
-	DefaultDepartment  int64    `json:"default_department_id"`
-	DefaultRole        string   `json:"default_role"`
-	GroupMap           []struct {
+	SealedBindPassword string `json:"bind_password_sealed"`
+	BaseDN             string `json:"base_dn"`
+	UserFilter         string `json:"user_filter"`
+	DirectBindDN       string `json:"direct_bind_dn"`
+	AttrUsername       string `json:"attr_username"`
+	AttrEmail          string `json:"attr_email"`
+	AttrName           string `json:"attr_name"`
+	GroupBaseDN        string `json:"group_base_dn"`
+	GroupFilter        string `json:"group_filter"`
+	AttrGroupName      string `json:"attr_group_name"`
+	// AttrEntryID is the attribute of an entry's unique id; empty finds
+	// entryUUID or objectGUID (auth/ldap, entryid.go).
+	AttrEntryID string `json:"attr_entry_id"`
+	// HoldBackPercent: the job "directory entries" disables nobody when
+	// this share of the directory accounts or more looks gone at once.
+	HoldBackPercent int `json:"hold_back_percent"`
+	// UncheckedAlertHours: the admins hear of accounts whose entry the job
+	// could not check for longer than this.
+	UncheckedAlertHours int      `json:"unchecked_alert_hours"`
+	TimeoutSeconds      int      `json:"timeout_seconds"`
+	AllowedNetworks     []string `json:"allowed_networks"`
+	AutoCreate          bool     `json:"auto_create"`
+	DefaultDepartment   int64    `json:"default_department_id"`
+	DefaultRole         string   `json:"default_role"`
+	GroupMap            []struct {
 		Group        string `json:"group"`
 		Role         string `json:"role"`
 		DepartmentID int64  `json:"department_id,omitempty"`
@@ -85,9 +95,16 @@ func DefaultDirectory(ctx context.Context, q store.Querier) (Directory, error) {
 		Port: 389, Security: ldap.SecurityStartTLS, UserFilter: "(sAMAccountName={username})",
 		AttrUsername: "sAMAccountName", AttrEmail: "mail", AttrName: "displayName", AttrGroupName: "cn",
 		GroupFilter: "(member={dn})", TimeoutSeconds: 10, AllowedNetworks: []string{},
+		HoldBackPercent: DefaultHoldBackPercent, UncheckedAlertHours: DefaultUncheckedAlertHours,
 		DefaultDepartment: dept, DefaultRole: "user",
 	}, nil
 }
+
+// The defaults of the job's settings.
+const (
+	DefaultHoldBackPercent     = 50
+	DefaultUncheckedAlertHours = 24
+)
 
 // LoadDirectory reads the saved settings, else the defaults.
 func LoadDirectory(ctx context.Context, q store.Querier) (Directory, error) {
@@ -109,8 +126,17 @@ func LoadDirectory(ctx context.Context, q store.Querier) (Directory, error) {
 	if d.AllowedNetworks == nil {
 		d.AllowedNetworks = []string{}
 	}
+	if d.HoldBackPercent == 0 {
+		d.HoldBackPercent = DefaultHoldBackPercent
+	}
+	if d.UncheckedAlertHours == 0 {
+		d.UncheckedAlertHours = DefaultUncheckedAlertHours
+	}
 	return d, nil
 }
+
+// attrName matches an attribute's name or OID.
+var attrName = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9-]*|[0-9]+(\.[0-9]+)+)$`)
 
 // checkDirectory brings the settings into their stored form. An enabled
 // directory needs a host and a base DN or a direct bind template.
@@ -138,7 +164,7 @@ func checkDirectory(ctx context.Context, q store.Querier, d Directory, c Checker
 		return d, ErrCACertificate
 	}
 	for _, f := range []*string{&d.BindDN, &d.BaseDN, &d.UserFilter, &d.DirectBindDN, &d.AttrUsername, &d.AttrEmail,
-		&d.AttrName, &d.GroupBaseDN, &d.GroupFilter, &d.AttrGroupName} {
+		&d.AttrName, &d.GroupBaseDN, &d.GroupFilter, &d.AttrGroupName, &d.AttrEntryID} {
 		*f = strings.TrimSpace(*f)
 		if len(*f) > 1000 || strings.ContainsAny(*f, "\r\n\x00") {
 			return d, ErrDirectory
@@ -155,6 +181,18 @@ func checkDirectory(ctx context.Context, q store.Querier, d Directory, c Checker
 		d.TimeoutSeconds = 10
 	}
 	if d.TimeoutSeconds < 1 || d.TimeoutSeconds > 60 {
+		return d, ErrDirectory
+	}
+	if d.AttrEntryID != "" && (len(d.AttrEntryID) > 100 || !attrName.MatchString(d.AttrEntryID)) {
+		return d, ErrDirectory
+	}
+	if d.HoldBackPercent == 0 {
+		d.HoldBackPercent = DefaultHoldBackPercent
+	}
+	if d.UncheckedAlertHours == 0 {
+		d.UncheckedAlertHours = DefaultUncheckedAlertHours
+	}
+	if d.HoldBackPercent < 1 || d.HoldBackPercent > 100 || d.UncheckedAlertHours < 1 || d.UncheckedAlertHours > 720 {
 		return d, ErrDirectory
 	}
 	nets, err := checkNetworks(d.AllowedNetworks)
@@ -221,7 +259,8 @@ func LDAPConfigOf(sealer *auth.Sealer, d Directory) (ldap.Config, error) {
 		Host: d.Host, Port: d.Port, Security: d.Security, SkipVerify: d.SkipVerify, CACertificate: d.CACertificate,
 		BindDN: d.BindDN, BindPassword: pw, BaseDN: d.BaseDN, UserFilter: d.UserFilter, DirectBindDN: d.DirectBindDN,
 		AttrUsername: d.AttrUsername, AttrEmail: d.AttrEmail, AttrName: d.AttrName, GroupBaseDN: d.GroupBaseDN,
-		GroupFilter: d.GroupFilter, AttrGroupName: d.AttrGroupName, Timeout: time.Duration(d.TimeoutSeconds) * time.Second,
+		GroupFilter: d.GroupFilter, AttrGroupName: d.AttrGroupName, AttrEntryID: d.AttrEntryID,
+		Timeout: time.Duration(d.TimeoutSeconds) * time.Second,
 	}, nil
 }
 
@@ -259,7 +298,7 @@ func (d directory) SignIn(ctx context.Context, username, password, ip string) (a
 		d.s.log("directory sign-in: %v", err)
 		return authn.Account{}, authn.ErrDirectoryDown
 	}
-	p := Person{Source: authn.SourceLDAP, ExternalID: person.DN, Username: person.Username, Email: person.Email,
+	p := Person{Source: authn.SourceLDAP, ExternalID: person.DN, EntryID: person.EntryID, Username: person.Username, Email: person.Email,
 		EmailVerified: true, DisplayName: person.DisplayName, Photo: person.Photo,
 		Matches: func(group string) bool { return ldap.GroupMatches(group, person) }}
 	var a authn.Account
@@ -274,7 +313,7 @@ func (d directory) SignIn(ctx context.Context, username, password, ip string) (a
 		// Outside the sign-in's transaction, which the refusal rolls back
 		if werr := auditlog.Write(ctx, d.s.db, actor, auditlog.Entry{Action: "auth.directory_entry_refused", TargetType: "account",
 			TargetID: itoa(changed.AccountID), Details: map[string]any{"username": changed.Username, "account_dn": changed.StoredDN,
-				"sign_in_dn": changed.SignInDN}}); werr != nil {
+				"sign_in_dn": changed.SignInDN, "account_entry_id": changed.StoredID, "sign_in_entry_id": changed.SignInID}}); werr != nil {
 			d.s.log("audit: %v", werr)
 		}
 	}

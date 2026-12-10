@@ -233,3 +233,113 @@ func addressesThatLinkNobody(t *testing.T, db *store.DB, multi bool) {
 		t.Errorf("gina's row after hers were confirmed: %v", r)
 	}
 }
+
+// The rule is the server's (an address is confirmed on one account), but
+// an admin learns nothing of the account that has it when they may not
+// see that account: no name, no id, no department in any answer, and the
+// Admin home and People count a shared address only when the admin sees
+// both accounts (#1039).
+func TestAdminsLearnNothingOfAnAccountTheyMayNotSee(t *testing.T) {
+	for _, multi := range []bool{false, true} {
+		name := "departments"
+		if multi {
+			name = "companies"
+		}
+		t.Run(name, func(t *testing.T) {
+			eachDB(t, func(t *testing.T, db *store.DB) { hiddenHolder(t, db, multi) })
+		})
+	}
+}
+
+func hiddenHolder(t *testing.T, db *store.DB, multi bool) {
+	s, owner, _, _, _ := confirmingServer(t, db, nil)
+	ctx := context.Background()
+	if multi {
+		if err := db.SetConfig(ctx, access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	head := defaultDepartment(t, owner)
+	branch := s.department(owner, "Branch")
+	annaID := s.addUser(owner, "anna", head, "user")
+	beaID := s.addUser(owner, "bea", branch, "user")
+	s.addUser(owner, "gina", head, "group_admin")
+	s.addUser(owner, "gabi", branch, "group_admin")
+	const shared = "shared.mailbox@fernhill.test"
+	owner.stepUp(ownerPassword)
+	owner.do("PATCH", "/api/users/"+annaID, map[string]any{"email": shared}).want(t, 200, "anna's address")
+	gabi := s.login("gabi", "gabi-password", "192.0.2.220")
+	gabi.stepUp("gabi-password")
+	gina := s.login("gina", "gina-password", "192.0.2.221")
+	gina.stepUp("gina-password")
+	// Nothing in an answer points at Anna
+	quiet := func(what string, a answer) {
+		t.Helper()
+		raw := strings.ToLower(string(a.raw))
+		for _, leak := range []string{"anna", `"id":"` + annaID + `"`, `"user_id":"` + annaID + `"`, `"department_id":"` + head + `"`} {
+			if strings.Contains(raw, leak) {
+				t.Errorf("%s names %q: %s", what, leak, a.raw)
+			}
+		}
+	}
+
+	// Gabi of Branch gives Bea the address: it stays unconfirmed
+	a := gabi.do("PATCH", "/api/users/"+beaID, map[string]any{"email": shared}).want(t, 200, "bea's address")
+	if a.data()["email_confirmed"] != false {
+		t.Errorf("an address confirmed elsewhere came out confirmed: %s", a.raw)
+	}
+	quiet("the answer to setting the address", a)
+	// Marking it confirmed is refused, with a reason that names nobody
+	a = gabi.do("PATCH", "/api/users/"+beaID, map[string]any{"email_confirmed": true})
+	if a.status != 409 || a.code() != "email_confirmed_elsewhere" {
+		t.Fatalf("marking the address: %d %s", a.status, a.raw)
+	}
+	quiet("the refusal of the mark", a)
+	// A new account with it starts unconfirmed
+	a = gabi.do("POST", "/api/users", map[string]any{"username": "ben", "password": "ben-password-1", "role": "user",
+		"department_id": branch, "email": shared}).want(t, 201, "ben")
+	if a.data()["user"].(map[string]any)["email_confirmed"] != false {
+		t.Errorf("a new account with the address: %s", a.raw)
+	}
+	quiet("the new account", a)
+	// Many at once skip it with the reason alone
+	a = gabi.do("POST", "/api/users/email-confirmations", map[string]any{"user_ids": []string{beaID}}).want(t, 200, "many")
+	quiet("the many at once", a)
+	if !strings.Contains(string(a.raw), `"email_confirmed_elsewhere"`) {
+		t.Errorf("many at once: %s", a.raw)
+	}
+
+	// An address confirmed on both from before: the owner sees both;
+	// each admin, who sees one of them, neither
+	if _, err := db.Exec(ctx, `UPDATE accounts SET email_confirmed = 1 WHERE id = ?`, beaID); err != nil {
+		t.Fatal(err)
+	}
+	row := func(c *client) map[string]any {
+		t.Helper()
+		return homeAttentionMap(t, c.do("GET", "/api/console/home", nil).want(t, 200, "home").data())["emails_duplicate"]
+	}
+	if r := row(owner); r == nil || r["count"] != float64(2) {
+		t.Errorf("the owner's row: %v", r)
+	}
+	if ids := peopleIDs(t, owner, "email_duplicate"); strings.Join(ids, ",") != strings.Join(sorted(annaID, beaID), ",") {
+		t.Errorf("the owner's People: %v", ids)
+	}
+	for name, c := range map[string]*client{"gabi": gabi, "gina": gina} {
+		if r := row(c); r != nil {
+			t.Errorf("%s's row counts an account of the other side: %v", name, r)
+		}
+		if ids := peopleIDs(t, c, "email_duplicate"); len(ids) != 0 {
+			t.Errorf("%s's People: %v", name, ids)
+		}
+	}
+	// Two accounts Gabi sees, she is told of
+	if _, err := db.Exec(ctx, `UPDATE accounts SET email = ?, email_confirmed = 1 WHERE username = 'ben'`, "bea.two@fernhill.test"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(ctx, `UPDATE accounts SET email = ?, email_confirmed = 1 WHERE id = ?`, "BEA.two@fernhill.test", beaID); err != nil {
+		t.Fatal(err)
+	}
+	if r := row(gabi); r == nil || r["count"] != float64(2) {
+		t.Errorf("gabi's row of her own two: %v", r)
+	}
+}

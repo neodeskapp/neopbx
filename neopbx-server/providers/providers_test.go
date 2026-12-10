@@ -59,7 +59,10 @@ func TestEmbeddedTemplates(t *testing.T) {
 	}
 }
 
-func TestEveryVariantConvertsForAsterisk(t *testing.T) {
+// asteriskConfig is the image's Asterisk configuration a converted trunk
+// has to pass.
+func asteriskConfig(t *testing.T) astconf.Config {
+	t.Helper()
 	f, err := os.Open("../../docker/asterisk/modules.txt")
 	if err != nil {
 		t.Fatal(err)
@@ -75,6 +78,13 @@ func TestEveryVariantConvertsForAsterisk(t *testing.T) {
 	cfg.System.TLS.Enabled = true
 	cfg.System.TLSCertFile = "/etc/asterisk/example-cert.pem"
 	cfg.System.TLSKeyFile = "/etc/asterisk/example-key.pem"
+	return cfg
+}
+
+func TestEveryVariantConvertsForAsterisk(t *testing.T) {
+	cfg := asteriskConfig(t)
+	// Lines to an IPv6 proxy need SIP over IPv6 (TestAnIPv6HostConvertsForAsterisk).
+	cfg.System.IPv6Address = "::"
 	templates, err := List("")
 	if err != nil {
 		t.Fatal(err)

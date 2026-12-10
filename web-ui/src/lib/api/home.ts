@@ -32,7 +32,8 @@ export const ATTENTION_KINDS = [
 	'emails_unconfirmed',
 	'emails_duplicate',
 	'directory_accounts_disabled',
-	'directory_check_held'
+	'directory_check_held',
+	'directory_accounts_unchecked'
 ] as const;
 export type AttentionKind = (typeof ATTENTION_KINDS)[number];
 

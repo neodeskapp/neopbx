@@ -184,7 +184,7 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	if change && prof.Email != "" {
 		// One confirmation mail a minute, so a step-up cannot mail any
 		// address again and again
-		if !h.cooledDown(w, r, a.ID, now) || !h.mailLimits(w, r, prof.Email) {
+		if !h.cooledDown(w, r, a.ID, now) || !h.mailLimits(w, r, prof.Email, false) {
 			return
 		}
 		var ok bool
@@ -274,13 +274,25 @@ func (h *handlers) cooledDown(w http.ResponseWriter, r *http.Request, account in
 // mailLimits counts a confirmation mail to email against the limits per
 // recipient address and per address of the asker (limits.Set), so several
 // accounts cannot mail one address, or one source many, once a minute
-// each. It answers 429 itself.
-func (h *handlers) mailLimits(w http.ResponseWriter, r *http.Request, email string) bool {
+// each. It answers 429 itself. own is set for a mail to the account's own
+// stored address, which counts against a budget of its own per address:
+// others asking for changes to that address cannot keep its holder from
+// getting the link, and accounts that have it stored still cannot mail it
+// more than three times an hour.
+func (h *handlers) mailLimits(w http.ResponseWriter, r *http.Request, email string, own bool) bool {
 	l := h.d.Limits
 	if l == nil || l.ConfirmMailTo == nil || l.ConfirmMailFrom == nil {
 		return true
 	}
-	return l.ConfirmMailTo.Allow(w, limits.ForRecipient(r, email)) && l.ConfirmMailFrom.Allow(w, r)
+	// The source first, so that a request it refuses spends nothing of
+	// the address's mails
+	if !l.ConfirmMailFrom.Allow(w, r) {
+		return false
+	}
+	if own {
+		email = "own:" + email
+	}
+	return l.ConfirmMailTo.Allow(w, limits.ForRecipient(r, email))
 }
 
 // queueConfirmation makes the link that gives the account the address and
@@ -326,7 +338,8 @@ func (h *handlers) sendConfirmation(w http.ResponseWriter, r *http.Request) {
 		}
 		email = a.Email
 	}
-	if !h.cooledDown(w, r, a.ID, now) || !h.mailLimits(w, r, email) {
+	own := a.Email != "" && strings.EqualFold(strings.TrimSpace(email), strings.TrimSpace(a.Email))
+	if !h.cooledDown(w, r, a.ID, now) || !h.mailLimits(w, r, email, own) {
 		return
 	}
 	base, ok := h.confirmationBase(w, r)

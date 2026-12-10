@@ -1,0 +1,153 @@
+{
+  "format": 1,
+  "id": "stiegeler-sip-trunk",
+  "country": "DE",
+  "provider": "Stiegeler",
+  "product": "SIP-Trunk (number blocks)",
+  "aliases": [
+    "brain4kom",
+    "MURGTEL",
+    "HORBnet",
+    "oberkirchnet",
+    "nswnetz"
+  ],
+  "sources": [
+    {
+      "url": "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://stiegeler.com/news/brain4kom-ist-nach-fusion-teil-von-stiegeler/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "national",
+            "international_00",
+            "e164"
+          ],
+          "use": "required"
+        }
+      ],
+      "dial_formats": [
+        "national",
+        "international_00",
+        "e164"
+      ],
+      "emergency": {
+        "numbers": [
+          "110",
+          "112"
+        ],
+        "notes": "Emergency numbers go out without any prefix."
+      },
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "preferred"
+      },
+      "quirks": [
+        "For number blocks on a SIP trunk. The registrar and domain are the ones sent with the numbers, such as voip.stiegeler.com.",
+        "From carries the number to show (with extension); P-Asserted-Identity carries the account user, such as account@voip.stiegeler.com.",
+        "Stiegeler names SIPS on port 5061 but not its key exchange; this template leaves it out. Open SIP towards 217.147.55.26/32, 217.147.55.64/27 and 2a05:5800:180:55::/64, and RTP on 30000 to 44999 (UDP). Packet time 20 ms.",
+        "brain4kom, HORBnet, MURGTEL, oberkirchnet and nswnetz are part of Stiegeler since their merger."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/caller_id": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/dial_formats": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/emergency": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/media": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/mode": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/quirks": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf",
+          "https://stiegeler.com/news/brain4kom-ist-nach-fusion-teil-von-stiegeler/"
+        ],
+        "/registrar": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ],
+        "/transports": [
+          "https://stiegeler.com/wp-content/uploads/SIP-Spezifikationen_Stiegeler-1.pdf"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

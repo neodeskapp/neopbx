@@ -44,8 +44,10 @@ type Server struct {
 	ln, tlsLn net.Listener
 	tlsConfig *tls.Config
 	entries   []Entry
-	mu        sync.Mutex
-	binds     []string
+	// byDN finds an entry of entries by its normDN
+	byDN  map[string]int
+	mu    sync.Mutex
+	binds []string
 	// unauthenticated: a bind with a DN and an empty password passes as
 	// an anonymous one (AllowUnauthenticatedBinds)
 	unauthenticated bool
@@ -78,6 +80,7 @@ func StartOn(host string, port, tlsPort int, entries ...Entry) (*Server, error) 
 	}
 	s := &Server{entries: entries, CertificatePEM: certPEM,
 		tlsConfig: &tls.Config{Certificates: []tls.Certificate{cert}, MinVersion: tls.VersionTLS12}}
+	s.reindex()
 	if s.ln, err = net.Listen("tcp", net.JoinHostPort(host, itoa(port))); err != nil {
 		return nil, err
 	}
@@ -213,12 +216,21 @@ func (s *Server) handle(conn net.Conn) {
 			found := 0
 			// A base that is no entry and has none beneath it is no
 			// object, as a directory answers (noSuchObject)
-			entries := s.snapshot()
-			known := base == ""
+			entries, byDN := s.indexed()
+			_, known := byDN[normDN(base)]
+			known = known || base == ""
 			for _, e := range entries {
-				if sameDN(e.DN, base) || inScope(e, base, ldapv3.ScopeWholeSubtree) {
-					known = true
+				if known {
 					break
+				}
+				known = inScope(e, base, ldapv3.ScopeWholeSubtree)
+			}
+			if scope == ldapv3.ScopeBaseObject {
+				// The one entry of the DN
+				if i, ok := byDN[normDN(base)]; ok {
+					entries = entries[i : i+1]
+				} else {
+					entries = nil
 				}
 			}
 			if !known {
@@ -278,29 +290,60 @@ func readable(e Entry, bound string) bool {
 // sameDN compares two DNs as a directory does, letter case and spaces
 // between the parts aside.
 func sameDN(a, b string) bool {
-	pa, errA := ldapv3.ParseDN(a)
-	pb, errB := ldapv3.ParseDN(b)
-	if errA != nil || errB != nil {
-		return strings.EqualFold(a, b)
+	if strings.EqualFold(a, b) {
+		return true
 	}
-	return pa.EqualFold(pb)
+	return normDN(a) == normDN(b)
+}
+
+// normDNs caches normDN: a directory of thousands of entries compares
+// every DN at every search.
+var normDNs sync.Map
+
+// normDN is a DN in the form two spellings of one name share: its types
+// and values in lower case, without the spaces between the parts.
+func normDN(dn string) string {
+	if v, ok := normDNs.Load(dn); ok {
+		return v.(string)
+	}
+	n := "\x00" + strings.ToLower(dn)
+	if parsed, err := ldapv3.ParseDN(dn); err == nil {
+		parts := make([]string, 0, len(parsed.RDNs))
+		for _, rdn := range parsed.RDNs {
+			attrs := make([]string, 0, len(rdn.Attributes))
+			for _, a := range rdn.Attributes {
+				attrs = append(attrs, strings.ToLower(a.Type)+"="+strings.ToLower(a.Value))
+			}
+			parts = append(parts, strings.Join(attrs, "+"))
+		}
+		n = strings.Join(parts, ",")
+	}
+	normDNs.Store(dn, n)
+	return n
 }
 
 func (s *Server) find(dn string) *Entry {
-	for _, e := range s.snapshot() {
-		if sameDN(e.DN, dn) {
-			return &e
-		}
+	entries, byDN := s.indexed()
+	if i, ok := byDN[normDN(dn)]; ok {
+		e := entries[i]
+		return &e
 	}
 	return nil
 }
 
-// snapshot is the entries now; Remove and Put change them while the
-// directory runs.
-func (s *Server) snapshot() []Entry {
+// indexed is the entries now with their index by DN.
+func (s *Server) indexed() ([]Entry, map[string]int) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return append([]Entry(nil), s.entries...)
+	return s.entries, s.byDN
+}
+
+// reindex builds byDN anew, after the entries changed (s.mu held).
+func (s *Server) reindex() {
+	s.byDN = make(map[string]int, len(s.entries))
+	for i, e := range s.entries {
+		s.byDN[normDN(e.DN)] = i
+	}
 }
 
 // Remove takes an entry out of the directory, as when a person leaves.
@@ -309,7 +352,8 @@ func (s *Server) Remove(dn string) {
 	defer s.mu.Unlock()
 	for i := range s.entries {
 		if sameDN(s.entries[i].DN, dn) {
-			s.entries = append(s.entries[:i], s.entries[i+1:]...)
+			s.entries = append(append([]Entry(nil), s.entries[:i]...), s.entries[i+1:]...)
+			s.reindex()
 			return
 		}
 	}
@@ -319,13 +363,42 @@ func (s *Server) Remove(dn string) {
 func (s *Server) Put(e Entry) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	s.entries = append([]Entry(nil), s.entries...)
 	for i := range s.entries {
 		if sameDN(s.entries[i].DN, e.DN) {
 			s.entries[i] = e
+			s.reindex()
 			return
 		}
 	}
 	s.entries = append(s.entries, e)
+	s.reindex()
+}
+
+// Rename gives every entry at or below the DN from the DN to instead, as
+// renaming or moving an entry or a container (an OU) does; the entries
+// keep their attributes, entryUUID and objectGUID among them. It says how
+// many entries it renamed.
+func (s *Server) Rename(from, to string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.entries = append([]Entry(nil), s.entries...)
+	n := 0
+	lower := strings.ToLower(from)
+	for i := range s.entries {
+		dn := s.entries[i].DN
+		switch {
+		case sameDN(dn, from):
+			s.entries[i].DN = to
+		case strings.HasSuffix(strings.ToLower(dn), ","+lower):
+			s.entries[i].DN = dn[:len(dn)-len(from)] + to
+		default:
+			continue
+		}
+		n++
+	}
+	s.reindex()
+	return n
 }
 
 func inScope(e Entry, base string, scope int64) bool {
@@ -369,6 +442,13 @@ func matches(e Entry, f *ber.Packet) bool {
 			return strings.EqualFold(e.DN, want)
 		}
 		for _, v := range values(e, attr) {
+			// A GUID is bytes, compared as they are (objectGUID)
+			if strings.HasSuffix(strings.ToLower(attr), "guid") {
+				if v == want {
+					return true
+				}
+				continue
+			}
 			if strings.EqualFold(strings.TrimSpace(v), strings.TrimSpace(want)) {
 				return true
 			}
