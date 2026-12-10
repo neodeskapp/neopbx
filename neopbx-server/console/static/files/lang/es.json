@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Bloquea la apertura de la app con Windows Hello, Touch ID o la contraseña del ordenador. Las llamadas entrantes y las notificaciones siguen apareciendo.",
       "app_lock_unavailable": "Configura primero Windows Hello o Touch ID en este ordenador.",
+      "call_page_answered": "Cuando contesto",
+      "call_page_ringing": "Cuando suena",
       "link_emergency": "Es un número de emergencia. Compruébalo antes de llamar.",
       "link_from": "Desde un enlace {scheme}",
       "link_no_system": "Primero añade un sistema telefónico y luego vuelve a abrir el enlace.",

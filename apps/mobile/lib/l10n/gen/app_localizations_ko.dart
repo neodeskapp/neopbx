@@ -1496,6 +1496,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopAppLockUnavailable => '먼저 이 컴퓨터에서 Windows Hello 또는 Touch ID를 설정하세요.';
 
   @override
+  String get desktopCallPageAnswered => '내가 받을 때';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return '발신자 번호 자리에 $number가 들어간 웹 주소, 예: 고객 시스템 검색. 아무것도 열지 않으려면 비워 두세요.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'https://로 시작하고 $number를 한 번 포함하는 웹 주소를 입력하세요.';
+  }
+
+  @override
+  String get desktopCallPageRinging => '벨이 울릴 때';
+
+  @override
+  String get desktopCallPageTitle => '수신 전화용 페이지';
+
+  @override
   String get desktopIncomingTitle => '수신 전화';
 
   @override

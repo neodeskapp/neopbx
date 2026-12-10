@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Windows Hello, Touch ID 또는 컴퓨터 암호로 앱 열기를 잠급니다. 수신 전화와 알림은 계속 표시됩니다.",
       "app_lock_unavailable": "먼저 이 컴퓨터에서 Windows Hello 또는 Touch ID를 설정하세요.",
+      "call_page_answered": "내가 받을 때",
+      "call_page_ringing": "벨이 울릴 때",
       "link_emergency": "긴급 번호입니다. 전화하기 전에 확인하세요.",
       "link_from": "{scheme} 링크에서",
       "link_no_system": "먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.",

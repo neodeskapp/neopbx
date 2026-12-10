@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "ล็อกการเปิดแอปด้วย Windows Hello, Touch ID หรือรหัสผ่านของคอมพิวเตอร์ สายเรียกเข้าและการแจ้งเตือนยังแสดงอยู่",
       "app_lock_unavailable": "ตั้งค่า Windows Hello หรือ Touch ID บนคอมพิวเตอร์เครื่องนี้ก่อน",
+      "call_page_answered": "เมื่อฉันรับสาย",
+      "call_page_ringing": "เมื่อมีเสียงเรียกเข้า",
       "link_emergency": "นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร",
       "link_from": "จากลิงก์ {scheme}",
       "link_no_system": "เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง",

@@ -1511,6 +1511,25 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Richte zuerst Windows Hello oder Touch ID auf diesem Computer ein.';
 
   @override
+  String get desktopCallPageAnswered => 'Wenn ich annehme';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Eine Webadresse mit $number an der Stelle der Nummer des Anrufers, zum Beispiel eine Suche in deinem Kundensystem. Lass das Feld leer, damit sich nichts öffnet.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Gib eine Webadresse ein, die mit https:// beginnt und $number genau einmal enthält.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Wenn es klingelt';
+
+  @override
+  String get desktopCallPageTitle => 'Seite für eingehende Anrufe';
+
+  @override
   String get desktopIncomingTitle => 'Eingehender Anruf';
 
   @override

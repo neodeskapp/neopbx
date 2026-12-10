@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Lukitsee sovelluksen avaamisen Windows Hellolla, Touch ID:llä tai tietokoneen salasanalla. Saapuvat puhelut ja ilmoitukset näkyvät silti.",
       "app_lock_unavailable": "Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.",
+      "call_page_answered": "Kun vastaan",
+      "call_page_ringing": "Kun puhelin soi",
       "link_emergency": "Tämä on hätänumero. Tarkista se ennen soittamista.",
       "link_from": "Linkistä {scheme}",
       "link_no_system": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",

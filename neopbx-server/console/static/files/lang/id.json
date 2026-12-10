@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Mengunci pembukaan aplikasi dengan Windows Hello, Touch ID, atau kata sandi komputer. Panggilan masuk dan notifikasi tetap muncul.",
       "app_lock_unavailable": "Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.",
+      "call_page_answered": "Saat saya menjawab",
+      "call_page_ringing": "Saat berdering",
       "link_emergency": "Ini nomor darurat. Periksa sebelum menelepon.",
       "link_from": "Dari tautan {scheme}",
       "link_no_system": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",

@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Windows Hello, Touch ID या कंप्यूटर के पासवर्ड से ऐप खोलना लॉक करता है। आने वाली कॉल और सूचनाएँ फिर भी दिखती हैं।",
       "app_lock_unavailable": "पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।",
+      "call_page_answered": "जब मैं उत्तर दूँ",
+      "call_page_ringing": "जब घंटी बजे",
       "link_emergency": "यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।",
       "link_from": "{scheme} लिंक से",
       "link_no_system": "पहले एक फ़ोन सिस्टम जोड़ें, फिर लिंक दोबारा खोलें.",

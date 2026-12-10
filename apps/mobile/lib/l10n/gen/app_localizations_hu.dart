@@ -1508,6 +1508,25 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
 
   @override
+  String get desktopCallPageAnswered => 'Amikor felveszem';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Egy webcím, amelyben $number áll a hívó száma helyén, például egy keresés az ügyfélrendszeredben. Hagyd üresen, ha semmit sem akarsz megnyitni.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'Írj be egy https://-sel kezdődő webcímet, amely pontosan egyszer tartalmazza ezt: $number.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Amikor csörög';
+
+  @override
+  String get desktopCallPageTitle => 'Oldal a bejövő hívásokhoz';
+
+  @override
   String get desktopIncomingTitle => 'Bejövő hívás';
 
   @override

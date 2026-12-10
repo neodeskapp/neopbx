@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Khóa việc mở ứng dụng bằng Windows Hello, Touch ID hoặc mật khẩu máy tính. Cuộc gọi đến và thông báo vẫn hiện.",
       "app_lock_unavailable": "Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.",
+      "call_page_answered": "Khi tôi trả lời",
+      "call_page_ringing": "Khi đổ chuông",
       "link_emergency": "Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.",
       "link_from": "Từ liên kết {scheme}",
       "link_no_system": "Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.",

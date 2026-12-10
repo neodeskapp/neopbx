@@ -1504,6 +1504,25 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Önce bu bilgisayarda Windows Hello veya Touch ID\'yi kur.';
 
   @override
+  String get desktopCallPageAnswered => 'Yanıtladığımda';
+
+  @override
+  String desktopCallPageHint(String number) {
+    return 'Arayanın numarasının yerine $number bulunan bir web adresi, örneğin müşteri sistemindeki bir arama. Hiçbir şey açılmaması için boş bırak.';
+  }
+
+  @override
+  String desktopCallPageInvalid(String number) {
+    return 'https:// ile başlayan ve $number ifadesini bir kez içeren bir web adresi yaz.';
+  }
+
+  @override
+  String get desktopCallPageRinging => 'Çaldığında';
+
+  @override
+  String get desktopCallPageTitle => 'Gelen aramalar için sayfa';
+
+  @override
   String get desktopIncomingTitle => 'Gelen arama';
 
   @override

@@ -6127,6 +6127,8 @@
     "desktop": {
       "app_lock_hint": "Windows Hello、Touch ID またはコンピューターのパスワードでアプリを開くことをロックします。着信と通知は引き続き表示されます。",
       "app_lock_unavailable": "まずこのコンピューターで Windows Hello または Touch ID を設定してください。",
+      "call_page_answered": "応答したとき",
+      "call_page_ringing": "着信時",
       "link_emergency": "これは緊急番号です。発信する前に確認してください。",
       "link_from": "{scheme} リンクから",
       "link_no_system": "先に電話システムを追加してから、もう一度リンクを開いてください。",
