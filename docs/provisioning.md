@@ -34,7 +34,7 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
    language, the country for the tones (the server's country unless an admin picks another; a
    maker whose list lacks the country, as Yealink's, Snom's and Auerswald's lack Luxembourg, leaves
-   the phone's own tones and the server logs it), the
+   the phone's own tones, and the phone's page names it among the warnings of its files), the
    phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
    LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
