@@ -1507,6 +1507,40 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopStartTitle => 'Starten en telefoonlinks';
 
   @override
+  String get desktopStripAskBeforeCall => 'Vragen voor bellen vanuit de balk';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name bellen?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Schermrand';
+
+  @override
+  String get desktopStripEdgeLeft => 'Links';
+
+  @override
+  String get desktopStripEdgeRight => 'Rechts';
+
+  @override
+  String get desktopStripFold => 'Inklappen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS houdt geen schermrand vrij voor apps, dus andere vensters kunnen onder NeoPBX vallen.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Deze desktop geeft apps geen plek aan de schermrand, dus NeoPBX opent als een normaal venster.';
+
+  @override
+  String get desktopStripOpen => 'Openen';
+
+  @override
+  String get desktopStripSearch => 'Naam of nummer';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name opnieuw bellen, $number';
   }

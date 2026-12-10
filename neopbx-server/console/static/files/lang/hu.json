@@ -5959,7 +5959,17 @@
       "link_no_system": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",
       "link_prefill": "Beírás a tárcsázóba",
       "link_title": "Hívás telefonhivatkozásból",
-      "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel"
+      "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
+      "strip_ask_before_call": "Kérdezzen, mielőtt a sávból hív",
+      "strip_call_person": "Felhívod: {name}?",
+      "strip_edge": "Képernyő széle",
+      "strip_edge_left": "Bal",
+      "strip_edge_right": "Jobb",
+      "strip_fold": "Becsukás",
+      "strip_mac_covers": "A macOS nem tart szabadon képernyőszélt az alkalmazásoknak, ezért más ablakok a NeoPBX alá kerülhetnek.",
+      "strip_no_dock": "Ez az asztal nem enged helyet az alkalmazásoknak a képernyő szélén, ezért a NeoPBX normál ablakként nyílik meg.",
+      "strip_open": "Megnyitás",
+      "strip_search": "Név vagy szám"
     },
     "dial": {
       "call_again": "{name} újrahívása, {number}",

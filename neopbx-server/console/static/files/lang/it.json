@@ -5959,7 +5959,17 @@
       "link_no_system": "Aggiungi prima un centralino, poi apri di nuovo il link.",
       "link_prefill": "Inserisci nel tastierino",
       "link_title": "Chiama da link telefonico",
-      "open_links": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX"
+      "open_links": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX",
+      "strip_ask_before_call": "Chiedi prima di chiamare dalla barra",
+      "strip_call_person": "Chiamare {name}?",
+      "strip_edge": "Bordo dello schermo",
+      "strip_edge_left": "Sinistra",
+      "strip_edge_right": "Destra",
+      "strip_fold": "Chiudi",
+      "strip_mac_covers": "macOS non lascia libero alcun bordo dello schermo per le app, quindi altre finestre possono finire sotto NeoPBX.",
+      "strip_no_dock": "Questo desktop non lascia alle app un posto sul bordo dello schermo, quindi NeoPBX si apre come una finestra normale.",
+      "strip_open": "Apri",
+      "strip_search": "Nome o numero"
     },
     "dial": {
       "call_again": "Richiama {name}, {number}",

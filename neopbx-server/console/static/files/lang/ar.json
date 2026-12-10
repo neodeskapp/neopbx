@@ -5959,7 +5959,17 @@
       "link_no_system": "أضف نظام هاتف أولًا، ثم افتح الرابط مرة أخرى.",
       "link_prefill": "وضع في لوحة الأرقام",
       "link_title": "الاتصال من رابط هاتف",
-      "open_links": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX"
+      "open_links": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX",
+      "strip_ask_before_call": "اسأل قبل الاتصال من الشريط",
+      "strip_call_person": "الاتصال بـ {name}؟",
+      "strip_edge": "حافة الشاشة",
+      "strip_edge_left": "يسار",
+      "strip_edge_right": "يمين",
+      "strip_fold": "طي",
+      "strip_mac_covers": "لا يترك macOS حافة شاشة فارغة للتطبيقات، لذلك قد تقع نوافذ أخرى تحت NeoPBX.",
+      "strip_no_dock": "لا يسمح سطح المكتب هذا للتطبيقات بالبقاء على حافة الشاشة، لذلك يفتح NeoPBX كنافذة عادية.",
+      "strip_open": "فتح",
+      "strip_search": "الاسم أو الرقم"
     },
     "dial": {
       "call_again": "الاتصال بـ {name} مرة أخرى، {number}",

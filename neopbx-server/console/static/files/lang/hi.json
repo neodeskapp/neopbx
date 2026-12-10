@@ -5959,7 +5959,17 @@
       "link_no_system": "पहले एक फ़ोन सिस्टम जोड़ें, फिर लिंक दोबारा खोलें.",
       "link_prefill": "डायल पैड में डालें",
       "link_title": "फ़ोन लिंक से कॉल करें",
-      "open_links": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें"
+      "open_links": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
+      "strip_ask_before_call": "स्ट्रिप से कॉल करने से पहले पूछें",
+      "strip_call_person": "{name} को कॉल करें?",
+      "strip_edge": "स्क्रीन का किनारा",
+      "strip_edge_left": "बायाँ",
+      "strip_edge_right": "दायाँ",
+      "strip_fold": "समेटें",
+      "strip_mac_covers": "macOS ऐप्स के लिए स्क्रीन का कोई किनारा खाली नहीं रखता, इसलिए दूसरी विंडो NeoPBX के नीचे जा सकती हैं.",
+      "strip_no_dock": "यह डेस्कटॉप ऐप्स को स्क्रीन के किनारे पर जगह नहीं देता, इसलिए NeoPBX एक सामान्य विंडो में खुलता है.",
+      "strip_open": "खोलें",
+      "strip_search": "नाम या नंबर"
     },
     "dial": {
       "call_again": "{name} को फिर कॉल करें, {number}",

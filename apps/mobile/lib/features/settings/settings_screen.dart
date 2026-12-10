@@ -30,7 +30,11 @@ import 'settings_providers.dart';
 /// language, status and forwarding, calls, notifications, security and about.
 /// Two balanced columns on a tablet.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onClose});
+
+  /// Closes the page where it is not a route of its own (the desktop's
+  /// column); null pops the route.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -649,7 +653,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: ListView(
               padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s7),
               children: [
-                PageBar(backLabel: l10n.settingsClose, onBack: () => context.pop()),
+                PageBar(backLabel: l10n.settingsClose, onBack: widget.onClose ?? () => context.pop()),
                 PageTitle(l10n.settingsTitle),
                 if (isTablet)
                   Row(

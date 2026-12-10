@@ -1501,6 +1501,40 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopStartTitle => 'Khởi động và liên kết điện thoại';
 
   @override
+  String get desktopStripAskBeforeCall => 'Hỏi trước khi gọi từ dải';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Gọi cho $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Cạnh màn hình';
+
+  @override
+  String get desktopStripEdgeLeft => 'Trái';
+
+  @override
+  String get desktopStripEdgeRight => 'Phải';
+
+  @override
+  String get desktopStripFold => 'Thu gọn';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS không chừa cạnh màn hình cho ứng dụng, nên cửa sổ khác có thể nằm dưới NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Màn hình nền này không cho ứng dụng giữ chỗ ở cạnh màn hình, nên NeoPBX mở thành cửa sổ thường.';
+
+  @override
+  String get desktopStripOpen => 'Mở';
+
+  @override
+  String get desktopStripSearch => 'Tên hoặc số';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Gọi lại $name, $number';
   }

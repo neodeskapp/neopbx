@@ -1495,6 +1495,38 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopStartTitle => '起動と電話リンク';
 
   @override
+  String get desktopStripAskBeforeCall => 'バーから発信する前に確認する';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name に発信しますか?';
+  }
+
+  @override
+  String get desktopStripEdge => '画面の端';
+
+  @override
+  String get desktopStripEdgeLeft => '左';
+
+  @override
+  String get desktopStripEdgeRight => '右';
+
+  @override
+  String get desktopStripFold => 'たたむ';
+
+  @override
+  String get desktopStripMacCovers => 'macOS はアプリのために画面の端を空けないため、ほかのウィンドウが NeoPBX の下に入ることがあります。';
+
+  @override
+  String get desktopStripNoDock => 'このデスクトップではアプリが画面の端に場所を確保できないため、NeoPBX は通常のウィンドウで開きます。';
+
+  @override
+  String get desktopStripOpen => '開く';
+
+  @override
+  String get desktopStripSearch => '名前または番号';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name に再発信、$number';
   }

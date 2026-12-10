@@ -1503,6 +1503,40 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopStartTitle => 'Käynnistys ja puhelinlinkit';
 
   @override
+  String get desktopStripAskBeforeCall => 'Kysy ennen soittamista palkista';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Soitetaanko: $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Näytön reuna';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vasen';
+
+  @override
+  String get desktopStripEdgeRight => 'Oikea';
+
+  @override
+  String get desktopStripFold => 'Pienennä';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS ei pidä näytön reunaa vapaana sovelluksille, joten muut ikkunat voivat jäädä NeoPBX:n alle.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Tämä työpöytä ei anna sovellusten pitää paikkaa näytön reunassa, joten NeoPBX avautuu tavallisena ikkunana.';
+
+  @override
+  String get desktopStripOpen => 'Avaa';
+
+  @override
+  String get desktopStripSearch => 'Nimi tai numero';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Soita uudelleen: $name, $number';
   }

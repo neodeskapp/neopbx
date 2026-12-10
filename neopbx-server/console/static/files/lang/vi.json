@@ -5959,7 +5959,17 @@
       "link_no_system": "Hãy thêm một hệ thống điện thoại trước, rồi mở lại liên kết.",
       "link_prefill": "Đưa vào bàn phím số",
       "link_title": "Gọi từ liên kết điện thoại",
-      "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX"
+      "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
+      "strip_ask_before_call": "Hỏi trước khi gọi từ dải",
+      "strip_call_person": "Gọi cho {name}?",
+      "strip_edge": "Cạnh màn hình",
+      "strip_edge_left": "Trái",
+      "strip_edge_right": "Phải",
+      "strip_fold": "Thu gọn",
+      "strip_mac_covers": "macOS không chừa cạnh màn hình cho ứng dụng, nên cửa sổ khác có thể nằm dưới NeoPBX.",
+      "strip_no_dock": "Màn hình nền này không cho ứng dụng giữ chỗ ở cạnh màn hình, nên NeoPBX mở thành cửa sổ thường.",
+      "strip_open": "Mở",
+      "strip_search": "Tên hoặc số"
     },
     "dial": {
       "call_again": "Gọi lại {name}, {number}",

@@ -1504,6 +1504,40 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopStartTitle => 'Start och telefonlänkar';
 
   @override
+  String get desktopStripAskBeforeCall => 'Fråga innan samtal från listen';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ringa $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Skärmkant';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vänster';
+
+  @override
+  String get desktopStripEdgeRight => 'Höger';
+
+  @override
+  String get desktopStripFold => 'Fäll ihop';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS håller ingen skärmkant fri för appar, så andra fönster kan hamna under NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Det här skrivbordet låter inte appar ha en plats vid skärmkanten, så NeoPBX öppnas som ett vanligt fönster.';
+
+  @override
+  String get desktopStripOpen => 'Öppna';
+
+  @override
+  String get desktopStripSearch => 'Namn eller nummer';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring $name igen, $number';
   }

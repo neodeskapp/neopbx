@@ -1509,6 +1509,40 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopStartTitle => 'Start und Telefonlinks';
 
   @override
+  String get desktopStripAskBeforeCall => 'Vor dem Anrufen aus der Leiste fragen';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name anrufen?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Bildschirmrand';
+
+  @override
+  String get desktopStripEdgeLeft => 'Links';
+
+  @override
+  String get desktopStripEdgeRight => 'Rechts';
+
+  @override
+  String get desktopStripFold => 'Einklappen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS hält Apps keinen Bildschirmrand frei, darum können andere Fenster unter NeoPBX liegen.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Dieser Desktop lässt Apps keinen Platz am Bildschirmrand, darum öffnet sich NeoPBX als normales Fenster.';
+
+  @override
+  String get desktopStripOpen => 'Öffnen';
+
+  @override
+  String get desktopStripSearch => 'Name oder Nummer';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name noch einmal anrufen, $number';
   }

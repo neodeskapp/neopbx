@@ -5959,7 +5959,17 @@
       "link_no_system": "Legg til et telefonsystem først, og åpne lenken på nytt.",
       "link_prefill": "Sett inn på tastaturet",
       "link_title": "Ring fra telefonlenke",
-      "open_links": "Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX"
+      "open_links": "Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX",
+      "strip_ask_before_call": "Spør før du ringer fra stripen",
+      "strip_call_person": "Ringe {name}?",
+      "strip_edge": "Skjermkant",
+      "strip_edge_left": "Venstre",
+      "strip_edge_right": "Høyre",
+      "strip_fold": "Brett sammen",
+      "strip_mac_covers": "macOS holder ingen skjermkant fri for apper, så andre vinduer kan havne under NeoPBX.",
+      "strip_no_dock": "Dette skrivebordet lar ikke apper ha en plass ved skjermkanten, så NeoPBX åpnes som et vanlig vindu.",
+      "strip_open": "Åpne",
+      "strip_search": "Navn eller nummer"
     },
     "dial": {
       "call_again": "Ring {name} igjen, {number}",

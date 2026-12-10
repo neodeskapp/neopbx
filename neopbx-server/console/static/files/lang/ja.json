@@ -5959,7 +5959,17 @@
       "link_no_system": "先に電話システムを追加してから、もう一度リンクを開いてください。",
       "link_prefill": "ダイヤルパッドに入力",
       "link_title": "電話リンクから発信",
-      "open_links": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く"
+      "open_links": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く",
+      "strip_ask_before_call": "バーから発信する前に確認する",
+      "strip_call_person": "{name} に発信しますか?",
+      "strip_edge": "画面の端",
+      "strip_edge_left": "左",
+      "strip_edge_right": "右",
+      "strip_fold": "たたむ",
+      "strip_mac_covers": "macOS はアプリのために画面の端を空けないため、ほかのウィンドウが NeoPBX の下に入ることがあります。",
+      "strip_no_dock": "このデスクトップではアプリが画面の端に場所を確保できないため、NeoPBX は通常のウィンドウで開きます。",
+      "strip_open": "開く",
+      "strip_search": "名前または番号"
     },
     "dial": {
       "call_again": "{name} に再発信、{number}",

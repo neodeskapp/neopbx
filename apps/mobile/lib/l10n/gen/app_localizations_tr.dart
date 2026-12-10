@@ -1502,6 +1502,40 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopStartTitle => 'Başlangıç ve telefon bağlantıları';
 
   @override
+  String get desktopStripAskBeforeCall => 'Şeritten aramadan önce sor';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name aransın mı?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Ekran kenarı';
+
+  @override
+  String get desktopStripEdgeLeft => 'Sol';
+
+  @override
+  String get desktopStripEdgeRight => 'Sağ';
+
+  @override
+  String get desktopStripFold => 'Daralt';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS uygulamalar için ekran kenarını boş tutmaz, bu yüzden diğer pencereler NeoPBX’in altına girebilir.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Bu masaüstü uygulamaların ekran kenarında yer tutmasına izin vermiyor, bu yüzden NeoPBX normal bir pencere olarak açılır.';
+
+  @override
+  String get desktopStripOpen => 'Aç';
+
+  @override
+  String get desktopStripSearch => 'Ad veya numara';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name yeniden ara, $number';
   }

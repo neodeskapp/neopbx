@@ -5959,7 +5959,17 @@
       "link_no_system": "먼저 전화 시스템을 추가한 다음 링크를 다시 여세요.",
       "link_prefill": "키패드에 입력",
       "link_title": "전화 링크에서 발신",
-      "open_links": "NeoPBX로 전화 링크(tel:, callto:, sip:) 열기"
+      "open_links": "NeoPBX로 전화 링크(tel:, callto:, sip:) 열기",
+      "strip_ask_before_call": "바에서 전화하기 전에 묻기",
+      "strip_call_person": "{name}에게 전화할까요?",
+      "strip_edge": "화면 가장자리",
+      "strip_edge_left": "왼쪽",
+      "strip_edge_right": "오른쪽",
+      "strip_fold": "접기",
+      "strip_mac_covers": "macOS는 앱을 위해 화면 가장자리를 비워 두지 않으므로 다른 창이 NeoPBX 아래로 갈 수 있습니다.",
+      "strip_no_dock": "이 데스크톱은 앱이 화면 가장자리에 자리를 둘 수 없게 하므로 NeoPBX가 일반 창으로 열립니다.",
+      "strip_open": "열기",
+      "strip_search": "이름 또는 번호"
     },
     "dial": {
       "call_again": "{name}에게 다시 전화, {number}",

@@ -1498,6 +1498,38 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopStartTitle => 'การเริ่มและลิงก์โทรศัพท์';
 
   @override
+  String get desktopStripAskBeforeCall => 'ถามก่อนโทรจากแถบ';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'โทรหา $name ไหม';
+  }
+
+  @override
+  String get desktopStripEdge => 'ขอบหน้าจอ';
+
+  @override
+  String get desktopStripEdgeLeft => 'ซ้าย';
+
+  @override
+  String get desktopStripEdgeRight => 'ขวา';
+
+  @override
+  String get desktopStripFold => 'พับเก็บ';
+
+  @override
+  String get desktopStripMacCovers => 'macOS ไม่เว้นขอบหน้าจอไว้ให้แอป หน้าต่างอื่นจึงอาจอยู่ใต้ NeoPBX ได้';
+
+  @override
+  String get desktopStripNoDock => 'เดสก์ท็อปนี้ไม่ให้แอปมีพื้นที่ที่ขอบหน้าจอ NeoPBX จึงเปิดเป็นหน้าต่างปกติ';
+
+  @override
+  String get desktopStripOpen => 'เปิด';
+
+  @override
+  String get desktopStripSearch => 'ชื่อหรือหมายเลข';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'โทรหา $name อีกครั้ง, $number';
   }

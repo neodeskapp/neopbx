@@ -1501,6 +1501,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopStartTitle => 'Start and phone links';
 
   @override
+  String get desktopStripAskBeforeCall => 'Ask before calling from the strip';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Call $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Screen edge';
+
+  @override
+  String get desktopStripEdgeLeft => 'Left';
+
+  @override
+  String get desktopStripEdgeRight => 'Right';
+
+  @override
+  String get desktopStripFold => 'Fold in';
+
+  @override
+  String get desktopStripMacCovers => 'macOS keeps no screen edge free for apps, so other windows can go under NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'This desktop does not let apps keep a place at the screen edge, so NeoPBX opens as a normal window.';
+
+  @override
+  String get desktopStripOpen => 'Open';
+
+  @override
+  String get desktopStripSearch => 'Name or number';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Call $name again, $number';
   }

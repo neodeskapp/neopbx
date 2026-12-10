@@ -5959,7 +5959,17 @@
       "link_no_system": "請先新增電話系統，再重新開啟連結。",
       "link_prefill": "填入撥號盤",
       "link_title": "透過電話連結撥號",
-      "open_links": "使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）"
+      "open_links": "使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）",
+      "strip_ask_before_call": "從側邊列撥號前先詢問",
+      "strip_call_person": "要撥給 {name} 嗎？",
+      "strip_edge": "螢幕邊緣",
+      "strip_edge_left": "左側",
+      "strip_edge_right": "右側",
+      "strip_fold": "收合",
+      "strip_mac_covers": "macOS 不會為應用程式保留螢幕邊緣，因此其他視窗可能位於 NeoPBX 下方。",
+      "strip_no_dock": "這個桌面不讓應用程式佔用螢幕邊緣，因此 NeoPBX 以一般視窗開啟。",
+      "strip_open": "開啟",
+      "strip_search": "姓名或號碼"
     },
     "dial": {
       "call_again": "再次撥打給 {name}，{number}",

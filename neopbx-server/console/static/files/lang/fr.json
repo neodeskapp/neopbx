@@ -5959,7 +5959,17 @@
       "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
       "link_prefill": "Mettre dans le clavier",
       "link_title": "Appeler depuis un lien téléphonique",
-      "open_links": "Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX"
+      "open_links": "Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX",
+      "strip_ask_before_call": "Demander avant d’appeler depuis la barre",
+      "strip_call_person": "Appeler {name} ?",
+      "strip_edge": "Bord de l’écran",
+      "strip_edge_left": "Gauche",
+      "strip_edge_right": "Droite",
+      "strip_fold": "Replier",
+      "strip_mac_covers": "macOS ne réserve aucun bord de l’écran aux applications, d’autres fenêtres peuvent donc passer sous NeoPBX.",
+      "strip_no_dock": "Ce bureau ne laisse pas les applications occuper le bord de l’écran, NeoPBX s’ouvre donc dans une fenêtre normale.",
+      "strip_open": "Ouvrir",
+      "strip_search": "Nom ou numéro"
     },
     "dial": {
       "call_again": "Rappeler {name}, {number}",

@@ -1502,6 +1502,40 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopStartTitle => 'शुरुआत और फ़ोन लिंक';
 
   @override
+  String get desktopStripAskBeforeCall => 'स्ट्रिप से कॉल करने से पहले पूछें';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name को कॉल करें?';
+  }
+
+  @override
+  String get desktopStripEdge => 'स्क्रीन का किनारा';
+
+  @override
+  String get desktopStripEdgeLeft => 'बायाँ';
+
+  @override
+  String get desktopStripEdgeRight => 'दायाँ';
+
+  @override
+  String get desktopStripFold => 'समेटें';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS ऐप्स के लिए स्क्रीन का कोई किनारा खाली नहीं रखता, इसलिए दूसरी विंडो NeoPBX के नीचे जा सकती हैं.';
+
+  @override
+  String get desktopStripNoDock =>
+      'यह डेस्कटॉप ऐप्स को स्क्रीन के किनारे पर जगह नहीं देता, इसलिए NeoPBX एक सामान्य विंडो में खुलता है.';
+
+  @override
+  String get desktopStripOpen => 'खोलें';
+
+  @override
+  String get desktopStripSearch => 'नाम या नंबर';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name को फिर कॉल करें, $number';
   }

@@ -1506,6 +1506,40 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopStartTitle => 'Arranque e ligações telefónicas';
 
   @override
+  String get desktopStripAskBeforeCall => 'Perguntar antes de ligar a partir da barra';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ligar a $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Margem do ecrã';
+
+  @override
+  String get desktopStripEdgeLeft => 'Esquerda';
+
+  @override
+  String get desktopStripEdgeRight => 'Direita';
+
+  @override
+  String get desktopStripFold => 'Recolher';
+
+  @override
+  String get desktopStripMacCovers =>
+      'O macOS não deixa nenhuma margem do ecrã livre para aplicações, por isso outras janelas podem ficar por baixo do NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Este ambiente de trabalho não deixa as aplicações ocupar a margem do ecrã, por isso o NeoPBX abre como uma janela normal.';
+
+  @override
+  String get desktopStripOpen => 'Abrir';
+
+  @override
+  String get desktopStripSearch => 'Nome ou número';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ligar de novo a $name, $number';
   }

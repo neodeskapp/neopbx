@@ -5959,7 +5959,17 @@
       "link_no_system": "Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.",
       "link_prefill": "In kiestoetsen zetten",
       "link_title": "Bellen via telefoonlink",
-      "open_links": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX"
+      "open_links": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX",
+      "strip_ask_before_call": "Vragen voor bellen vanuit de balk",
+      "strip_call_person": "{name} bellen?",
+      "strip_edge": "Schermrand",
+      "strip_edge_left": "Links",
+      "strip_edge_right": "Rechts",
+      "strip_fold": "Inklappen",
+      "strip_mac_covers": "macOS houdt geen schermrand vrij voor apps, dus andere vensters kunnen onder NeoPBX vallen.",
+      "strip_no_dock": "Deze desktop geeft apps geen plek aan de schermrand, dus NeoPBX opent als een normaal venster.",
+      "strip_open": "Openen",
+      "strip_search": "Naam of nummer"
     },
     "dial": {
       "call_again": "{name} opnieuw bellen, {number}",

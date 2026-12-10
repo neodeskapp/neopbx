@@ -1499,6 +1499,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopStartTitle => 'التشغيل وروابط الهاتف';
 
   @override
+  String get desktopStripAskBeforeCall => 'اسأل قبل الاتصال من الشريط';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'الاتصال بـ $name؟';
+  }
+
+  @override
+  String get desktopStripEdge => 'حافة الشاشة';
+
+  @override
+  String get desktopStripEdgeLeft => 'يسار';
+
+  @override
+  String get desktopStripEdgeRight => 'يمين';
+
+  @override
+  String get desktopStripFold => 'طي';
+
+  @override
+  String get desktopStripMacCovers => 'لا يترك macOS حافة شاشة فارغة للتطبيقات، لذلك قد تقع نوافذ أخرى تحت NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'لا يسمح سطح المكتب هذا للتطبيقات بالبقاء على حافة الشاشة، لذلك يفتح NeoPBX كنافذة عادية.';
+
+  @override
+  String get desktopStripOpen => 'فتح';
+
+  @override
+  String get desktopStripSearch => 'الاسم أو الرقم';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'الاتصال بـ $name مرة أخرى، $number';
   }

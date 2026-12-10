@@ -1500,6 +1500,40 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopStartTitle => 'Spuštění a telefonní odkazy';
 
   @override
+  String get desktopStripAskBeforeCall => 'Před voláním z lišty se zeptat';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Zavolat $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Okraj obrazovky';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vlevo';
+
+  @override
+  String get desktopStripEdgeRight => 'Vpravo';
+
+  @override
+  String get desktopStripFold => 'Sbalit';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS aplikacím nenechává volný okraj obrazovky, takže jiná okna můžou být pod NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Tahle plocha aplikacím nedovolí mít místo u okraje obrazovky, proto se NeoPBX otevře jako běžné okno.';
+
+  @override
+  String get desktopStripOpen => 'Otevřít';
+
+  @override
+  String get desktopStripSearch => 'Jméno nebo číslo';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Znovu zavolat $name, $number';
   }

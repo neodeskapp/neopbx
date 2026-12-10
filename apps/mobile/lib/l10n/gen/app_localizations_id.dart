@@ -1504,6 +1504,40 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopStartTitle => 'Mulai dan tautan telepon';
 
   @override
+  String get desktopStripAskBeforeCall => 'Tanya sebelum menelepon dari bilah';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Telepon $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Tepi layar';
+
+  @override
+  String get desktopStripEdgeLeft => 'Kiri';
+
+  @override
+  String get desktopStripEdgeRight => 'Kanan';
+
+  @override
+  String get desktopStripFold => 'Lipat';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS tidak mengosongkan tepi layar untuk aplikasi, jadi jendela lain bisa berada di bawah NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Desktop ini tidak membiarkan aplikasi menempati tepi layar, jadi NeoPBX terbuka sebagai jendela biasa.';
+
+  @override
+  String get desktopStripOpen => 'Buka';
+
+  @override
+  String get desktopStripSearch => 'Nama atau nomor';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Panggil $name lagi, $number';
   }

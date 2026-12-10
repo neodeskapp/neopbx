@@ -1495,6 +1495,38 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopStartTitle => '시작과 전화 링크';
 
   @override
+  String get desktopStripAskBeforeCall => '바에서 전화하기 전에 묻기';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name에게 전화할까요?';
+  }
+
+  @override
+  String get desktopStripEdge => '화면 가장자리';
+
+  @override
+  String get desktopStripEdgeLeft => '왼쪽';
+
+  @override
+  String get desktopStripEdgeRight => '오른쪽';
+
+  @override
+  String get desktopStripFold => '접기';
+
+  @override
+  String get desktopStripMacCovers => 'macOS는 앱을 위해 화면 가장자리를 비워 두지 않으므로 다른 창이 NeoPBX 아래로 갈 수 있습니다.';
+
+  @override
+  String get desktopStripNoDock => '이 데스크톱은 앱이 화면 가장자리에 자리를 둘 수 없게 하므로 NeoPBX가 일반 창으로 열립니다.';
+
+  @override
+  String get desktopStripOpen => '열기';
+
+  @override
+  String get desktopStripSearch => '이름 또는 번호';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name에게 다시 전화, $number';
   }

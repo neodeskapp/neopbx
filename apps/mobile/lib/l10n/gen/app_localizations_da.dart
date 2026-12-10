@@ -1501,6 +1501,40 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopStartTitle => 'Start og telefonlinks';
 
   @override
+  String get desktopStripAskBeforeCall => 'Spørg før opkald fra bjælken';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ring til $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Skærmkant';
+
+  @override
+  String get desktopStripEdgeLeft => 'Venstre';
+
+  @override
+  String get desktopStripEdgeRight => 'Højre';
+
+  @override
+  String get desktopStripFold => 'Fold sammen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS holder ingen skærmkant fri til apps, så andre vinduer kan ligge under NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Dette skrivebord lader ikke apps have en plads ved skærmkanten, så NeoPBX åbner som et normalt vindue.';
+
+  @override
+  String get desktopStripOpen => 'Åbn';
+
+  @override
+  String get desktopStripSearch => 'Navn eller nummer';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Ring til $name igen, $number';
   }

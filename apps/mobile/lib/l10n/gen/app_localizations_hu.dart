@@ -1506,6 +1506,40 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopStartTitle => 'Indítás és telefonos linkek';
 
   @override
+  String get desktopStripAskBeforeCall => 'Kérdezzen, mielőtt a sávból hív';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Felhívod: $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Képernyő széle';
+
+  @override
+  String get desktopStripEdgeLeft => 'Bal';
+
+  @override
+  String get desktopStripEdgeRight => 'Jobb';
+
+  @override
+  String get desktopStripFold => 'Becsukás';
+
+  @override
+  String get desktopStripMacCovers =>
+      'A macOS nem tart szabadon képernyőszélt az alkalmazásoknak, ezért más ablakok a NeoPBX alá kerülhetnek.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Ez az asztal nem enged helyet az alkalmazásoknak a képernyő szélén, ezért a NeoPBX normál ablakként nyílik meg.';
+
+  @override
+  String get desktopStripOpen => 'Megnyitás';
+
+  @override
+  String get desktopStripSearch => 'Név vagy szám';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name újrahívása, $number';
   }

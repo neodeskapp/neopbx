@@ -5959,7 +5959,17 @@
       "link_no_system": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",
       "link_prefill": "Masukkan ke papan tombol",
       "link_title": "Telepon dari tautan telepon",
-      "open_links": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX"
+      "open_links": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX",
+      "strip_ask_before_call": "Tanya sebelum menelepon dari bilah",
+      "strip_call_person": "Telepon {name}?",
+      "strip_edge": "Tepi layar",
+      "strip_edge_left": "Kiri",
+      "strip_edge_right": "Kanan",
+      "strip_fold": "Lipat",
+      "strip_mac_covers": "macOS tidak mengosongkan tepi layar untuk aplikasi, jadi jendela lain bisa berada di bawah NeoPBX.",
+      "strip_no_dock": "Desktop ini tidak membiarkan aplikasi menempati tepi layar, jadi NeoPBX terbuka sebagai jendela biasa.",
+      "strip_open": "Buka",
+      "strip_search": "Nama atau nomor"
     },
     "dial": {
       "call_again": "Panggil {name} lagi, {number}",

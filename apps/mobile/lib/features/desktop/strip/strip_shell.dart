@@ -1,0 +1,760 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/phone_systems/phone_system.dart';
+import '../../../core/platform/desktop_window.dart';
+import '../../../design/design.dart';
+import '../../../l10n/l10n.dart';
+import '../../calls/call_overlay.dart';
+import '../../calls/call_providers.dart';
+import '../../calls/call_screens.dart';
+import '../../calls/call_state.dart';
+import '../../chat/chat_providers.dart';
+import '../../chat/chat_screen.dart';
+import '../../dialpad/dial_contacts.dart';
+import '../../dialpad/dial_controller.dart';
+import '../../dialpad/matching.dart';
+import '../../dialpad/number_format.dart';
+import '../../dialpad/real_dial_contacts.dart';
+import '../../recent/recent_providers.dart';
+import '../../settings/settings_screen.dart';
+import '../../shell/home_shell.dart';
+import '../../team/team_models.dart';
+import '../../team/team_providers.dart';
+import '../../team/team_screen.dart';
+import '../../voicemail/voicemail_providers.dart';
+import '../desktop_providers.dart';
+import 'strip_state.dart';
+
+/// The desktop app's frame, concept C "Strip": a 76 px strip on a screen
+/// edge, always there, with the favourites' busy lamps and the counts, and
+/// beside it the column that opens on a call, when the person types or
+/// picks a section, and folds after the call or on Esc. The column shows the
+/// phone app's screens (the router's tab branches), the call and settings.
+class StripShell extends ConsumerStatefulWidget {
+  const StripShell({required this.shell, super.key});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  ConsumerState<StripShell> createState() => _StripShellState();
+}
+
+const _sectionTabs = {
+  StripSection.recent: HomeTab.recent,
+  StripSection.team: HomeTab.team,
+  StripSection.contacts: HomeTab.contacts,
+  StripSection.chat: HomeTab.chat,
+  StripSection.voicemail: HomeTab.voicemail,
+};
+
+class _StripShellState extends ConsumerState<StripShell> {
+  final _field = TextEditingController();
+
+  @override
+  void dispose() {
+    _field.dispose();
+    super.dispose();
+  }
+
+  void _syncBranch(StripState s) {
+    final tab = _sectionTabs[s.section];
+    if (tab != null && widget.shell.currentIndex != tab.index) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) widget.shell.goBranch(tab.index);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.watch(stripWindowProvider);
+    // Until the runner says what it can do, the strip is a strip: a window
+    // that turns out not to dock opens its column a moment later.
+    final caps = ref.watch(dockCapabilitiesProvider).value ?? const DockCapabilities(DockMode.floating);
+    final settings = ref.watch(desktopSettingsProvider).value ?? const DesktopSettings();
+    final strip = ref.watch(stripProvider);
+    ref.listen(stripProvider, (prev, next) {
+      _syncBranch(next);
+      if (next.query.isEmpty && _field.text.isNotEmpty) _field.clear();
+    });
+    // A normal window has no strip to fold to: the column is always open.
+    final expanded = strip.expanded || !caps.docks;
+    final left = settings.edge == DockEdge.left;
+    final bar = _Strip(expanded: expanded, docks: caps.docks);
+    final children = <Widget>[
+      if (expanded)
+        Expanded(
+          child: _Column(field: _field, shell: widget.shell, docks: caps.docks, left: left),
+        ),
+      if (expanded) VerticalDivider(width: 1, thickness: 1, color: context.neo.line),
+      bar,
+    ];
+    return CallSessionHost(
+      child: ChatLifecycleObserver(
+        child: Scaffold(
+          backgroundColor: context.neo.bg,
+          body: Shortcuts(
+            shortcuts: const {SingleActivator(LogicalKeyboardKey.escape): _FoldIntent()},
+            child: Actions(
+              actions: {
+                _FoldIntent: CallbackAction<_FoldIntent>(
+                  onInvoke: (_) {
+                    ref.read(stripProvider.notifier).fold();
+                    return null;
+                  },
+                ),
+              },
+              // Esc reaches the shell also when nothing in it has the
+              // keyboard (the call screen).
+              child: Focus(
+                autofocus: true,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: left ? children.reversed.toList() : children,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FoldIntent extends Intent {
+  const _FoldIntent();
+}
+
+/// The strip: 76 px, the full height of the screen.
+class _Strip extends ConsumerWidget {
+  const _Strip({required this.expanded, required this.docks});
+
+  final bool expanded;
+  final bool docks;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final strip = ref.watch(stripProvider);
+    final controller = ref.read(stripProvider.notifier);
+    final call = ref.watch(currentCallProvider).value;
+    final source = ref.watch(callStateSourceProvider);
+    final team = ref.watch(teamProvider).value?.snapshot;
+    final favourites = [
+      if (team != null)
+        for (final p in team.colleagues)
+          if (team.favouriteIds.contains(p.extensionId)) p,
+    ];
+    final systems = ref.watch(phoneSystemsProvider).value;
+    bool on(StripSection s) => expanded && strip.section == s && strip.query.isEmpty;
+
+    return SizedBox(
+      key: const ValueKey('strip'),
+      width: StripSize.strip.toDouble(),
+      child: Column(
+        children: [
+          _Mark(onPressed: docks ? controller.toggle : null, expanded: expanded),
+          if (call != null)
+            _LiveCall(
+              call: call,
+              expanded: expanded,
+              actions: source.actions,
+              onOpen: () => controller.show(StripSection.call),
+            )
+          else
+            _StripButton(
+              key: const ValueKey('strip-call'),
+              icon: NeoIcons.search,
+              label: l10n.call,
+              selected: expanded && strip.section == StripSection.recent && strip.query.isEmpty,
+              onPressed: controller.dial,
+            ),
+          const Hairline(),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+              children: [
+                for (final p in favourites) _Favourite(person: p),
+                _StripButton(
+                  icon: NeoIcons.team,
+                  label: l10n.tabsTeam,
+                  selected: on(StripSection.team),
+                  onPressed: () => controller.show(StripSection.team),
+                ),
+              ],
+            ),
+          ),
+          const Hairline(),
+          _StripButton(
+            key: const ValueKey('strip-recent'),
+            icon: NeoIcons.recent,
+            label: l10n.tabsRecent,
+            count: ref.watch(missedCallsCountProvider),
+            selected: on(StripSection.recent) && call == null,
+            onPressed: () {
+              unawaited(ref.read(missedCallsSeenProvider.notifier).markSeen());
+              controller.show(StripSection.recent);
+            },
+          ),
+          _StripButton(
+            key: const ValueKey('strip-voicemail'),
+            icon: NeoIcons.voicemail,
+            label: l10n.tabsVoicemail,
+            count: ref.watch(voicemailUnreadCountProvider),
+            selected: on(StripSection.voicemail),
+            onPressed: () => controller.show(StripSection.voicemail),
+          ),
+          _StripButton(
+            key: const ValueKey('strip-chat'),
+            icon: NeoIcons.chat,
+            label: l10n.tabsChat,
+            count: ref.watch(chatUnreadCountProvider),
+            selected: on(StripSection.chat),
+            onPressed: () => controller.show(StripSection.chat),
+          ),
+          if (systems != null && systems.systems.length > 1) _Accounts(systems: systems),
+          _StripButton(
+            key: const ValueKey('strip-settings'),
+            icon: NeoIcons.settings,
+            label: l10n.settingsTitle,
+            selected: on(StripSection.settings),
+            onPressed: () => controller.show(StripSection.settings),
+          ),
+          const SizedBox(height: NeoSpace.s2),
+        ],
+      ),
+    );
+  }
+}
+
+class _Mark extends StatelessWidget {
+  const _Mark({required this.onPressed, required this.expanded});
+
+  final VoidCallback? onPressed;
+  final bool expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    final dark = context.neo.brightness == Brightness.dark;
+    final l10n = context.l10n;
+    return NeoPressable(
+      onPressed: onPressed,
+      semanticLabel: onPressed == null ? 'NeoPBX' : (expanded ? l10n.desktopStripFold : l10n.desktopStripOpen),
+      builder: (context, state) => SizedBox(
+        height: 56,
+        child: Center(
+          child: Image.asset(
+            dark ? 'assets/logo/mark-on-dark-256.png' : 'assets/logo/mark-on-light-256.png',
+            width: 28,
+            height: 28,
+            filterQuality: FilterQuality.medium,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An icon with its word under it, and the count beside the icon.
+class _StripButton extends StatelessWidget {
+  const _StripButton({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    super.key,
+    this.count = 0,
+    this.selected = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    final color = selected ? c.ink : c.ink2;
+    return NeoPressable(
+      onPressed: onPressed,
+      semanticLabel: count > 0 ? '$label, $count' : label,
+      selected: selected,
+      builder: (context, state) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              height: 24,
+              width: 48,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  if (count > 0)
+                    PositionedDirectional(
+                      top: -2,
+                      start: 34,
+                      child: Text(
+                        count > 99 ? '99+' : '$count',
+                        style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NeoText.caption.copyWith(color: color, fontWeight: selected ? FontWeight.w600 : FontWeight.w400),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A favourite with the busy lamp; one click calls (or asks first, when
+/// the settings say so).
+class _Favourite extends ConsumerWidget {
+  const _Favourite({required this.person});
+
+  final TeamColleague person;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final name = person.name;
+    final number = person.number;
+    final presence = presenceKindFor(line: person.line, status: person.status, ringing: person.ringing);
+    final first = name.split(' ').first;
+    return NeoPressable(
+      onPressed: () async {
+        final ask = ref.read(desktopSettingsProvider).value?.askBeforeStripCall ?? false;
+        if (ask && !await _confirmCall(context, l10n.desktopStripCallPerson(name))) return;
+        unawaited(ref.read(callStarterProvider).call(number));
+      },
+      semanticLabel: '${l10n.call} $name, $number',
+      builder: (context, state) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 42,
+              height: 40,
+              child: Stack(
+                children: [
+                  Avatar(name: name, diameter: 38),
+                  PositionedDirectional(bottom: 0, end: 0, child: PresenceMark(kind: presence)),
+                ],
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              first,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NeoText.caption.copyWith(color: context.neo.ink),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+Future<bool> _confirmCall(BuildContext context, String title) async {
+  final l10n = context.l10n;
+  final yes = await showNeoSheet<bool>(
+    context: context,
+    builder: (sheetContext, bottom) => NeoSheet(
+      title: title,
+      bottom: bottom,
+      body: const SizedBox.shrink(),
+      actions: [
+        NeoButton(label: l10n.cancel, height: 44, onPressed: () => Navigator.of(sheetContext).pop(false)),
+        NeoButton(
+          label: l10n.call,
+          icon: NeoIcons.call,
+          kind: NeoButtonKind.lime,
+          height: 44,
+          onPressed: () => Navigator.of(sheetContext).pop(true),
+        ),
+      ],
+    ),
+  );
+  return yes ?? false;
+}
+
+/// The call on the strip: who, and the time; Answer and Decline while it
+/// rings with the column folded, Hang up while it runs folded.
+class _LiveCall extends StatelessWidget {
+  const _LiveCall({required this.call, required this.expanded, required this.actions, required this.onOpen});
+
+  final CallViewState call;
+  final bool expanded;
+  final CallActions actions;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.neo;
+    final ringing = call.phase == CallPhase.incoming;
+    final word = switch (call.phase) {
+      CallPhase.incoming => l10n.callStateRingingOut,
+      CallPhase.outgoing => l10n.callStateDialing,
+      CallPhase.held => l10n.callSystemOnHold,
+      _ => formatClock(call.elapsed),
+    };
+    return DecoratedBox(
+      key: const ValueKey('strip-live'),
+      position: DecorationPosition.background,
+      decoration: BoxDecoration(
+        color: c.tint,
+        border: Border(top: BorderSide(color: c.lime, width: 2)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            NeoPressable(
+              onPressed: onOpen,
+              semanticLabel: '${call.party.name}, $word',
+              builder: (context, state) => Column(
+                children: [
+                  Avatar(name: call.party.name, diameter: 38, ringing: ringing),
+                  const SizedBox(height: 4),
+                  Text(
+                    word,
+                    style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+                  ),
+                ],
+              ),
+            ),
+            if (!expanded && ringing) ...[
+              const SizedBox(height: NeoSpace.s3),
+              _SmallCallAction(label: l10n.answer, tone: CallTone.lime, onPressed: actions.answer),
+              const SizedBox(height: NeoSpace.s2),
+              _SmallCallAction(label: l10n.decline, tone: CallTone.red, onPressed: actions.decline),
+            ] else if (!expanded) ...[
+              const SizedBox(height: NeoSpace.s2),
+              _SmallCallAction(label: l10n.callHangUp, tone: CallTone.red, onPressed: actions.hangUp),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One round mark per phone system; the chosen one has a ring.
+class _Accounts extends ConsumerWidget {
+  const _Accounts({required this.systems});
+
+  final PhoneSystems systems;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.neo;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+      child: Wrap(
+        alignment: WrapAlignment.center,
+        spacing: 2,
+        runSpacing: 2,
+        children: [
+          for (final s in systems.systems)
+            NeoPressable(
+              onPressed: () => unawaited(ref.read(phoneSystemsProvider.notifier).setActive(s.id)),
+              semanticLabel: s.name,
+              selected: s.id == systems.activeId,
+              builder: (context, state) => Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: s.id == systems.activeId ? c.ink : c.line,
+                    width: s.id == systems.activeId ? 2 : 1,
+                  ),
+                ),
+                child: Text(
+                  s.name.isEmpty ? '?' : s.name.characters.first.toUpperCase(),
+                  style: NeoText.caption.copyWith(color: s.id == systems.activeId ? c.ink : c.ink2),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The open column: the call, settings, search results or a section; wide
+/// enough, a list and a detail side by side.
+class _Column extends ConsumerWidget {
+  const _Column({required this.field, required this.shell, required this.docks, required this.left});
+
+  final TextEditingController field;
+  final StatefulNavigationShell shell;
+  final bool docks;
+  final bool left;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final strip = ref.watch(stripProvider);
+    final call = ref.watch(currentCallProvider).value;
+    final source = ref.watch(callStateSourceProvider);
+    final callView = call == null ? null : CallView(state: call, actions: source.actions);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= StripSize.split;
+        Widget body;
+        if (strip.section == StripSection.settings) {
+          body = SettingsScreen(onClose: () => ref.read(stripProvider.notifier).fold());
+        } else if (!wide) {
+          if (callView != null && strip.section == StripSection.call && strip.query.isEmpty) {
+            body = callView;
+          } else {
+            body = Column(
+              children: [
+                _Head(field: field, docks: docks, left: left),
+                Expanded(child: strip.query.isEmpty ? shell : _Results(query: strip.query)),
+              ],
+            );
+          }
+        } else {
+          body = Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                width: StripSize.column.toDouble(),
+                child: Column(
+                  children: [
+                    _Head(field: field, docks: docks, left: left),
+                    Expanded(child: strip.query.isEmpty ? shell : _Results(query: strip.query)),
+                  ],
+                ),
+              ),
+              VerticalDivider(width: 1, thickness: 1, color: context.neo.line),
+              Expanded(child: callView ?? const TeamScreen()),
+            ],
+          );
+        }
+        if (!docks) return body;
+        return Stack(
+          children: [
+            Positioned.fill(child: body),
+            // The column's outer edge widens it; the width is kept.
+            PositionedDirectional(
+              top: 0,
+              bottom: 0,
+              start: left ? null : 0,
+              end: left ? 0 : null,
+              width: 6,
+              child: _WidthHandle(left: left),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _WidthHandle extends ConsumerStatefulWidget {
+  const _WidthHandle({required this.left});
+
+  final bool left;
+
+  @override
+  ConsumerState<_WidthHandle> createState() => _WidthHandleState();
+}
+
+class _WidthHandleState extends ConsumerState<_WidthHandle> {
+  double? _start;
+  int _startWidth = StripSize.column;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+    cursor: SystemMouseCursors.resizeLeftRight,
+    child: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (d) {
+        _start = d.globalPosition.dx;
+        _startWidth = ref.read(desktopSettingsProvider).value?.columnWidth ?? StripSize.column;
+      },
+      onHorizontalDragEnd: (_) => _start = null,
+      onHorizontalDragUpdate: (d) {
+        final start = _start;
+        if (start == null) return;
+        // The column grows away from the edge it is docked to.
+        final delta = (d.globalPosition.dx - start) * (widget.left ? 1 : -1);
+        unawaited(ref.read(desktopSettingsProvider.notifier).setColumnWidth(_startWidth + delta.round()));
+      },
+    ),
+  );
+}
+
+/// The field at the top of the column: type a name or number, Enter calls
+/// the first match or the number; Esc folds.
+class _Head extends ConsumerWidget {
+  const _Head({required this.field, required this.docks, required this.left});
+
+  final TextEditingController field;
+  final bool docks;
+  final bool left;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final c = context.neo;
+    final controller = ref.read(stripProvider.notifier);
+    final fold = docks
+        ? NeoIconButton(
+            icon: left ? NeoIcons.back : NeoIcons.next,
+            label: l10n.desktopStripFold,
+            onPressed: controller.fold,
+          )
+        : null;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: c.line)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(NeoSpace.s3, NeoSpace.s3, NeoSpace.s2, NeoSpace.s3),
+        child: Row(
+          children: [
+            if (left && fold != null) fold,
+            Expanded(
+              child: NeoTextField(
+                fieldKey: const ValueKey('strip-field'),
+                label: l10n.desktopStripSearch,
+                hint: l10n.desktopStripSearch,
+                icon: NeoIcons.search,
+                controller: field,
+                autofocus: true,
+                textInputAction: TextInputAction.go,
+                onChanged: controller.type,
+                onSubmitted: (text) => unawaited(_callFirst(ref, text)),
+              ),
+            ),
+            if (!left && fold != null) fold,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Enter in the field: the first match, or what was typed when it is a
+/// number.
+Future<void> _callFirst(WidgetRef ref, String text) async {
+  final query = text.trim();
+  if (query.isEmpty) return;
+  final matches = await ref.read(stripMatchesProvider(query).future);
+  final number = matches.isNotEmpty ? matches.first.number : extractPastedPhoneNumber(query);
+  if (number == null || number.isEmpty) return;
+  ref.read(stripProvider.notifier).type('');
+  ref.read(dialProvider.notifier).clear();
+  await ref.read(callStarterProvider).call(number);
+}
+
+/// People and numbers for what is typed, best first.
+final stripMatchesProvider = FutureProvider.family<List<DialContact>, String>((ref, query) async {
+  final repo = ref.watch(dialContactsProvider);
+  return rankMatches(query, await repo.candidates(query), limit: 8);
+});
+
+class _Results extends ConsumerWidget {
+  const _Results({required this.query});
+
+  final String query;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final matches = ref.watch(stripMatchesProvider(query)).value ?? const <DialContact>[];
+    final number = extractPastedPhoneNumber(query);
+    return ListView(
+      key: const ValueKey('strip-results'),
+      children: [
+        for (final m in matches)
+          LineRow(
+            icon: NeoIcons.person,
+            label: m.extension == null ? '${m.name}, ${formatNumber(m.number)}' : '${m.name}, ${m.extension}',
+            opens: false,
+            onPressed: () => unawaited(ref.read(callStarterProvider).call(m.number)),
+          ),
+        if (number != null && !matches.any((m) => sameNumber(m.number, number)))
+          LineRow(
+            icon: NeoIcons.call,
+            label: '${l10n.call} ${formatNumber(number)}',
+            opens: false,
+            onPressed: () => unawaited(ref.read(callStarterProvider).call(number)),
+          ),
+      ],
+    );
+  }
+}
+
+/// Answer, Decline and Hang up on the 76 px strip: a 44 px round key with a
+/// small word under it.
+class _SmallCallAction extends StatelessWidget {
+  const _SmallCallAction({required this.label, required this.tone, required this.onPressed});
+
+  final String label;
+  final CallTone tone;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.neo;
+    final lime = tone == CallTone.lime;
+    return NeoPressable(
+      onPressed: onPressed,
+      semanticLabel: label,
+      builder: (context, state) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: lime ? (state.pressed ? c.limePressed : c.lime) : (state.pressed ? c.redPressed : c.red),
+            ),
+            foregroundDecoration: state.focused
+                ? BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: c.focus, width: 2),
+                  )
+                : null,
+            child: Icon(lime ? NeoIcons.call : NeoIcons.end, size: 22, color: lime ? c.onLime : c.onRed),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: NeoText.caption.copyWith(color: c.ink),
+          ),
+        ],
+      ),
+    );
+  }
+}

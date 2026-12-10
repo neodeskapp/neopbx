@@ -2200,6 +2200,51 @@
   "@desktopStartTitle": {
     "description": "Product key desktop.settings_start_title"
   },
+  "desktopStripAskBeforeCall": "Ask before calling from the strip",
+  "@desktopStripAskBeforeCall": {
+    "description": "Product key mobile.desktop.strip_ask_before_call"
+  },
+  "desktopStripCallPerson": "Call {name}?",
+  "@desktopStripCallPerson": {
+    "description": "Product key mobile.desktop.strip_call_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopStripEdge": "Screen edge",
+  "@desktopStripEdge": {
+    "description": "Product key mobile.desktop.strip_edge"
+  },
+  "desktopStripEdgeLeft": "Left",
+  "@desktopStripEdgeLeft": {
+    "description": "Product key mobile.desktop.strip_edge_left"
+  },
+  "desktopStripEdgeRight": "Right",
+  "@desktopStripEdgeRight": {
+    "description": "Product key mobile.desktop.strip_edge_right"
+  },
+  "desktopStripFold": "Fold in",
+  "@desktopStripFold": {
+    "description": "Product key mobile.desktop.strip_fold"
+  },
+  "desktopStripMacCovers": "macOS keeps no screen edge free for apps, so other windows can go under NeoPBX.",
+  "@desktopStripMacCovers": {
+    "description": "Product key mobile.desktop.strip_mac_covers"
+  },
+  "desktopStripNoDock": "This desktop does not let apps keep a place at the screen edge, so NeoPBX opens as a normal window.",
+  "@desktopStripNoDock": {
+    "description": "Product key mobile.desktop.strip_no_dock"
+  },
+  "desktopStripOpen": "Open",
+  "@desktopStripOpen": {
+    "description": "Product key mobile.desktop.strip_open"
+  },
+  "desktopStripSearch": "Name or number",
+  "@desktopStripSearch": {
+    "description": "Product key mobile.desktop.strip_search"
+  },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {
     "description": "Product key mobile.dial.call_again",

@@ -5959,7 +5959,17 @@
       "link_no_system": "Tilføj først et telefonsystem, og åbn så linket igen.",
       "link_prefill": "Sæt ind i tastaturet",
       "link_title": "Ring op fra telefonlink",
-      "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX"
+      "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
+      "strip_ask_before_call": "Spørg før opkald fra bjælken",
+      "strip_call_person": "Ring til {name}?",
+      "strip_edge": "Skærmkant",
+      "strip_edge_left": "Venstre",
+      "strip_edge_right": "Højre",
+      "strip_fold": "Fold sammen",
+      "strip_mac_covers": "macOS holder ingen skærmkant fri til apps, så andre vinduer kan ligge under NeoPBX.",
+      "strip_no_dock": "Dette skrivebord lader ikke apps have en plads ved skærmkanten, så NeoPBX åbner som et normalt vindue.",
+      "strip_open": "Åbn",
+      "strip_search": "Navn eller nummer"
     },
     "dial": {
       "call_again": "Ring til {name} igen, {number}",

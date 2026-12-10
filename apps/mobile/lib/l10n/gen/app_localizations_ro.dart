@@ -1505,6 +1505,40 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopStartTitle => 'Pornire și linkuri de telefon';
 
   @override
+  String get desktopStripAskBeforeCall => 'Întreabă înainte de a suna din bară';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Suni pe $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Marginea ecranului';
+
+  @override
+  String get desktopStripEdgeLeft => 'Stânga';
+
+  @override
+  String get desktopStripEdgeRight => 'Dreapta';
+
+  @override
+  String get desktopStripFold => 'Restrânge';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS nu lasă liberă nicio margine a ecranului pentru aplicații, așa că alte ferestre pot ajunge sub NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Acest desktop nu le lasă aplicațiilor un loc la marginea ecranului, așa că NeoPBX se deschide ca fereastră obișnuită.';
+
+  @override
+  String get desktopStripOpen => 'Deschide';
+
+  @override
+  String get desktopStripSearch => 'Nume sau număr';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Sună din nou pe $name, $number';
   }

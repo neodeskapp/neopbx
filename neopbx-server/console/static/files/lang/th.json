@@ -5959,7 +5959,17 @@
       "link_no_system": "เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง",
       "link_prefill": "ใส่ลงในแป้นกด",
       "link_title": "โทรจากลิงก์โทรศัพท์",
-      "open_links": "เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX"
+      "open_links": "เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX",
+      "strip_ask_before_call": "ถามก่อนโทรจากแถบ",
+      "strip_call_person": "โทรหา {name} ไหม",
+      "strip_edge": "ขอบหน้าจอ",
+      "strip_edge_left": "ซ้าย",
+      "strip_edge_right": "ขวา",
+      "strip_fold": "พับเก็บ",
+      "strip_mac_covers": "macOS ไม่เว้นขอบหน้าจอไว้ให้แอป หน้าต่างอื่นจึงอาจอยู่ใต้ NeoPBX ได้",
+      "strip_no_dock": "เดสก์ท็อปนี้ไม่ให้แอปมีพื้นที่ที่ขอบหน้าจอ NeoPBX จึงเปิดเป็นหน้าต่างปกติ",
+      "strip_open": "เปิด",
+      "strip_search": "ชื่อหรือหมายเลข"
     },
     "dial": {
       "call_again": "โทรหา {name} อีกครั้ง, {number}",

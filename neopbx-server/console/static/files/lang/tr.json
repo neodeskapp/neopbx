@@ -5959,7 +5959,17 @@
       "link_no_system": "Önce bir telefon sistemi ekle, sonra bağlantıyı yeniden aç.",
       "link_prefill": "Tuş takımına yerleştir",
       "link_title": "Telefon bağlantısından ara",
-      "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç"
+      "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
+      "strip_ask_before_call": "Şeritten aramadan önce sor",
+      "strip_call_person": "{name} aransın mı?",
+      "strip_edge": "Ekran kenarı",
+      "strip_edge_left": "Sol",
+      "strip_edge_right": "Sağ",
+      "strip_fold": "Daralt",
+      "strip_mac_covers": "macOS uygulamalar için ekran kenarını boş tutmaz, bu yüzden diğer pencereler NeoPBX’in altına girebilir.",
+      "strip_no_dock": "Bu masaüstü uygulamaların ekran kenarında yer tutmasına izin vermiyor, bu yüzden NeoPBX normal bir pencere olarak açılır.",
+      "strip_open": "Aç",
+      "strip_search": "Ad veya numara"
     },
     "dial": {
       "call_again": "{name} yeniden ara, {number}",
