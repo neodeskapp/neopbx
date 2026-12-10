@@ -121,6 +121,11 @@ JOBS = {
     "mobile": [APP, "neopbx-server/console/contract/testdata/golden/cases/**", "@sign-in"],
     "mobile-calling-android": [APP, "@calls"],
     "mobile-car-e2e-android": [APP, "@calls"],
+    "sip-core-linux": ["apps/mobile/packages/sip_core/**", "neopbx-server/calls/**", "neopbx-server/phonefarm/**"],
+    "sip-core-macos": ["apps/mobile/packages/sip_core/**"],
+    "sip-core-windows": ["apps/mobile/packages/sip_core/**"],
+    "sip-core-android": ["apps/mobile/packages/sip_core/**"],
+    "sip-core-ios": ["apps/mobile/packages/sip_core/**"],
     "mobile-push-android": [
         APP,
         "relay/**",

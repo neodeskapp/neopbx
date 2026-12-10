@@ -58,6 +58,17 @@ class Rules(unittest.TestCase):
         )
         self.assertIn("mobile-call-engine", run("apps/mobile/packages/call_engine/lib/a.dart"))
 
+    def test_the_native_sip_engine_runs_on_every_system(self):
+        sip = {"sip-core-linux", "sip-core-macos", "sip-core-windows", "sip-core-android", "sip-core-ios"}
+        got = run("apps/mobile/packages/sip_core/native/src/sipcore.c")
+        self.assertTrue(sip <= got, got)
+        self.assertNotIn("calls", got)
+        # Its calls through Asterisk use the server's call test harness.
+        got = run("neopbx-server/calls/pbx.go")
+        self.assertIn("sip-core-linux", got)
+        self.assertNotIn("sip-core-ios", got)
+        self.assertNotIn("sip-core-linux", run("apps/mobile/packages/car/lib/car.dart"))
+
     def test_the_server_s_call_engine_runs_the_phone_app_s_call_tests(self):
         got = run("neopbx-server/engine/pending.go")
         self.assertTrue(MOBILE_CALLS <= got, got)
