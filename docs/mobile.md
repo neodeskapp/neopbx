@@ -741,12 +741,13 @@ notification's small icon from its alpha only, so it is the one-colour mark
 `TelecomRuntime.notificationSmallIcon` and `notificationAccentColor`, which `NeoPbxApplication`
 sets. `test/app_icon_test.dart` fails when a notification uses another small icon.
 
-The desktop app's icon is the mark alone on a transparent ground, with no tile behind it:
-`desktop-icon.ico` (16 to 256 px) and `desktop-icon-*.png` from neodeskapp/branding
-(`neopbx/png/`, made by `tools/make_png.mjs` and `tools/make_icons.py`), unchanged, as
-`windows/runner/resources/app_icon.ico` and the PNGs in macOS's `AppIcon.appiconset`. The
-receiver is cut out, so it takes the colour of the taskbar or Dock behind it. The tray keeps
-the one-colour mark. `test/desktop_icon_test.dart` fails when one of them has a tile again.
+The desktop app's icon on Windows is the mark alone on a transparent ground, with no tile behind
+it: `desktop-icon.ico` (16 to 256 px) from neodeskapp/branding (`neopbx/png/`, made by
+`tools/make_png.mjs` and `tools/make_icons.py`), unchanged, as
+`windows/runner/resources/app_icon.ico`. The receiver is cut out, so it takes the colour of the
+taskbar behind it. macOS 26 draws its own light tile behind such an icon in the Dock, so the Mac
+keeps the mark on the dark tile. The tray keeps the one-colour mark.
+`test/desktop_icon_test.dart` fails when the Windows icon has a tile again.
 
 ### The call screens
 

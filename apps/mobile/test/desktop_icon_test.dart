@@ -4,9 +4,11 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// The desktop app's icon is the mark alone on a transparent ground, with no
-/// tile behind it (P88): `desktop-icon.ico` and `desktop-icon-*.png` from
-/// neodeskapp/branding (neopbx/png), unchanged.
+/// The desktop app's icon on Windows is the mark alone on a transparent
+/// ground, with no tile behind it (P88): `desktop-icon.ico` from
+/// neodeskapp/branding (neopbx/png), unchanged. macOS 26 puts its own tile
+/// behind an icon like that in the Dock, so the Mac keeps the dark tile until
+/// the owner decides.
 void main() {
   Future<void> expectMarkAlone(WidgetTester tester, Uint8List bytes, int size, String what) async {
     final pixels = await tester.runAsync(() async {
@@ -37,12 +39,5 @@ void main() {
       if (size >= 32) await expectMarkAlone(tester, ico.sublist(offset, offset + length), size, 'ico $size');
     }
     expect(sizes..sort(), [16, 24, 32, 48, 64, 128, 256]);
-  });
-
-  testWidgets('the macOS icon set is the mark alone at every size', (tester) async {
-    for (final n in [32, 64, 128, 256, 512, 1024]) {
-      final png = File('macos/Runner/Assets.xcassets/AppIcon.appiconset/app_icon_$n.png').readAsBytesSync();
-      await expectMarkAlone(tester, png, n, 'macOS $n');
-    }
   });
 }
