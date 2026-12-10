@@ -4011,40 +4011,64 @@
     },
     {
       "name": "phones list",
-      "summary": "List the desk phones.",
-      "route": "GET /api/phones",
+      "summary": "List every desk phone, set up automatically or by hand.",
+      "description": "A phone set up by hand is a desk phone or adapter device of an extension that no provisioned phone uses; neopbx devices create --kind desk_phone adds one, neopbx phones create one NeoPBX provisions. neopbx phones get shows a provisioned one by its phone_id, neopbx phones sip one set up by hand by its device_id.",
+      "route": "GET /api/desk-phones",
       "permission": "device.view",
       "list": true,
       "columns": [
-        "id",
-        "mac",
+        "setup",
+        "extension_number",
+        "device_name",
         "model",
-        "device_id",
-        "redirect"
+        "mac",
+        "registration",
+        "phone_id",
+        "device_id"
       ],
       "flags": [
+        {
+          "name": "setup",
+          "in": "query",
+          "type": "string",
+          "help": "only phones set up this way",
+          "enum": [
+            "automatic",
+            "manual"
+          ]
+        },
         {
           "name": "vendor",
           "in": "query",
           "type": "string",
-          "help": "only this vendor's phones"
-        },
-        {
-          "name": "model",
-          "in": "query",
-          "type": "string",
-          "help": "only this model"
+          "help": "only this vendor's provisioned phones"
         },
         {
           "name": "search",
           "in": "query",
           "type": "string",
-          "help": "only MAC addresses that hold this"
+          "help": "only phones whose MAC address, extension, device or model holds this"
         }
       ],
       "examples": [
         "neopbx phones list",
-        "neopbx phones list --vendor snom --all --value mac"
+        "neopbx phones list --setup manual --all --value device_id"
+      ]
+    },
+    {
+      "name": "phones sip",
+      "summary": "Show what to type into a phone set up by hand, without the password.",
+      "route": "GET /api/devices/{id}/sip",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx phones list"
+        }
+      ],
+      "examples": [
+        "neopbx phones sip 9",
+        "neopbx devices password 9 --value sip_password"
       ]
     },
     {
@@ -21752,6 +21776,10 @@
     }
   ],
   "excluded": [
+    {
+      "route": "GET /api/phones",
+      "reason": "neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full."
+    },
     {
       "route": "POST /api/app/invitation",
       "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."

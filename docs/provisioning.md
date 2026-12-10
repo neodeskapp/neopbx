@@ -420,6 +420,8 @@ hand. No new permission names were needed.
 | `GET /provisioning/{id}/{token}/{file}`, `GET /provisioning/mac/{file}` | What phones fetch; no sign-in |
 | `GET /api/provisioning/vendors`, `/models`, `/models/{id}` | The catalog with capabilities |
 | `GET`, `PATCH /api/provisioning/settings` | Base URL, SIP host, transport, SRTP, TLS, codecs, first contact, window, certificates, resync, PnP, the Yealink RPS account |
+| `GET /api/desk-phones` | Every desk phone, provisioned or set up by hand, with its registration |
+| `GET /api/devices/{id}/sip` | What to type into a phone set up by hand, without the password |
 | `GET /api/phones`, `POST /api/phones`, `GET`, `PATCH`, `DELETE /api/phones/{id}` | Phones: MAC, model, device, keys, own settings |
 | `GET /api/phones/{id}/provisioning`, `/provisioning/qr`, `POST .../rotate`, `POST .../window` | The URL, the QR code, a new URL, the window |
 | `GET /api/phones/{id}/config` | The files the phone gets next, passwords and the URL's token replaced, with warnings |
@@ -483,12 +485,26 @@ roles reach it.
 
 `/admin/devices` (Desk phones, `device.view`) has four tabs in the address (`?tab=`):
 
-- **Phones**: model, MAC address, extension and device, last fetch and state (provisioned, waiting for
-  its first fetch, window open, window open for its address, no device), searched by MAC address in
-  any form and filtered by vendor. **Add phone** (`device.edit`) opens a sheet: vendor and model with
-  the model's capabilities, the MAC address typed, pasted or from a barcode scanner (the address is
-  read out of what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk
-  phone devices or a new desk phone device made for it.
+- **Phones**: every desk phone, from `GET /api/desk-phones`: the phones NeoPBX provisions
+  (`setup: automatic`) and the desk phones set up by hand (`setup: manual`), in one list ordered by
+  extension number. A phone set up by hand is a device of kind `desk_phone` or `adapter` that no
+  provisioned phone uses, so a desk phone device someone added on a person's page is in the list
+  without anything else done; a softphone (`sip`), the web caller and the apps are not desk phones.
+  Each row says the phone (the model and MAC address, or the device's name), whose it is (the
+  extension), how it is set up and whether it is registered now (as on a person's page; unknown
+  without a link to Asterisk). The search finds a MAC address in any form, an extension's number or
+  name, a device name or a model; one filter shows the phones of one way of setting up or of one
+  vendor (`?setup=`, `?vendor=`). The permission reaches a phone by its device's department, a
+  provisioned phone without a device only from a system role. A click opens the phone's page, or the
+  by-hand page of a phone set up by hand. With no phone at all the list says to add the first one,
+  with the button.
+- **Add phone** (`device.edit`) opens a sheet for any phone: vendor and model with the model's
+  capabilities, the MAC address typed, pasted or from a barcode scanner (the address is read out of
+  what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk phone
+  devices or a new desk phone device made for it. **Another phone** as the vendor is any phone
+  NeoPBX does not provision: the sheet asks only for the extension and a name, makes a desk phone
+  device (`POST /api/devices`, a step-up for a browser session as on a person's page) and opens the
+  by-hand page with the new password shown this once.
 - **Supported phones**: per vendor the device certificate check, the redirect service, SIP PnP, the
   documents, what a real phone still has to confirm (the vendor's `unconfirmed` codes in
   `vendor.json`, each a sentence in every language; `provisioning.UnconfirmedCodes` lists the codes
@@ -500,7 +516,19 @@ roles reach it.
   certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
   a warning when phones came through an untrusted proxy.
 
-`/admin/devices/phones/<id>` shows the phone's facts, Resync (the primary), **Show URL and QR code** (a step-up,
+`/admin/devices/phones/by-hand/<device id>` (`device.view`) shows what to type into a phone set up by
+hand, each with Copy: the server, the port of the device's transport, the transport, the user name
+(also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
+password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
+person's page). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
+makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
+the device's keys and its history stay. A device that a provisioned phone uses links to that
+phone's page instead. The command line has the same: `neopbx phones list`, `neopbx devices create
+--kind desk_phone`, `neopbx phones sip <device id>`, `neopbx devices password <device id>`.
+
+`/admin/devices/phones/<id>` shows the phone's facts, **Set up by hand** (the by-hand page of its
+device), Resync (the primary), **Show URL and QR code** (a step-up,
 audited), Edit, Reboot, Open the window, Get a new URL, the redirect service, the keys it gets with a
 link to the device's keys page (`/admin/devices/<id>/keys`), the preview of its next files, its fetch log
 and Delete. The seed (`cmd/devseed`, step `phones`) gives Fernhill IT four phones, one per vendor,

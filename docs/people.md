@@ -82,6 +82,7 @@ only there.
 |---|---|
 | Meeting room phone, door station, lobby phone, any extension without a person | Admin > Devices > Rooms and doors (`/admin/devices/rooms`, extension.view), the old extension list and pages; `?link=all` lists every extension |
 | Hot desk | Admin > Devices > Hot desking |
+| Every desk phone of a person, provisioned or set up by hand, and what to type into one by hand | Admin > Devices > Desk phones (`/admin/devices`); a phone set up by hand opens `/admin/devices/phones/by-hand/<device id>` |
 | Shared mailbox | Admin > Incoming calls > Shared voicemail |
 | Number plan, Add several, Import CSV, Export CSV | Rooms and doors (More menu) |
 
