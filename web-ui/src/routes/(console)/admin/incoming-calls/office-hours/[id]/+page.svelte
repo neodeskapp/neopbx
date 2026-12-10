@@ -73,6 +73,8 @@
 	let notFound = $state(false);
 	let departments = $state.raw<Department[]>([]);
 	let sets = $state.raw<HolidaySet[]>([]);
+	/** The server's country: its sets come first and open */
+	let home = $state('DE');
 
 	const form = createForm({
 		initial: {
@@ -134,7 +136,10 @@
 		if (!allowed) return;
 		const ctrl = new AbortController();
 		listHolidaySets(ctrl.signal).then(
-			(p) => (sets = p.items),
+			(p) => {
+				sets = p.items;
+				home = p.country;
+			},
 			() => (sets = [])
 		);
 		if (can('department.view'))
@@ -432,10 +437,10 @@
 				{/if}
 				<h3 class="sets-title">{t('officehours.sets_title')}</h3>
 				<p class="note">{t('officehours.sets_note')}</p>
-				{#each groupSets(sets) as group (group.country)}
+				{#each groupSets(sets, home) as group (group.country)}
 					<Disclosure
 						title={regionName(group.country, t('officehours.sets_of', { country: group.country }))}
-						open={group.country === 'DE'}
+						open={group.country === home || group.sets.some((s) => form.values.holiday_sets.includes(s.id))}
 					>
 						<div class="sets">
 							{#each group.sets as s (s.id)}
