@@ -188,7 +188,7 @@ func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 	}
 	script, err := WindowsAddScript("NeoPBX Fax (o'brien)", Registration{SID: "S-1-5-21-1", Port: 23456, Secret: testSecret})
 	if err != nil || !strings.Contains(script, "'NeoPBX Fax (o''brien)'") || !strings.Contains(script, "-IppURL $url") ||
-		!strings.Contains(script, "'http://127.0.0.1:23456/ipp/print/"+testSecret+"'") || !strings.Contains(script, "-PermissionSDDL") {
+		!strings.Contains(script, "'ipp://127.0.0.1:23456/ipp/print/"+testSecret+"'") || !strings.Contains(script, "-PermissionSDDL") {
 		t.Fatal(script)
 	}
 }

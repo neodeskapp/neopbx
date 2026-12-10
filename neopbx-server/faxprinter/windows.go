@@ -25,7 +25,7 @@ type Windows struct{}
 
 // WindowsURL is the address Windows keeps: the secret in the path.
 func WindowsURL(r Registration) string {
-	return fmt.Sprintf("http://127.0.0.1:%d/ipp/print/%s", r.Port, r.Secret)
+	return fmt.Sprintf("ipp://127.0.0.1:%d/ipp/print/%s", r.Port, r.Secret)
 }
 
 // PSQuote quotes a string for PowerShell.
