@@ -75,24 +75,12 @@ type sipcore struct {
 	stderr bytes.Buffer
 }
 
-func startEngine(t *testing.T, extraConfig string) *sipcore {
+// startEngine runs sipcore-cli with the test audio driver; args are its
+// options, such as --ca.
+func startEngine(t *testing.T, args ...string) *sipcore {
 	t.Helper()
 	bin := filepath.Join(os.Getenv(envDir), "sipcore-cli")
-	cfg := filepath.Join(t.TempDir(), "config")
-	conf := strings.Join([]string{
-		"sip_transports udp,tcp,tls",
-		"sip_verify_server yes",
-		"audio_player sctest,probe",
-		"audio_source sctest,tone",
-		"audio_alert sctest,probe",
-		"audio_txmode thread",
-		"module g711.so", "module libg722.so", "module opus.so",
-		"module srtp.so", "module dtls_srtp.so", "module stun.so",
-		"module turn.so", "module ice.so", "module mwi.so", "module mixminus.so",
-		extraConfig, "",
-	}, "\n")
-	must(t, os.WriteFile(cfg, []byte(conf), 0o600))
-	cmd := exec.Command(bin, cfg)
+	cmd := exec.Command(bin, args...)
 	s := &sipcore{t: t, notify: make(chan struct{})}
 	var err error
 	s.in, err = cmd.StdinPipe()
@@ -210,8 +198,9 @@ func (s *sipcore) do(ctx context.Context, cmd, what string, match func(event) bo
 	s.t.Helper()
 	m := s.mark()
 	s.send(cmd)
+	name, _, _ := strings.Cut(cmd, " ")
 	e, err := s.waitFrom(ctx, m, what, func(e event) bool {
-		if e.str("type") == "error" {
+		if e.str("type") == "error" && e.str("command") == name {
 			return true
 		}
 		return match(e)
@@ -223,6 +212,13 @@ func (s *sipcore) do(ctx context.Context, cmd, what string, match func(event) bo
 		s.t.Fatalf("sipcore: %s: %v", cmd, e)
 	}
 	return e
+}
+
+// ok sends a command and waits for its result.
+func (s *sipcore) ok(ctx context.Context, cmd string) event {
+	s.t.Helper()
+	name, _, _ := strings.Cut(cmd, " ")
+	return s.do(ctx, cmd, name, func(e event) bool { return e.str("type") == "ok" && e.str("command") == name })
 }
 
 func isType(typ string) func(event) bool {
@@ -332,12 +328,12 @@ func (s *sipcore) register(ctx context.Context, id, line string) {
 	s.send("account " + id + " " + line)
 	e, err := s.waitFrom(ctx, m, "registration", func(e event) bool {
 		typ := e.str("type")
-		return typ == "error" || (e.str("account") == id && (typ == "REGISTER_OK" || typ == "REGISTER_FAIL"))
+		return typ == "error" || (e.str("account") == id && (typ == "registered" || typ == "register_failed"))
 	})
 	if err != nil {
 		s.t.Fatal(err)
 	}
-	if e.str("type") != "REGISTER_OK" {
+	if e.str("type") != "registered" {
 		s.t.Fatalf("registration of %s: %v", id, e)
 	}
 }
@@ -382,9 +378,9 @@ func TestEngineOverUDP(t *testing.T) {
 	ast := pbx.Asterisk.IP
 	b1, c1 := pbx.Phone("b1"), pbx.Phone("c1")
 
-	s := startEngine(t, "")
-	s.do(ctx, fmt.Sprintf("tone %d", spikeTone), "tone", isType("tone"))
-	s.register(ctx, "s1", fmt.Sprintf("<sip:dev-s1@%s>;auth_pass=%s;regint=300;mwi=yes;audio_codecs=opus/48000/2,G722/16000/1,PCMU,PCMA",
+	s := startEngine(t)
+	s.ok(ctx, fmt.Sprintf("tone %d", spikeTone))
+	s.register(ctx, "s1", fmt.Sprintf("aor=sip:dev-s1@%s password=%s register=300 mwi=1 codecs=opus,G722,PCMU,PCMA",
 		ast, pbx.DevicePassword("s1")))
 	must(t, pbx.WaitOnline(ctx, "s1"))
 
@@ -392,23 +388,23 @@ func TestEngineOverUDP(t *testing.T) {
 	m := s.mark()
 	s.send("blf s1 sip:202@" + ast)
 	idle, err := s.waitFrom(ctx, m, "busy lamp", func(e event) bool {
-		return e.str("type") == "blf_notify" && strings.Contains(e.str("body"), "dialog-info")
+		return e.str("type") == "dialog" && strings.Contains(e.str("text"), "dialog-info")
 	})
 	must(t, err)
-	if strings.Contains(idle.str("body"), "confirmed") {
-		t.Errorf("the lamp of an idle extension: %s", idle.str("body"))
+	if strings.Contains(idle.str("text"), "confirmed") {
+		t.Errorf("the lamp of an idle extension: %s", idle.str("text"))
 	}
 
 	// A call out to bob.
 	m = s.mark()
-	dial := s.do(ctx, "dial s1 sip:202@"+ast, "dialing", isType("dialing"))
+	dial := s.ok(ctx, "dial s1 sip:202@"+ast)
 	call := dial.str("call")
 	in, err := b1.WaitCall(ctx)
 	must(t, err)
 	must(t, in.Ring(ctx))
-	s.waitCall(ctx, m, "CALL_RINGING", call)
+	s.waitCall(ctx, m, "call_ringing", call)
 	must(t, in.Answer(ctx))
-	s.waitCall(ctx, m, "CALL_ESTABLISHED", call)
+	s.waitCall(ctx, m, "call_established", call)
 	must(t, in.HearsOnly(ctx, spikeTone))
 	must(t, s.hearsOnly(ctx, b1.Tone()))
 	if c := s.callInfo(ctx, call); c.str("codec") != "opus" {
@@ -416,16 +412,16 @@ func TestEngineOverUDP(t *testing.T) {
 	}
 	// The lamp shows bob in a call.
 	if _, err := s.waitFrom(ctx, m, "busy lamp in a call", func(e event) bool {
-		return e.str("type") == "blf_notify" && strings.Contains(e.str("body"), "confirmed")
+		return e.str("type") == "dialog" && strings.Contains(e.str("text"), "confirmed")
 	}); err != nil {
 		t.Fatal(err)
 	}
 
 	ctx = pbx.Context()
 	// Hold: Asterisk plays bob music on hold, not the engine; then back.
-	s.do(ctx, "hold "+call, "held", isType("held"))
+	s.ok(ctx, "hold "+call)
 	must(t, in.HearsOtherAudio(ctx))
-	s.do(ctx, "resume "+call, "resumed", isType("resumed"))
+	s.ok(ctx, "resume "+call)
 	must(t, in.HearsOnly(ctx, spikeTone))
 	must(t, s.hearsOnly(ctx, b1.Tone()))
 
@@ -436,8 +432,9 @@ func TestEngineOverUDP(t *testing.T) {
 	must(t, in.SendDTMF(ctx, "47"))
 	var keys string
 	_, err = s.waitFrom(ctx, m, "keys 47", func(e event) bool {
-		if e.str("type") == "CALL_DTMF_START" {
-			keys += e.str("param")
+		if e.str("type") == "call_dtmf" {
+			v, _ := e["value"].(float64)
+			keys += string(rune(int(v)))
 		}
 		return keys == "47"
 	})
@@ -460,7 +457,7 @@ func TestEngineOverUDP(t *testing.T) {
 	must(t, target.Answer(ctx))
 	must(t, target.HearsOnly(ctx, b1.Tone()))
 	must(t, in.HearsOnly(ctx, c1.Tone()))
-	s.waitCall(ctx, m, "CALL_CLOSED", call)
+	s.waitCall(ctx, m, "call_closed", call)
 	must(t, target.Hangup(ctx))
 	must(t, in.WaitEnded(ctx))
 	rec, err := pbx.WaitEnded(ctx, "c1")
@@ -474,15 +471,15 @@ func TestEngineOverUDP(t *testing.T) {
 	m = s.mark()
 	out, err := c1.Dial(ctx, "201")
 	must(t, err)
-	inc := s.waitCall(ctx, m, "CALL_INCOMING", "")
+	inc := s.waitCall(ctx, m, "call_incoming", "")
 	call = inc.str("call")
 	must(t, out.WaitRinging(ctx))
-	s.do(ctx, "answer "+call, "answered", callEvent("CALL_ESTABLISHED", call))
+	s.do(ctx, "answer "+call, "answered", callEvent("call_established", call))
 	must(t, out.WaitAnswered(ctx))
 	must(t, out.HearsOnly(ctx, spikeTone))
 	must(t, s.hearsOnly(ctx, c1.Tone()))
 	must(t, out.Hangup(ctx))
-	s.waitCall(ctx, m, "CALL_CLOSED", call)
+	s.waitCall(ctx, m, "call_closed", call)
 	if _, err := pbx.WaitEnded(ctx, "c2"); err != nil {
 		t.Fatal(err)
 	}
@@ -492,8 +489,8 @@ func TestEngineOverUDP(t *testing.T) {
 	m = s.mark()
 	must(t, pbx.ARI().SetMailbox(ctx, presence.Mailbox("201"), asterisk.MailboxState{New: 2, Old: 1}))
 	if _, err := s.waitFrom(ctx, m, "message lamp", func(e event) bool {
-		return e.str("type") == "MWI_NOTIFY" && strings.Contains(e.str("param"), "Messages-Waiting: yes") &&
-			strings.Contains(e.str("param"), "2/1")
+		return e.str("type") == "message_waiting" && strings.Contains(e.str("text"), "Messages-Waiting: yes") &&
+			e["value"] == 2.0 && e["value2"] == 1.0
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -514,19 +511,19 @@ func TestEngineOverTLSWithSRTP(t *testing.T) {
 	ca := filepath.Join(t.TempDir(), "ca.pem")
 	must(t, os.WriteFile(ca, pbx.TLSCertificate(), 0o600))
 
-	s := startEngine(t, "sip_cafile "+ca)
-	s.do(ctx, fmt.Sprintf("tone %d", spikeTone), "tone", isType("tone"))
-	s.do(ctx, "trace on", "trace", isType("trace"))
+	s := startEngine(t, "--ca", ca)
+	s.ok(ctx, fmt.Sprintf("tone %d", spikeTone))
+	s.ok(ctx, "trace on")
 	// Every request goes to the outbound proxy over TLS, also the message
 	// lamp's SUBSCRIBE.
-	s.register(ctx, "s2", fmt.Sprintf("<sip:dev-s2@%s;transport=tls>;auth_pass=%s;regint=300;mwi=yes;mediaenc=srtp-mand;"+
-		"outbound=\"sip:%s:5061;transport=tls\";audio_codecs=G722/16000/1,PCMU,PCMA",
+	s.register(ctx, "s2", fmt.Sprintf("aor=sip:dev-s2@%s transport=tls password=%s register=300 mwi=1 media=sdes "+
+		"outbound=sip:%s:5061;transport=tls codecs=G722,PCMU,PCMA",
 		ast, pbx.DevicePassword("s2"), ast))
 	must(t, pbx.WaitOnline(ctx, "s2"))
 	m := s.mark()
 	must(t, pbx.ARI().SetMailbox(ctx, presence.Mailbox("201"), asterisk.MailboxState{New: 1}))
 	if _, err := s.waitFrom(ctx, m, "message lamp", func(e event) bool {
-		return e.str("type") == "MWI_NOTIFY" && strings.Contains(e.str("param"), "Messages-Waiting: yes")
+		return e.str("type") == "message_waiting" && strings.Contains(e.str("text"), "Messages-Waiting: yes")
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -535,8 +532,8 @@ func TestEngineOverTLSWithSRTP(t *testing.T) {
 	m = s.mark()
 	out, err := b1.Dial(ctx, "201")
 	must(t, err)
-	call := s.waitCall(ctx, m, "CALL_INCOMING", "").str("call")
-	s.do(ctx, "answer "+call, "answered", callEvent("CALL_ESTABLISHED", call))
+	call := s.waitCall(ctx, m, "call_incoming", "").str("call")
+	s.do(ctx, "answer "+call, "answered", callEvent("call_established", call))
 	must(t, out.WaitAnswered(ctx))
 	must(t, out.HearsOnly(ctx, spikeTone))
 	must(t, s.hearsOnly(ctx, b1.Tone()))
@@ -547,14 +544,14 @@ func TestEngineOverTLSWithSRTP(t *testing.T) {
 	ctx = pbx.Context()
 	// Attended transfer: bob waits on hold, the engine asks carol first,
 	// then connects bob and carol.
-	s.do(ctx, "hold "+call, "held", isType("held"))
+	s.ok(ctx, "hold "+call)
 	must(t, out.HearsOtherAudio(ctx))
 	m = s.mark()
-	consult := s.do(ctx, "dial s2 sip:203@"+ast, "dialing", isType("dialing")).str("call")
+	consult := s.ok(ctx, "dial s2 sip:203@"+ast).str("call")
 	target, err := c1.WaitCall(ctx)
 	must(t, err)
 	must(t, target.Answer(ctx))
-	s.waitCall(ctx, m, "CALL_ESTABLISHED", consult)
+	s.waitCall(ctx, m, "call_established", consult)
 	must(t, target.HearsOnly(ctx, spikeTone))
 	must(t, s.hearsOnly(ctx, c1.Tone()))
 	// A call the engine places takes its first codec, G.722.
@@ -564,8 +561,8 @@ func TestEngineOverTLSWithSRTP(t *testing.T) {
 	s.send("attended " + call + " " + consult)
 	must(t, out.HearsOnly(ctx, c1.Tone()))
 	must(t, target.HearsOnly(ctx, b1.Tone()))
-	s.waitCall(ctx, m, "CALL_CLOSED", call)
-	s.waitCall(ctx, m, "CALL_CLOSED", consult)
+	s.waitCall(ctx, m, "call_closed", call)
+	s.waitCall(ctx, m, "call_closed", consult)
 	must(t, out.Hangup(ctx))
 	must(t, target.WaitEnded(ctx))
 
@@ -574,15 +571,15 @@ func TestEngineOverTLSWithSRTP(t *testing.T) {
 	m = s.mark()
 	out, err = c1.Dial(ctx, "201")
 	must(t, err)
-	first := s.waitCall(ctx, m, "CALL_INCOMING", "").str("call")
-	s.do(ctx, "answer "+first, "answered", callEvent("CALL_ESTABLISHED", first))
-	s.do(ctx, "hold "+first, "held", isType("held"))
-	second := s.do(ctx, "dial s2 sip:202@"+ast, "dialing", isType("dialing")).str("call")
+	first := s.waitCall(ctx, m, "call_incoming", "").str("call")
+	s.do(ctx, "answer "+first, "answered", callEvent("call_established", first))
+	s.ok(ctx, "hold "+first)
+	second := s.ok(ctx, "dial s2 sip:202@"+ast).str("call")
 	in, err := b1.WaitCall(ctx)
 	must(t, err)
 	must(t, in.Answer(ctx))
-	s.waitCall(ctx, m, "CALL_ESTABLISHED", second)
-	s.do(ctx, "conference on", "conference", isType("conference"))
+	s.waitCall(ctx, m, "call_established", second)
+	s.ok(ctx, "conference on")
 	must(t, out.Hears(ctx, spikeTone))
 	must(t, out.Hears(ctx, b1.Tone()))
 	must(t, in.Hears(ctx, spikeTone))

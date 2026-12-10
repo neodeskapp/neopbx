@@ -1,11 +1,18 @@
 /*
  * Test audio drivers, see testaudio.h.
  *
- * "sctest,<hz>" plays a sine of that frequency, any other device the one
- * set by testaudio_set_tone(), at about -12 dBFS (0 Hz is silence). "sctest,probe" pulls what the call
- * plays and cuts it into 20 ms blocks; for each block it keeps the level
- * and the share of the block's energy at each of the phone farm's eight
- * table tones. "hears" reports the last 200 ms of every open player.
+ * Sources:
+ *   "sctest,<hz>"  a sine of that frequency at about -12 dBFS (0: silence)
+ *   "sctest,mix:<hz>:<noise dBFS>:<player>:<delay ms>:<echo dB>"
+ *                  the sine, white noise at that level (0: none) and what
+ *                  the player named <player> played <delay> ms ago at
+ *                  <echo dB>: a microphone that hears its own speaker
+ *   any other      the sine set by testaudio_set_tone()
+ *
+ * Players ("sctest,<name>") pull what the call plays and cut it into 20 ms
+ * blocks; for each block they keep the level and the share of the block's
+ * energy at each of the phone farm's eight table tones. "hears" reports
+ * the last 200 ms of every open player.
  */
 #include <math.h>
 #include <stdlib.h>
@@ -31,9 +38,27 @@ static mtx_t probes_lock;
 static struct list probes;
 static unsigned next_id;
 
+#define RING_SAMPLES (48000 * 2)
+
+/* What a player played lately, for the sources that echo it. */
+struct ring {
+	char dev[32];
+	uint32_t srate;
+	uint64_t total;
+	int16_t v[RING_SAMPLES];
+};
+
+static struct ring *rings[8];
+
 struct ausrc_st {
 	struct ausrc_prm prm;
 	int hz;                 /* the device's own tone, 0: the global one */
+	bool mix;
+	double noise;           /* RMS of the noise, 0: none */
+	char echo_dev[32];
+	uint32_t delay_ms;
+	double echo_gain;
+	uint32_t rand;
 	size_t sampc;
 	RE_ATOMIC bool run;
 	thrd_t thread;
@@ -86,6 +111,57 @@ static void src_destructor(void *arg)
 }
 
 
+static struct ring *ring_find(const char *dev, bool make)
+{
+	size_t i;
+
+	for (i = 0; i < RE_ARRAY_SIZE(rings); i++) {
+		if (rings[i] && 0 == str_cmp(rings[i]->dev, dev))
+			return rings[i];
+	}
+	if (!make)
+		return NULL;
+	for (i = 0; i < RE_ARRAY_SIZE(rings); i++) {
+		if (!rings[i]) {
+			rings[i] = mem_zalloc(sizeof(struct ring), NULL);
+			if (rings[i])
+				str_ncpy(rings[i]->dev, dev,
+					 sizeof(rings[i]->dev));
+			return rings[i];
+		}
+	}
+	return NULL;
+}
+
+
+/* Adds what the echo player played delay_ms ago (the first channel). */
+static void add_echo(struct ausrc_st *st, int16_t *sampv, size_t frames)
+{
+	struct ring *r;
+	size_t i;
+
+	mtx_lock(&probes_lock);
+	r = ring_find(st->echo_dev, false);
+	if (r && r->srate == st->prm.srate) {
+		uint64_t delay = (uint64_t)st->prm.srate * st->delay_ms / 1000;
+		for (i = 0; i < frames; i++) {
+			uint64_t back = delay + frames - i;
+			double v;
+			if (back > r->total || back >= RING_SAMPLES)
+				continue;
+			v = sampv[i * st->prm.ch] + st->echo_gain *
+				r->v[(r->total - back) % RING_SAMPLES];
+			if (v > 32767)
+				v = 32767;
+			if (v < -32768)
+				v = -32768;
+			sampv[i * st->prm.ch] = (int16_t)v;
+		}
+	}
+	mtx_unlock(&probes_lock);
+}
+
+
 static int src_thread(void *arg)
 {
 	struct ausrc_st *st = arg;
@@ -106,15 +182,28 @@ static int src_thread(void *arg)
 			continue;
 		}
 		for (i = 0; i < frames; i++) {
-			int16_t s = 0;
+			double v = 0;
 			if (hz > 0) {
-				s = (int16_t)(AMPLITUDE * sin(st->phase));
+				v = AMPLITUDE * sin(st->phase);
 				st->phase += 2 * PI * hz / st->prm.srate;
 				if (st->phase > 2 * PI)
 					st->phase -= 2 * PI;
 			}
-			for (c = 0; c < st->prm.ch; c++)
-				sampv[i * st->prm.ch + c] = s;
+			if (st->noise > 0) {
+				/* uniform white noise of that RMS */
+				st->rand = st->rand * 1103515245u + 12345u;
+				v += st->noise * 1.7320508 *
+					((double)(st->rand >> 8) / 8388608.0 -
+					 1.0);
+			}
+			sampv[i * st->prm.ch] = (int16_t)v;
+		}
+		if (st->mix && st->echo_dev[0])
+			add_echo(st, sampv, frames);
+		for (i = 0; i < frames; i++) {
+			for (c = 1; c < st->prm.ch; c++)
+				sampv[i * st->prm.ch + c] =
+					sampv[i * st->prm.ch];
 		}
 		auframe_init(&af, AUFMT_S16LE, sampv, st->sampc,
 			     st->prm.srate, st->prm.ch);
@@ -145,7 +234,36 @@ static int src_alloc(struct ausrc_st **stp, const struct ausrc *as,
 	st->prm = *prm;
 	st->rh = rh;
 	st->arg = arg;
-	st->hz = device ? atoi(device) : 0;
+	if (device && 0 == strncmp(device, "mix:", 4)) {
+		/* mix:<hz>:<noise dBFS>:<player>:<delay ms>:<echo dB> */
+		char spec[96], *part, *rest;
+		int k = 0;
+		st->mix = true;
+		str_ncpy(spec, device + 4, sizeof(spec));
+		rest = spec;
+		while ((part = rest) != NULL) {
+			char *colon = strchr(part, ':');
+			rest = colon ? colon + 1 : NULL;
+			if (colon)
+				*colon = '\0';
+			switch (k++) {
+			case 0: st->hz = atoi(part); break;
+			case 1: if (atof(part) < 0)
+					st->noise = 32768.0 *
+						pow(10, atof(part) / 20);
+				break;
+			case 2: str_ncpy(st->echo_dev, part,
+					 sizeof(st->echo_dev));
+				break;
+			case 3: st->delay_ms = (uint32_t)atoi(part); break;
+			case 4: st->echo_gain = pow(10, atof(part) / 20); break;
+			default: break;
+			}
+		}
+		st->rand = 12345;
+	}
+	else
+		st->hz = device ? atoi(device) : 0;
 	st->sampc = prm->srate * prm->ch * prm->ptime / 1000;
 	re_atomic_rlx_set(&st->run, true);
 	if (thrd_create(&st->thread, src_thread, st) != thrd_success) {
@@ -240,6 +358,21 @@ static int play_thread(void *arg)
 			     st->prm.srate, st->prm.ch);
 		af.timestamp = ts * 1000;
 		st->wh(&af, st->arg);
+		/* What it played, for a source that echoes it. */
+		mtx_lock(&probes_lock);
+		{
+			struct ring *r = ring_find(st->dev, true);
+			if (r) {
+				if (r->srate != st->prm.srate) {
+					r->srate = st->prm.srate;
+					r->total = 0;
+				}
+				for (i = 0; i < frames; i++)
+					r->v[(r->total++) % RING_SAMPLES] =
+						sampv[i * st->prm.ch];
+			}
+		}
+		mtx_unlock(&probes_lock);
 		/* The first channel, in 20 ms blocks. */
 		for (i = 0; i < frames; i++) {
 			st->buf[st->bufn++] = sampv[i * st->prm.ch];
@@ -374,7 +507,11 @@ int testaudio_register(void)
 
 void testaudio_unregister(void)
 {
+	size_t i;
+
 	src = mem_deref(src);
 	play = mem_deref(play);
+	for (i = 0; i < RE_ARRAY_SIZE(rings); i++)
+		rings[i] = mem_deref(rings[i]);
 	mtx_destroy(&probes_lock);
 }

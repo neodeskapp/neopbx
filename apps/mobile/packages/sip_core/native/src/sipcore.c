@@ -1,38 +1,26 @@
 /*
- * sipcore: engine thread, commands and events. See include/sipcore.h.
+ * sipcore: the engine thread, the calls into it and the event queue. See
+ * include/sipcore.h for the interface.
  *
- * Commands (one line each; account ids are the caller's own names, a call
- * is named by its handle "<account id>:<SIP Call-ID>" from the events):
- *
- *   account <id> <baresip account line>   add and register an account
- *   unregister <id>                       remove an account
- *   dial <id> <uri>                       place a call from an account
- *   answer <call> | decline <call> | hangup <call>
- *   hold <call> | resume <call>
- *   dtmf <call> <keys>                    RFC 4733 (or what the account says)
- *   transfer <call> <uri>                 blind transfer (REFER)
- *   attended <call> <consult-call>        REFER with Replaces
- *   conference <on|off>                   local mix of every call
- *   blf <id> <uri>                        SUBSCRIBE to dialog events
- *   tone <hz> | hears                     the test audio (testaudio.c)
- *   calls                                 list the calls with codec, SRTP
- *   trace <on|off>                        SIP messages to standard error
- *   selfsigned                            a throwaway TLS listener certificate
- *   ping                                  answers "pong"
- *
- * Every event is a JSON object with "type"; baresip's own events carry its
- * fields (call id, peer, direction, param) and "account" with our id.
+ * Every public function packs its arguments, hands them to the engine
+ * thread through an mqueue and waits until they ran there, so baresip and
+ * libre are only ever touched from the thread that runs re_main.
  */
 #include <string.h>
 #include <stdlib.h>
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
 #include <re.h>
 #include <baresip.h>
 #include "sipcore.h"
 #include "testaudio.h"
+#include "speexaec.h"
 
-#define SIPCORE_VERSION "0.1.0"
+#define SIPCORE_VERSION "0.2.0"
+#define QUEUE_MAX 1024
 
-enum { CMD_LINE = 1, CMD_STOP = 2 };
+enum { MQ_JOB = 1, MQ_STOP = 2 };
 
 struct account_ref {
 	struct le le;
@@ -43,18 +31,26 @@ struct account_ref {
 struct blf {
 	struct le le;
 	struct sipsub *sub;
-	struct ua *ua;
-	char *id;
+	char *account;
 	char *target;
 };
 
 struct dtmf_job {
 	struct le le;
 	struct tmr tmr;
-	char *callid;
+	char *call;
 	char *keys;
 	size_t pos;
 	bool down;
+};
+
+struct job {
+	int (*fn)(void *arg);
+	void *arg;
+	int ret;
+	bool done;
+	mtx_t lock;
+	cnd_t cond;
 };
 
 static struct {
@@ -65,52 +61,27 @@ static struct {
 	bool running;
 	int err;
 	char *config;
-	sipcore_event_cb cb;
-	void *arg;
 	struct mqueue *mq;
 	struct list accounts;
 	struct list blfs;
 	struct list dtmfs;
 } g;
 
-static char version[96];
-
-/* Every event is kept for sipcore_wait (the self-test and tests). */
-#define LOG_MAX 20000
+/* The event queue, a ring. */
 static struct {
 	mtx_t lock;
-	char **v;
-	unsigned n;
+	cnd_t cond;
 	bool init;
+	sipcore_event *v;
+	unsigned head, n;
+	unsigned dropped;
 	sipcore_notify_cb notify;
-} evlog;
+} q;
+
+static char version[96];
 
 
-static void deliver(const char *json)
-{
-	if (evlog.init) {
-		int index = -1;
-		sipcore_notify_cb notify;
-		mtx_lock(&evlog.lock);
-		if (evlog.n < LOG_MAX) {
-			char *copy = malloc(strlen(json) + 1);
-			if (copy) {
-				strcpy(copy, json);
-				index = (int)evlog.n;
-				evlog.v[evlog.n++] = copy;
-			}
-		}
-		notify = evlog.notify;
-		mtx_unlock(&evlog.lock);
-		if (notify && index >= 0)
-			notify(index);
-	}
-	if (g.cb)
-		g.cb(json, g.arg);
-}
-
-
-/* baresip's log goes to standard error, never between the events. */
+/* baresip's log goes to standard error. */
 static void log_handler(uint32_t level, const char *msg)
 {
 	(void)level;
@@ -120,26 +91,33 @@ static void log_handler(uint32_t level, const char *msg)
 static struct log logh = {LE_INIT, log_handler};
 
 
-static void emitf(const char *fmt, ...)
+static void push(const sipcore_event *e)
 {
-	char *s = NULL;
-	va_list ap;
-	int err;
+	sipcore_notify_cb notify;
+	int32_t pending;
 
-	va_start(ap, fmt);
-	err = re_vsdprintf(&s, fmt, ap);
-	va_end(ap);
-	if (err)
+	mtx_lock(&q.lock);
+	if (q.n == QUEUE_MAX) {
+		q.dropped++;
+		mtx_unlock(&q.lock);
 		return;
-	deliver(s);
-	mem_deref(s);
-}
-
-
-static void emit_error(const char *cmd, int err, const char *what)
-{
-	emitf("{\"type\":\"error\",\"command\":\"%s\",\"error\":%d,"
-	      "\"message\":\"%s\"}", cmd, err, what ? what : "");
+	}
+	if (q.dropped && q.n < QUEUE_MAX - 1) {
+		sipcore_event *o = &q.v[(q.head + q.n) % QUEUE_MAX];
+		memset(o, 0, sizeof(*o));
+		o->type = SIPCORE_EVENT_OVERFLOW;
+		o->value = (int32_t)q.dropped;
+		q.dropped = 0;
+		q.n++;
+	}
+	q.v[(q.head + q.n) % QUEUE_MAX] = *e;
+	q.n++;
+	pending = (int32_t)q.n;
+	notify = q.notify;
+	cnd_broadcast(&q.cond);
+	mtx_unlock(&q.lock);
+	if (notify)
+		notify(pending);
 }
 
 
@@ -169,62 +147,76 @@ static const char *account_id(const struct ua *ua)
 }
 
 
-/* A call's handle is "<account id>:<SIP Call-ID>": both ends of a call
- * the engine makes to itself share the Call-ID. */
-static const char *handle(const struct call *call)
+/* "<account id>:<SIP Call-ID>": both ends of a call the engine makes to
+ * itself share the Call-ID. */
+static void handle(char *buf, size_t sz, const struct call *call)
 {
-	static char buf[256];
-
-	re_snprintf(buf, sizeof(buf), "%s:%s", account_id(call_get_ua(call)),
+	re_snprintf(buf, sz, "%s:%s", account_id(call_get_ua(call)),
 		    call_id(call));
-	return buf;
 }
 
 
-static void account_destructor(void *arg)
+static struct call *find_call(const char *h)
 {
-	struct account_ref *a = arg;
+	const char *colon = h ? strchr(h, ':') : NULL;
+	struct account_ref *a;
+	char id[64];
+	struct le *le;
 
-	list_unlink(&a->le);
-	mem_deref(a->id);
+	if (!colon || (size_t)(colon - h) >= sizeof(id))
+		return NULL;
+	memcpy(id, h, (size_t)(colon - h));
+	id[colon - h] = '\0';
+	a = account_by_id(id);
+	if (!a)
+		return NULL;
+	for (le = list_head(ua_calls(a->ua)); le; le = le->next) {
+		if (0 == str_cmp(call_id(le->data), colon + 1))
+			return le->data;
+	}
+	return NULL;
 }
 
 
-static void blf_destructor(void *arg)
+static void event_for_call(sipcore_event *e, int type, struct call *call)
 {
-	struct blf *b = arg;
-
-	list_unlink(&b->le);
-	mem_deref(b->sub);
-	mem_deref(b->id);
-	mem_deref(b->target);
+	memset(e, 0, sizeof(*e));
+	e->type = type;
+	if (!call)
+		return;
+	str_ncpy(e->account, account_id(call_get_ua(call)),
+		 sizeof(e->account));
+	handle(e->call, sizeof(e->call), call);
+	str_ncpy(e->peer_uri, call_peeruri(call), sizeof(e->peer_uri));
+	str_ncpy(e->peer_name, call_peername(call), sizeof(e->peer_name));
+	e->direction = call_is_outgoing(call) ? 2 : 1;
+	e->status = call_scode(call);
 }
 
 
-static void dtmf_destructor(void *arg)
+/* "Voice-Message: 2/1 (0/0)" in a message-summary body. */
+static void parse_mwi(sipcore_event *e, const char *body)
 {
-	struct dtmf_job *j = arg;
+	struct pl n, o;
 
-	tmr_cancel(&j->tmr);
-	list_unlink(&j->le);
-	mem_deref(j->callid);
-	mem_deref(j->keys);
+	if (0 == re_regex(body, str_len(body),
+			  "Voice-Message:[ \t]*[0-9]+/[0-9]+", NULL, &n, &o)) {
+		e->value = (int32_t)pl_u32(&n);
+		e->value2 = (int32_t)pl_u32(&o);
+	}
 }
 
 
 static void bevent_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 {
-	struct odict *od = NULL;
 	struct ua *ua = bevent_get_ua(event);
 	struct call *call = bevent_get_call(event);
-	char *json = NULL;
+	const char *text = bevent_get_text(event);
+	sipcore_event e;
+	int type = 0;
 	(void)arg;
 
 	switch (ev) {
-	case BEVENT_VU_TX:
-	case BEVENT_VU_RX:
-	case BEVENT_MODULE:
-		return;
 	case BEVENT_SIPSESS_CONN: {
 		/* A new INVITE: the account it is for takes it, and it rings
 		 * (CALL_INCOMING follows). A second one is call waiting. */
@@ -243,67 +235,460 @@ static void bevent_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 		struct call *call2 = NULL;
 		struct pl target;
 		int err;
-		pl_set_str(&target, bevent_get_text(event));
+		pl_set_str(&target, text);
 		err = ua_call_alloc(&call2, call_get_ua(call), VIDMODE_OFF,
 				    NULL, call, call_localuri(call), true);
 		if (!err)
 			err = call_connect(call2, &target);
 		if (err)
 			(void)call_notify_sipfrag(call, 500, "Call Error");
+		type = SIPCORE_EVENT_CALL_TRANSFERRING;
 		break;
 	}
+	case BEVENT_REGISTERING:   type = SIPCORE_EVENT_REGISTERING; break;
+	case BEVENT_REGISTER_OK:   type = SIPCORE_EVENT_REGISTERED; break;
+	case BEVENT_REGISTER_FAIL: type = SIPCORE_EVENT_REGISTER_FAILED; break;
+	case BEVENT_UNREGISTERING: type = SIPCORE_EVENT_UNREGISTERED; break;
+	case BEVENT_CALL_INCOMING: type = SIPCORE_EVENT_CALL_INCOMING; break;
+	case BEVENT_CALL_OUTGOING: type = SIPCORE_EVENT_CALL_OUTGOING; break;
+	case BEVENT_CALL_RINGING:  type = SIPCORE_EVENT_CALL_RINGING; break;
+	case BEVENT_CALL_PROGRESS: type = SIPCORE_EVENT_CALL_EARLY_MEDIA; break;
+	case BEVENT_CALL_ANSWERED: type = SIPCORE_EVENT_CALL_ANSWERED; break;
+	case BEVENT_CALL_ESTABLISHED:
+		type = SIPCORE_EVENT_CALL_ESTABLISHED;
+		break;
+	case BEVENT_CALL_CLOSED:   type = SIPCORE_EVENT_CALL_CLOSED; break;
+	case BEVENT_CALL_HOLD:     type = SIPCORE_EVENT_CALL_HELD_REMOTE; break;
+	case BEVENT_CALL_RESUME:
+		type = SIPCORE_EVENT_CALL_RESUMED_REMOTE;
+		break;
+	case BEVENT_CALL_DTMF_START: type = SIPCORE_EVENT_CALL_DTMF; break;
+	case BEVENT_CALL_MENC:     type = SIPCORE_EVENT_CALL_SECURE; break;
+	case BEVENT_CALL_TRANSFER_FAILED:
+		type = SIPCORE_EVENT_CALL_TRANSFER_FAILED;
+		break;
+	case BEVENT_CALL_REMOTE_SDP:
+		type = SIPCORE_EVENT_CALL_MEDIA_UPDATED;
+		break;
+	case BEVENT_MWI_NOTIFY:    type = SIPCORE_EVENT_MESSAGE_WAITING; break;
+	case BEVENT_AUDIO_ERROR:   type = SIPCORE_EVENT_AUDIO_ERROR; break;
+	default:
+		return;
+	}
+
+	event_for_call(&e, type, call);
+	if (!call && ua)
+		str_ncpy(e.account, account_id(ua), sizeof(e.account));
+	str_ncpy(e.text, text ? text : "", sizeof(e.text));
+	switch (type) {
+	case SIPCORE_EVENT_REGISTERED:
+		e.status = 200;
+		break;
+	case SIPCORE_EVENT_REGISTER_FAILED:
+		/* "401 Unauthorized" or an error text */
+		e.status = atoi(e.text);
+		break;
+	case SIPCORE_EVENT_CALL_DTMF:
+		e.value = text ? (unsigned char)text[0] : 0;
+		break;
+	case SIPCORE_EVENT_MESSAGE_WAITING:
+		parse_mwi(&e, e.text);
+		break;
 	default:
 		break;
 	}
-	if (odict_alloc(&od, 16))
-		return;
-	(void)bevent_odict_encode(od, event);
-	if (!ua && call)
-		ua = call_get_ua(call);
-	if (ua)
-		(void)odict_entry_add(od, "account", ODICT_STRING,
-				      account_id(ua));
-	if (call) {
-		(void)odict_entry_add(od, "call", ODICT_STRING,
-				      handle(call));
-		(void)odict_entry_add(od, "onhold", ODICT_BOOL,
-				      call_is_onhold(call));
-	}
-	if (0 == re_sdprintf(&json, "%H", json_encode_odict, od))
-		deliver(json);
-	mem_deref(json);
-	mem_deref(od);
+	push(&e);
 }
 
 
-static struct call *find_call(const char *h)
+/* Running a function on the engine thread and waiting for it. */
+
+static int run(int (*fn)(void *), void *arg)
 {
-	const char *slash = strchr(h, ':');
-	struct account_ref *a;
-	char id[64];
-	struct le *le;
+	struct job j;
+	int err;
 
-	if (!slash || (size_t)(slash - h) >= sizeof(id))
-		return NULL;
-	memcpy(id, h, (size_t)(slash - h));
-	id[slash - h] = '\0';
-	a = account_by_id(id);
-	if (!a)
-		return NULL;
-	for (le = list_head(ua_calls(a->ua)); le; le = le->next) {
-		if (0 == str_cmp(call_id(le->data), slash + 1))
-			return le->data;
+	if (!g.running)
+		return ENODEV;
+	if (thrd_equal(thrd_current(), g.thread))
+		return fn(arg);
+	memset(&j, 0, sizeof(j));
+	j.fn = fn;
+	j.arg = arg;
+	mtx_init(&j.lock, mtx_plain);
+	cnd_init(&j.cond);
+	err = mqueue_push(g.mq, MQ_JOB, &j);
+	if (!err) {
+		mtx_lock(&j.lock);
+		while (!j.done)
+			cnd_wait(&j.cond, &j.lock);
+		mtx_unlock(&j.lock);
+		err = j.ret;
 	}
-	return NULL;
+	cnd_destroy(&j.cond);
+	mtx_destroy(&j.lock);
+	return err;
 }
 
 
-/* DTMF: each key is held for 100 ms, then 60 ms of pause, as a desk
- * phone sends it. */
+static void mq_handler(int id, void *data, void *arg)
+{
+	(void)arg;
+
+	if (id == MQ_JOB) {
+		struct job *j = data;
+		j->ret = j->fn(j->arg);
+		mtx_lock(&j->lock);
+		j->done = true;
+		cnd_signal(&j->cond);
+		mtx_unlock(&j->lock);
+	}
+	else if (id == MQ_STOP) {
+		struct le *le;
+		/* The engine's own references go first: ua_stop_all waits
+		 * while anyone else holds a user agent. Then it unregisters
+		 * every account and the exit handler ends the loop. */
+		for (le = g.accounts.head; le; le = le->next) {
+			struct account_ref *ref = le->data;
+			ref->ua = mem_deref(ref->ua);
+		}
+		ua_stop_all(false);
+	}
+}
+
+
+/* Accounts */
+
+struct account_args {
+	const char *id;
+	const sipcore_account *a;
+	int32_t on;
+};
+
+
+static const char *transport_name(int32_t t)
+{
+	switch (t) {
+	case SIPCORE_TCP: return "tcp";
+	case SIPCORE_TLS: return "tls";
+	case SIPCORE_WS:  return "ws";
+	case SIPCORE_WSS: return "wss";
+	default:          return "udp";
+	}
+}
+
+
+/* "opus,G722,PCMU" in the names baresip's codecs register under. */
+static int codec_list(struct mbuf *mb, const char *codecs)
+{
+	struct pl rest, name;
+	int err = 0;
+	bool first = true;
+
+	pl_set_str(&rest, codecs);
+	while (!err && 0 == re_regex(rest.p, rest.l, "[^,]+", &name)) {
+		const char *full = NULL;
+		if (0 == pl_strcasecmp(&name, "opus"))
+			full = "opus/48000/2";
+		else if (0 == pl_strcasecmp(&name, "G722"))
+			full = "G722/16000/1";
+		if (full)
+			err = mbuf_printf(mb, "%s%s", first ? "" : ",", full);
+		else
+			err = mbuf_printf(mb, "%s%r", first ? "" : ",", &name);
+		first = false;
+		rest.l -= (size_t)(name.p + name.l - rest.p);
+		rest.p = name.p + name.l;
+		if (rest.l && rest.p[0] == ',') {
+			rest.p++;
+			rest.l--;
+		}
+	}
+	return err;
+}
+
+
+static int do_account_add(void *arg)
+{
+	struct account_args *x = arg;
+	const sipcore_account *a = x->a;
+	struct account_ref *ref = NULL;
+	struct ua *ua = NULL;
+	struct account *acc;
+	struct mbuf *mb;
+	char *line = NULL;
+	int err;
+
+	if (!x->id || !*x->id || strchr(x->id, ':') ||
+	    strlen(x->id) >= 64 || !a || !a->aor)
+		return EINVAL;
+	if (account_by_id(x->id))
+		return EALREADY;
+
+	/* The address and what is safe in parameters; the password, the
+	 * name and the proxy are set below, so any character works. */
+	mb = mbuf_alloc(256);
+	if (!mb)
+		return ENOMEM;
+	err  = mbuf_printf(mb, "<%s;transport=%s>;regint=%d;mwi=%s",
+			   a->aor, transport_name(a->transport),
+			   a->register_seconds,
+			   a->message_waiting ? "yes" : "no");
+	if (a->codecs && *a->codecs) {
+		err |= mbuf_printf(mb, ";audio_codecs=");
+		err |= codec_list(mb, a->codecs);
+	}
+	if (a->audio_source && *a->audio_source)
+		err |= mbuf_printf(mb, ";audio_source=%s", a->audio_source);
+	if (a->audio_player && *a->audio_player)
+		err |= mbuf_printf(mb, ";audio_player=%s", a->audio_player);
+	if (a->keepalive)
+		err |= mbuf_printf(mb, ";sipnat=outbound");
+	if (err)
+		goto out;
+	mb->pos = 0;
+	err = mbuf_strdup(mb, &line, mb->end);
+	if (err)
+		goto out;
+	err = ua_alloc(&ua, line);
+	if (err)
+		goto out;
+	acc = ua_account(ua);
+	if (a->display_name && *a->display_name)
+		err |= account_set_display_name(acc, a->display_name);
+	if (a->auth_user && *a->auth_user)
+		err |= account_set_auth_user(acc, a->auth_user);
+	if (a->password)
+		err |= account_set_auth_pass(acc, a->password);
+	if (a->outbound && *a->outbound)
+		err |= account_set_outbound(acc, a->outbound, 0);
+	switch (a->media_encryption) {
+	case SIPCORE_MEDIA_SDES_OPTIONAL:
+		err |= account_set_mediaenc(acc, "srtp");
+		break;
+	case SIPCORE_MEDIA_SDES:
+		err |= account_set_mediaenc(acc, "srtp-mand");
+		break;
+	case SIPCORE_MEDIA_DTLS:
+		err |= account_set_mediaenc(acc, "dtls_srtp");
+		break;
+	default:
+		break;
+	}
+	switch (a->media_nat) {
+	case SIPCORE_NAT_STUN:
+		err |= account_set_medianat(acc, "stun");
+		break;
+	case SIPCORE_NAT_TURN:
+		err |= account_set_medianat(acc, "turn");
+		break;
+	case SIPCORE_NAT_ICE:
+		err |= account_set_medianat(acc, "ice");
+		break;
+	default:
+		break;
+	}
+	if (a->stun_server && *a->stun_server)
+		err |= account_set_stun_uri(acc, a->stun_server);
+	if (a->stun_user && *a->stun_user)
+		err |= account_set_stun_user(acc, a->stun_user);
+	if (a->stun_password && *a->stun_password)
+		err |= account_set_stun_pass(acc, a->stun_password);
+	if (err)
+		goto out;
+	err = ua_update_account(ua);
+	if (err)
+		goto out;
+
+	ref = mem_zalloc(sizeof(*ref), NULL);
+	if (!ref || str_dup(&ref->id, x->id)) {
+		err = ENOMEM;
+		goto out;
+	}
+	/* baresip's list owns the user agent; the engine keeps a reference
+	 * of its own until the account is removed. */
+	ref->ua = mem_ref(ua);
+	list_append(&g.accounts, &ref->le, ref);
+	ua = NULL;
+	if (a->register_seconds > 0)
+		err = ua_register(ref->ua);
+ out:
+	if (ref && !ref->ua) {
+		mem_deref(ref->id);
+		mem_deref(ref);
+	}
+	if (ua)
+		(void)ua_destroy(ua);
+	mem_deref(line);
+	mem_deref(mb);
+	return err;
+}
+
+
+/* destroy: unregister and take the user agent out of baresip's list; at
+ * shutdown ua_stop_all has done that already. */
+static void account_free(struct account_ref *ref, bool destroy)
+{
+	struct le *le = g.blfs.head;
+
+	while (le) {
+		struct blf *b = le->data;
+		le = le->next;
+		if (0 == str_cmp(b->account, ref->id))
+			mem_deref(b);
+	}
+	list_unlink(&ref->le);
+	if (destroy)
+		(void)ua_destroy(ref->ua);
+	mem_deref(ref->ua);
+	mem_deref(ref->id);
+	mem_deref(ref);
+}
+
+
+static int do_account_remove(void *arg)
+{
+	struct account_args *x = arg;
+	struct account_ref *ref = account_by_id(x->id);
+
+	if (!ref)
+		return ENOENT;
+	account_free(ref, true);
+	return 0;
+}
+
+
+static int do_account_register(void *arg)
+{
+	struct account_args *x = arg;
+	struct account_ref *ref = account_by_id(x->id);
+
+	if (!ref)
+		return ENOENT;
+	if (x->on)
+		return ua_register(ref->ua);
+	ua_unregister(ref->ua);
+	return 0;
+}
+
+
+int sipcore_account_add(const char *id, const sipcore_account *a)
+{
+	struct account_args x = {id, a, 0};
+	return run(do_account_add, &x);
+}
+
+
+int sipcore_account_remove(const char *id)
+{
+	struct account_args x = {id, NULL, 0};
+	return run(do_account_remove, &x);
+}
+
+
+int sipcore_account_register(const char *id, int32_t on)
+{
+	struct account_args x = {id, NULL, on};
+	return run(do_account_register, &x);
+}
+
+
+/* Calls */
+
+struct call_args {
+	const char *call;
+	const char *other;
+	const char *uri;
+	int32_t value;
+	char *out;
+	size_t out_size;
+	sipcore_call_info *info;
+	int32_t max;
+};
+
+
+static int do_dial(void *arg)
+{
+	struct call_args *x = arg;
+	struct account_ref *a = account_by_id(x->call);
+	struct call *call = NULL;
+	int err;
+
+	if (!a)
+		return ENOENT;
+	if (!x->uri || !*x->uri)
+		return EINVAL;
+	err = ua_connect(a->ua, &call, NULL, x->uri, VIDMODE_OFF);
+	if (!err && x->out && x->out_size)
+		handle(x->out, x->out_size, call);
+	return err;
+}
+
+
+static int do_answer(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+
+	if (!call)
+		return ENOENT;
+	return ua_answer(call_get_ua(call), call, VIDMODE_OFF);
+}
+
+
+static int do_hangup(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+
+	if (!call)
+		return ENOENT;
+	ua_hangup(call_get_ua(call), call, (uint16_t)x->value,
+		  x->value == 486 ? "Busy Here" :
+		  x->value == 603 ? "Decline" : NULL);
+	return 0;
+}
+
+
+static int do_hold(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+
+	if (!call)
+		return ENOENT;
+	return call_hold(call, x->value != 0);
+}
+
+
+static int do_mute(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+
+	if (!call || !call_audio(call))
+		return ENOENT;
+	audio_mute(call_audio(call), x->value != 0);
+	return 0;
+}
+
+
+static void dtmf_destructor(void *arg)
+{
+	struct dtmf_job *j = arg;
+
+	tmr_cancel(&j->tmr);
+	list_unlink(&j->le);
+	mem_deref(j->call);
+	mem_deref(j->keys);
+}
+
+
+/* Each key is held for 100 ms, then 60 ms of pause, as a desk phone does. */
 static void dtmf_step(void *arg)
 {
 	struct dtmf_job *j = arg;
-	struct call *call = find_call(j->callid);
+	struct call *call = find_call(j->call);
 
 	if (!call) {
 		mem_deref(j);
@@ -314,8 +699,10 @@ static void dtmf_step(void *arg)
 		j->down = false;
 		j->pos++;
 		if (!j->keys[j->pos]) {
-			emitf("{\"type\":\"dtmf_sent\",\"call\":\"%s\","
-			      "\"keys\":\"%s\"}", j->callid, j->keys);
+			sipcore_event e;
+			event_for_call(&e, SIPCORE_EVENT_DTMF_SENT, call);
+			str_ncpy(e.text, j->keys, sizeof(e.text));
+			push(&e);
 			mem_deref(j);
 			return;
 		}
@@ -325,6 +712,202 @@ static void dtmf_step(void *arg)
 	(void)call_send_digit(call, j->keys[j->pos]);
 	j->down = true;
 	tmr_start(&j->tmr, 100, dtmf_step, j);
+}
+
+
+static int do_dtmf(void *arg)
+{
+	struct call_args *x = arg;
+	struct dtmf_job *j;
+
+	if (!find_call(x->call))
+		return ENOENT;
+	if (!x->uri || !*x->uri || strspn(x->uri, "0123456789*#ABCD") !=
+	    strlen(x->uri))
+		return EINVAL;
+	j = mem_zalloc(sizeof(*j), dtmf_destructor);
+	if (!j || str_dup(&j->call, x->call) || str_dup(&j->keys, x->uri)) {
+		mem_deref(j);
+		return ENOMEM;
+	}
+	list_append(&g.dtmfs, &j->le, j);
+	tmr_start(&j->tmr, 0, dtmf_step, j);
+	return 0;
+}
+
+
+static int do_transfer(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+
+	if (!call)
+		return ENOENT;
+	return call_transfer(call, x->uri);
+}
+
+
+static int do_attended(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+	struct call *consult = find_call(x->other);
+
+	if (!call || !consult)
+		return ENOENT;
+	return call_replace_transfer(call, consult);
+}
+
+
+/* Every call is taken off hold and the mixminus filter sends each far
+ * side the local audio mixed with the others'. */
+static int do_conference(void *arg)
+{
+	struct call_args *x = arg;
+	struct le *le, *cle;
+
+	for (le = list_head(uag_list()); le; le = le->next) {
+		for (cle = list_head(ua_calls(le->data)); cle;
+		     cle = cle->next) {
+			struct call *c = cle->data;
+			if (x->value && call_is_onhold(c))
+				(void)call_hold(c, false);
+			if (call_audio(c))
+				audio_set_conference(call_audio(c),
+						     x->value != 0);
+		}
+	}
+	return 0;
+}
+
+
+static void call_info(sipcore_call_info *o, struct call *c)
+{
+	struct audio *au = call_audio(c);
+	const struct aucodec *ac = au ? audio_codec(au, true) : NULL;
+
+	memset(o, 0, sizeof(*o));
+	handle(o->call, sizeof(o->call), c);
+	str_ncpy(o->account, account_id(call_get_ua(c)), sizeof(o->account));
+	str_ncpy(o->peer_uri, call_peeruri(c), sizeof(o->peer_uri));
+	str_ncpy(o->peer_name, call_peername(c), sizeof(o->peer_name));
+	str_ncpy(o->codec, ac ? ac->name : "", sizeof(o->codec));
+	switch (call_state(c)) {
+	case CALL_STATE_INCOMING:   o->state = SIPCORE_CALL_INCOMING; break;
+	case CALL_STATE_OUTGOING:   o->state = SIPCORE_CALL_OUTGOING; break;
+	case CALL_STATE_RINGING:    o->state = SIPCORE_CALL_RINGING; break;
+	case CALL_STATE_EARLY:      o->state = SIPCORE_CALL_EARLY; break;
+	case CALL_STATE_ESTABLISHED:
+		o->state = SIPCORE_CALL_ESTABLISHED;
+		break;
+	default:                    o->state = SIPCORE_CALL_TERMINATED; break;
+	}
+	o->direction = call_is_outgoing(c) ? 2 : 1;
+	o->on_hold = call_is_onhold(c);
+	o->muted = au && audio_ismuted(au);
+	o->secure = au && stream_is_secure(audio_strm(au));
+	o->srate = ac ? (int32_t)ac->srate : 0;
+	o->duration_s = (int32_t)call_duration(c);
+}
+
+
+static int do_call_info(void *arg)
+{
+	struct call_args *x = arg;
+	struct call *call = find_call(x->call);
+
+	if (!call)
+		return ENOENT;
+	call_info(x->info, call);
+	return 0;
+}
+
+
+static int do_calls(void *arg)
+{
+	struct call_args *x = arg;
+	struct le *le, *cle;
+	int n = 0;
+
+	for (le = g.accounts.head; le; le = le->next) {
+		struct account_ref *a = le->data;
+		for (cle = list_head(ua_calls(a->ua)); cle; cle = cle->next) {
+			if (x->info && n < x->max)
+				call_info(&x->info[n], cle->data);
+			n++;
+		}
+	}
+	x->value = n;
+	return 0;
+}
+
+
+int sipcore_call_dial(const char *account, const char *uri, char *call,
+		      size_t call_size)
+{
+	struct call_args x = {account, NULL, uri, 0, call, call_size, NULL, 0};
+	return run(do_dial, &x);
+}
+
+
+#define CALL_FN(name, fn, uri_, val_) \
+	int name { struct call_args x = {call, NULL, uri_, val_, NULL, 0, \
+					 NULL, 0}; return run(fn, &x); }
+
+CALL_FN(sipcore_call_answer(const char *call), do_answer, NULL, 0)
+CALL_FN(sipcore_call_hangup(const char *call, int32_t status), do_hangup,
+	NULL, status)
+CALL_FN(sipcore_call_hold(const char *call, int32_t hold), do_hold, NULL,
+	hold)
+CALL_FN(sipcore_call_mute(const char *call, int32_t mute), do_mute, NULL,
+	mute)
+CALL_FN(sipcore_call_dtmf(const char *call, const char *keys), do_dtmf, keys,
+	0)
+CALL_FN(sipcore_call_transfer(const char *call, const char *uri),
+	do_transfer, uri, 0)
+
+
+int sipcore_call_attended(const char *call, const char *consult)
+{
+	struct call_args x = {call, consult, NULL, 0, NULL, 0, NULL, 0};
+	return run(do_attended, &x);
+}
+
+
+int sipcore_conference(int32_t on)
+{
+	struct call_args x = {NULL, NULL, NULL, on, NULL, 0, NULL, 0};
+	return run(do_conference, &x);
+}
+
+
+int sipcore_call_info_get(const char *call, sipcore_call_info *out)
+{
+	struct call_args x = {call, NULL, NULL, 0, NULL, 0, out, 1};
+	if (!out)
+		return EINVAL;
+	return run(do_call_info, &x);
+}
+
+
+int sipcore_calls(sipcore_call_info *out, int32_t max)
+{
+	struct call_args x = {NULL, NULL, NULL, 0, NULL, 0, out, max};
+	int err = run(do_calls, &x);
+	return err ? -err : x.value;
+}
+
+
+/* Busy lamps */
+
+static void blf_destructor(void *arg)
+{
+	struct blf *b = arg;
+
+	list_unlink(&b->le);
+	mem_deref(b->sub);
+	mem_deref(b->account);
+	mem_deref(b->target);
 }
 
 
@@ -338,26 +921,17 @@ static int blf_auth(char **username, char **password, const char *realm,
 static void blf_notify(struct sip *sip, const struct sip_msg *msg, void *arg)
 {
 	struct blf *b = arg;
-	struct odict *od = NULL;
-	char *json = NULL;
-	char *body = NULL;
+	sipcore_event e;
 
 	(void)sip_treply(NULL, sip, msg, 200, "OK");
+	memset(&e, 0, sizeof(e));
+	e.type = SIPCORE_EVENT_DIALOG;
+	str_ncpy(e.account, b->account, sizeof(e.account));
+	str_ncpy(e.peer_uri, b->target, sizeof(e.peer_uri));
 	if (mbuf_get_left(msg->mb))
-		(void)re_sdprintf(&body, "%b", mbuf_buf(msg->mb),
-				  mbuf_get_left(msg->mb));
-	if (odict_alloc(&od, 8))
-		goto out;
-	(void)odict_entry_add(od, "type", ODICT_STRING, "blf_notify");
-	(void)odict_entry_add(od, "account", ODICT_STRING, b->id);
-	(void)odict_entry_add(od, "target", ODICT_STRING, b->target);
-	(void)odict_entry_add(od, "body", ODICT_STRING, body ? body : "");
-	if (0 == re_sdprintf(&json, "%H", json_encode_odict, od))
-		deliver(json);
- out:
-	mem_deref(json);
-	mem_deref(od);
-	mem_deref(body);
+		(void)re_snprintf(e.text, sizeof(e.text), "%b",
+				  mbuf_buf(msg->mb), mbuf_get_left(msg->mb));
+	push(&e);
 }
 
 
@@ -365,32 +939,43 @@ static void blf_close(int err, const struct sip_msg *msg,
 		      const struct sipevent_substate *substate, void *arg)
 {
 	struct blf *b = arg;
+	sipcore_event e;
 	(void)substate;
 
-	emitf("{\"type\":\"blf_closed\",\"account\":\"%s\",\"target\":\"%s\","
-	      "\"error\":%d,\"status\":%u}", b->id, b->target, err,
-	      msg ? msg->scode : 0);
+	memset(&e, 0, sizeof(e));
+	e.type = SIPCORE_EVENT_SUBSCRIPTION_ENDED;
+	e.status = msg ? msg->scode : 0;
+	e.value = err;
+	str_ncpy(e.account, b->account, sizeof(e.account));
+	str_ncpy(e.peer_uri, b->target, sizeof(e.peer_uri));
+	push(&e);
 	mem_deref(b);
 }
 
 
-static int cmd_blf(struct account_ref *a, const char *target)
+static int do_subscribe(void *arg)
 {
+	struct call_args *x = arg;
+	struct account_ref *a = account_by_id(x->call);
 	const char *routev[1];
-	struct account *acc = ua_account(a->ua);
+	struct account *acc;
 	struct blf *b;
 	int err;
 
+	if (!a)
+		return ENOENT;
+	if (!x->uri || !*x->uri)
+		return EINVAL;
+	acc = ua_account(a->ua);
 	b = mem_zalloc(sizeof(*b), blf_destructor);
 	if (!b)
 		return ENOMEM;
-	b->ua = a->ua;
-	err  = str_dup(&b->id, a->id);
-	err |= str_dup(&b->target, target);
+	err  = str_dup(&b->account, a->id);
+	err |= str_dup(&b->target, x->uri);
 	if (err)
 		goto out;
 	routev[0] = ua_outbound(a->ua);
-	err = sipevent_subscribe(&b->sub, uag_sipevent_sock(), target, NULL,
+	err = sipevent_subscribe(&b->sub, uag_sipevent_sock(), x->uri, NULL,
 				 account_aor(acc), "dialog", NULL, 600,
 				 ua_cuser(a->ua), routev, routev[0] ? 1 : 0,
 				 blf_auth, acc, true, NULL, blf_notify,
@@ -406,276 +991,243 @@ static int cmd_blf(struct account_ref *a, const char *target)
 }
 
 
-/* A local conference: every call is taken off hold and the mixminus
- * filter sends each far side the local audio mixed with the others'. */
-static int conference(bool on)
+static int do_unsubscribe(void *arg)
 {
-	struct le *le, *cle;
-	int n = 0;
+	struct call_args *x = arg;
+	struct le *le;
 
-	for (le = list_head(uag_list()); le; le = le->next) {
-		for (cle = list_head(ua_calls(le->data)); cle;
-		     cle = cle->next) {
-			struct call *c = cle->data;
-			if (on && call_is_onhold(c))
-				(void)call_hold(c, false);
-			audio_set_conference(call_audio(c), on);
-			n++;
+	for (le = g.blfs.head; le; le = le->next) {
+		struct blf *b = le->data;
+		if (0 == str_cmp(b->account, x->call) &&
+		    0 == str_cmp(b->target, x->uri)) {
+			mem_deref(b);
+			return 0;
 		}
 	}
-	emitf("{\"type\":\"conference\",\"on\":%s,\"calls\":%d}",
-	      on ? "true" : "false", n);
+	return ENOENT;
+}
+
+
+int sipcore_subscribe_dialog(const char *account, const char *uri)
+{
+	struct call_args x = {account, NULL, uri, 0, NULL, 0, NULL, 0};
+	return run(do_subscribe, &x);
+}
+
+
+int sipcore_unsubscribe_dialog(const char *account, const char *uri)
+{
+	struct call_args x = {account, NULL, uri, 0, NULL, 0, NULL, 0};
+	return run(do_unsubscribe, &x);
+}
+
+
+/* Audio */
+
+struct audio_args {
+	int32_t role;
+	const char *driver;
+	const char *device;
+	sipcore_audio_device *out;
+	int32_t max;
+	int32_t n;
+	int32_t a, b;
+};
+
+
+static void add_device(struct audio_args *x, const char *driver,
+		       const char *name, bool is_default)
+{
+	if (x->out && x->n < x->max) {
+		sipcore_audio_device *d = &x->out[x->n];
+		memset(d, 0, sizeof(*d));
+		str_ncpy(d->driver, driver, sizeof(d->driver));
+		str_ncpy(d->name, name, sizeof(d->name));
+		d->is_default = is_default;
+	}
+	x->n++;
+}
+
+
+static int do_devices(void *arg)
+{
+	struct audio_args *x = arg;
+	struct list *l = x->role == SIPCORE_AUDIO_INPUT ? baresip_ausrcl() :
+		baresip_auplayl();
+	struct le *le;
+
+	for (le = list_head(l); le; le = le->next) {
+		/* struct ausrc and struct auplay start alike: le, name,
+		 * dev_list. */
+		const char *driver;
+		struct list *devs;
+		struct le *dle;
+		if (x->role == SIPCORE_AUDIO_INPUT) {
+			struct ausrc *s = le->data;
+			driver = s->name;
+			devs = &s->dev_list;
+		}
+		else {
+			struct auplay *p = le->data;
+			driver = p->name;
+			devs = &p->dev_list;
+		}
+		if (0 == str_cmp(driver, "sctest"))
+			continue;
+		if (!list_head(devs)) {
+			add_device(x, driver, "default", true);
+			continue;
+		}
+		for (dle = list_head(devs); dle; dle = dle->next) {
+			struct mediadev *d = dle->data;
+			add_device(x, driver, d->name,
+				   x->role == SIPCORE_AUDIO_INPUT ?
+				   d->src.is_default : d->play.is_default);
+		}
+	}
 	return 0;
 }
 
 
-static void emit_calls(void)
+static int do_select(void *arg)
 {
-	struct le *le;
-	char *s = NULL;
-	struct mbuf *mb = mbuf_alloc(256);
-	bool first = true;
+	struct audio_args *x = arg;
+	struct config_audio *cfg = &conf_config()->audio;
+	struct le *le, *cle;
 
-	if (!mb)
-		return;
-	(void)mbuf_printf(mb, "{\"type\":\"calls\",\"calls\":[");
+	if (!x->driver || !*x->driver)
+		return EINVAL;
+	switch (x->role) {
+	case SIPCORE_AUDIO_INPUT:
+		if (!ausrc_find(baresip_ausrcl(), x->driver))
+			return ENOENT;
+		str_ncpy(cfg->src_mod, x->driver, sizeof(cfg->src_mod));
+		str_ncpy(cfg->src_dev, x->device ? x->device : "",
+			 sizeof(cfg->src_dev));
+		break;
+	case SIPCORE_AUDIO_OUTPUT:
+		if (!auplay_find(baresip_auplayl(), x->driver))
+			return ENOENT;
+		str_ncpy(cfg->play_mod, x->driver, sizeof(cfg->play_mod));
+		str_ncpy(cfg->play_dev, x->device ? x->device : "",
+			 sizeof(cfg->play_dev));
+		break;
+	case SIPCORE_AUDIO_RINGER:
+		if (!auplay_find(baresip_auplayl(), x->driver))
+			return ENOENT;
+		str_ncpy(cfg->alert_mod, x->driver, sizeof(cfg->alert_mod));
+		str_ncpy(cfg->alert_dev, x->device ? x->device : "",
+			 sizeof(cfg->alert_dev));
+		return 0;
+	default:
+		return EINVAL;
+	}
+	/* The calls running now switch too. */
 	for (le = list_head(uag_list()); le; le = le->next) {
-		struct ua *ua = le->data;
-		struct le *cle;
-		for (cle = list_head(ua_calls(ua)); cle; cle = cle->next) {
-			struct call *c = cle->data;
-			struct audio *au = call_audio(c);
-			const struct aucodec *ac = au ? audio_codec(au, true)
-				: NULL;
-			bool secure = au && stream_is_secure(audio_strm(au));
-			(void)mbuf_printf(mb, "%s{\"call\":\"%s\","
-					  "\"account\":\"%s\","
-					  "\"state\":\"%s\",\"onhold\":%s,"
-					  "\"codec\":\"%s\",\"srate\":%u,"
-					  "\"secure\":%s}",
-					  first ? "" : ",",
-					  handle(c), account_id(ua),
-					  call_statename(c),
-					  call_is_onhold(c) ? "true" : "false",
-					  ac ? ac->name : "",
-					  ac ? ac->srate : 0,
-					  secure ? "true" : "false");
-			first = false;
+		for (cle = list_head(ua_calls(le->data)); cle;
+		     cle = cle->next) {
+			struct audio *au = call_audio(cle->data);
+			if (!au)
+				continue;
+			if (x->role == SIPCORE_AUDIO_INPUT)
+				(void)audio_set_source(au, cfg->src_mod,
+						       cfg->src_dev);
+			else
+				(void)audio_set_player(au, cfg->play_mod,
+						       cfg->play_dev);
 		}
 	}
-	(void)mbuf_printf(mb, "]}");
-	mb->pos = 0;
-	if (0 == mbuf_strdup(mb, &s, mb->end))
-		deliver(s);
-	mem_deref(s);
-	mem_deref(mb);
+	return 0;
 }
 
 
-static void run_command(char *line)
+int sipcore_audio_devices(int32_t role, sipcore_audio_device *out,
+			  int32_t max)
 {
-	char *argv[3] = {NULL, NULL, NULL};
-	int argc = 0;
-	char *p = line;
-	struct account_ref *a;
-	struct call *call;
-	int err = 0;
-
-	/* The first two words split off; the rest is one argument. */
-	while (*p == ' ')
-		p++;
-	while (*p && argc < 3) {
-		argv[argc++] = p;
-		if (argc == 3)
-			break;
-		while (*p && *p != ' ')
-			p++;
-		if (!*p)
-			break;
-		*p++ = '\0';
-		while (*p == ' ')
-			p++;
-	}
-	if (!argc)
-		return;
-
-#define NEED(n) if (argc < (n)) { emit_error(argv[0], EINVAL, "arguments"); return; }
-#define CALL(i) call = find_call(argv[i]); \
-	if (!call) { emit_error(argv[0], ENOENT, "no such call"); return; }
-
-	if (0 == str_cmp(argv[0], "ping")) {
-		emitf("{\"type\":\"pong\"}");
-	}
-	else if (0 == str_cmp(argv[0], "account")) {
-		struct ua *ua = NULL;
-		NEED(3);
-		if (account_by_id(argv[1])) {
-			emit_error(argv[0], EALREADY, "account exists");
-			return;
-		}
-		err = ua_alloc(&ua, argv[2]);
-		if (err) {
-			emit_error(argv[0], err, "account line");
-			return;
-		}
-		a = mem_zalloc(sizeof(*a), account_destructor);
-		if (!a || str_dup(&a->id, argv[1])) {
-			mem_deref(a);
-			emit_error(argv[0], ENOMEM, "");
-			return;
-		}
-		a->ua = ua;
-		list_append(&g.accounts, &a->le, a);
-		emitf("{\"type\":\"account_added\",\"account\":\"%s\","
-		      "\"aor\":\"%s\"}", a->id, account_aor(ua_account(ua)));
-		if (account_regint(ua_account(ua)))
-			err = ua_register(ua);
-	}
-	else if (0 == str_cmp(argv[0], "unregister")) {
-		NEED(2);
-		a = account_by_id(argv[1]);
-		if (!a) {
-			emit_error(argv[0], ENOENT, "no such account");
-			return;
-		}
-		ua_unregister(a->ua);
-		mem_deref(a->ua);
-		mem_deref(a);
-	}
-	else if (0 == str_cmp(argv[0], "dial")) {
-		NEED(3);
-		a = account_by_id(argv[1]);
-		if (!a) {
-			emit_error(argv[0], ENOENT, "no such account");
-			return;
-		}
-		err = ua_connect(a->ua, &call, NULL, argv[2], VIDMODE_OFF);
-		if (!err)
-			emitf("{\"type\":\"dialing\",\"account\":\"%s\","
-			      "\"call\":\"%s\",\"peer\":\"%s\"}", a->id,
-			      handle(call), argv[2]);
-	}
-	else if (0 == str_cmp(argv[0], "answer")) {
-		NEED(2);
-		CALL(1);
-		err = ua_answer(call_get_ua(call), call, VIDMODE_OFF);
-	}
-	else if (0 == str_cmp(argv[0], "decline")) {
-		NEED(2);
-		CALL(1);
-		ua_hangup(call_get_ua(call), call, 486, "Busy Here");
-	}
-	else if (0 == str_cmp(argv[0], "hangup")) {
-		NEED(2);
-		CALL(1);
-		ua_hangup(call_get_ua(call), call, 0, NULL);
-	}
-	else if (0 == str_cmp(argv[0], "hold") ||
-		 0 == str_cmp(argv[0], "resume")) {
-		NEED(2);
-		CALL(1);
-		err = call_hold(call, 0 == str_cmp(argv[0], "hold"));
-		if (!err)
-			emitf("{\"type\":\"%s\",\"call\":\"%s\"}",
-			      0 == str_cmp(argv[0], "hold") ? "held" :
-			      "resumed", handle(call));
-	}
-	else if (0 == str_cmp(argv[0], "dtmf")) {
-		struct dtmf_job *j;
-		NEED(3);
-		CALL(1);
-		j = mem_zalloc(sizeof(*j), dtmf_destructor);
-		if (!j || str_dup(&j->callid, argv[1]) ||
-		    str_dup(&j->keys, argv[2])) {
-			mem_deref(j);
-			emit_error(argv[0], ENOMEM, "");
-			return;
-		}
-		list_append(&g.dtmfs, &j->le, j);
-		tmr_start(&j->tmr, 0, dtmf_step, j);
-	}
-	else if (0 == str_cmp(argv[0], "transfer")) {
-		NEED(3);
-		CALL(1);
-		err = call_transfer(call, argv[2]);
-	}
-	else if (0 == str_cmp(argv[0], "attended")) {
-		struct call *consult;
-		NEED(3);
-		CALL(1);
-		consult = find_call(argv[2]);
-		if (!consult) {
-			emit_error(argv[0], ENOENT, "no such consult call");
-			return;
-		}
-		err = call_replace_transfer(call, consult);
-	}
-	else if (0 == str_cmp(argv[0], "conference")) {
-		NEED(2);
-		err = conference(0 == str_cmp(argv[1], "on"));
-	}
-	else if (0 == str_cmp(argv[0], "blf")) {
-		NEED(3);
-		a = account_by_id(argv[1]);
-		if (!a) {
-			emit_error(argv[0], ENOENT, "no such account");
-			return;
-		}
-		err = cmd_blf(a, argv[2]);
-	}
-	else if (0 == str_cmp(argv[0], "tone")) {
-		NEED(2);
-		testaudio_set_tone(atoi(argv[1]));
-		emitf("{\"type\":\"tone\",\"hz\":%d}", atoi(argv[1]));
-	}
-	else if (0 == str_cmp(argv[0], "hears")) {
-		char *s = NULL;
-		if (0 == re_sdprintf(&s, "%H", testaudio_hears_json, NULL))
-			deliver(s);
-		mem_deref(s);
-	}
-	else if (0 == str_cmp(argv[0], "selfsigned")) {
-		/* A throwaway certificate for the TLS listener, for the
-		 * self-test's calls to itself. */
-		err = tls_set_selfsigned_ec(uag_tls(), "sipcore self-test",
-					    "prime256v1");
-		if (!err)
-			emitf("{\"type\":\"selfsigned\"}");
-	}
-	else if (0 == str_cmp(argv[0], "trace")) {
-		NEED(2);
-		uag_enable_sip_trace(0 == str_cmp(argv[1], "on"));
-		emitf("{\"type\":\"trace\",\"on\":%s}",
-		      0 == str_cmp(argv[1], "on") ? "true" : "false");
-	}
-	else if (0 == str_cmp(argv[0], "calls")) {
-		emit_calls();
-	}
-	else {
-		emit_error(argv[0], ENOTSUP, "unknown command");
-		return;
-	}
-	if (err)
-		emit_error(argv[0], err, "");
-#undef NEED
-#undef CALL
+	struct audio_args x = {role, NULL, NULL, out, max, 0, 0, 0};
+	int err = run(do_devices, &x);
+	return err ? -err : x.n;
 }
 
 
-static void mq_handler(int id, void *data, void *arg)
+int sipcore_audio_select(int32_t role, const char *driver,
+			 const char *device)
+{
+	struct audio_args x = {role, driver, device, NULL, 0, 0, 0, 0};
+	return run(do_select, &x);
+}
+
+
+int sipcore_audio_processing(int32_t echo_cancel, int32_t noise_suppress)
+{
+	speexaec_set(echo_cancel != 0, noise_suppress != 0);
+	return 0;
+}
+
+
+/* Tests */
+
+int sipcore_test_tone(int32_t hz)
+{
+	testaudio_set_tone(hz);
+	return 0;
+}
+
+
+struct text_args {
+	char *out;
+	size_t size;
+	int32_t on;
+};
+
+
+static int do_hears(void *arg)
+{
+	struct text_args *x = arg;
+	return re_snprintf(x->out, x->size, "%H", testaudio_hears_json,
+			   NULL) < 0 ? ENOMEM : 0;
+}
+
+
+static int do_selfsigned(void *arg)
 {
 	(void)arg;
-
-	if (id == CMD_LINE)
-		run_command(data);
-	else if (id == CMD_STOP) {
-		ua_stop_all(false);
-		/* ua_stop_all waits for unregistering; the exit handler
-		 * cancels the loop. Give up after 3 seconds. */
-	}
-	mem_deref(data);
+	return tls_set_selfsigned_ec(uag_tls(), "sipcore self-test",
+				     "prime256v1");
 }
 
+
+static int do_trace(void *arg)
+{
+	struct text_args *x = arg;
+	uag_enable_sip_trace(x->on != 0);
+	return 0;
+}
+
+
+int sipcore_test_hears(char *json, size_t size)
+{
+	struct text_args x = {json, size, 0};
+	if (!json || !size)
+		return EINVAL;
+	return run(do_hears, &x);
+}
+
+
+int sipcore_test_selfsigned(void)
+{
+	return run(do_selfsigned, NULL);
+}
+
+
+int sipcore_test_trace(int32_t on)
+{
+	struct text_args x = {NULL, 0, on};
+	return run(do_trace, &x);
+}
+
+
+/* The engine thread */
 
 static void exit_handler(void *arg)
 {
@@ -694,13 +1246,24 @@ static void ready(int err)
 }
 
 
-static const char default_config[] =
-	"sip_transports udp,tcp,tls\n"
-	"sip_verify_server yes\n"
-	"audio_player sctest,probe\n"
-	"audio_source sctest,tone\n"
-	"audio_alert sctest,probe\n"
-	"audio_txmode thread\n"
+/* The system's audio driver of each platform, and the codecs, media
+ * encryption, NAT traversal and filters. Modules a build lacks fail to
+ * load and are skipped. */
+static const char modules[] =
+#if defined(__ANDROID__)
+	"module aaudio.so\n"
+#elif defined(__APPLE__)
+#if TARGET_OS_IPHONE
+	"module audiounit.so\n"
+#else
+	"module coreaudio.so\n"
+#endif
+#elif defined(_WIN32)
+	"module wasapi.so\n"
+#else
+	"module pulse.so\n"
+	"module alsa.so\n"
+#endif
 	"module g711.so\n"
 	"module libg722.so\n"
 	"module opus.so\n"
@@ -713,11 +1276,39 @@ static const char default_config[] =
 	"module mixminus.so\n";
 
 
+static int make_config(const sipcore_config *c, char **out)
+{
+	struct mbuf *mb = mbuf_alloc(1024);
+	int err;
+
+	if (!mb)
+		return ENOMEM;
+	err  = mbuf_printf(mb, "sip_transports udp,tcp,tls,ws,wss\n");
+	err |= mbuf_printf(mb, "sip_verify_server %s\n",
+			   !c || c->verify_server ? "yes" : "no");
+	if (c && c->ca_file && *c->ca_file)
+		err |= mbuf_printf(mb, "sip_cafile %s\n", c->ca_file);
+	if (c && c->listen && *c->listen)
+		err |= mbuf_printf(mb, "sip_listen %s\n", c->listen);
+	if (c && c->loopback)
+		err |= mbuf_printf(mb, "sipcore_loopback yes\n");
+	err |= mbuf_printf(mb, "audio_txmode thread\n%s", modules);
+	if (c && c->extra && *c->extra)
+		err |= mbuf_printf(mb, "%s\n", c->extra);
+	if (!err) {
+		mb->pos = 0;
+		err = mbuf_strdup(mb, out, mb->end);
+	}
+	mem_deref(mb);
+	return err;
+}
+
+
 static int engine_thread(void *arg)
 {
-	const char *cfg = g.config ? g.config : default_config;
+	const sipcore_config *c = arg;
+	char *cfg = NULL;
 	int err;
-	(void)arg;
 
 	err = libre_init();
 	if (err)
@@ -725,6 +1316,9 @@ static int engine_thread(void *arg)
 	log_enable_stdout(false);
 	log_enable_timestamps(true);
 	log_register_handler(&logh);
+	err = make_config(c, &cfg);
+	if (err)
+		goto out1;
 	err = conf_configure_buf((const uint8_t *)cfg, strlen(cfg));
 	if (err)
 		goto out1;
@@ -734,11 +1328,12 @@ static int engine_thread(void *arg)
 	err = baresip_init(conf_config());
 	if (err)
 		goto out2;
-	err = testaudio_register();
+	err  = testaudio_register();
+	err |= speexaec_register();
 	if (err)
 		goto out3;
-	/* "sipcore_loopback yes": SIP on 127.0.0.1, which baresip leaves out
-	 * otherwise. Only the self-test calls itself there. */
+	/* SIP on 127.0.0.1, which baresip leaves out otherwise: the
+	 * self-test calls itself there. */
 	{
 		bool loop = false;
 		struct sa sa;
@@ -746,19 +1341,21 @@ static int engine_thread(void *arg)
 		if (loop && 0 == sa_set_str(&sa, "127.0.0.1", 0))
 			(void)net_add_address(baresip_network(), &sa);
 	}
-	err = ua_init("NeoPBX sipcore/" SIPCORE_VERSION, true, true, true);
+	err = ua_init(c && c->user_agent && *c->user_agent ? c->user_agent :
+		      "NeoPBX", true, true, true);
 	if (err)
 		goto out3;
 	uag_set_exit_handler(exit_handler, NULL);
 	err = bevent_register(bevent_handler, NULL);
 	if (err)
 		goto out4;
-	err = conf_modules();
-	if (err)
-		goto out5;
+	/* A module this build lacks is skipped (conf_modules logs it). */
+	(void)conf_modules();
 	err = mqueue_alloc(&g.mq, mq_handler, NULL);
 	if (err)
 		goto out5;
+	mem_deref(cfg);
+	cfg = NULL;
 
 	ready(0);
 	(void)re_main(NULL);
@@ -770,10 +1367,12 @@ static int engine_thread(void *arg)
 	bevent_unregister(bevent_handler);
  out4:
 	ua_stop_all(true);
-	list_flush(&g.accounts);
+	while (g.accounts.head)
+		account_free(g.accounts.head->data, false);
 	ua_close();
 	module_app_unload();
  out3:
+	speexaec_unregister();
 	testaudio_unregister();
 	conf_close();
 	baresip_close();
@@ -781,6 +1380,7 @@ static int engine_thread(void *arg)
  out2:
 	re_thread_async_close();
  out1:
+	mem_deref(cfg);
 	log_unregister_handler(&logh);
 	libre_close();
  out0:
@@ -790,31 +1390,27 @@ static int engine_thread(void *arg)
 }
 
 
-int sipcore_start(const char *config, sipcore_event_cb cb, void *arg)
+int sipcore_start(const sipcore_config *config)
 {
 	int err;
 
 	if (g.running)
 		return EALREADY;
 	memset(&g, 0, sizeof(g));
-	g.cb = cb;
-	g.arg = arg;
-	if (config) {
-		g.config = malloc(strlen(config) + 1);
-		if (!g.config)
+	if (!q.init) {
+		q.v = calloc(QUEUE_MAX, sizeof(*q.v));
+		if (!q.v)
 			return ENOMEM;
-		strcpy(g.config, config);
+		mtx_init(&q.lock, mtx_plain);
+		cnd_init(&q.cond);
+		q.init = true;
 	}
 	mtx_init(&g.lock, mtx_plain);
 	cnd_init(&g.cond);
-	if (!evlog.init) {
-		evlog.v = calloc(LOG_MAX, sizeof(char *));
-		if (!evlog.v)
-			return ENOMEM;
-		mtx_init(&evlog.lock, mtx_plain);
-		evlog.init = true;
-	}
-	if (thrd_create(&g.thread, engine_thread, NULL) != thrd_success)
+	/* config is read on the engine thread before ready(): the caller's
+	 * strings live until this function returns. */
+	if (thrd_create(&g.thread, engine_thread, (void *)config) !=
+	    thrd_success)
 		return EAGAIN;
 	mtx_lock(&g.lock);
 	while (!g.ready)
@@ -823,8 +1419,6 @@ int sipcore_start(const char *config, sipcore_event_cb cb, void *arg)
 	mtx_unlock(&g.lock);
 	if (err) {
 		thrd_join(g.thread, NULL);
-		free(g.config);
-		g.config = NULL;
 		return err;
 	}
 	g.running = true;
@@ -832,114 +1426,78 @@ int sipcore_start(const char *config, sipcore_event_cb cb, void *arg)
 }
 
 
-int sipcore_command(const char *line)
-{
-	char *copy;
-	size_t n;
-	int err;
-
-	if (!g.running || !line)
-		return EINVAL;
-	n = strlen(line);
-	while (n && (line[n - 1] == '\n' || line[n - 1] == '\r'))
-		n--;
-	/* Freed by mq_handler on the engine thread (mem_deref). */
-	copy = mem_alloc(n + 1, NULL);
-	if (!copy)
-		return ENOMEM;
-	memcpy(copy, line, n);
-	copy[n] = '\0';
-	err = mqueue_push(g.mq, CMD_LINE, copy);
-	if (err)
-		mem_deref(copy);
-	return err;
-}
-
-
 void sipcore_stop(void)
 {
 	if (!g.running)
 		return;
-	(void)mqueue_push(g.mq, CMD_STOP, NULL);
+	(void)mqueue_push(g.mq, MQ_STOP, NULL);
 	thrd_join(g.thread, NULL);
 	g.running = false;
-	free(g.config);
-	g.config = NULL;
 }
 
 
 void sipcore_set_notify(sipcore_notify_cb cb)
 {
-	if (!evlog.init)
-		return;
-	mtx_lock(&evlog.lock);
-	evlog.notify = cb;
-	mtx_unlock(&evlog.lock);
-}
+	int32_t pending;
 
-
-int sipcore_event(unsigned index, char *out, size_t outsz)
-{
-	int n = -1;
-
-	if (!evlog.init || !out || !outsz)
-		return -1;
-	mtx_lock(&evlog.lock);
-	if (index < evlog.n) {
-		n = (int)strlen(evlog.v[index]);
-		str_ncpy(out, evlog.v[index], outsz);
+	if (!q.init) {
+		q.v = calloc(QUEUE_MAX, sizeof(*q.v));
+		if (!q.v)
+			return;
+		mtx_init(&q.lock, mtx_plain);
+		cnd_init(&q.cond);
+		q.init = true;
 	}
-	mtx_unlock(&evlog.lock);
-	return n;
+	mtx_lock(&q.lock);
+	q.notify = cb;
+	pending = (int32_t)q.n;
+	mtx_unlock(&q.lock);
+	if (cb && pending)
+		cb(pending);
 }
 
 
-unsigned sipcore_mark(void)
+static int pop(sipcore_event *out)
 {
-	unsigned n;
-
-	if (!evlog.init)
+	if (!q.n)
 		return 0;
-	mtx_lock(&evlog.lock);
-	n = evlog.n;
-	mtx_unlock(&evlog.lock);
+	*out = q.v[q.head];
+	q.head = (q.head + 1) % QUEUE_MAX;
+	q.n--;
+	return 1;
+}
+
+
+int sipcore_next_event(sipcore_event *out)
+{
+	int n;
+
+	if (!q.init || !out)
+		return 0;
+	mtx_lock(&q.lock);
+	n = pop(out);
+	mtx_unlock(&q.lock);
 	return n;
 }
 
 
-int sipcore_wait(unsigned from, const char *a, const char *b,
-		 int timeout_ms, char *out, size_t outsz)
+int sipcore_wait_event(sipcore_event *out, int32_t timeout_ms)
 {
 	uint64_t until = tmr_jiffies() + (uint64_t)timeout_ms;
-	unsigned i = from;
-	int found = -1;
+	int n = 0;
 
-	if (!evlog.init)
-		return -1;
-	mtx_lock(&evlog.lock);
-	for (;;) {
-		for (; i < evlog.n; i++) {
-			const char *e = evlog.v[i];
-			if ((!a || strstr(e, a)) && (!b || strstr(e, b))) {
-				found = (int)i;
-				if (out && outsz)
-					str_ncpy(out, e, outsz);
-				break;
-			}
-		}
-		if (found >= 0)
-			break;
-		uint64_t now = tmr_jiffies();
-		if (now >= until)
-			break;
+	if (!q.init || !out)
+		return 0;
+	mtx_lock(&q.lock);
+	while (!(n = pop(out)) && tmr_jiffies() < until) {
 		/* A short sleep instead of a timed wait: timespec_get is not
 		 * on every system the engine runs on (Android before 29). */
-		mtx_unlock(&evlog.lock);
-		sys_msleep(10);
-		mtx_lock(&evlog.lock);
+		mtx_unlock(&q.lock);
+		sys_msleep(5);
+		mtx_lock(&q.lock);
 	}
-	mtx_unlock(&evlog.lock);
-	return found;
+	mtx_unlock(&q.lock);
+	return n;
 }
 
 

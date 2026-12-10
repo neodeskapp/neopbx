@@ -1,13 +1,22 @@
 /*
- * The engine's self-test: two accounts in one engine call each other over
+ * The engine's self-test: two accounts of one engine call each other over
  * the loopback, each playing its own tone into the call and measuring what
  * it hears, the way the phone farm does. It needs no server and no network
  * besides 127.0.0.1, so it runs wherever the engine is built: on the
  * desktops, in the Android emulator (adb shell) and in the iOS simulator
- * (simctl spawn). The calls against NeoPBX's Asterisk are in
+ * (simctl spawn). The calls against servers are in
  * neopbx-server/calls/sipcore.
  *
  *   sipcore-cli --selftest <udp|tcp|tls> <PCMU|PCMA|G722|opus> [srtp]
+ *       a call with audio both ways, the codec and SRTP, hold and resume,
+ *       RFC 4733 keys, hang up
+ *   sipcore-cli --selftest aec [codec]
+ *       a's microphone hears a's speaker 60 ms later, 6 dB down: b hears
+ *       its own tone back until echo cancellation is on; then c's
+ *       microphone hears noise, which d hears until noise suppression is
+ *       on
+ *   sipcore-cli --devices
+ *       the audio drivers and devices of this system
  *
  * Exit status 0 when every step passed.
  */
@@ -31,39 +40,65 @@ static int pid(void) { return (int)getpid(); }
 #define TONE_A 1700
 #define TONE_B 1900
 #define WAIT_MS 10000
+#define HISTORY 4096
 
+static sipcore_event *seen;
+static int nseen;
 static int verbose;
 
-static void on_event(const char *json, void *arg)
+static int failed(const char *step, const char *detail)
 {
-	(void)arg;
-	if (verbose) {
-		fputs(json, stdout);
-		fputc('\n', stdout);
-		fflush(stdout);
+	printf("selftest: FAIL %s%s%s\n", step, detail ? ": " : "",
+	       detail ? detail : "");
+	return 1;
+}
+
+/* Takes every queued event into the history. */
+static void drain(void)
+{
+	sipcore_event e;
+
+	while (sipcore_next_event(&e)) {
+		if (verbose)
+			printf("event %d %s %s status=%d value=%d %.120s\n",
+			       e.type, e.account, e.call, e.status, e.value,
+			       e.text);
+		if (nseen < HISTORY)
+			seen[nseen++] = e;
 	}
 }
 
-/* The string value of "key" in a JSON line, into out. */
-static int jstr(const char *json, const char *key, char *out, size_t sz)
+/* The first event from index from on of that type for that account (NULL:
+ * any) whose text contains text (NULL: any); its index or -1. */
+static int await(int from, int type, const char *account, const char *text)
 {
-	char pat[64];
-	const char *p, *e;
+	int waited = 0;
 
-	snprintf(pat, sizeof(pat), "\"%s\":\"", key);
-	p = strstr(json, pat);
-	if (!p)
-		return -1;
-	p += strlen(pat);
-	e = strchr(p, '"');
-	if (!e || (size_t)(e - p) >= sz)
-		return -1;
-	memcpy(out, p, (size_t)(e - p));
-	out[e - p] = '\0';
-	return 0;
+	for (;;) {
+		int i;
+		drain();
+		for (i = from; i < nseen; i++) {
+			const sipcore_event *e = &seen[i];
+			if (e->type == type &&
+			    (!account || !strcmp(e->account, account)) &&
+			    (!text || strstr(e->text, text)))
+				return i;
+		}
+		from = nseen;
+		if (waited >= WAIT_MS)
+			return -1;
+		pause_ms(10);
+		waited += 10;
+	}
 }
 
-/* A number after "key": inside the object that starts at obj. */
+static int mark(void)
+{
+	drain();
+	return nseen;
+}
+
+/* A number after "key": in the object at obj. */
 static double jnum(const char *obj, const char *key)
 {
 	char pat[64];
@@ -74,42 +109,26 @@ static double jnum(const char *obj, const char *key)
 	return p ? atof(p + strlen(pat)) : -1;
 }
 
-static int failed(const char *step, const char *detail)
+/* The player of device dev in a hears report, and its section. */
+static const char *player(const char *report, const char *dev)
 {
-	printf("selftest: FAIL %s%s%s\n", step, detail ? ": " : "",
-	       detail ? detail : "");
-	return 1;
+	char pat[64];
+
+	snprintf(pat, sizeof(pat), "\"device\":\"%s\"", dev);
+	return strstr(report, pat);
 }
 
-static int command(const char *line)
-{
-	if (verbose)
-		printf("> %s\n", line);
-	return sipcore_command(line);
-}
-
-/* Waits for an event with both strings after mark; out gets it. */
-static int await(unsigned mark, const char *a, const char *b, char *out,
-		 size_t sz)
-{
-	return sipcore_wait(mark, a, b, WAIT_MS, out, sz) >= 0 ? 0 : -1;
-}
-
-/* Whether the probe of device dev hears only hz: at least 80 % of every
- * block of the last 200 ms at hz, no other table tone above 5 %. */
+/* Whether dev hears only hz: at least 80 % of every block of the last
+ * 200 ms at hz, no other table tone above 5 %. */
 static int hears_only(const char *report, const char *dev, int hz)
 {
 	static const int tones[] = {1550, 1700, 1900, 2000, 2200, 2500, 2700,
 				    2800};
-	char pat[64], key[16];
-	const char *obj, *tsec, *msec;
+	const char *obj = player(report, dev), *tsec, *msec;
+	char key[16];
 	size_t i;
 
-	snprintf(pat, sizeof(pat), "\"device\":\"%s\"", dev);
-	obj = strstr(report, pat);
-	if (!obj)
-		return 0;
-	if (jnum(obj, "blocks") < 8 || jnum(obj, "age_ms") > 100)
+	if (!obj || jnum(obj, "blocks") < 8 || jnum(obj, "age_ms") > 100)
 		return 0;
 	tsec = strstr(obj, "\"tones\":{");
 	msec = strstr(obj, "\"max\":{");
@@ -133,9 +152,7 @@ static int both_hear(char *report, size_t sz)
 	int i;
 
 	for (i = 0; i < WAIT_MS / 100; i++) {
-		unsigned m = sipcore_mark();
-		command("hears");
-		if (await(m, "\"type\":\"hears\"", NULL, report, sz))
+		if (sipcore_test_hears(report, sz))
 			return -1;
 		if (hears_only(report, "a", TONE_B) &&
 		    hears_only(report, "b", TONE_A))
@@ -145,159 +162,298 @@ static int both_hear(char *report, size_t sz)
 	return -1;
 }
 
-int selftest(int argc, char *argv[])
+/* The loudest block of dev in the last 200 ms, in dBFS. */
+static double level(const char *dev)
 {
-	static char ev[16384];
-	char config[2048], line[1024], acall[128], bcall[128], want[32];
-	const char *transport, *codec, *menc = "";
-	int port, tport, i;
-	unsigned m;
+	static char report[16384];
+	const char *obj;
+
+	if (sipcore_test_hears(report, sizeof(report)))
+		return 0;
+	obj = player(report, dev);
+	if (!obj || jnum(obj, "blocks") < 8)
+		return 0;
+	return jnum(obj, "max_dbfs");
+}
+
+/* The level of dev, the median of 9 readings over 1.8 seconds. */
+static double steady_level(const char *dev)
+{
+	double v[9], t;
+	int i, j;
+
+	for (i = 0; i < 9; i++) {
+		v[i] = level(dev);
+		pause_ms(200);
+	}
+	for (i = 0; i < 9; i++)
+		for (j = i + 1; j < 9; j++)
+			if (v[j] < v[i]) {
+				t = v[i];
+				v[i] = v[j];
+				v[j] = t;
+			}
+	return v[4];
+}
+
+static int start(int *port)
+{
+	sipcore_config cfg;
+	char listen[64];
 	int err;
 
-	if (argc < 2)
-		return failed("arguments", "<udp|tcp|tls> <codec> [srtp]");
-	transport = argv[0];
-	codec = argv[1];
-	if (argc > 2 && 0 == strcmp(argv[2], "srtp"))
-		menc = ";mediaenc=srtp-mand";
-	verbose = getenv("SIPCORE_VERBOSE") != NULL;
-
 	srand((unsigned)time(NULL) ^ (unsigned)pid());
-	port = 20000 + rand() % 20000;
-	tport = 0 == strcmp(transport, "tls") ? port + 1 : port;
-	snprintf(config, sizeof(config),
-		 "sip_listen 127.0.0.1:%d\n"
-		 "sipcore_loopback yes\n"
-		 "sip_transports udp,tcp,tls\n"
-		 "sip_verify_server no\n"
-		 "audio_player sctest,probe\n"
-		 "audio_source sctest,tone\n"
-		 "audio_alert sctest,probe\n"
-		 "audio_txmode thread\n"
-		 "module g711.so\nmodule libg722.so\nmodule opus.so\n"
-		 "module srtp.so\nmodule dtls_srtp.so\nmodule stun.so\n"
-		 "module turn.so\nmodule ice.so\nmodule mwi.so\n"
-		 "module mixminus.so\n", port);
-	err = sipcore_start(config, on_event, NULL);
-	if (err) {
-		snprintf(line, sizeof(line), "error %d", err);
-		return failed("start", line);
-	}
-	printf("selftest: %s, %s over %s%s, port %d\n", sipcore_version(),
-	       codec, transport, *menc ? " with SRTP" : "", tport);
+	*port = 20000 + rand() % 20000;
+	snprintf(listen, sizeof(listen), "127.0.0.1:%d", *port);
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.verify_server = 0;
+	cfg.listen = listen;
+	cfg.loopback = 1;
+	err = sipcore_start(&cfg);
+	if (err)
+		return err;
+	seen = calloc(HISTORY, sizeof(*seen));
+	return seen ? 0 : 12;
+}
 
-	m = sipcore_mark();
-	command("selfsigned");
-	if (await(m, "\"type\":\"selfsigned\"", NULL, ev, sizeof(ev)))
-		return failed("certificate", NULL);
+static int add(const char *id, int32_t transport, const char *codec,
+	       int srtp, const char *source)
+{
+	char player[32];
+	sipcore_account a;
+	char aor[64];
 
-	for (i = 0; i < 2; i++) {
-		const char *id = i ? "b" : "a";
-		m = sipcore_mark();
-		snprintf(line, sizeof(line),
-			 "account %s <sip:%s@127.0.0.1;transport=%s>;regint=0;"
-			 "audio_source=sctest,%d;audio_player=sctest,%s;"
-			 "audio_codecs=%s%s", id, id, transport,
-			 i ? TONE_B : TONE_A, id,
-			 0 == strcmp(codec, "opus") ? "opus/48000/2" :
-			 0 == strcmp(codec, "G722") ? "G722/16000/1" : codec,
-			 menc);
-		command(line);
-		if (await(m, "account_added", NULL, ev, sizeof(ev)))
-			return failed("account", id);
-	}
+	snprintf(aor, sizeof(aor), "sip:%s@127.0.0.1", id);
+	snprintf(player, sizeof(player), "sctest,%s", id);
+	memset(&a, 0, sizeof(a));
+	a.aor = aor;
+	a.transport = transport;
+	a.codecs = codec;
+	a.media_encryption = srtp ? SIPCORE_MEDIA_SDES : SIPCORE_MEDIA_PLAIN;
+	a.audio_source = source;
+	a.audio_player = player;
+	return sipcore_account_add(id, &a);
+}
 
-	/* a calls b; b rings and answers. */
-	m = sipcore_mark();
-	snprintf(line, sizeof(line), "dial a sip:b@127.0.0.1:%d;transport=%s",
-		 tport, transport);
-	command(line);
-	if (await(m, "\"type\":\"dialing\"", NULL, ev, sizeof(ev)) ||
-	    jstr(ev, "call", acall, sizeof(acall)))
-		return failed("dial", NULL);
-	if (await(m, "CALL_INCOMING", "\"account\":\"b\"", ev, sizeof(ev)) ||
-	    jstr(ev, "call", bcall, sizeof(bcall)))
+/* from calls to, to answers; fcall and tcall get the handles. */
+static int connect2(int port, const char *transport, const char *from,
+		    const char *to, char *fcall, char *tcall)
+{
+	char uri[128];
+	int m = mark(), i;
+
+	snprintf(uri, sizeof(uri), "sip:%s@127.0.0.1:%d;transport=%s", to,
+		 !strcmp(transport, "tls") ? port + 1 : port, transport);
+	if (sipcore_call_dial(from, uri, fcall, SIPCORE_HANDLE))
+		return failed("dial", uri);
+	i = await(m, SIPCORE_EVENT_CALL_INCOMING, to, NULL);
+	if (i < 0)
 		return failed("incoming call", NULL);
-	snprintf(line, sizeof(line), "answer %s", bcall);
-	command(line);
-	if (await(m, "CALL_ESTABLISHED", "\"account\":\"a\"", ev, sizeof(ev)))
-		return failed("answer", "a");
-	if (await(m, "CALL_ESTABLISHED", "\"account\":\"b\"", ev, sizeof(ev)))
-		return failed("answer", "b");
+	strcpy(tcall, seen[i].call);
+	if (sipcore_call_answer(tcall))
+		return failed("answer", NULL);
+	if (await(m, SIPCORE_EVENT_CALL_ESTABLISHED, from, NULL) < 0 ||
+	    await(m, SIPCORE_EVENT_CALL_ESTABLISHED, to, NULL) < 0)
+		return failed("established", NULL);
+	return 0;
+}
+
+static int connect_ab(int port, const char *transport, char *acall,
+		      char *bcall)
+{
+	return connect2(port, transport, "a", "b", acall, bcall);
+}
+
+static int call_test(const char *transport, const char *codec, int srtp)
+{
+	static char report[16384];
+	char acall[SIPCORE_HANDLE], bcall[SIPCORE_HANDLE], src[32];
+	sipcore_call_info info;
+	int32_t tp = !strcmp(transport, "tls") ? SIPCORE_TLS :
+		!strcmp(transport, "tcp") ? SIPCORE_TCP : SIPCORE_UDP;
+	int port, m, i;
+
+	if (start(&port))
+		return failed("start", NULL);
+	printf("selftest: %s, %s over %s%s, port %d\n", sipcore_version(),
+	       codec, transport, srtp ? " with SRTP" : "", port);
+	if (sipcore_test_selfsigned())
+		return failed("certificate", NULL);
+	/* Steady test tones are not speech: the noise suppressor would
+	 * learn them as noise. */
+	sipcore_audio_processing(0, 0);
+	snprintf(src, sizeof(src), "sctest,%d", TONE_A);
+	if (add("a", tp, codec, srtp, src))
+		return failed("account", "a");
+	snprintf(src, sizeof(src), "sctest,%d", TONE_B);
+	if (add("b", tp, codec, srtp, src))
+		return failed("account", "b");
+	if (connect_ab(port, transport, acall, bcall))
+		return 1;
 	printf("selftest: call established\n");
 
-	/* Audio both ways, each side only the other's tone. */
-	if (both_hear(ev, sizeof(ev)))
-		return failed("audio both ways", ev);
+	if (both_hear(report, sizeof(report)))
+		return failed("audio both ways", report);
 	printf("selftest: audio both ways\n");
 
-	/* The codec and the media encryption both sides agreed on. */
-	m = sipcore_mark();
-	command("calls");
-	if (await(m, "\"type\":\"calls\"", NULL, ev, sizeof(ev)))
-		return failed("calls", NULL);
-	snprintf(want, sizeof(want), "\"codec\":\"%s\"", codec);
-	if (!strstr(ev, want))
-		return failed("codec", ev);
-	if (*menc && strstr(ev, "\"secure\":false"))
-		return failed("srtp", ev);
-	printf("selftest: %s\n", ev);
+	if (sipcore_call_info_get(acall, &info))
+		return failed("call info", NULL);
+	if (strcmp(info.codec, codec))
+		return failed("codec", info.codec);
+	if (srtp && !info.secure)
+		return failed("srtp", NULL);
+	printf("selftest: %s %d Hz%s\n", info.codec, info.srate,
+	       info.secure ? ", SRTP" : "");
 
-	/* Hold and take back: b sees the hold, then hears a again. */
-	m = sipcore_mark();
-	snprintf(line, sizeof(line), "hold %s", acall);
-	command(line);
-	if (await(m, "CALL_HOLD", "\"account\":\"b\"", ev, sizeof(ev)))
+	/* Hold and take back: b sees both; the hold is answered before
+	 * the next re-INVITE goes out. */
+	m = mark();
+	if (sipcore_call_hold(acall, 1))
 		return failed("hold", NULL);
-	/* The hold's re-INVITE is answered before the next one goes out. */
-	{
-		int at = sipcore_wait(m, "CALL_REMOTE_SDP",
-				      "\"param\":\"answer\"", WAIT_MS, ev,
-				      sizeof(ev));
-		while (at >= 0 && !strstr(ev, "\"account\":\"a\""))
-			at = sipcore_wait((unsigned)at + 1, "CALL_REMOTE_SDP",
-					  "\"param\":\"answer\"", WAIT_MS,
-					  ev, sizeof(ev));
-		if (at < 0)
-			return failed("hold answered", NULL);
-	}
-	m = sipcore_mark();
-	snprintf(line, sizeof(line), "resume %s", acall);
-	command(line);
-	if (await(m, "CALL_RESUME", "\"account\":\"b\"", ev, sizeof(ev)))
+	if (await(m, SIPCORE_EVENT_CALL_HELD_REMOTE, "b", NULL) < 0)
+		return failed("held", NULL);
+	if (await(m, SIPCORE_EVENT_CALL_MEDIA_UPDATED, "a", "answer") < 0)
+		return failed("hold answered", NULL);
+	m = mark();
+	if (sipcore_call_hold(acall, 0))
 		return failed("resume", NULL);
-	if (both_hear(ev, sizeof(ev)))
-		return failed("audio after hold", ev);
+	if (await(m, SIPCORE_EVENT_CALL_RESUMED_REMOTE, "b", NULL) < 0)
+		return failed("resumed", NULL);
+	if (both_hear(report, sizeof(report)))
+		return failed("audio after hold", report);
 	printf("selftest: hold and resume\n");
 
-	/* DTMF from a reaches b, key by key (RFC 4733). */
-	m = sipcore_mark();
-	snprintf(line, sizeof(line), "dtmf %s 159#", acall);
-	command(line);
+	/* Keys from a reach b one by one (RFC 4733). */
+	m = mark();
+	if (sipcore_call_dtmf(acall, "159#"))
+		return failed("dtmf", NULL);
 	{
 		static const char keys[] = "159#";
-		unsigned from = m;
+		int from = m;
 		for (i = 0; keys[i]; i++) {
-			char param[32];
 			int at;
-			snprintf(param, sizeof(param), "\"param\":\"%c\"",
-				 keys[i]);
-			at = sipcore_wait(from, "CALL_DTMF_START", param,
-					  WAIT_MS, ev, sizeof(ev));
-			if (at < 0 || !strstr(ev, "\"account\":\"b\""))
-				return failed("dtmf", param);
-			from = (unsigned)at + 1;
+			for (;;) {
+				at = await(from, SIPCORE_EVENT_CALL_DTMF, "b",
+					   NULL);
+				if (at < 0 || seen[at].value == keys[i])
+					break;
+				from = at + 1;
+			}
+			if (at < 0) {
+				char k[2] = {keys[i], 0};
+				return failed("dtmf", k);
+			}
+			from = at + 1;
 		}
 	}
 	printf("selftest: dtmf 159#\n");
 
-	/* a hangs up; both calls end. */
-	m = sipcore_mark();
-	snprintf(line, sizeof(line), "hangup %s", acall);
-	command(line);
-	if (await(m, "CALL_CLOSED", "\"account\":\"b\"", ev, sizeof(ev)))
+	m = mark();
+	if (sipcore_call_hangup(acall, 0))
 		return failed("hangup", NULL);
+	if (await(m, SIPCORE_EVENT_CALL_CLOSED, "b", NULL) < 0)
+		return failed("closed", NULL);
 	sipcore_stop();
 	printf("selftest: ok\n");
+	return 0;
+}
+
+/* b plays TONE_B; a is silent but its microphone hears its speaker 60 ms
+ * later at -6 dB, and noise at -40 dBFS. */
+static int aec_test(const char *codec)
+{
+	char acall[SIPCORE_HANDLE], bcall[SIPCORE_HANDLE], src[32];
+	double echo_off, echo_on, noise_off, noise_on;
+	int port, m;
+
+	if (start(&port))
+		return failed("start", NULL);
+	printf("selftest: %s, echo cancellation and noise suppression, %s, "
+	       "port %d\n", sipcore_version(), codec, port);
+	sipcore_audio_processing(0, 0);
+	if (add("a", SIPCORE_UDP, codec, 0, "sctest,mix:0:0:a:60:-6"))
+		return failed("account", "a");
+	snprintf(src, sizeof(src), "sctest,%d", TONE_B);
+	if (add("b", SIPCORE_UDP, codec, 0, src))
+		return failed("account", "b");
+	if (connect_ab(port, "udp", acall, bcall))
+		return 1;
+
+	/* Off: b hears itself back from a. */
+	pause_ms(1500);
+	echo_off = steady_level("b");
+	printf("selftest: b hears its echo at %.1f dBFS without echo "
+	       "cancellation\n", echo_off);
+	if (echo_off < -30)
+		return failed("echo path", "b does not hear its echo");
+
+	/* On: the canceller learns the path and takes the echo out. */
+	sipcore_audio_processing(1, 0);
+	pause_ms(4000);
+	echo_on = steady_level("b");
+	printf("selftest: b hears its echo at %.1f dBFS with echo "
+	       "cancellation\n", echo_on);
+	if (echo_on > echo_off - 20)
+		return failed("echo cancellation",
+			      "the echo is not 20 dB quieter");
+	m = mark();
+	sipcore_call_hangup(acall, 0);
+	await(m, SIPCORE_EVENT_CALL_CLOSED, "b", NULL);
+
+	/* Noise: c's microphone hears only noise at -40 dBFS; d listens. */
+	sipcore_audio_processing(0, 0);
+	if (add("c", SIPCORE_UDP, codec, 0, "sctest,mix:0:-40") ||
+	    add("d", SIPCORE_UDP, codec, 0, "sctest,0"))
+		return failed("account", NULL);
+	if (connect2(port, "udp", "c", "d", acall, bcall))
+		return 1;
+	pause_ms(1500);
+	noise_off = steady_level("d");
+	sipcore_audio_processing(0, 1);
+	pause_ms(3000);
+	noise_on = steady_level("d");
+	printf("selftest: d hears c's noise at %.1f dBFS, %.1f dBFS with "
+	       "noise suppression\n", noise_off, noise_on);
+	if (noise_off < -50)
+		return failed("noise path", "d does not hear the noise");
+	if (noise_on > noise_off - 10)
+		return failed("noise suppression",
+			      "the noise is not 10 dB quieter");
+	sipcore_call_hangup(acall, 0);
+	sipcore_stop();
+	printf("selftest: ok\n");
+	return 0;
+}
+
+int selftest(int argc, char *argv[])
+{
+	verbose = getenv("SIPCORE_VERBOSE") != NULL;
+	if (argc >= 1 && !strcmp(argv[0], "aec"))
+		return aec_test(argc > 1 ? argv[1] : "PCMU");
+	if (argc < 2)
+		return failed("arguments", "<udp|tcp|tls> <codec> [srtp] | aec");
+	return call_test(argv[0], argv[1], argc > 2 && !strcmp(argv[2], "srtp"));
+}
+
+int list_devices(void)
+{
+	sipcore_audio_device d[64];
+	sipcore_config cfg;
+	int role, i, n;
+
+	memset(&cfg, 0, sizeof(cfg));
+	cfg.verify_server = 1;
+	if (sipcore_start(&cfg))
+		return failed("start", NULL);
+	printf("%s\n", sipcore_version());
+	for (role = SIPCORE_AUDIO_INPUT; role <= SIPCORE_AUDIO_OUTPUT; role++) {
+		n = sipcore_audio_devices(role, d, 64);
+		printf("%s: %d\n", role == SIPCORE_AUDIO_INPUT ? "inputs" :
+		       "outputs", n);
+		for (i = 0; i < n && i < 64; i++)
+			printf("  %s, %s%s\n", d[i].driver, d[i].name,
+			       d[i].is_default ? " (default)" : "");
+	}
+	sipcore_stop();
 	return 0;
 }

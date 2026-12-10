@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Runs the engine's self-test (cli/selftest.c) in every variant the CI
 # checks: plain UDP with G.711, TLS with SDES-SRTP and G.722, UDP with SRTP
-# and Opus, TCP with G.711 mu-law.
+# and Opus, TCP with G.711 mu-law, and echo cancellation with noise
+# suppression at 8 kHz mono (G.711) and 48 kHz stereo (Opus).
 #
 #   native/selftest.sh <how to run sipcore-cli...>
 #
@@ -10,7 +11,7 @@
 #              selftest.sh xcrun simctl spawn booted /path/to/sipcore-cli
 set -uo pipefail
 fail=0
-for variant in "udp PCMA" "tls G722 srtp" "udp opus srtp" "tcp PCMU"; do
+for variant in "udp PCMA" "tls G722 srtp" "udp opus srtp" "tcp PCMU" "aec PCMU" "aec opus"; do
 	out=$("$@" --selftest $variant 2>&1)
 	if printf '%s\n' "$out" | grep -q '^selftest: ok'; then
 		printf '%s\n' "$out" | grep '^selftest:' | head -1

@@ -218,6 +218,7 @@ its OpenSSL DLLs next to the library, Android and iOS link OpenSSL statically.
 | libre 4.14.0 | BSD-3-Clause | SIP stack, SDP, RTP, STUN, TURN, ICE, TLS, DTLS and SRTP underneath baresip |
 | Opus 1.6.1 | BSD-3-Clause | The Opus codec |
 | libg722 1.2.0 | Public domain (CMU, Steve Underwood) and BSD-2-Clause (Sippy Software) | The G.722 codec |
+| speexdsp 1.2.1 | BSD-3-Clause | Echo cancellation and noise suppression on the desktops |
 | OpenSSL 3.5.10 (Android, iOS) or the system's OpenSSL 3 | Apache-2.0 | TLS, DTLS and the SRTP ciphers |
 | ffi 2.2.0 | BSD-3-Clause | Strings and memory across Dart's FFI |
 

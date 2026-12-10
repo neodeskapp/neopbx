@@ -21,9 +21,10 @@ find_library(BARESIP_LIB NAMES baresip libbaresip REQUIRED)
 find_library(RE_LIB NAMES re libre re-static REQUIRED)
 find_library(OPUS_LIB NAMES opus REQUIRED)
 find_library(G722_LIB NAMES libg722.a g722 REQUIRED)
+find_library(SPEEXDSP_LIB NAMES libspeexdsp.a speexdsp REQUIRED)
 
 set(defs ${RE_DEFINITIONS})
-set(libs ${BARESIP_LIB} ${RE_LIB} ${OPUS_LIB} ${G722_LIB}
+set(libs ${BARESIP_LIB} ${RE_LIB} ${OPUS_LIB} ${G722_LIB} ${SPEEXDSP_LIB}
 	OpenSSL::SSL OpenSSL::Crypto Threads::Threads ${RE_LIBS})
 
 if(SIPCORE_TARGET MATCHES "^linux")
@@ -50,8 +51,8 @@ elseif(WIN32)
 		strmiids dbghelp bcrypt ksuser avrt)
 endif()
 
-add_library(sipcore SHARED src/sipcore.c src/testaudio.c)
-target_include_directories(sipcore PRIVATE include ${BARESIP_INCLUDE}
+add_library(sipcore SHARED src/sipcore.c src/testaudio.c src/speexaec.c)
+target_include_directories(sipcore PRIVATE include ${CMAKE_INSTALL_PREFIX}/include ${BARESIP_INCLUDE}
 	${RE_INCLUDE} ${RE_INCLUDE}/../rem)
 target_compile_definitions(sipcore PRIVATE ${defs} SIPCORE_BUILD)
 target_link_libraries(sipcore PRIVATE ${libs})

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the native SIP engine (libre, baresip, Opus, libg722 and the
+# Builds the native SIP engine (libre, baresip, Opus, libg722, speexdsp and the
 # sipcore facade with its command line tool) for one target.
 #
 #   native/build.sh <target> <out-dir>
@@ -51,6 +51,7 @@ fetch re "$RE_REPO" "$RE_TAG" "$RE_COMMIT"
 fetch baresip "$BARESIP_REPO" "$BARESIP_TAG" "$BARESIP_COMMIT"
 fetch opus "$OPUS_REPO" "$OPUS_TAG" "$OPUS_COMMIT"
 fetch libg722 "$G722_REPO" "$G722_TAG" "$G722_COMMIT"
+fetch speexdsp "$SPEEXDSP_REPO" "$SPEEXDSP_TAG" "$SPEEXDSP_COMMIT"
 
 # Our changes to the sources, patches/<source>-<what>.patch, each applied
 # once.
@@ -192,6 +193,7 @@ build() { # name source-dir extra-args...
 
 build opus "$src/opus" -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_INSTALL_CMAKE_CONFIG_MODULE=ON
 build libg722 "$here/libg722" -DG722_SRC="$(p "$src/libg722")"
+build speexdsp "$here/speexdsp" -DSPEEXDSP_SRC="$(p "$src/speexdsp")"
 build re "$src/re" -DLIBRE_BUILD_SHARED=OFF -DLIBRE_BUILD_STATIC=ON -DUSE_OPENSSL=ON -DUSE_ZLIB=OFF
 # baresip finds re next to itself or through the prefix; its modules go
 # into libbaresip itself (STATIC).
