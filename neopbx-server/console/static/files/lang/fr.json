@@ -7153,6 +7153,8 @@
     "handset_free_title": "Libérer le combiné {slot} ?",
     "handset_line": "Combiné {slot}",
     "handset_next_fetch": "La base n'a pas pu être prévenue. Elle prendra la modification à sa prochaine récupération des réglages.",
+    "handset_number": "Combiné",
+    "handset_number_invalid": "Choisis un combiné de 2 à {max} qui n'a pas encore d'extension.",
     "handset_other_department": "Poste d'un autre service",
     "handset_remove": "Retirer",
     "handset_remove_message": "Le combiné reste associé à la base et ne peut plus appeler tant qu'il n'a pas de nouveau une extension.",

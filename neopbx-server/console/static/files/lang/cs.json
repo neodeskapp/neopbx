@@ -7153,6 +7153,8 @@
     "handset_free_title": "Uvolnit sluchátko {slot}?",
     "handset_line": "Sluchátko {slot}",
     "handset_next_fetch": "Základnu teď nešlo upozornit. Změnu převezme, až si příště stáhne nastavení.",
+    "handset_number": "Sluchátko",
+    "handset_number_invalid": "Vyber sluchátko od 2 do {max}, které ještě nemá linku.",
     "handset_other_department": "Linka jiného oddělení",
     "handset_remove": "Odebrat",
     "handset_remove_message": "Sluchátko zůstane přihlášené na základně a nemůže volat, dokud znovu nedostane linku.",

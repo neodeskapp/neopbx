@@ -7153,6 +7153,8 @@
     "handset_free_title": "Frigör handenhet {slot}?",
     "handset_line": "Handenhet {slot}",
     "handset_next_fetch": "Basen kunde inte meddelas nu. Den tar ändringen nästa gång den hämtar sina inställningar.",
+    "handset_number": "Handenhet",
+    "handset_number_invalid": "Välj en handenhet från 2 till {max} som inte har någon anknytning än.",
     "handset_other_department": "Anknytning på en annan avdelning",
     "handset_remove": "Ta bort",
     "handset_remove_message": "Handenheten förblir registrerad på basstationen och kan inte ringa förrän den får en anknytning igen.",

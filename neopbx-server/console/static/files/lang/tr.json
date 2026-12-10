@@ -7153,6 +7153,8 @@
     "handset_free_title": "El cihazı {slot} serbest bırakılsın mı?",
     "handset_line": "El cihazı {slot}",
     "handset_next_fetch": "Baz istasyonuna şu an haber verilemedi. Değişikliği ayarlarını bir sonraki alışında uygular.",
+    "handset_number": "El cihazı",
+    "handset_number_invalid": "2 ile {max} arasında henüz dahilisi olmayan bir el cihazı seç.",
     "handset_other_department": "Başka bir departmanın dahili numarası",
     "handset_remove": "Kaldır",
     "handset_remove_message": "El cihazı baz istasyonuna kayıtlı kalır ve yeniden bir dahili alana kadar arama yapamaz.",

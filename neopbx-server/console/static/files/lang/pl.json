@@ -7153,6 +7153,8 @@
     "handset_free_title": "Zwolnić słuchawkę {slot}?",
     "handset_line": "Słuchawka {slot}",
     "handset_next_fetch": "Nie udało się teraz powiadomić stacji bazowej. Przyjmie zmianę przy następnym pobraniu ustawień.",
+    "handset_number": "Słuchawka",
+    "handset_number_invalid": "Wybierz słuchawkę od 2 do {max}, która nie ma jeszcze numeru wewnętrznego.",
     "handset_other_department": "Numer wewnętrzny innego działu",
     "handset_remove": "Usuń",
     "handset_remove_message": "Słuchawka pozostaje zarejestrowana w bazie i nie może dzwonić, dopóki znów nie dostanie numeru wewnętrznego.",

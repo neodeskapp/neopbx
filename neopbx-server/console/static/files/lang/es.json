@@ -7153,6 +7153,8 @@
     "handset_free_title": "¿Liberar el terminal {slot}?",
     "handset_line": "Terminal {slot}",
     "handset_next_fetch": "No se ha podido avisar a la base. Aplicará el cambio la próxima vez que descargue su configuración.",
+    "handset_number": "Terminal",
+    "handset_number_invalid": "Elige un terminal del 2 al {max} que aún no tenga extensión.",
     "handset_other_department": "Extensión de otro departamento",
     "handset_remove": "Quitar",
     "handset_remove_message": "El terminal sigue registrado en la base y no puede llamar hasta que vuelva a tener una extensión.",

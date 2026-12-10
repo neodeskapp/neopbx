@@ -7153,6 +7153,8 @@
     "handset_free_title": "Handset {slot} vrijgeven?",
     "handset_line": "Handset {slot}",
     "handset_next_fetch": "Het basisstation kon nu niet worden gewaarschuwd. Het neemt de wijziging over bij de volgende keer dat het zijn instellingen ophaalt.",
+    "handset_number": "Handset",
+    "handset_number_invalid": "Kies een handset van 2 tot {max} die nog geen toestel heeft.",
     "handset_other_department": "Toestel van een andere afdeling",
     "handset_remove": "Verwijderen",
     "handset_remove_message": "De handset blijft aangemeld op het basisstation en kan niet bellen tot hij weer een toestel krijgt.",

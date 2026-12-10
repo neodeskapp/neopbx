@@ -7153,6 +7153,8 @@
     "handset_free_title": "Felszabadítod a(z) {slot}. kézibeszélőt?",
     "handset_line": "{slot}. kézibeszélő",
     "handset_next_fetch": "Az alapállomást most nem sikerült értesíteni. A változást a beállítások következő letöltésekor veszi át.",
+    "handset_number": "Kézibeszélő",
+    "handset_number_invalid": "Válassz egy kézibeszélőt 2 és {max} között, amelynek még nincs melléke.",
     "handset_other_department": "Másik részleg mellékállomása",
     "handset_remove": "Eltávolítás",
     "handset_remove_message": "A kézibeszélő párosítva marad a bázisállomással, és nem tud hívni, amíg újra melléket nem kap.",

@@ -7153,6 +7153,8 @@
     "handset_free_title": "Giải phóng tay con {slot}?",
     "handset_line": "Tay con {slot}",
     "handset_next_fetch": "Hiện không báo được cho trạm gốc. Trạm gốc sẽ áp dụng thay đổi khi lấy cài đặt lần tới.",
+    "handset_number": "Tay con",
+    "handset_number_invalid": "Chọn một tay con từ 2 đến {max} chưa có số máy nhánh.",
     "handset_other_department": "Số máy lẻ của phòng ban khác",
     "handset_remove": "Gỡ",
     "handset_remove_message": "Tay con vẫn ghép với đế và không gọi được cho đến khi có lại số máy nhánh.",

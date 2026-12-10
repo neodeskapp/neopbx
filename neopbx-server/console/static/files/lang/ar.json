@@ -7153,6 +7153,8 @@
     "handset_free_title": "تحرير السماعة {slot}؟",
     "handset_line": "السماعة {slot}",
     "handset_next_fetch": "تعذّر إبلاغ القاعدة الآن. ستطبّق التغيير عند جلب إعداداتها في المرة القادمة.",
+    "handset_number": "السماعة",
+    "handset_number_invalid": "اختر سماعة من 2 إلى {max} ليس لها رقم داخلي بعد.",
     "handset_other_department": "رقم داخلي لقسم آخر",
     "handset_remove": "إزالة",
     "handset_remove_message": "تبقى السماعة مقترنة بالقاعدة ولا يمكنها الاتصال حتى تحصل على رقم داخلي من جديد.",

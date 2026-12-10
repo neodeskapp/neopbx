@@ -7153,6 +7153,8 @@
     "handset_free_title": "Free handset {slot}?",
     "handset_line": "Handset {slot}",
     "handset_next_fetch": "The base could not be told now. It takes the change when it next fetches its settings.",
+    "handset_number": "Handset",
+    "handset_number_invalid": "Pick a handset from 2 to {max} that has no extension yet.",
     "handset_other_department": "Extension of another department",
     "handset_remove": "Remove",
     "handset_remove_message": "The handset stays paired with the base and cannot call until it gets an extension again.",

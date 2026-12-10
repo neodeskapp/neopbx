@@ -1,7 +1,8 @@
 /**
  * The handsets of a DECT base on its page: one row per handset the model
  * pairs, handset 1 the base's own extension, and removing a handset's
- * extension sends DELETE for that handset only.
+ * extension sends DELETE for that handset only. A base with hundreds of
+ * slots lists the handsets with an extension and the next free one.
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -112,5 +113,100 @@ describe('HandsetList', () => {
 		await waitFor(() => expect(changed).toHaveBeenCalledOnce());
 		expect(calls).toEqual(['DELETE /api/phones/1/handsets/3']);
 		expect(changed.mock.calls[0]![0].handsets).toEqual([]);
+	});
+
+	test('a base with hundreds of slots lists the handsets in use and the next free one', () => {
+		const m900: PhoneModel = { ...dp752, id: 'snom-m900', dect_handsets: 1000 };
+		const busy: Phone = {
+			...base,
+			handsets: [9, 2].map((slot) => ({
+				slot,
+				device_id: String(slot + 10),
+				device_name: '',
+				extension_number: String(200 + slot),
+				extension_name: 'Lena Meyer'
+			}))
+		};
+		render(HandsetList, { phone: busy, model: m900, canEdit: true, onchanged: () => {} });
+		const rows = screen.getAllByRole('listitem');
+		expect(rows.map((r) => r.dataset.slot)).toEqual(['1', '2', '3', '9']);
+		expect(rows[2]).toHaveTextContent(en.phones.handset_empty);
+		expect(rows[2]).toHaveTextContent(en.phones.handset_assign);
+	});
+
+	test("the next free handset's sheet takes any free number and refuses a taken one", async () => {
+		const m900: PhoneModel = { ...dp752, id: 'snom-m900', dect_handsets: 1000 };
+		const busy: Phone = {
+			...base,
+			handsets: [
+				{ slot: 2, device_id: '12', device_name: '', extension_number: '202', extension_name: 'Ben' }
+			]
+		};
+		const stamp = '2026-12-05T10:00:00.000Z';
+		const extension = {
+			id: '7',
+			number: '203',
+			department_id: busy.department_id,
+			account_id: null,
+			account_name: '',
+			name: 'Lena Meyer',
+			enabled: true,
+			outbound_caller_id: '',
+			emergency_caller_id: '',
+			outbound_calls: 'all',
+			ring_seconds: 0,
+			devices: 1,
+			created_at: stamp,
+			updated_at: stamp
+		};
+		const device = {
+			id: '40',
+			extension_id: '7',
+			department_id: busy.department_id,
+			name: 'Desk phone',
+			kind: 'desk_phone',
+			transport: 'udp',
+			sip_username: 'dev-40',
+			emergency_caller_id: '',
+			enabled: true,
+			credential_expires_at: null,
+			client_kind: '',
+			last_seen_at: null,
+			created_at: stamp,
+			updated_at: stamp
+		};
+		const sent: string[] = [];
+		const json = (body: unknown) =>
+			new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json' } });
+		const page = (items: unknown[]) =>
+			json({ success: true, data: { items, total: items.length, limit: 500, offset: 0 } });
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async (url: string, init?: RequestInit) => {
+				if (init?.method === 'PUT') {
+					sent.push(url);
+					return json({ success: true, data: busy });
+				}
+				if (url.includes('/api/extensions')) return page([extension]);
+				if (url.includes('/api/devices')) return page([device]);
+				return json({ success: false });
+			})
+		);
+		render(HandsetList, { phone: busy, model: m900, canEdit: true, onchanged: () => {} });
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.handset_assign }));
+		const slot = screen.getByRole('textbox', { name: new RegExp(en.phones.handset_number) });
+		expect(slot).toHaveValue('3');
+		await screen.findByRole('option', { name: '203 Lena Meyer' });
+		await fireEvent.change(screen.getByRole('combobox', { name: /Extension/ }), { target: { value: '7' } });
+		const refused = en.phones.handset_number_invalid.replace('{max}', '1000');
+		for (const taken of ['2', '1', '1001', 'x']) {
+			await fireEvent.input(slot, { target: { value: taken } });
+			await fireEvent.click(screen.getByRole('button', { name: en.phones.handset_save }));
+			expect(await screen.findByText(refused)).toBeInTheDocument();
+		}
+		expect(sent).toEqual([]);
+		await fireEvent.input(slot, { target: { value: '740' } });
+		await fireEvent.click(screen.getByRole('button', { name: en.phones.handset_save }));
+		await waitFor(() => expect(sent).toEqual(['/api/phones/1/handsets/740']));
 	});
 });
