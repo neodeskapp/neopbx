@@ -494,7 +494,7 @@
 	}
 	.callback-label,
 	.map-label {
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.callback .note {
 		margin: 0;

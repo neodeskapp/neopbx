@@ -190,7 +190,7 @@
 		gap: var(--space-2);
 	}
 	.choices legend {
-		font-weight: 600;
+		font-weight: var(--strong);
 		margin-block-end: var(--space-2);
 	}
 	.times {

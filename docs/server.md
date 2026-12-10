@@ -200,8 +200,7 @@ with its own `items`.
    the contract suite, which holds its real answers against openapi.json
    ([contract-tests.md](contract-tests.md)).
 5. Give it a command of the command line, or an exclusion with the reason, in
-   `pbxcli/commands.json`, and run `go run ./cmd/clidocs -out ../docs/cli-reference`
-   ([cli.md](cli.md) says how).
+   `pbxcli/commands.json` ([cli.md](cli.md) says how).
 
 ## How to add a migration
 

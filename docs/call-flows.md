@@ -226,7 +226,7 @@ designer draws the path on the canvas and lists the trace.
 | `POST /api/call-flows/{id}/versions/{version}/publish`, `restore` | Rollback and restore |
 | `GET /api/call-flows/{id}/secrets`, `PUT`, `DELETE .../secrets/{name}` | Secret names, set and remove |
 
-The command line has the same as `neopbx call-flows` ([cli-reference/call-flows.md](cli-reference/call-flows.md)).
+The command line has the same as `neopbx call-flows` ([neopbx call-flows](https://docs.neopbx.org/command-line/reference/call-flows)).
 
 ## Ready-made flows
 

@@ -245,12 +245,12 @@
 	.bar-track {
 		block-size: 8px;
 		background: var(--bg-subtle);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 		overflow: hidden;
 	}
 	.bar {
 		block-size: 100%;
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 		background: var(--text-muted);
 	}
 	.bar.is-talk,

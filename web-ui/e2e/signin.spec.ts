@@ -10,6 +10,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from './fixtures.ts';
 import { LOCKOUT_USER, ROLES, SECOND_FACTOR_USER, UI, authFile, e2ePassword, stackSecret } from './roles.ts';
 import { enrolTotp, freshTotp, keptSession, makeAccount, signInApi, uniqueName } from './stack.ts';
+import { consoleDrawn } from './shell/frame.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.use({ role: 'anonymous', allowProblems: /\/ws\/sip|WebSocket connection/ });
@@ -28,7 +29,7 @@ async function signInAs(page: Page, username: string, password = e2ePassword()) 
 
 /** The console's start page has drawn and finished redirecting past "/" */
 async function expectConsole(page: Page) {
-	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
+	await expect(consoleDrawn(page)).toBeVisible({ timeout: 15_000 });
 	await expect
 		.poll(() => new URL(page.url()).pathname, { timeout: 15_000 })
 		.not.toMatch(new RegExp(`^(${UI})?/$`));
