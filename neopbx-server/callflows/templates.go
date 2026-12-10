@@ -98,7 +98,7 @@ func Templates() []Template {
 			{ID: "team", Type: TypeTransfer, X: 40, Y: 340, Config: cfg(TransferConfig{Target: "destination"})},
 			{ID: "closed", Type: TypePlay, X: 320, Y: 340, Config: cfg(PlayConfig{Prompts: items("hours.closed")})},
 			{ID: "record", Type: TypeRecord, X: 320, Y: 480, Config: cfg(RecordConfig{Prompts: items("flow.record_after_tone"),
-				Variable: "message", MaxSeconds: 120, SilenceSeconds: 5, Beep: true, StopKey: "#"})},
+				Variable: "message", MaxSeconds: 120, SilenceSeconds: 5, Beep: true, StopKey: "#", QuietLevel: DefaultQuietLevel, HeardMS: DefaultHeardMS})},
 			{ID: "mail", Type: TypeEmail, X: 320, Y: 640, Config: cfg(EmailConfig{
 				Subject: "Message from {{caller.number}}", Body: "{{caller.name}} ({{caller.number}}) left a message: {{message}}"})},
 			{ID: "thanks", Type: TypeDisconnect, X: 320, Y: 800, Config: cfg(DisconnectConfig{Prompts: items("flow.recorded", "general.goodbye")})},
