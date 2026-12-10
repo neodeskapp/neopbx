@@ -12,6 +12,26 @@ func (c *Call) OpenSegment(kind string, target Ref) {
 	c.rec.Segments[c.segment].Target = target
 }
 
+// SegmentIndex is the position of the open segment in the call's
+// journal record, -1 when none is open.
+func (c *Call) SegmentIndex() int { return c.segment }
+
+// AmendEndedSegment sets the result (unless "") and the detail of one of
+// the segments of a call that has ended and saves the record again. An application whose work goes on
+// after the caller hung up (a call flow that sends a message's mail) says
+// with it where it got. It does nothing while the call goes on or for a
+// position the record does not have.
+func (c *Call) AmendEndedSegment(pos int, result, detail string) {
+	if !c.ended || pos < 0 || pos >= len(c.rec.Segments) {
+		return
+	}
+	if result != "" {
+		c.rec.Segments[pos].Result = result
+	}
+	c.rec.Segments[pos].Detail = detail
+	c.save()
+}
+
 // CloseSegmentWith ends the open segment with a result and a detail,
 // such as "key" and the key pressed. It does nothing when no segment is
 // open.

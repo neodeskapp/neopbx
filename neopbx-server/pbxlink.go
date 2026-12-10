@@ -262,6 +262,10 @@ func startPBX(ctx context.Context, cfg *config.Config, db *store.DB, bus *events
 	// over the same ARI connection; the simulated Asterisk keeps none.
 	if r, ok := link.(asterisk.Recordings); ok {
 		rec.SetPort(r)
+		if flows != nil {
+			// A call flow's recording is checked for silence in its file
+			flows.SetRecordings(r)
+		}
 	}
 	pres.Attach(svc)
 	if widgets != nil {

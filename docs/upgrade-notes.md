@@ -12,6 +12,16 @@ loses its passkey sign-in, sessions, app sessions and API tokens until it signs 
 sign-in of any kind as its last one at the provider, so turning the setting on can end the sessions
 and tokens of people who signed in by passkey only for longer than that.
 
+## Call flow recordings need the caller to be heard
+
+A call flow's recording step keeps a recording only when the caller said something into it: at
+least half a second louder than -45 dBFS. A caller who says nothing until the silence limit, or
+waits and hangs up, now takes "if nothing was recorded", and no mail goes out for them. The two
+values are under More settings of the step (**Quieter than this is silence** and **Speech
+needed**); flows saved before take the defaults. A caller who hangs up after a message now also
+gets every step after it that needs no caller, such as a lookup before the mail, where the flow
+used to stop at the first one ([call-flows.md](call-flows.md)).
+
 ## Directory entries followed by their unique id (migration 0052)
 
 Directory accounts now follow their entry by its unique id (`entryUUID`, or `objectGUID` in Active

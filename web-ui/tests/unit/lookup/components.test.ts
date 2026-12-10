@@ -11,7 +11,7 @@ import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import { LookupProviderPage, LookupTemplatePage, type LookupContact } from '../../../src/lib/api/lookup.ts';
 import { PhonebookLookup } from '../../../src/lib/api/phonebook.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import CallPanel from '../../../src/lib/caller/CallPanel.svelte';
 import type { CallView } from '../../../src/lib/caller/types.ts';
 import { contactOf } from '../../../src/lib/webcaller/contact.ts';

@@ -1,0 +1,175 @@
+{
+  "format": 1,
+  "id": "ewe-sip-trunk",
+  "country": "DE",
+  "provider": "EWE TEL",
+  "product": "SIP Trunk",
+  "aliases": [
+    "EWE",
+    "swb",
+    "osnatel"
+  ],
+  "sources": [
+    {
+      "url": "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "siptrunk3.voice.ewetel.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "use": "accepted"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164",
+        "international_00",
+        "national"
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "preferred",
+        "g722": true,
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "min_seconds": 600,
+        "max_seconds": 3600
+      },
+      "keep_alive": {
+        "method": "options",
+        "min_seconds": 60
+      },
+      "session_timers": {
+        "interval_seconds": 1800
+      },
+      "limits": {
+        "multiple_registrations": false
+      },
+      "nat": {
+        "notes": [
+          "EWE TEL provides no STUN server; keep the public address and port of the signalling the same while registered, and send the audio first: EWE learns its address from it."
+        ]
+      },
+      "quirks": [
+        "EWE TEL supports no encryption of SIP or RTP.",
+        "Turn direct media off on the PBX; EWE TEL does not show display names."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/caller_id": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/inbound": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/keep_alive": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/limits": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/media": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/mode": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/nat": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/quirks": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/registrar": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/registration": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/session_timers": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ],
+        "/transports": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-des-ewe-sip-trunks.pdf"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/media/opus",
+        "/media/t38"
+      ]
+    }
+  ]
+}

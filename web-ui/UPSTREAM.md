@@ -1,5 +1,10 @@
 # Where web-ui comes from
 
+The files NeoPBX shares with NeoDesk (the components, styles, i18n runtime, the console's frame and
+the state they need) moved to the shared UI kit, neodeskapp/ui (the submodule `web-ui/kit`), on
+10 December 2026; the kit's README names the commit it started from. What follows covers the files
+that stayed here.
+
 Copied from neodeskapp/neodesk, `web-ui`, at commit 48f6d3f3d (NeoDesk 4.0.24), as NeoPBX's own
 console kit. Kept as NeoPBX's own code from here on: a fix NeoDesk gets later is copied over by
 hand. The folders under `src/lib` have their own UPSTREAM.md with what changed there.

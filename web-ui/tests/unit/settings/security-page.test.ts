@@ -18,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import { choices } from '../../../src/lib/identity/choices.svelte.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import { session } from '../../../src/lib/state/session.svelte.ts';
 import SecurityPage from '../../../src/routes/(console)/admin/settings/security/+page.svelte';
 import { fail, fakeServer, ok, type Reply } from '../public/fake-server.ts';

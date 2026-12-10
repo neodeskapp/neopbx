@@ -61,7 +61,9 @@ are `login`, `auth_login` and `primary_number`. Domain bindings use `domain`
 or `service_host`. The service host comes from the chosen registrar or peer
 and any transport override. The primary number is the first entered number. Its
 binding can set `format` to `e164` (leading `+`), `e164_no_plus` (country code
-without `+`) or `international_00` (international access prefix `00`). Other
+without `+`), `international_00` (international access prefix `00`) or
+`national` (with the national prefix, `030...`, by the number plan of the
+template's country; the loader refuses it for a country without one). Other
 number format fields also accept `national` (including the national prefix)
 and `subscriber` (local number without the area code).
 
@@ -80,7 +82,11 @@ and `subscriber` (local number without the area code).
    goes through the schema and the catalog checks. The conversion tests use
    example values and check each variant and transport with
    `astconf.Validate`.
-5. A product whose public material does not give at least the address to
+5. When the provider names no transport and its host publishes no NAPTR or
+   SRV records, SIP goes over UDP to port 5060 (RFC 3263): use `udp` and
+   say so in a quirk with the day of the DNS lookup. A published host that
+   does not resolve is a finding for a quirk, never a value.
+6. A product whose public material does not give at least the address to
    register at or to peer with, the authentication mapping and the transport
    gets no template: add a row under [Products without a
    template](#products-without-a-template) that says what the material
@@ -119,27 +125,53 @@ the providers package's tests fail when it is not what the templates say.
 
 ### Germany
 
-17 products of 10 providers.
+43 products of 24 providers.
 
 | Provider | Product | Template | How it connects | Also found as |
 |---|---|---|---|---|
 | 1&1 | DSL and Glasfaser telephony | [`1und1-dsl`](../neopbx-server/providers/templates/de/1und1-dsl.json) | `registration` registers over TLS with SRTP, UDP, one login per number | 1und1, Einsundeins, 1&1 Telecom, 1&1 HomeServer |
 | 1&1 Versatel | 1&1 Voice SIP | [`1und1-versatel-voice-sip`](../neopbx-server/providers/templates/de/1und1-versatel-voice-sip.json) | `registration` registers over UDP, TCP, TLS with SRTP | Versatel, 1und1 Versatel |
+| Deutsche GigaNetz | ProNet (SIP trunk) | [`deutsche-giganetz-pronet`](../neopbx-server/providers/templates/de/deutsche-giganetz-pronet.json) | `registration` registers over UDP, TCP | DGN |
+| Deutsche Glasfaser | Glasfaser telephony for home customers | [`deutsche-glasfaser-privat`](../neopbx-server/providers/templates/de/deutsche-glasfaser-privat.json) | `registration` registers over UDP, TCP | DG |
 | Deutsche Telekom | CompanyFlex SIP-Trunk | [`telekom-companyflex`](../neopbx-server/providers/templates/de/telekom-companyflex.json) | `registration` registers over TLS with SRTP, TCP | Telekom, T-Online |
 | Deutsche Telekom | DeutschlandLAN SIP-Trunk | [`telekom-deutschlandlan`](../neopbx-server/providers/templates/de/telekom-deutschlandlan.json) | `registration` registers over TLS with SRTP, TCP; `bulk-registration` registers over TLS with SRTP, TCP; `fixed-ip` by address over TLS with SRTP, TCP | Telekom, T-Online |
-| Deutsche Telekom | IP-based fixed line (MagentaZuhause) | [`telekom-ip-line`](../neopbx-server/providers/templates/de/telekom-ip-line.json) | `digest` registers over UDP, TCP, TLS with SRTP, one login per number | Telekom, T-Online, MagentaZuhause, Festnetz |
+| Deutsche Telekom | IP-based fixed line (MagentaZuhause) | [`telekom-ip-line`](../neopbx-server/providers/templates/de/telekom-ip-line.json) | `digest` registers over UDP, TCP, TLS with SRTP, one login per number | Telekom, T-Online, MagentaZuhause, Festnetz, Company Start, Company Pro |
+| Deutsche Telekom | MagentaZuhause Regio | [`telekom-magentazuhause-regio`](../neopbx-server/providers/templates/de/telekom-magentazuhause-regio.json) | `registration` registers over UDP, one login per number | Telekom, T-Online, MZ Regio |
+| dus.net | DUStel | [`dusnet-dustel`](../neopbx-server/providers/templates/de/dusnet-dustel.json) | `encrypted` registers over TLS with SRTP, one login per number; `registration` registers over UDP, TCP, one login per number |  |
+| dus.net | DUStel business flex | [`dusnet-business-flex`](../neopbx-server/providers/templates/de/dusnet-business-flex.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP, TCP |  |
+| easybell | Phone numbers (Call Voice, Call Easy) | [`easybell-telefonanschluss`](../neopbx-server/providers/templates/de/easybell-telefonanschluss.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP, TCP | Dstny |
 | easybell | SIP-Trunk | [`easybell-sip-trunk`](../neopbx-server/providers/templates/de/easybell-sip-trunk.json) | `registration` registers over UDP, TCP, TLS with SRTP; `separate-auth` registers over UDP, TCP, TLS with SRTP |  |
+| ecotel | sipAccount 2.0 | [`ecotel-sipaccount`](../neopbx-server/providers/templates/de/ecotel-sipaccount.json) | `registration` registers over UDP |  |
+| ecotel | sipTrunk 2.0 | [`ecotel-siptrunk`](../neopbx-server/providers/templates/de/ecotel-siptrunk.json) | `registration` registers over UDP |  |
+| envia TEL | enVoice IP (single and range) | [`enviatel-envoice-ip`](../neopbx-server/providers/templates/de/enviatel-envoice-ip.json) | `registration` registers over UDP | enviaM, envia |
+| EWE TEL | SIP Line (single numbers) | [`ewe-sip-line`](../neopbx-server/providers/templates/de/ewe-sip-line.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP | EWE, swb, osnatel |
+| EWE TEL | SIP Line over another provider's access (EXT) | [`ewe-sip-line-ext`](../neopbx-server/providers/templates/de/ewe-sip-line-ext.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP | EWE, swb, osnatel |
+| EWE TEL | SIP Trunk | [`ewe-sip-trunk`](../neopbx-server/providers/templates/de/ewe-sip-trunk.json) | `registration` registers over UDP | EWE, swb, osnatel |
+| EWE TEL | SIP Trunk over another provider's access (EXT) | [`ewe-sip-trunk-ext`](../neopbx-server/providers/templates/de/ewe-sip-trunk-ext.json) | `registration` registers over UDP | EWE, swb, osnatel |
+| fonial | Cloud PBX SIP account (device) | [`fonial-sip-account`](../neopbx-server/providers/templates/de/fonial-sip-account.json) | `registration` registers over UDP |  |
 | fonial | SIP-Trunking | [`fonial-trunking`](../neopbx-server/providers/templates/de/fonial-trunking.json) | `registration` registers over UDP |  |
+| htp | Business FleX SIP-Trunk pure | [`htp-business-flex-pure`](../neopbx-server/providers/templates/de/htp-business-flex-pure.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP, TCP | htp Hannover |
+| htp | Business FleX SIP-Trunk smart | [`htp-business-flex-smart`](../neopbx-server/providers/templates/de/htp-business-flex-smart.json) | `encrypted` registers over TLS with SRTP; `registration` registers over UDP, TCP | htp Hannover |
+| htp | SIP-Trunk (with htp's access device) | [`htp-sip-trunk`](../neopbx-server/providers/templates/de/htp-sip-trunk.json) | `registration` registers over UDP | htp Hannover |
+| inexio | SIP-Mehrgeräteanschluss (also Deutsche Glasfaser Business) | [`inexio-mehrgeraete`](../neopbx-server/providers/templates/de/inexio-mehrgeraete.json) | `registration` registers over UDP | Deutsche Glasfaser Business |
+| inexio | SIP-TK-Anlagenanschluss (also Deutsche Glasfaser Business) | [`inexio-sip-trunk`](../neopbx-server/providers/templates/de/inexio-sip-trunk.json) | `registration` registers over UDP | Deutsche Glasfaser Business |
 | M-net | SIP-Trunk Basic | [`mnet-sip-trunk-basic`](../neopbx-server/providers/templates/de/mnet-sip-trunk-basic.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
 | M-net | SIP-Trunk Premium | [`mnet-sip-trunk-premium`](../neopbx-server/providers/templates/de/mnet-sip-trunk-premium.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
+| NFON | SIP Trunk Flexx | [`nfon-sip-trunk`](../neopbx-server/providers/templates/de/nfon-sip-trunk.json) | `registration` registers over UDP, TCP; `fixed-ip` by address over UDP | Deutsche Telefon Standard, DTS, Cloudya |
 | Placetel | SIP-Trunking | [`placetel-sip-trunking`](../neopbx-server/providers/templates/de/placetel-sip-trunking.json) | `registration` registers over UDP | finocom |
 | Plusnet | IPfonie Basic | [`plusnet-ipfonie-basic`](../neopbx-server/providers/templates/de/plusnet-ipfonie-basic.json) | `registration` registers over UDP | QSC |
 | Plusnet | IPfonie Extended | [`plusnet-ipfonie-extended`](../neopbx-server/providers/templates/de/plusnet-ipfonie-extended.json) | `ipfonie-domain` registers over UDP | QSC |
 | Plusnet | IPfonie Extended Connect | [`plusnet-ipfonie-extended-connect`](../neopbx-server/providers/templates/de/plusnet-ipfonie-extended-connect.json) | `registration` registers over UDP, TCP; `registration-tls` registers over TLS with SRTP; `fixed-ip` by address over TCP | QSC |
+| R-KOM | R-FON VoIP-Trunk | [`rkom-rfon-voip-trunk`](../neopbx-server/providers/templates/de/rkom-rfon-voip-trunk.json) | `registration` registers over UDP | RKOM |
 | sipgate | Cloud phone system SIP device | [`sipgate-cloud-phone`](../neopbx-server/providers/templates/de/sipgate-cloud-phone.json) | `sip-device` registers over TLS with SRTP, TCP, UDP | sipgate team |
 | sipgate | trunking | [`sipgate-trunking`](../neopbx-server/providers/templates/de/sipgate-trunking.json) | `tls` registers over TLS with SRTP; `udp` registers over UDP |  |
+| TNG Stadtnetz | VoIP (single numbers and SIP trunk) | [`tng-voip`](../neopbx-server/providers/templates/de/tng-voip.json) | `registration` registers over UDP | TNG |
+| toplink | Xpress VoIP and SIP trunk | [`toplink-xpress`](../neopbx-server/providers/templates/de/toplink-xpress.json) | `registration` registers over UDP | toplink Xpress |
 | Vodafone | Anlagen-Anschluss Plus | [`vodafone-anlagen-anschluss-plus`](../neopbx-server/providers/templates/de/vodafone-anlagen-anschluss-plus.json) | `registration` registers over TCP, UDP | Arcor |
 | Vodafone | IP Anlagen-Anschluss | [`vodafone-ip-anlagen-anschluss`](../neopbx-server/providers/templates/de/vodafone-ip-anlagen-anschluss.json) | `registration` registers over TCP, UDP, TLS with SRTP; `fixed-ip` by address over TCP, UDP, TLS with SRTP | Arcor |
+| VSE NET | Phone NGN, Complete and SIP-TRUNK (Class 5) | [`vsenet-sip`](../neopbx-server/providers/templates/de/vsenet-sip.json) | `registration` registers over UDP |  |
+| wilhelm.tel | wtSIPfon (SIP trunk) | [`wilhelmtel-wtsipfon`](../neopbx-server/providers/templates/de/wilhelmtel-wtsipfon.json) | `registration` registers over UDP | wtnet, willy.tel |
+| wilhelm.tel | wtSIPfon2 (SIP account) | [`wilhelmtel-wtsipfon2`](../neopbx-server/providers/templates/de/wilhelmtel-wtsipfon2.json) | `registration` registers over UDP | wtnet, willy.tel |
 
 <!-- catalogue: end -->
 
@@ -152,15 +184,37 @@ the providers package's tests fail when it is not what the templates say.
 | Deutsche Telekom line-based anonymous authentication | The fixed-line help describes this option with an empty password on eligible Telekom access lines. The current trunk model requires a password to register. [SIP client setup](https://www.telekom.de/hilfe/internet-telefonie/telefonie/voice-over-ip-sip-client) |
 | 1&1 Versatel TK-Anlagenanschlüsse | The Voice SIP setup guide covers the registration product. The broader TK-Anlagenanschlüsse page does not provide equivalent connection settings for its other products. [TK-Anlagenanschlüsse](https://www.1und1.net/internet-telefonie/tk-anlagen-anschluesse) |
 | O2 Business All-IP Voice SIP | The product page describes the connection and scalable channels. It gives no registrar or peer setup, authentication mapping or codec profile for the business trunk. [Business Voice SIP](https://www.o2business.de/internet-vernetzung/festnetz-internet/all-ip/voice/voice-sip/) |
-| dus.net DUStel business flex | The SIP guide gives transport and registration settings. The product page names G.722 and G.711 without specifying the G.711 variant. The DDI description does not identify the SIP header or URI that carries the called number. [SIP settings](https://www.dus.net/de/sip), [DUStel business flex](https://www.dus.net/de/sip-trunk) |
-| peoplefone Germany | The product page describes registration and IP peering. The detailed German setup guide returned HTTP 403. The product page does not supply the registrar, peer and media configuration. [SIP-Trunk](https://www.peoplefone.com/de-de/sip-trunk), [German support guide](https://support.peoplefone.com/deu/peoplefone-sip-trunk/) |
-| HFO / Gamma | The current provider site returned HTTP 403. No public HFO/Gamma connection guide with verified endpoints, authentication and media settings was available in this review. [Gamma](https://www.gammacommunications.de/) |
-| reventix / sipbase | The public wiki describes creating accounts and direct IP delivery. The text guide does not publish a SIP endpoint, transport and codec profile for the trunk. [SIP-Trunk setup help](https://wiki.reventix.de/kundenakademie:sip-trunk-konfigurationshilfen:einrichtung_sip-trunk) |
-| NetCologne | The public interface specification covers residential access. The business materials reviewed did not establish the authentication and endpoint settings for a PBX trunk. [Interface description](https://www.netcologne.de/privatkunden/schnittstellenbeschreibung/), [Business site](https://www.netcologne.de/geschaeftskunden/) |
+| peoplefone Germany | The German support guide describes the trunk, codecs, TLS and SRTP and that every SIP line has its own credentials, but the proxy comes from the customer account's SIP setup and is not published. [SIP-Trunk guide](https://support.peoplefone.com/deu/peoplefone-sip-trunk/), [Customer account](https://support.peoplefone.com/de/konto/peoplefone-kundenkonto/) |
+| HFO / Gamma (NGN Connect) | The provider site published no connection guide in this review. The registrar.ngnetwork.de settings in circulation come from PBX makers' and integrators' pages, which are no source for a template. [Gamma](https://www.gammacommunications.de/) |
+| reventix / sipbase | The SIP trunk help in the public wiki is a video with chapter marks; no text gives the endpoint, transport or codecs. [SIP-Trunk setup help](https://wiki.reventix.de/kundenakademie:sip-trunk-konfigurationshilfen:einrichtung_sip-trunk) |
+| NetCologne and NetAachen | The residential interface description (one page) names SIP over IPv4 with parameters by DHCP or by hand, but no registrar, user format or codecs; the business material reviewed gives none either. [Interface description](https://www.netcologne.de/cms/api/fileadmin/user_upload/privatkunden/pdf/weitere-formulare/Schnittstellenbeschreibung.pdf) |
 | M-net Static Mode and Teams | The provider gives fixed peers and describes separate redundancy and project setup for Static Mode. The Teams profile assumes a Microsoft SBC deployment. [Technical instructions](https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf) |
-| EWE business | The business site describes the telecom service. The material reviewed did not supply the trunk registrar or peer, authentication mapping or codec profile. [EWE business](https://business.ewe.de/) |
 | Vodafone cable (GigaZuhause Kabel, former Unitymedia and Kabel Deutschland lines) | Vodafone's guide for an own cable router says every value (SIP user, password, registrar and proxy) comes from the welcome letter or MeinVodafone, one set per number. It names no registrar, transport or user name format. [Own cable router](https://www.vodafone.de/downloadarea/Eigener-Kabelrouter-Telefon-Anschluss-einrichten-05-2026.pdf) |
 | O2 and Telefónica consumer lines (o2 my Home, DSL, cable, fibre) | Telefónica's SIP interface description gives the codecs (G.711 A-law, G.722 recommended), RFC 4733 DTMF, digest authentication and one registration per number, but no P-CSCF domain or user name format; the access data is only in the customer portal. The interface description also says softphones are not in scope. [SIP Interfaces v2.1](https://www.telefonica.de/file/public/1158/SIP-Interfaces-v2-1.pdf?attachment=1) |
+| sipgate basic | The product's own configuration site app.sipgatebasic.de does not resolve (DNS, 2026-12-10); sipgate's help centre covers the team product (template `sipgate-cloud-phone`) and trunking. |
+| NFON Nconnect Voice | The spec sheet on mynfon.com now redirects to NFON's hardware overview; NFON's SIP Trunk Flexx manual (template `nfon-sip-trunk`) does not say whether it covers Nconnect Voice. |
+| toplink SIP Business | toplink's help pages cover Xpress only (template `toplink-xpress`); the toplink-voice.de settings come from a PBX maker's guide. |
+| easybell SIP-Trunk International | easybell's help names no separate international trunk; its expert settings list voip.easybell.de for every trunk (template `easybell-sip-trunk`). |
+| ecotel voice.basic, voice.smart, voice.best and the TLS registrars | ecotel's installation guide 2.6 covers sipTrunk 2.0 and sipAccount 2.0 (templates `ecotel-siptrunk`, `ecotel-sipaccount`); it does not name these products or the trunkf-tls and accountf-tls hosts. [Installation guide](https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf) |
+| M-net home lines (Surf & Fon, Premium IP MGA and TK) | M-net's public material covers the business SIP trunk only (templates `mnet-sip-trunk-basic`, `mnet-sip-trunk-premium`); the phone.mnet-voip.de settings in circulation come from forum posts. |
+| HL komm and PŸUR | No connection guide of their own was found; the sipaccount.hlkomm.net settings come from a PBX maker's list. |
+| BITel | The interface description under § 74 TKG names SIP, SIPconnect 2.0 and 1 TR 118, but no registrar, login or codecs. [Interface description](https://www.bitel.de/fileadmin/content/documents/schnittstellen/BITel_Schnittstellenbeschreibung_11_22.pdf) |
+| DOKOM21 | DOKOM21 publishes the interface description of its internet access, not of its SIP products. |
+| Avacon Connect | The SIP trunk interface description link now returns a web page instead of the document (2026-12-10). |
+| wilhelm.tel home lines (voip3.wtnet.de) | The interface description covers wtSIPfon and wtSIPfon2 only (templates `wilhelmtel-wtsipfon`, `wilhelmtel-wtsipfon2`). |
+| inexio BusinessConnect and SIPTone (sip.inexio.net, sip3.inexio.net) | The current interface description of Deutsche Glasfaser Business and inexio names business.voip.inexio.net and tel.voip.inexio.net only (templates `inexio-sip-trunk`, `inexio-mehrgeraete`); the older hosts appear only in PBX makers' lists. |
+| VSE NET NGN-Protect (Class 4) | Fixed-address trunks need planning with VSE NET; the interface description gives no peer (template `vsenet-sip` covers the registered Class 5 lines). |
+| R-KOM SIP (single numbers) | R-KOM's technical notes cover R-FON VoIP-Trunk only (template `rkom-rfon-voip-trunk`). |
+| htp Business FleX Fon and Pure (single numbers) | htp's FRITZ!Box guides for these products show the values only in screenshots; htp's specifications cover the SIP trunks (templates `htp-business-flex-smart`, `htp-business-flex-pure`, `htp-sip-trunk`). |
+| LEW TelNet | The business voice pages describe the products without any SIP settings. |
+| goetel | No connection guide of goetel's own was found; the registrars in circulation come from PBX makers and a forum. |
+| Vodafone DSL (former Arcor lines, GigaZuhause DSL) | The settings appear only in a Vodafone community post, which now redirects to an unrelated page. |
+| Purtel | The purtel platform's settings come only from PBX makers' guides; Deutsche GigaNetz's guide (template `deutsche-giganetz-pronet`) describes one carrier on it. |
+| AGFEOtel | No connection guide of AGFEOtel's own was found. |
+| WOBCOM | No interface description or guide of WOBCOM's own was found; the settings in circulation come from PBX makers. |
+| 1&1 Versatel Glasfaser and VT ngn trunks | The registrar these products use (versatel.sip) is no DNS name, and 1&1 Versatel's public material covers 1&1 Voice SIP only (template `1und1-versatel-voice-sip`). |
+| fonial accounts on sip.solucon.com | fonial's help covers the platform on sip.plusnet.de (templates `fonial-trunking`, `fonial-sip-account`). |
+| TelemaxX | The product sheets describe SIP-Trunk Basic and NGN Protect without SIP settings. |
 
 ## Accounts with one login per number
 
