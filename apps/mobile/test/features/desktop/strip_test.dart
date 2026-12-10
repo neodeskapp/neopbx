@@ -255,6 +255,17 @@ void main() {
       expect(window.docks, isEmpty);
     }, variant: _desktop);
 
+    testWidgets('just undocked, a window still as narrow as the strip shows the strip alone until it has its width', (
+      tester,
+    ) async {
+      await _pump(tester, docked: false, size: const Size(76, 720));
+      expect(tester.takeException(), isNull, reason: 'no column squeezed beside the strip');
+      expect(find.byKey(const ValueKey('strip-field')), findsNothing);
+      tester.view.physicalSize = const Size(416, 720) * tester.view.devicePixelRatio;
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('strip-field')), findsOneWidget, reason: 'with its width, the content is back');
+    }, variant: _desktop);
+
     testWidgets("turning docking on on the owner's middle screen asks for screen and edge, and docks nowhere before", (
       tester,
     ) async {

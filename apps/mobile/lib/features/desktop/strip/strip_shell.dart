@@ -159,9 +159,10 @@ class _StripShellState extends ConsumerState<StripShell> {
     final wanted = strip.expanded || !docked;
     final left = docked && settings.edge == DockEdge.left;
     final windowWidth = MediaQuery.sizeOf(context).width;
-    // The window grows a moment after the column is asked for: until it has
-    // the room, the strip alone, at its edge.
-    final expanded = wanted && (!docked || windowWidth >= StripSize.strip + stripColumnMinimum);
+    // The window grows a moment after the column is asked for, and a window
+    // just undocked is a moment as narrow as the strip: until it has the
+    // room, the strip alone.
+    final expanded = wanted && windowWidth >= StripSize.strip + stripColumnMinimum;
     final bar = _Strip(expanded: wanted, docks: docked);
     final children = <Widget>[
       if (expanded)
