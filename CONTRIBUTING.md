@@ -8,6 +8,11 @@ request needs, and the notes in [docs/](docs/) describe how the parts work.
   [security advisory](https://github.com/neodeskapp/neopbx/security/advisories/new),
   never in a public issue.
 - Code copied from another project names its source in an `UPSTREAM.md`.
+- The web console's components, styles, i18n runtime and frame are the UI NeoDesk and NeoPBX share,
+  [neodeskapp/ui](https://github.com/neodeskapp/ui), loaded as the submodule `web-ui/kit`
+  (`git clone --recurse-submodules`, or `git submodule update --init web-ui/kit` in a clone).
+  Change them there first, then move the submodule here in a pull request of its own
+  ([web-ui/README.md](web-ui/README.md#the-shared-ui-kit) says how to try a kit branch here).
 - `openapi.json`, the CLI's `commands.json` and the language files grow with
   every part. Run `sh .github/merge/setup.sh` once in your clone: a merge of
   `main` then merges them by name (a route, a command, a string) instead of
