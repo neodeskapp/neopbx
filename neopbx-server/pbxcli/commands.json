@@ -1402,6 +1402,12 @@
       ]
     },
     {
+      "name": "server health-beta",
+      "summary": "Answer the name beta.",
+      "route": "GET /api/health/beta",
+      "public": true
+    },
+    {
       "name": "server health",
       "summary": "Check that the server and its database answer.",
       "description": "Shows the status, the server's version and whether the database answers. It needs no token, so a monitoring script can call it. The exit status is 8 when the database does not answer.",
