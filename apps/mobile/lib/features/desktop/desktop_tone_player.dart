@@ -122,9 +122,15 @@ class DesktopTonePlayer implements CallTonePlayer {
     return _files[key] = file.path;
   }
 
+  // Counts plays and stops, so a stop that comes while the tone's file is
+  // still being written wins over the play it overtook.
+  int _generation = 0;
+
   Future<void> _play(String key, Uint8List Function() build, {required bool loop}) async {
-    final path = await _file(key, build);
     _playing = key;
+    final generation = ++_generation;
+    final path = await _file(key, build);
+    if (generation != _generation) return;
     await _player.play(path, loop: loop);
   }
 
@@ -132,6 +138,7 @@ class DesktopTonePlayer implements CallTonePlayer {
     final playing = _playing;
     if (playing == null || !which(playing)) return;
     _playing = null;
+    _generation++;
     await _player.stop();
   }
 
@@ -168,6 +175,7 @@ class DesktopTonePlayer implements CallTonePlayer {
   @override
   Future<void> dispose() async {
     _playing = null;
+    _generation++;
     await _player.stop();
     try {
       await _dir?.delete(recursive: true);

@@ -77,6 +77,20 @@ void main() {
     expect(dir.existsSync(), isFalse, reason: 'the tone files go with the player');
   });
 
+  test('a stop while the tone file is still being written keeps the ringer silent', () async {
+    final sound = _Recorder();
+    final folder = Completer<Directory>();
+    final tones = DesktopTonePlayer(sound, folder: () => folder.future);
+    // The call rings, and its caller gives up before the first ring's file
+    // is on disk.
+    final ringing = tones.playRingtone(RingToneChoice.classic);
+    await tones.stopRingtone();
+    folder.complete(dir);
+    await ringing;
+    expect(sound.played, isEmpty, reason: 'no ringer left playing after the call went');
+    expect(tones.playing, isNull);
+  });
+
   test('Linux: the first player there is, again and again while it loops, until stopped', () async {
     final started = <String>[];
     final processes = <_FakeProcess>[];
