@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { render, screen, cleanup, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 const fixture = JSON.parse(
 	fs.readFileSync(path.resolve(__dirname, '../../fixtures/calls/call.json'), 'utf8')

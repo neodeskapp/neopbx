@@ -12,7 +12,7 @@ import CallPanel from '../../../src/lib/caller/CallPanel.svelte';
 import DeskCallStrip from '../../../src/lib/caller/DeskCallStrip.svelte';
 import MoveCallSheet from '../../../src/lib/caller/MoveCallSheet.svelte';
 import type { CallFeatures, CallView } from '../../../src/lib/caller/types.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import { deviceDetail, kindKey } from '../../../src/lib/webcaller/owndevices.ts';
 
 const api = vi.hoisted(() => ({
@@ -27,7 +27,7 @@ vi.mock('../../../src/lib/api/owndevices.ts', async (orig) => ({
 	removeMyDevice: api.remove
 }));
 const dialogs = vi.hoisted(() => ({ confirm: vi.fn(), prompt: vi.fn() }));
-vi.mock('../../../src/lib/ui/dialogs.svelte.ts', async (orig) => ({
+vi.mock('#lib/ui/dialogs.svelte.ts', async (orig) => ({
 	...(await orig<object>()),
 	confirm: dialogs.confirm,
 	prompt: dialogs.prompt

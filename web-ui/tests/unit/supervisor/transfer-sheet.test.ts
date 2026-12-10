@@ -7,7 +7,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { SupervisorLivePerson } from '../../../src/lib/api/supervisor.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import TransferSheet from '../../../src/lib/supervisor/TransferSheet.svelte';
 
 type Strings = Parameters<typeof setStrings>[2];

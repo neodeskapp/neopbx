@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "id": "ecotel-sipaccount",
+  "country": "DE",
+  "provider": "ecotel",
+  "product": "sipAccount 2.0",
+  "sources": [
+    {
+      "url": "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "account.sip-ecotel.de",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "input": "proxy",
+        "dns": "naptr_srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "nat": {
+        "notes": [
+          "ecotel uses no STUN server; answer NAT traversal with no."
+        ]
+      },
+      "quirks": [
+        "The outbound proxy is accountf.sip-ecotel.de or accountd.sip-ecotel.de, as the access letter says. It is found through NAPTR and SRV records and listens on UDP port 5082.",
+        "The public user (SIP URI) is the number in E.164 at account.sip-ecotel.de."
+      ],
+      "fields": [
+        {
+          "id": "proxy",
+          "label_key": "providers.fields.account_proxy",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/media": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/mode": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/nat": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/quirks": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/registrar": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ],
+        "/transports": [
+          "https://www.ecotel.de/fileadmin/Contentpages/Service_Hilfe/Downloads/Anleitungen_Handbuecher/Installations_und_Konfigurationshilfe_SIP2.0_v2.6.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

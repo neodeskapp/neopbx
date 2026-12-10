@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import type { SpeechResult, SpeechSettings, SpeechStatus } from '../../../src/lib/api/speech.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import SpeechTab from '../../../src/lib/settings/tabs/SpeechTab.svelte';
 import TranscriptPanel from '../../../src/lib/speech/TranscriptPanel.svelte';
 

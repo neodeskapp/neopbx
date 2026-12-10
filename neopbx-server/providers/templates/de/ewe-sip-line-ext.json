@@ -1,0 +1,272 @@
+{
+  "format": 1,
+  "id": "ewe-sip-line-ext",
+  "country": "DE",
+  "provider": "EWE TEL",
+  "product": "SIP Line over another provider's access (EXT)",
+  "aliases": [
+    "EWE",
+    "swb",
+    "osnatel"
+  ],
+  "sources": [
+    {
+      "url": "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "encrypted",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "ext-sipreg3.voice.ewetel.de",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "host": "sec-ext-sipreg3.voice.ewetel.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "ext-sipreg3.voice.ewetel.de"
+        }
+      },
+      "inbound": [
+        {
+          "source": "request_uri"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "min_seconds": 1800,
+        "max_seconds": 3600,
+        "expiry_seconds": 1800
+      },
+      "keep_alive": {
+        "method": "options",
+        "min_seconds": 120
+      },
+      "session_timers": {
+        "interval_seconds": 1800
+      },
+      "limits": {
+        "multiple_registrations": false
+      },
+      "quirks": [
+        "Over another provider's access the line runs best effort, without quality of service.",
+        "Keep the public address and port of the signalling the same while registered, and use the same address for the audio."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/inbound": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/keep_alive": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/limits": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/media": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/mode": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/outbound_proxy": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/quirks": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/registrar": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/registration": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/session_timers": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/transports": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38"
+      ]
+    },
+    {
+      "id": "registration",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "ext-sipreg3.voice.ewetel.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "ext-sipreg3.voice.ewetel.de"
+        }
+      },
+      "inbound": [
+        {
+          "source": "request_uri"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "min_seconds": 1800,
+        "max_seconds": 3600,
+        "expiry_seconds": 1800
+      },
+      "keep_alive": {
+        "method": "options",
+        "min_seconds": 120
+      },
+      "session_timers": {
+        "interval_seconds": 1800
+      },
+      "limits": {
+        "multiple_registrations": false
+      },
+      "quirks": [
+        "Over another provider's access the line runs best effort, without quality of service.",
+        "Keep the public address and port of the signalling the same while registered, and use the same address for the audio."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/inbound": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/keep_alive": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/limits": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/media": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/mode": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/quirks": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/registrar": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/registration": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/session_timers": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ],
+        "/transports": [
+          "https://www.swb.de/-/media/files/geschaeftskunden/zertifizierte-tk-anlagen/technische-beschreibung-eines-sip-users-zum-betrieb-an-einem-ewe-ngn-anschluss.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38"
+      ]
+    }
+  ]
+}

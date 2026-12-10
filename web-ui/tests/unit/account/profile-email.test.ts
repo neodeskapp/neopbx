@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import type { Me } from '../../../src/lib/api/me.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import Profile from '../../../src/lib/account/Profile.svelte';
 import { stepUpRequest } from '../../../src/lib/people/step-up.svelte.ts';
 import meFixture from '../../fixtures/accounts/me.json';

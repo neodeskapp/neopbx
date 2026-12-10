@@ -5,7 +5,7 @@
  * has a glyph for every name. A name the font lacks draws nothing, so its
  * button looks empty.
  *
- * Icons are drawn by the Icon component (src/lib/ui/Icon.svelte), directly
+ * Icons are drawn by the kit's Icon component (kit/src/lib/ui/Icon.svelte), directly
  * or through the icon props of Button, IconButton, MenuItem and the rest;
  * and by the shell from the icons the server sends: the navigation's
  * sections and pages, notifications and search records. The server keeps
@@ -38,10 +38,11 @@ import { fileURLToPath } from 'node:url';
 const UI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /**
- * Folders and files that draw icons, from web-ui; the server's navigation
- * is missing when web-ui is checked out alone
+ * Folders and files that draw icons, from web-ui: the console, the shared
+ * UI kit's library (the submodule web-ui/kit) and the server's navigation,
+ * which is missing when web-ui is checked out alone
  */
-const SCAN_ROOTS = ['src', 'static', '../neopbx-server/console/access'];
+const SCAN_ROOTS = ['src', 'kit/src/lib', 'static', '../neopbx-server/console/access'];
 const SCAN_EXTS = new Set(['.js', '.mjs', '.ts', '.svelte', '.html', '.css']);
 const SKIP_DIRS = new Set(['node_modules', '.git', 'coverage', 'vendor', 'generated', 'tests', 'data']);
 
@@ -361,11 +362,11 @@ export function iconNamesIn(text: string, file: string): string[] {
 	return [...names];
 }
 
-/** The ICONS meaning table of src/lib/util/display.ts, read from its source */
+/** The ICONS meaning table of the kit's util/display.ts, read from its source */
 export function readMeanings(): Record<string, string> {
-	const text = fs.readFileSync(path.join(UI, 'src/lib/util/display.ts'), 'utf8');
+	const text = fs.readFileSync(path.join(UI, 'kit/src/lib/util/display.ts'), 'utf8');
 	const table = /export const ICONS = \{([^}]*)\}/.exec(text);
-	if (!table) throw new Error('No ICONS table in src/lib/util/display.ts');
+	if (!table) throw new Error('No ICONS table in kit/src/lib/util/display.ts');
 	return Object.fromEntries(
 		[...(table[1] ?? '').matchAll(/([\w$]+):\s*'([a-z0-9_]+)'/g)].map((m): [string, string] => [
 			m[1] ?? '',
@@ -397,11 +398,15 @@ export function collectCandidateIcons(): Map<string, Set<string>> {
 	for (const name of EXTRA_ICONS) add(name, '(EXTRA_ICONS)');
 	for (const root of SCAN_ROOTS) {
 		const dir = path.join(UI, root);
-		if (!fs.existsSync(dir)) continue;
+		if (!fs.existsSync(dir)) {
+			if (root.startsWith('kit/'))
+				throw new Error('web-ui/kit is missing: run "git submodule update --init web-ui/kit"');
+			continue;
+		}
 		for (const file of fs.statSync(dir).isDirectory() ? walkFiles(dir) : [dir]) {
 			const rel = path.relative(UI, file).split(path.sep).join('/');
 			// RailIcon renders inline SVGs for the shell chrome, not Material Symbols font ligatures
-			if (rel === 'src/lib/shell/RailIcon.svelte') continue;
+			if (rel === 'kit/src/lib/shell/RailIcon.svelte') continue;
 			// The Icon component turns meanings ("copy") into glyphs; files under static/ write glyphs
 			const writesGlyphs = rel.startsWith('static/');
 			const glyph = writesGlyphs ? (n: string) => n : (n: string) => meanings[n] ?? n;

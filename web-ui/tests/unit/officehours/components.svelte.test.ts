@@ -7,7 +7,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeEach, describe, expect, test } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import type { ScheduleRange } from '../../../src/lib/api/schedules.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import DestinationPicker from '../../../src/lib/ivr/DestinationPicker.svelte';
 import HoursStatus from '../../../src/lib/officehours/HoursStatus.svelte';
 import WeekEditor from '../../../src/lib/officehours/WeekEditor.svelte';

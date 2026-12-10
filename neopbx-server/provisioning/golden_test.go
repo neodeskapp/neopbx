@@ -20,8 +20,6 @@ var update = flag.Bool("update", false, "write the golden files from this run")
 // everyModelGolden comes on top.
 var goldenModels = []string{
 	"yealink-t54w", "yealink-t46u", "yealink-t31g",
-	"grandstream-grp2602", "grandstream-grp2624", "grandstream-gxp2130",
-	"grandstream-dp752", "grandstream-ht802v2", "grandstream-ht818v2", "grandstream-gds3725",
 }
 
 func testDrivers(t *testing.T) (*Catalog, Drivers) {
@@ -89,7 +87,7 @@ func macFor(vendor string) string {
 }
 
 // everyModelGolden are the vendors whose every model has golden files.
-var everyModelGolden = []string{"fanvil", "snom"}
+var everyModelGolden = []string{"fanvil", "grandstream", "snom"}
 
 func TestGoldenFiles(t *testing.T) {
 	c, drivers := testDrivers(t)
@@ -122,6 +120,10 @@ func TestGoldenFiles(t *testing.T) {
 				}
 			} else {
 				p.Keys = []Key{{Index: 2, Kind: KeyLine, Line: 2}}
+			}
+			if m.Lines < len(p.Lines) {
+				p.Lines = p.Lines[:m.Lines]
+				p.Keys = nil
 			}
 			if m.DECTHandsets > 0 {
 				// Line n rings on handset n, as Service.Profile writes it
