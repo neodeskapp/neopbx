@@ -269,6 +269,35 @@ company CA, upload that CA into the phone's trusted certificates in its own web 
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
 
+### Auerswald
+
+The COMfortel D-100, D-110, D-200, D-210, D-400 and D-600 (also sold as FONtevo) take one XML file
+per phone: a `<configuration>` with the settings sections the Auerswald DokuWiki documents, each as a
+patch (`patch="true"`), so the elements NeoPBX leaves out keep the phone's values. NeoPBX writes:
+
+| Section | Elements |
+|---|---|
+| `identities` | all six identities: `active`, `username` and `authenticationUsername` (the device's SIP login), `password`, `displayname`, `registrar`, `registrarPort`, `registerInterval` (5 to 60 minutes), `protocolType` (`udp` or `tcp`; TLS is `tcp` with `secureConnection`), `srtp`, `dtmfMethod`, `vmb` (voicemail), `audiocodecs` (G.711 is one entry for both laws); an unused identity is `active` false with an empty password |
+| `provisioning` | `active`, `dhcp`, `redirect` and `pbx` off, `url` the phone's own URL, and `sip` on with the SIP server as the one allowed sender, so `check-sync` starts a fetch |
+| `timeAndDate` | `ntpServer` (one), `timezone` from the phone's own list (Vienna, Zurich, Rome and the other zones with Berlin's rules map to `Europe/Berlin`, Paris and Luxembourg to `Europe/Brussels`) |
+| `locales` | `deviceLanguage`, `webserverLanguage`, `deviceLocation` (the country's tones) |
+
+| | Auerswald |
+|---|---|
+| Files | `auerswald-<MAC>.xml`; the phone's URL ends in `auerswald-{mac}.xml`, `{mac}` is a marker the phone replaces with its MAC in upper case |
+| MAC path | DHCP options 66 and 67 combine to one URL: option 66 the MAC path, option 67 `auerswald-<MACADR>.xml`. The answer is a reference file (`<referencedSettings>`) with the phone's own URL, over HTTPS only |
+| By hand | the phone's own URL as Provisioning server URL (phone: Settings, Provisioning; web: Provisioning, Basic Settings) |
+| Resync | `check-sync` from the SIP server; no reboot event is documented |
+| Redirect service | Auerswald's redirect service is for registered partners: not built |
+| Device certificate | none documented |
+| Left on the phone | function keys (not written yet), the admin password (the phone takes it only as a hash its web interface makes), phone book, paging, syslog, firmware, VLAN, auto answer |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names
+Auerswald, FONtevo or COMfortel and a D model, and the fetch log shows any other); that a patch of the
+`identities` list changes the identities in order; the Event header `check-sync;reboot=false`
+(the documents say "check-sync"); TLS versions (firmware 2.12 enabled TLS 1.3; no setting for the
+lowest version is documented).
+
 ## Supported models
 
 The catalog's models, written from `vendors/*/vendor.json` by `go run ./cmd/phonedocs` in
@@ -279,6 +308,17 @@ Tested names the firmware a real phone ran when NeoPBX set it up; a model withou
 the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmware` in the API).
 
 <!-- models: written by `go run ./cmd/phonedocs` from provisioning/vendors, do not edit -->
+### Auerswald
+
+| Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
+|---|---|---|---|---|---|---|---|---|---|
+| COMfortel D-100 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| COMfortel D-110 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| COMfortel D-200 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| COMfortel D-210 | D | 2.8 and later | 6 | 18 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| COMfortel D-400 | D | 2.8 and later | 6 | 20 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| COMfortel D-600 | D | 2.8 and later | 6 | 40 |  | g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+
 ### Fanvil
 
 | Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
@@ -454,7 +494,7 @@ useless at once; so does a new server secret, for every phone.
 
 | Way | How | What the admin does |
 |---|---|---|
-| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL) | copies the URL from `GET /api/phones/{id}/provisioning` |
+| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL) | copies the URL from `GET /api/phones/{id}/provisioning` |
 | QR code | the same URL as an SVG, `GET /api/phones/{id}/provisioning/qr` | scans it into the laptop that sets the phone up |
 | DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
 | SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |

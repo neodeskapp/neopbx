@@ -1,0 +1,6 @@
+Auerswald phones take one time server
+Auerswald takes the admin password only as a hash the phone's web interface makes; set it on the phone
+set auto answer for identity 2 on the Auerswald phone
+set the Auerswald VLAN on the phone
+set the Auerswald phone book, paging, syslog and firmware on the phone
+the Auerswald driver does not set function keys yet
