@@ -280,3 +280,66 @@ func (c *changingCodes) set(codes []FeatureCode) {
 	defer c.mu.Unlock()
 	c.codes = codes
 }
+
+// Group pickup takes the call that has rung longest, not the one that
+// started first: a call that took a while to reach a ringing phone comes
+// after one that has rung longer (#352).
+func TestGroupPickupGoesByRingingTimeNotStartTime(t *testing.T) {
+	h := newHarness(t, func(c *Config) { c.Pickup.Code = "*20*" })
+	add := func(id, ext, name, dept string, b fake.Behaviour, dev string) *fake.Phone {
+		u := Extension{ID: id, Number: ext, Name: name, DepartmentID: dept}
+		h.dir.AddExtension(u)
+		return h.device(u, dev, b)
+	}
+	a1 := add("alice", "201", "Alice", "d1", fake.Behaviour{}, "a1")
+	b1 := add("bob", "202", "Bob", "d1", fake.Behaviour{}, "b1")
+	c1 := add("carol", "203", "Carol", "d1", fake.Behaviour{}, "c1")
+	d1 := add("dave", "204", "Dave", "d1", fake.Behaviour{RespondAfter: 3 * time.Second}, "d1")
+	e1 := add("erik", "301", "Erik", "d2", fake.Behaviour{}, "e1")
+
+	e1.Dial("204") // starts first, but dave's phone rings only after 3 s
+	h.advance(time.Second)
+	a1.Dial("202") // bob rings at once
+	h.advance(3 * time.Second)
+	if !d1.Ringing() || !b1.Ringing() {
+		t.Fatalf("dave rings %v, bob rings %v", d1.Ringing(), b1.Ringing())
+	}
+	c1.Dial("*20*")
+	h.settle()
+	if !a1.TalksTo(c1) {
+		t.Fatal("the group pickup did not take bob's call, which rang longest")
+	}
+	if !d1.Ringing() {
+		t.Error("dave stopped ringing")
+	}
+	c1.HangUp()
+	e1.HangUp()
+	h.settle()
+	h.assertClean()
+}
+
+// A directed pickup of an extension the picker may not pick up is refused
+// the same way whether or not a call rings there, so the refusal tells
+// nothing about the other extension (#352).
+func TestARefusedPickupLooksTheSameWhetherOrNotItRings(t *testing.T) {
+	o := newPickupOffice(t)
+	o.e1.Dial("*20*202") // nothing rings at bob
+	o.settle()
+	quiet := o.call("c1")
+	o.a1.Dial("202")
+	o.advance(time.Second)
+	o.e1.Dial("*20*202") // now bob rings
+	o.settle()
+	ringing := o.call("c3")
+	for _, rec := range []CallRecord{quiet, ringing} {
+		if rec.Outcome != OutcomePickupRefused || rec.Cause != asterisk.CauseRejected || rec.To.ExtensionID != "bob" {
+			t.Errorf("a refused pickup: %s %v to %+v", rec.Outcome, rec.Cause, rec.To)
+		}
+	}
+	if !o.b1.Ringing() {
+		t.Fatal("bob stopped ringing")
+	}
+	o.a1.HangUp()
+	o.settle()
+	o.assertClean()
+}
