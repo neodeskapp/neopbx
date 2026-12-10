@@ -122,6 +122,9 @@ type Service struct {
 	link    Link
 	world   *World
 	worldAt time.Time
+	// stale is set by Invalidate: world is kept for what may wait for the
+	// next step, but a pickup reads the store again first.
+	stale   bool
 	calls   map[string]engine.CallSnapshot
 	last    map[int64]Entry
 	pushed  map[string]string // extension number -> what Asterisk got
@@ -167,7 +170,7 @@ func (s *Service) poke() {
 // it after every change of extensions and devices.
 func (s *Service) Invalidate() {
 	s.mu.Lock()
-	s.world = nil
+	s.worldAt, s.stale = time.Time{}, true
 	s.mu.Unlock()
 	s.poke()
 }
@@ -208,17 +211,35 @@ func (s *Service) Observe(ev asterisk.Event) {
 }
 
 // MayPickUp is the engine's pickup rule (engine.Pickup.Allowed). It runs
-// in the engine's loop and reads only what the service holds.
-func (s *Service) MayPickUp(_ context.Context, picker, target engine.Extension) bool {
+// in the engine's loop. It decides on the extensions and rules the
+// service holds, read again first when a change of extensions or devices
+// made them stale, and on the picker's grants as the store has them now,
+// so a role that lost call.control picks up nothing from that moment
+// (#352).
+func (s *Service) MayPickUp(ctx context.Context, picker, target engine.Extension) bool {
 	s.mu.Lock()
-	w := s.world
+	w, stale := s.world, s.stale
 	s.mu.Unlock()
-	if w == nil {
-		return false
+	if w == nil || stale {
+		var err error
+		if w, err = s.FreshWorld(ctx); err != nil {
+			logging.Logf("presence", "WARN: read the store for a pickup: %v", err)
+			return false
+		}
 	}
 	p, err1 := strconv.ParseInt(picker.ID, 10, 64)
 	t, err2 := strconv.ParseInt(target.ID, 10, 64)
-	return err1 == nil && err2 == nil && w.MayPickUp(p, t)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	return w.mayPickUp(p, t, func(account int64) *access.Grants {
+		g, err := access.Load(ctx, s.o.DB, account)
+		if err != nil {
+			logging.Logf("presence", "WARN: read the grants of account %d for a pickup: %v", account, err)
+			return nil
+		}
+		return g
+	})
 }
 
 // worldMaxAge is how long World answers from its last reading. Changes
@@ -245,7 +266,7 @@ func (s *Service) FreshWorld(ctx context.Context) (*World, error) {
 		return nil, err
 	}
 	s.mu.Lock()
-	s.world, s.worldAt = w, s.o.Now()
+	s.world, s.worldAt, s.stale = w, s.o.Now(), false
 	s.mu.Unlock()
 	return w, nil
 }
@@ -311,7 +332,7 @@ func (s *Service) refresh(ctx context.Context) {
 	}
 	sig := signature(w)
 	s.mu.Lock()
-	s.world, s.worldAt = w, s.o.Now()
+	s.world, s.worldAt, s.stale = w, s.o.Now(), false
 	changed := s.sig != "" && s.sig != sig
 	s.sig = sig
 	l := s.link

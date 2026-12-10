@@ -145,6 +145,32 @@ func TestAnAdminSeesNoMoreThroughAnotherPersonsPhone(t *testing.T) {
 		g.do("PUT", "/api/devices/"+ownDev+"/keys", map[string]any{"keys": []any{
 			map[string]any{"kind": "line"}, map[string]any{"kind": "blf", "extension_id": salesExt},
 		}}).want(t, 200, "gina keeps the owner's key")
+
+		// Reading the keys shows Gina neither the number nor the name of
+		// the Sales extension, in one company and in two (#351); the
+		// owner still sees them, and the key keeps its target.
+		hidden := func(stage string, c *client, want bool) {
+			t.Helper()
+			keys := c.do("GET", "/api/devices/"+ownDev+"/keys", nil).want(t, 200, stage).data()["keys"].([]any)
+			k := keys[1].(map[string]any)
+			if k["extension_id"] != salesExt {
+				t.Errorf("%s: the key lost its target: %v", stage, k)
+			}
+			if got := k["number"] == "" && k["name"] == ""; got != want {
+				t.Errorf("%s: the Sales key reads %v", stage, k)
+			}
+		}
+		hidden("gina, one company", g, true)
+		hidden("owner, one company", owner, false)
+		if err := db.SetConfig(context.Background(), access.MultiCompanyKey, "1"); err != nil {
+			t.Fatal(err)
+		}
+		hidden("gina, two companies", g, true)
+		if got := g.do("PUT", "/api/devices/"+ownDev+"/keys", map[string]any{"keys": []any{
+			map[string]any{"kind": "line"}, map[string]any{"kind": "blf", "extension_id": salesExt},
+		}}).want(t, 200, "gina saves again in two companies").data()["keys"].([]any)[1].(map[string]any); got["number"] != "" || got["name"] != "" {
+			t.Errorf("the answer to Gina's save names the Sales extension: %v", got)
+		}
 	})
 }
 
