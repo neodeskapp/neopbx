@@ -32,6 +32,9 @@ cat >"$driver_script" <<'DRIVER'
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$MOBILE_DIR"
+# The API client is not in git; flutter build compiles before its hook has
+# written it, so write it first (docs/mobile.md)
+dart run tool/gen_api.dart
 test_file="${DESKTOP_TEST:-integration_test/desktop_calling_test.dart}"
 echo "=== Running $test_file on Linux ==="
 flutter test "$test_file" -d linux ${DESKTOP_TEST_FLAGS:-} \

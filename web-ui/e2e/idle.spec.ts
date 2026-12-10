@@ -8,6 +8,7 @@
 import { test, expect, expectNoAxeViolations } from './fixtures.ts';
 import { ROLES, UI, stackSecret } from './roles.ts';
 import { signInApi } from './stack.ts';
+import { consoleDrawn } from './shell/frame.ts';
 
 const idle = process.env.E2E_IDLE_URL ?? '';
 const password = stackSecret('e2e_password', process.env.E2E_IDLE_SECRETS_DIR ?? '');
@@ -29,7 +30,7 @@ test('the server signs an idle session out and the sign-in page says why', async
 	await s.ctx.dispose();
 
 	await page.goto(`${UI}/?from=idle`);
-	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
+	await expect(consoleDrawn(page)).toBeVisible({ timeout: 15_000 });
 	// Nobody touches the page: the warning, then the sign-in page with the reason
 	await page.waitForURL((u) => u.pathname === `${UI}/login`, { timeout: 40_000 });
 	await expect(
@@ -39,6 +40,6 @@ test('the server signs an idle session out and the sign-in page says why', async
 	await page.getByLabel('Username').fill(ROLES.user);
 	await page.getByLabel('Password', { exact: false }).first().fill(password);
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
-	await expect(page.locator('aside.area-nav, .np-app').first()).toBeVisible({ timeout: 15_000 });
+	await expect(consoleDrawn(page)).toBeVisible({ timeout: 15_000 });
 	expect(new URL(page.url()).search).toBe('?from=idle');
 });

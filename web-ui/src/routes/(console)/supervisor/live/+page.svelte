@@ -1692,19 +1692,19 @@
 	.head-search input,
 	.agent-search input {
 		width: 100%;
-		height: 32px;
-		padding: 0 10px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 8px;
-		background: var(--np-bg);
+		height: var(--control-h-sm);
+		padding: 0 var(--control-pad-x-sm);
+		border: var(--field-bw) solid var(--field-line);
+		border-radius: var(--field-radius);
+		background: var(--field-bg);
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 13px;
 	}
 	.head-search input:focus-visible,
 	.agent-search input:focus-visible {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 1px;
+		outline: var(--focus-ring);
+		outline-offset: var(--focus-offset);
 	}
 	.agent-search {
 		margin-top: 10px;
@@ -1877,7 +1877,7 @@
 		background: var(--np-fill);
 		margin-inline: -8px;
 		padding-inline: 8px;
-		border-radius: 8px;
+		border-radius: var(--radius);
 	}
 	.agent-row {
 		grid-template-columns: 32px minmax(0, 1fr) auto;
@@ -1969,25 +1969,38 @@
 		flex-wrap: wrap;
 		gap: 4px;
 	}
+	/* Like the kit's segmented control: the chosen one underlined in ink */
 	.chip {
-		min-height: 28px;
-		padding: 0 10px;
+		min-height: var(--control-h-sm);
+		padding: 0 var(--control-pad-x-sm);
 		border: 0;
-		border-radius: var(--np-radius-round);
+		border-radius: var(--seg-radius);
 		background: transparent;
-		color: var(--np-ink-2);
+		color: var(--text-muted);
+		box-shadow: inset 0 calc(-1 * var(--tab-mark-h)) 0 transparent;
 		font: inherit;
 		font-size: 12px;
-		font-weight: 500;
+		font-weight: var(--control-weight);
 		cursor: pointer;
 	}
 	.chip:hover:not([aria-pressed='true']) {
-		background: var(--np-hover);
+		color: var(--text);
 	}
 	.chip[aria-pressed='true'] {
-		background: var(--np-fill);
-		color: var(--np-ink);
-		box-shadow: inset 0 0 0 1px var(--np-line-strong);
+		background: var(--seg-on-bg);
+		color: var(--seg-on-ink);
+		box-shadow: inset 0 calc(-1 * var(--tab-mark-h)) 0 var(--seg-on-mark);
+	}
+	@media (forced-colors: active) {
+		.chip {
+			border: 1px solid ButtonText;
+		}
+		.chip[aria-pressed='true'] {
+			border-color: Highlight;
+			background: Highlight;
+			color: HighlightText;
+			forced-color-adjust: none;
+		}
 	}
 
 	/* Signed-in agent's own queue membership bar */
@@ -2067,7 +2080,7 @@
 	.skel-bar,
 	.skel-card,
 	.skel-row {
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: var(--np-fill);
 	}
 	.skel-val {

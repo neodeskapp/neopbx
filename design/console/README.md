@@ -111,30 +111,41 @@ out here; its allow list names each exception and why.
   focused, and nothing more.
 - Lists are rows; a table only where columns are compared. Row actions sit at the end, the
   rare ones behind one "more" menu that works by keyboard.
-- One primary action per page, filled. Everything else is a text button (`Button`, the
-  default) or a link, never an outlined box. A chosen filter or segment is filled, not framed.
-- Layers that float over the page (menus, sheets, dialogs, toasts, the save bar) keep one quiet
-  surface with a hairline and a shadow, and no frames inside it.
+- One primary action per page, filled. Everything else is a text button in blue (`Button`, the
+  default) or a link, never an outlined box, so an action reads as one even when it stands
+  alone. An action repeated at the end of every row may be a ghost button in ink. A chosen
+  filter or segment is underlined in ink like the open tab, not filled or framed; hover only
+  darkens the ink, so it never looks like the chosen one.
+- One field style: inputs, selects, text areas and search fields are outlined in `--field-line`
+  on the page, with `--field-radius`. A page that draws its own field uses the `--field-*`
+  tokens; a bare `<select>` gets the frame and chevron from the kit's base styles (set
+  `background-color` on it, never `background`, or the chevron goes).
+- Corners: 4 px (`--radius`) on everything that has a corner. Round things stay round: avatars,
+  status dots, switches.
+- Layers that float over the page (menus, sheets, dialogs, toasts, tooltips) have a hairline
+  (`--float-line`) and no shadow; dialogs and sheets have a scrim behind them. No frames inside
+  a layer. The save bar of a changed form is a line across the page above it, not a box.
 - Words: a heading says what the thing is. No caption that repeats it, no count that tells
   nothing ("2 items" over two rows), no hint that states the obvious, no placeholder that
   repeats the label. Help stays only where a person cannot act without it. An empty state says
   what to do next in one sentence, with its one action.
 - Every page works at 390 and 1440 px, light and dark, by keyboard and screen reader, with AA
-  contrast; focus is always visible. Blue only for links and the primary action, lime only for
-  calling. In Windows contrast themes, where fills disappear, a chosen item gets a frame.
+  contrast; focus is always visible. Blue for links, actions and the primary button, lime only
+  for calling. In Windows contrast themes, where fills disappear, a chosen item gets a frame.
 - Nothing is lost: every setting, action and piece of information stays reachable in at most
   as many steps as before. Where a rule and usability pull apart, usability wins, and the pull
   request says where and why.
 
-The tokens make this the easy path: there are no tint tokens and no card radii for the
-console. `--np-fill`, `--np-hover` and `--np-pressed` fill controls and states; `--np-raised`,
-`--np-shadow` and `--shadow-float` are only for floating layers.
+The tokens make this the easy path: there are no tint tokens, no card radii and no shadows for
+the console. `--np-fill` and `--np-pressed` fill the open entry and the open area, `--np-raised`
+is the surface of floating layers, and the "Look" block of the kit's `tokens.css` holds the
+rest (fields, buttons, the frame, layers).
 
 The exceptions, each named in the check's allow list:
 
 - The rail keeps its own tone: it is the console's frame, not content on a page.
-- A block of code and a value to copy (`CodeBlock`, `ValueField`) sit on their own surface, so
-  they read and copy as one piece.
+- A block of code (`CodeBlock`) sits on its own surface, so it reads and copies as one piece. A
+  value to copy (`ValueField`) is the value as text with its copy button beside it.
 - A chart's plot area is drawn, not a container.
 
 ## Rules for builders
@@ -142,7 +153,7 @@ The exceptions, each named in the check's allow list:
 - Structure: keep the rail to at most three areas (Phone, Supervisor, Admin). Hide areas the signed-in role cannot open; hide the rail altogether when the user has only one area. Never add collapsing groups, chevrons or "show more" to the flat entry list.
 - Tabs and settings: sub-pages of an entry go into one horizontal tab row under the page title, hidden when only one tab is visible. Settings uses its own vertical side list next to the content column, aligned flush with the Settings heading, and collapses to a native select on narrow screens.
 - Column widths: forms and detail pages stay within 720 px so labels and inputs never stretch across wide screens. Lists and the Supervisor Live board use the full content width.
-- Look: the Flat rules above. Colour: ink on the background with 1 px hairlines by default. Blue is only for links and the one primary action on a page. Lime is only for calling, picking up, active call accents and Available dots. Red is only for destructive actions, outages and recording dots. Amber is only for warnings and unreachable states. Keep WCAG AA in both light and dark themes (dark blue button uses dark text `--np-on-blue`).
-- Typography: IBM Plex Sans with tabular lining numerals everywhere; Funnel Display only for page titles and large summary figures; IBM Plex Mono only for copyable hostnames, links and dial codes.
+- Look: the Flat rules above. Colour: ink on the background with 1 px hairlines by default. Blue is for links, text actions and the one primary action on a page. Lime is only for calling, picking up, active call accents and Available dots. Red is only for destructive actions, outages and recording dots. Amber is only for warnings and unreachable states. Keep WCAG AA in both light and dark themes (dark blue button uses dark text `--np-on-blue`).
+- Typography: IBM Plex Sans with tabular lining numerals everywhere; titles and section headings semibold, labels, row titles, setting names and table headings medium (`--strong`), error text regular; counts next to entries and tabs in blue, never amber; Funnel Display only for page titles and large summary figures; IBM Plex Mono only for copyable hostnames, links and dial codes.
 - Density and copy: plain sentence-case words, no Asterisk/trunk/IVR/DID menu labels, no filler captions under headings, no middle dots between attributes, no exclamation marks, no emoji.
 - Keyboard and phone: `Ctrl+K` (or `Cmd+K` or `/`) opens search from anywhere, arrow keys and Enter navigate results, `Escape` closes every dialog, drawer and sheet. Below tablet width the rail moves to a bottom bar and the flat entry list opens as a bottom sheet, with 44 px minimum touch targets.

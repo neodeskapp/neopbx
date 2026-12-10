@@ -693,7 +693,7 @@
 	.keys thead th {
 		color: var(--text-muted);
 		font-size: var(--text-sm);
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.actions {
 		width: 1%;

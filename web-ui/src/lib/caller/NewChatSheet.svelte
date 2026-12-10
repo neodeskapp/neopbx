@@ -239,6 +239,10 @@
 		min-height: 84px;
 		resize: vertical;
 	}
+	/* Quiet keeps the browser's own select arrow (the console's base styles draw their own) */
+	.field select {
+		appearance: auto;
+	}
 	.field input:focus-visible,
 	.field select:focus-visible,
 	.field textarea:focus-visible {

@@ -339,7 +339,7 @@
 	}
 	.answer legend {
 		padding: 0;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.test-heard {
 		margin: 0;

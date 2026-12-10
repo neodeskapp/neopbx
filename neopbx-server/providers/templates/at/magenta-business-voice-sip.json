@@ -1,0 +1,139 @@
+{
+  "format": 1,
+  "id": "magenta-business-voice-sip",
+  "country": "AT",
+  "provider": "Magenta",
+  "product": "Business Voice SIP",
+  "aliases": [
+    "Magenta Telekom",
+    "T-Mobile Austria",
+    "UPC Austria",
+    "UPC Business"
+  ],
+  "sources": [
+    {
+      "url": "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.magenta.at/content/dam/magenta_at/pdfs/business/lb/festnetz-telefonie/202111_LB_Business_Voice_SIP.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://newsroom.magenta.at/2019/05/06/der-startschuss-fuer-eine-neue-aera-aus-t-mobile-und-upc-wird-magenta/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "contact_user": {
+          "input": "primary_number",
+          "format": "national"
+        }
+      },
+      "dial_formats": [
+        "national"
+      ],
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "preferred"
+      },
+      "registration": {
+        "expiry_seconds": 250
+      },
+      "nat": {
+        "notes": [
+          "Magenta takes registrations from one public IP address only, the one on the access sheet; map it statically to the system with the ports unchanged (Contact is number@public-IP:5060). Open UDP 5060 and UDP 1024 and up for 195.34.155.128/28 and 195.58.163.0/25, leave the TOS field alone and switch SIP ALGs off."
+        ]
+      },
+      "quirks": [
+        "The registrar, the number and the released IP address are on the access sheet (Zugangsblatt); the service description names siptrunk.magenta.at as the domain to allow. The user name is the number in the national form, the password is set in the customer portal; there is no separate authentication name.",
+        "Numbers go in the national form. Magenta's guide sets the re-registration to 180 seconds and the expiry to 250 seconds. Neither TLS nor SRTP is offered.",
+        "Over a Magenta business line voice is prioritised when the system marks it with TOS 184 (DSCP 46).",
+        "Magenta is the brand of T-Mobile Austria and UPC Austria since May 2019, so UPC business lines are Magenta's now."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ],
+        "/media": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ],
+        "/mode": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ],
+        "/nat": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf",
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/lb/festnetz-telefonie/202111_LB_Business_Voice_SIP.pdf"
+        ],
+        "/quirks": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf",
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/lb/festnetz-telefonie/202111_LB_Business_Voice_SIP.pdf",
+          "https://newsroom.magenta.at/2019/05/06/der-startschuss-fuer-eine-neue-aera-aus-t-mobile-und-upc-wird-magenta/"
+        ],
+        "/registrar": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ],
+        "/registration": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ],
+        "/transports": [
+          "https://www.magenta.at/content/dam/magenta_at/pdfs/business/faq/Business_Voice_SIP.download.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/session_timers"
+      ]
+    }
+  ]
+}
