@@ -2,6 +2,7 @@ package provisioning
 
 import (
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -75,6 +76,32 @@ var injections = []string{
 	`x</item><P2>changed</P2>`,
 }
 
+// injectionCheck is what TestInjectedValuesAreRefusedOrWrittenIntact
+// needs of a vendor. Each vendor's own test file registers it with
+// checksInjection, so a new vendor adds no line to a shared list.
+type injectionCheck struct {
+	// model is the model to fill, one with keys
+	model string
+	// read lists a file's parameters as the phone reads them: name to
+	// values
+	read func(t *testing.T, body []byte) map[string][]string
+	// unwritten are the fields of the test the driver leaves out
+	unwritten []string
+	// keyLabelMax is the longest key label the vendor writes, 0 for no
+	// limit
+	keyLabelMax int
+	// drops says which values of a field the driver leaves out with a
+	// warning because its format cannot carry them; nil for none
+	drops func(field, value string) bool
+}
+
+var injectionChecks = map[string]injectionCheck{}
+
+func checksInjection(vendor string, c injectionCheck) bool {
+	injectionChecks[vendor] = c
+	return true
+}
+
 // TestInjectedValuesAreRefusedOrWrittenIntact puts every injection into
 // every free text field. Validate must refuse it, or the files must keep
 // their structure and carry the value back unchanged.
@@ -90,32 +117,34 @@ func TestInjectedValuesAreRefusedOrWrittenIntact(t *testing.T) {
 		"paging_label":   func(p *Profile, v string) { p.Paging[0].Label = v },
 		"firmware_url":   func(p *Profile, v string) { p.Firmware.URL = "https://pbx.example.com/" + v },
 	}
-	// Fields a driver leaves out: Snom has no line label, and its driver
-	// sets no phone book and no paging yet
-	unwritten := map[string]bool{
-		"snom/label": true, "snom/phonebook_name": true, "snom/paging_label": true,
-		"fanvil/label": true, "fanvil/admin_password": true, "fanvil/key_label": true,
-		"fanvil/phonebook_name": true, "fanvil/paging_label": true, "fanvil/firmware_url": true,
-		"grandstream/phonebook_name": true, "grandstream/firmware_url": true,
-	}
-	for _, model := range []string{"yealink-t54w", "snom-d385", "fanvil-v64", "grandstream-grp2624"} {
-		m := c.Model(model)
-		d := drivers[m.VendorID]
-		mac := macFor(m.VendorID)
-		clean := sampleProfile(model, mac, 1)
-		want := structure(t, d, m, mac, clean)
+	for _, v := range c.Vendors() {
+		check, ok := injectionChecks[v.ID]
+		if !ok {
+			t.Errorf("vendor %s registers no injection check (checksInjection in its test file)", v.ID)
+			continue
+		}
+		m := c.Model(check.model)
+		if m == nil || m.VendorID != v.ID {
+			t.Errorf("vendor %s: model %q is not its own", v.ID, check.model)
+			continue
+		}
+		d := drivers[v.ID]
+		mac := macFor(v.ID)
+		clean := sampleProfile(m.ID, mac, 1)
+		want := structure(t, d, m, mac, clean, check.read)
 		for name, set := range fields {
 			for _, inj := range injections {
-				p := sampleProfile(model, mac, 1)
+				p := sampleProfile(m.ID, mac, 1)
 				set(&p, inj)
-				if err := p.Validate(); err != nil {
+				if err := p.Validate(); err != nil || refusedByDriver(d, m, mac, p) {
 					continue
 				}
-				got, values := structureAndValues(t, d, m, mac, p)
+				got, values := structureAndValues(t, d, m, mac, p, check.read)
 				if got != want {
-					t.Errorf("%s %s with %q changed the files' structure:\n%s", model, name, inj, lineDiff(want, got))
+					t.Errorf("%s %s with %q changed the files' structure:\n%s", m.ID, name, inj, lineDiff(want, got))
 				}
-				if unwritten[m.VendorID+"/"+name] || (m.VendorID == "grandstream" && name == "key_label" && len(inj) > 32) {
+				if slices.Contains(check.unwritten, name) || (name == "key_label" && check.keyLabelMax > 0 && len(inj) > check.keyLabelMax) ||
+					(check.drops != nil && check.drops(name, inj)) {
 					continue
 				}
 				written := inj
@@ -123,22 +152,33 @@ func TestInjectedValuesAreRefusedOrWrittenIntact(t *testing.T) {
 					written = "https://pbx.example.com/" + inj
 				}
 				if !values[written] {
-					t.Errorf("%s %s with %q: the value did not come back intact", model, name, inj)
+					t.Errorf("%s %s with %q: the value did not come back intact", m.ID, name, inj)
 				}
 			}
 		}
 	}
 }
 
-func structure(t *testing.T, d Driver, m *Model, mac string, p Profile) string {
-	s, _ := structureAndValues(t, d, m, mac, p)
+// refusedByDriver: a driver may refuse a value its format cannot carry,
+// as Validate does, with an ErrInvalid naming the field.
+func refusedByDriver(d Driver, m *Model, mac string, p Profile) bool {
+	for _, spec := range d.Files(m, mac) {
+		if _, err := d.Render(spec, RenderInput{Profile: &p, Model: m, MAC: mac}); errors.Is(err, ErrInvalid) {
+			return true
+		}
+	}
+	return false
+}
+
+func structure(t *testing.T, d Driver, m *Model, mac string, p Profile, read func(*testing.T, []byte) map[string][]string) string {
+	s, _ := structureAndValues(t, d, m, mac, p, read)
 	return s
 }
 
 // structureAndValues reads every file of the profile as the phone would:
-// the list of parameter names (Yealink) or elements and attributes
-// (Snom), and the set of values.
-func structureAndValues(t *testing.T, d Driver, m *Model, mac string, p Profile) (string, map[string]bool) {
+// the parameter names with how often each appears, and the set of
+// values.
+func structureAndValues(t *testing.T, d Driver, m *Model, mac string, p Profile, read func(*testing.T, []byte) map[string][]string) (string, map[string]bool) {
 	t.Helper()
 	var names []string
 	values := map[string]bool{}
@@ -147,34 +187,12 @@ func structureAndValues(t *testing.T, d Driver, m *Model, mac string, p Profile)
 		if err != nil {
 			t.Fatalf("%s: %v", spec.Name, err)
 		}
-		var params map[string][]string
-		switch m.VendorID {
-		case "yealink":
-			params = yealinkLines(t, r.Body)
-		case "fanvil":
-			params = fanvilParameters(t, r.Body)
-		case "grandstream":
-			_, params = grandstreamParameters(t, r.Body)
-		}
-		if params != nil {
-			for k, vs := range params {
-				names = append(names, spec.Name+" "+k+" x"+strconv.Itoa(len(vs)))
-				for _, v := range vs {
-					values[v] = true
-					values[strings.TrimPrefix(v, "admin:")] = true
-				}
+		for k, vs := range read(t, r.Body) {
+			names = append(names, spec.Name+" "+k+" x"+strconv.Itoa(len(vs)))
+			for _, v := range vs {
+				values[v] = true
+				values[strings.TrimPrefix(v, "admin:")] = true
 			}
-			continue
-		}
-		s := parseSnom(t, r.Body)
-		for _, it := range s.Settings.Items {
-			names = append(names, it.XMLName.Local+"/"+it.Idx+"/"+it.Perm)
-			values[it.Value] = true
-		}
-		for _, k := range s.Keys {
-			names = append(names, "fkey/"+k.Idx+"/"+k.Context)
-			values[k.Label] = true
-			values[k.Value] = true
 		}
 	}
 	sort.Strings(names)
