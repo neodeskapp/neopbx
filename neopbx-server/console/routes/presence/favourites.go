@@ -84,6 +84,12 @@ func (h *handlers) setFavourites(w http.ResponseWriter, r *http.Request) {
 		routeutil.Fail(w, r, http.StatusUnauthorized, "api_errors.unauthorized", "unauthorized")
 		return
 	}
+	// The favourites become the keys of the person's web caller: a scoped
+	// token does not set them (#354)
+	if !p.Grants.ActsForSelf() {
+		routeutil.Forbidden(w, r)
+		return
+	}
 	var in struct {
 		Items []favouriteInput `json:"items"`
 	}

@@ -2804,6 +2804,39 @@ class AppLocalizationsNb extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kode fra appen din';
+
+  @override
+  String get stepUpCodeHint => 'Eller en av gjenopprettingskodene dine.';
+
+  @override
+  String get stepUpCodeRequired => 'Skriv inn koden.';
+
+  @override
+  String get stepUpConfirm => 'Bekreft';
+
+  @override
+  String get stepUpFailed => 'Passordet eller koden er feil.';
+
+  @override
+  String get stepUpMessage => 'Denne endringen krever passordet ditt igjen.';
+
+  @override
+  String get stepUpPasskey => 'Bruk en tilgangsnøkkel';
+
+  @override
+  String get stepUpPasskeyFailed => 'Det virket ikke. En sikkerhetsnøkkel uten PIN trenger også passordet ditt.';
+
+  @override
+  String get stepUpPassword => 'Passordet ditt';
+
+  @override
+  String get stepUpPasswordRequired => 'Skriv inn passordet ditt.';
+
+  @override
+  String get stepUpTitle => 'Bekreft at det er deg';
+
+  @override
   String get stop => 'Stopp';
 
   @override

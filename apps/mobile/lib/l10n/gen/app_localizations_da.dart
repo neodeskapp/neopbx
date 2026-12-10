@@ -2803,6 +2803,39 @@ class AppLocalizationsDa extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Kode fra din app';
+
+  @override
+  String get stepUpCodeHint => 'Eller en af dine gendannelseskoder.';
+
+  @override
+  String get stepUpCodeRequired => 'Indtast koden.';
+
+  @override
+  String get stepUpConfirm => 'Bekræft';
+
+  @override
+  String get stepUpFailed => 'Adgangskoden eller koden er forkert.';
+
+  @override
+  String get stepUpMessage => 'Denne ændring kræver din adgangskode igen.';
+
+  @override
+  String get stepUpPasskey => 'Brug en adgangsnøgle';
+
+  @override
+  String get stepUpPasskeyFailed => 'Det virkede ikke. En sikkerhedsnøgle uden pinkode kræver også din adgangskode.';
+
+  @override
+  String get stepUpPassword => 'Din adgangskode';
+
+  @override
+  String get stepUpPasswordRequired => 'Indtast din adgangskode.';
+
+  @override
+  String get stepUpTitle => 'Bekræft, at det er dig';
+
+  @override
   String get stop => 'Stop';
 
   @override

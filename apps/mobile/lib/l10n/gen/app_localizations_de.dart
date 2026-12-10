@@ -2815,6 +2815,40 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get stepUpCode => 'Code aus deiner App';
+
+  @override
+  String get stepUpCodeHint => 'Oder einer deiner Wiederherstellungscodes.';
+
+  @override
+  String get stepUpCodeRequired => 'Gib den Code ein.';
+
+  @override
+  String get stepUpConfirm => 'Bestätigen';
+
+  @override
+  String get stepUpFailed => 'Passwort oder Code ist falsch.';
+
+  @override
+  String get stepUpMessage => 'Diese Änderung braucht noch einmal dein Passwort.';
+
+  @override
+  String get stepUpPasskey => 'Passkey verwenden';
+
+  @override
+  String get stepUpPasskeyFailed =>
+      'Das hat nicht funktioniert. Ein Sicherheitsschlüssel ohne PIN braucht auch dein Passwort.';
+
+  @override
+  String get stepUpPassword => 'Dein Passwort';
+
+  @override
+  String get stepUpPasswordRequired => 'Gib dein Passwort ein.';
+
+  @override
+  String get stepUpTitle => 'Bestätige, dass du es bist';
+
+  @override
   String get stop => 'Stopp';
 
   @override
