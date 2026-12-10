@@ -6398,7 +6398,7 @@
     "add_break_to": "Adicionar pausa, {day}",
     "add_holiday": "Adicionar feriado",
     "add_holiday_title": "Adicionar um feriado",
-    "add_note": "Um horário novo começa de segunda a sexta, das 08:00 às 17:00, com os feriados da Alemanha. Altera ambos na página dele.",
+    "add_note": "Um horário novo começa de segunda a sexta, das 08:00 às 17:00, com os feriados do país do servidor. Altera ambos na página dele.",
     "add_range": "Adicionar horas",
     "add_range_to": "Adicionar horas, {day}",
     "add_title": "Adicionar horário",

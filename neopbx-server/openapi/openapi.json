@@ -26635,7 +26635,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Ids of public holiday sets."
+                    "description": "Ids of public holiday sets. Left out, new office hours get the nationwide set of the server's country."
                   },
                   "department_id": {
                     "type": "string"
@@ -27218,7 +27218,7 @@
           "office_hours"
         ],
         "summary": "List the public holiday sets",
-        "description": "Germany by state, and other countries; the data names its sources.",
+        "description": "Germany by state, and other countries, with the server's country; the data names its sources.",
         "x-permission": "officehours.view",
         "security": [
           {
@@ -73219,11 +73219,18 @@
           }
         ],
         "type": "object",
+        "required": [
+          "country"
+        ],
         "properties": {
           "items": {
             "items": {
               "$ref": "#/components/schemas/HolidaySet"
             }
+          },
+          "country": {
+            "type": "string",
+            "description": "The server's country (ISO 3166-1 alpha-2); the console shows its sets first."
           }
         },
         "unevaluatedProperties": false

@@ -6398,7 +6398,7 @@
     "add_break_to": "Szünet hozzáadása: {day}",
     "add_holiday": "Ünnepnap hozzáadása",
     "add_holiday_title": "Ünnepnap hozzáadása",
-    "add_note": "Az új nyitvatartás hétfőtől péntekig 08:00 és 17:00 között, valamint Németország ünnepnapjaival indul. Mindkettőt módosíthatod a saját oldalán.",
+    "add_note": "Az új nyitvatartás hétfőtől péntekig 08:00 és 17:00 között, valamint a szerver országának ünnepnapjaival indul. Mindkettőt módosíthatod a saját oldalán.",
     "add_range": "Idősáv hozzáadása",
     "add_range_to": "Idősáv hozzáadása: {day}",
     "add_title": "Nyitvatartás hozzáadása",

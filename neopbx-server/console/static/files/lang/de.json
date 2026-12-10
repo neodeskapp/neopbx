@@ -6398,7 +6398,7 @@
     "add_break_to": "Pause hinzufügen, {day}",
     "add_holiday": "Feiertag hinzufügen",
     "add_holiday_title": "Feiertag hinzufügen",
-    "add_note": "Neue Geschäftszeiten beginnen mit Montag bis Freitag, 08:00 bis 17:00, und den gesetzlichen Feiertagen Deutschlands. Ändere beides auf ihrer Seite.",
+    "add_note": "Neue Geschäftszeiten beginnen mit Montag bis Freitag, 08:00 bis 17:00, und den gesetzlichen Feiertagen des Landes des Servers. Ändere beides auf ihrer Seite.",
     "add_range": "Zeiten hinzufügen",
     "add_range_to": "Zeiten hinzufügen, {day}",
     "add_title": "Geschäftszeiten hinzufügen",

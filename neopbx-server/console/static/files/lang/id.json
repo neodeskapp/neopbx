@@ -6398,7 +6398,7 @@
     "add_break_to": "Tambah istirahat hari {day}",
     "add_holiday": "Tambah hari libur",
     "add_holiday_title": "Tambah hari libur",
-    "add_note": "Jam kerja baru dimulai dari Senin hingga Jumat, 08:00 hingga 17:00, dan hari libur nasional Jerman. Ubah keduanya di halaman masing-masing.",
+    "add_note": "Jam kerja baru dimulai dari Senin hingga Jumat, 08:00 hingga 17:00, dan hari libur nasional negara server. Ubah keduanya di halaman masing-masing.",
     "add_range": "Tambah jam",
     "add_range_to": "Tambah jam hari {day}",
     "add_title": "Tambah jam kerja",

@@ -6398,7 +6398,7 @@
     "add_break_to": "Lägg till paus på {day}",
     "add_holiday": "Lägg till ledig dag",
     "add_holiday_title": "Lägg till en ledig dag",
-    "add_note": "Nya öppettider börjar med måndag till fredag, 08:00 till 17:00, och Tysklands helgdagar. Ändra båda på sidan.",
+    "add_note": "Nya öppettider börjar med måndag till fredag, 08:00 till 17:00, och helgdagarna i serverns land. Ändra båda på sidan.",
     "add_range": "Lägg till tider",
     "add_range_to": "Lägg till tider på {day}",
     "add_title": "Lägg till öppettider",

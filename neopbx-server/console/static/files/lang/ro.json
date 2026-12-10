@@ -6398,7 +6398,7 @@
     "add_break_to": "Adaugă pauză în {day}",
     "add_holiday": "Adaugă zi liberă",
     "add_holiday_title": "Adaugă o zi liberă",
-    "add_note": "Un program nou începe cu luni până vineri, 08:00–17:00, și sărbătorile legale din Germania. Le poți schimba pe pagina lui.",
+    "add_note": "Un program nou începe cu luni până vineri, 08:00–17:00, și sărbătorile legale din țara serverului. Le poți schimba pe pagina lui.",
     "add_range": "Adaugă interval",
     "add_range_to": "Adaugă interval în {day}",
     "add_title": "Adaugă program de lucru",

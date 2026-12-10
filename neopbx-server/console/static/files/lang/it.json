@@ -6398,7 +6398,7 @@
     "add_break_to": "Aggiungi pausa, {day}",
     "add_holiday": "Aggiungi festività",
     "add_holiday_title": "Aggiungi una festività",
-    "add_note": "I nuovi orari iniziano da lunedì a venerdì, dalle 08:00 alle 17:00, con le festività della Germania. Cambia entrambi nella loro pagina.",
+    "add_note": "I nuovi orari iniziano da lunedì a venerdì, dalle 08:00 alle 17:00, con le festività del paese del server. Cambia entrambi nella loro pagina.",
     "add_range": "Aggiungi orario",
     "add_range_to": "Aggiungi orario, {day}",
     "add_title": "Aggiungi orari",

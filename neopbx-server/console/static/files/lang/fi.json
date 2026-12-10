@@ -6398,7 +6398,7 @@
     "add_break_to": "Lisää tauko päivälle {day}",
     "add_holiday": "Lisää pyhäpäivä",
     "add_holiday_title": "Lisää pyhäpäivä",
-    "add_note": "Uudet aukioloajat alkavat maanantaista perjantaihin klo 08:00–17:00 ja Saksan pyhäpäivillä. Muuta molempia niiden sivulla.",
+    "add_note": "Uudet aukioloajat alkavat maanantaista perjantaihin klo 08:00–17:00 ja palvelimen maan pyhäpäivillä. Muuta molempia niiden sivulla.",
     "add_range": "Lisää ajat",
     "add_range_to": "Lisää ajat päivälle {day}",
     "add_title": "Lisää aukioloajat",

@@ -6398,7 +6398,7 @@
     "add_break_to": "{day} gününe mola ekle",
     "add_holiday": "Tatil ekle",
     "add_holiday_title": "Tatil ekle",
-    "add_note": "Yeni çalışma saatleri pazartesiden cumaya 08:00 ile 17:00 arasında ve Almanya'nın resmi tatilleriyle başlar. İkisini de kendi sayfasından değiştirebilirsin.",
+    "add_note": "Yeni çalışma saatleri pazartesiden cumaya 08:00 ile 17:00 arasında ve sunucunun ülkesinin resmi tatilleriyle başlar. İkisini de kendi sayfasından değiştirebilirsin.",
     "add_range": "Saat ekle",
     "add_range_to": "{day} gününe saat ekle",
     "add_title": "Çalışma saatleri ekle",

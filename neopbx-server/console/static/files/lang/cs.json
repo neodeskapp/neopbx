@@ -6398,7 +6398,7 @@
     "add_break_to": "Přidat přestávku na {day}",
     "add_holiday": "Přidat svátek",
     "add_holiday_title": "Přidat svátek",
-    "add_note": "Nová pracovní doba začíná od pondělí do pátku, 08:00 až 17:00, a s německými státními svátky. Obojí změníte na její stránce.",
+    "add_note": "Nová pracovní doba začíná od pondělí do pátku, 08:00 až 17:00, a se státními svátky země serveru. Obojí změníte na její stránce.",
     "add_range": "Přidat hodiny",
     "add_range_to": "Přidat hodiny na {day}",
     "add_title": "Přidat pracovní dobu",
