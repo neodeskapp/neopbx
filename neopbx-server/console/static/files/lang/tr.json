@@ -379,6 +379,7 @@
     "conference_size_invalid": "Bir oda 2 ile 200 kişi alır.",
     "console_address_mismatch": "Sunucu HTTPS'i kendisi sunduğu sürece konsol adresi ile sertifikanın ana bilgisayar adı aynı sunucuyu göstermelidir.",
     "contrast_too_low": "Kontrast çok düşük ({theme}): {back} üzerinde {front} {ratio}:1, ama {min}:1 gerekiyor.",
+    "country_numbers_taken": "Bazı dahili numaralar o ülkede acil durum numarasıdır. Onlara başka numaralar ver, sonra ülkeyi değiştir.",
     "country_unknown": "Bu ülke için numaralandırma planı yok.",
     "current_password_wrong": "Mevcut parolan yanlış.",
     "default_department": "Varsayılan departman silinemez.",

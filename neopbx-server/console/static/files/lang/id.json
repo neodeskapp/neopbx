@@ -379,6 +379,7 @@
     "conference_size_invalid": "Satu ruang menampung 2 sampai 200 orang.",
     "console_address_mismatch": "Alamat konsol dan nama host sertifikat harus menunjuk host yang sama selama server menyajikan HTTPS sendiri.",
     "contrast_too_low": "Kontras terlalu rendah ({theme}): {front} di atas {back} mencapai {ratio}:1 dan perlu {min}:1.",
+    "country_numbers_taken": "Beberapa nomor internal adalah nomor darurat di negara itu. Beri nomor lain, lalu ubah negaranya.",
     "country_unknown": "Tidak ada rencana penomoran untuk negara ini.",
     "current_password_wrong": "Kata sandi Anda saat ini salah.",
     "default_department": "Departemen bawaan tidak dapat dihapus.",

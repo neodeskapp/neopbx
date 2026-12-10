@@ -379,6 +379,7 @@
     "conference_size_invalid": "Ett rum rymmer 2 till 200 personer.",
     "console_address_mismatch": "Konsoladressen och certifikatets värdnamn måste ange samma värd så länge servern själv levererar HTTPS.",
     "contrast_too_low": "För låg kontrast ({theme}): {front} på {back} når {ratio}:1 och behöver {min}:1.",
+    "country_numbers_taken": "Några interna nummer är nödnummer i det landet. Ge dem andra nummer och byt sedan land.",
     "country_unknown": "Det finns ingen nummerplan för det landet.",
     "current_password_wrong": "Ditt nuvarande lösenord är fel.",
     "default_department": "Standardavdelningen kan inte tas bort.",

@@ -379,6 +379,7 @@
     "conference_size_invalid": "O sală primește între 2 și 200 de persoane.",
     "console_address_mismatch": "Adresa consolei și numele de gazdă al certificatului trebuie să indice aceeași gazdă cât timp serverul servește singur HTTPS.",
     "contrast_too_low": "Contrast prea mic ({theme}): {front} pe {back} ajunge la {ratio}:1 și are nevoie de {min}:1.",
+    "country_numbers_taken": "Unele numere interne sunt numere de urgență în acea țară. Dă-le alte numere, apoi schimbă țara.",
     "country_unknown": "Nu există un plan de numerotare pentru această țară.",
     "current_password_wrong": "Parola ta actuală este greșită.",
     "default_department": "Departamentul implicit nu poate fi șters.",

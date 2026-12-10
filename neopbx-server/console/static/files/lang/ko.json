@@ -379,6 +379,7 @@
     "conference_size_invalid": "회의실 정원은 2~200명입니다.",
     "console_address_mismatch": "서버가 직접 HTTPS를 제공하는 동안에는 콘솔 주소와 인증서의 호스트 이름이 같은 호스트를 가리켜야 합니다.",
     "contrast_too_low": "대비가 부족합니다({theme}): {back} 위의 {front}는 {ratio}:1이며 {min}:1이 필요합니다.",
+    "country_numbers_taken": "일부 내선 번호는 그 국가에서 긴급 번호입니다. 다른 번호로 바꾼 뒤 국가를 변경하세요.",
     "country_unknown": "이 국가의 번호 계획이 없습니다.",
     "current_password_wrong": "현재 비밀번호가 올바르지 않습니다.",
     "default_department": "기본 부서는 삭제할 수 없습니다.",

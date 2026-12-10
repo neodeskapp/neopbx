@@ -379,6 +379,7 @@
     "conference_size_invalid": "Et rom har plass til 2 til 200 personer.",
     "console_address_mismatch": "Konsolladressen og sertifikatets vertsnavn må peke på samme vert så lenge serveren selv leverer HTTPS.",
     "contrast_too_low": "For lite kontrast ({theme}): {front} på {back} når {ratio}:1 og trenger {min}:1.",
+    "country_numbers_taken": "Noen interne numre er nødnumre i det landet. Gi dem andre numre, og bytt deretter land.",
     "country_unknown": "Det finnes ingen nummerplan for dette landet.",
     "current_password_wrong": "Det nåværende passordet ditt er feil.",
     "default_department": "Standardavdelingen kan ikke slettes.",

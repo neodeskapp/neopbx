@@ -379,6 +379,7 @@
     "conference_size_invalid": "一間會議室可容納 2 到 200 人。",
     "console_address_mismatch": "在伺服器自行提供 HTTPS 時，主控台位址與憑證的主機名稱必須指向同一台主機。",
     "contrast_too_low": "對比度不足（{theme}）：{back} 上的 {front} 為 {ratio}:1，需要 {min}:1。",
+    "country_numbers_taken": "部分內部號碼在該國家是緊急號碼。請先將它們換成其他號碼，再變更國家。",
     "country_unknown": "這個國家沒有編號計畫。",
     "current_password_wrong": "您目前的密碼不正確。",
     "default_department": "無法刪除預設部門。",

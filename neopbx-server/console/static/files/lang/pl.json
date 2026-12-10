@@ -379,6 +379,7 @@
     "conference_size_invalid": "Sala mieści od 2 do 200 osób.",
     "console_address_mismatch": "Adres konsoli i nazwa hosta certyfikatu muszą wskazywać ten sam host, dopóki serwer sam obsługuje HTTPS.",
     "contrast_too_low": "Za mały kontrast ({theme}): {front} na tle {back} osiąga {ratio}:1, a potrzeba {min}:1.",
+    "country_numbers_taken": "Niektóre numery wewnętrzne są w tym kraju numerami alarmowymi. Nadaj im inne numery, a potem zmień kraj.",
     "country_unknown": "Dla tego kraju nie ma planu numeracji.",
     "current_password_wrong": "Twoje obecne hasło jest nieprawidłowe.",
     "default_department": "Nie można usunąć domyślnego działu.",

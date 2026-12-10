@@ -116,6 +116,12 @@ rescue (1414 Rega, 1415 Air-Glaciers). A call limit, a lock or barring never sto
 The country is the server's: every company, department and site of one server takes its number
 plan and its emergency numbers. A site in another country needs a server of its own.
 
+A new country is refused with `country_numbers_taken` (409) while an internal number (an
+extension, a ring group, a queue, anything in the number space) is one of its emergency numbers:
+the engine sends an emergency number to the emergency services before it looks for an extension,
+so a colleague at 144 would become a call for an ambulance. Give those numbers others first.
+Asterisk takes the new country at once; phones take its tones at their next fetch of their file.
+
 ## Command line and audit
 
 | Route | Command | Audit entry |

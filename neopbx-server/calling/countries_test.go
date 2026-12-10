@@ -88,3 +88,31 @@ func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
 		})
 	}
 }
+
+// A server whose internal numbers include an emergency number of another
+// country keeps its country: the engine would send a call for that
+// colleague to the emergency services.
+func TestACountryWhoseEmergencyNumbersAreTakenIsRefused(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		f.extension("145", f.sales)
+		wantProblem(t, f.try(func(tx *store.Tx) error {
+			return f.s.SetServerEmergency(f.ctx, tx, "CH", "", "", "")
+		}), ErrCountryNumbersTaken)
+		// Austria has no 145, and saving Austria again changes nothing.
+		for range 2 {
+			f.tx(func(tx *store.Tx) error { return f.s.SetServerEmergency(f.ctx, tx, "AT", "1", "", "") })
+		}
+		f.extension("146", f.sales)
+		f.tx(func(tx *store.Tx) error { return f.s.SetServerEmergency(f.ctx, tx, "DE", "30", "", "") })
+		f.extension("144", f.sales)
+		for _, c := range []string{"AT", "CH"} {
+			wantProblem(t, f.try(func(tx *store.Tx) error {
+				return f.s.SetServerEmergency(f.ctx, tx, c, "", "", "")
+			}), ErrCountryNumbersTaken)
+		}
+		if e, err := GetEmergency(f.ctx, db); err != nil || e.Country != "DE" {
+			t.Fatalf("emergency %+v %v", e, err)
+		}
+	})
+}

@@ -379,6 +379,7 @@
     "conference_size_invalid": "Một phòng chứa từ 2 đến 200 người.",
     "console_address_mismatch": "Địa chỉ bảng điều khiển và tên máy chủ của chứng chỉ phải chỉ cùng một máy chủ khi máy chủ tự phục vụ HTTPS.",
     "contrast_too_low": "Độ tương phản quá thấp ({theme}): {front} trên {back} đạt {ratio}:1, cần {min}:1.",
+    "country_numbers_taken": "Một số số nội bộ là số khẩn cấp ở quốc gia đó. Hãy đổi chúng sang số khác rồi đổi quốc gia.",
     "country_unknown": "Không có kế hoạch đánh số cho quốc gia này.",
     "current_password_wrong": "Mật khẩu hiện tại của bạn không đúng.",
     "default_department": "Không thể xóa phòng ban mặc định.",

@@ -379,6 +379,7 @@
     "conference_size_invalid": "会議室の定員は 2～200 人です。",
     "console_address_mismatch": "サーバーが自身で HTTPS を提供している間は、コンソールのアドレスと証明書のホスト名が同じホストを指している必要があります。",
     "contrast_too_low": "コントラストが不足しています（{theme}）：{back} 上の {front} は {ratio}:1 で、{min}:1 が必要です。",
+    "country_numbers_taken": "一部の内線番号は、その国では緊急番号です。別の番号に変えてから、国を変更してください。",
     "country_unknown": "この国の番号計画はありません。",
     "current_password_wrong": "現在のパスワードが正しくありません。",
     "default_department": "既定の部署は削除できません。",

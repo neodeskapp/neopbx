@@ -379,6 +379,7 @@
     "conference_size_invalid": "A room holds 2 to 200 people.",
     "console_address_mismatch": "The console address and the certificate's host name must name the same host while the server serves HTTPS itself.",
     "contrast_too_low": "Too little contrast ({theme}): {front} on {back} reaches {ratio}:1 and needs {min}:1.",
+    "country_numbers_taken": "Some internal numbers are emergency numbers in that country. Give them other numbers, then change the country.",
     "country_unknown": "There is no number plan for this country.",
     "current_password_wrong": "Your current password is wrong.",
     "default_department": "The default department cannot be deleted.",

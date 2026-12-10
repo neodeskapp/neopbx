@@ -379,6 +379,7 @@
     "conference_size_invalid": "Et rum har plads til 2 til 200 personer.",
     "console_address_mismatch": "Konsoladressen og certifikatets værtsnavn skal pege på samme vært, så længe serveren selv leverer HTTPS.",
     "contrast_too_low": "For lidt kontrast ({theme}): {front} på {back} når {ratio}:1 og skal have {min}:1.",
+    "country_numbers_taken": "Nogle interne numre er alarmnumre i det land. Giv dem andre numre, og skift derefter land.",
     "country_unknown": "Der er ingen nummerplan for dette land.",
     "current_password_wrong": "Din nuværende adgangskode er forkert.",
     "default_department": "Standardafdelingen kan ikke slettes.",

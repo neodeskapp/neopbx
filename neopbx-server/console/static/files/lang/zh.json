@@ -379,6 +379,7 @@
     "conference_size_invalid": "一个会议室可容纳 2 到 200 人。",
     "console_address_mismatch": "在服务器自行提供 HTTPS 时，控制台地址与证书的主机名必须指向同一台主机。",
     "contrast_too_low": "对比度不足（{theme}）：{back} 上的 {front} 为 {ratio}:1，需要 {min}:1。",
+    "country_numbers_taken": "部分内部号码在该国家是紧急号码。请先给它们换成其他号码，再更改国家。",
     "country_unknown": "该国家没有编号计划。",
     "current_password_wrong": "您当前的密码不正确。",
     "default_department": "无法删除默认部门。",

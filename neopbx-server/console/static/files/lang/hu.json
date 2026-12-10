@@ -379,6 +379,7 @@
     "conference_size_invalid": "Egy terem 2–200 főt fogad.",
     "console_address_mismatch": "A konzol címének és a tanúsítvány gazdanevének ugyanazt a gazdagépet kell megadnia, amíg a kiszolgáló maga szolgálja ki a HTTPS-t.",
     "contrast_too_low": "Túl kicsi a kontraszt ({theme}): {front} ezen: {back} {ratio}:1, de {min}:1 kell.",
+    "country_numbers_taken": "Néhány belső szám abban az országban segélyhívószám. Adj nekik más számot, majd válts országot.",
     "country_unknown": "Ehhez az országhoz nincs számozási terv.",
     "current_password_wrong": "A jelenlegi jelszavad helytelen.",
     "default_department": "Az alapértelmezett részleg nem törölhető.",

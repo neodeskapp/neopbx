@@ -379,6 +379,7 @@
     "conference_size_invalid": "Une salle accueille de 2 à 200 personnes.",
     "console_address_mismatch": "L'adresse de la console et le nom d'hôte du certificat doivent désigner le même hôte tant que le serveur fournit lui-même le HTTPS.",
     "contrast_too_low": "Contraste trop faible ({theme}) : {front} sur {back} atteint {ratio}:1 et doit atteindre {min}:1.",
+    "country_numbers_taken": "Certains numéros internes sont des numéros d'urgence dans ce pays. Donne-leur d'autres numéros, puis change de pays.",
     "country_unknown": "Il n'y a pas de plan de numérotation pour ce pays.",
     "current_password_wrong": "Votre mot de passe actuel est incorrect.",
     "default_department": "Le service par défaut ne peut pas être supprimé.",
