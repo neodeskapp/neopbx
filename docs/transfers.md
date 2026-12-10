@@ -80,8 +80,9 @@ with `call_id`, "connect these two calls").
 - Both phones are told who they talk to now. Music for a hold the extension's phone started stops.
 - When the second call still rings (the extension transfers before the target answers), the ringing
   call ends and the first call is transferred blind to the number it rang. Everything that can refuse
-  that transfer (the extension's rights included) is checked before the ringing call ends, so a
-  refused transfer leaves both calls.
+  that transfer is checked before the ringing call ends, so a refused transfer leaves both calls:
+  the extension's rights, and the call limits (security.md), for which the ringing call does not
+  count as one of the extension's outside calls since it ends for the transfer.
 - Both calls must be the same extension's, and the first must be an answered call of two; otherwise
   the API answers `calls_not_joinable`, `call_party_not_found` or `call_has_three_parties`, and the
   phone is told the transfer did not happen.
