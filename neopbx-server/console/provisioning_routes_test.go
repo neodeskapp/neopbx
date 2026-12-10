@@ -193,7 +193,11 @@ func TestPhonesStayInTheirDepartment(t *testing.T) {
 			t.Error("the owner does not see every phone")
 		}
 		models := mia.do("GET", "/api/provisioning/models?vendor=snom", nil).want(t, 200, "models")
-		if models.data()["total"] != float64(7) {
+		catalog, err := provisioning.LoadCatalog()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if models.data()["total"] != float64(len(catalog.Vendor("snom").Models)) {
 			t.Errorf("snom models: %s", models.raw)
 		}
 		mia.do("GET", "/api/provisioning/models/yealink-t54w", nil).want(t, 200, "model")

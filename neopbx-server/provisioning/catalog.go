@@ -11,6 +11,7 @@ import (
 	"path"
 	"regexp"
 	"sort"
+	"strings"
 )
 
 // vendorFiles holds every vendor's data, templates and certificates.
@@ -50,6 +51,24 @@ type Vendor struct {
 
 	// pool holds the parsed ClientCA, nil when there is none.
 	pool *x509.CertPool
+	// firmware holds vendors/<id>/firmware/*.json by file name.
+	firmware map[string]*FirmwareLine
+}
+
+// FirmwareLine is one line of a vendor's firmware, as
+// vendors/<vendor>/firmware/<id>.json describes it: the settings the
+// vendor's parameter reference documents for it. A model names the line
+// its files are written for, and a test fails when a file uses a setting
+// outside it.
+type FirmwareLine struct {
+	ID string `json:"-"`
+	// Name is the line as people know it ("10.1").
+	Name string `json:"name"`
+	// Sources are the documents that list the settings.
+	Sources []Source `json:"sources"`
+	// Settings are the setting names, in the form the vendor's files
+	// carry them.
+	Settings []string `json:"settings"`
 }
 
 // Source is a vendor document.
@@ -88,6 +107,14 @@ type Model struct {
 	// Vars are values the vendor's templates and driver need, such as the
 	// common file's name.
 	Vars map[string]string `json:"vars"`
+	// Firmware names the firmware line the files are written for
+	// (vendors/<vendor>/firmware/<firmware>.json); "" for a vendor
+	// without lines yet.
+	Firmware string `json:"firmware,omitempty"`
+	// TestedFirmware is the firmware a real phone of the model ran when
+	// NeoPBX provisioned it, registered and called; "" while the model is
+	// built from the vendor's documents alone.
+	TestedFirmware string `json:"tested_firmware,omitempty"`
 }
 
 // Expansion describes a model's expansion modules.
@@ -181,8 +208,14 @@ func loadCatalog(fsys fs.FS) (*Catalog, error) {
 				return nil, fmt.Errorf("vendor %s, ca/%s: %w", v.ID, name, err)
 			}
 		}
+		if v.firmware, err = loadFirmware(fsys, v.ID); err != nil {
+			return nil, err
+		}
 		for _, m := range v.Models {
 			m.VendorID = v.ID
+			if m.Firmware != "" && v.firmware[m.Firmware] == nil {
+				return nil, fmt.Errorf("model %s: firmware %q has no vendors/%s/firmware/%s.json", m.ID, m.Firmware, v.ID, m.Firmware)
+			}
 			if !modelIDPattern.MatchString(m.ID) || m.ID[:len(v.ID)+1] != v.ID+"-" {
 				return nil, fmt.Errorf("vendor %s: model id %q must be %s-<model> in lower case", v.ID, m.ID, v.ID)
 			}
@@ -204,6 +237,37 @@ func loadCatalog(fsys fs.FS) (*Catalog, error) {
 	}
 	sort.Slice(c.vendors, func(i, j int) bool { return c.vendors[i].ID < c.vendors[j].ID })
 	return c, nil
+}
+
+// loadFirmware reads vendors/<vendor>/firmware/*.json; a vendor without
+// the folder has no lines.
+func loadFirmware(fsys fs.FS, vendor string) (map[string]*FirmwareLine, error) {
+	names, err := fs.Glob(fsys, path.Join("vendors", vendor, "firmware", "*.json"))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]*FirmwareLine{}
+	for _, name := range names {
+		raw, err := fs.ReadFile(fsys, name)
+		if err != nil {
+			return nil, err
+		}
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		dec.DisallowUnknownFields()
+		var f FirmwareLine
+		if err := dec.Decode(&f); err != nil {
+			return nil, fmt.Errorf("%s: %w", name, err)
+		}
+		if f.Name == "" || len(f.Sources) == 0 || len(f.Settings) == 0 {
+			return nil, fmt.Errorf("%s: name, sources and settings are required", name)
+		}
+		if !sort.StringsAreSorted(f.Settings) {
+			return nil, fmt.Errorf("%s: settings must be sorted", name)
+		}
+		f.ID = strings.TrimSuffix(path.Base(name), ".json")
+		out[f.ID] = &f
+	}
+	return out, nil
 }
 
 // addPEM adds every certificate of a PEM file to the pool. A certificate
@@ -245,14 +309,24 @@ func (c *Catalog) Vendor(id string) *Vendor { return c.byID[id] }
 // Model returns a model, nil for an unknown id.
 func (c *Catalog) Model(id string) *Model { return c.models[id] }
 
-// HasClientCA reports whether the vendor's phones can prove who they are
-// with a certificate NeoPBX can check.
 // UseClientCA replaces the vendor's certificate authority for device
 // certificates. The end-to-end tests use it to let a test CA stand in for
 // the vendor's, which signs real phones only.
 func (v *Vendor) UseClientCA(pool *x509.CertPool) { v.pool = pool }
 
+// HasClientCA reports whether the vendor's phones can prove who they are
+// with a certificate NeoPBX can check.
 func (v *Vendor) HasClientCA() bool { return v.pool != nil }
+
+// FirmwareLine returns one of the vendor's firmware lines, nil for an
+// unknown id.
+func (v *Vendor) FirmwareLine(id string) *FirmwareLine { return v.firmware[id] }
+
+// Knows reports whether the line documents a setting.
+func (f *FirmwareLine) Knows(setting string) bool {
+	i := sort.SearchStrings(f.Settings, setting)
+	return i < len(f.Settings) && f.Settings[i] == setting
+}
 
 // Map looks a generic value up in one of the vendor's maps.
 func (v *Vendor) Map(name, key string) (string, bool) {
