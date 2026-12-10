@@ -79,6 +79,9 @@ void main() {
       }
     }
 
+    // Jonas (201) has a profile picture, the others show their initials.
+    await control.post('/step/seed-picture', {'number': '201'});
+
     await tester.pumpWidget(
       ProviderScope(
         retry: (_, _) => null,
