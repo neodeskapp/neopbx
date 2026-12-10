@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"testing"
@@ -361,6 +362,51 @@ func TestAnAuerswaldPhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
+// TestAnAvayaPhoneProvisionsAndRegisters walks a J179 on the MAC path
+// (DHCP option 242): the two common scripts, $MACADDR.txt with its own
+// folder, then the scripts there, registration and a call with the login
+// of its own $MACADDR.txt.
+func TestAnAvayaPhoneProvisionsAndRegisters(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	mac := macFor("avaya")
+	e.env.phone(mac, "avaya-j179", "a1")
+	base, err := e.env.svc.MACURL(e.env.set)
+	must(t, err)
+	j179 := e.phone(strings.Replace(avayaTestAgent, "00:00:5e:00:53:a2", FormatMAC(mac), 1), nil)
+	for _, name := range []string{"J100Supgrade.txt", "46xxsettings.txt"} {
+		if code, _ := j179.fetch(base + name); code != http.StatusOK {
+			t.Fatalf("%s on the MAC path: %d", name, code)
+		}
+	}
+	code, body := j179.fetch(base + mac + ".txt")
+	if code != http.StatusOK {
+		t.Fatalf("the MAC file: %d", code)
+	}
+	boot, _ := avayaScript(t, []byte(body))
+	folder := "https://" + net.JoinHostPort(one(t, boot, "TLSSRVR"), one(t, boot, "TLSPORT")) + "/" + one(t, boot, "TLSDIR") + "/"
+	if u, err := url.Parse(base); err != nil || !strings.HasPrefix(folder, u.Scheme+"://"+u.Host+"/") {
+		t.Fatalf("the MAC file points to %s, not to this server (%s)", folder, base)
+	}
+	for _, name := range []string{"J100Supgrade.txt", "46xxsettings.txt"} {
+		if code, _ := j179.fetch(folder + name); code != http.StatusOK {
+			t.Fatalf("%s in the phone's folder: %d", name, code)
+		}
+	}
+	code, body = j179.fetch(folder + mac + ".txt")
+	if code != http.StatusOK {
+		t.Fatalf("the phone's own script: %d", code)
+	}
+	s, _ := avayaScript(t, []byte(body))
+	controller, transport, _ := strings.Cut(one(t, s, "SIP_CONTROLLER_LIST"), ";transport=")
+	if transport != "udp" {
+		t.Fatalf("transport %s", transport)
+	}
+	alice := e.register(one(t, s, "FORCE_SIP_EXTENSION"), one(t, s, "FORCE_SIP_PASSWORD"), controller)
+	e.callBob(alice)
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
 // TestAYealinkPhoneProvisionsAndRegisters walks a Yealink T54W with its
 // own URL typed in: the common file, then <mac>.cfg, registration and a
 // call with what they hold.
@@ -403,12 +449,13 @@ func TestAYealinkPhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
-func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
+func TestFanvilGrandstreamAndAlePhonesProvisionAndRegister(t *testing.T) {
 	for _, tc := range []struct {
 		vendor, model, ua string
 	}{
 		{"fanvil", "fanvil-x303", fanvilTestAgent},
 		{"grandstream", "grandstream-grp2624", grandstreamTestAgent},
+		{"ale", "ale-m5", strings.Replace(aleTestAgent, "00:00:5e:00:53:a1", FormatMAC(macFor("ale")), 1)},
 	} {
 		t.Run(tc.vendor, func(t *testing.T) {
 			t.Parallel()
@@ -448,6 +495,14 @@ func TestFanvilAndGrandstreamPhonesProvisionAndRegister(t *testing.T) {
 				user = one(t, p, "SIP1 Register User")
 				password = one(t, p, "SIP1 Register Pswd")
 				registrar = net.JoinHostPort(one(t, p, "SIP1 Register Addr"), one(t, p, "SIP1 Register Port"))
+			case "ale":
+				p, _ := aleSettings(t, []byte(body))
+				user = p["SIPGroup1AuthenticationName"]
+				password = p["SIPGroup1AuthenticationPassword"]
+				registrar = net.JoinHostPort(p["SIPServer1Address"], p["SIPServer1Port"])
+				if got := p["SIPGroup1TransportMode"]; got != "0" {
+					t.Fatalf("ALE transport: %s", got)
+				}
 			case "grandstream":
 				_, p := grandstreamParameters(t, []byte(body))
 				user = one(t, p, "account.1.sip.subscriber.userid")

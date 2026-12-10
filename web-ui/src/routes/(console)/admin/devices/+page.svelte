@@ -1,9 +1,13 @@
 <!--
   Desk phones (/phones, device.view): four tabs in the address (?tab=).
-  Phones lists the phones the permission reaches with model, MAC, device
-  and extension, the last fetch and the state; the search finds a MAC in
-  any form and the vendor filter narrows the list (GET /api/phones). A
-  click opens the phone's page. Add phone (device.edit) opens the sheet.
+  Phones lists every desk phone the permission reaches, set up
+  automatically (NeoPBX provisions it by its MAC address) or by hand (a
+  desk phone device of an extension no provisioned phone uses): the phone,
+  whose it is, how it is set up and whether it is registered now
+  (GET /api/desk-phones). The search finds a MAC in any form, a number or
+  a name; one filter narrows to a way of setting up or a vendor. A click
+  opens the phone's page, or the by-hand values of a phone set up by hand.
+  Add phone (device.edit) opens the sheet, which adds any phone.
   Supported phones is the catalogue with each model's capabilities and
   what each vendor leaves unconfirmed. Fetch log is every request of a
   phone. Provisioning settings (server.config) is the form of the
@@ -16,10 +20,12 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { ApiError } from '#lib/api/client.ts';
+	import type { DeviceSecret } from '#lib/api/extensions.ts';
 	import {
+		listDeskPhones,
 		listModels,
-		listPhones,
 		listVendors,
+		type DeskPhone,
 		type Phone,
 		type PhoneModel,
 		type PhoneVendor
@@ -31,9 +37,11 @@
 	import ModelCatalogue from '#lib/phones/ModelCatalogue.svelte';
 	import PhoneSheet from '#lib/phones/PhoneSheet.svelte';
 	import ProvisioningSettingsForm from '#lib/phones/ProvisioningSettingsForm.svelte';
+	import { handOver } from '#lib/phones/handover.ts';
 	import {
+		deskPhonePath,
 		modelName,
-		phoneState,
+		registrationState,
 		phonesViewFromParams,
 		phonesViewSearch,
 		type PhonesTab,
@@ -51,7 +59,6 @@
 	import Status from '#lib/ui/Status.svelte';
 	import Table from '#lib/ui/Table.svelte';
 	import Tabs from '#lib/ui/Tabs.svelte';
-	import Time from '#lib/ui/Time.svelte';
 	import Toolbar from '#lib/ui/Toolbar.svelte';
 	import type { Column } from '#lib/ui/table.ts';
 	import { ICONS } from '#lib/util/display.ts';
@@ -110,7 +117,7 @@
 
 	/* ── The phones ── */
 
-	let rows = $state.raw<Phone[]>([]);
+	let rows = $state.raw<DeskPhone[]>([]);
 	let total = $state(0);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
@@ -121,8 +128,9 @@
 		const v = view;
 		loading = true;
 		try {
-			const result = await listPhones({
+			const result = await listDeskPhones({
 				search: v.search || undefined,
+				setup: v.setup || undefined,
 				vendor: v.vendor || undefined,
 				limit: PAGE_SIZE,
 				offset: (v.page - 1) * PAGE_SIZE
@@ -142,49 +150,77 @@
 	$effect(() => {
 		if (!allowed || view.tab !== 'phones') return;
 		void view.search;
+		void view.setup;
 		void view.vendor;
 		void view.page;
 		untrack(() => void load());
 	});
 
-	const filtered = $derived(!!(view.search || view.vendor));
-	const vendorOptions = $derived([
-		{ value: '', label: t('phones.filter_vendor_any') },
-		...vendors.map((v) => ({ value: v.id, label: v.name }))
+	const filtered = $derived(!!(view.search || view.setup || view.vendor));
+	/** One filter: a way of setting up, or the provisioned phones of a vendor */
+	const filterOptions = $derived([
+		{ value: '', label: t('phones.filter_any') },
+		{ value: 'setup:automatic', label: t('phones.setup_automatic') },
+		{ value: 'setup:manual', label: t('phones.setup_manual') },
+		...vendors.map((v) => ({ value: `vendor:${v.id}`, label: v.name }))
 	]);
+	const filterValue = $derived(
+		view.setup ? `setup:${view.setup}` : view.vendor ? `vendor:${view.vendor}` : ''
+	);
+	function filterBy(value: string) {
+		const [kind, id] = value.split(':');
+		show({
+			...view,
+			setup: kind === 'setup' ? (id as typeof view.setup) : '',
+			vendor: kind === 'vendor' ? (id ?? '') : '',
+			page: 1
+		});
+	}
 
 	let adding = $state(false);
 
-	function openRow(p: Phone) {
+	function go(path: string | null) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		void goto(link(`/admin/devices/phones/${encodeURIComponent(p.id)}`));
+		if (path) void goto(link(path));
+	}
+	const openRow = (p: DeskPhone) => go(deskPhonePath(p));
+	const openPhone = (p: Phone) => go(`/admin/devices/phones/${encodeURIComponent(p.id)}`);
+	/** A phone added by hand: its page shows the password this once */
+	function openByHand(secret: DeviceSecret) {
+		handOver(secret);
+		go(`/admin/devices/phones/by-hand/${encodeURIComponent(secret.id)}`);
 	}
 
-	const now = Date.now();
-	const columns = $derived<Column<Phone>[]>([
-		{ id: 'model', label: t('phones.col_model'), cell: modelCell, primary: true, minWidth: '12rem' },
-		{ id: 'mac', label: t('phones.col_mac'), cell: macCell, class: 'col-nowrap' },
-		{ id: 'device', label: t('phones.col_device'), cell: deviceCell },
-		{ id: 'last', label: t('phones.col_last_fetch'), cell: lastCell, class: 'col-nowrap' },
-		{ id: 'state', label: t('phones.col_state'), cell: stateCell, class: 'col-nowrap' }
+	const columns = $derived<Column<DeskPhone>[]>([
+		{ id: 'phone', label: t('phones.col_phone'), cell: phoneCell, primary: true, minWidth: '12rem' },
+		{ id: 'extension', label: t('phones.col_extension'), cell: extensionCell },
+		{ id: 'setup', label: t('phones.col_setup'), cell: setupCell, class: 'col-nowrap' },
+		{ id: 'registered', label: t('phones.col_registered'), cell: registeredCell, class: 'col-nowrap' }
 	]);
 </script>
 
-{#snippet modelCell(p: Phone)}<span class="phone-model">{modelName(p.model, models)}</span>{/snippet}
-{#snippet macCell(p: Phone)}<span class="mono" dir="ltr">{p.mac}</span>{/snippet}
-{#snippet deviceCell(p: Phone)}
-	{#if p.device_id}
-		<span class="cell-line"
-			>{t('phones.extension_line', { number: p.extension_number, name: p.extension_name })}</span
-		>
-		<span class="cell-sub">{p.device_name}</span>
-	{:else}<Empty word={t('phones.no_device')} />{/if}
+{#snippet phoneCell(p: DeskPhone)}
+	<span class="cell-line phone-model"
+		>{p.setup === 'automatic' ? modelName(p.model, models) : p.device_name}</span
+	>
+	{#if p.mac}<span class="cell-sub mono" dir="ltr">{p.mac}</span>{/if}
 {/snippet}
-{#snippet lastCell(p: Phone)}<Time value={p.last_fetch?.at ?? null} empty={t('phones.never')} />{/snippet}
-{#snippet stateCell(p: Phone)}{@const s = phoneState(p, now)}<Status
+{#snippet extensionCell(p: DeskPhone)}
+	{#if p.device_id}{t('phones.extension_line', {
+			number: p.extension_number,
+			name: p.extension_name
+		})}{:else}<Empty word={t('phones.no_device')} />{/if}
+{/snippet}
+{#snippet setupCell(p: DeskPhone)}{p.setup === 'automatic'
+		? t('phones.setup_automatic')
+		: t('phones.setup_manual')}{/snippet}
+{#snippet registeredCell(p: DeskPhone)}{@const s = registrationState(p)}<Status
 		tone={s.tone}
 		label={t(s.key)}
 	/>{/snippet}
+{#snippet emptyAdd()}<Button class="empty-add" size="sm" icon={ICONS.add} onclick={() => (adding = true)}
+		>{t('phones.add')}</Button
+	>{/snippet}
 
 {#if !allowed}
 	<NoAccess />
@@ -217,11 +253,11 @@
 				<Toolbar class="phones-filters">
 					{#snippet search()}<SearchField label={t('phones.search')} bind:value={searchInput} />{/snippet}
 					<Select
-						class="vendor-filter"
-						aria-label={t('phones.filter_vendor')}
-						options={vendorOptions}
-						value={view.vendor}
-						onchange={(e) => show({ ...view, vendor: e.currentTarget.value, page: 1 })}
+						class="phones-filter"
+						aria-label={t('phones.filter')}
+						options={filterOptions}
+						value={filterValue}
+						onchange={(e) => filterBy(e.currentTarget.value)}
 					/>
 					{#if filtered}
 						<Button
@@ -230,12 +266,12 @@
 							variant="ghost"
 							onclick={() => {
 								searchInput = '';
-								show({ ...view, search: '', vendor: '', page: 1 });
+								show({ ...view, search: '', setup: '', vendor: '', page: 1 });
 							}}>{t('phones.filters_clear')}</Button
 						>
 					{/if}
 				</Toolbar>
-				{#if !loading && !loadError && (view.search || view.vendor || total > PAGE_SIZE)}
+				{#if !loading && !loadError && (filtered || total > PAGE_SIZE)}
 					<div class="list-count" aria-live="polite">
 						<CountLine
 							text={t(pluralKey('phones.count_one', 'phones.count_other', total))}
@@ -247,14 +283,19 @@
 					<Table
 						rows={loading && !rows.length ? [] : rows}
 						{columns}
-						key={(p) => p.id}
+						key={(p) => (p.phone_id ? `p${p.phone_id}` : `d${p.device_id}`)}
 						label={t('phones.tab_phones')}
 						onrowclick={openRow}
 						loading={loading && !rows.length}
 						loadingText={t('phones.loading')}
 						error={loadError}
 						onretry={() => void load()}
-						emptyText={filtered ? t('phones.none_match') : t('phones.empty')}
+						emptyText={filtered
+							? t('phones.none_match')
+							: canEdit
+								? t('phones.empty_add')
+								: t('phones.empty')}
+						emptyActions={!filtered && canEdit ? emptyAdd : undefined}
 					/>
 				</div>
 				{#if total > PAGE_SIZE}
@@ -282,7 +323,8 @@
 			{models}
 			{vendors}
 			onclose={() => (adding = false)}
-			onsaved={(p) => openRow(p)}
+			onsaved={(p) => openPhone(p)}
+			onbyhand={(secret) => openByHand(secret)}
 		/>
 	{/if}
 	<StepUpHost />

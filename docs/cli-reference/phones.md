@@ -182,7 +182,9 @@ Needs the permission device.edit; changes something, so the token needs read and
 
 ### neopbx phones list
 
-List the desk phones.
+List every desk phone, set up automatically or by hand.
+
+A phone set up by hand is a desk phone or adapter device of an extension that no provisioned phone uses; neopbx devices create --kind desk_phone adds one, neopbx phones create one NeoPBX provisions. neopbx phones get shows a provisioned one by its phone_id, neopbx phones sip one set up by hand by its device_id.
 
 ```sh
 neopbx phones list [flags]
@@ -190,18 +192,18 @@ neopbx phones list [flags]
 
 | Flag | What it is |
 |---|---|
-| `--vendor VENDOR` | only this vendor's phones |
-| `--model MODEL` | only this model |
-| `--search SEARCH` | only MAC addresses that hold this |
+| `--setup automatic\|manual` | only phones set up this way |
+| `--vendor VENDOR` | only this vendor's provisioned phones |
+| `--search SEARCH` | only phones whose MAC address, extension, device or model holds this |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |
 
-Needs the permission device.view; only reads. Calls `GET /api/phones`.
+Needs the permission device.view; only reads. Calls `GET /api/desk-phones`.
 
 ```sh
 neopbx phones list
-neopbx phones list --vendor snom --all --value mac
+neopbx phones list --setup manual --all --value device_id
 ```
 
 ### neopbx phones model
@@ -391,6 +393,25 @@ Needs the permission server.config; changes something, so the token needs read a
 
 ```sh
 neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional
+```
+
+### neopbx phones sip
+
+Show what to type into a phone set up by hand, without the password.
+
+```sh
+neopbx phones sip <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the device's id, from neopbx phones list |
+
+Needs the permission device.view; only reads. Calls `GET /api/devices/{id}/sip`.
+
+```sh
+neopbx phones sip 9
+neopbx devices password 9 --value sip_password
 ```
 
 ### neopbx phones unredirect
