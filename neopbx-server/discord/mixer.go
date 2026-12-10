@@ -30,6 +30,8 @@ const (
 
 // speaker is one person in the channel: a jitter buffer and a decoder.
 type speaker struct {
+	user     string
+	flow     *flowStats
 	dec      *opus.Decoder
 	frames   map[uint16][]byte
 	next     uint16
@@ -40,13 +42,15 @@ type speaker struct {
 	pcm      []int16
 }
 
-func newSpeaker() (*speaker, error) {
+func newSpeaker(user string, flow *flowStats) (*speaker, error) {
 	dec, err := opus.NewDecoder(SampleRate, 1)
 	if err != nil {
 		return nil, err
 	}
-	return &speaker{dec: dec, frames: map[uint16][]byte{}, pcm: make([]int16, FrameLen*6)}, nil
+	return &speaker{user: user, flow: flow, dec: dec, frames: map[uint16][]byte{}, pcm: make([]int16, FrameLen*6)}, nil
 }
+
+func (s *speaker) count(fn func(c *flowCounts)) { s.flow.add(s.user, fn) }
 
 // seqBefore reports whether a comes before b in RTP's wrapping order.
 func seqBefore(a, b uint16) bool { return a != b && b-a < 0x8000 }
@@ -59,6 +63,7 @@ func (s *speaker) push(seq uint16, data []byte, tick int) {
 			// The sender started over (a new stream): follow it.
 			s.reset()
 		} else {
+			s.count(func(c *flowCounts) { c.Late++ })
 			return // too late
 		}
 	}
@@ -69,9 +74,13 @@ func (s *speaker) push(seq uint16, data []byte, tick int) {
 		s.next = seq
 	}
 	s.frames[seq] = append([]byte(nil), data...)
+	s.count(func(c *flowCounts) { c.Buffered++ })
 	for len(s.frames) > maxBuffered {
 		// Too much delay: skip the oldest frame.
-		delete(s.frames, s.next)
+		if _, ok := s.frames[s.next]; ok {
+			delete(s.frames, s.next)
+			s.count(func(c *flowCounts) { c.Overflow++ })
+		}
 		s.next++
 	}
 }
@@ -101,12 +110,26 @@ func (s *speaker) pull() []int16 {
 		delete(s.frames, s.next)
 		s.missing = 0
 		n, err = s.dec.Decode(data, s.pcm)
+		s.count(func(c *flowCounts) { c.Decoded++ })
 	case len(s.frames) == 0 && s.missing+1 >= concealLimit:
 		// Nothing more came: the person stopped talking.
 		s.reset()
+		s.count(func(c *flowCounts) { c.Restarts++ })
 		return nil
-	default:
+	case len(s.frames) == 0:
+		// Nothing newer came either: the frame is late, not lost. Fill the
+		// gap and keep waiting for it, so it plays when it comes and the
+		// speaker's delay grows by one frame (maxBuffered bounds it).
+		// Skipping it would drop every following frame as too late for a
+		// speaker whose packets come a little behind.
 		s.missing++
+		s.count(func(c *flowCounts) { c.Concealed++ })
+		n, err = s.dec.DecodePLC(s.pcm[:FrameLen], FrameLen)
+		return s.out(n, err)
+	default:
+		// Later frames came and this one did not: it is lost.
+		s.missing++
+		s.count(func(c *flowCounts) { c.Concealed++ })
 		if fec, okNext := s.frames[s.next+1]; okNext {
 			n, err = s.dec.DecodeFECWithDuration(fec, s.pcm, FrameLen)
 		} else {
@@ -114,6 +137,11 @@ func (s *speaker) pull() []int16 {
 		}
 	}
 	s.next++
+	return s.out(n, err)
+}
+
+// out is the 20 ms the decoder gave.
+func (s *speaker) out(n int, err error) []int16 {
 	if err != nil || n <= 0 {
 		return make([]int16, FrameLen)
 	}
@@ -132,18 +160,19 @@ type mixer struct {
 	speakers map[uint32]*speaker
 	tick     int
 	out      []int32
+	flow     *flowStats
 }
 
-func newMixer() *mixer {
-	return &mixer{speakers: map[uint32]*speaker{}, out: make([]int32, FrameLen)}
+func newMixer(flow *flowStats) *mixer {
+	return &mixer{speakers: map[uint32]*speaker{}, out: make([]int32, FrameLen), flow: flow}
 }
 
 // push hands the mixer a frame of one speaker.
-func (m *mixer) push(ssrc uint32, seq uint16, data []byte) {
+func (m *mixer) push(user string, ssrc uint32, seq uint16, data []byte) {
 	s := m.speakers[ssrc]
 	if s == nil {
 		var err error
-		if s, err = newSpeaker(); err != nil {
+		if s, err = newSpeaker(user, m.flow); err != nil {
 			return
 		}
 		m.speakers[ssrc] = s
@@ -169,6 +198,7 @@ func (m *mixer) next() []int16 {
 			continue
 		}
 		any = true
+		s.count(func(c *flowCounts) { c.Mixed++ })
 		for i, v := range pcm {
 			m.out[i] += int32(v)
 		}

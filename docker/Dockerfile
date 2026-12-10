@@ -38,6 +38,7 @@ ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src/neopbx-server
 COPY neopbx-server/go.mod neopbx-server/go.sum ./
 COPY relay/go.mod /src/relay/go.mod
+COPY neopbx-server/third_party/dave-go/go.mod ./third_party/dave-go/go.mod
 COPY relay/protocol/ /src/relay/protocol/
 # proxy.golang.org breaks a download stream now and then (#773): up to three
 # tries. A missing module or one that does not match go.sum fails all three.
