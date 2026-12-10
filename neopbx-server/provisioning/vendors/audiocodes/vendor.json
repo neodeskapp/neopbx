@@ -1,0 +1,133 @@
+{
+  "id": "audiocodes",
+  "name": "AudioCodes",
+  "sources": [
+    {
+      "title": "400HD Series IP Phones Administrator's Manual, Generic SIP (425HD, 445HD, C450HD: file syntax, provisioning, lines, codecs, SRTP, keys, NTP, VLAN)",
+      "version": "Ver. 3.5.1",
+      "url": "https://www.audiocodes.com/media/d4bmr3rb/400hd-series-ip-phones-administrators-manual-ver-351-generic-sip.pdf"
+    }
+  ],
+  "client_ca": [],
+  "unconfirmed": [
+    "user_agent_form",
+    "tls_versions",
+    "first_contact_switch",
+    "notify_events",
+    "device_ca_missing"
+  ],
+  "check_sync": {
+    "resync": "",
+    "reboot": ""
+  },
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "language": {
+      "en": "English",
+      "es": "Spanish",
+      "ru": "Russian",
+      "pt": "Portuguese",
+      "de": "German"
+    },
+    "time_zone": {
+      "Europe/Amsterdam": "01:00",
+      "Europe/Athens": "02:00",
+      "Europe/Berlin": "01:00",
+      "Europe/Brussels": "01:00",
+      "Europe/Bucharest": "02:00",
+      "Europe/Budapest": "01:00",
+      "Europe/Copenhagen": "01:00",
+      "Europe/Dublin": "00:00",
+      "Europe/Helsinki": "02:00",
+      "Europe/Lisbon": "00:00",
+      "Europe/London": "00:00",
+      "Europe/Madrid": "01:00",
+      "Europe/Oslo": "01:00",
+      "Europe/Paris": "01:00",
+      "Europe/Prague": "01:00",
+      "Europe/Rome": "01:00",
+      "Europe/Stockholm": "01:00",
+      "Europe/Vienna": "01:00",
+      "Europe/Warsaw": "01:00",
+      "Europe/Zurich": "01:00",
+      "UTC": "00:00"
+    },
+    "codecs": {
+      "g722": "G722",
+      "pcma": "PCMA",
+      "pcmu": "PCMU",
+      "g729": "G729"
+    }
+  },
+  "models": [
+    {
+      "id": "audiocodes-425hd",
+      "name": "425HD",
+      "family": "400HD",
+      "user_agent_model": "425HD",
+      "lines": 8,
+      "line_keys": 8,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "3.5"
+    },
+    {
+      "id": "audiocodes-445hd",
+      "name": "445HD",
+      "family": "400HD",
+      "user_agent_model": "445HD",
+      "lines": 30,
+      "line_keys": 33,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "3.5"
+    },
+    {
+      "id": "audiocodes-c450hd",
+      "name": "C450HD",
+      "family": "400HD",
+      "user_agent_model": "C450HD",
+      "lines": 30,
+      "line_keys": 8,
+      "expansion": {
+        "name": "C450HD expansion module",
+        "modules": 1,
+        "keys": 40,
+        "first_index": 0
+      },
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "3.5"
+    }
+  ]
+}
