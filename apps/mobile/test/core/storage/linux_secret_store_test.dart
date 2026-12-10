@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -358,6 +359,58 @@ void main() {
       expect(DateTime.now().difference(started), lessThan(const Duration(seconds: 2)));
       expect(next.refreshToken, server.current);
       expect(revoked, isFalse);
+    });
+
+    test('the next refresh while the prompt still waits holds no longer than the store wait either', () async {
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..silentPrompts = true;
+      await manager.refresh();
+
+      // Every wait for the store in one refresh (before it sends, after the
+      // answer) together stays within the store wait of 300 ms.
+      now = now.add(const Duration(minutes: 11));
+      final started = DateTime.now();
+      final next = await manager.refresh();
+      expect(DateTime.now().difference(started), lessThan(const Duration(milliseconds: 900)));
+      expect(next.refreshToken, server.current);
+      expect(server.reuse, isFalse);
+    });
+
+    test('after a sign-out no pair that waited for the keyring is written', () async {
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      final hold = Completer<void>();
+      final writes = <String>[];
+      final first = server.pair();
+      final signOut = AppSessionManager(
+        systemId: 'sys-2',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => first,
+        writeStored: (next) async {
+          await hold.future;
+          writes.add(next.refreshToken);
+        },
+        onRevoked: (_, _) async {},
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 100),
+      );
+      now = now.add(const Duration(minutes: 11));
+      final second = await signOut.refresh();
+      now = now.add(const Duration(minutes: 11));
+      final third = await signOut.refresh();
+      expect(third.refreshToken, isNot(second.refreshToken));
+
+      // The person signs out, then unlocks: the write that was already
+      // running lands (the repository's wipe covers it), nothing after it.
+      signOut.dispose();
+      hold.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(writes, [second.refreshToken]);
     });
   });
 }

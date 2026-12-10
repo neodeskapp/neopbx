@@ -582,6 +582,7 @@ class AppSessionManager {
   /// send a token.
   AppSessionCredentials? _unsaved;
   Future<bool> _storing = Future.value(true);
+  Future<bool>? _queuedStore;
   Timer? _storeTimer;
   int _storeFailures = 0;
   bool _disposed = false;
@@ -725,9 +726,13 @@ class AppSessionManager {
       throw const ApiException(ApiFailure.refused, status: 401, code: 'token_invalid');
     }
 
+    // All of this refresh's waits for the store together stay within
+    // [storeWait], counted from here.
+    final storeWaited = Stopwatch()..start();
+
     // Re-read secure storage inside the cross-isolate lock: another isolate
     // may have already rotated while we waited.
-    var stored = await _readLatest();
+    var stored = await _readLatest(storeWaited);
     if (stored == null) {
       clearReachabilityBlock();
       await _triggerRevoked(AppSignOutReason.refreshRefused, null);
@@ -750,7 +755,7 @@ class AppSessionManager {
 
     // Re-check storage after the app-lock prompt in case another isolate
     // rotated while the unlock dialog was open.
-    stored = await _readLatest();
+    stored = await _readLatest(storeWaited);
     if (stored == null) {
       clearReachabilityBlock();
       await _triggerRevoked(AppSignOutReason.refreshRefused, null);
@@ -775,7 +780,7 @@ class AppSessionManager {
       // If this isolate was suspended across the lock lease and another isolate
       // rotated the refresh token in storage, adopt that rotation rather than
       // replaying the spent token.
-      final latest = await _readLatest();
+      final latest = await _readLatest(storeWaited);
       if (latest == null) {
         clearReachabilityBlock();
         await _triggerRevoked(AppSignOutReason.refreshRefused, null);
@@ -833,7 +838,7 @@ class AppSessionManager {
         // the old refresh token is spent, so they stay in memory and are
         // stored again later.
         _unsaved = next;
-        await _storeBounded();
+        await _storeBounded(storeWaited);
         _session = next;
         clearReachabilityBlock();
         return next;
@@ -893,16 +898,22 @@ class AppSessionManager {
 
   /// The stored pair, or the unsaved one while the store still refuses it:
   /// the stored one is older and its refresh token spent.
-  Future<AppSessionCredentials?> _readLatest() async {
-    if (_unsaved != null && !await _storeBounded()) return _unsaved;
+  Future<AppSessionCredentials?> _readLatest(Stopwatch storeWaited) async {
+    if (_unsaved != null && !await _storeBounded(storeWaited)) return _unsaved;
     return readStored();
   }
 
   /// Stores the unsaved pair, one write at a time, the newest pair each time.
+  /// At most one write waits behind the running one, so a keyring that keeps
+  /// refusing does not stack up unlock prompts.
   Future<bool> _store() {
-    final run = _storing.then((_) async {
+    final queued = _queuedStore;
+    if (queued != null) return queued;
+    late final Future<bool> run;
+    run = _storing.then((_) async {
+      if (identical(_queuedStore, run)) _queuedStore = null;
       final pending = _unsaved;
-      if (pending == null || _revoked) return true;
+      if (pending == null || _revoked || _disposed) return _unsaved == null;
       try {
         await writeStored(pending);
       } on Object {
@@ -917,12 +928,19 @@ class AppSessionManager {
       }
       return _unsaved == null;
     });
+    _queuedStore = run;
     _storing = run;
     return run;
   }
 
-  /// [_store] for at most [storeWait]; the write goes on after that.
-  Future<bool> _storeBounded() => _store().timeout(storeWait, onTimeout: () => false);
+  /// [_store], waiting at most what is left of [storeWait] for this refresh;
+  /// the write goes on after that.
+  Future<bool> _storeBounded(Stopwatch storeWaited) {
+    final run = _store();
+    final left = storeWait - storeWaited.elapsed;
+    if (left <= Duration.zero) return Future.value(false);
+    return run.timeout(left, onTimeout: () => false);
+  }
 
   void _storeLater() {
     if (_disposed || _revoked || (_storeTimer?.isActive ?? false)) return;
@@ -947,8 +965,12 @@ class AppSessionManager {
   }
 
   /// Drops cached key material when closing the connection.
+  /// A pair that still waits for the store is dropped with the manager (the
+  /// repository keeps it for the next connection), so no write lands after
+  /// a sign-out.
   void dispose() {
     _disposed = true;
+    _unsaved = null;
     _storeTimer?.cancel();
     _proofBuilder.clearCache();
   }
