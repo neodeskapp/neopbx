@@ -191,9 +191,10 @@ phone system. `connectionProvider(id)` makes it for a signed-in phone system and
     first run can stop with "Error when reading 'lib/core/api/generated/neopbx_api.g.dart'";
     the hook has written the file by then, so the next run works. `flutter analyze` and editors
     run no hook and need the same line.
-  - In CI the `mobile` job and every script under `tool/ci_*.sh` run the generator before they
-    analyze or build, and a merge to main runs the `mobile` checks, so an app that uses what
-    another pull request took out of the API fails there.
+  - In CI the `mobile` and `mobile-ios` jobs and every script under `tool/ci_*.sh` run the
+    generator before they analyze or build. A merge to main that touches the app or
+    `openapi.json` builds the app for iOS and macOS, so an app that uses what another pull
+    request took out of the API fails there.
 - **HTTP and app sessions** (`AppApiCaller`, `AppSessionManager`) authenticate with the install's
   non-exportable P-256 key (`InstallKeyStore`, channel `org.neopbx.app/install_key`) and rotating
   DPoP tokens (`Authorization: DPoP <access>` plus a fresh `DPoP` proof per request), without
@@ -822,6 +823,15 @@ What differs from a phone:
 | Microphone permission | Settings, Privacy, Microphone, read from the registry (`DesktopAppPermissions`) | Asked by the system (`AppPermissionsPlugin`) | None |
 | Setup file | The system's file dialog (`DesktopEnrolmentPlatform`) | Same | Same |
 
+Who else can use the install key and the session on the same computer:
+
+| System | Other programs of the same account | Other accounts |
+|---|---|---|
+| Windows with a TPM | Can ask the TPM to sign with the key while the account is signed in; nobody can copy it out | No |
+| Windows without a TPM | Can sign with the key: it is in the software key storage under DPAPI, and "not exportable" is a policy there, not a wall. They can read the session too | No (DPAPI per account); an administrator can |
+| macOS, unsigned build (P60) | Get the system's prompt: the keychain items name this build in their access list. After an update the new build is another program to the keychain, so the app asks for the login password once per item (session and install key) | No; an administrator can |
+| Linux | Can read every item while the keyring is open: GNOME Keyring and KWallet have no access list per program | No (each account has its own session bus); root can |
+
 - The install signs in with the kind `desktop`; the server gives it a calling device with the
   client kind `desktop` (the device kind is `web`, as for the Electron app and browsers).
 - There is no QR scanner on a computer: the sign-in starts with the server address, a setup
@@ -851,6 +861,13 @@ What differs from a phone:
   says so before the password (`SignInProblem.noKeyring`). A keyring that is locked or missing
   when the app starts shows the same sentence with Try again, and the sign-in is kept. It talks to the Secret Service itself
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
+- A keyring that locks while a token refresh is on its way: the server has already spent the old
+  refresh token, so the new pair stays in memory and the session goes on with it
+  (`AppSessionManager`), and the sign-out and a new connection read it from memory as well
+  (`PhoneSystemsRepository`); it is stored again before the next refresh, and on a timer from 30
+  seconds up to ten minutes. A refresh waits at most five seconds for the store in all, and an unlock
+  prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
+  opens, the next start has only the spent token, and the person signs in again.
 - **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
   has no phone dialer and no mobile network that knows where it is
   (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes

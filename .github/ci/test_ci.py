@@ -17,12 +17,15 @@ import jobs  # noqa: E402
 import passed  # noqa: E402
 
 ALL = set(jobs.JOBS)
+# The jobs that run for their own paths and the workflow alone
+OWN = {j for j in jobs.JOBS if jobs.own_paths_only(j)}
+APPLE = {"mobile-ios", "desktop-app-macos", "apps-macos", "mobile-car-ios", "mobile-telecom-ios"}
 # Every change to the app runs its calls on a phone and on the desktop.
 MOBILE_CALLS = {"mobile-calling-android", "mobile-car-e2e-android", "mobile-push-android", "desktop-app"}
 
 
-def run(*files, event="pull_request"):
-    return set(jobs.jobs_for(list(files), event))
+def run(*files, event="pull_request", workflow=None):
+    return set(jobs.jobs_for(list(files), event, workflow))
 
 
 class Rules(unittest.TestCase):
@@ -98,11 +101,9 @@ class Rules(unittest.TestCase):
         self.assertNotIn("mobile-telecom-android", got)
         self.assertNotIn("mobile", got)
 
-    def test_shared_files_run_everything(self):
+    def test_shared_files_run_every_job_but_the_ones_for_their_own_paths(self):
         for f in (
-            ".github/workflows/ci.yml",
             ".github/test-stack/up.sh",
-            ".github/actions/apt/action.yml",
             "neopbx-server/openapi/openapi.json",
             "neopbx-server/pbxcli/commands.json",
             "neopbx-server/console/static/files/lang/de.json",
@@ -112,11 +113,16 @@ class Rules(unittest.TestCase):
             "VERSION",
         ):
             with self.subTest(f=f):
-                self.assertEqual(run("README.md", f), ALL - {"vm-image"})
+                self.assertEqual(run("README.md", f), ALL - OWN)
+
+    def test_the_workflow_and_its_actions_run_every_job_but_the_vm_image(self):
+        for f in (".github/workflows/ci.yml", ".github/actions/apt/action.yml", ".github/actions/flutter/action.yml"):
+            with self.subTest(f=f):
+                self.assertEqual(run(f), ALL - {"vm-image"})
 
     def test_a_path_no_rule_names_runs_everything(self):
-        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - {"vm-image"})
-        self.assertEqual(run("Makefile"), ALL - {"vm-image"})
+        self.assertEqual(run("docs/a.md", "tools/new.sh"), ALL - OWN)
+        self.assertEqual(run("Makefile"), ALL - OWN)
 
     def test_no_changed_files_and_other_events_run_everything(self):
         self.assertEqual(run(), ALL)
@@ -124,23 +130,105 @@ class Rules(unittest.TestCase):
             self.assertEqual(run("README.md", event=event), ALL)
 
     def test_a_merge_to_main_runs_the_jobs_of_meeting_pull_requests(self):
-        self.assertEqual(run(event="push"), {"checks", "go", "web", "contract", "mobile"})
-        self.assertEqual(run(".github/workflows/ci.yml", event="push"), set(jobs.ON_MAIN))
-        self.assertTrue(set(jobs.ON_MAIN) <= ALL)
+        main = {"checks", "go", "web", "contract"}
+        self.assertEqual(set(jobs.ON_MAIN), main)
+        self.assertEqual(run("neopbx-server/console/routes/people/people.go", event="push"), main)
+        self.assertEqual(run(".github/workflows/ci.yml", event="push"), main)
+        self.assertTrue(set(jobs.ON_MAIN) <= ALL and set(jobs.ON_MAIN_IF) <= ALL)
 
-    def test_a_merge_to_main_checks_the_app_against_the_merged_api(self):
-        # The API client is made from openapi.json at build time, so two pull
-        # requests meet in the app only on main: its checks run there, the
-        # emulator and the simulator do not.
-        self.assertIn("mobile", run(event="push"))
+    def test_a_merge_that_touches_the_app_builds_it_for_ios_and_macos(self):
+        main = set(jobs.ON_MAIN)
+        for f in ("apps/mobile/lib/features/calls/call_service.dart",
+                  "neopbx-server/openapi/openapi.json",
+                  "neopbx-server/console/static/files/lang/de.json",
+                  "design/quiet/tokens.json"):
+            with self.subTest(f=f):
+                self.assertEqual(run(f, event="push"), main | {"mobile-ios", "desktop-app-macos"})
+        self.assertEqual(run("apps/desktop/src/main.ts", event="push"), main | {"apps-macos"})
+        # Without the list of merged files, every one of them
+        self.assertEqual(run(event="push"), main | set(jobs.ON_MAIN_IF))
+
+    def test_the_app_s_dart_code_runs_no_apple_job_in_a_pull_request(self):
+        got = run("apps/mobile/lib/features/calls/call_service.dart")
+        self.assertIn("mobile", got)
+        self.assertIn("desktop-app", got)
+        self.assertEqual(got & APPLE, set())
+        for f in ("neopbx-server/openapi/openapi.json", "neopbx-server/console/static/files/lang/de.json",
+                  "design/quiet/tokens.json", "web-ui/src/app.html"):
+            with self.subTest(f=f):
+                self.assertEqual(run(f) & APPLE, set())
+
+    def test_native_code_and_plugins_run_their_apple_jobs(self):
+        cases = {
+            "apps/mobile/ios/Runner/Info.plist": {"mobile-ios"},
+            "apps/mobile/ios/Podfile": {"mobile-ios"},
+            "apps/mobile/macos/Runner/AppDelegate.swift": {"desktop-app-macos"},
+            "apps/mobile/lib/core/platform/desktop_platform.dart": {"desktop-app-macos"},
+            "apps/mobile/pubspec.lock": {"mobile-ios", "desktop-app-macos"},
+            "apps/mobile/pubspec.yaml": {"mobile-ios", "desktop-app-macos"},
+            "apps/mobile/packages/telecom/ios/Classes/A.swift": {"mobile-ios", "mobile-telecom-ios"},
+            "apps/mobile/packages/car/ios/neopbx_car/Sources/B.swift": {"mobile-ios", "mobile-car-ios"},
+            "apps/mobile/packages/car/lib/car.dart": {"mobile-car-ios"},
+            "apps/desktop/electron-builder.yml": {"apps-macos"},
+            "web-ui/static/fonts/a.woff2": {"apps-macos"},
+        }
+        for f, want in cases.items():
+            with self.subTest(f=f):
+                self.assertEqual(run(f) & APPLE, want)
+
+    def test_a_workflow_change_runs_an_apple_job_only_when_its_own_part_changed(self):
+        base = ci_yml()
+        wf = ".github/workflows/ci.yml"
+
+        def changed(head):
+            return run(wf, workflow=(base, head)) & OWN
+
+        # Another job's block, or the table in the head comment
+        other = base.replace("    name: contract on ${{ matrix.db }}", "    name: contract on ${{ matrix.db }} (x)")
+        self.assertNotEqual(other, base)
+        self.assertEqual(changed(other), set())
+        comment = base.replace("# path-table-start\n", "# path-table-start\n# a new line\n")
+        self.assertEqual(changed(comment), set())
+        # Its own block
+        ios = base.replace("    name: phone app (ios)\n", "    name: phone app (ios)\n    timeout-minutes: 41\n", 1)
+        self.assertNotEqual(ios, base)
+        self.assertEqual(changed(ios), {"mobile-ios"})
+        # The part before jobs:
+        top = base.replace("\npermissions:\n", "\nenv:\n  X: '1'\n\npermissions:\n", 1)
+        self.assertNotEqual(top, base)
+        self.assertEqual(changed(top), OWN - {"vm-image"})
+        # Without the base, every one of them
+        self.assertEqual(run(wf) & OWN, OWN - {"vm-image"})
+
+    def test_an_action_runs_the_apple_jobs_that_use_it(self):
+        head = ci_yml()
+        flutter = run(".github/actions/flutter/action.yml", workflow=(head, head))
+        self.assertTrue({"mobile-ios", "desktop-app-macos", "mobile-car-ios", "mobile-telecom-ios"} <= flutter)
+        self.assertNotIn("apps-macos", flutter)
+        gradle = run(".github/actions/gradle/mirror.gradle", workflow=(head, head)) & OWN
+        self.assertEqual(gradle, {"mobile-car-android", "mobile-telecom-android"})
+        self.assertEqual(run(".github/actions/apt/action.yml", workflow=(head, head)) & APPLE, set())
+        # One action through another: playwright installs its packages with apt
+        self.assertIn("apt", jobs.actions_used("uses: ./.github/actions/playwright", root=ROOT))
+
+    def test_a_star_stands_for_one_or_more_folders(self):
+        self.assertTrue(jobs.matches("apps/mobile/packages/car/ios/x.swift", "apps/mobile/packages/*/ios/**"))
+        self.assertFalse(jobs.matches("apps/mobile/packages/car/lib/ios.dart", "apps/mobile/packages/*/ios/**"))
+        self.assertFalse(jobs.matches("apps/mobile/ios/x", "apps/mobile/packages/*/ios/**"))
+
+    def test_every_app_job_writes_the_api_client_before_it_builds(self):
+        # The client is not in git; flutter build compiles while the build hook
+        # runs, and the analyzer runs no hook
         text = ci_yml()
-        job = text[text.index("\n  mobile:\n"):text.index("\n  mobile-calling-android:\n")]
-        include = re.search(r"^        include: (.*)$", job, re.M).group(1)
-        on_push, otherwise = re.search(r"github\.event_name == 'push' && '([^']*)' \|\| '([^']*)'", include).groups()
-        self.assertEqual([p["part"] for p in json.loads(on_push)], ["checks"])
-        self.assertEqual([p["part"] for p in json.loads(otherwise)], ["checks", "android", "ios"])
-        gen = job.index("run: dart run tool/gen_api.dart")
-        self.assertLess(gen, job.index("flutter analyze"), "the analyzer needs the API client written first")
+        for job in ("mobile", "mobile-ios"):
+            with self.subTest(job=job):
+                body = text[text.index("\n  %s:\n" % job) + 1:]
+                nxt = re.search(r"^  [a-z0-9-]+:\n", body[1:], re.M)
+                body = body[: nxt.start() + 1] if nxt else body
+                body = "\n".join(l for l in body.split("\n") if not l.lstrip().startswith("#"))
+                gen = body.find("run: dart run tool/gen_api.dart")
+                first = re.search(r"flutter (analyze|build|drive|test)\b", body)
+                self.assertTrue(0 <= gen < first.start(), "write the API client before the first flutter step")
 
     def test_every_app_script_writes_the_api_client_before_it_builds(self):
         # flutter build, run and drive compile while the build hook runs, so a
@@ -175,7 +263,7 @@ class Rules(unittest.TestCase):
 
     def test_a_prefix_is_not_a_folder(self):
         # web-ui-kit/ is not web-ui/: unknown, so everything
-        self.assertEqual(run("web-ui-kit/a.ts"), ALL - {"vm-image"})
+        self.assertEqual(run("web-ui-kit/a.ts"), ALL - OWN)
 
 
 def ci_yml():

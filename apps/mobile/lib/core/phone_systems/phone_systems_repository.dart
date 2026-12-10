@@ -42,18 +42,28 @@ class PhoneSystemsRepository {
     }),
   );
 
+  /// Token pairs the secret store has not taken yet (a locked keyring). The
+  /// server has spent the refresh token of the stored pair, so every reader
+  /// in this process (a new connection, the sign-out) gets this one instead.
+  final _unsaved = <String, AppSessionCredentials>{};
+
   Future<AppSessionCredentials?> appSession(PhoneSystem system) async =>
-      AppSessionCredentials.decode(await secrets.read(system.sessionKey));
+      _unsaved[system.sessionKey] ?? AppSessionCredentials.decode(await secrets.read(system.sessionKey));
 
   Future<bool> hasLegacyCookieSession(PhoneSystem system) async =>
       AppSessionCredentials.isLegacyCookieSession(await secrets.read(system.sessionKey));
 
-  Future<void> saveAppSession(PhoneSystem system, AppSessionCredentials session) =>
-      secrets.write(system.sessionKey, session.encode());
+  Future<void> saveAppSession(PhoneSystem system, AppSessionCredentials session) async {
+    final key = system.sessionKey;
+    _unsaved[key] = session;
+    await secrets.write(key, session.encode());
+    if (identical(_unsaved[key], session)) _unsaved.remove(key);
+  }
 
   Future<CookieJar> session(PhoneSystem system) async => CookieJar.decode(await secrets.read(system.sessionKey));
 
   Future<void> saveSession(PhoneSystem system, CookieJar cookies) async {
+    _unsaved.remove(system.sessionKey);
     if (cookies.hasSession) {
       await secrets.write(system.sessionKey, cookies.encode());
     } else {
@@ -61,5 +71,8 @@ class PhoneSystemsRepository {
     }
   }
 
-  Future<void> forgetSession(PhoneSystem system) => secrets.delete(system.sessionKey);
+  Future<void> forgetSession(PhoneSystem system) {
+    _unsaved.remove(system.sessionKey);
+    return secrets.delete(system.sessionKey);
+  }
 }
