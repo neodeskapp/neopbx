@@ -64,7 +64,15 @@ type SpoolQueue interface {
 	Has(id uint32) (bool, error)
 	// Done takes a job whose printout was taken out of the queue.
 	Done(id uint32) error
+	// Printed reports whether the spooler is done writing a job: it left
+	// the queue or is marked printed. A job the spooler restarts does not
+	// keep its file open while it writes, so the file alone does not say.
+	Printed(id uint32) (bool, error)
 }
+
+// spoolSettled is how long a released job's file must stay the same to be
+// taken although the spooler does not say the job printed.
+const spoolSettled = 2 * time.Second
 
 // SpoolDPI is the resolution the pages are drawn at: enough for the fax's 204 dpi.
 const SpoolDPI = 200
@@ -120,6 +128,8 @@ func (s *Spool) Run(stop <-chan struct{}) {
 	// Jobs whose printout was taken: never released again, even while the
 	// spooler still shows them
 	finished := map[uint32]bool{}
+	var lastSize int64
+	var lastMod, sameSince time.Time
 	done := func() {
 		released, goneAt = 0, time.Time{}
 		if gate {
@@ -132,7 +142,16 @@ func (s *Spool) Run(stop <-chan struct{}) {
 			return
 		case <-t.C:
 		}
-		if _, err := os.Stat(s.File); err == nil {
+		if fi, err := os.Stat(s.File); err == nil {
+			if fi.Size() != lastSize || !fi.ModTime().Equal(lastMod) {
+				lastSize, lastMod, sameSince = fi.Size(), fi.ModTime(), time.Now()
+			}
+			if gate && released != 0 {
+				printed, err := s.Queue.Printed(released)
+				if (err != nil || !printed) && time.Since(sameSince) < spoolSettled {
+					continue
+				}
+			}
 			seq++
 			to := filepath.Join(s.Dir, fmt.Sprintf("printout-%d-%d.pdf", time.Now().UnixNano(), seq))
 			// The spooler holds the file while it writes; the move works once it is done

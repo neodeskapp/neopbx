@@ -436,6 +436,15 @@ type fakeSpooler struct {
 	// takes it out, as Windows keeps a restarted job a while
 	linger bool
 	done   map[uint32]bool
+	// slow writes a job in two parts, as a restarted job is written
+	slow    bool
+	printed map[uint32]bool
+}
+
+func (f *fakeSpooler) Printed(id uint32) (bool, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.printed[id], nil
 }
 
 func (f *fakeSpooler) Done(id uint32) error {
@@ -481,7 +490,23 @@ func (f *fakeSpooler) Release(id uint32) error {
 		time.Sleep(30 * time.Millisecond)
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		_ = os.WriteFile(f.file, []byte(f.content[id]), 0o600)
+		if f.slow {
+			half := len(f.content[id]) / 2
+			_ = os.WriteFile(f.file, []byte(f.content[id][:half]), 0o600)
+			f.mu.Unlock()
+			time.Sleep(60 * time.Millisecond)
+			f.mu.Lock()
+			if w, err := os.OpenFile(f.file, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600); err == nil {
+				_, _ = w.WriteString(f.content[id][half:])
+				_ = w.Close()
+			}
+		} else {
+			_ = os.WriteFile(f.file, []byte(f.content[id]), 0o600)
+		}
+		if f.printed == nil {
+			f.printed = map[uint32]bool{}
+		}
+		f.printed[id] = true
 		if f.linger && !f.done[id] {
 			f.jobs = append(f.jobs, id)
 			return
@@ -626,7 +651,7 @@ func TestAPrintoutIsTakenOnceEvenIfTheSpoolerKeepsItsJob(t *testing.T) {
 	var drawn []string
 	jobs := NewJobs()
 	file := filepath.Join(dir, "spool", "printout.pdf")
-	q := &fakeSpooler{file: file, jobs: []uint32{1, 2}, content: map[uint32]string{1: "%PDF one", 2: "%PDF two"}, linger: true}
+	q := &fakeSpooler{file: file, jobs: []uint32{1, 2}, content: map[uint32]string{1: "%PDF one", 2: "%PDF two"}, linger: true, slow: true}
 	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
 		Render: func(pdf, out string) ([]string, error) {
 			b, _ := os.ReadFile(pdf)

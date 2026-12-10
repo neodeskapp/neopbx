@@ -306,6 +306,22 @@ func (q *winQueue) Done(id uint32) error {
 	return nil
 }
 
+// Printed reports whether the spooler is done with a job: gone from the
+// queue, or marked printed or complete and no longer printing.
+func (q *winQueue) Printed(id uint32) (bool, error) {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return false, err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.ID == id {
+			return j.Status&jobStatusPrinting == 0 && j.Status&(jobStatusPrinted|jobStatusComplete|jobStatusDeleted) != 0, nil
+		}
+	}
+	return true, nil
+}
+
 func (q *winQueue) Has(id uint32) (bool, error) {
 	p, jobs, err := q.jobs()
 	if err != nil {
