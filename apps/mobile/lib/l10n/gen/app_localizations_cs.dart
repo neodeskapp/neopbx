@@ -203,6 +203,9 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Funguje, jakmile je hovor přijat';
 
   @override
+  String get callMicMissing => 'Mikrofon je vypnutý: druhá strana vás neslyší.';
+
+  @override
   String get callMicOpen => 'Otevřít nastavení telefonu';
 
   @override
@@ -211,6 +214,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Povolit mikrofon';
+
+  @override
+  String get callMicTurnOn => 'Zapnout mikrofon';
 
   @override
   String get callMove => 'Přesunout tento hovor';
@@ -1494,6 +1500,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.';
+
+  @override
+  String get desktopLinkEmergency => 'Toto je tísňové číslo. Před voláním ho zkontrolujte.';
 
   @override
   String desktopLinkFrom(String scheme) {
