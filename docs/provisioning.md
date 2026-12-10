@@ -622,7 +622,11 @@ client sent no request, so there is no file, User-Agent or phone. That is a firm
 or the listener's cipher suites, or a phone that does not trust the server's certificate. The
 listener notes each client hello and reports a connection that closes without a finished handshake
 (`provisioning.PhoneServer`); an address gets one such line a minute, and a port scan that sends no
-client hello gets none. An address that is locked out or over its limit gets one
+client hello gets none. Such a line names a phone only through addresses the server knows for it:
+where it fetched from, the address its short window is bound to, or a host its device is registered
+from. When it does and the model has a `min_firmware`, the phone's answer names that firmware in
+`firmware_needed`, also without a plain-HTTP request first (a phone set up by hand and then switched
+to automatic set-up on old firmware is the usual case). An address that is locked out or over its limit gets one
 line per lockout or minute, not one per request, so a scanner cannot fill the store or push the
 phones' lines out. Requests that name a known phone also go into the audit
 log (`phone.config_fetched`, `phone.config_refused`), and a lockout as `provisioning.address_locked`;

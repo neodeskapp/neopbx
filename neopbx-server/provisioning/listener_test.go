@@ -128,3 +128,41 @@ func TestAFailedHandshakeGoesIntoTheFetchLog(t *testing.T) {
 		t.Fatalf("an untrusted certificate was not logged: %+v", got)
 	}
 }
+
+// TestARefusedHandshakeFromThePhonesAddressNamesTheFirmware: a T46G set
+// up by hand registers from 198.51.100.46; after the switch to automatic
+// set-up its old firmware fails the handshake from that address, and the
+// phone's answer names the firmware it needs. The same failure from
+// another address names nothing, and a model without a minimum never.
+func TestARefusedHandshakeFromThePhonesAddressNamesTheFirmware(t *testing.T) {
+	e := newTestEnv(t)
+	e.svc.Contacts = fakeContacts{"dev-17": {"198.51.100.46"}}
+	ph := e.phone("001565aabb46", "yealink-t46g", "17")
+	ctx := context.Background()
+	need := func() string {
+		t.Helper()
+		got, err := e.svc.FirmwareNeeded(ctx, e.reload(ph.ID))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return got
+	}
+	if got := need(); got != "" {
+		t.Fatalf("before any handshake: %q", got)
+	}
+	e.clock.Add(time.Minute)
+	e.svc.HandshakeFailed(HandshakeFailure{Address: "203.0.113.9"})
+	if got := need(); got != "" {
+		t.Errorf("a stranger's failed handshake named the phone's firmware: %q", got)
+	}
+	e.clock.Add(time.Minute)
+	e.svc.HandshakeFailed(HandshakeFailure{Address: "198.51.100.46"})
+	if got := need(); got != "28.83.0.136" {
+		t.Errorf("a failed handshake from the phone's registered address: %q", got)
+	}
+	other := e.phone("001565aabb54", "yealink-t54w", "18")
+	e.svc.Contacts = fakeContacts{"dev-18": {"198.51.100.46"}}
+	if got, _ := e.svc.FirmwareNeeded(ctx, e.reload(other.ID)); got != "" {
+		t.Errorf("a model without a minimum: %q", got)
+	}
+}
