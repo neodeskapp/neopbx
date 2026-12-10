@@ -109,6 +109,14 @@ func init() {
 			Capture: map[string]string{"converted": "data.id"},
 		},
 		contract.Case{Name: "delete-converted", Method: "DELETE", Path: "/api/call-flows/{converted}", As: owner, Roles: contract.Roles("owner")},
+		// The real calls of the flow (#954): none yet on the contract's server;
+		// 7 days unless 30 are asked for, and no other period
+		contract.Case{Name: "figures", Path: "/api/call-flows/{flow}/figures"},
+		contract.Case{Name: "figures-month", Path: "/api/call-flows/{flow}/figures", Query: url.Values{"days": {"30"}}, Roles: contract.Roles("owner")},
+		contract.Case{Name: "figures-bad-days", Path: "/api/call-flows/{flow}/figures", Query: url.Values{"days": {"5"}}, Roles: contract.Roles("owner")},
+		// Calling the draft from one's own phone: the contract's server has no
+		// phone system, so it answers why it cannot
+		contract.Case{Name: "call-me", Method: "POST", Path: "/api/call-flows/{flow}/call-me", Roles: contract.Roles("owner")},
 		contract.Case{Name: "delete", Method: "DELETE", Path: "/api/call-flows/{flow}"},
 		contract.Case{Name: "delete-left", Method: "DELETE", Path: "/api/call-flows/{flow}", As: owner},
 	)
