@@ -16,7 +16,8 @@
 				"srtp": true,
 				"files": ["{mac}.cfg"],
 				"firmware": "",
-				"tested_firmware": ""
+				"tested_firmware": "",
+				"dect_handsets": 0
 			},
 			{
 				"id": "fanvil-x303p",
@@ -32,7 +33,8 @@
 				"srtp": true,
 				"files": ["{mac}.cfg"],
 				"firmware": "",
-				"tested_firmware": ""
+				"tested_firmware": "",
+				"dect_handsets": 0
 			},
 			{
 				"id": "fanvil-x4uv2",
@@ -48,7 +50,8 @@
 				"srtp": true,
 				"files": ["{mac}.cfg"],
 				"firmware": "",
-				"tested_firmware": ""
+				"tested_firmware": "",
+				"dect_handsets": 0
 			},
 			{
 				"id": "fanvil-x6uv2",
@@ -64,7 +67,8 @@
 				"srtp": true,
 				"files": ["{mac}.cfg"],
 				"firmware": "",
-				"tested_firmware": ""
+				"tested_firmware": "",
+				"dect_handsets": 0
 			},
 			{
 				"id": "fanvil-v62g",
@@ -80,7 +84,8 @@
 				"srtp": true,
 				"files": ["{mac}.cfg"],
 				"firmware": "",
-				"tested_firmware": ""
+				"tested_firmware": "",
+				"dect_handsets": 0
 			},
 			{
 				"id": "fanvil-v64",
@@ -96,7 +101,8 @@
 				"srtp": true,
 				"files": ["{mac}.cfg"],
 				"firmware": "",
-				"tested_firmware": ""
+				"tested_firmware": "",
+				"dect_handsets": 0
 			}
 		],
 		"total": 6,

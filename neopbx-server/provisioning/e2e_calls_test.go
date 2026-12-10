@@ -61,6 +61,7 @@ func startE2E(t *testing.T) *e2e {
 	pbx := calls.Start(t, calls.Setup{Extensions: []calls.Extension{
 		{ID: "alice", Number: "201", Name: "Alice Example", Devices: []calls.Device{{ID: "a1", Offline: true}}},
 		{ID: "bob", Number: "202", Name: "Bob Example", Devices: []calls.Device{{ID: "b1"}}},
+		{ID: "carol", Number: "203", Name: "Carol Example", Devices: []calls.Device{{ID: "c1", Offline: true}}},
 	}})
 	env := newTestEnv(t)
 	env.svc.Now, env.svc.Guard.Now = time.Now, time.Now
@@ -72,6 +73,8 @@ func startE2E(t *testing.T) *e2e {
 	env.svc.Catalog.Vendor("snom").pool = ca.pool
 	env.store.AddDevice(Device{ID: "a1", DepartmentID: 1, Username: "dev-a1", Password: pbx.DevicePassword("a1"),
 		Name: "Alice Example", Extension: "201", Enabled: true})
+	env.store.AddDevice(Device{ID: "c1", DepartmentID: 1, Username: "dev-c1", Password: pbx.DevicePassword("c1"),
+		Name: "Carol Example", Extension: "203", Enabled: true})
 
 	mux := http.NewServeMux()
 	serve := func(w http.ResponseWriter, r *http.Request) {
@@ -281,6 +284,37 @@ func TestASnomD8PhoneProvisionsAndRegisters(t *testing.T) {
 	if f := e.env.lastFetch(); f.Certificate != CertNone {
 		t.Errorf("the fetch log names a certificate: %s", f.Certificate)
 	}
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
+// TestADECTBaseGivesEachHandsetItsOwnLogin walks a Grandstream DP752 with
+// handset 2 on Carol's device: the base's file holds both logins and binds
+// each to its handset, and each login registers and calls on its own.
+func TestADECTBaseGivesEachHandsetItsOwnLogin(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	ph := e.env.phone("00005e005306", "grandstream-dp752", "a1")
+	ph.Handsets = []Handset{{Slot: 2, DeviceID: "c1"}}
+	must(t, e.env.store.UpdatePhone(context.Background(), ph))
+	folder, err := e.env.svc.PhoneURL(e.env.set, ph)
+	must(t, err)
+	base := e.phone("Grandstream DP752 1.0.21.33 00:00:5E:00:53:06", nil)
+	status, body := base.fetch(folder + "cfg00005e005306.xml")
+	if status != http.StatusOK {
+		t.Fatalf("the base's file: HTTP %d", status)
+	}
+	_, p := grandstreamParameters(t, []byte(body))
+	if one(t, p, "P4300") != "1" || one(t, p, "P4310") != "2" || one(t, p, "P4320") != "0" {
+		t.Fatalf("handset accounts: %s %s %s", one(t, p, "P4300"), one(t, p, "P4310"), one(t, p, "P4320"))
+	}
+	registrar := one(t, p, "P47")
+	alice := e.register(one(t, p, "P4060"), one(t, p, "P4120"), registrar)
+	carol := e.register(one(t, p, "P4061"), one(t, p, "P4121"), registrar)
+	if one(t, p, "P4061") != "dev-c1" {
+		t.Fatalf("handset 2's login is %s", one(t, p, "P4061"))
+	}
+	e.callBob(carol)
+	must(t, carol.Unregister(e.pbx.Context()))
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 

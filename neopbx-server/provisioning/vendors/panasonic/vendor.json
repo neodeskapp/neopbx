@@ -1,0 +1,233 @@
+{
+  "id": "panasonic",
+  "name": "Panasonic",
+  "sources": [
+    {
+      "title": "KX-HDV130/KX-HDV230/KX-HDV330/KX-HDV340/KX-HDV430 Administrator Guide (configuration file format, provisioning, User-Agent, parameter list, flexible keys, DSS console)",
+      "version": "Document Version 2019-02",
+      "url": "https://www.psn-web.net/cs-im/Global/SIPPHONE/sipphone_net/download/HDV430/manual/ag/HDV130_230_330_340_430_AG(en)_VA.pdf"
+    },
+    {
+      "title": "KX-HDV230 firmware release notes (SIP-TLS, SRTP_CONNECT_MODE_n values, client certificate)",
+      "version": "firmware 11.190, read 2026-12-10",
+      "url": "https://panasonic.net/cns/pcc/support/sipphone/download/HDV230/fw/releasenote/HDV230_new.html"
+    }
+  ],
+  "client_ca": [],
+  "unconfirmed": [
+    "tls_versions",
+    "first_contact_switch",
+    "device_ca_missing"
+  ],
+  "check_sync": {
+    "resync": "check-sync",
+    "reboot": ""
+  },
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "language": {
+      "cs": "cs",
+      "da": "da",
+      "de": "de",
+      "en": "en",
+      "es": "es",
+      "fi": "fi",
+      "fr": "fr",
+      "hu": "hu",
+      "it": "it",
+      "nb": "no",
+      "nl": "nl",
+      "pl": "pl",
+      "pt": "pt",
+      "ro": "ro",
+      "sv": "sv",
+      "tr": "tr",
+      "uk": "uk"
+    },
+    "time_zone": {
+      "America/Anchorage": "AKST9AKDT,M3.2.0/2,M11.1.0/2",
+      "America/Chicago": "CST6CDT,M3.2.0/2,M11.1.0/2",
+      "America/Denver": "MST7MDT,M3.2.0/2,M11.1.0/2",
+      "America/Los_Angeles": "PST8PDT,M3.2.0/2,M11.1.0/2",
+      "America/New_York": "EST5EDT,M3.2.0/2,M11.1.0/2",
+      "America/Phoenix": "MST7",
+      "America/Toronto": "EST5EDT,M3.2.0/2,M11.1.0/2",
+      "America/Vancouver": "PST8PDT,M3.2.0/2,M11.1.0/2",
+      "Asia/Dubai": "<+04>-4",
+      "Asia/Kolkata": "IST-5:30",
+      "Asia/Shanghai": "CST-8",
+      "Asia/Singapore": "<+08>-8",
+      "Asia/Tokyo": "JST-9",
+      "Europe/Amsterdam": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Andorra": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Athens": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Belgrade": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Berlin": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Bratislava": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Brussels": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Bucharest": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Budapest": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Copenhagen": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Dublin": "GMT0IST,M3.5.0/1,M10.5.0/2",
+      "Europe/Helsinki": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Kyiv": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Lisbon": "WET0WEST,M3.5.0/1,M10.5.0/2",
+      "Europe/Ljubljana": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/London": "GMT0BST,M3.5.0/1,M10.5.0/2",
+      "Europe/Luxembourg": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Madrid": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Malta": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Monaco": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Oslo": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Paris": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Prague": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Riga": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Rome": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Sofia": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Stockholm": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Tallinn": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Vaduz": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Vienna": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Vilnius": "EET-2EEST,M3.5.0/3,M10.5.0/4",
+      "Europe/Warsaw": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Zagreb": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Europe/Zurich": "CET-1CEST,M3.5.0/2,M10.5.0/3",
+      "Pacific/Honolulu": "HST10",
+      "UTC": "UTC0"
+    },
+    "codecs": {
+      "g722": "0",
+      "pcma": "1",
+      "g729": "3",
+      "pcmu": "4"
+    }
+  },
+  "models": [
+    {
+      "id": "panasonic-hdv130",
+      "name": "KX-HDV130",
+      "family": "KX-HDV",
+      "user_agent_model": "KX-HDV130",
+      "lines": 2,
+      "line_keys": 2,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "2019-02"
+    },
+    {
+      "id": "panasonic-hdv230",
+      "name": "KX-HDV230",
+      "family": "KX-HDV",
+      "user_agent_model": "KX-HDV230",
+      "lines": 6,
+      "line_keys": 24,
+      "expansion": {
+        "name": "KX-HDV20",
+        "modules": 5,
+        "keys": 40,
+        "first_index": 0
+      },
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "2019-02"
+    },
+    {
+      "id": "panasonic-hdv330",
+      "name": "KX-HDV330",
+      "family": "KX-HDV",
+      "user_agent_model": "KX-HDV330",
+      "lines": 12,
+      "line_keys": 24,
+      "expansion": {
+        "name": "KX-HDV20",
+        "modules": 5,
+        "keys": 40,
+        "first_index": 0
+      },
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "2019-02"
+    },
+    {
+      "id": "panasonic-hdv340",
+      "name": "KX-HDV340",
+      "family": "KX-HDV",
+      "user_agent_model": "KX-HDV340",
+      "lines": 4,
+      "line_keys": 24,
+      "expansion": {
+        "name": "KX-HDV20",
+        "modules": 5,
+        "keys": 40,
+        "first_index": 0
+      },
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "2019-02"
+    },
+    {
+      "id": "panasonic-hdv430",
+      "name": "KX-HDV430",
+      "family": "KX-HDV",
+      "user_agent_model": "KX-HDV430",
+      "lines": 16,
+      "line_keys": 24,
+      "expansion": {
+        "name": "KX-HDV20",
+        "modules": 5,
+        "keys": 40,
+        "first_index": 0
+      },
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "2019-02"
+    }
+  ]
+}
