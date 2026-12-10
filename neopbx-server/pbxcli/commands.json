@@ -2520,7 +2520,7 @@
     },
     {
       "name": "users avatars",
-      "summary": "List which accounts have a profile picture.",
+      "summary": "List the accounts with a profile picture whose name you see, with their extension numbers.",
       "route": "GET /api/users/avatars",
       "examples": [
         "neopbx users avatars"
@@ -2528,7 +2528,7 @@
     },
     {
       "name": "users avatar",
-      "summary": "Download an account's profile picture (use --output).",
+      "summary": "Download an account's profile picture, a JPEG or PNG square (use --output).",
       "route": "GET /api/users/{id}/avatar",
       "args": [
         {
@@ -2536,8 +2536,55 @@
           "help": "the account's id, from neopbx users list"
         }
       ],
+      "flags": [
+        {
+          "name": "size",
+          "in": "query",
+          "type": "string",
+          "help": "small (96 pixels) or large (up to 512, the default)",
+          "enum": [
+            "small",
+            "large"
+          ]
+        }
+      ],
       "examples": [
-        "neopbx users avatar 15 --output anna.webp"
+        "neopbx users avatar 15 --output anna.jpg",
+        "neopbx users avatar 15 --size small --output anna-small.jpg"
+      ]
+    },
+    {
+      "name": "users set-avatar",
+      "summary": "Set an account's profile picture from a JPEG, PNG, WebP or GIF file of up to 8 MiB.",
+      "description": "The server cuts the middle square and keeps its own copy without the file's metadata. It wins over the picture from the sign-in provider or the directory until it is removed.",
+      "route": "PUT /api/users/{id}/avatar",
+      "permission": "account.edit",
+      "upload": "*",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users set-avatar 15 --file anna.jpg"
+      ]
+    },
+    {
+      "name": "users remove-avatar",
+      "summary": "Remove an account's profile picture; the initials show again.",
+      "description": "A picture from the sign-in provider or the directory is not taken again until it changes there.",
+      "route": "DELETE /api/users/{id}/avatar",
+      "permission": "account.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users remove-avatar 15 --yes"
       ]
     },
     {
@@ -22303,6 +22350,14 @@
     {
       "route": "GET /api/voicemail/forward-targets",
       "reason": "Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes."
+    },
+    {
+      "route": "PUT /api/me/avatar",
+      "reason": "A person sets their own picture on their profile page in a browser session; with a token, neopbx users set-avatar sets it."
+    },
+    {
+      "route": "DELETE /api/me/avatar",
+      "reason": "A person removes their own picture on their profile page in a browser session; with a token, neopbx users remove-avatar removes it."
     }
   ]
 }

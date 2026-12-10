@@ -435,6 +435,56 @@ The same happens when an admin gives a directory account another entry
 (the health check and the metrics stay open). A list without the admin's own address is refused.
 On the server, `neopbx-server console-allow-from clear` empties it.
 
+## Profile pictures
+
+A person's picture comes from one of four places. Their own upload on their profile wins over
+the others until they remove it; an admin who may edit the account (`account.edit`) can set or
+remove it on the person's page, and that counts as the person's own. Without one, the picture
+comes from the sign-in provider's `picture` claim or the directory entry's photo
+(`thumbnailPhoto`, else `jpegPhoto`) at each sign-in ([identity.md](identity.md)).
+
+The server never hands on a file it was given and never sends a viewer to the provider. It
+decodes the image (JPEG, PNG, WebP, or the first frame of a GIF; SVG and everything else is
+refused), turns a photo upright by its EXIF orientation, cuts the middle square and encodes it
+again at 96 and up to 512 pixels: JPEG, or PNG when the picture has transparent parts. Metadata
+(EXIF, GPS, comments) and anything else hidden in the file is gone. An upload may have 8 MiB; a
+picture from the provider or the directory 2 MiB; neither more than 10,000 pixels on a side or
+40 million pixels. The copy lives in the database (`account_pictures`), so a backup holds it and
+a restore brings it back, and it goes when the account is deleted.
+
+**From the provider**: a claim that is a `data:` address of a PNG, JPEG, WebP or GIF is decoded
+in place. Any other address must be https and is fetched once, beside the sign-in: through
+`console/ssrfguard` with the provider's allowed networks, at most two redirects (each to https),
+10 seconds and 2 MiB. The sign-in never waits for it and never fails because of it: when the
+host does not answer, the person keeps the picture they had and the next sign-in tries again. A
+picture refused for what it is (SVG, a broken file) is not read again until the claim changes.
+The server remembers a hash of the last claim and of the last directory photo it saw: the same
+one is not fetched again, also not after the person removed the picture. A new one is taken
+unless the person has their own.
+
+**Who sees it**: anyone who sees the person's name in a directory. That is the person; the
+members of the departments the team chat reaches (their own, those `presence.view` reaches, and
+outside multi-company mode the published ones); the extensions of the presence directory, which
+adds the departments shared with theirs; and everyone `account.view` reaches. A picture is served
+only with a session or a token, never to the meeting guest page or the website chat widget,
+which show no pictures. Anyone else gets 404 `avatar_not_found`, the same as for a person
+without a picture.
+
+**Routes**: `GET /api/users/avatars` lists the people the caller sees who have a picture, with
+the version and the extension numbers of the presence directory, so a call screen that knows only
+a number finds the picture. `GET /api/users/{id}/avatar?v=<version>&size=small|large` serves it;
+with the current version the answer is `Cache-Control: private, max-age=31536000, immutable`, and
+a new picture has a new version, so an address never shows an old one. `PUT` and
+`DELETE /api/me/avatar` (a browser session) and `/api/users/{id}/avatar` (`account.edit`) set and
+remove one; the body of a `PUT` is the image. `GET /api/me` and the console's bootstrap give
+`avatar_version` (null without a picture) and `avatar_source` (`upload`, `admin`, `provider`,
+`directory`). The command line has `neopbx users avatars`, `avatar`, `set-avatar` and
+`remove-avatar`. The audit log has `account.picture_set` and `account.picture_removed`.
+
+**The switch**: **Take pictures from the sign-in provider and the directory** in the sign-in
+settings (`pictures_from_sign_in` of `/api/settings/accounts`, `auth.pictures_from_sign_in`) is on
+by default. Switched off, the server takes none, and the pictures it took go; uploads stay.
+
 ## API tokens
 
 `npt_<12 characters>_<40 characters>`, the form the gitleaks rule finds. The store keeps the
