@@ -449,7 +449,7 @@
 	.group legend {
 		margin-bottom: var(--space-2, 8px);
 		padding: 0;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.part h3 {
 		margin: 0 0 var(--space-2, 8px);
@@ -463,9 +463,6 @@
 		grid-template-columns: auto minmax(0, 1fr);
 		align-items: start;
 		gap: 16px;
-		padding: 16px;
-		border: 1px solid var(--np-line);
-		border-radius: 10px;
 	}
 	.qr-copy {
 		display: grid;

@@ -35,26 +35,24 @@
 #   meetings                neopbx-server, web-ui
 #   apps                    neopbx-server, web-ui, apps/desktop,
 #                           apps/browser-extension
-#   apps-macos              apps/desktop, web-ui/static/fonts, @own-ci,
+#   apps-macos              apps/desktop, web-ui/static/fonts,
 #                           (not for shared files)
 #   sbc                     neopbx-server, install
 #   mobile-call-engine      apps/mobile/packages/call_engine, @calls
-#   mobile-car-android      apps/mobile/packages/car, .github/emulator,
-#                           @own-ci, (not for shared files)
-#   mobile-car-ios          apps/mobile/packages/car, @own-ci,
-#                           (not for shared files)
+#   mobile-car-android      apps/mobile/packages/car, (not for shared files)
+#   mobile-car-ios          apps/mobile/packages/car, (not for shared files)
 #   desktop-calls           neopbx-server, web-ui, apps/desktop
-#   mobile-telecom-android  apps/mobile/packages/telecom, .github/emulator,
-#                           @own-ci, (not for shared files)
-#   mobile-telecom-ios      apps/mobile/packages/telecom, @own-ci,
+#   mobile-telecom-android  apps/mobile/packages/telecom,
+#                           (not for shared files)
+#   mobile-telecom-ios      apps/mobile/packages/telecom,
 #                           (not for shared files)
 #   mobile                  apps/mobile,
 #                           neopbx-server/console/contract/testdata/golden/cases,
 #                           @sign-in
-#   mobile-ios              @ios, @own-ci, (not for shared files)
+#   mobile-ios              @ios, (not for shared files)
 #   mobile-calling-android  apps/mobile, @calls
 #   desktop-app             apps/mobile, @calls
-#   desktop-app-macos       @macos, @own-ci, (not for shared files)
+#   desktop-app-macos       @macos, (not for shared files)
 #   mobile-car-e2e-android  apps/mobile, @calls
 #   mobile-push-android     apps/mobile, relay, neopbx-server/mobilepush,
 #                           neopbx-server/notifications,
@@ -95,17 +93,27 @@
 #                           neopbx-server/console/handlers,
 #                           neopbx-server/asterisk/astconf,
 #                           neopbx-server/phonefarm
-#   @own-ci                 its own job in ci.yml, the part before jobs:,
-#                           the actions it uses
+#
+#   openapi.json            checks, go, go-foundation, contract, web, mobile
+#   commands.json           checks, go, go-foundation
+#   lang/*.json             checks, go, go-foundation, web, browser-calls,
+#                           e2e, contract, meetings, apps, desktop-calls
+#                           and for a key of apps/mobile/l10n/keys.json, api_errors.*
+#                           or server.*:
+#                           mobile, mobile-calling-android,
+#                           mobile-car-e2e-android, mobile-push-android,
+#                           desktop-app
+#   .github                 the jobs whose block in ci.yml, or an action they
+#                           use, names the file or its folder; for ci.yml the jobs
+#                           whose block changed, every job when the part before
+#                           jobs: or the job changes changed; the repo checks for
+#                           a file no job names
 #
 #   These run every job but the ones marked, and so does any path no
 #   rule names:
-#                           .github, docker, design,
-#                           neopbx-server/openapi/openapi.json,
-#                           neopbx-server/pbxcli/commands.json,
-#                           neopbx-server/console/static/files/lang,
-#                           neopbx-server/go.mod, neopbx-server/go.sum,
-#                           VERSION, .node-version, .gitattributes, .gitignore
+#                           docker, design, neopbx-server/go.mod,
+#                           neopbx-server/go.sum, VERSION, .node-version,
+#                           .gitattributes, .gitignore
 #   These run the repo checks alone:
 #                           README.md, CHANGELOG.md, CONTRIBUTING.md,
 #                           TRADEMARKS.md, NOTICE.md, LICENSE,
@@ -172,11 +180,10 @@ jobs:
           base=()
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git diff --name-only HEAD^1 HEAD >"$RUNNER_TEMP/changed.txt"
-            # The jobs marked "!" in jobs.py run for a change of the workflow
-            # only when their own part of it changed
-            if git show HEAD^1:.github/workflows/ci.yml >"$RUNNER_TEMP/base-ci.yml"; then
-              base=(--base-workflow "$RUNNER_TEMP/base-ci.yml")
-            fi
+            # ci.yml and the language files as the base has them: a change
+            # of the workflow runs the jobs whose part changed, a change of
+            # texts the jobs that show them
+            base=(--base-rev HEAD^1)
           elif [ "$GITHUB_EVENT_NAME" = push ]; then
             # Every commit since main's last green run of a merge: a newer
             # merge cancels a run, so its commits are in the next one. The
@@ -254,6 +261,13 @@ jobs:
       - name: The parity ledger is generated from its data and names tests that exist
         working-directory: neopbx-server
         run: go run ./cmd/repotool parity --check
+
+      # The workflows' triggers and permissions, the JavaScript allow list:
+      # the repository tool's tests read .github, so a change there needs
+      # this job alone (.github/ci/jobs.py)
+      - name: The repository tool's tests
+        working-directory: neopbx-server
+        run: go test -count=1 ./cmd/repotool/...
 
       # The phone farm (neopbx-server/phonefarm). The calls through a real
       # Asterisk build only with the tag "calls". They skip here, but they
@@ -2168,9 +2182,9 @@ jobs:
           # The merge commit and its first parent, the base it is tested on
           fetch-depth: 2
 
-      # A pull request that changes the app must bring its generated files
-      # up to date; one that changes only what they are made from (the
-      # server's openapi.json, the language files) is tested against files
+      # A pull request that changes the app must bring its committed
+      # generated files (tokens, languages) up to date; one that changes only
+      # what they are made from (the language files) is tested against files
       # made from it now.
       - name: Did the app change?
         id: changed
@@ -2197,6 +2211,13 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Not in git: flutter test writes it through hook/build.dart, but the
+      # analyzer and flutter build (which compiles while hooks run) need it
+      # written first
+      - name: The API client from openapi.json
+        working-directory: apps/mobile
+        run: dart run tool/gen_api.dart
+
       - name: Formatted, and the analyzer finds nothing
         if: matrix.part == 'checks'
         working-directory: apps/mobile
@@ -2204,13 +2225,12 @@ jobs:
           sh tool/format.sh --check
           flutter analyze --fatal-infos
 
-      - name: The generated files are current (tokens, API client, languages)
+      - name: The generated files are current (tokens, languages)
         working-directory: apps/mobile
         env:
           APP_CHANGED: ${{ steps.changed.outputs.app }}
         run: |
           dart run tool/gen_tokens.dart
-          dart run tool/gen_api.dart
           dart run tool/l10n.dart
           flutter gen-l10n
           if ! git diff --quiet -- .; then
@@ -3411,6 +3431,12 @@ jobs:
       - name: Packages
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
+
+      # Not in git; flutter build compiles while hook/build.dart runs, so
+      # write it first
+      - name: The API client from openapi.json
+        working-directory: apps/mobile
+        run: dart run tool/gen_api.dart
 
       - name: iOS simulator build without signing
         working-directory: apps/mobile

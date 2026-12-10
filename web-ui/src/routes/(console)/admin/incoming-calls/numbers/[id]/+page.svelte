@@ -877,7 +877,7 @@
 		margin: 0;
 		color: var(--np-ink-2);
 		font-size: 12px;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.note,
 	.muted {

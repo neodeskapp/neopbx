@@ -759,30 +759,35 @@
 		align-items: center;
 		justify-content: center;
 		gap: 7px;
-		min-height: 36px;
-		padding: 0 14px;
+		min-height: var(--control-h);
+		padding: 0 var(--control-pad-x);
 		border: 1px solid transparent;
-		border-radius: 8px;
-		background: transparent;
-		color: var(--np-ink);
+		border-radius: var(--btn-radius);
+		background: var(--btn-bg);
+		color: var(--btn-ink);
 		font: inherit;
 		font-size: 13px;
-		font-weight: 500;
+		font-weight: var(--control-weight);
 		text-decoration: none;
 		cursor: pointer;
 		white-space: nowrap;
 		transition: background 0.12s ease;
 	}
 	.rail-btn:hover:not(:disabled) {
-		background: var(--np-fill);
+		background: var(--btn-hover-bg);
+	}
+	@media (forced-colors: active) {
+		.rail-btn {
+			border-color: ButtonText;
+		}
 	}
 	.rail-btn:disabled {
 		opacity: 0.55;
 		cursor: default;
 	}
 	.rail-btn.sm {
-		min-height: 34px;
-		padding: 0 12px;
+		min-height: var(--control-h-sm);
+		padding: 0 var(--control-pad-x-sm);
 	}
 
 	.quiet-danger-btn {
@@ -940,7 +945,7 @@
 		font: inherit;
 		color: inherit;
 		cursor: pointer;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		transition: background 0.12s ease;
 	}
 	.tr-line:hover {
@@ -975,7 +980,7 @@
 	}
 	.tr-speaker {
 		font-size: 13px;
-		font-weight: 600;
+		font-weight: var(--strong);
 		color: var(--np-ink);
 	}
 	.tr-text {
@@ -1160,7 +1165,7 @@
 	}
 	.skel-bar {
 		display: block;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--np-fill);
 	}
 	.skel-h1 {
@@ -1174,7 +1179,7 @@
 	}
 	.skel-block {
 		height: 84px;
-		border-radius: 10px;
+		border-radius: var(--radius);
 		background: var(--np-fill);
 	}
 	.state-box {

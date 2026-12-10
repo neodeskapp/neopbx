@@ -106,7 +106,7 @@
 		gap: var(--space-1);
 		max-width: calc(100% - 2 * var(--space-2));
 		padding: var(--space-1) var(--space-2);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius);
 		background: var(--bg-float);
 		color: var(--text);
 		font-size: var(--text-sm);

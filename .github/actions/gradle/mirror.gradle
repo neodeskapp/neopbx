@@ -14,15 +14,28 @@ def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
 def name = 'MavenCentralMirror'
 
 beforeSettings { settings ->
-    // The plugin portal right after it: a build that names no plugin
-    // repositories of its own (Flutter's Gradle plugin) has the portal alone
-    // by default, and an empty list would lose it
-    settings.pluginManagement.repositories.maven { url = mirror; it.name = name }
-    settings.pluginManagement.repositories.gradlePluginPortal()
+    // The plugin repositories: the mirror goes in front of the first one the
+    // settings name, so their order stays as it is behind it (Google before
+    // the plugin portal, which sends what it does not hold to Maven Central)
+    def plugins = settings.pluginManagement.repositories
+    plugins.whenObjectAdded { repo ->
+        if (repo.name != name && plugins.findByName(name) == null) {
+            def m = plugins.maven { url = mirror; it.name = name }
+            plugins.remove(m)
+            plugins.addFirst(m)
+        }
+    }
     settings.dependencyResolutionManagement.repositories.maven { url = mirror; it.name = name }
 }
 
 settingsEvaluated { settings ->
+    // Settings that name no plugin repositories (Flutter's Gradle plugin)
+    // have the plugin portal alone by default: the mirror, then the portal
+    def plugins = settings.pluginManagement.repositories
+    if (plugins.isEmpty()) {
+        plugins.maven { url = mirror; it.name = name }
+        plugins.gradlePluginPortal()
+    }
     def mode = settings.dependencyResolutionManagement.repositoriesMode.get()
     settings.gradle.ext.mavenCentralMirrorInProjects = mode == RepositoriesMode.PREFER_PROJECT
 }

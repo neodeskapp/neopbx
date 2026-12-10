@@ -18,6 +18,11 @@ test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 const ALLOW: FlatAllow[] = [
 	{ selector: '.rail', kinds: ['box'], reason: 'the frame of the console (flat.spec.ts)' },
 	{
+		selector: '.search-trigger',
+		kinds: ['outlined'],
+		reason: "the top bar's search, drawn as a field (flat-rules.ts)"
+	},
+	{
 		selector: '.canvas',
 		kinds: ['box'],
 		reason: "the map is a drawing of the flow, like a chart's plot area: drawn, not a container"

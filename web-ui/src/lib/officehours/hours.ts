@@ -168,14 +168,19 @@ export function holidayProblem(h: {
 	return null;
 }
 
-/** The sets of a country first by their region-less set, then by name */
+/**
+ * Public holiday sets by country, the server's country (home) first and
+ * the rest by code; within a country the region-less set first, then by
+ * name.
+ */
 export function groupSets<T extends { id: string; country: string; region: string; name: string }>(
-	sets: readonly T[]
+	sets: readonly T[],
+	home = 'DE'
 ): { country: string; sets: T[] }[] {
 	const by = new Map<string, T[]>();
 	for (const s of sets) by.set(s.country, [...(by.get(s.country) ?? []), s]);
 	return [...by.entries()]
-		.sort(([a], [b]) => (a === 'DE' ? -1 : b === 'DE' ? 1 : a.localeCompare(b)))
+		.sort(([a], [b]) => (a === home ? -1 : b === home ? 1 : a.localeCompare(b)))
 		.map(([country, list]) => ({
 			country,
 			sets: [...list].sort((a, b) => (a.region ? 1 : 0) - (b.region ? 1 : 0) || a.name.localeCompare(b.name))

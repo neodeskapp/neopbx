@@ -208,7 +208,7 @@ Audit actions: `media.settings_updated`, `media.override_set`, `media.override_r
 
 `neopbx media settings|set|overrides|device-set|device-reset|trunk-set|trunk-reset|ice-servers`
 and `neopbx music list|show|create|sort|delete|upload|order|remove|listen|departments|department-set`
-([cli-reference/media.md](cli-reference/media.md), [cli-reference/music.md](cli-reference/music.md)).
+([neopbx media](https://docs.neopbx.org/command-line/reference/media), [neopbx music](https://docs.neopbx.org/command-line/reference/music)).
 
 ## The console pages
 

@@ -230,6 +230,11 @@ func (h *handlers) create(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, "", err)
 		return
 	}
+	if in.HolidaySets == nil {
+		// New office hours keep the public holidays of the server's
+		// country, its nationwide set.
+		x.HolidaySets = h.homeSets(r)
+	}
 	if x.DepartmentID == 0 {
 		dept, err := access.DefaultDepartment(r.Context(), h.d.Store)
 		if err != nil {
@@ -442,7 +447,39 @@ func (h *handlers) sets(w http.ResponseWriter, r *http.Request) {
 	if all == nil {
 		all = []SetView{}
 	}
-	kit.OK(w, r, kit.Page[SetView]{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset})
+	kit.OK(w, r, setPage{Items: pageOf(all, limit, offset), Total: len(all), Limit: limit, Offset: offset, Country: h.homeCountry(r)})
+}
+
+// homeCountry is the server's country.
+func (h *handlers) homeCountry(r *http.Request) string {
+	if h.d.Store != nil {
+		if plan, err := calling.Plan(r.Context(), h.d.Store); err == nil {
+			return plan.Country
+		}
+	}
+	return calling.DefaultCountry
+}
+
+// homeSets is the nationwide holiday set of the server's country, when
+// there is one.
+func (h *handlers) homeSets(r *http.Request) []string {
+	country := h.homeCountry(r)
+	for _, s := range schedules.Sets() {
+		if s.Country == country && s.Region == "" {
+			return []string{s.ID}
+		}
+	}
+	return []string{}
+}
+
+// setPage is a page of holiday sets with the server's country, whose sets
+// the console shows first.
+type setPage struct {
+	Items   []SetView `json:"items"`
+	Total   int       `json:"total"`
+	Limit   int       `json:"limit"`
+	Offset  int       `json:"offset"`
+	Country string    `json:"country"`
 }
 
 // SetDetail is a public holiday set with its days in a year.

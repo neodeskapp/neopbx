@@ -1,0 +1,123 @@
+package calling
+
+import (
+	"context"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/asterisk/astconf"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/store/storetest"
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
+	"github.com/neodeskapp/neopbx/neopbx-server/pbx"
+)
+
+// Every country a server can choose has emergency numbers in its number
+// plan, which is the one list the engine and Asterisk's failsafe both take
+// them from, and a tone zone.
+func TestEveryCountryHasItsEmergencyNumbersAndTones(t *testing.T) {
+	countries := numbering.Countries()
+	for _, want := range []string{"AT", "CH", "DE"} {
+		if !slices.Contains(countries, want) {
+			t.Errorf("no number plan for %s", want)
+		}
+	}
+	for _, c := range countries {
+		if len(astconf.EmergencyNumbersFor(c)) == 0 {
+			t.Errorf("Asterisk knows no emergency numbers of %s", c)
+		}
+		if astconf.ToneZoneForCountry(c) == "" {
+			t.Errorf("%s has no tone zone", c)
+		}
+	}
+}
+
+// A server in Austria or Switzerland routes that country's emergency
+// numbers in every form its plan gives (with the outside-line 0, +43 or
+// 0041 in front, ...) through the failsafe, and not Germany's 110.
+func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
+	for _, tc := range []struct {
+		country, area, callerID string
+		numbers                 []string
+	}{
+		{"AT", "1", "+4315880000", []string{"112", "122", "128", "133", "140", "141", "142", "144", "147"}},
+		{"CH", "", "+41446681800", []string{"112", "117", "118", "142", "143", "144", "145", "147", "1414", "1415"}},
+	} {
+		t.Run(tc.country, func(t *testing.T) {
+			storetest.Each(t, func(t *testing.T, db *store.DB) {
+				f := newFixture(t, db)
+				_, _, trunk := seedCalling(f)
+				f.tx(func(tx *store.Tx) error {
+					return f.s.SetServerEmergency(f.ctx, tx, tc.country, tc.area, idText(trunk), tc.callerID)
+				})
+				e, err := GetEmergency(f.ctx, db)
+				if err != nil || e.Country != tc.country || !slices.Equal(e.Numbers, tc.numbers) {
+					t.Fatalf("emergency %+v %v", e, err)
+				}
+				cfg := astconf.Defaults()
+				cfg.System.ARIPassword = "test-only-ari-password"
+				cfg.Modules = pbx.Modules()
+				m := pbx.Model{Asterisk: cfg}
+				if err := f.s.Part().Fill(context.Background(), &m); err != nil {
+					t.Fatal(err)
+				}
+				files, err := astconf.Render(m.Asterisk)
+				if err != nil {
+					t.Fatal(err)
+				}
+				ext := string(files[astconf.FileExtensions])
+				plan, err := numbering.Get(tc.country)
+				if err != nil {
+					t.Fatal(err)
+				}
+				forms := plan.EmergencyForms()
+				for _, n := range tc.numbers {
+					for _, f := range []string{n, "0" + n, "+" + plan.CountryCode + n, "00" + plan.CountryCode + "0" + n} {
+						if forms[f] != n {
+							t.Errorf("%s is no form of %s", f, n)
+						}
+					}
+				}
+				for f := range forms {
+					if !strings.Contains(ext, "exten => "+f+",1,Goto("+astconf.FailsafeEmergencyContext+",") {
+						t.Errorf("%s does not reach the emergency context", f)
+					}
+				}
+				for _, f := range []string{"110", "0110", "+49110", "+49112"} {
+					if strings.Contains(ext, "exten => "+f+",1,Goto("+astconf.FailsafeEmergencyContext) {
+						t.Errorf("Germany's %s is an emergency number here", f)
+					}
+				}
+			})
+		})
+	}
+}
+
+// A server whose internal numbers include an emergency number of another
+// country keeps its country: the engine would send a call for that
+// colleague to the emergency services.
+func TestACountryWhoseEmergencyNumbersAreTakenIsRefused(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		f.extension("145", f.sales)
+		wantProblem(t, f.try(func(tx *store.Tx) error {
+			return f.s.SetServerEmergency(f.ctx, tx, "CH", "", "", "")
+		}), ErrCountryNumbersTaken)
+		// Austria has no 145, and saving Austria again changes nothing.
+		for range 2 {
+			f.tx(func(tx *store.Tx) error { return f.s.SetServerEmergency(f.ctx, tx, "AT", "1", "", "") })
+		}
+		f.extension("146", f.sales)
+		f.tx(func(tx *store.Tx) error { return f.s.SetServerEmergency(f.ctx, tx, "DE", "30", "", "") })
+		f.extension("144", f.sales)
+		for _, c := range []string{"AT", "CH"} {
+			wantProblem(t, f.try(func(tx *store.Tx) error {
+				return f.s.SetServerEmergency(f.ctx, tx, c, "", "", "")
+			}), ErrCountryNumbersTaken)
+		}
+		if e, err := GetEmergency(f.ctx, db); err != nil || e.Country != "DE" {
+			t.Fatalf("emergency %+v %v", e, err)
+		}
+	})
+}
