@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -128,6 +129,19 @@ func (a *app) Enter(c *engine.Call) {
 	a.loops = map[string]int{}
 	a.languages = a.chooseLanguages(c)
 	c.After("limit", time.Duration(a.p.Limits.MaxSeconds)*time.Second)
+	// Back after a call this flow put through: go on at the transfer's
+	// "after_call" way with the variables it had
+	if rs, ok := c.Value(valueResume).(*resumeState); ok && rs.flow == a.ref.ID {
+		c.SetValue(valueResume, nil)
+		if a.p.Nodes[rs.node] != nil {
+			maps.Copy(a.vars, rs.vars)
+			maps.Copy(a.loops, rs.loops)
+			a.path = append(a.path, rs.path...)
+			a.trace(c, "entered", "after_call", "")
+			a.goTo(c, rs.node)
+			return
+		}
+	}
 	a.goTo(c, a.p.Start)
 }
 
@@ -1023,6 +1037,12 @@ func (a *app) transfer(c *engine.Call, cfg *TransferConfig) {
 	if !a.allowed(c, reach) {
 		a.fail(c, errors.New("the destination is in another company"))
 		return
+	}
+	if after, ok := a.node.Next["after_call"]; ok {
+		// When the other side hangs up first, the caller comes back here
+		c.SetValue(valueResume, &resumeState{flow: a.ref.ID, node: after, vars: maps.Clone(a.vars),
+			loops: maps.Clone(a.loops), path: slices.Clone(a.path)})
+		c.SetValue(engine.ValueAfterCall, engine.Ref{Kind: Kind, ID: a.ref.ID})
 	}
 	a.st = stDone
 	a.trace(c, "end", "", ResultTransfer+": "+string(ref.Kind)+" "+ref.ID)

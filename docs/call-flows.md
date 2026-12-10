@@ -67,7 +67,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `menu` | call | its keys, `timeout`, `invalid` | Says the choices, waits for a key, repeats, counts wrong keys |
 | `input` | call | `valid`, `invalid`, `timeout` | Takes digits with fewest and most digits, a stop key, timeouts and a check expression |
 | `record` | call | `recorded`, `empty` | Records the caller after an optional beep (the catalogue's `tone.beep`), stops on silence, a key, the maximum length or the caller hanging up. The recording counts only when the caller was heard: at least `heard_ms` (500 by default) of it louder than `quiet_level` dBFS (-45 by default, which hears a soft voice on a mobile and not line noise). Else the step takes `empty` and the file is deleted, so a caller who says nothing until the silence limit, or waits and hangs up, leaves no message. A message the caller ends by hanging up is kept when it lasted a second and was heard: the flow takes `recorded` and runs on through every step that needs no caller (mail, HTTP requests, lookups, set, conditions, office hours, log), each once, to its end, and the call log's path shows them. It stops at a step that would talk to the caller, send them on or place a call; a limit or an error then sends nobody to the fallback. At a server stop, work a flow still has out finishes first, for at most the stop's timeout |
-| `transfer` | call | | Sends the call to a destination or a number; the flow ends |
+| `transfer` | call | `after_call` (may lead nowhere) | Sends the call to a destination or a number. When `after_call` leads somewhere and the other side hangs up first in a call of two, the caller comes back there with the flow's variables (`engine.ValueAfterCall`), once; otherwise the flow ends |
 | `disconnect` | call | | Says its prompts and hangs up |
 | `set_language` | call | `next` | Speaks another language from here: the flow's prompts and the menus, queues, voicemail boxes and flows the call goes on to; the caller's choice wins over a queue's or box's own language. A language the server has no sound pack for (English it always has) is refused at the step (`language_no_sounds`) |
 | `speech_input` | call | `recognized`, `no_match`, `error` | Records what the caller says and turns it into text with the speech-to-text engine of Settings › Speech ([speech.md](speech.md)); without a ready engine it takes `error` at once |
@@ -233,7 +233,8 @@ The command line has the same as `neopbx call-flows` ([neopbx call-flows](https:
 ## Ready-made flows
 
 `closed_hours` (the office hours, then the team or a message by mail), `menu` (1 for sales, 2 for
-support), `queue_callback` (press 1 for a callback after the call, or wait in the queue),
+support), `survey_after_call` (the call goes to the team; when the other side hangs up first, the
+caller rates the call with a key, which goes into the log; it speaks by text to speech), `queue_callback` (press 1 for a callback after the call, or wait in the queue),
 `customer_lookup` (callers the phonebook knows go to their contact, the rest to the front desk),
 `holiday` (holidays and closed days say so and hang up), `order_status` (asks the shop's API and
 says the state, with a secret `api_key`) and `after_hours` (fixed times, then a message by mail).
@@ -301,7 +302,9 @@ lead to the same step head one branch together.
 - `calls`: calls through the real Asterisk ([call-tests.md](call-tests.md)): the order line, and a
   flow that speaks English, switches to German (heard by its own tone; the test speaker plays
   `language:prompt` tones) and goes on by `call.seconds`; and the queue check against the real queue
-  Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out.
+  Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out; and a survey
+  after the call: the caller talks with Bob, Bob hangs up, the caller hears the survey, presses 3 and
+  hears goodbye, with two flow segments in the journal.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

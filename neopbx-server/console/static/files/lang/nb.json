@@ -2118,6 +2118,7 @@
     "panel_warnings": "Advarsler",
     "pick": "Velg en",
     "port": {
+      "after_call": "Etter samtalen",
       "available": "Agent ledig",
       "break": "Pause",
       "busy": "Alle opptatt",
@@ -2366,6 +2367,7 @@
       "view_map": "Kart",
       "view_story": "Forløp",
       "way": {
+        "after_call": "etter samtalen, hvis den andre siden legger på først",
         "available": "hvis en agent er ledig",
         "break": "i en pause",
         "busy": "hvis alle agenter er opptatt",
@@ -2413,7 +2415,9 @@
       "order_status": "Ordrestatus",
       "order_status_about": "Innringere taster et ordrenummer og hører statusen fra butikkens API.",
       "queue_callback": "Kø med tilbakeringing",
-      "queue_callback_about": "Den som ringer trykker 1 for å bli ringt opp etter å ha lagt på, eller venter i køen."
+      "queue_callback_about": "Den som ringer trykker 1 for å bli ringt opp etter å ha lagt på, eller venter i køen.",
+      "survey_after_call": "Undersøkelse etter samtalen",
+      "survey_after_call_about": "Samtaler går til teamet ditt; når personen i teamet legger på først, gir den som ringer samtalen en karakter med en tast fra 1 til 5. Trenger tekst til tale eller ditt eget opptak av spørsmålet."
     },
     "test_about": "Serveren spiller samtalen mot et simulert telefonsystem. Ingenting når en telefon, en leverandør eller en e-postserver.",
     "test_answer_of": "Svar til {name}",

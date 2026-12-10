@@ -34,7 +34,7 @@
 		promptOptions: Option[];
 		queues?: Option[];
 		/** The step's ways on, when it has several: each with its words and where it leads */
-		ways?: { port: string; label: string; to: string }[];
+		ways?: { port: string; label: string; to: string; optional?: boolean }[];
 		/** Steps a way can go on at */
 		targets?: Option[];
 		departmentId: string;
@@ -153,7 +153,7 @@
 
 <div class="step-editor">
 	{#each needed as field (field.name)}{@render fieldOf(field)}{/each}
-	{#if ways.length > 1}
+	{#if ways.length > 1 || ways.some((w) => w.optional)}
 		<h4 class="ways-title">{t('callflows.story.ways')}</h4>
 		{#each ways as w (w.port)}
 			<div class="way-row">

@@ -2118,6 +2118,7 @@
     "panel_warnings": "Ostrzeżenia",
     "pick": "Wybierz",
     "port": {
+      "after_call": "Po rozmowie",
       "available": "Agent wolny",
       "break": "Przerwa",
       "busy": "Wszyscy zajęci",
@@ -2366,6 +2367,7 @@
       "view_map": "Mapa",
       "view_story": "Przebieg",
       "way": {
+        "after_call": "po rozmowie, jeśli druga strona rozłączy się pierwsza",
         "available": "jeśli agent jest wolny",
         "break": "w czasie przerwy",
         "busy": "jeśli wszyscy agenci są zajęci",
@@ -2413,7 +2415,9 @@
       "order_status": "Stan zamówienia",
       "order_status_about": "Dzwoniący wpisują numer zamówienia i słyszą jego stan z API sklepu.",
       "queue_callback": "Kolejka z oddzwonieniem",
-      "queue_callback_about": "Dzwoniący naciska 1, żeby po rozłączeniu dostać oddzwonienie, albo czeka w kolejce."
+      "queue_callback_about": "Dzwoniący naciska 1, żeby po rozłączeniu dostać oddzwonienie, albo czeka w kolejce.",
+      "survey_after_call": "Ankieta po rozmowie",
+      "survey_after_call_about": "Połączenia trafiają do twojego zespołu; gdy osoba z zespołu rozłączy się pierwsza, dzwoniący ocenia rozmowę klawiszem od 1 do 5. Wymaga syntezy mowy albo własnego nagrania pytania."
     },
     "test_about": "Serwer odtwarza połączenie na symulowanej centrali. Nic nie trafia do telefonu, operatora ani serwera poczty.",
     "test_answer_of": "Odpowiedź na {name}",

@@ -2118,6 +2118,7 @@
     "panel_warnings": "Avertissements",
     "pick": "Choisissez",
     "port": {
+      "after_call": "Après l'appel",
       "available": "Agent libre",
       "break": "Pause",
       "busy": "Tous occupés",
@@ -2366,6 +2367,7 @@
       "view_map": "Carte",
       "view_story": "Déroulé",
       "way": {
+        "after_call": "après l'appel, si l'autre côté raccroche en premier",
         "available": "si un agent est libre",
         "break": "pendant une pause",
         "busy": "si tous les agents sont occupés",
@@ -2413,7 +2415,9 @@
       "order_status": "État de commande",
       "order_status_about": "Les appelants saisissent un numéro de commande et entendent son état fourni par l'API de la boutique.",
       "queue_callback": "File d'attente avec rappel",
-      "queue_callback_about": "Les appelants appuient sur 1 pour être rappelés après avoir raccroché, ou attendent dans la file."
+      "queue_callback_about": "Les appelants appuient sur 1 pour être rappelés après avoir raccroché, ou attendent dans la file.",
+      "survey_after_call": "Enquête après l'appel",
+      "survey_after_call_about": "Les appels vont à votre équipe ; quand la personne de l'équipe raccroche en premier, l'appelant note l'appel avec une touche de 1 à 5. Demande la synthèse vocale ou votre propre enregistrement de la question."
     },
     "test_about": "Le serveur joue l'appel sur un système téléphonique simulé. Rien n'atteint un téléphone, un opérateur ou un serveur de courriel.",
     "test_answer_of": "Réponse à {name}",

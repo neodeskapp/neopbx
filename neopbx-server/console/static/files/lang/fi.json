@@ -2118,6 +2118,7 @@
     "panel_warnings": "Varoitukset",
     "pick": "Valitse",
     "port": {
+      "after_call": "Puhelun jälkeen",
       "available": "Agentti vapaana",
       "break": "Tauko",
       "busy": "Kaikki varattuja",
@@ -2366,6 +2367,7 @@
       "view_map": "Kartta",
       "view_story": "Kulku",
       "way": {
+        "after_call": "puhelun jälkeen, jos toinen osapuoli lopettaa ensin",
         "available": "jos agentti on vapaana",
         "break": "tauolla",
         "busy": "jos kaikki agentit ovat varattuja",
@@ -2413,7 +2415,9 @@
       "order_status": "Tilauksen tila",
       "order_status_about": "Soittajat syöttävät tilausnumeron ja kuulevat sen tilan kaupan rajapinnasta.",
       "queue_callback": "Jono ja takaisinsoitto",
-      "queue_callback_about": "Soittaja painaa 1 saadakseen takaisinsoiton lopetettuaan puhelun, tai odottaa jonossa."
+      "queue_callback_about": "Soittaja painaa 1 saadakseen takaisinsoiton lopetettuaan puhelun, tai odottaa jonossa.",
+      "survey_after_call": "Kysely puhelun jälkeen",
+      "survey_after_call_about": "Puhelut menevät tiimillesi; kun tiimin jäsen lopettaa ensin, soittaja arvioi puhelun näppäimellä 1–5. Tarvitsee puhesynteesin tai oman nauhoituksen kysymyksestä."
     },
     "test_about": "Palvelin ajaa puhelun simuloitua puhelinjärjestelmää vasten. Mikään ei saavu puhelimeen, operaattorille tai sähköpostipalvelimelle.",
     "test_answer_of": "Vastaus kohteelle {name}",

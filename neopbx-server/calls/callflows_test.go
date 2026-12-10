@@ -422,3 +422,62 @@ func TestCallFlowChecksTheQueueAndGoesOnByItsAgents(t *testing.T) {
 		})
 	}
 }
+
+// After the call through the real Asterisk: the caller is put through to
+// Bob and both hear each other; Bob hangs up first, the caller comes back
+// to the flow and hears the survey, presses 3, and hears goodbye. The
+// journal has the flow's segment before the transfer and one after it.
+func TestCallFlowAsksForASurveyAfterTheOtherSideHangsUp(t *testing.T) {
+	t.Parallel()
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+		Variables: []callflows.Variable{{Name: "score", Type: "string"}},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+			{ID: "survey", Type: callflows.TypeMenu, Config: cfg(callflows.MenuConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}},
+				Options: []string{"1", "2", "3"}, Variable: "score", TimeoutSeconds: 10, MaxInvalid: 1})},
+			{ID: "bye", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "general.goodbye"}}})},
+		},
+		Edges: []callflows.Edge{
+			{From: "start", Port: "next", To: "bob"}, {From: "bob", Port: "after_call", To: "survey"},
+			{From: "survey", Port: "1", To: "bye"}, {From: "survey", Port: "2", To: "bye"}, {From: "survey", Port: "3", To: "bye"},
+			{From: "survey", Port: "timeout", To: "bye"}, {From: "survey", Port: "invalid", To: "bye"},
+		}}
+	prog, fs := callflows.Check(d, callflows.Env{})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}, Program: prog}}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone,
+		"general.goodbye": flowByeTone}}
+	pbx := startFlowWith(t, flows, speaker)
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(ctx, outside.Tone()))
+	must(t, in.Hangup(ctx))
+	must(t, out.Hears(ctx, flowMenuTone))
+	must(t, out.SendDTMF(ctx, "3"))
+	must(t, out.Hears(ctx, flowByeTone))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	var flowSegs []engine.Segment
+	for _, s := range rec.Segments {
+		if s.Kind == callflows.SegmentCallFlow {
+			flowSegs = append(flowSegs, s)
+		}
+	}
+	if len(flowSegs) != 2 || flowSegs[0].Result != callflows.ResultTransfer || flowSegs[1].Result != callflows.ResultDisconnect ||
+		!strings.HasSuffix(flowSegs[1].Detail, "survey,bye") {
+		t.Errorf("flow segments %+v", flowSegs)
+	}
+}

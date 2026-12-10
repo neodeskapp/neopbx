@@ -104,6 +104,8 @@ test.describe('call flows as the owner', () => {
 			await saveDraft(page);
 			await label.fill(old);
 			await saveDraft(page);
+			// The first save's sentence is still there: wait until nothing is left unsaved
+			await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled();
 			const after = await (await page.request.get(`/api/call-flows/${id}`)).json();
 			expect(after.data.draft).toEqual(before.data.draft);
 		}
@@ -337,6 +339,27 @@ test.describe('call flows as the owner', () => {
 		await tryIt.getByRole('button', { name: 'Close' }).first().click();
 		await more(page, 'Delete call flow…');
 		await confirm(page, 'Delete E2E queue?', 'Delete');
+	});
+
+	test('the survey after the call reads as a transfer with a way on after the call', async ({ page }) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E survey');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('876');
+		await sheet.getByRole('radio', { name: /^Survey after the call/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E survey' })).toBeVisible();
+		await expect(step(page, /^Put the call through \(no destination chosen yet\)/)).toBeVisible();
+		await expect(step(page, 'After the call, if the other side hangs up first')).toBeVisible();
+		await expect(step(page, /^Ask for a key/)).toBeVisible();
+		// The way after the call is listed in the transfer's settings
+		await step(page, /^Put the call through/).click();
+		await expect(
+			page.getByRole('combobox', { name: 'After the call, if the other side hangs up first' })
+		).toHaveValue('survey');
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E survey?', 'Delete');
 	});
 });
 

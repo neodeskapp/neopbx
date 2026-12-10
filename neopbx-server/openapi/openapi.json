@@ -78498,11 +78498,16 @@
         "additionalProperties": false,
         "description": "An output of a component.",
         "required": [
-          "name"
+          "name",
+          "optional"
         ],
         "properties": {
           "name": {
             "type": "string"
+          },
+          "optional": {
+            "type": "boolean",
+            "description": "The output may lead nowhere, such as a transfer's after_call; the others must lead somewhere."
           }
         }
       },

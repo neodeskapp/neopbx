@@ -2118,6 +2118,7 @@
     "panel_warnings": "Peringatan",
     "pick": "Pilih satu",
     "port": {
+      "after_call": "Setelah panggilan",
       "available": "Agen bebas",
       "break": "Berhenti",
       "busy": "Semua sibuk",
@@ -2366,6 +2367,7 @@
       "view_map": "Peta",
       "view_story": "Urutan",
       "way": {
+        "after_call": "setelah panggilan, jika pihak lain menutup lebih dulu",
         "available": "jika ada agen yang bebas",
         "break": "saat istirahat",
         "busy": "jika semua agen sibuk",
@@ -2413,7 +2415,9 @@
       "order_status": "Status pesanan",
       "order_status_about": "Penelepon memasukkan nomor pesanan dan mendengar statusnya dari API toko.",
       "queue_callback": "Antrean dengan telepon balik",
-      "queue_callback_about": "Penelepon menekan 1 agar ditelepon balik setelah menutup, atau menunggu di antrean."
+      "queue_callback_about": "Penelepon menekan 1 agar ditelepon balik setelah menutup, atau menunggu di antrean.",
+      "survey_after_call": "Survei setelah panggilan",
+      "survey_after_call_about": "Panggilan masuk ke timmu; saat anggota tim menutup lebih dulu, penelepon menilai panggilan dengan tombol 1 sampai 5. Perlu teks ke suara atau rekaman pertanyaanmu sendiri."
     },
     "test_about": "Server memutar panggilan terhadap sistem telepon simulasi. Tidak ada yang sampai ke telepon, penyedia, atau server email.",
     "test_answer_of": "Jawaban untuk {name}",

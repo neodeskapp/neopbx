@@ -33,7 +33,8 @@ export const PORT_KEY: Readonly<Record<string, string>> = {
 	failed: 'callflows.port.failed',
 	available: 'callflows.port.available',
 	busy: 'callflows.port.busy',
-	nobody: 'callflows.port.nobody'
+	nobody: 'callflows.port.nobody',
+	after_call: 'callflows.port.after_call'
 };
 
 /** A port's name: a menu's key, a condition's branch, or the fixed port's word */

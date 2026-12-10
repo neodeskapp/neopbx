@@ -48,6 +48,10 @@ const (
 	// menu chose it by key or by the caller's number. Prompts play in it
 	// first.
 	ValueLanguage = "language"
+	// ValueAfterCall is a Ref: when the party that answered hangs up first
+	// in a call of two, the caller goes there (once) instead of the call
+	// ending. A call flow sets it to go on after a transfer, for a survey.
+	ValueAfterCall = "after_call"
 )
 
 // StringValue returns a text value kept with the call (Value), "" when

@@ -2118,6 +2118,7 @@
     "panel_warnings": "Warnungen",
     "pick": "Wähle aus",
     "port": {
+      "after_call": "Nach dem Gespräch",
       "available": "Agent frei",
       "break": "Pause",
       "busy": "Alle beschäftigt",
@@ -2366,6 +2367,7 @@
       "view_map": "Karte",
       "view_story": "Ablauf",
       "way": {
+        "after_call": "nach dem Gespräch, wenn die andere Seite zuerst auflegt",
         "available": "wenn ein Agent frei ist",
         "break": "in einer Pause",
         "busy": "wenn alle Agenten beschäftigt sind",
@@ -2413,7 +2415,9 @@
       "order_status": "Bestellstatus",
       "order_status_about": "Anrufer geben eine Bestellnummer ein und hören ihren Stand aus der API des Shops.",
       "queue_callback": "Warteschlange mit Rückruf",
-      "queue_callback_about": "Anrufer drücken 1, um nach dem Auflegen zurückgerufen zu werden, oder warten in der Warteschlange."
+      "queue_callback_about": "Anrufer drücken 1, um nach dem Auflegen zurückgerufen zu werden, oder warten in der Warteschlange.",
+      "survey_after_call": "Umfrage nach dem Gespräch",
+      "survey_after_call_about": "Anrufe gehen an dein Team; legt die Person aus dem Team zuerst auf, bewerten Anrufer das Gespräch mit einer Taste von 1 bis 5. Braucht Sprachausgabe oder eine eigene Aufnahme der Frage."
     },
     "test_about": "Der Server spielt den Anruf gegen eine simulierte Telefonanlage. Nichts erreicht ein Telefon, einen Anbieter oder einen Mailserver.",
     "test_answer_of": "Antwort auf {name}",

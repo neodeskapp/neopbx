@@ -2118,6 +2118,7 @@
     "panel_warnings": "Avisos",
     "pick": "Escolha um",
     "port": {
+      "after_call": "Depois da chamada",
       "available": "Agente livre",
       "break": "Pausa",
       "busy": "Todos ocupados",
@@ -2366,6 +2367,7 @@
       "view_map": "Mapa",
       "view_story": "Percurso",
       "way": {
+        "after_call": "depois da chamada, se o outro lado desligar primeiro",
         "available": "se houver um agente livre",
         "break": "numa pausa",
         "busy": "se todos os agentes estiverem ocupados",
@@ -2413,7 +2415,9 @@
       "order_status": "Estado da encomenda",
       "order_status_about": "Os chamadores introduzem um número de encomenda e ouvem o estado a partir da API da loja.",
       "queue_callback": "Fila com chamada de volta",
-      "queue_callback_about": "Quem liga prime 1 para ser chamado de volta depois de desligar, ou espera na fila."
+      "queue_callback_about": "Quem liga prime 1 para ser chamado de volta depois de desligar, ou espera na fila.",
+      "survey_after_call": "Inquérito depois da chamada",
+      "survey_after_call_about": "As chamadas vão para a sua equipa; quando a pessoa da equipa desliga primeiro, quem liga avalia a chamada com uma tecla de 1 a 5. Precisa de texto para voz ou de uma gravação própria da pergunta."
     },
     "test_about": "O servidor reproduz a chamada numa central simulada. Nada chega a um telefone, a um operador ou a um servidor de e-mail.",
     "test_answer_of": "Resposta a {name}",

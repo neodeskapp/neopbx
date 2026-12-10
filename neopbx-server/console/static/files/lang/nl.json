@@ -2118,6 +2118,7 @@
     "panel_warnings": "Waarschuwingen",
     "pick": "Kies er een",
     "port": {
+      "after_call": "Na het gesprek",
       "available": "Agent vrij",
       "break": "Pauze",
       "busy": "Allemaal bezet",
@@ -2366,6 +2367,7 @@
       "view_map": "Kaart",
       "view_story": "Verloop",
       "way": {
+        "after_call": "na het gesprek, als de andere kant eerst ophangt",
         "available": "als een agent vrij is",
         "break": "tijdens een pauze",
         "busy": "als alle agenten bezet zijn",
@@ -2413,7 +2415,9 @@
       "order_status": "Bestelstatus",
       "order_status_about": "Bellers voeren een bestelnummer in en horen de status uit de API van de winkel.",
       "queue_callback": "Wachtrij met terugbellen",
-      "queue_callback_about": "Bellers drukken 1 om na het ophangen teruggebeld te worden, of wachten in de wachtrij."
+      "queue_callback_about": "Bellers drukken 1 om na het ophangen teruggebeld te worden, of wachten in de wachtrij.",
+      "survey_after_call": "Enquête na het gesprek",
+      "survey_after_call_about": "Gesprekken gaan naar je team; als iemand van het team eerst ophangt, geven bellers het gesprek een cijfer met een toets van 1 tot 5. Heeft tekst-naar-spraak of een eigen opname van de vraag nodig."
     },
     "test_about": "De server speelt het gesprek af tegen een gesimuleerde telefooncentrale. Niets bereikt een telefoon, een provider of een mailserver.",
     "test_answer_of": "Antwoord op {name}",

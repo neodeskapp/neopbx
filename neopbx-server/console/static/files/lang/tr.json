@@ -2118,6 +2118,7 @@
     "panel_warnings": "Uyarılar",
     "pick": "Birini seç",
     "port": {
+      "after_call": "Aramadan sonra",
       "available": "Temsilci boşta",
       "break": "Kır",
       "busy": "Hepsi meşgul",
@@ -2366,6 +2367,7 @@
       "view_map": "Harita",
       "view_story": "Akış sırası",
       "way": {
+        "after_call": "aramadan sonra, karşı taraf önce kapatırsa",
         "available": "bir temsilci boştaysa",
         "break": "molada",
         "busy": "tüm temsilciler meşgulse",
@@ -2413,7 +2415,9 @@
       "order_status": "Sipariş durumu",
       "order_status_about": "Arayanlar bir sipariş numarası girer ve durumunu mağazanın API'sinden duyar.",
       "queue_callback": "Geri aramalı kuyruk",
-      "queue_callback_about": "Arayanlar kapattıktan sonra geri aranmak için 1'e basar ya da kuyrukta bekler."
+      "queue_callback_about": "Arayanlar kapattıktan sonra geri aranmak için 1'e basar ya da kuyrukta bekler.",
+      "survey_after_call": "Arama sonrası anket",
+      "survey_after_call_about": "Aramalar ekibine gider; ekipteki kişi önce kapatırsa arayan, aramayı 1 ile 5 arası bir tuşla puanlar. Metinden konuşmaya ya da sorunun kendi kaydına ihtiyaç duyar."
     },
     "test_about": "Sunucu çağrıyı benzetilmiş bir santrale karşı oynatır. Hiçbir şey bir telefona, sağlayıcıya veya posta sunucusuna ulaşmaz.",
     "test_answer_of": "{name} için yanıt",

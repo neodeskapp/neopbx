@@ -2118,6 +2118,7 @@
     "panel_warnings": "警告",
     "pick": "请选择",
     "port": {
+      "after_call": "通话之后",
       "available": "有空闲坐席",
       "break": "跳出",
       "busy": "全部忙碌",
@@ -2366,6 +2367,7 @@
       "view_map": "地图",
       "view_story": "步骤",
       "way": {
+        "after_call": "通话之后，如果对方先挂断",
         "available": "如果有空闲坐席",
         "break": "休息时间",
         "busy": "如果所有坐席都忙",
@@ -2413,7 +2415,9 @@
       "order_status": "订单状态",
       "order_status_about": "来电者输入订单号，从商店的 API 听到订单状态。",
       "queue_callback": "带回拨的排队",
-      "queue_callback_about": "来电者按 1 可在挂断后获得回拨，否则在队列中等待。"
+      "queue_callback_about": "来电者按 1 可在挂断后获得回拨，否则在队列中等待。",
+      "survey_after_call": "通话后调查",
+      "survey_after_call_about": "来电转到你的团队；团队成员先挂断时，来电者用 1 到 5 的按键为通话评分。需要文字转语音或你自己录制的问题。"
     },
     "test_about": "服务器在模拟电话系统上播放通话。不会接触任何电话、运营商或邮件服务器。",
     "test_answer_of": "对 {name} 的答复",

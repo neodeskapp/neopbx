@@ -2118,6 +2118,7 @@
     "panel_warnings": "警告",
     "pick": "請選擇",
     "port": {
+      "after_call": "通話之後",
       "available": "有空閒客服",
       "break": "跳出",
       "busy": "全部忙碌",
@@ -2366,6 +2367,7 @@
       "view_map": "地圖",
       "view_story": "步驟",
       "way": {
+        "after_call": "通話之後，如果對方先掛斷",
         "available": "如果有空閒客服",
         "break": "休息時間",
         "busy": "如果所有客服都忙",
@@ -2413,7 +2415,9 @@
       "order_status": "訂單狀態",
       "order_status_about": "來電者輸入訂單編號，從商店的 API 聽到訂單狀態。",
       "queue_callback": "附回撥的排隊",
-      "queue_callback_about": "來電者按 1 可在掛斷後獲得回撥，否則在佇列中等待。"
+      "queue_callback_about": "來電者按 1 可在掛斷後獲得回撥，否則在佇列中等待。",
+      "survey_after_call": "通話後調查",
+      "survey_after_call_about": "來電轉給你的團隊；團隊成員先掛斷時，來電者用 1 到 5 的按鍵為通話評分。需要文字轉語音或你自己錄製的問題。"
     },
     "test_about": "伺服器在模擬電話系統上播放通話。不會接觸任何電話、電信業者或郵件伺服器。",
     "test_answer_of": "對 {name} 的回應",
