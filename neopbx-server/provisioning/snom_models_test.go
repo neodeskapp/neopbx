@@ -56,6 +56,13 @@ func TestEverySnomFamilyFetchesThroughTheGuard(t *testing.T) {
 }
 
 var _ = readsFirmwareSettings("snom", func(t *testing.T, body []byte) []string {
+	if d := parseSnomDECT(t, body); len(d) > 0 {
+		var out []string
+		for _, s := range d {
+			out = append(out, s.name)
+		}
+		return out
+	}
 	s := parseSnom(t, body)
 	var out []string
 	for _, it := range s.Settings.Items {

@@ -75,7 +75,9 @@ who arrived at the same moment are served in the order they arrived.
   (`comfort_random`).
 - Prompts are played through `queues.Announcer`. The server uses `queues.PromptPlayer`, which
   resolves them in the prompt catalogue (package `prompts`, the sound packs and the prompt sets'
-  recordings) in the queue's `language`, then the server's, then English. The call tests use
+  recordings) in the language the caller chose (a menu's language key, a call flow's language
+  step), then the queue's `language`, then the server's, then English: the caller's choice wins
+  over the queue's own language. The call tests use
   `queues.DefaultTones` instead: one tone per prompt, so a test hears which one played.
 
 ### Callbacks

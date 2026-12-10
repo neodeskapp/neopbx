@@ -221,6 +221,12 @@ final currentCallProvider = StreamProvider<CallViewState?>((ref) async* {
 /// Places outgoing calls (handling emergency handoff and permissions).
 final callStarterProvider = Provider<CallStarter>((ref) => ref.watch(mobileCallServiceProvider));
 
+/// The emergency number a number is, null for any other: the phone
+/// systems' lists and the country's numbers, as the call service checks.
+final emergencyNumberProvider = Provider<Future<String?> Function(String number)>(
+  (ref) => ref.watch(mobileCallServiceProvider).emergencyNumberOf,
+);
+
 /// An answered call on another of the person's devices that can be taken here.
 final elsewhereCallProvider = StreamProvider<ElsewhereCall?>((ref) async* {
   final source = ref.watch(callStateSourceProvider);

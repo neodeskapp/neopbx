@@ -202,6 +202,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callKeyOffUntilAnswered => '接通后可用';
 
   @override
+  String get callMicMissing => '麦克风已关闭：对方听不到你的声音。';
+
+  @override
   String get callMicOpen => '打开手机设置';
 
   @override
@@ -209,6 +212,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get callMicTitle => '允许使用麦克风';
+
+  @override
+  String get callMicTurnOn => '打开麦克风';
 
   @override
   String get callMove => '转移此通话';
@@ -1488,6 +1494,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => '请先在此电脑上设置 Windows Hello 或 Touch ID。';
+
+  @override
+  String get desktopLinkEmergency => '这是紧急号码。拨打前请核对。';
 
   @override
   String desktopLinkFrom(String scheme) {
@@ -3627,6 +3636,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get callKeyOffUntilAnswered => '接通後可用';
 
   @override
+  String get callMicMissing => '麥克風已關閉：對方聽不到你的聲音。';
+
+  @override
   String get callMicOpen => '開啟手機設定';
 
   @override
@@ -3634,6 +3646,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callMicTitle => '允許使用麥克風';
+
+  @override
+  String get callMicTurnOn => '開啟麥克風';
 
   @override
   String get callMove => '移動這通電話';
@@ -4913,6 +4928,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopAppLockUnavailable => '請先在此電腦上設定 Windows Hello 或 Touch ID。';
+
+  @override
+  String get desktopLinkEmergency => '這是緊急號碼。撥打前請核對。';
 
   @override
   String desktopLinkFrom(String scheme) {

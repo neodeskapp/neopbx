@@ -73,7 +73,7 @@ func (a *leave) Enter(c *engine.Call) {
 		return
 	}
 	a.box, a.set = b, snap.settings
-	a.player = a.s.player(snap, b)
+	a.player = a.s.callerPlayer(c, snap, b)
 	a.player.Location = snap.zone(b.DepartmentID)
 	if err := c.LeaveBridge(c.Caller()); err != nil {
 		c.Logger().Warn("voicemail could not take the caller out of the bridge", "err", err)

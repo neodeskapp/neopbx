@@ -205,6 +205,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callKeyOffUntilAnswered => 'Toimii, kun puheluun on vastattu';
 
   @override
+  String get callMicMissing => 'Mikrofonisi on pois päältä: toinen osapuoli ei kuule sinua.';
+
+  @override
   String get callMicOpen => 'Avaa puhelimen asetukset';
 
   @override
@@ -213,6 +216,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get callMicTitle => 'Salli mikrofoni';
+
+  @override
+  String get callMicTurnOn => 'Ota mikrofoni käyttöön';
 
   @override
   String get callMove => 'Siirrä tämä puhelu';
@@ -1497,6 +1503,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
+
+  @override
+  String get desktopLinkEmergency => 'Tämä on hätänumero. Tarkista se ennen soittamista.';
 
   @override
   String desktopLinkFrom(String scheme) {

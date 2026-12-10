@@ -26,7 +26,10 @@
 	let { catalogue, targets, canPaste, onpick, onclose }: Props = $props();
 
 	const GROUPS: readonly { key: string; types: readonly string[] }[] = [
-		{ key: 'callflows.story.group.say', types: ['play', 'menu', 'input', 'speech_input', 'record'] },
+		{
+			key: 'callflows.story.group.say',
+			types: ['play', 'menu', 'input', 'speech_input', 'record', 'set_language']
+		},
 		{ key: 'callflows.story.group.send', types: ['transfer', 'disconnect', 'make_call'] },
 		{ key: 'callflows.story.group.decide', types: ['office_hours', 'date_time', 'condition', 'loop'] },
 		{ key: 'callflows.story.group.systems', types: ['http_request', 'lookup', 'email'] },

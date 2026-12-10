@@ -393,3 +393,41 @@ func TestEveryFieldOfEveryConfigIsInTheCatalogue(t *testing.T) {
 		}
 	}
 }
+
+func TestSetLanguageNeedsALanguageCode(t *testing.T) {
+	for lang, want := range map[string]string{"de": "", "en-GB": "", "": FindRequired, "German": FindLanguage, "de_DE": FindLanguage} {
+		d := newFlow().node("start", TypeStart, StartConfig{}).
+			node("lang", TypeSetLanguage, SetLanguageConfig{Language: lang}).node("bye", TypeDisconnect, bye()).
+			edge("start", "next", "lang").edge("lang", "next", "bye").Document
+		_, fs := Check(d, Env{})
+		got := ""
+		for _, f := range fs {
+			if f.NodeID == "lang" && f.Severity == SeverityError {
+				got = f.Code
+			}
+		}
+		if got != want {
+			t.Errorf("%q: finding %q, want %q", lang, got, want)
+		}
+	}
+}
+
+// The language step refuses a language the server has no sounds for: the
+// call would go on in English without a word (#1020).
+func TestTheLanguageStepNeedsSoundsInItsLanguage(t *testing.T) {
+	env := Env{Language: func(code string) bool { return code == "en" || code == "de" || code == "de-AT" }}
+	for lang, want := range map[string]string{"de": "", "de-AT": "", "fr": FindLanguageSounds, "xx-YY": FindLanguageSounds, "german": FindLanguage} {
+		d := newFlow().node("start", TypeStart, StartConfig{}).node("lang", TypeSetLanguage, SetLanguageConfig{Language: lang}).
+			node("bye", TypeDisconnect, bye()).edge("start", "next", "lang").edge("lang", "next", "bye").Document
+		_, fs := Check(d, env)
+		got := ""
+		for _, f := range fs {
+			if f.NodeID == "lang" && f.Severity == SeverityError {
+				got = f.Code
+			}
+		}
+		if got != want {
+			t.Errorf("%s: finding %q, want %q", lang, got, want)
+		}
+	}
+}

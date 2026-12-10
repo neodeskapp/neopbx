@@ -499,6 +499,12 @@ abstract class AppLocalizations {
   /// **'Works once the call is answered'**
   String get callKeyOffUntilAnswered;
 
+  /// Product key mobile.call.mic_missing
+  ///
+  /// In en, this message translates to:
+  /// **'Your microphone is off: the other side can\'t hear you.'**
+  String get callMicMissing;
+
   /// Product key mobile.call.mic_open
   ///
   /// In en, this message translates to:
@@ -516,6 +522,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow the microphone'**
   String get callMicTitle;
+
+  /// Product key mobile.call.mic_turn_on
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on microphone'**
+  String get callMicTurnOn;
 
   /// Product key mobile.call.move
   ///
@@ -2802,6 +2814,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set up Windows Hello or Touch ID on this computer first.'**
   String get desktopAppLockUnavailable;
+
+  /// Product key mobile.desktop.link_emergency
+  ///
+  /// In en, this message translates to:
+  /// **'This is an emergency number. Check it before you call.'**
+  String get desktopLinkEmergency;
 
   /// Product key mobile.desktop.link_from
   ///
