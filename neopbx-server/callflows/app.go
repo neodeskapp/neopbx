@@ -1,6 +1,8 @@
 package callflows
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -12,6 +14,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
+	"github.com/neodeskapp/neopbx/neopbx-server/audio"
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
@@ -63,6 +66,9 @@ type app struct {
 	recorded  int
 	// recordStart is when the running recording started.
 	recordStart time.Time
+	// segment is the position of the flow's segment in the call's journal
+	// record, for the path of steps that ran after the call ended.
+	segment int
 	// hungUp is set while the flow goes on after the caller hung up
 	// during a recording: only the steps that need no caller run.
 	hungUp bool
@@ -86,6 +92,7 @@ func (a *app) Enter(c *engine.Call) {
 	visits++
 	c.SetValue(valueVisits, strconv.Itoa(visits))
 	c.OpenSegment(SegmentCallFlow, a.ref)
+	a.segment = c.SegmentIndex()
 	if visits > MaxVisits {
 		c.CloseSegmentWith(ResultLoopLimit, "")
 		// Flows that send the call round end at the fallback (#1013), once
@@ -222,7 +229,7 @@ func (a *app) set(c *engine.Call, name string, v expr.Value) error {
 
 // goTo runs a node.
 func (a *app) goTo(c *engine.Call, id string) {
-	if c.Ended() || a.st == stDone {
+	if a.gone(c) || a.st == stDone {
 		return
 	}
 	n := a.p.Nodes[id]
@@ -255,6 +262,9 @@ func (a *app) goTo(c *engine.Call, id string) {
 	if a.hungUp && needsCaller(n) {
 		// The caller is gone: the flow ends where it would talk to them,
 		// as "left"
+		a.st = stDone
+		a.trace(c, "end", "", "left")
+		a.closeSegment(c, "left")
 		return
 	}
 	a.node, a.st, a.noInput, a.invalid, a.digits = n, stIdle, 0, 0, ""
@@ -379,7 +389,7 @@ func (a *app) goTo(c *engine.Call, id string) {
 
 // leave follows a port of the current node.
 func (a *app) leave(c *engine.Call, port, detail string) {
-	if c.Ended() || a.st == stDone {
+	if a.gone(c) || a.st == stDone {
 		return
 	}
 	a.trace(c, "port", port, detail)
@@ -841,6 +851,12 @@ func (a *app) Leave(c *engine.Call) {
 	if kept != "" && a.st != stDone {
 		a.recording, a.hungUp = "", true
 		a.recordingDone(c, kept, c.Now().Sub(a.recordStart))
+		if a.st == stAsync {
+			// The flow goes on after the call ends: the segment ends as
+			// "left" now, and gets the rest of the path when the flow stops
+			a.closeSegment(c, "left")
+			return
+		}
 	}
 	if a.st != stDone && a.p != nil {
 		// The caller hung up, or something else took the call.
@@ -850,17 +866,27 @@ func (a *app) Leave(c *engine.Call) {
 	}
 }
 
+// gone reports whether the call ended under the flow; a flow that runs on
+// after the caller hung up during a recording is not gone.
+func (a *app) gone(c *engine.Call) bool { return c.Ended() && !a.hungUp }
+
 func (a *app) closeSegment(c *engine.Call, result string) {
+	detail := strings.Join(a.path, ",")
+	if len(detail) > 1000 {
+		detail = detail[:1000]
+	}
+	if c.Ended() {
+		// After the call: the segment ended as "left" with the call, and
+		// takes the path the flow ran since
+		c.AmendEndedSegment(a.segment, result, detail)
+		return
+	}
 	if a.r.Finished != nil && a.vars != nil {
 		out := make(map[string]expr.Value, len(a.vars))
 		for k, v := range a.vars {
 			out[k] = v
 		}
 		a.r.Finished(c.ID, result, out)
-	}
-	detail := strings.Join(a.path, ",")
-	if len(detail) > 1000 {
-		detail = detail[:1000]
 	}
 	c.CloseSegmentWith(result, detail)
 }
@@ -913,6 +939,10 @@ func (a *app) stop(c *engine.Call, result, detail string) {
 	a.st = stDone
 	a.trace(c, "end", "", result+": "+detail)
 	a.closeSegment(c, result)
+	if a.hungUp {
+		// The caller is gone: nobody to send to the fallback or to tell
+		return
+	}
 	if f := a.p.Doc.Fallback; f != nil {
 		c.SendTo(engine.Ref{Kind: engine.DestinationKind(f.Kind), ID: f.ID})
 		return
@@ -1061,7 +1091,7 @@ func (a *app) async2(c *engine.Call, timeout time.Duration, work func(ctx contex
 		res := work(ctx)
 		cancel()
 		_ = eng.Exec(context.Background(), func() {
-			if c.Ended() || a.token != token || a.st != stAsync {
+			if a.gone(c) || a.token != token || a.st != stAsync {
 				return
 			}
 			c.Cancel("async")
@@ -1403,11 +1433,33 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 			a.leave(c, "empty", "")
 			return
 		}
-		if err := a.set(c, cfg.Variable, expr.Str(name)); err != nil {
-			a.fail(c, err)
-			return
-		}
-		a.leave(c, "recorded", d.Round(time.Second).String())
+		// Only a recording the caller said something into counts: silence
+		// until the limit, or a caller who waited and hung up, is no message
+		quiet, need := float64(cmp.Or(cfg.QuietLevel, DefaultQuietLevel)), time.Duration(cmp.Or(cfg.HeardMS, DefaultHeardMS))*time.Millisecond
+		a.async2(c, 30*time.Second, func(ctx context.Context) any {
+			return a.heardIn(ctx, c, name, d, quiet)
+		}, func(c *engine.Call, res any) {
+			h := res.(heardResult)
+			if h.err == nil && h.heard < need {
+				_ = c.Do("delete recording", func(ctx context.Context, p asterisk.Port) error {
+					if rec, ok := a.r.storedRecordings(p); ok {
+						return rec.DeleteStoredRecording(ctx, name)
+					}
+					return nil
+				})
+				a.leave(c, "empty", "silence: "+h.heard.String())
+				return
+			}
+			if h.err != nil {
+				// The file could not be read: keep the message rather than lose it
+				c.Logger().Warn("call flow recording not checked for silence", "recording", name, "err", h.err)
+			}
+			if err := a.set(c, cfg.Variable, expr.Str(name)); err != nil {
+				a.fail(c, err)
+				return
+			}
+			a.leave(c, "recorded", d.Round(time.Second).String())
+		})
 	case *SpeechInputConfig:
 		if name == "" || d <= 0 {
 			a.leave(c, "no_match", "")
@@ -1446,11 +1498,40 @@ func (a *app) waiting(c *engine.Call) {
 	}
 }
 
-// needsCaller reports whether a step talks to the caller or sends them
-// on, so it cannot run once they hung up.
+// heardResult is how long a recording has sound, or why it could not be
+// read.
+type heardResult struct {
+	heard time.Duration
+	err   error
+}
+
+// heardIn reads a finished recording from Asterisk and measures how long
+// it is louder than quiet dBFS (audio.Heard).
+func (a *app) heardIn(ctx context.Context, c *engine.Call, name string, d time.Duration, quiet float64) heardResult {
+	var buf bytes.Buffer
+	err := c.Do("read recording", func(_ context.Context, p asterisk.Port) error {
+		rec, ok := a.r.storedRecordings(p)
+		if !ok {
+			return errors.New("the port hands over no recordings")
+		}
+		return rec.StoredRecording(ctx, name, &buf)
+	})
+	if err != nil {
+		return heardResult{err: err}
+	}
+	sig, err := audio.Read(buf.Bytes(), d+time.Minute)
+	if err != nil {
+		return heardResult{err: err}
+	}
+	return heardResult{heard: audio.Heard(sig, quiet)}
+}
+
+// needsCaller reports whether a step talks to the caller, sends them on
+// or places a call, so it cannot run once they hung up.
 func needsCaller(n *CompiledNode) bool {
 	switch n.Config.(type) {
-	case *PlayConfig, *MenuConfig, *InputConfig, *RecordConfig, *SpeechInputConfig, *DisconnectConfig, *TransferConfig:
+	case *PlayConfig, *MenuConfig, *InputConfig, *RecordConfig, *SpeechInputConfig, *DisconnectConfig, *TransferConfig,
+		*MakeCallConfig:
 		return true
 	}
 	return false

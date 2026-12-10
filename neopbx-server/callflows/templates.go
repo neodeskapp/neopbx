@@ -78,7 +78,7 @@ func Templates() []Template {
 				Times: []TimeRule{{Days: []int{1, 2, 3, 4, 5}, From: "08:00", To: "18:00"}}})},
 			{ID: "office", Type: TypeTransfer, X: 40, Y: 340, Config: cfg(TransferConfig{Target: "number", Number: "200"})},
 			{ID: "record", Type: TypeRecord, X: 320, Y: 340, Config: cfg(RecordConfig{Prompts: items("hours.closed", "flow.record_after_tone"),
-				Variable: "message", MaxSeconds: 120, SilenceSeconds: 5, Beep: true, StopKey: "#"})},
+				Variable: "message", MaxSeconds: 120, SilenceSeconds: 5, Beep: true, StopKey: "#", QuietLevel: DefaultQuietLevel, HeardMS: DefaultHeardMS})},
 			{ID: "mail", Type: TypeEmail, X: 320, Y: 500, Config: cfg(EmailConfig{To: "office@example.com",
 				Subject: "Message from {{caller.number}}", Body: "{{caller.name}} ({{caller.number}}) left a message: {{message}}"})},
 			{ID: "thanks", Type: TypeDisconnect, X: 320, Y: 660, Config: cfg(DisconnectConfig{Prompts: items("flow.recorded", "general.goodbye")})},

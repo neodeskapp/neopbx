@@ -126,6 +126,8 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	valid: 'callflows.field.valid',
 	max_seconds: 'callflows.field.max_seconds',
 	silence_seconds: 'callflows.field.silence_seconds',
+	quiet_level: 'callflows.field.quiet_level',
+	heard_ms: 'callflows.field.heard_ms',
 	beep: 'callflows.field.beep',
 	target: 'callflows.field.target',
 	destination: 'callflows.field.destination',
@@ -170,7 +172,9 @@ export const FIELD_HINT_KEY: Readonly<Record<string, string>> = {
 	extract: 'callflows.hint.extract',
 	timeout_ms: 'callflows.hint.timeout_ms',
 	max_bytes: 'callflows.hint.max_bytes',
-	stop_key: 'callflows.hint.stop_key'
+	stop_key: 'callflows.hint.stop_key',
+	quiet_level: 'callflows.hint.quiet_level',
+	heard_ms: 'callflows.hint.heard_ms'
 };
 
 export const fieldLabel = (name: string) => textOf(FIELD_KEY, name);

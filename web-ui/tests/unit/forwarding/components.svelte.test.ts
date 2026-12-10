@@ -10,7 +10,7 @@ import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import type { ExtensionStatus } from '../../../src/lib/api/forwarding.ts';
 import StatusSection from '../../../src/lib/forwarding/StatusSection.svelte';
 import TargetPicker from '../../../src/lib/forwarding/TargetPicker.svelte';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];
 

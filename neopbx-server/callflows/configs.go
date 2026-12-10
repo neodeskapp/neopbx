@@ -109,14 +109,14 @@ func (c *checker) required(field, v string) bool {
 	return true
 }
 
-// integer checks a whole number; zero takes the default when the field
-// has a minimum above zero.
+// integer checks a whole number; zero takes the default when the field's
+// range leaves it out (a minimum above zero or a maximum below).
 func (c *checker) integer(field string, v int) {
 	f := c.field(field)
 	if f == nil || f.Min == nil {
 		return
 	}
-	if v == 0 && *f.Min > 0 {
+	if v == 0 && (*f.Min > 0 || *f.Max < 0) {
 		return
 	}
 	if v < *f.Min || v > *f.Max {

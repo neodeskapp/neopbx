@@ -9,13 +9,13 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/sve
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import RestartActions from '../../../src/lib/pbx/RestartActions.svelte';
 import StepUpHost from '../../../src/lib/people/StepUpHost.svelte';
 import { stepUpRequest } from '../../../src/lib/people/step-up.svelte.ts';
 import ThemeSheet from '../../../src/lib/settings/ThemeSheet.svelte';
-import DialogHost from '../../../src/lib/ui/DialogHost.svelte';
-import { closeDialogs } from '../../../src/lib/ui/dialogs.svelte.ts';
+import DialogHost from '#lib/ui/DialogHost.svelte';
+import { closeDialogs } from '#lib/ui/dialogs.svelte.ts';
 import me from '../../fixtures/accounts/me.json';
 import stepUp from '../../fixtures/accounts/step-up.json';
 import appearance from '../../fixtures/settings/appearance.json';

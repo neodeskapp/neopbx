@@ -21,6 +21,7 @@
   "variants": [
     {
       "id": "registration",
+      "label_key": "providers.variants.auth_same",
       "mode": "register",
       "registrar": {
         "host": "voip.easybell.de",
@@ -177,6 +178,7 @@
     },
     {
       "id": "separate-auth",
+      "label_key": "providers.variants.auth_separate",
       "mode": "register",
       "registrar": {
         "host": "voip.easybell.de",

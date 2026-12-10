@@ -519,6 +519,10 @@ String systemLineText(ChatSystemLine line, AppLocalizations l10n) {
     'reopened' => l10n.chatSystemReopened(v('name')),
     'contact_opted_out' => l10n.chatSystemContactOptedOut(v('name')),
     'contact_opted_in' => l10n.chatSystemContactOptedIn(v('name')),
+    'visitor_left' => l10n.chatSystemVisitorLeft,
+    'visitor_ended' => l10n.chatSystemVisitorEnded,
+    'visitor_offline_message' => l10n.chatSystemVisitorOfflineMessage,
+    'visitor_missed' => l10n.chatSystemVisitorMissed,
     _ => line.code,
   };
 }

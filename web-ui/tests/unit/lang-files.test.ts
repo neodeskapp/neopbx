@@ -3,8 +3,9 @@
  * (neopbx-server/console/static/files/lang, 26 languages). This checks:
  *
  * - every key the console names in t(), tf(), tn() or pluralKey() is in
- *   en.json: a missing key shows the key itself or the English fallback
- *   in every language;
+ *   en.json, the keys of the shared UI kit too (kit/src/lib, and the list
+ *   it keeps in kit/src/lib/kit/strings.json): a missing key shows the key
+ *   itself or the English fallback in every language;
  * - en.json holds no key the console does not use (a literal anywhere in
  *   src or in the apps that take their texts from these files, APPS, or
  *   one of the keys DYNAMIC names), so the files stay the console's; the
@@ -18,8 +19,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { LANGUAGE_FORMATS } from '#lib/i18n/format.ts';
 
 const src = path.resolve(__dirname, '../../src');
+/** The shared UI kit's library (the submodule web-ui/kit): its keys are in these files too */
+const kitSrc = path.resolve(__dirname, '../../kit/src/lib');
 /** The desktop app and the browser extension build their texts from these files too (docs/apps.md) */
 const APPS = [
 	'../../../apps/desktop/src',
@@ -80,6 +84,7 @@ function sources(): { file: string; code: string }[] {
 		}
 	};
 	walk(src);
+	walk(kitSrc);
 	for (const app of APPS) if (fs.existsSync(app)) walk(app);
 	for (const f of APP_FILES)
 		if (fs.existsSync(f))
@@ -170,6 +175,18 @@ describe('the language files', () => {
 	test('the scan finds the keys the console names', () => {
 		expect(called.size).toBeGreaterThan(100);
 		expect(called.get('common.cancel')).toBeDefined();
+	});
+
+	test("en.json has every key of the kit's list", () => {
+		const kitKeys = Object.keys(
+			JSON.parse(fs.readFileSync(path.join(kitSrc, 'kit', 'strings.json'), 'utf8')) as Record<string, string>
+		);
+		expect(kitKeys.length).toBeGreaterThan(100);
+		expect(kitKeys.filter((key) => !en.has(key))).toEqual([]);
+	});
+
+	test('every console language has a default Formats region, and only those', () => {
+		expect(Object.keys(LANGUAGE_FORMATS).sort()).toEqual(languages.map((f) => f.slice(0, -5)).sort());
 	});
 
 	test('en.json has every key the console names', () => {

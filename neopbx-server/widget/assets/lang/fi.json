@@ -1,5 +1,6 @@
 {
   "agent": "Asiakaspalvelija",
+  "busy": "Moni kirjoittaa meille juuri nyt. Yritä uudelleen muutaman minuutin päästä.",
   "call": "Soita meille",
   "call_connected": "Yhdistetty",
   "call_ended": "Puhelu päättyi.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Kirjoita viesti",
   "messages": "Viestit",
   "mic_denied": "Selain ei sallinut mikrofonia.",
+  "missed": "Kukaan ei ehtinyt vastata ajoissa. Jätä meille viesti, niin otamme yhteyttä.",
   "mute": "Mykistä",
   "name": "Nimi",
   "new_chat": "Aloita uusi chat",

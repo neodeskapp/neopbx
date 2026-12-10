@@ -1,0 +1,282 @@
+{
+  "format": 1,
+  "id": "nfon-sip-trunk",
+  "country": "DE",
+  "provider": "NFON",
+  "product": "SIP Trunk Flexx",
+  "aliases": [
+    "Deutsche Telefon Standard",
+    "DTS",
+    "Cloudya"
+  ],
+  "sources": [
+    {
+      "url": "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "siptrunk.cloud-cfg.com"
+      },
+      "match": [
+        "109.68.96.0/21"
+      ],
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        },
+        {
+          "protocol": "tcp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ]
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ]
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ]
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "notes": "NFON also takes \"anonymous\" as the From display name."
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "session_timers": {
+        "mode": "no"
+      },
+      "quirks": [
+        "NFON offers TLS 1.2 with SRTP on port 5061 but does not publish the key exchange, so this template leaves TLS out.",
+        "Choose the international format for incoming numbers in the PBX endpoint's template in the configuration portal; national is the other choice.",
+        "Without CLIP no screening NFON replaces a caller ID that is not one of the trunk's numbers.",
+        "The former Deutsche Telefon Standard registrar sip.dtst.de was switched off on 1 June 2026; its trunks use this platform."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/caller_id": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/clir": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/inbound": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/match": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/media": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/mode": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/quirks": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/registrar": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/session_timers": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/transports": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ]
+      },
+      "unknown": [
+        "/dial_formats",
+        "/emergency",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/transports/0/srtp",
+        "/transports/1/srtp"
+      ]
+    },
+    {
+      "id": "fixed-ip",
+      "label_key": "providers.variants.fixed_address",
+      "mode": "address",
+      "peer": {
+        "host": "siptrunk.cloud-cfg.com"
+      },
+      "match": [
+        "109.68.96.0/21"
+      ],
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060
+        }
+      ],
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ]
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ]
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164",
+            "international_00",
+            "national"
+          ]
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "notes": "NFON also takes \"anonymous\" as the From display name."
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "session_timers": {
+        "mode": "no"
+      },
+      "quirks": [
+        "NFON offers TLS 1.2 with SRTP on port 5061 but does not publish the key exchange, so this template leaves TLS out.",
+        "Choose the international format for incoming numbers in the PBX endpoint's template in the configuration portal; national is the other choice.",
+        "Without CLIP no screening NFON replaces a caller ID that is not one of the trunk's numbers.",
+        "The former Deutsche Telefon Standard registrar sip.dtst.de was switched off on 1 June 2026; its trunks use this platform."
+      ],
+      "fields": [
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/caller_id": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/clir": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/inbound": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/match": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/media": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/mode": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/peer": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/quirks": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/session_timers": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ],
+        "/transports": [
+          "https://a.storyblok.com/f/301347/x/32897fbd25/manual_sip_trunk_flexx_v3-1_de_202407.pdf"
+        ]
+      },
+      "unknown": [
+        "/dial_formats",
+        "/emergency",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/peer/dns",
+        "/registration",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

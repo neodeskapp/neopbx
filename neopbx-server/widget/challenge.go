@@ -84,20 +84,33 @@ func (p *ProofOfWork) sign(payload string) string {
 }
 
 // Issue makes a token "<widget>.<expiry>.<bits>.<nonce>.<mac>".
-func (p *ProofOfWork) Issue(widgetID int64) (Challenge, error) {
+func (p *ProofOfWork) Issue(widgetID int64) (Challenge, error) { return p.IssueHarder(widgetID, 0) }
+
+// IssueHarder is Issue with extra bits: each doubles the work.
+func (p *ProofOfWork) IssueHarder(widgetID int64, extra int) (Challenge, error) {
+	if extra < 0 {
+		extra = 0
+	}
+	bits := p.Bits + extra
 	nonce := make([]byte, 12)
 	if _, err := rand.Read(nonce); err != nil {
 		return Challenge{}, err
 	}
 	exp := p.Now().Add(p.TTL).UTC().Truncate(time.Second)
-	payload := strconv.FormatInt(widgetID, 10) + "." + strconv.FormatInt(exp.Unix(), 10) + "." + strconv.Itoa(p.Bits) + "." +
+	payload := strconv.FormatInt(widgetID, 10) + "." + strconv.FormatInt(exp.Unix(), 10) + "." + strconv.Itoa(bits) + "." +
 		base64.RawURLEncoding.EncodeToString(nonce)
-	return Challenge{Kind: ChallengeProofOfWork, Token: payload + "." + p.sign(payload), Bits: p.Bits, ExpiresAt: exp}, nil
+	return Challenge{Kind: ChallengeProofOfWork, Token: payload + "." + p.sign(payload), Bits: bits, ExpiresAt: exp}, nil
 }
 
 // Verify checks the signature, the widget, the expiry, that the token was
 // not answered before, and the work.
 func (p *ProofOfWork) Verify(widgetID int64, token, answer string) error {
+	return p.VerifyHarder(widgetID, token, answer, 0)
+}
+
+// VerifyHarder is Verify, and refuses a token issued with fewer than
+// extra bits on top of Bits.
+func (p *ProofOfWork) VerifyHarder(widgetID int64, token, answer string, extra int) error {
 	if len(token) > 200 || len(answer) == 0 || len(answer) > 20 {
 		return ErrChallengeFailed
 	}
@@ -121,7 +134,7 @@ func (p *ProofOfWork) Verify(widgetID int64, token, answer string) error {
 	exp, err1 := strconv.ParseInt(parts[1], 10, 64)
 	bits, err2 := strconv.Atoi(parts[2])
 	now := p.Now()
-	if err1 != nil || err2 != nil || now.Unix() > exp {
+	if err1 != nil || err2 != nil || now.Unix() > exp || bits < p.Bits+max(extra, 0) || bits > 40 {
 		return ErrChallengeFailed
 	}
 	if !LeadingZeroBits(sha256.Sum256([]byte(token+":"+answer)), bits) {

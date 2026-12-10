@@ -34,6 +34,10 @@ tokens only read ([accounts.md](accounts.md)). The rules are those of every call
 | See the calls that wait at a route point | none | `call.view` in its department |
 | Route or reject a waiting call | none | `call.control` in the route point's department |
 
+The column "Without a permission" holds for a full token, which follows its account. A scoped token
+has no extension of its own: it reaches the account's extension, its calls and their events only
+through the permissions it carries, like anyone else's.
+
 So a token for an application that answers a hotline carries `call.control` (and `call.view`) in
 the hotline's department and nothing else: it can route the hotline's calls and act on the calls of
 that department's extensions, and nothing outside it. A record the token's permissions do not reach

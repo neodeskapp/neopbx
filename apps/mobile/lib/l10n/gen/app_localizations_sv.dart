@@ -1243,6 +1243,18 @@ class AppLocalizationsSv extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'En handläggare avslutade besökarens chatt.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Besökaren lämnade chatten.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Ingen svarade i tid. Besökaren ombads lämna ett meddelande.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Besökaren lämnade ett meddelande när ingen var tillgänglig.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2806,6 +2818,39 @@ class AppLocalizationsSv extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'till $time';
   }
+
+  @override
+  String get stepUpCode => 'Kod från din app';
+
+  @override
+  String get stepUpCodeHint => 'Eller en av dina återställningskoder.';
+
+  @override
+  String get stepUpCodeRequired => 'Ange koden.';
+
+  @override
+  String get stepUpConfirm => 'Bekräfta';
+
+  @override
+  String get stepUpFailed => 'Lösenordet eller koden är fel.';
+
+  @override
+  String get stepUpMessage => 'Den här ändringen kräver ditt lösenord igen.';
+
+  @override
+  String get stepUpPasskey => 'Använd en nyckel';
+
+  @override
+  String get stepUpPasskeyFailed => 'Det fungerade inte. En säkerhetsnyckel utan PIN behöver också ditt lösenord.';
+
+  @override
+  String get stepUpPassword => 'Ditt lösenord';
+
+  @override
+  String get stepUpPasswordRequired => 'Ange ditt lösenord.';
+
+  @override
+  String get stepUpTitle => 'Bekräfta att det är du';
 
   @override
   String get stop => 'Stoppa';

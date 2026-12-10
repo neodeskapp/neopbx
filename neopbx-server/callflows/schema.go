@@ -128,9 +128,12 @@ func fieldSchema(f Field, r func(string) map[string]any, nullable func(map[strin
 		if f.Min != nil {
 			s["minimum"] = *f.Min
 			s["maximum"] = *f.Max
+			// Zero takes the default when the range leaves it out
 			if *f.Min > 0 {
-				// Zero takes the default.
 				s["minimum"] = 0
+			}
+			if *f.Max < 0 {
+				s["maximum"] = 0
 			}
 		}
 		return s

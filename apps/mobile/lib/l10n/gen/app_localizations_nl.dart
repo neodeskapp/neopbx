@@ -1244,6 +1244,19 @@ class AppLocalizationsNl extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Een medewerker heeft de chat van de bezoeker beëindigd.';
+
+  @override
+  String get chatSystemVisitorLeft => 'De bezoeker heeft de chat verlaten.';
+
+  @override
+  String get chatSystemVisitorMissed =>
+      'Niemand antwoordde op tijd. De bezoeker is gevraagd een bericht achter te laten.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'De bezoeker liet een bericht achter toen niemand beschikbaar was.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
@@ -2810,6 +2823,40 @@ class AppLocalizationsNl extends AppLocalizations {
   String statusUntilShort(String time) {
     return 'tot $time';
   }
+
+  @override
+  String get stepUpCode => 'Code uit je app';
+
+  @override
+  String get stepUpCodeHint => 'Of een van je herstelcodes.';
+
+  @override
+  String get stepUpCodeRequired => 'Voer de code in.';
+
+  @override
+  String get stepUpConfirm => 'Bevestigen';
+
+  @override
+  String get stepUpFailed => 'Het wachtwoord of de code is onjuist.';
+
+  @override
+  String get stepUpMessage => 'Deze wijziging vraagt opnieuw om je wachtwoord.';
+
+  @override
+  String get stepUpPasskey => 'Passkey gebruiken';
+
+  @override
+  String get stepUpPasskeyFailed =>
+      'Dat is niet gelukt. Een beveiligingssleutel zonder pincode heeft ook je wachtwoord nodig.';
+
+  @override
+  String get stepUpPassword => 'Je wachtwoord';
+
+  @override
+  String get stepUpPasswordRequired => 'Voer je wachtwoord in.';
+
+  @override
+  String get stepUpTitle => 'Bevestig dat jij het bent';
 
   @override
   String get stop => 'Stoppen';

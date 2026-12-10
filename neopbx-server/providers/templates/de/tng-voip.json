@@ -1,0 +1,140 @@
+{
+  "format": 1,
+  "id": "tng-voip",
+  "country": "DE",
+  "provider": "TNG Stadtnetz",
+  "product": "VoIP (single numbers and SIP trunk)",
+  "aliases": [
+    "TNG"
+  ],
+  "sources": [
+    {
+      "url": "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "contact_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": false,
+        "notes": "TNG takes only Privacy: id; an anonymous From is not allowed."
+      },
+      "inbound": [
+        {
+          "source": "request_uri"
+        },
+        {
+          "source": "header",
+          "header": "P-Called-Party-ID"
+        }
+      ],
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "dtmf": "rfc4733"
+      },
+      "nat": {
+        "force_rport": true,
+        "notes": [
+          "Turn NAT helpers off, STUN and SIP inspection in the firewall included; TNG's SBC handles NAT."
+        ]
+      },
+      "quirks": [
+        "The server, the SIP domain in From and To, and the realm are the domain in the access letter. TNG does not allow registering at an IP address.",
+        "The user name is the number without its leading 0 (431...).",
+        "The example domain sip-vip.tng.de does not resolve in public DNS (DNS, 2026-12-10); sip-gk.tng.de, named in TNG's older guides, does. TNG names no transport and publishes no NAPTR or SRV records, so SIP goes over UDP (RFC 3263).",
+        "Incoming numbers arrive without the leading 0 in the request URI; on number blocks also in P-Called-Party-ID. Local callers arrive without their area code unless TNG is asked to send the national form.",
+        "Keep the source address and port of the registration for every call. Fax with T.38 depends on the domain; TNG has no REFER transfer and no MWI."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_sip_domain",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/clir": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/inbound": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/media": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/mode": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/nat": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/quirks": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/registrar": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ],
+        "/transports": [
+          "https://www.tng.de/assets/Downloads/Hardware-Informationen/TNG-SIP-Leitfaden-v2.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/emergency",
+        "/keep_alive",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

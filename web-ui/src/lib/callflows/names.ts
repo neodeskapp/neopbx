@@ -10,7 +10,8 @@ import * as v from 'valibot';
 import { api, wrapped } from '#lib/api/client.ts';
 import { pageOf } from '#lib/api/users.ts';
 import type { DestinationOption } from '#lib/api/trunks.ts';
-import { formatChoices, formatWeekday, formatWords, languageName } from '#lib/i18n/format.ts';
+import { formatWeekday, formatWords, languageName } from '#lib/i18n/format.ts';
+import { i18n } from '#lib/i18n/i18n.svelte.ts';
 import type { Names } from './sentence.ts';
 
 const PromptText = v.object({ form: v.string(), text: v.string() });
@@ -71,4 +72,17 @@ export function makeNames(src: NameSources): Names {
 		either: (items) => formatChoices(items),
 		language: (code) => (code ? languageName(code, code) : '…')
 	};
+}
+
+const choiceFormats = new Map<string, Intl.ListFormat>();
+
+/** Choices as "A, B or C" in the console language, as formatWords joins with "and" */
+function formatChoices(items: readonly string[]): string {
+	const lang = i18n.lang || 'en';
+	let fmt = choiceFormats.get(lang);
+	if (!fmt) {
+		fmt = new Intl.ListFormat(lang, { type: 'disjunction', style: 'long' });
+		choiceFormats.set(lang, fmt);
+	}
+	return fmt.format(items);
 }

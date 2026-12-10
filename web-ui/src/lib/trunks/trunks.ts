@@ -21,6 +21,8 @@ export const FIELD_LABEL_KEYS = [
 	'providers.fields.account_proxy',
 	'providers.fields.account_registrar',
 	'providers.fields.account_sip_domain',
+	'providers.fields.contract_password',
+	'providers.fields.customer_number',
 	'providers.fields.numbers',
 	'providers.fields.pilot_number',
 	'providers.fields.registration_id',
@@ -57,24 +59,77 @@ export function countriesOf(list: readonly Provider[]): string[] {
 	return [...new Set(list.map((p) => p.country))].sort();
 }
 
+/**
+ * The language keys a template may name for a variant (variants[].label_key):
+ * the choice in plain words when a product connects in more than one way.
+ */
+export const VARIANT_LABEL_KEYS = [
+	'providers.variants.auth_same',
+	'providers.variants.auth_separate',
+	'providers.variants.bulk_registration',
+	'providers.variants.encrypted',
+	'providers.variants.fixed_address',
+	'providers.variants.single_registration',
+	'providers.variants.unencrypted'
+] as const;
+
+/** The title of a variant in the choice: its words, else what its mode does */
+export function variantTitleKey(v: Pick<ProviderVariant, 'label_key' | 'mode'>): string {
+	if ((VARIANT_LABEL_KEYS as readonly string[]).includes(v.label_key)) return v.label_key;
+	return v.mode === 'address' ? 'trunks.variant_address' : 'trunks.variant_register';
+}
+
+/** The key for a transport in the choice, in plain words: whether it encrypts, and the calls too */
+export function transportKey(v: Pick<ProviderVariant, 'srtp_transports'>, transport: string): string {
+	if (transport === 'tls')
+		return v.srtp_transports.includes('tls') ? 'trunks.transport_tls_srtp' : 'trunks.transport_tls';
+	return transport === 'tcp' ? 'trunks.transport_tcp' : 'trunks.transport_udp';
+}
+
 /** Lower case without accents, for searching */
 function fold(s: string): string {
 	return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 }
 
+/** Only letters and digits: "dus.net" and "dusnet", "M-net" and "mnet" meet */
+function compact(s: string): string {
+	return s.replace(/[^\p{L}\p{N}]+/gu, '');
+}
+
+function matches(p: Provider, words: readonly string[]): boolean {
+	const hay = fold([p.provider, p.product, ...p.aliases].join(' '));
+	const hayCompact = compact(hay);
+	return words.every((w) => hay.includes(w) || (compact(w) !== '' && hayCompact.includes(compact(w))));
+}
+
+const byName = (a: Provider, b: Provider) =>
+	a.provider.localeCompare(b.provider) || a.product.localeCompare(b.product);
+
 /**
  * The templates of a country that fit the search, by provider and product.
- * Every word of the search must appear in the provider or product name.
+ * Every word of the search must appear in the provider's or product's name
+ * or in one of the names people know them by (aliases).
  */
 export function findProviders(list: readonly Provider[], country: string, query: string): Provider[] {
 	const words = fold(query).split(/\s+/).filter(Boolean);
-	return list
-		.filter((p) => !country || p.country === country)
-		.filter((p) => {
-			const hay = fold(`${p.provider} ${p.product}`);
-			return words.every((w) => hay.includes(w));
-		})
-		.sort((a, b) => a.provider.localeCompare(b.provider) || a.product.localeCompare(b.product));
+	return list.filter((p) => (!country || p.country === country) && matches(p, words)).sort(byName);
+}
+
+/**
+ * What the picker shows: the templates of the chosen country that fit the
+ * search, and, once something is typed, those of the other countries that
+ * fit it, so a provider is found even with another country chosen.
+ */
+export function pickProviders(
+	list: readonly Provider[],
+	country: string,
+	query: string
+): { here: Provider[]; elsewhere: Provider[] } {
+	const here = findProviders(list, country, query);
+	if (!country || !query.trim()) return { here, elsewhere: [] };
+	const words = fold(query).split(/\s+/).filter(Boolean);
+	const elsewhere = list.filter((p) => p.country !== country && matches(p, words)).sort(byName);
+	return { here, elsewhere };
 }
 
 /** The transport a new trunk takes: the template's recommendation, else its only one, else udp */
@@ -141,6 +196,40 @@ export interface TemplateValues {
 	host: string;
 	proxy: string;
 	numbers: string;
+}
+
+/** One number of an account where every number signs in by itself, with what the provider gave for it */
+export interface NumberLogin {
+	number: string;
+	login: string;
+	password: string;
+}
+
+/**
+ * The bodies of POST /api/trunks for an account with one login per number
+ * (variant.login_per_number): one line per number, named after it, with
+ * that number's own login and password where the template asks for them
+ * per number (field.per_number), and the values for all numbers otherwise.
+ */
+export function perNumberBodies(
+	provider: Provider,
+	variant: ProviderVariant,
+	v: TemplateValues,
+	rows: readonly NumberLogin[]
+): TrunkFields[] {
+	const perNumber = new Set(variant.fields.filter((f) => f.per_number).map((f) => f.id));
+	return rows.flatMap((row) => {
+		const number = toE164(row.number);
+		if (!number) return [];
+		const body = templateBody(provider, variant, {
+			...v,
+			name: `${v.name.trim()} ${number}`,
+			login: perNumber.has('login') ? row.login : v.login,
+			password: perNumber.has('password') ? row.password : v.password,
+			numbers: number
+		});
+		return [body];
+	});
 }
 
 /** The body of POST /api/trunks for a trunk from a template; only the fields the variant names go */

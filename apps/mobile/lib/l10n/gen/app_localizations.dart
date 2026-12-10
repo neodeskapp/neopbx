@@ -2335,6 +2335,30 @@ abstract class AppLocalizations {
   /// **'{name} handed the conversation to {to}.'**
   String chatSystemTransferredToPerson(String name, String to);
 
+  /// Product key chat.system.visitor_ended
+  ///
+  /// In en, this message translates to:
+  /// **'An agent ended the visitor\'s chat.'**
+  String get chatSystemVisitorEnded;
+
+  /// Product key chat.system.visitor_left
+  ///
+  /// In en, this message translates to:
+  /// **'The visitor left the chat.'**
+  String get chatSystemVisitorLeft;
+
+  /// Product key chat.system.visitor_missed
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answered in time. The visitor was asked to leave a message.'**
+  String get chatSystemVisitorMissed;
+
+  /// Product key chat.system.visitor_offline_message
+  ///
+  /// In en, this message translates to:
+  /// **'The visitor left a message while nobody was available.'**
+  String get chatSystemVisitorOfflineMessage;
+
   /// Product key mobile.chat.tab_unread
   ///
   /// In en, this message translates to:
@@ -5196,6 +5220,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'until {time}'**
   String statusUntilShort(String time);
+
+  /// Product key stepup.code
+  ///
+  /// In en, this message translates to:
+  /// **'Code from your app'**
+  String get stepUpCode;
+
+  /// Product key stepup.code_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Or one of your recovery codes.'**
+  String get stepUpCodeHint;
+
+  /// Product key stepup.code_required
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code.'**
+  String get stepUpCodeRequired;
+
+  /// Product key stepup.confirm
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get stepUpConfirm;
+
+  /// Product key stepup.failed
+  ///
+  /// In en, this message translates to:
+  /// **'The password or code is wrong.'**
+  String get stepUpFailed;
+
+  /// Product key stepup.message
+  ///
+  /// In en, this message translates to:
+  /// **'This change needs your password again.'**
+  String get stepUpMessage;
+
+  /// Product key stepup.passkey
+  ///
+  /// In en, this message translates to:
+  /// **'Use a passkey'**
+  String get stepUpPasskey;
+
+  /// Product key stepup.passkey_failed
+  ///
+  /// In en, this message translates to:
+  /// **'That did not work. A security key without a PIN also needs your password.'**
+  String get stepUpPasskeyFailed;
+
+  /// Product key stepup.password
+  ///
+  /// In en, this message translates to:
+  /// **'Your password'**
+  String get stepUpPassword;
+
+  /// Product key stepup.password_required
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get stepUpPasswordRequired;
+
+  /// Product key stepup.title
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm it is you'**
+  String get stepUpTitle;
 
   /// Product key webcaller.settings.stop_test
   ///

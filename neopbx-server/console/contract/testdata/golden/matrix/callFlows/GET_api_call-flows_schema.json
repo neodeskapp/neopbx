@@ -496,6 +496,11 @@
          "beep": {
           "type": "boolean"
          },
+         "heard_ms": {
+          "maximum": 5000,
+          "minimum": 0,
+          "type": "integer"
+         },
          "max_seconds": {
           "maximum": 600,
           "minimum": 0,
@@ -506,6 +511,11 @@
            "$ref": "#/$defs/CallFlowItem"
           },
           "type": "array"
+         },
+         "quiet_level": {
+          "maximum": 0,
+          "minimum": -70,
+          "type": "integer"
          },
          "silence_seconds": {
           "maximum": 60,

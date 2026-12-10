@@ -52,7 +52,7 @@ export const DEFAULT_LOOK: Look = {
 	style: 'bubble',
 	theme: 'auto',
 	show_on_mobile: true,
-	agent_display: 'real',
+	agent_display: 'first',
 	agent_name: ''
 };
 
@@ -61,7 +61,9 @@ export const DEFAULT_LIMITS: Limits = {
 	messages_per_minute: 20,
 	calls_per_hour: 3,
 	calls_at_once: 5,
-	max_call_seconds: 1800
+	max_call_seconds: 1800,
+	waiting_chats: 20,
+	answer_minutes: 30
 };
 
 /** The bounds of each limit, as the server checks them */
@@ -70,7 +72,9 @@ export const LIMIT_BOUNDS: Record<keyof Limits, [number, number]> = {
 	messages_per_minute: [1, 60],
 	calls_per_hour: [1, 30],
 	calls_at_once: [1, 50],
-	max_call_seconds: [60, 14400]
+	max_call_seconds: [60, 14400],
+	waiting_chats: [1, 500],
+	answer_minutes: [1, 1440]
 };
 
 export const LIMIT_KEYS = Object.keys(LIMIT_BOUNDS) as (keyof Limits)[];
@@ -217,33 +221,6 @@ export const VISITOR_STATE_TONE: Record<VisitorState, 'good' | 'neutral' | 'wait
 	ended: 'neutral',
 	offline: 'waiting'
 };
-
-/** A short name of a browser from its user agent ("Firefox, Windows"); empty when it is not one of the common ones */
-export function browserName(ua: string): string {
-	const browser = /Edg\//.test(ua)
-		? 'Edge'
-		: /OPR\//.test(ua)
-			? 'Opera'
-			: /Firefox\//.test(ua)
-				? 'Firefox'
-				: /Chrome\//.test(ua)
-					? 'Chrome'
-					: /Safari\//.test(ua)
-						? 'Safari'
-						: '';
-	const os = /Android/.test(ua)
-		? 'Android'
-		: /iPhone|iPad/.test(ua)
-			? 'iOS'
-			: /Windows/.test(ua)
-				? 'Windows'
-				: /Mac OS X/.test(ua)
-					? 'macOS'
-					: /Linux/.test(ua)
-						? 'Linux'
-						: '';
-	return [browser, os].filter(Boolean).join(', ');
-}
 
 /** The hours a block lasts, as the block dialog offers them */
 export const BLOCK_HOURS = [1, 24, 168, 720] as const;

@@ -12,8 +12,9 @@ import (
 // widgets and three visitors. Each role tries the console's routes on a
 // widget the owner makes for its turn; the owner then plays a visitor on
 // the public routes of that widget, which has no challenge so a case can
-// open a session, and from an origin the widget lists. The test stack has
-// no chat, so a visitor's message is refused as unavailable. Blocking and
+// open a session, and from an origin the widget lists. The widget has no
+// destination, so a visitor's message is refused as offline and the
+// offline message waits in the chat for the supervisors. Blocking and
 // lifting a department block need a step-up from a browser session, so the
 // owner uses a temporary API token (revoked at the end) to create, list,
 // verify and lift a department block without leaking a step-up or leaving a
@@ -115,6 +116,7 @@ func init() {
 		contract.Case{Name: "visitor", Path: "/api/live-chat/visitors/{visitor}", Volatile: []string{"data.active", "data.last_seen_at"}},
 		contract.Case{Name: "visitor-missing", Path: "/api/live-chat/visitors/999999999", Roles: owner},
 		contract.Case{Name: "conversation-visitor-missing", Path: "/api/live-chat/conversations/999999999/visitor"},
+		contract.Case{Name: "busy", Path: "/api/live-chat/busy"},
 		contract.Case{Name: "end-visitor-ended", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/end", Volatile: []string{"data.active"}},
 		contract.Case{Name: "blocks-empty", Path: "/api/live-chat/blocks"},
 		contract.Case{Name: "block-before-step-up", Method: "POST", Path: "/api/live-chat/visitors/{visitor}/block",

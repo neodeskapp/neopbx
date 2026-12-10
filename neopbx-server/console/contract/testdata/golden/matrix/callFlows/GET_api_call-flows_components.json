@@ -405,6 +405,24 @@
           "name": "stop_key",
           "options": null,
           "required": false
+         },
+         {
+          "default": -45,
+          "kind": "integer",
+          "max": -20,
+          "min": -70,
+          "name": "quiet_level",
+          "options": null,
+          "required": false
+         },
+         {
+          "default": 500,
+          "kind": "integer",
+          "max": 5000,
+          "min": 100,
+          "name": "heard_ms",
+          "options": null,
+          "required": false
          }
         ],
         "ports": [

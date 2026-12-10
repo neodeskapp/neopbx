@@ -1,0 +1,226 @@
+{
+  "format": 1,
+  "id": "dusnet-business-flex",
+  "country": "DE",
+  "provider": "dus.net",
+  "product": "DUStel business flex",
+  "sources": [
+    {
+      "url": "https://www.dus.net/de/sip",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.dus.net/de/sip-trunk",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "encrypted",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "secure.dus.net"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5061,
+          "srtp": {
+            "mode": "required",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "limits": {
+        "multiple_channels": true,
+        "notes": "From 2 lines in and out; more lines can be booked."
+      },
+      "nat": {
+        "notes": [
+          "dus.net names stun.dus.net (port 3478, or 10000) for IPv4; IPv6 lines need no STUN."
+        ]
+      },
+      "quirks": [
+        "The trunk delivers the dialled number in the incoming SIP request (DDI); dus.net does not say in which header.",
+        "CLIP no screening is an option that has to be booked."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/limits": [
+          "https://www.dus.net/de/sip-trunk"
+        ],
+        "/media": [
+          "https://www.dus.net/de/sip-trunk"
+        ],
+        "/media/dtmf": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/mode": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/nat": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/quirks": [
+          "https://www.dus.net/de/sip-trunk"
+        ],
+        "/registrar": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/transports": [
+          "https://www.dus.net/de/sip"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/opus",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "registration",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "proxy.dus.net"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "limits": {
+        "multiple_channels": true,
+        "notes": "From 2 lines in and out; more lines can be booked."
+      },
+      "nat": {
+        "notes": [
+          "dus.net names stun.dus.net (port 3478, or 10000) for IPv4; IPv6 lines need no STUN."
+        ]
+      },
+      "quirks": [
+        "The trunk delivers the dialled number in the incoming SIP request (DDI); dus.net does not say in which header.",
+        "CLIP no screening is an option that has to be booked."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/limits": [
+          "https://www.dus.net/de/sip-trunk"
+        ],
+        "/media": [
+          "https://www.dus.net/de/sip-trunk"
+        ],
+        "/media/dtmf": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/mode": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/nat": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/quirks": [
+          "https://www.dus.net/de/sip-trunk"
+        ],
+        "/registrar": [
+          "https://www.dus.net/de/sip"
+        ],
+        "/transports": [
+          "https://www.dus.net/de/sip"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/opus",
+        "/recommended_transport",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

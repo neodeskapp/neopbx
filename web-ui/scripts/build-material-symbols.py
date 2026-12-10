@@ -2,7 +2,7 @@
 """Builds the console's icon font from the full Material Symbols font.
 
 The console draws Material Symbols Outlined at optical size 20, weight 400,
-grade 0, fill 0 (src/lib/styles/base.css, .material-icons), the same
+grade 0, fill 0 (the kit's styles/base.css, .material-icons), the same
 instance and source commit as NeoDesk's console. It types glyph names, so
 the subset keeps the ligatures from the names' letters to their icons.
 
@@ -17,7 +17,7 @@ github.com/google/material-design-icons and checks their SHA-256 (--src DIR
 reads them from DIR instead, names as in the repository's variablefont/),
 then writes static/fonts/MaterialSymbolsOutlined.woff2,
 static/fonts/MATERIAL_SYMBOLS_VERSION.txt and the ?v= cache busters in
-src/lib/styles/base.css and src/app.html. The output is the same on every
+src/lib/brand/brand.css and src/app.html. The output is the same on every
 run for the same names.
 """
 
@@ -46,7 +46,7 @@ UI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_FONT = os.path.join(UI, "static", "fonts", "MaterialSymbolsOutlined.woff2")
 OUT_VERSION = os.path.join(UI, "static", "fonts", "MATERIAL_SYMBOLS_VERSION.txt")
 CACHE_BUSTED = [
-    os.path.join(UI, "src", "lib", "styles", "base.css"),
+    os.path.join(UI, "src", "lib", "brand", "brand.css"),
     os.path.join(UI, "src", "app.html"),
 ]
 

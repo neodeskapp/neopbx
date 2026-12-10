@@ -13,7 +13,7 @@ import DestinationPicker from '../../../src/lib/callrules/DestinationPicker.svel
 import EmergencyTab from '../../../src/lib/callrules/EmergencyTab.svelte';
 import OutboundTab from '../../../src/lib/callrules/OutboundTab.svelte';
 import TryNumber from '../../../src/lib/callrules/TryNumber.svelte';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import { applyBootstrap } from '../../../src/lib/state/session.svelte.ts';
 import destinations from '../../fixtures/calling/destinations.json';
 import dryRun from '../../fixtures/calling/dry-run.json';

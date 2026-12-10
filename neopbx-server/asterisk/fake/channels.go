@@ -441,15 +441,26 @@ func (f *Fake) ExternalMedia(ctx context.Context, req asterisk.ExternalMediaRequ
 			CreatedAt: f.clock.Now(),
 			Language:  "en",
 		},
-		inApp:    true,
+		inApp:    f.externalEnterDelay <= 0,
 		subs:     1,
 		external: req.Host,
 		format:   req.Format,
 		vars:     map[string]string{},
 	}
 	f.channels[c.ID] = c
-	f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel})
+	f.afterLocked(c, f.externalEnterDelay, func() {
+		c.inApp = true
+		f.emitLocked(asterisk.StasisStart{At: f.at(), Channel: c.Channel})
+	})
 	return c.Channel, nil
+}
+
+// SetExternalEnterDelay changes Options.ExternalEnterDelay for the
+// external media channels made from now on.
+func (f *Fake) SetExternalEnterDelay(d time.Duration) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.externalEnterDelay = d
 }
 
 // ExternalHears lists the phones an external media channel hears through

@@ -16,7 +16,7 @@ export type Destination = v.InferOutput<typeof Destination>;
 export const POSITIONS = ['end', 'start'] as const;
 export const STYLES = ['bubble', 'bar'] as const;
 export const THEMES = ['auto', 'light', 'dark'] as const;
-export const AGENT_DISPLAYS = ['real', 'default'] as const;
+export const AGENT_DISPLAYS = ['first', 'real', 'default'] as const;
 export const FIELD_STATES = ['off', 'optional', 'required'] as const;
 export const CHALLENGES = ['proof_of_work', 'off'] as const;
 export type FieldState = (typeof FIELD_STATES)[number];
@@ -52,7 +52,9 @@ export const Limits = v.object({
 	messages_per_minute: v.number(),
 	calls_per_hour: v.number(),
 	calls_at_once: v.number(),
-	max_call_seconds: v.number()
+	max_call_seconds: v.number(),
+	waiting_chats: v.number(),
+	answer_minutes: v.number()
 });
 export type Limits = v.InferOutput<typeof Limits>;
 
@@ -91,8 +93,10 @@ export type Embed = v.InferOutput<typeof Embed>;
 export const Visitor = v.object({
 	id: v.string(),
 	widget_id: v.string(),
+	/** Empty unless the reader may block the visitor (chat.edit) */
 	address: v.string(),
-	user_agent: v.string(),
+	/** The short form of the browser ("Firefox, Windows") */
+	browser: v.string(),
 	page_url: v.string(),
 	page_title: v.string(),
 	referrer: v.string(),
@@ -107,7 +111,7 @@ export const Visitor = v.object({
 	created_at: v.string(),
 	last_seen_at: v.string(),
 	ended_at: v.nullable(v.string()),
-	ended_by: v.picklist(['', 'visitor', 'agent']),
+	ended_by: v.picklist(['', 'visitor', 'agent', 'missed']),
 	widget_name: v.string(),
 	page_on_site: v.boolean(),
 	active: v.boolean()
@@ -178,6 +182,21 @@ export function conversationVisitor(conversationId: string, signal?: AbortSignal
 	return api(wrapped(Visitor), `/api/live-chat/conversations/${encodeURIComponent(conversationId)}/visitor`, {
 		signal
 	});
+}
+
+/** A widget that holds as many chats nobody answered as it may */
+export const BusyWidget = v.object({
+	widget_id: v.string(),
+	widget_name: v.string(),
+	waiting: v.number(),
+	waiting_chats: v.number()
+});
+export type BusyWidget = v.InferOutput<typeof BusyWidget>;
+export const BusyWidgetPage = pageOf(BusyWidget);
+
+/** The full widgets whose chats the reader sees: new visitors are asked to try later */
+export function listBusyWidgets(signal?: AbortSignal): Promise<v.InferOutput<typeof BusyWidgetPage>> {
+	return api(wrapped(BusyWidgetPage), '/api/live-chat/busy', { signal });
 }
 
 export function endVisitor(id: string): Promise<Visitor> {

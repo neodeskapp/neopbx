@@ -30,18 +30,35 @@ trap cleanup EXIT
 
 # The system as a server has it: systemd as init, and the tools the
 # installer expects on a Debian or Ubuntu server. Nothing of NeoPBX.
-docker build -q -t "$tag" --build-arg BASE="$image" - >/dev/null <<'EOF'
+# A failed package step fails the build (apt tries each download again),
+# the build is tried three times, and its output is shown when it fails:
+# an image without systemd used to fail later at "docker run" with no word
+# about apt (#1001).
+build_image() {
+	docker build -q -t "$tag" --build-arg BASE="$image" - <<'EOF'
 ARG BASE
 FROM ${BASE}
 ENV container=docker DEBIAN_FRONTEND=noninteractive
-RUN apt-get update -q \
-	&& apt-get install -y -q --no-install-recommends systemd systemd-sysv dbus ca-certificates curl \
-		iproute2 logrotate procps >/dev/null \
+RUN apt-get -o Acquire::Retries=5 update -q \
+	&& apt-get -o Acquire::Retries=5 install -y -q --no-install-recommends systemd systemd-sysv dbus \
+		ca-certificates curl iproute2 logrotate procps >/dev/null \
 	&& rm -rf /var/lib/apt/lists/* \
-	&& systemctl mask getty@tty1.service console-getty.service systemd-firstboot.service >/dev/null 2>&1 || true
+	&& test -x /sbin/init
+RUN systemctl mask getty@tty1.service console-getty.service systemd-firstboot.service >/dev/null 2>&1 || true
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
 EOF
+}
+built=0
+for try in 1 2 3; do
+	if out=$(build_image 2>&1); then
+		built=1
+		break
+	fi
+	printf 'The test image did not build (try %s of 3):\n%s\n' "$try" "$out" >&2
+	sleep $((try * 20))
+done
+[ "$built" = 1 ] || exit 1
 
 # privileged: systemd mounts, and the units' sandboxing makes namespaces.
 # A private cgroup namespace gives systemd its own writable cgroup tree.

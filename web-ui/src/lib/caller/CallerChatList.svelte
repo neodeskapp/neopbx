@@ -8,6 +8,7 @@
 	import { SHOW_KEY } from '#lib/chat/logic.ts';
 	import { dayKey, formatDate, formatNumber, formatTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import BusyWidgets from '#lib/livechat/BusyWidgets.svelte';
 	import { can } from '#lib/state/session.svelte.ts';
 	import { caller } from '#lib/webcaller/caller.svelte.ts';
 	import Avatar from './Avatar.svelte';
@@ -83,6 +84,8 @@
 			/>
 		</div>
 	{/if}
+
+	{#if agent}<BusyWidgets class="caller-busy" version={chat.conversations} />{/if}
 
 	{#if chat.listLoading && chat.conversations.length === 0}
 		<ListState state="loading" />
@@ -212,6 +215,9 @@
 	}
 	.quiet {
 		margin: var(--np-space-5) 0;
+		color: var(--np-ink-2);
+	}
+	:global(.caller-busy) {
 		color: var(--np-ink-2);
 	}
 </style>

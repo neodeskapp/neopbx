@@ -1,5 +1,6 @@
 <script lang="ts">
 	import '#lib/styles/tokens.css';
+	import '#lib/brand/brand.css';
 	import '#lib/styles/base.css';
 	import '#lib/styles/a11y.css';
 	import { onMount, type Snippet } from 'svelte';
@@ -7,8 +8,12 @@
 	import { a11y, initA11y } from '#lib/shell/a11y.svelte.ts';
 	import Announcer from '#lib/ui/Announcer.svelte';
 	import { revealFocus } from '#lib/ui/reveal-focus.ts';
+	import { setupNeoPBXKit } from '#lib/kit-host.ts';
 
 	let { children }: { children: Snippet } = $props();
+
+	// The shared UI kit gets NeoPBX's data before anything draws
+	setupNeoPBXKit();
 
 	// Keyboard focus never stays half hidden under a bar or a pinned column
 	onMount(() => revealFocus());
