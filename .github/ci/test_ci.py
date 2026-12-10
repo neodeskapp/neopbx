@@ -142,6 +142,21 @@ class Rules(unittest.TestCase):
         gen = job.index("run: dart run tool/gen_api.dart")
         self.assertLess(gen, job.index("flutter analyze"), "the analyzer needs the API client written first")
 
+    def test_every_app_script_writes_the_api_client_before_it_builds(self):
+        # flutter build, run and drive compile while the build hook runs, so a
+        # script that builds the app must write the client first
+        tool = os.path.join(ROOT, "apps", "mobile", "tool")
+        scripts = sorted(f for f in os.listdir(tool) if f.startswith("ci_") and f.endswith(".sh"))
+        self.assertGreaterEqual(len(scripts), 5)
+        for name in scripts:
+            with self.subTest(script=name):
+                with open(os.path.join(tool, name), encoding="utf-8") as f:
+                    text = f.read()
+                build = re.search(r"^\s*[^#\n]*\bflutter (build|test|drive|run)\b", text, re.M)
+                self.assertIsNotNone(build)
+                gen = text.find("\ndart run tool/gen_api.dart\n")
+                self.assertTrue(0 <= gen < build.start(), "write the API client before the first flutter build")
+
     def test_the_vm_image_is_built_for_its_own_parts_only(self):
         self.assertNotIn("vm-image", run(".github/workflows/ci.yml"))
         self.assertNotIn("vm-image", run("neopbx-server/openapi/openapi.json"))
