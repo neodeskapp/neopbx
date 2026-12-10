@@ -261,6 +261,18 @@ test("another account of the computer cannot print through this account's printe
 		}
 		console.log(said);
 		expect(said).toMatch(/refused: .*(Not allowed|Forbidden|not authorized)/i);
+		// Claiming to be this account (lp -U) is refused too: cupsd checks who is on the socket
+		try {
+			said = execFileSync('sudo', ['-u', 'faxbob', 'lp', '-U', os.userInfo().username, '-d', ourQueue(), shared], {
+				encoding: 'utf8',
+				stdio: ['ignore', 'pipe', 'pipe'],
+				timeout: 60_000
+			});
+		} catch (e) {
+			said = `refused: ${String((e as { stderr?: string }).stderr ?? e)}`;
+		}
+		console.log(said);
+		expect(said).toMatch(/refused: .*(Unauthorized|Not allowed|Forbidden|not authorized)/i);
 		execFileSync('sudo', ['sysadminctl', '-deleteUser', 'faxbob'], { stdio: 'ignore' });
 	}
 	// Nothing came through: no window and no fax

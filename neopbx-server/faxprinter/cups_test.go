@@ -135,7 +135,9 @@ func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnl
 	}
 	q := f.queues["NeoPBX_Fax"]
 	want := map[string]string{"device-uri": "ipp://fax:" + testSecret + "@127.0.0.1:23456/ipp/print", "printer-info": "NeoPBX Fax",
-		"requesting-user-name-allowed": "clara", "printer-is-shared": "false", "printer-error-policy": "retry-job"}
+		"requesting-user-name-allowed": "clara", "printer-is-shared": "false", "printer-error-policy": "retry-job",
+		// cupsd checks the account of a job instead of believing lp -U
+		"printer-op-policy": "authenticated"}
 	for k, v := range want {
 		if q[k] != v {
 			t.Errorf("%s = %q, want %q", k, q[k], v)

@@ -28,6 +28,9 @@ import (
 //   - takes jobs from its account only (requesting-user-name-allowed), is
 //     never shared, and keeps jobs while the printer is not running
 //     (printer-error-policy retry-job);
+//   - has cupsd check who prints (printer-op-policy authenticated, from
+//     CUPS's own cupsd.conf): without it cupsd believes the account name a
+//     client claims, and another account gets in with lp -U;
 //   - gets its driver from the printer itself: cupsd builds it on Linux
 //     (ppd-name everywhere); on macOS lpadmin does, from the address
 //     without the secret.
@@ -248,6 +251,7 @@ func (c *CUPS) addModify(r Registration, info string, everywhere bool) error {
 		aEnum("printer-state", 3),
 		aBool("printer-is-shared", false),
 		aName("requesting-user-name-allowed", r.User),
+		aName("printer-op-policy", "authenticated"),
 		aName("printer-error-policy", "retry-job"),
 	})
 	if err != nil {

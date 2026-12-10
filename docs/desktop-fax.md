@@ -102,8 +102,9 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
   answers what it is and takes nothing.
 - On a computer with several signed-in accounts each has a printer of its own. Another account
   cannot print through it: CUPS takes jobs for the queue only from its account
-  (`requesting-user-name-allowed`), and the Windows printer's security descriptor grants printing
-  to its account only.
+  (`requesting-user-name-allowed`) and checks who is on its socket instead of the name a program
+  claims (`printer-op-policy` `authenticated`, so `lp -U` with another account's name is
+  refused), and the Windows printer's security descriptor grants printing to its account only.
 - On Windows the printouts go into the account's own folder, and the program moves each one away
   from the spooler at once. The second one to set up gets the name "NeoPBX Fax (<account>)".
 - The secret is never on a command line another account could read: CUPS gets it over its
