@@ -11,6 +11,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -414,7 +415,8 @@ func (p *Printer) printerAttributes(ctx RequestContext) []Attr {
 		aText("printer-supply-description", "Black"),
 		aURI("printer-supply-info-uri", home),
 		aInt("printer-up-time", p.upTime(now)),
-		aURI("printer-uri-supported", ctx.PrinterURI),
+		// The ipp: address and the same as http:, the form Windows keeps (each with its security and authentication below)
+		aURI("printer-uri-supported", ctx.PrinterURI, "http"+strings.TrimPrefix(ctx.PrinterURI, "ipp")),
 		aURI("printer-uuid", p.o.UUID),
 		aRes("pwg-raster-document-resolution-supported", Resolution{RasterDPI, RasterDPI, 3}),
 		aKw("pwg-raster-document-sheet-back", "normal"),
@@ -423,8 +425,8 @@ func (p *Printer) printerAttributes(ctx RequestContext) []Attr {
 		aScheme("reference-uri-schemes-supported", "file"),
 		aKw("sides-default", "one-sided"),
 		aKw("sides-supported", "one-sided"),
-		aKw("uri-authentication-supported", uriAuth),
-		aKw("uri-security-supported", "none"),
+		aKw("uri-authentication-supported", uriAuth, uriAuth),
+		aKw("uri-security-supported", "none", "none"),
 		aKw("urf-supported", "V1.4", "CP1", "W8", "SRGB24", "RS300", "DM1", "IS1", "MT1", "OB10", "PQ4"),
 		aKw("which-jobs-supported", "completed", "not-completed", "all"),
 	}

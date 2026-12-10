@@ -249,7 +249,19 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	answer := s.Printer.Handle(append(head, rest...), RequestContext{PrinterURI: uri, User: s.User, Authorized: authorized})
 	if s.Debug && s.Log != nil {
-		s.Log(fmt.Sprintf("operation 0x%04x answered 0x%04x", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:])))
+		detail := ""
+		if m, err := Decode(append(head, rest...)); err == nil {
+			for _, n := range []string{"requested-attributes", "document-format", "printer-uri", "which-jobs"} {
+				if a := m.Find(tagOperation, n); a != nil {
+					var vs []string
+					for _, v := range a.Values {
+						vs = append(vs, fmt.Sprint(v))
+					}
+					detail += fmt.Sprintf(" %s=%s", n, strings.ReplaceAll(strings.Join(vs, ","), s.Secret, "<secret>"))
+				}
+			}
+		}
+		s.Log(fmt.Sprintf("operation 0x%04x answered 0x%04x%s", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:]), detail))
 	}
 	if len(answer) >= 4 && binary.BigEndian.Uint16(answer[2:]) >= 0x0400 {
 		s.refused(r, fmt.Sprintf("operation 0x%04x answered 0x%04x", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:])))
