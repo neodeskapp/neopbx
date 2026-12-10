@@ -193,6 +193,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callJoin => 'Samenvoegen';
 
   @override
+  String get callKeyOffOnHold => 'Werkt zodra je het gesprek hervat';
+
+  @override
+  String get callKeyOffReconnecting => 'Werkt weer zodra het gesprek terug is';
+
+  @override
+  String get callKeyOffTwoCalls => 'Werkt met één gesprek: voeg het andere eerst samen of beëindig het';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Werkt zodra het gesprek is aangenomen';
+
+  @override
   String get callMicOpen => 'Instellingen van de telefoon openen';
 
   @override

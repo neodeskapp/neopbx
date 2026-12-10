@@ -193,6 +193,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get callJoin => 'Об’єднати';
 
   @override
+  String get callKeyOffOnHold => 'Працює, щойно ви відновите виклик';
+
+  @override
+  String get callKeyOffReconnecting => 'Знову працюватиме, щойно виклик відновиться';
+
+  @override
+  String get callKeyOffTwoCalls => 'Працює з одним викликом: спершу об\'єднайте або завершіть інший';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Працює, щойно на виклик відповіли';
+
+  @override
   String get callMicOpen => 'Відкрити налаштування телефона';
 
   @override

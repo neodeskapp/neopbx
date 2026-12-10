@@ -475,6 +475,30 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get callJoin;
 
+  /// Product key mobile.call.key_off_on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'Works once you resume the call'**
+  String get callKeyOffOnHold;
+
+  /// Product key mobile.call.key_off_reconnecting
+  ///
+  /// In en, this message translates to:
+  /// **'Works again once the call is back'**
+  String get callKeyOffReconnecting;
+
+  /// Product key mobile.call.key_off_two_calls
+  ///
+  /// In en, this message translates to:
+  /// **'Works with one call: join or end the other first'**
+  String get callKeyOffTwoCalls;
+
+  /// Product key mobile.call.key_off_until_answered
+  ///
+  /// In en, this message translates to:
+  /// **'Works once the call is answered'**
+  String get callKeyOffUntilAnswered;
+
   /// Product key mobile.call.mic_open
   ///
   /// In en, this message translates to:

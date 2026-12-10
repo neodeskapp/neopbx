@@ -191,6 +191,18 @@ class AppLocalizationsTh extends AppLocalizations {
   String get callJoin => 'รวมสาย';
 
   @override
+  String get callKeyOffOnHold => 'ใช้ได้เมื่อกลับมาคุยสายต่อ';
+
+  @override
+  String get callKeyOffReconnecting => 'ใช้ได้อีกครั้งเมื่อสายกลับมา';
+
+  @override
+  String get callKeyOffTwoCalls => 'ใช้ได้เมื่อมีสายเดียว: รวมหรือวางอีกสายก่อน';
+
+  @override
+  String get callKeyOffUntilAnswered => 'ใช้ได้เมื่อรับสายแล้ว';
+
+  @override
   String get callMicOpen => 'เปิดการตั้งค่าโทรศัพท์';
 
   @override

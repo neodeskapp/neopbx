@@ -192,6 +192,18 @@ class AppLocalizationsTr extends AppLocalizations {
   String get callJoin => 'Birleştir';
 
   @override
+  String get callKeyOffOnHold => 'Aramayı sürdürünce çalışır';
+
+  @override
+  String get callKeyOffReconnecting => 'Arama geri gelince yeniden çalışır';
+
+  @override
+  String get callKeyOffTwoCalls => 'Tek aramayla çalışır: önce diğerini birleştir veya sonlandır';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Arama yanıtlanınca çalışır';
+
+  @override
   String get callMicOpen => 'Telefonun ayarlarını aç';
 
   @override

@@ -192,6 +192,18 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callJoin => 'Saml';
 
   @override
+  String get callKeyOffOnHold => 'Virker, når du genoptager opkaldet';
+
+  @override
+  String get callKeyOffReconnecting => 'Virker igen, når opkaldet er tilbage';
+
+  @override
+  String get callKeyOffTwoCalls => 'Virker med ét opkald: saml eller afslut det andet først';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Virker, når opkaldet er besvaret';
+
+  @override
   String get callMicOpen => 'Åbn telefonens indstillinger';
 
   @override

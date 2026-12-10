@@ -194,6 +194,18 @@ class AppLocalizationsRo extends AppLocalizations {
   String get callJoin => 'Unește';
 
   @override
+  String get callKeyOffOnHold => 'Funcționează după ce reiei apelul';
+
+  @override
+  String get callKeyOffReconnecting => 'Funcționează din nou după ce apelul revine';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funcționează cu un singur apel: unește sau încheie mai întâi celălalt';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funcționează după ce apelul este preluat';
+
+  @override
   String get callMicOpen => 'Deschide setările telefonului';
 
   @override

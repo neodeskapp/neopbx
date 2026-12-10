@@ -190,6 +190,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callJoin => '합치기';
 
   @override
+  String get callKeyOffOnHold => '통화를 재개하면 사용할 수 있습니다';
+
+  @override
+  String get callKeyOffReconnecting => '통화가 복구되면 다시 사용할 수 있습니다';
+
+  @override
+  String get callKeyOffTwoCalls => '통화가 하나일 때 사용할 수 있습니다. 먼저 다른 통화를 합치거나 종료하세요';
+
+  @override
+  String get callKeyOffUntilAnswered => '통화가 연결되면 사용할 수 있습니다';
+
+  @override
   String get callMicOpen => '전화 설정 열기';
 
   @override

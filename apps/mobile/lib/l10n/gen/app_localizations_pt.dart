@@ -193,6 +193,18 @@ class AppLocalizationsPt extends AppLocalizations {
   String get callJoin => 'Juntar';
 
   @override
+  String get callKeyOffOnHold => 'Funciona quando retomar a chamada';
+
+  @override
+  String get callKeyOffReconnecting => 'Volta a funcionar quando a chamada voltar';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funciona com uma chamada: junte ou termine a outra primeiro';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funciona quando a chamada for atendida';
+
+  @override
   String get callMicOpen => 'Abrir as definições do telefone';
 
   @override

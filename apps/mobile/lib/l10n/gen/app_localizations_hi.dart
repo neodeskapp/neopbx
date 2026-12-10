@@ -192,6 +192,18 @@ class AppLocalizationsHi extends AppLocalizations {
   String get callJoin => 'जोड़ें';
 
   @override
+  String get callKeyOffOnHold => 'कॉल फिर से शुरू करने पर काम करता है';
+
+  @override
+  String get callKeyOffReconnecting => 'कॉल वापस जुड़ने पर फिर काम करेगा';
+
+  @override
+  String get callKeyOffTwoCalls => 'एक कॉल के साथ काम करता है: पहले दूसरी कॉल जोड़ें या समाप्त करें';
+
+  @override
+  String get callKeyOffUntilAnswered => 'कॉल उठाए जाने पर काम करता है';
+
+  @override
   String get callMicOpen => 'फ़ोन की सेटिंग्स खोलें';
 
   @override

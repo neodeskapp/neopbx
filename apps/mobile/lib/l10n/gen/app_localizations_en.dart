@@ -191,6 +191,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get callJoin => 'Join';
 
   @override
+  String get callKeyOffOnHold => 'Works once you resume the call';
+
+  @override
+  String get callKeyOffReconnecting => 'Works again once the call is back';
+
+  @override
+  String get callKeyOffTwoCalls => 'Works with one call: join or end the other first';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Works once the call is answered';
+
+  @override
   String get callMicOpen => 'Open phone settings';
 
   @override

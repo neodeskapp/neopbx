@@ -192,6 +192,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callJoin => 'Gộp';
 
   @override
+  String get callKeyOffOnHold => 'Dùng được khi bạn tiếp tục cuộc gọi';
+
+  @override
+  String get callKeyOffReconnecting => 'Dùng lại được khi cuộc gọi kết nối lại';
+
+  @override
+  String get callKeyOffTwoCalls => 'Dùng được khi chỉ có một cuộc gọi: hãy gộp hoặc kết thúc cuộc kia trước';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Dùng được khi cuộc gọi được trả lời';
+
+  @override
   String get callMicOpen => 'Mở cài đặt điện thoại';
 
   @override

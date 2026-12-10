@@ -192,6 +192,18 @@ class AppLocalizationsNb extends AppLocalizations {
   String get callJoin => 'Slå sammen';
 
   @override
+  String get callKeyOffOnHold => 'Virker når du fortsetter samtalen';
+
+  @override
+  String get callKeyOffReconnecting => 'Virker igjen når samtalen er tilbake';
+
+  @override
+  String get callKeyOffTwoCalls => 'Virker med én samtale: slå sammen eller avslutt den andre først';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Virker når samtalen er besvart';
+
+  @override
   String get callMicOpen => 'Åpne telefonens innstillinger';
 
   @override

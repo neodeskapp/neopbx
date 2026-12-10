@@ -192,6 +192,18 @@ class AppLocalizationsSv extends AppLocalizations {
   String get callJoin => 'Slå ihop';
 
   @override
+  String get callKeyOffOnHold => 'Fungerar när du återupptar samtalet';
+
+  @override
+  String get callKeyOffReconnecting => 'Fungerar igen när samtalet är tillbaka';
+
+  @override
+  String get callKeyOffTwoCalls => 'Fungerar med ett samtal: koppla ihop eller avsluta det andra först';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Fungerar när samtalet har besvarats';
+
+  @override
   String get callMicOpen => 'Öppna telefonens inställningar';
 
   @override

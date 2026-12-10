@@ -195,6 +195,18 @@ class AppLocalizationsPl extends AppLocalizations {
   String get callJoin => 'Połącz';
 
   @override
+  String get callKeyOffOnHold => 'Działa po wznowieniu połączenia';
+
+  @override
+  String get callKeyOffReconnecting => 'Zadziała ponownie po przywróceniu połączenia';
+
+  @override
+  String get callKeyOffTwoCalls => 'Działa przy jednym połączeniu: najpierw połącz lub zakończ drugie';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Działa po odebraniu połączenia';
+
+  @override
   String get callMicOpen => 'Otwórz ustawienia telefonu';
 
   @override

@@ -191,6 +191,18 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callJoin => 'Spojit';
 
   @override
+  String get callKeyOffOnHold => 'Funguje, jakmile hovor obnovíte';
+
+  @override
+  String get callKeyOffReconnecting => 'Bude fungovat, až se hovor obnoví';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funguje s jedním hovorem: nejprve druhý spojte nebo ukončete';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funguje, jakmile je hovor přijat';
+
+  @override
   String get callMicOpen => 'Otevřít nastavení telefonu';
 
   @override

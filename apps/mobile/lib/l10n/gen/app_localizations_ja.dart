@@ -190,6 +190,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callJoin => '統合';
 
   @override
+  String get callKeyOffOnHold => '保留を解除すると使えます';
+
+  @override
+  String get callKeyOffReconnecting => '通話が復帰すると再び使えます';
+
+  @override
+  String get callKeyOffTwoCalls => '通話が1件のときに使えます。先にもう一方を統合するか終了してください';
+
+  @override
+  String get callKeyOffUntilAnswered => '通話がつながると使えます';
+
+  @override
   String get callMicOpen => '電話の設定を開く';
 
   @override

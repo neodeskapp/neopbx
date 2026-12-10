@@ -195,6 +195,18 @@ class AppLocalizationsHu extends AppLocalizations {
   String get callJoin => 'Összevonás';
 
   @override
+  String get callKeyOffOnHold => 'A hívás folytatása után működik';
+
+  @override
+  String get callKeyOffReconnecting => 'Újra működik, amint a hívás helyreáll';
+
+  @override
+  String get callKeyOffTwoCalls => 'Egy hívással működik: előbb kapcsold össze vagy fejezd be a másikat';
+
+  @override
+  String get callKeyOffUntilAnswered => 'A hívás fogadása után működik';
+
+  @override
   String get callMicOpen => 'Telefon beállításainak megnyitása';
 
   @override

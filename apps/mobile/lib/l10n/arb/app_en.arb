@@ -257,6 +257,22 @@
   "@callJoin": {
     "description": "Product key mobile.call.join"
   },
+  "callKeyOffOnHold": "Works once you resume the call",
+  "@callKeyOffOnHold": {
+    "description": "Product key mobile.call.key_off_on_hold"
+  },
+  "callKeyOffReconnecting": "Works again once the call is back",
+  "@callKeyOffReconnecting": {
+    "description": "Product key mobile.call.key_off_reconnecting"
+  },
+  "callKeyOffTwoCalls": "Works with one call: join or end the other first",
+  "@callKeyOffTwoCalls": {
+    "description": "Product key mobile.call.key_off_two_calls"
+  },
+  "callKeyOffUntilAnswered": "Works once the call is answered",
+  "@callKeyOffUntilAnswered": {
+    "description": "Product key mobile.call.key_off_until_answered"
+  },
   "callMicOpen": "Open phone settings",
   "@callMicOpen": {
     "description": "Product key mobile.call.mic_open"

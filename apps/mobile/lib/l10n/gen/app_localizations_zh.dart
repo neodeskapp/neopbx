@@ -190,6 +190,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get callJoin => '合并';
 
   @override
+  String get callKeyOffOnHold => '恢复通话后可用';
+
+  @override
+  String get callKeyOffReconnecting => '通话恢复后可再次使用';
+
+  @override
+  String get callKeyOffTwoCalls => '仅一路通话时可用：请先合并或结束另一路';
+
+  @override
+  String get callKeyOffUntilAnswered => '接通后可用';
+
+  @override
   String get callMicOpen => '打开手机设置';
 
   @override
@@ -3569,6 +3581,18 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get callJoin => '合併';
+
+  @override
+  String get callKeyOffOnHold => '恢復通話後可用';
+
+  @override
+  String get callKeyOffReconnecting => '通話恢復後可再次使用';
+
+  @override
+  String get callKeyOffTwoCalls => '僅一通通話時可用：請先合併或結束另一通';
+
+  @override
+  String get callKeyOffUntilAnswered => '接通後可用';
 
   @override
   String get callMicOpen => '開啟手機設定';

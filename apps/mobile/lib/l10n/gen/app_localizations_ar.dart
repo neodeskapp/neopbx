@@ -191,6 +191,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get callJoin => 'دمج';
 
   @override
+  String get callKeyOffOnHold => 'يعمل بعد استئناف المكالمة';
+
+  @override
+  String get callKeyOffReconnecting => 'يعمل مجددًا عند عودة المكالمة';
+
+  @override
+  String get callKeyOffTwoCalls => 'يعمل مع مكالمة واحدة: ادمج المكالمة الأخرى أو أنهها أولًا';
+
+  @override
+  String get callKeyOffUntilAnswered => 'يعمل بعد الرد على المكالمة';
+
+  @override
   String get callMicOpen => 'فتح إعدادات الهاتف';
 
   @override

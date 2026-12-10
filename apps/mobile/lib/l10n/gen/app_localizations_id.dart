@@ -193,6 +193,18 @@ class AppLocalizationsId extends AppLocalizations {
   String get callJoin => 'Gabungkan';
 
   @override
+  String get callKeyOffOnHold => 'Berfungsi setelah Anda melanjutkan panggilan';
+
+  @override
+  String get callKeyOffReconnecting => 'Berfungsi lagi setelah panggilan tersambung kembali';
+
+  @override
+  String get callKeyOffTwoCalls => 'Berfungsi dengan satu panggilan: gabungkan atau akhiri yang lain dulu';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Berfungsi setelah panggilan dijawab';
+
+  @override
   String get callMicOpen => 'Buka pengaturan telepon';
 
   @override

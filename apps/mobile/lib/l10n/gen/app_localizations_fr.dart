@@ -196,6 +196,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get callJoin => 'Réunir';
 
   @override
+  String get callKeyOffOnHold => 'Disponible dès que vous reprenez l\'appel';
+
+  @override
+  String get callKeyOffReconnecting => 'Disponible dès que l\'appel est rétabli';
+
+  @override
+  String get callKeyOffTwoCalls => 'Disponible avec un seul appel : réunissez ou terminez l\'autre d\'abord';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Disponible dès que l\'appel est décroché';
+
+  @override
   String get callMicOpen => 'Ouvrir les réglages du téléphone';
 
   @override

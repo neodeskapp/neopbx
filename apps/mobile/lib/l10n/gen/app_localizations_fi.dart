@@ -193,6 +193,18 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callJoin => 'Yhdistä';
 
   @override
+  String get callKeyOffOnHold => 'Toimii, kun jatkat puhelua';
+
+  @override
+  String get callKeyOffReconnecting => 'Toimii taas, kun puhelu palaa';
+
+  @override
+  String get callKeyOffTwoCalls => 'Toimii yhdellä puhelulla: yhdistä tai lopeta toinen ensin';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Toimii, kun puheluun on vastattu';
+
+  @override
   String get callMicOpen => 'Avaa puhelimen asetukset';
 
   @override

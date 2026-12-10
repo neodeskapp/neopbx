@@ -192,6 +192,18 @@ class AppLocalizationsIt extends AppLocalizations {
   String get callJoin => 'Unisci';
 
   @override
+  String get callKeyOffOnHold => 'Funziona quando riprendi la chiamata';
+
+  @override
+  String get callKeyOffReconnecting => 'Funziona di nuovo quando la chiamata torna';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funziona con una chiamata: unisci o chiudi prima l\'altra';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funziona quando la chiamata viene risposta';
+
+  @override
   String get callMicOpen => 'Apri le impostazioni del telefono';
 
   @override

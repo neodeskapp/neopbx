@@ -195,6 +195,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callJoin => 'Zusammenlegen';
 
   @override
+  String get callKeyOffOnHold => 'Geht, sobald du den Anruf fortsetzt';
+
+  @override
+  String get callKeyOffReconnecting => 'Geht wieder, sobald der Anruf zurück ist';
+
+  @override
+  String get callKeyOffTwoCalls => 'Geht mit einem Anruf: verbinde oder beende zuerst den anderen';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Geht, sobald der Anruf angenommen ist';
+
+  @override
   String get callMicOpen => 'Einstellungen des Telefons öffnen';
 
   @override

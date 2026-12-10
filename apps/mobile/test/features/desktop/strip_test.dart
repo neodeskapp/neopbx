@@ -9,8 +9,10 @@ import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:neopbx/core/platform/desktop_window.dart';
+import 'package:neopbx/design/design.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_samples.dart';
+import 'package:neopbx/features/calls/call_screens.dart';
 import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
@@ -74,6 +76,7 @@ Future<(ProviderContainer, FixedDesktopWindow)> _pump(
   bool dark = false,
   List<Override> overrides = const [],
   _Calls? callSource,
+  double textScale = 1,
 }) async {
   final window = FixedDesktopWindow(DockCapabilities(mode));
   final calls = callSource ?? _Calls();
@@ -81,6 +84,7 @@ Future<(ProviderContainer, FixedDesktopWindow)> _pump(
     tester,
     size: const Size(416, 720),
     dark: dark,
+    textScale: textScale,
     overrides: [
       desktopWindowProvider.overrideWithValue(window),
       // Nothing written to this machine's autostart or links.
@@ -198,6 +202,83 @@ void main() {
     expect(strip.left, 0);
   }, variant: _desktop);
 
+  group('the call in the column', () {
+    // Short: a 768 px screen less a task bar. Tall: a 1080 px screen.
+    const short = Size(416, 720);
+    const tall = Size(416, 1024);
+    final states = {
+      'incoming': CallSamples.incoming,
+      'call': CallSamples.active,
+      'on hold': CallSamples.onHold,
+      'second call': CallSamples.secondRings,
+      'two calls': CallSamples.twoCalls,
+      'transfer': CallSamples.transferAskFirst,
+      'reconnecting': CallSamples.reconnecting,
+    };
+    for (final MapEntry(key: name, value: call) in states.entries) {
+      for (final (size, scale) in [(short, 1.0), (short, 2.0), (tall, 1.0), (tall, 2.0)]) {
+        testWidgets('$name fits ${size.height.toInt()} px high at text ${scale}x without scrolling', (tester) async {
+          final (container, _) = await _pump(tester, call: call, textScale: scale);
+          container.read(stripProvider.notifier).show(StripSection.call);
+          await _settle(tester);
+          await _resize(tester, size);
+          for (final scrollable in tester.stateList<ScrollableState>(
+            find.descendant(of: find.byType(CallView), matching: find.byType(Scrollable)),
+          )) {
+            expect(scrollable.position.maxScrollExtent, 0, reason: 'the call scrolls');
+          }
+          final bottom = size.height;
+          final last = call.phase == CallPhase.incoming ? find.text('Answer') : find.text('Hang up');
+          expect(tester.getRect(last).bottom, lessThanOrEqualTo(bottom));
+          final keys = tester.widgetList<CallControl>(find.byType(CallControl)).map((k) => k.size).toList();
+          final answer = tester.widgetList<RoundCallAction>(find.byType(RoundCallAction)).map((k) => k.size).toList();
+          if (scale == 1 && size == tall) {
+            // The keys fill the column's width: three of about 90 px.
+            for (final k in keys) {
+              expect(k, greaterThanOrEqualTo(84), reason: 'a key of $k px');
+            }
+            for (final a in answer) {
+              expect(a, greaterThanOrEqualTo(96), reason: 'Answer and Decline of $a px');
+            }
+          }
+          for (final k in [...keys, ...answer]) {
+            expect(k, greaterThanOrEqualTo(44), reason: 'smaller than a touch target');
+          }
+        }, variant: _desktop);
+      }
+    }
+
+    testWidgets('Audio is left out with one output; a key off for now says why', (tester) async {
+      const oneOutput = CallViewState(
+        party: CallParty(name: 'Lea Brandt', number: '202'),
+        phase: CallPhase.active,
+        recordAllowed: true,
+      );
+      final calls = _Calls();
+      final (container, _) = await _pump(tester, call: oneOutput, callSource: calls);
+      container.read(stripProvider.notifier).show(StripSection.call);
+      await _settle(tester);
+      expect(find.text('Mute'), findsOneWidget);
+      expect(find.text('Audio'), findsNothing);
+
+      calls.set(CallSamples.reconnecting);
+      await _settle(tester);
+      final mute = find.ancestor(of: find.text('Mute'), matching: find.byType(Tooltip));
+      expect(tester.widget<Tooltip>(mute).message, 'Works again once the call is back');
+      expect(
+        tester.getSemantics(find.bySemanticsLabel('Mute')),
+        isSemantics(label: 'Mute', hint: 'Works again once the call is back'),
+      );
+
+      calls.set(CallSamples.twoCalls);
+      await _settle(tester);
+      final add = find.ancestor(of: find.text('Add person'), matching: find.byType(Tooltip));
+      expect(tester.widget<Tooltip>(add).message, 'Works with one call: join or end the other first');
+      // A key that works has no reason.
+      expect(find.ancestor(of: find.text('Mute'), matching: find.byType(Tooltip)), findsNothing);
+    }, variant: _desktop);
+  });
+
   group('goldens', () {
     final states = <String, (Size, CallViewState?, void Function(ProviderContainer))>{
       'folded': (const Size(76, 720), null, (_) {}),
@@ -222,6 +303,26 @@ void main() {
       ),
       'transfer': (
         const Size(416, 720),
+        CallSamples.transferAskFirst,
+        (c) => c.read(stripProvider.notifier).show(StripSection.call),
+      ),
+      'incoming-tall': (
+        const Size(416, 1024),
+        CallSamples.incoming,
+        (c) => c.read(stripProvider.notifier).show(StripSection.call),
+      ),
+      'call-tall': (
+        const Size(416, 1024),
+        CallSamples.active,
+        (c) => c.read(stripProvider.notifier).show(StripSection.call),
+      ),
+      'two-calls-tall': (
+        const Size(416, 1024),
+        CallSamples.twoCalls,
+        (c) => c.read(stripProvider.notifier).show(StripSection.call),
+      ),
+      'transfer-tall': (
+        const Size(416, 1024),
         CallSamples.transferAskFirst,
         (c) => c.read(stripProvider.notifier).show(StripSection.call),
       ),
