@@ -38,7 +38,9 @@ import (
 // extension: the far party of the second call moves into the first call's
 // bridge, the extension's two legs are hung up with the result
 // "transferred", and the second call ends. When the second call still
-// rings, the first call is transferred blind to the number it rings.
+// rings, the first call is transferred blind to the number it rings; a
+// transfer refused there leaves both calls. A phone's Replaces decides
+// which call is joined, whatever number its Refer-To names.
 //
 // A merge (Engine.Merge) does the same but keeps the extension in the
 // call: the three talk in one bridge, and the call goes on while two are
@@ -80,15 +82,23 @@ func (e *Engine) phoneTransfer(ev asterisk.ChannelTransfer) {
 	c := x.call
 	var err error
 	switch {
-	case ev.Destination != "":
-		err = c.blindTransfer(x, ev.Destination, true)
-	case ev.Replaced != nil:
-		y, ok := e.legs[ev.Replaced.ID]
-		if !ok {
-			err = ErrNotJoinable
+	case ev.Replaced != nil || ev.ReplacesCallID != "":
+		// An attended transfer. Replaces names the call to join, whatever
+		// the user part of Refer-To says: phones such as baresip, Linphone
+		// and most desk phones put the target's number there as well
+		// (RFC 3891, RFC 5589), and Asterisk passes it on as Destination.
+		// A dialog Asterisk or the engine does not know, or a call of
+		// someone else, refuses the transfer; it never turns into a blind
+		// transfer to that number.
+		err = ErrNotJoinable
+		if ev.Replaced == nil {
 			break
 		}
-		err = e.join(x, y, true, false)
+		if y, ok := e.legs[ev.Replaced.ID]; ok {
+			err = e.join(x, y, true, false)
+		}
+	case ev.Destination != "":
+		err = c.blindTransfer(x, ev.Destination, true)
 	default:
 		err = ErrNotJoinable
 	}
@@ -130,44 +140,81 @@ func (e *Engine) saveDirty() {
 // package comment above). phone says the transfer came from x's phone,
 // which is then told it worked.
 func (c *Call) blindTransfer(x *Leg, number string, phone bool) error {
-	if err := c.mayControl(x); err != nil {
+	t, err := c.planTransfer(x, number)
+	if err != nil {
 		return err
+	}
+	return t.carryOut(phone)
+}
+
+// plannedTransfer is a blind transfer whose target is resolved and which
+// the transferring extension may make; carryOut hands the call over.
+type plannedTransfer struct {
+	c      *Call
+	x, r   *Leg
+	u      Extension
+	d      Decision
+	number string
+}
+
+// planTransfer resolves number for a blind transfer of x's call and checks
+// everything that can refuse it, except the call limits (carryOut). It
+// changes nothing.
+func (c *Call) planTransfer(x *Leg, number string) (*plannedTransfer, error) {
+	if err := c.mayControl(x); err != nil {
+		return nil, err
 	}
 	r := c.other(x)
 	if r == nil {
-		return ErrNotTwoParties
+		return nil, ErrNotTwoParties
 	}
 	if c.holder != nil && c.holder != x {
 		// The other party held the call through the API and is out of the
 		// bridge: it would wait for the target in silence and still count
 		// as holding once the target answers.
-		return ErrHeldByOther
+		return nil, ErrHeldByOther
 	}
 	if x.Device.ExtensionID == "" {
 		// Only an extension transfers; a provider's REFER is refused.
-		return ErrNotParty
+		return nil, ErrNotParty
 	}
 	ctx, cancel := c.e.command()
 	defer cancel()
 	u, err := c.Directory().Extension(ctx, x.Device.ExtensionID)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
+		return nil, fmt.Errorf("%w: %v", ErrTransferRefused, err)
 	}
 	routing, err := c.e.routing(ctx)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
+		return nil, fmt.Errorf("%w: %v", ErrTransferRefused, err)
 	}
 	d, err := Decide(ctx, c.Directory(), routing, u, x.Device, number, false)
 	if err != nil {
-		return fmt.Errorf("%w: %v", ErrTransferRefused, err)
+		return nil, fmt.Errorf("%w: %v", ErrTransferRefused, err)
+	}
+	switch d.Kind {
+	case DecideInternal:
+		if d.Destination.Kind == DestinationExtension && d.Destination.Extension.ID == u.ID {
+			return nil, ErrTransferRefused
+		}
+	case DecideOutbound, DecideEmergency:
+	default:
+		return nil, ErrTransferRefused
+	}
+	return &plannedTransfer{c: c, x: x, r: r, u: u, d: d, number: number}, nil
+}
+
+// carryOut makes the planned transfer. phone says the transfer came from
+// x's phone, which is then told it worked.
+func (t *plannedTransfer) carryOut(phone bool) error {
+	c, x, r, u, d, number := t.c, t.x, t.r, t.u, t.d, t.number
+	if x.Gone || c.ended || c.other(x) != r {
+		return ErrNotParty
 	}
 	f := c.e.features()
 	var app Application
 	switch d.Kind {
 	case DecideInternal:
-		if d.Destination.Kind == DestinationExtension && d.Destination.Extension.ID == u.ID {
-			return ErrTransferRefused
-		}
 		app = c.e.cfg.Route(c, d.Destination)
 		if rg, ok := app.(TimedRing); ok && f.TransferRingTimeout > 0 {
 			rg.SetRingTimeout(f.TransferRingTimeout)
@@ -277,15 +324,16 @@ func (e *Engine) join(x, y *Leg, phone, merge bool) error {
 		if merge || y != c2.caller || c2.rec.To.Number == "" {
 			return ErrNotAnswered
 		}
-		if c1.holder != nil && c1.holder != x {
-			// Checked before the ringing call ends, so it stays.
-			return ErrHeldByOther
+		// Everything that can refuse the transfer is checked before the
+		// ringing call ends, so a refused transfer leaves both calls.
+		t, err := c1.planTransfer(x, c2.rec.To.Number)
+		if err != nil {
+			return err
 		}
-		number := c2.rec.To.Number
 		y.Result = LegTransferred
 		c2.syncLeg(y)
 		c2.End(OutcomeCancelled, EndedByCaller, asterisk.CauseNormal)
-		return c1.blindTransfer(x, number, phone)
+		return t.carryOut(phone)
 	}
 	if err := c2.mayControl(y); err != nil {
 		return err
