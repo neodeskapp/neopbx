@@ -178,7 +178,7 @@
 		margin-inline-start: var(--space-3);
 	}
 	.trunk {
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.muted,
 	.skipped {

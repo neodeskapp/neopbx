@@ -306,7 +306,7 @@ The tunnel's WebSocket is `/ws/sites`, authenticated by the gateway's secret in 
 ### The command line
 
 `neopbx sites list|show|create|update|delete|code|unpair|status|devices|set-devices|phones|discovered`
-([cli-reference/sites.md](cli-reference/sites.md)).
+([neopbx sites](https://docs.neopbx.org/command-line/reference/sites)).
 
 ### The console
 

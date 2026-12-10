@@ -1484,6 +1484,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteLabel => '削除';
 
   @override
+  String get desktopAppLockHint => 'Windows Hello、Touch ID またはコンピューターのパスワードでアプリを開くことをロックします。着信と通知は引き続き表示されます。';
+
+  @override
+  String get desktopAppLockUnavailable => 'まずこのコンピューターで Windows Hello または Touch ID を設定してください。';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '$scheme リンクから';
   }
@@ -1498,13 +1504,39 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopLinkTitle => '電話リンクから発信';
 
   @override
+  String get desktopNameOnComputer => 'このコンピューターでの名前';
+
+  @override
+  String get desktopNotifyPermissionOff => 'コンピューターの設定で通知がオフになっています。';
+
+  @override
   String get desktopOpenLinks => '電話リンク (tel:、callto:、sip:) を NeoPBX で開く';
+
+  @override
+  String get desktopOpenSystemSettings => 'システム設定を開く';
 
   @override
   String get desktopRemoveFromComputer => 'このコンピューターから削除';
 
   @override
+  String get desktopRingToneSystem => 'デフォルト';
+
+  @override
   String get desktopSameAsComputer => 'コンピューターの設定に合わせる';
+
+  @override
+  String get desktopSessionsEndThisComputer => 'このコンピューターをこの電話システムからサインアウトします。後で再びサインインできます。';
+
+  @override
+  String get desktopSessionsThisComputer => 'このコンピューター';
+
+  @override
+  String get desktopSignOutComputer => 'このコンピューターからサインアウト';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return '再びサインインするまで、このコンピューターで $name からの通話を受けられなくなります。';
+  }
 
   @override
   String get desktopStartAtSignIn => 'このコンピューターにサインインしたら NeoPBX を起動する';

@@ -47,6 +47,10 @@ final class LiveCarPlayInterfaceController: CarPlayInterfaceControlling {
 /// Shows the model on the CarPlay screen and keeps it current: the tabs are updated in place
 /// (the driver's tab and the screens they opened stay), an opened screen is updated or closed
 /// when its row went away, and a tap sends the row's action id to Dart.
+///
+/// CarPlay's templates are not thread-safe: everything here runs on the main queue, where the
+/// scene's callbacks and the store's refreshes arrive. Each entry point checks it, so a caller
+/// on another thread stops at once instead of racing a refresh (#1080).
 final class CarPlaySceneCoordinator {
     let configuration: CarPlayConfiguration
     private let store: CarDataStore
@@ -79,6 +83,7 @@ final class CarPlaySceneCoordinator {
         interfaceController: CarPlayInterfaceControlling,
         initialDrivingRestricted: Bool = false
     ) -> CPTemplate? {
+        dispatchPrecondition(condition: .onQueue(.main))
         guard configuration.isCarPlayEnabled else {
             isSceneActive = false
             return nil
@@ -99,11 +104,13 @@ final class CarPlaySceneCoordinator {
     }
 
     func updateDrivingRestriction(_ isRestricted: Bool) {
+        dispatchPrecondition(condition: .onQueue(.main))
         guard isSceneActive else { return }
         reportState(connected: true, driving: isRestricted)
     }
 
     func disconnect() {
+        dispatchPrecondition(condition: .onQueue(.main))
         if let token = listenerToken {
             store.removeListener(token)
             listenerToken = nil
@@ -119,6 +126,7 @@ final class CarPlaySceneCoordinator {
 
     /// Applies the store's model to what the car shows.
     func refresh() {
+        dispatchPrecondition(condition: .onQueue(.main))
         guard isSceneActive, let controller = interfaceController else { return }
         let model = store.currentModel()
         if let tabBar = activeTabBar, !model.tabs.isEmpty, min(model.tabs.count, maxTabs) == tabCount, !model.blocked {
@@ -139,6 +147,7 @@ final class CarPlaySceneCoordinator {
 
     /// Opens a screen of the model, within CarPlay's depth of five templates.
     func open(_ screenId: String) {
+        dispatchPrecondition(condition: .onQueue(.main))
         guard
             isSceneActive,
             let controller = interfaceController,
@@ -159,6 +168,7 @@ final class CarPlaySceneCoordinator {
 
     /// A row tapped on the car: opens its screen or sends its action id.
     func tap(_ row: CarRowItem) {
+        dispatchPrecondition(condition: .onQueue(.main))
         if let target = row.screenId {
             open(target)
         } else if let action = row.actionId {

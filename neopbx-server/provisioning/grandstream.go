@@ -26,7 +26,7 @@ const provisioningXML = "application/xml; charset=utf-8"
 
 var (
 	grandstreamMACFile = regexp.MustCompile(`(?i)^cfg([0-9a-f]{12})\.xml$`)
-	grandstreamUA      = regexp.MustCompile(`(?i)^(?:Grandstream[ /]+)?((?:GRP|GXP|GHP|WP|DP|HT|GDS)[0-9]+[a-z0-9]*(?: V2| Pro)?)(?:[/ ;(]+([0-9]+(?:\.[0-9]+)+))?(?:$|[ ;(])`)
+	grandstreamUA      = regexp.MustCompile(`(?i)^(?:Grandstream[ /]+)?((?:GRP|GXP|GHP|GAC|WP|DP|HT|GDS)[0-9]+[a-z0-9]*(?: V2| Pro)?)(?:[/ ;(]+([0-9]+(?:\.[0-9]+)+))?(?:$|[ ;(])`)
 	agentMAC           = regexp.MustCompile(`(?i)\b(?:[0-9a-f]{12}|[0-9a-f]{2}(?::[0-9a-f]{2}){5}|[0-9a-f]{2}(?:-[0-9a-f]{2}){5})\b`)
 )
 
@@ -116,13 +116,20 @@ var grandstreamLacks = map[string]struct{ language, phonebook, keys, port bool }
 	"GHP6xx": {language: true, phonebook: true, keys: true},
 	"WP8x6":  {keys: true, port: true},
 	"WP8xx":  {keys: true, port: true},
+	// The GAC2570 (1.0.3.38) has MPKs, but NeoPBX sets no keys on a
+	// conference phone
+	"GAC2570": {keys: true},
 }
 
 // languageMap names the vendor map of a family's language codes: the
 // WP810/822/825 template writes Czech as cs and has no Swedish.
 func languageMap(m *Model) string {
-	if m.Family == "WP8xx" {
+	switch m.Family {
+	case "WP8xx":
 		return "language_wp8xx"
+	case "GAC2570":
+		// GAC2570 1.0.3.38: Czech is cz, Swedish sv
+		return "language_gac"
 	}
 	return "language"
 }
@@ -132,6 +139,15 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 	// alias templates, Account, Security, Network and Upgrade sections.
 	transport := map[string]string{TransportUDP: "UDP", TransportTCP: "TCP", TransportTLS: "Tls Or Tcp"}[p.Server.Transport]
 	srtp := map[string]string{SRTPOff: "Disabled", SRTPOptional: "Optional", SRTPRequired: "EnabledAndForced"}[p.Server.SRTP]
+	// The GAC2570 (Android, 1.0.3.38) writes TLS as TlsOrTcp, has no
+	// Optional SRTP and names a few settings its own way (gacNames)
+	gac := m.Family == "GAC2570"
+	if gac {
+		transport = strings.ReplaceAll(transport, " ", "")
+		if p.Server.SRTP == SRTPOptional {
+			srtp = "EnabledButNotForced"
+		}
+	}
 	if m.Family == "WP8xx" && p.Server.SRTP == SRTPOff {
 		// WP810/822/825 1.0.11.86: "No, EnabledButNotForced, ..."
 		srtp = "No"
@@ -157,7 +173,11 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 		set("name", firstString(l.Label, l.Extension))
 		set("sip.server.1.address", server)
 		set("sip.userid", l.User)
-		set("sip.subscriber.userid", l.User)
+		if gac {
+			set("sip.subscriber.userId", l.User)
+		} else {
+			set("sip.subscriber.userid", l.User)
+		}
 		set("sip.subscriber.password", l.Password)
 		set("sip.subscriber.name", l.DisplayName)
 		set("sip.voicemail.number", l.VoicemailNumber)
@@ -167,8 +187,11 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 		set("sip.validate.certificationChain", gsYes(p.Server.Transport == TransportTLS))
 		set("audio.srtpMode", srtp)
 		set("call.autoAnswer", gsYes(l.AutoAnswer))
-		// Header-based auto answer needs a trusted sender policy.
-		set("intercom.allowAutoAnswer", "No")
+		// Header-based auto answer needs a trusted sender policy. The
+		// GAC2570 has no such setting.
+		if !gac {
+			set("intercom.allowAutoAnswer", "No")
+		}
 		if m.Family == "GRP26xx" || m.Family == "GRP26xx Pro" {
 			set("sip.notify.checksync.defaultreboot.enable", "No")
 		}
@@ -184,7 +207,11 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 			set(fmt.Sprintf("codec.choice.%d", slot), codec)
 		}
 	}
-	c.set("security.minimum.TLS.version", "TLS_1_"+strings.TrimPrefix(p.Server.TLSMinVersion, "1."))
+	if gac {
+		c.set("security.tls.minversion", "TLS_1_"+strings.TrimPrefix(p.Server.TLSMinVersion, "1."))
+	} else {
+		c.set("security.minimum.TLS.version", "TLS_1_"+strings.TrimPrefix(p.Server.TLSMinVersion, "1."))
+	}
 	if p.AdminPassword != "" {
 		c.set("users.admin.password", p.AdminPassword)
 	}
@@ -198,20 +225,31 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 	if p.Country != "" {
 		warn("Grandstream call-progress tones need individual tone definitions")
 	}
-	if zone := lookup(v, "timezone", p.TimeZone, "time zone", warn); zone != "" {
+	zones := "timezone"
+	if gac {
+		// The GAC2570 takes a zone name from its own list
+		zones = "timezone_gac"
+	}
+	if zone := lookup(v, zones, p.TimeZone, "time zone", warn); zone != "" {
 		c.set("dateTime.timezone", zone)
 		c.set("dateTime.override.dhcp.allowOption2", "No")
 	}
-	for i, host := range p.NTPServers[:min(2, len(p.NTPServers))] {
+	servers := 2
+	if gac {
+		servers = 1
+	}
+	for i, host := range p.NTPServers[:min(servers, len(p.NTPServers))] {
 		c.set(fmt.Sprintf("dateTime.ntp.server.%d", i+1), host)
 	}
 	if len(p.NTPServers) > 0 {
 		c.set("dateTime.override.dhcp.allowOption42", "No")
 	}
-	if len(p.NTPServers) > 2 {
-		warn("Grandstream phones take two time servers")
+	if len(p.NTPServers) > servers {
+		warn("the Grandstream %s takes %s", m.Name, map[int]string{1: "one time server", 2: "two time servers"}[servers])
 	}
-	if p.NTPIntervalSeconds > 0 {
+	if gac && p.NTPIntervalSeconds > 0 {
+		warn("the Grandstream %s keeps its own NTP update interval", m.Name)
+	} else if p.NTPIntervalSeconds > 0 {
 		minutes := (p.NTPIntervalSeconds + 59) / 60
 		if minutes >= 5 {
 			c.set("dateTime.ntp.updateInterval", strconv.Itoa(minutes))
@@ -238,7 +276,10 @@ func (c *grandstreamConfig) desktop(v *Vendor, m *Model, p *Profile, warn func(s
 		}
 	} else {
 		c.set("network.lldp.enable", gsYes(p.Network.LLDP))
-		c.set("network.port.eth.1.vlan.enable", gsYes(p.Network.VLANID != 0))
+		if !gac {
+			// The GAC2570 tags when the tag is not 0
+			c.set("network.port.eth.1.vlan.enable", gsYes(p.Network.VLANID != 0))
+		}
 		c.set("network.port.eth.1.vlan.tag", strconv.Itoa(p.Network.VLANID))
 		c.set("network.port.eth.1.vlan.priority", strconv.Itoa(p.Network.VLANPriority))
 	}

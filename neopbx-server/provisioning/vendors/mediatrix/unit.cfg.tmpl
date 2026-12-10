@@ -1,0 +1,94 @@
+# NeoPBX writes this script for the Mediatrix {{.ModelName}} {{.MACColons}} alone. It holds the SIP passwords
+# and is sent only over HTTPS. Parameters named after the DGW 50.4 Reference Guide.
+
+# Configuration scripts: this file, at start, on check-sync and on a timer
+Conf.ScriptsTransferProtocol = "Https"
+Conf.ScriptsTransferSrvHostname = {{q .Host}}
+Conf.ScriptsLocation = {{q .Location}}
+Conf.ScriptGenericFileName = ""
+Conf.ScriptSpecificFileName = {{q .File}}
+Conf.ScriptsTransferOnRestartEnable = "Enable"
+{{- if .ResyncInterval}}
+Conf.ScriptsTransferPeriodicEnable = "Enable"
+Conf.ScriptsTransferPeriodicTimeUnit = {{q .ResyncUnit}}
+Conf.ScriptsTransferInterval = "{{.ResyncInterval}}"
+{{- else}}
+Conf.ScriptsTransferPeriodicEnable = "Disable"
+{{- end}}
+Hoc.HttpUaHeaderFormat = "%product%/v%version% %profile% %mac%"
+
+# SIP: one gateway, NeoPBX as proxy and registrar
+SipEp.Gateway.DeleteAllRows
+SipEp.InsertGateway Name=default
+SipEp.DefaultStaticProxyHomeDomainHost = {{q .Proxy}}
+SipEp.DefaultStaticRegistrarServerHost = {{q .Proxy}}
+SipEp.DefaultRegistrationProposedExpirationValue = "{{.Server.RegisterSeconds}}"
+SipEp.TransportConfig[GatewayName=default].UdpEnable = "{{if eq .Transport "udp"}}Enable{{else}}Disable{{end}}"
+SipEp.TransportConfig[GatewayName=default].TcpEnable = "{{if eq .Transport "tcp"}}Enable{{else}}Disable{{end}}"
+SipEp.TransportConfig[GatewayName=default].TlsEnable = "{{if eq .Transport "tls"}}Enable{{else}}Disable{{end}}"
+SipEp.GwEventHandling[GatewayName=default].CheckSync = "TransferScript"
+SipEp.GwEventHandling[GatewayName=default].Reboot = "Restart"
+SipEp.Authentication.DeleteAllRows
+{{- if gt (len .Ports) 20}}
+SipEp.InsertAuthentication Number={{sub (len .Ports) 20}}
+{{- end}}
+{{- range $i, $p := .Ports}}
+
+# Port {{$p.EpID}}
+SipEp.UserAgent[EpId={{$p.EpID}}].Username = {{q $p.User}}
+SipEp.UserAgent[EpId={{$p.EpID}}].FriendlyName = {{q $p.Name}}
+SipEp.UserAgent[EpId={{$p.EpID}}].Register = "Enable"
+SipEp.Authentication[Index={{inc $i}}].CriteriaSelection = "Endpoint"
+SipEp.Authentication[Index={{inc $i}}].EpId = {{q $p.EpID}}
+SipEp.Authentication[Index={{inc $i}}].ValidateRealm = "Disable"
+SipEp.Authentication[Index={{inc $i}}].Username = {{q $p.User}}
+SipEp.Authentication[Index={{inc $i}}].Password = {{q $p.Password}}
+CRout.AutoRouting[EpId={{$p.EpID}}].Autoroutable = "Enable"
+CRout.AutoRouting[EpId={{$p.EpID}}].AutoRoutingGateway = "default"
+{{- end}}
+{{- range .Unused}}
+
+# Port {{.}}: not used
+SipEp.UserAgent[EpId={{.}}].Register = "Disable"
+SipEp.UserAgent[EpId={{.}}].Username = ""
+CRout.AutoRouting[EpId={{.}}].Autoroutable = "Disable"
+{{- end}}
+
+# Call routing: each port to and from the gateway
+CRout.AutoRoutingEnable = "Enable"
+CRout.ApplyConfig
+
+# Media: voice codecs by priority (10 the highest), DTMF as RTP events, SRTP with SDES
+{{- range .Codecs}}
+Mipt.DefaultCodec{{.Name}}VoiceEnable = "{{.Enable}}"
+{{- if eq .Enable "Enable"}}
+Mipt.DefaultCodec{{.Name}}VoicePriority = "{{.Priority}}"
+{{- end}}
+{{- end}}
+Mipt.DefaultDtmfTransportMethod = "OutOfBandUsingRtp"
+Mipt.DefaultDtmfTransportPayloadType = "101"
+Mipt.DefaultSecurityRtpMode = {{q .RtpMode}}
+Mipt.DefaultSecurityKeyManagement = "Sdes"
+
+# Fax: T.38, and G.711 as clear channel when the other side refuses T.38
+Mipt.DefaultCodecT38DataEnable = "Enable"
+Mipt.DefaultCodecG711AlawDataEnable = "Enable"
+Mipt.DefaultCodecG711MulawDataEnable = "Enable"
+SipEp.BehaviorOnT38InviteNotAccepted[SipErrorCode=488].Behavior = "ReInviteForClearChannelOnly"
+SipEp.BehaviorOnT38InviteNotAccepted[SipErrorCode=415].Behavior = "ReInviteForClearChannelOnly"
+{{- if or .TimeZone .NTP}}
+
+# Time
+{{- if .TimeZone}}
+Hoc.StaticTimeZone = {{q .TimeZone}}
+{{- end}}
+{{- if .NTP}}
+Hoc.SntpConfigSource = "Static"
+Hoc.StaticSntpServers[Priority=1].HostName = {{q .NTP}}
+{{- end}}
+{{- end}}
+{{- if .Syslog}}
+
+# Log
+Nlm.SyslogRemoteHost = {{q .Syslog}}
+{{- end}}

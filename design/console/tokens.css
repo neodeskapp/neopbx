@@ -1,7 +1,7 @@
 /* NeoPBX console, Rail: design tokens. Extended from Quiet (../quiet/tokens.json).
-   Flat (README.md): a page is one surface. No tints and no card radii; fill,
-   hover and pressed fill controls and states, raised and shadow are only for
-   layers that float (menus, sheets, dialogs, toasts). */
+   Flat (README.md): a page is one surface. No tints, no card radii and no
+   shadows; fill and pressed fill the open entry and area, raised is the
+   surface of layers that float (menus, sheets, dialogs, toasts). */
 :root {
   color-scheme: light;
   --np-bg: #ffffff;
@@ -41,7 +41,6 @@
   --np-teal: #0f9e96;
   --np-focus: #1f6feb;
   --np-scrim: rgb(20 26 23 / 0.28);
-  --np-shadow: 0 12px 40px rgb(20 28 24 / 0.16);
 
   --np-font-display: "Funnel Display", "IBM Plex Sans", system-ui, sans-serif;
   --np-font-text: "IBM Plex Sans", system-ui, sans-serif;
@@ -61,7 +60,6 @@
   --np-size-6: 36px;
   --np-line-6: 42px;
 
-  --np-radius-s: 8px;
   --np-radius-round: 999px;
 
   --np-space-1: 4px;
@@ -127,7 +125,6 @@
     --np-teal: #3fd0c4;
     --np-focus: #58a6ff;
     --np-scrim: rgb(0 0 0 / 0.56);
-    --np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
   }
 }
 
@@ -170,7 +167,6 @@
   --np-teal: #3fd0c4;
   --np-focus: #58a6ff;
   --np-scrim: rgb(0 0 0 / 0.56);
-  --np-shadow: 0 12px 40px rgb(0 0 0 / 0.6);
 }
 
 @media (prefers-reduced-motion: reduce) {
