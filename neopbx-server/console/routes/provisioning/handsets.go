@@ -35,9 +35,17 @@ type handsetView struct {
 	ExtensionName   string `json:"extension_name"`
 }
 
+// A handset whose device left the base's department (its extension
+// moved) rings for nobody, and the base's admins see nothing of the
+// other department through it: only its slot, so they can give it an
+// extension again or remove it.
 func handsetViews(ph prov.Phone) []handsetView {
 	out := []handsetView{}
 	for _, h := range ph.Handsets {
+		if h.DepartmentID != ph.DepartmentID {
+			out = append(out, handsetView{Slot: h.Slot})
+			continue
+		}
 		out = append(out, handsetView{Slot: h.Slot, DeviceID: h.DeviceID, DeviceName: h.DeviceName,
 			ExtensionNumber: h.ExtensionNumber, ExtensionName: h.ExtensionName})
 	}
