@@ -33,7 +33,7 @@ the recommended transport is offered and whether a citation names a source.
 | `label_key` | The variant in plain words for the console's choice, a key of `providers.variants.*` (encrypted, unencrypted, fixed address, ...). Variants of the same mode need one, each a different one. |
 | `mode` | `register` uses SIP registration. `address` uses a known peer. |
 | `login_per_number` | Every number of the account registers by itself (consumer and small-office lines, AGFEO's "MSN" accounts). A line then carries one number; see [Accounts with one login per number](#accounts-with-one-login-per-number). |
-| `registrar`, `peer` | Service address for the matching mode. Set a published `host` or name the administrator's `input` field. `dns` values are `address` for direct address records, `srv`, `naptr_srv` for NAPTR then SRV, and `via_proxy` when the service name is a SIP domain reached through the outbound proxy. |
+| `registrar`, `peer` | Service address for the matching mode. Set a published `host` (a host name, an IPv4 address or an IPv6 address without brackets) or name the administrator's `input` field. `dns` values are `address` for direct address records, `srv`, `naptr_srv` for NAPTR then SRV, and `via_proxy` when the service name is a SIP domain reached through the outbound proxy. |
 | `outbound_proxy` | A separate signaling destination, using the same address fields. |
 | `match` | Additional inbound peers. Each entry is a hostname, IP address or CIDR range. |
 | `transports` | One entry per offered `protocol` (`udp`, `tcp`, `tls`). `port` and `alternate_ports` describe the service ports. `host` can override the service host. `proxy_port` is the proxy port. `use_outbound_proxy` can turn off the shared proxy for one transport. `scheme` records a SIP URI scheme when specified. |
@@ -125,7 +125,7 @@ the providers package's tests fail when it is not what the templates say.
 
 ### Germany
 
-71 products of 51 providers.
+73 products of 53 providers.
 
 | Provider | Product | Template | How it connects | Also found as |
 |---|---|---|---|---|
@@ -167,6 +167,7 @@ the providers package's tests fail when it is not what the templates say.
 | lünecom | Telefonie (Glasfaser) | [`luenecom-telefonie`](../neopbx-server/providers/templates/de/luenecom-telefonie.json) | `registration` registers over UDP |  |
 | M-net | SIP-Trunk Basic | [`mnet-sip-trunk-basic`](../neopbx-server/providers/templates/de/mnet-sip-trunk-basic.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
 | M-net | SIP-Trunk Premium | [`mnet-sip-trunk-premium`](../neopbx-server/providers/templates/de/mnet-sip-trunk-premium.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
+| MAINGAU Energie | Glasfaser Telefonie | [`maingau-glasfaser`](../neopbx-server/providers/templates/de/maingau-glasfaser.json) | `registration` registers over UDP with SRTP |  |
 | NFON | SIP Trunk Flexx | [`nfon-sip-trunk`](../neopbx-server/providers/templates/de/nfon-sip-trunk.json) | `registration` registers over UDP, TCP; `fixed-ip` by address over UDP | Deutsche Telefon Standard, DTS, Cloudya |
 | Northern Access | SIP-Trunk and SIP user | [`northern-access-sip-trunk`](../neopbx-server/providers/templates/de/northern-access-sip-trunk.json) | `registration` registers over UDP, TCP, TLS |  |
 | outbox | OFFICEConnect SIP trunk and SIP account | [`outbox-officeconnect`](../neopbx-server/providers/templates/de/outbox-officeconnect.json) | `registration` registers over UDP | siplogin, outbox AG |
@@ -183,6 +184,7 @@ the providers package's tests fail when it is not what the templates say.
 | sipgate | trunking | [`sipgate-trunking`](../neopbx-server/providers/templates/de/sipgate-trunking.json) | `tls` registers over TLS with SRTP; `udp` registers over UDP |  |
 | sipload | SIP account and SIP trunk | [`sipload`](../neopbx-server/providers/templates/de/sipload.json) | `registration` registers over UDP |  |
 | Stadtwerke Karlsruhe | KA Glasfaser Telefonie | [`stadtwerke-karlsruhe-telefonie`](../neopbx-server/providers/templates/de/stadtwerke-karlsruhe-telefonie.json) | `registration` registers over UDP | KA Glasfaser |
+| Stadtwerke Marburg | Glasfaser Telefonie | [`stadtwerke-marburg-glasfaser`](../neopbx-server/providers/templates/de/stadtwerke-marburg-glasfaser.json) | `registration` registers over UDP with SRTP |  |
 | Stadtwerke Neustrelitz | Telefonie (Glasfaser) | [`neustrelitz-telefonie`](../neopbx-server/providers/templates/de/neustrelitz-telefonie.json) | `registration` registers over UDP | Landwerke M-V Breitband, Regionales Netz |
 | Stadtwerke Pforzheim | Telefonie (Glasfaser) | [`swp-telefonie`](../neopbx-server/providers/templates/de/swp-telefonie.json) | `registration` registers over UDP, TCP | SWP |
 | Stadtwerke Soest | Glasfaser Telefonie | [`stadtwerke-soest-telefonie`](../neopbx-server/providers/templates/de/stadtwerke-soest-telefonie.json) | `registration` registers over UDP, TCP, one login per number |  |
@@ -248,7 +250,6 @@ the providers package's tests fail when it is not what the templates say.
 | NetCom BW (also the former TK Lindau lines) | The SIP trunk specification and the guide for an own router on netcom-bw.de refuse automated reading (HTTP 403 behind a bot check); not reviewed yet. |
 | LEONET own network (outside LEO REGIO) | LEONET's guide takes the registrar from the customer letter and names no transport. LEO REGIO lines have template `leonet-leo-regio`. [FRITZ!Box guide](https://leonet.de/wp-content/uploads/2024/04/LEONET_Installationsanleitung_AVM_FritzBox.pdf) |
 | GVG Glasfaser (nordischnet, teranet), Netcom Kassel | Their guides register the number without its area code, such as 12345678, with a separate user name (on sip.2prov.net and netcomcity.de). The template format cannot write a number without its area code yet. [GVG FRITZ!Box guide](https://www.nordischnet.de/service/downloads/ia), [Netcom Kassel guide](https://www.netcom-kassel.de/dokumente/Allgemeine_Informationen/Einrichtung_Telefondienst_Netcom.pdf) |
-| Stadtwerke Marburg and MAINGAU Energie fibre | Their guides name the 1&1 Versatel registrar versatel.sip with an IPv6 address as proxy. The template format takes host names and IPv4 addresses only. [Stadtwerke Marburg guide](https://www.stadtwerke-marburg.de/fileadmin/user_upload/Downloads_Infomaterial/Infomaterial_Kommunikation/Glasfaser/Anleitung_f%C3%BCr_die_Konfiguration_einer_FritzBox_ua_01.pdf) |
 | Stadtwerke Freudenstadt | The guide names registrar.inf.komdsl.de and the proxy proxy.inf.dsl.de, which does not resolve in public DNS (DNS, 2026-12-10). [Router guide](https://www.stadtwerke-freudenstadt.de/media/site/e9021ca4ce-1639664227/routerinstallation-fritzbox7490.pdf) |
 | SachsenEnergie (SachsenNet DSL), Stadtwerke Lünen, Stadtwerke Buxtehude, TKRZ | Their guides for an own router take the registrar and proxy from the customer's letter. |
 | Stadtwerke Bamberg (baMbit, BürgerNet), Stadtwerke Kaltenkirchen (KakiConnect) | Their guides cover routers they provision themselves; no SIP settings are published. |
