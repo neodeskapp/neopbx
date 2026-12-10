@@ -284,6 +284,13 @@ func TestAnotherDepartmentMayNotTakeAParkedCall(t *testing.T) {
 	w.dir.AddExtension(Extension{ID: "alice", Number: "201", Name: "Alice Example", DepartmentID: "sales"})
 	w.dir.AddExtension(Extension{ID: "bob", Number: "202", Name: "Bob Example", DepartmentID: "sales"})
 	w.dir.AddExtension(Extension{ID: "carol", Number: "203", Name: "Carol Example", DepartmentID: "support"})
+	// The slot refuses carol while it is empty too: the refusal says
+	// nothing about whether a call waits there (#352).
+	w.c1.Dial("701")
+	w.settle()
+	if rec := w.call("c1"); rec.Outcome != OutcomePickupRefused {
+		t.Errorf("carol's call to the empty slot ended with %s", rec.Outcome)
+	}
 	w.talking()
 	w.b1.Transfer("701")
 	w.settle()
@@ -292,7 +299,7 @@ func TestAnotherDepartmentMayNotTakeAParkedCall(t *testing.T) {
 	if w.c1.TalksTo(w.a1) {
 		t.Fatal("carol of another department took the call")
 	}
-	if rec := w.call("c2"); rec.Outcome != OutcomePickupRefused {
+	if rec := w.call("c3"); rec.Outcome != OutcomePickupRefused {
 		t.Errorf("carol's call ended with %s", rec.Outcome)
 	}
 	if n := len(w.parked("s1")); n != 1 {
