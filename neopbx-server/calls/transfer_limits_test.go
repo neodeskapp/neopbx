@@ -4,6 +4,7 @@ package calls_test
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 // at all to a number in spent.
 type limitGuard struct {
 	max   int
+	mu    sync.Mutex
 	spent map[string]bool
 }
 
@@ -25,10 +27,19 @@ func (g *limitGuard) Admit(_ engine.Extension, e164 string, live int) string {
 	if g.max > 0 && live >= g.max {
 		return engine.GuardTooManyCalls
 	}
+	g.mu.Lock()
+	defer g.mu.Unlock()
 	if g.spent[e164] {
 		return engine.GuardDailyMinutes
 	}
 	return ""
+}
+
+// spend uses up the minutes to e164 while calls are up.
+func (g *limitGuard) spend(e164 string) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.spent[e164] = true
 }
 
 func (g *limitGuard) MaxDuration(engine.Extension) time.Duration { return 0 }
@@ -68,7 +79,7 @@ func TestATransferToARingingOutsideCallFollowsTheCallLimits(t *testing.T) {
 			_, err = pbx.Carrier.WaitRecord(ctx, func(r carriersim.Record) bool { return r.Number == national })
 			must(t, err)
 			if tc.refused {
-				tc.guard.spent[target] = true
+				tc.guard.spend(target)
 			}
 
 			err = in.AttendedTransferTo(ctx, consult, national)
@@ -117,4 +128,50 @@ func TestATransferToARingingOutsideCallFollowsTheCallLimits(t *testing.T) {
 			pbx.AssertIdle(ctx)
 		})
 	}
+}
+
+// A transfer a call limit refuses leaves both of bob's calls as they
+// were, each with audio both ways: the outside number answers the
+// consultation call and talks to bob, then bob holds it and talks to
+// alice again (#1140).
+func TestARefusedTransferToARingingOutsideCallKeepsBothCallsWithAudio(t *testing.T) {
+	t.Parallel()
+	guard := &limitGuard{spent: map[string]bool{}}
+	pbx := calls.Start(t, outsideSetup(func(r *engine.Routing) { r.Guard = guard }))
+	ctx := pbx.WaitRegistered()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	number := carriersim.PhoneNumber(1)
+	national := "0" + number[3:]
+	first, in := answered(t, pbx)
+	must(t, in.Hold(ctx))
+	consult, err := pbx.Phone("b1").Dial(ctx, national)
+	must(t, err)
+	ringing, err := outside.WaitCall(ctx)
+	must(t, err)
+	must(t, ringing.Ring(ctx))
+	must(t, consult.WaitRinging(ctx))
+	guard.spend(number)
+
+	if err := in.AttendedTransferTo(ctx, consult, national); err == nil {
+		if code, err := in.WaitTransferResult(ctx); err != nil || code < 300 {
+			t.Fatalf("bob's transfer: %d %v, want it refused", code, err)
+		}
+	}
+	must(t, ringing.Answer(ctx))
+	must(t, consult.WaitAnswered(ctx))
+	must(t, consult.HearsOnly(ctx, outside.Tone()))
+	must(t, ringing.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, consult.Hold(ctx))
+	must(t, in.Resume(ctx))
+	must(t, in.HearsOnly(ctx, pbx.Phone("a1").Tone()))
+	must(t, first.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	if recs, err := pbx.Carrier.Records(ctx); err != nil || len(recs) != 1 {
+		t.Errorf("the carrier saw %+v %v, want only the consultation call", recs, err)
+	}
+	must(t, consult.Hangup(ctx))
+	must(t, ringing.WaitEnded(ctx))
+	must(t, first.Hangup(ctx))
+	must(t, in.WaitEnded(ctx))
+	pbx.AssertIdle(ctx)
 }
