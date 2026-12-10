@@ -18,25 +18,31 @@ import (
 // stopped. The device may not call outside at all and every outside
 // number is blocked, so only the emergency path can carry these calls.
 var emergencyForms = map[string]string{
-	"112":         "112",
-	"110":         "110",
-	"0112":        "112",
-	"00112":       "112",
-	"+49112":      "112",
-	"+490112":     "112",
-	"0049112":     "112",
-	"00490112":    "112",
-	"00049112":    "112",
-	"49112":       "112",
-	"490112":      "112",
-	"+49110":      "110",
-	"+49-112":     "112",
-	"+49(0)112":   "112",
-	"+49%20112":   "112", // a space, as a SIP URI carries it
-	"0049-11-2":   "112",
-	"+49.0.112":   "112",
-	"(0049)(112)": "112",
-	"(0)112":      "112",
+	"112":          "112",
+	"110":          "110",
+	"0112":         "112",
+	"00112":        "112",
+	"+49112":       "112",
+	"+490112":      "112",
+	"0049112":      "112",
+	"00490112":     "112",
+	"00049112":     "112",
+	"+112":         "112",
+	"+49110":       "110",
+	"+49-112":      "112",
+	"+49(0)112":    "112",
+	"+49%20112":    "112", // a space, as a SIP URI carries it
+	"+49%C2%A0112": "112", // a no-break space
+	"0049-11-2":    "112",
+	"+49.0.112":    "112",
+	"(0049)(112)":  "112",
+	"(0)112":       "112",
+	// The caller's number hidden or shown for one call.
+	"#31#112":        "112",
+	"#31#+49112":     "112",
+	"*31#0049%20110": "110",
+	// Any host after the number.
+	"sip:+49112@elsewhere.invalid": "112",
 }
 
 func emergencyFormsSetup(noEngine bool) calls.Setup {
@@ -95,7 +101,11 @@ func TestEveryFormOfAnEmergencyNumberReachesTheEmergencySink(t *testing.T) {
 // failsafe they are refused, and the emergency sink never hears of them.
 func TestNumbersThatOnlyLookLikeAnEmergencyNumberAreNotOne(t *testing.T) {
 	t.Parallel()
-	lookalikes := []string{"1120", "112112", "+491120", "+4930112", "049112", "+43112", "0043112", "+1112"}
+	lookalikes := []string{"1120", "112112", "+491120", "+4930112", "049112", "+43112", "0043112", "+1112",
+		// E.164 without its plus is a local number with an area code.
+		"49112", "490110",
+		// Two codes before 112.
+		"#31#*31#112"}
 	for _, mode := range []string{"engine", "failsafe"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()

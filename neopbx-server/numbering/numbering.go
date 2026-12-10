@@ -15,6 +15,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"regexp"
 	"slices"
 	"sort"
@@ -289,15 +290,54 @@ func clean(s string) string {
 	}, strings.TrimSpace(s))
 }
 
+// EmergencyDigits are the bytes an emergency form is made of, and
+// EmergencySeparators the bytes people write numbers with (spaces, also
+// the no-break space, tabs, hyphens, dots, slashes and brackets). Emergency
+// drops the separators before it compares; a dialled string with any other
+// byte is no emergency number. The failsafe dialplan does the same with
+// Asterisk's FILTER (package astconf), so the engine and the failsafe take
+// exactly the same strings.
+const (
+	EmergencyDigits     = "0123456789*#+"
+	EmergencySeparators = " \t\n\v\f\r-./() "
+)
+
+// EmergencyKey is a dialled string without separators, as Emergency
+// compares it with the forms; false when it holds a byte that is neither a
+// separator nor in EmergencyDigits. It works on bytes, as FILTER does.
+func EmergencyKey(dialled string) (string, bool) {
+	var b strings.Builder
+	for i := 0; i < len(dialled); i++ {
+		c := dialled[i]
+		switch {
+		case strings.IndexByte(EmergencyDigits, c) >= 0:
+			b.WriteByte(c)
+		case strings.IndexByte(EmergencySeparators, c) >= 0:
+		default:
+			return "", false
+		}
+	}
+	return b.String(), true
+}
+
 // Emergency reports whether a dialled string is an emergency number of the
-// plan in any form EmergencyForms lists, written with or without spaces,
-// hyphens, dots, slashes and brackets, and returns the number to send
-// ("0112", "+49 (0) 112" and "0049-112" give "112"). Only whole forms
-// match: "1120" or "112 5" is no emergency number.
+// plan in any form EmergencyForms lists, written with or without
+// separators (EmergencySeparators), and returns the number to send
+// ("0112", "+49 (0) 112", "#31#0049-112" give "112"). Only whole forms
+// match: "1120", "112 5", "112,1" or "11x2" is no emergency number.
 func (p *Plan) Emergency(dialled string) (string, bool) {
-	n, ok := p.EmergencyForms()[clean(dialled)]
+	key, ok := EmergencyKey(dialled)
+	if !ok {
+		return "", false
+	}
+	n, ok := p.EmergencyForms()[key]
 	return n, ok
 }
+
+// clirCodes are the codes of 3GPP TS 22.030 (annex B) that hide (#31#) or
+// show (*31#) the caller's number for one call. An emergency call always
+// shows it, so an emergency number after one of them is still one.
+var clirCodes = []string{"#31#", "*31#"}
 
 // EmergencyForms maps every form in which a phone, an app, a link or a
 // redial can carry an emergency number of the plan to the number itself.
@@ -305,38 +345,53 @@ func (p *Plan) Emergency(dialled string) (string, bool) {
 //
 //   - N, and N after the national prefix ("0112")
 //   - in international form, with the national prefix kept by mistake or
-//     not: after "+" and the country code ("+49112", "+490112"), after the
-//     international prefix and the country code ("0049112", "00490112"),
-//     and after the country code alone, as E.164 without its plus
-//     ("49112", "490112")
+//     not: after "+" and the country code ("+49112", "+490112"), and after
+//     the international prefix and the country code ("0049112",
+//     "00490112")
+//   - N after "+" or the international prefix alone ("+112", "00112"):
+//     no number of any country is that short, so it cannot be another one
 //   - the national and the 00 forms after a dialled prefix, such as an
-//     outside-line 0 ("0112", "00112", "00049112"); not the forms after
-//     the country code alone, which would read as a national number
-//     ("049112")
+//     outside-line 0 ("0112", "00112", "00049112", "000490112")
+//   - each of these after a code that hides or shows the caller's number
+//     for one call (the plan's anonymous prefixes and clirCodes:
+//     "#31#112", "*31#+49112")
+//
+// Not the forms after the country code alone, E.164 without its plus
+// ("49112"): with an area code that is a local number, and NeoPBX reads
+// no other number that way either.
 //
 // Everything comes from the plan's emergency numbers, its prefixes and
 // its country code; no form is kept by hand.
 func (p *Plan) EmergencyForms() map[string]string {
-	out := map[string]string{}
+	base := map[string]string{}
 	for _, n := range p.EmergencyPlan.Numbers {
+		base["+"+n] = n
+		base[p.InternationalPrefix+n] = n
 		national := []string{n}
 		if p.NationalPrefix != "" {
 			national = append(national, p.NationalPrefix+n)
 		}
 		for _, f := range national {
-			out["+"+p.CountryCode+f] = n
-			out[p.CountryCode+f] = n
+			base["+"+p.CountryCode+f] = n
 			for _, g := range []string{f, p.InternationalPrefix + p.CountryCode + f} {
-				out[g] = n
+				base[g] = n
 				for _, pre := range p.EmergencyPlan.DialledPrefixes {
-					out[pre+g] = n
+					base[pre+g] = n
 				}
 			}
 		}
 	}
 	// A number of the plan is never the form of another one.
 	for _, n := range p.EmergencyPlan.Numbers {
-		out[n] = n
+		base[n] = n
+	}
+	out := maps.Clone(base)
+	for _, pre := range slices.Concat(clirCodes, p.AnonymousPrefixes) {
+		for f, n := range base {
+			if _, own := out[pre+f]; !own {
+				out[pre+f] = n
+			}
+		}
 	}
 	return out
 }

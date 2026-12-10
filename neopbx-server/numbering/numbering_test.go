@@ -1,6 +1,7 @@
 package numbering
 
 import (
+	"maps"
 	"testing"
 )
 
@@ -120,47 +121,67 @@ func TestGermanCallerNumbersFromProviders(t *testing.T) {
 
 func TestGermanEmergencyNumbers(t *testing.T) {
 	p := germany(t)
+	// The forms, written out here from what phones, apps, links and
+	// redials send, not from EmergencyForms: the list must be exactly
+	// this.
+	want := map[string]string{}
+	for _, n := range []string{"110", "112"} {
+		for _, f := range []string{
+			n, "0" + n, // the national or an outside-line 0
+			"+" + n, "00" + n, // a plus or 00 before the bare number
+			"+49" + n, "+490" + n, "0049" + n, "00490" + n, // international, also with the trunk 0
+			"00049" + n, "000490" + n, // an outside-line 0 before the 00 forms
+		} {
+			for _, pre := range []string{"", "#31#", "*31#"} { // hidden or shown number for one call
+				want[pre+f] = n
+			}
+		}
+	}
+	if got := p.EmergencyForms(); !maps.Equal(got, want) {
+		for f, n := range want {
+			if got[f] != n {
+				t.Errorf("form %s of %s is missing", f, n)
+			}
+		}
+		for f := range got {
+			if _, ok := want[f]; !ok {
+				t.Errorf("%s is a form, want none", f)
+			}
+		}
+	}
 	for in, want := range map[string]string{
-		"110": "110", "112": "112", " 112 ": "112",
-		// The outside-line 0, or the national prefix.
-		"0110": "110", "0112": "112",
-		// E.164 with and without the plus, with 00, and with the
-		// national 0 kept by mistake.
-		"+49112": "112", "+49 112": "112", "+49110": "110", "+490112": "112", "+49 (0) 112": "112",
-		"0049112": "112", "0049 112": "112", "00490112": "112",
-		"49112": "112", "490112": "112",
-		// As a tel: link or a contact writes it.
-		"+49-112": "112", "+49.112": "112", "(0)112": "112", "0049/112": "112",
-		// An outside-line 0 before the forms without a plus.
-		"00112": "112", "00049112": "112", "000490112": "112",
+		"110": "110", "112": "112", " 112 ": "112", "\t112\n": "112",
+		"+49 112": "112", "+49 (0) 112": "112", "0049 112": "112",
+		// As a tel: link or a contact writes it, also with a no-break
+		// space.
+		"+49-112": "112", "+49.112": "112", "(0)112": "112", "0049/112": "112", "+49\u00a0112": "112",
+		"#31# +49 112": "112", "*31#0049-110": "110",
 	} {
 		if got, ok := p.Emergency(in); !ok || got != want {
 			t.Errorf("Emergency(%q) = %q, %v; want %q", in, got, ok, want)
 		}
 	}
-	// Numbers that only look like one.
+	// Numbers that only look like one, and forms with something that is
+	// no separator.
 	for _, in := range []string{
 		"111", "1120", "1121", "112112", "116117", "11", "",
-		"+491120", "+4911", "+49 30 112", "+43112", "0043112", "+1112", "+112",
+		"+491120", "+4911", "+49 30 112", "+43112", "0043112", "+1112",
+		// E.164 without its plus: a local number with an area code.
+		"49112", "490112", "49110", "490110",
 		"491123", "4912", "4900112", "+4900112", "0+49112", "#31#112x", "049112", "0490112",
+		"11x2", "112,1", "112;phone-context=+49", "112#", "#31##31#112", "#31#*31#112",
+		"\uff11\uff11\uff12", "112\u2009",
 	} {
 		if got, ok := p.Emergency(in); ok {
 			t.Errorf("Emergency(%q) = %q, want no emergency number", in, got)
 		}
 	}
 	al := p.EmergencyAliases()
-	for a, n := range map[string]string{"0110": "110", "0112": "112", "+49112": "112", "0049110": "110", "49112": "112", "00112": "112"} {
-		if al[a] != n {
-			t.Errorf("alias %s = %q, want %s", a, al[a], n)
-		}
-	}
 	if _, ok := al["112"]; ok {
 		t.Error("an emergency number is its own alias")
 	}
-	for a, n := range al {
-		if got, ok := p.Emergency(a); !ok || got != n {
-			t.Errorf("alias %s of %s is no emergency form: %q %v", a, n, got, ok)
-		}
+	if len(al) != len(want)-2 {
+		t.Errorf("%d aliases, want %d", len(al), len(want)-2)
 	}
 }
 

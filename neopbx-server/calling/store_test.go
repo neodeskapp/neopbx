@@ -107,10 +107,9 @@ func TestNumberSpaceKeepsEveryNumberOnce(t *testing.T) {
 		if err != nil || !found || e.Kind != KindExtension || e.OwnerID != idText(a) || e.Name != "Ext 201" {
 			t.Fatalf("lookup: %+v %v %v", e, found, err)
 		}
-		// Emergency numbers in any form (49112 is 112 in E.164 without
-		// its plus) and numbers that start with 0 are never
+		// Emergency numbers and numbers that start with 0 are never
 		// internal numbers.
-		for _, n := range []string{"110", "112", "49112", "490110", "0201", "1", "123456789", "2a1"} {
+		for _, n := range []string{"110", "112", "0201", "1", "123456789", "2a1"} {
 			wantProblem(t, f.try(func(tx *store.Tx) error {
 				_, err := f.s.CreateExtension(f.ctx, tx, Extension{Number: n, DepartmentID: f.main, Name: "X", Enabled: true})
 				return err

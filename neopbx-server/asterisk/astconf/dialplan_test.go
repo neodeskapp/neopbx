@@ -65,10 +65,13 @@ func TestFailsafeEmergencyNumbersComeFromTheCountries(t *testing.T) {
 	}
 	// Every form of the number plan, none kept here by hand.
 	for alias, n := range map[string]string{"0110": "110", "0112": "112", "+49112": "112", "+490112": "112",
-		"0049110": "110", "00490112": "112", "49112": "112", "00112": "112"} {
+		"0049110": "110", "00490112": "112", "+112": "112", "00112": "112", "#31#112": "112", "*31#+49110": "110"} {
 		if !strings.Contains(got, "exten => "+alias+",1,Goto("+FailsafeEmergencyContext+","+n+",1)") {
 			t.Errorf("%s does not reach %s", alias, n)
 		}
+	}
+	if strings.Contains(got, "exten => 49112,") {
+		t.Error("49112, a local number with an area code, reaches the emergency context")
 	}
 }
 
