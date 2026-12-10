@@ -405,6 +405,9 @@ class SignInFlow extends Notifier<SignInState> {
       if (!ref.mounted) return;
       state = state.copyWith(busy: false, problem: SignInProblem.noKeyring);
       return;
+    } on Object {
+      // Only a keyring that is missing or locked stops here; a phone's
+      // store answers when the session is written, as before.
     }
     if (!ref.mounted) return;
     final connection = _factory.connectPublic(address: address);

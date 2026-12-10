@@ -88,6 +88,12 @@ class _NoKeyring implements SecretStore {
   Future<void> delete(String key) async => throw const SecretStoreException(SecretStoreFailure.noKeyring);
 }
 
+/// A phone's store whose read fails (a keystore after a backup restore).
+class _BrokenRead extends MemorySecretStore {
+  @override
+  Future<String?> read(String key) async => throw StateError('keystore');
+}
+
 void main() {
   late FakeNeoPbx server;
   late String url;
@@ -238,6 +244,24 @@ void main() {
     expect(noKeyring.read(signInProvider).problem, SignInProblem.noKeyring);
     expect(noKeyring.read(signInProvider).step, SignInStep.address);
     expect(server.requests, isEmpty);
+  });
+
+  test('a phone store that fails to read does not stop the address check', () async {
+    final broken = ProviderContainer(
+      retry: (_, _) => null,
+      overrides: [
+        appConfigProvider.overrideWithValue(const AppConfig(allowPlainHttp: true)),
+        secretStoreProvider.overrideWithValue(_BrokenRead()),
+        preferencesProvider.overrideWithValue(MemoryPreferencesStore()),
+        installKeyStoreProvider.overrideWithValue(keys),
+        sessionRefreshLockProvider.overrideWithValue(MemorySessionRefreshLock()),
+      ],
+    );
+    addTearDown(broken.dispose);
+    broken.listen(signInProvider, (_, _) {});
+    await broken.read(signInProvider.notifier).checkAddress(url);
+    expect(broken.read(signInProvider).problem, isNull);
+    expect(server.requests, isNotEmpty);
   });
 
   test('on a computer the install signs in as a desktop, with the identity provider offered', () async {
