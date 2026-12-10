@@ -25,7 +25,7 @@ class DesktopAppPermissions implements AppPermissions {
   final ProgramRunner _run;
 
   static const _consentStore =
-      r'HKCU\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone';
+      r'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone';
 
   bool get _isMac => _platform == TargetPlatform.macOS;
   bool get _isWindows => _platform == TargetPlatform.windows;
@@ -47,9 +47,15 @@ class DesktopAppPermissions implements AppPermissions {
   Future<PermissionState> microphoneStatus() async {
     if (_isMac) return _macOS.microphoneStatus();
     if (_isWindows) {
-      // Off for the whole computer, or off for desktop apps.
-      if (await _windowsDenied(_consentStore) || await _windowsDenied('$_consentStore\\NonPackaged')) {
-        return PermissionState.denied;
+      // Off for the computer ("Microphone access" in HKLM, set by an
+      // administrator), for this account, or for this account's desktop apps.
+      for (final key in [
+        'HKLM\\$_consentStore',
+        'HKLM\\$_consentStore\\NonPackaged',
+        'HKCU\\$_consentStore',
+        'HKCU\\$_consentStore\\NonPackaged',
+      ]) {
+        if (await _windowsDenied(key)) return PermissionState.denied;
       }
     }
     return PermissionState.granted;

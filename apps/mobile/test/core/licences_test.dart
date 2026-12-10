@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neopbx/core/licences.g.dart';
+import 'package:neopbx/features/settings/licences_screen.dart';
 
 import '../../tool/src/licences_gen.dart';
 import '../../tool/src/paths.dart';
@@ -71,5 +72,22 @@ void main() {
     final lock = readText(pubspecLockPath);
     final notices = readText(thirdPartyNoticesPath);
     expect(generateLicences(lock.replaceFirst('18.1.5', '9.9.9'), notices), isNot(generateLicences(lock, notices)));
+  });
+
+  test('a plugin\'s desktop and phone parts say where they ship (#1159)', () {
+    PackageShips ships(String name) => appPackageLicences.firstWhere((p) => p.name == name).ships;
+    expect(ships('file_selector_windows'), PackageShips.desktop);
+    expect(ships('shared_preferences_linux'), PackageShips.desktop);
+    expect(ships('win32'), PackageShips.desktop);
+    expect(ships('local_auth_android'), PackageShips.phone);
+    expect(ships('local_auth_darwin'), PackageShips.all, reason: 'iOS and macOS');
+    expect(ships('flutter_webrtc'), PackageShips.all);
+
+    PackageLicence named(String name) => appPackageLicences.firstWhere((p) => p.name == name);
+    expect(packageShipsHere(named('file_selector_windows'), desktop: false), isFalse, reason: 'not on a phone');
+    expect(packageShipsHere(named('file_selector_windows'), desktop: true), isTrue);
+    expect(packageShipsHere(named('local_auth_android'), desktop: true), isFalse, reason: 'not on a computer');
+    expect(packageShipsHere(named('flutter_webrtc'), desktop: false), isTrue);
+    expect(packageShipsHere(null, desktop: false), isTrue);
   });
 }
