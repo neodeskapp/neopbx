@@ -232,3 +232,60 @@ func TestAnotherAgentStillAnswersWhileAnOfferWaits(t *testing.T) {
 	h.settle()
 	h.assertClean()
 }
+
+// Agent 1 takes the offer on a computer that was not rung ("answer here"
+// from another client): AnswerPending dials it because the agent's desk
+// phone has the offer. The desk phone then gives up by itself with no
+// answer (480 after its own ring limit) before the offer's 20 s are over,
+// so no device of the offer rings any more. The offer is no missed call
+// while the computer connects: agent 2 does not ring, and the queue counts
+// an answered call once the computer answers (#1161).
+func TestAnOfferWhoseDevicesStoppedWaitsForTheAgentsAnswerElsewhere(t *testing.T) {
+	h := newHarness(t)
+	ag := h.agents(2, fake.Behaviour{})
+	ag[0].SetBehaviour(fake.Behaviour{FailCause: asterisk.CauseNoAnswer, RespondAfter: 19 * time.Second})
+	h.dir.AddDevice(engine.Device{ID: "da1-pc", ExtensionID: "a1"})
+	pc := h.ast.AddPhone(engine.EndpointPrefix+"da1-pc", asterisk.Party{Number: "201", Name: "Ext 201"}, fake.Behaviour{})
+	pc.SetOnline(false)
+	k := h.callers(1)
+	h.load(h.queue("q1", "801", Hunt, 2, func(q *Queue) {
+		q.Ring = 20 * time.Second
+		q.MissedLogout = 1
+	}))
+
+	k[0].Dial("801")
+	h.settle()
+	if ag[1].Ringing() || pc.Ringing() {
+		t.Fatalf("agent 2 rings %v, the computer %v", ag[1].Ringing(), pc.Ringing())
+	}
+	h.advance(18 * time.Second)
+	pc.SetOnline(true)
+	if _, err := h.eng.AnswerPending(context.Background(), engine.AnswerPendingRequest{CallID: "c1", ExtensionID: "a1", DeviceID: "da1-pc"}); err != nil {
+		t.Fatalf("AnswerPending: %v", err)
+	}
+	h.settle()
+	// 19 s: the desk phone gives up; 20 s: the offer's time ends.
+	h.advance(5 * time.Second)
+	if !pc.Ringing() || ag[1].Ringing() {
+		t.Fatalf("23 s: computer %v, agent 2 %v", pc.Ringing(), ag[1].Ringing())
+	}
+	if c := h.counters("q1"); c.Missed != 0 {
+		t.Fatalf("23 s: counters %+v", c)
+	}
+	if !pc.Answer() {
+		t.Fatal("the computer could not answer")
+	}
+	h.settle()
+	if !k[0].TalksTo(pc) || ag[1].Ringing() {
+		t.Fatal("the caller does not talk to agent 1's computer")
+	}
+	if c := h.counters("q1"); c.Answered != 1 || c.Missed != 0 {
+		t.Errorf("counters %+v", c)
+	}
+	if l := h.live("q1"); l.Agents[AgentLoggedOut] != 0 {
+		t.Errorf("agents %+v: agent 1 was logged out", l.Agents)
+	}
+	k[0].HangUp()
+	h.settle()
+	h.assertClean()
+}
