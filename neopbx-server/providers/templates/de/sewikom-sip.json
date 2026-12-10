@@ -4,6 +4,9 @@
   "country": "DE",
   "provider": "sewikom",
   "product": "Telefonie (sip.sewikom.com)",
+  "aliases": [
+    "sewinet"
+  ],
   "sources": [
     {
       "url": "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de",
