@@ -34,6 +34,8 @@ func (h *handlers) registerExtensions() {
 	d.Router.Delete("/api/devices/{id}", h.deleteDevice, d.RequirePermission("device.edit"))
 	d.Router.Post("/api/devices/{id}/password", h.regenerateDevicePassword, d.RequirePermission("device.edit"), h.a.StepUpForSessions)
 	d.Router.Post("/api/devices/{id}/password/reveal", h.revealDevicePassword, d.RequirePermission("device.edit"))
+	// What to type into a phone set up by hand, without the password
+	d.Router.Get("/api/devices/{id}/sip", h.deviceSIP, d.RequirePermission("device.view"))
 
 	d.Router.Get("/api/numbers", h.listNumbers, d.RequirePermission("extension.view"))
 	d.Router.Get("/api/numbers/free", h.freeNumbers, d.RequirePermission("extension.view"))
@@ -447,6 +449,43 @@ func (h *handlers) getDevice(w http.ResponseWriter, r *http.Request) {
 	if dev, ok := h.device(w, r, "device.view"); ok {
 		kit.OK(w, r, dev)
 	}
+}
+
+// deviceSIP is what a phone set up by hand needs, except the password:
+// the server, the port of the device's transport, the transport and the
+// user name, which is also the authentication name. PhoneID names the
+// provisioned phone that uses the device, null for none.
+type deviceSIP struct {
+	DeviceID  string  `json:"device_id"`
+	Name      string  `json:"name"`
+	Kind      string  `json:"kind"`
+	Server    string  `json:"sip_server"`
+	Port      int     `json:"sip_port"`
+	Transport string  `json:"transport"`
+	Username  string  `json:"sip_username"`
+	PhoneID   *string `json:"phone_id"`
+}
+
+func (h *handlers) deviceSIP(w http.ResponseWriter, r *http.Request) {
+	dev, ok := h.device(w, r, "device.view")
+	if !ok {
+		return
+	}
+	s := h.secret(r, dev, "")
+	out := deviceSIP{DeviceID: idText(dev.ID), Name: dev.Name, Kind: dev.Kind, Server: s.Server, Port: s.Port,
+		Transport: dev.Transport, Username: dev.Username}
+	// The phones table of desk phone provisioning (provisioning/dbstore)
+	var phone int64
+	err := h.d.Store.QueryRow(r.Context(), `SELECT id FROM phones WHERE device_id = ?`, dev.ID).Scan(&phone)
+	switch {
+	case err == nil:
+		id := idText(phone)
+		out.PhoneID = &id
+	case !errors.Is(err, sql.ErrNoRows):
+		routeutil.Internal(w, r, "phone of the device", err)
+		return
+	}
+	kit.OK(w, r, out)
 }
 
 func (h *handlers) updateDevice(w http.ResponseWriter, r *http.Request) {

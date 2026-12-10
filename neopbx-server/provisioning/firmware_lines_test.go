@@ -26,6 +26,7 @@ type xmlNode struct {
 	XMLName  xml.Name
 	Attrs    []xml.Attr `xml:",any,attr"`
 	Children []xmlNode  `xml:",any"`
+	Text     string     `xml:",chardata"`
 }
 
 // richProfile uses every part of a profile the model can take: as many

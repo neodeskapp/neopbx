@@ -108,6 +108,7 @@ func Register(d *kit.Deps, a *authn.Service, svc *prov.Service) {
 	d.Router.Get("/api/provisioning/settings", h.settings, d.RequirePermission("server.config"))
 	d.Router.Patch("/api/provisioning/settings", h.saveSettings, d.RequirePermission("server.config"), a.StepUpForSessions)
 
+	d.Router.Get("/api/desk-phones", h.deskPhones, view)
 	d.Router.Get("/api/phones", h.list, view)
 	d.Router.Post("/api/phones", h.create, edit)
 	d.Router.Get("/api/phones/{id}", h.get, view)
