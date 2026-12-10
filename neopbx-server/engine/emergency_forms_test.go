@@ -51,14 +51,16 @@ func TestALocalNumberLikeTheCountryCodeAndAnEmergencyNumberIsLocal(t *testing.T)
 	h.assertClean()
 }
 
-// A server in Austria or Switzerland takes every form of its country's
-// emergency numbers for an emergency call and sends the bare number, and
-// only those: a form with one more digit, the other country's numbers and
-// another country's code before one of its numbers are ordinary calls.
-// Austria and Switzerland have more emergency numbers than Germany, some of
-// four digits (Switzerland's 1414 and 1415) and many that start alike
-// (14x), so no form of one may stand for another or for a longer number.
-func TestEveryFormOfAnAustrianOrSwissEmergencyNumberIsAnEmergencyCall(t *testing.T) {
+// A server in another country than Germany takes every form of its
+// country's emergency numbers for an emergency call and sends the bare
+// number, and only those: a form with one more digit, other countries'
+// numbers and another country's code before one of its numbers are
+// ordinary calls. Austria and Switzerland have numbers that start alike
+// (14x) and four-digit ones (1414, 1415); France two-digit ones (15, 17,
+// 18), 3651 before a number to hide the caller's number, and 115 that
+// ends like 15; Italy and Luxembourg no national prefix. No form of one
+// may stand for another or for a longer number.
+func TestEveryFormOfACountrysEmergencyNumberIsAnEmergencyCall(t *testing.T) {
 	ctx := context.Background()
 	for _, tc := range []struct {
 		country string
@@ -69,6 +71,14 @@ func TestEveryFormOfAnAustrianOrSwissEmergencyNumberIsAnEmergencyCall(t *testing
 			[]string{"110", "117", "118", "143", "145", "1414", "1415", "+41144", "0041144", "+49112", "1450", "1330", "+431330"}},
 		{"CH", []string{"112", "117", "118", "142", "143", "144", "145", "147", "1414", "1415"},
 			[]string{"110", "122", "128", "133", "140", "141", "1410", "1416", "14140", "+43133", "0043144", "+49110", "1170", "+411180"}},
+		// France's two-digit numbers and 3651, which hides the number.
+		{"FR", []string{"112", "15", "17", "18", "114", "115", "119", "191", "196", "197", "116000", "116117"},
+			[]string{"110", "113", "144", "150", "1700", "016", "116111", "3651", "36510199001234", "+4915", "0199001234"}},
+		// Italy and Luxembourg have no national prefix.
+		{"IT", []string{"112", "113", "114", "115", "118", "1530"},
+			[]string{"117", "1515", "1522", "15300", "0111234567", "+390113", "+3315", "110"}},
+		{"LU", []string{"112", "113"},
+			[]string{"15", "17", "110", "1130", "+3520113", "+33112", "47961234"}},
 	} {
 		t.Run(tc.country, func(t *testing.T) {
 			plan, err := numbering.Get(tc.country)
@@ -88,7 +98,14 @@ func TestEveryFormOfAnAustrianOrSwissEmergencyNumberIsAnEmergencyCall(t *testing
 			forms := plan.EmergencyForms()
 			cc := plan.CountryCode
 			for _, n := range tc.numbers {
-				for _, f := range []string{n, "0" + n, "+" + cc + n, "+" + cc + "0" + n, "00" + cc + n, "+" + n, "00" + n, "#31#" + n, "*31#+" + cc + n} {
+				want := []string{n, "0" + n, "+" + cc + n, "00" + cc + n, "+" + n, "00" + n, "#31#" + n, "*31#+" + cc + n}
+				if plan.NationalPrefix != "" {
+					want = append(want, "+"+cc+plan.NationalPrefix+n)
+				}
+				for _, pre := range plan.AnonymousPrefixes {
+					want = append(want, pre+n, pre+"00"+cc+n)
+				}
+				for _, f := range want {
 					if forms[f] != n {
 						t.Errorf("EmergencyForms()[%q] = %q, want %s", f, forms[f], n)
 					}
@@ -129,4 +146,30 @@ func TestEveryFormOfAnAustrianOrSwissEmergencyNumberIsAnEmergencyCall(t *testing
 			h.assertClean()
 		})
 	}
+}
+
+// France hides the caller's number with 3651 before the number, digits
+// that can also begin an internal number. An internal number that starts
+// with 3651 stays internal; 3651 before an outside number hides the
+// caller's number; 3651 before an emergency number is an emergency call,
+// which always shows the number.
+func TestFrancesAnonymousPrefixLeavesInternalNumbersAlone(t *testing.T) {
+	plan, err := numbering.Get("FR")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newRoutingHarness(t, func(r *Routing) { r.Plan = plan })
+	carol := Extension{ID: "carol", Number: "36510", Name: "Carol", DepartmentID: "d1"}
+	h.dir.AddExtension(carol)
+	ctx := context.Background()
+	if d, err := h.eng.Route(ctx, "alice", "a1", "36510", false); err != nil || d.Kind != DecideInternal || d.Anonymous || d.Number != "36510" {
+		t.Errorf("Route(36510) = %s %q anonymous %v %v, want carol", d.Kind, d.Number, d.Anonymous, err)
+	}
+	if d, err := h.eng.Route(ctx, "alice", "a1", "36510199001234", false); err != nil || d.Kind != DecideOutbound || !d.Anonymous || d.Number != "+33199001234" {
+		t.Errorf("Route(3651 0199001234) = %s %q anonymous %v %v, want +33199001234 hidden", d.Kind, d.Number, d.Anonymous, err)
+	}
+	if d, err := h.eng.Route(ctx, "alice", "a1", "365115", false); err != nil || d.Kind != DecideEmergency || d.Anonymous || d.Number != "15" {
+		t.Errorf("Route(365115) = %s %q anonymous %v %v, want the emergency path to 15", d.Kind, d.Number, d.Anonymous, err)
+	}
+	h.assertClean()
 }
