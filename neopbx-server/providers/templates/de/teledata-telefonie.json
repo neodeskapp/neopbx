@@ -1,0 +1,101 @@
+{
+  "format": 1,
+  "id": "teledata-telefonie",
+  "country": "DE",
+  "provider": "TeleData",
+  "product": "Telefonie",
+  "sources": [
+    {
+      "url": "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "international_00"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "media": {
+        "dtmf": "inband"
+      },
+      "quirks": [
+        "The registrar is sip.teledata.de or teledata-dsl.de, as the access data say.",
+        "The number registers as 0049 followed by the area code without its 0 and the subscriber number; the user name and password for authentication are on the access data.",
+        "TeleData names no transport. sip.teledata.de publishes no NAPTR or SRV records, and teledata-dsl.de an SRV record for SIP over UDP on port 5060 (DNS, 2026-12-10), so SIP goes over UDP."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf"
+        ],
+        "/media": [
+          "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf"
+        ],
+        "/mode": [
+          "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf"
+        ],
+        "/quirks": [
+          "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf"
+        ],
+        "/registrar": [
+          "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf"
+        ],
+        "/transports": [
+          "https://www.teledata.de/fileadmin/privatkunden/service/FRITZ_Box_Installationsanleitungen/TeleData_Konfigurationsanleitung_Rufnummer.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

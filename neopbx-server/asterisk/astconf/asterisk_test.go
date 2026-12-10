@@ -244,6 +244,10 @@ func TestRealAsterisk(t *testing.T) {
 	// certificate while the test checks that loading was clean.
 	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t3", Mode: TrunkAddress, Host: provA2.String(), Port: 5061,
 		Transport: TransportTLS, Codecs: []string{"alaw"}, QualifySeconds: -1})
+	// t6 reaches its provider at an IPv6 address (#1134): it goes on the
+	// IPv6 transport with audio over IPv6. Nothing is sent to it.
+	cfg.Trunks = append(cfg.Trunks, Trunk{ID: "t6", Mode: TrunkAddress, Host: "2001:db8:100:657::1",
+		Transport: TransportUDP, Codecs: []string{"alaw"}, QualifySeconds: -1})
 	cfg.Emergency.Route = []EmergencyHop{{TrunkID: "t2", CallerID: "+49305550100"}}
 	cfg.InboundFallback.TrunkID = "t2"
 	cfg.System.TLSCAFile = "/etc/neopbx/tls/ca.pem"
@@ -414,7 +418,9 @@ func TestRealAsterisk(t *testing.T) {
 	mustContain(t, "aor trk-t4", c.cli("pjsip show aor trk-t4"), proxy)
 	mustContain(t, "auth trk-t4", c.cli("pjsip show auth trk-t4"), "example.net")
 	mustContain(t, "endpoint dev-d2b3", c.cli("pjsip show endpoint dev-d2b3"), "NPBX_EMERGENCY_TRUNK", "trk-t4")
-	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2")
+	mustContain(t, "identifies", c.cli("pjsip show identifies"), "trk-t1", "trk-t2", "trk-t6")
+	mustContain(t, "endpoint trk-t6", c.cli("pjsip show endpoint trk-t6"), "transport-udp6", "rtp_ipv6")
+	mustContain(t, "aor trk-t6", c.cli("pjsip show aor trk-t6"), "sip:[2001:db8:100:657::1]")
 	mustContain(t, "endpoint dev-w9c8", c.cli("pjsip show endpoint dev-w9c8"),
 		"webrtc", "media_encryption", "dtls", "neopbx-devices")
 	mustContain(t, "endpoint dev-d1a2", c.cli("pjsip show endpoint dev-d1a2"),

@@ -1,0 +1,93 @@
+{
+  "format": 1,
+  "id": "faserfreunde-telefonie",
+  "country": "DE",
+  "provider": "faserfreunde",
+  "product": "Telefonie (Glasfaser)",
+  "sources": [
+    {
+      "url": "https://www.faserfreunde.de/fileadmin/content/downloads/sonstiges/faserfreunde_Einrichtung_FRITZ_Box_f%C3%BCr_Glasfaser_2026-05-28.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The registrar is sip.epcan.eu or sip-0.epcan.net, as the access data say; the user name is the \"Anschlussnummer\".",
+        "faserfreunde require SIP over IPv6; over IPv4 telephony works only now and then or not at all.",
+        "faserfreunde name no transport. sip.epcan.eu publishes SRV records for SIP over UDP and TCP on port 5060, sip-0.epcan.net none (DNS, 2026-12-10); UDP works with both."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.faserfreunde.de/fileadmin/content/downloads/sonstiges/faserfreunde_Einrichtung_FRITZ_Box_f%C3%BCr_Glasfaser_2026-05-28.pdf"
+        ],
+        "/mode": [
+          "https://www.faserfreunde.de/fileadmin/content/downloads/sonstiges/faserfreunde_Einrichtung_FRITZ_Box_f%C3%BCr_Glasfaser_2026-05-28.pdf"
+        ],
+        "/quirks": [
+          "https://www.faserfreunde.de/fileadmin/content/downloads/sonstiges/faserfreunde_Einrichtung_FRITZ_Box_f%C3%BCr_Glasfaser_2026-05-28.pdf"
+        ],
+        "/registrar": [
+          "https://www.faserfreunde.de/fileadmin/content/downloads/sonstiges/faserfreunde_Einrichtung_FRITZ_Box_f%C3%BCr_Glasfaser_2026-05-28.pdf"
+        ],
+        "/transports": [
+          "https://www.faserfreunde.de/fileadmin/content/downloads/sonstiges/faserfreunde_Einrichtung_FRITZ_Box_f%C3%BCr_Glasfaser_2026-05-28.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

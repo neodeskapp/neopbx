@@ -1,0 +1,121 @@
+{
+  "format": 1,
+  "id": "echtschnell-sip",
+  "country": "DE",
+  "provider": "echtschnell",
+  "product": "SIP and SIP-Trunk",
+  "sources": [
+    {
+      "url": "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.dbn.de/impressum/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw",
+          "ulaw",
+          "g722"
+        ],
+        "codec_order": "listed",
+        "g722": true,
+        "t38": true,
+        "dtmf": "rfc4733"
+      },
+      "quirks": [
+        "The registrar, From domain and realm are the SIP server address on the access data sheet, such as sip.echtschnell.de. No outbound proxy.",
+        "The line registers only from echtschnell's voice network on VLAN 6; registration by number or IP address does not work.",
+        "echtschnell.de now forwards to dbn.de, including its link to this interface description; DBN's legal notice names NGN Telecom GmbH. The same platform's trunk documentation is in template dbn-sip-trunk."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+        ],
+        "/media": [
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+        ],
+        "/mode": [
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+        ],
+        "/quirks": [
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf",
+          "https://www.dbn.de/impressum/"
+        ],
+        "/registrar": [
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+        ],
+        "/transports": [
+          "https://www.dbn.de/media/echtschnell_schnittstellenbeschreibung_fttc.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/opus",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

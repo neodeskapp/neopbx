@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "id": "leonet-leo-regio",
+  "country": "DE",
+  "provider": "LEONET",
+  "product": "LEO REGIO",
+  "sources": [
+    {
+      "url": "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "sip.vitroconnect.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "international_00"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "clir": {
+        "privacy": "id"
+      },
+      "media": {},
+      "quirks": [
+        "Each number registers on its own; LEONET lists a user name and password per number in the customer portal under Telefoniedaten, SIP-Accounts.",
+        "The number registers as 0049 followed by the area code without its 0 and the subscriber number, for example 00493023125000.",
+        "LEONET names no transport. sip.vitroconnect.de publishes SRV records for SIP over UDP on port 5060 only (DNS, 2026-12-10).",
+        "Number suppression goes as RFC 3325 (CLIR über RFC in LEONET's guide)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ],
+        "/clir": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ],
+        "/login_per_number": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ],
+        "/mode": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ],
+        "/quirks": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ],
+        "/registrar": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ],
+        "/transports": [
+          "https://leonet.de/wp-content/uploads/2025/11/LEONET_REGIO_Anleitung_Glasfaser-Installation-FRITZBox.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "format": 1,
+  "id": "lokalwerke-telkodata",
+  "country": "DE",
+  "provider": "LokalWerke",
+  "product": "Telkodata Telefonie",
+  "aliases": [
+    "Telkodata"
+  ],
+  "sources": [
+    {
+      "url": "https://lokalwerke.de/wp-content/uploads/2025/10/Anleitung-FritzBox-Telkodata.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.swa.telkodata.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "international_00"
+        },
+        "auth_username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The number registers as 0049 followed by the area code without its 0 and the subscriber number; the telephony login and password are on the data sheet.",
+        "LokalWerke names no transport; sip.swa.telkodata.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://lokalwerke.de/wp-content/uploads/2025/10/Anleitung-FritzBox-Telkodata.pdf"
+        ],
+        "/mode": [
+          "https://lokalwerke.de/wp-content/uploads/2025/10/Anleitung-FritzBox-Telkodata.pdf"
+        ],
+        "/quirks": [
+          "https://lokalwerke.de/wp-content/uploads/2025/10/Anleitung-FritzBox-Telkodata.pdf"
+        ],
+        "/registrar": [
+          "https://lokalwerke.de/wp-content/uploads/2025/10/Anleitung-FritzBox-Telkodata.pdf"
+        ],
+        "/transports": [
+          "https://lokalwerke.de/wp-content/uploads/2025/10/Anleitung-FritzBox-Telkodata.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

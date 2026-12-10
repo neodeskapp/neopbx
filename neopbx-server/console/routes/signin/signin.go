@@ -362,6 +362,8 @@ func signInError(w http.ResponseWriter, r *http.Request, err error) {
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.account_signs_in_otherwise", "account_signs_in_otherwise")
 	case errors.Is(err, authn.ErrDirectoryDown):
 		routeutil.Fail(w, r, http.StatusServiceUnavailable, "api_errors.directory_unavailable", "directory_unavailable")
+	case errors.Is(err, authn.ErrProviderSignInNeeded):
+		routeutil.Fail(w, r, http.StatusForbidden, "api_errors.provider_sign_in_needed", "provider_sign_in_needed")
 	default:
 		routeutil.Internal(w, r, "sign-in", err)
 	}

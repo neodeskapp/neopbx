@@ -1,0 +1,108 @@
+{
+  "format": 1,
+  "id": "maingau-glasfaser",
+  "country": "DE",
+  "provider": "MAINGAU Energie",
+  "product": "Glasfaser Telefonie",
+  "sources": [
+    {
+      "url": "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "versatel.sip",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "host": "2001:1438:100:227::1"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "srtp": {
+            "mode": "optional",
+            "keying": "sdes"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "clir": {
+        "privacy": "id"
+      },
+      "media": {
+        "dtmf": "auto"
+      },
+      "quirks": [
+        "versatel.sip is the SIP domain of 1&1 Versatel's platform, not a DNS name: every request goes through the proxy 2001:1438:100:227::1, over IPv6 only. The line needs SIP over IPv6 on the server.",
+        "MAINGAU sets the transport to automatic; for a proxy given as an IP address that is UDP (RFC 3263).",
+        "MAINGAU switches on SRTP with keys in the SDP (RFC 4568) over the unencrypted transport, offered in RTP/AVP.",
+        "User name and authentication name are the same, from the data sheet in the customer portal; the caller's number goes in the user part of From. Several numbers use the same login."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/clir": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/media": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/mode": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/outbound_proxy": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/quirks": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/registrar": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ],
+        "/transports": [
+          "https://www.maingau-energie.de/internet/glasfaser/konfiguration-fritzbox"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}
