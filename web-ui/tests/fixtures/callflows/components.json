@@ -676,6 +676,61 @@
 			"waits": false
 		},
 		{
+			"category": "logic",
+			"dynamic_ports": "",
+			"fields": [
+				{
+					"default": null,
+					"kind": "flow",
+					"max": null,
+					"min": null,
+					"name": "flow_id",
+					"options": null,
+					"required": true
+				},
+				{
+					"default": null,
+					"kind": "variables",
+					"max": null,
+					"min": null,
+					"name": "inputs",
+					"options": null,
+					"required": false
+				},
+				{
+					"default": null,
+					"kind": "variables",
+					"max": null,
+					"min": null,
+					"name": "outputs",
+					"options": null,
+					"required": false
+				}
+			],
+			"ports": [
+				{
+					"name": "done",
+					"optional": false
+				},
+				{
+					"name": "error",
+					"optional": false
+				}
+			],
+			"terminal": false,
+			"type": "sub_flow",
+			"waits": true
+		},
+		{
+			"category": "logic",
+			"dynamic_ports": "",
+			"fields": null,
+			"ports": null,
+			"terminal": true,
+			"type": "go_back",
+			"waits": false
+		},
+		{
 			"category": "tools",
 			"dynamic_ports": "",
 			"fields": [

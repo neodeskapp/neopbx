@@ -76,7 +76,9 @@ export const TYPE_KEY: Readonly<Record<string, string>> = {
 	record_call: 'callflows.type.record_call',
 	send_sms: 'callflows.type.send_sms',
 	chat_post: 'callflows.type.chat_post',
-	webhook_event: 'callflows.type.webhook_event'
+	webhook_event: 'callflows.type.webhook_event',
+	sub_flow: 'callflows.type.sub_flow',
+	go_back: 'callflows.type.go_back'
 };
 
 /** What each component type does, in one sentence */
@@ -105,7 +107,9 @@ export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
 	record_call: 'callflows.type_about.record_call',
 	send_sms: 'callflows.type_about.send_sms',
 	chat_post: 'callflows.type_about.chat_post',
-	webhook_event: 'callflows.type_about.webhook_event'
+	webhook_event: 'callflows.type_about.webhook_event',
+	sub_flow: 'callflows.type_about.sub_flow',
+	go_back: 'callflows.type_about.go_back'
 };
 
 /** The text of a key a table gives for a word, or the fallback when the table has none */
@@ -178,7 +182,10 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	record: 'callflows.field.record',
 	text: 'callflows.field.text',
 	event: 'callflows.field.event',
-	variables: 'callflows.field.variables'
+	variables: 'callflows.field.variables',
+	flow_id: 'callflows.field.flow_id',
+	inputs: 'callflows.field.inputs',
+	outputs: 'callflows.field.outputs'
 };
 
 /** Hints under some settings */
@@ -196,7 +203,9 @@ export const FIELD_HINT_KEY: Readonly<Record<string, string>> = {
 	stop_key: 'callflows.hint.stop_key',
 	quiet_level: 'callflows.hint.quiet_level',
 	heard_ms: 'callflows.hint.heard_ms',
-	event: 'callflows.hint.event'
+	event: 'callflows.hint.event',
+	inputs: 'callflows.hint.inputs',
+	outputs: 'callflows.hint.outputs'
 };
 
 export const fieldLabel = (name: string) => textOf(FIELD_KEY, name);
@@ -225,7 +234,9 @@ export const RESULT_KEY: Readonly<Record<string, string>> = {
 	left: 'callflows.result.left',
 	running: 'callflows.result.running',
 	not_published: 'callflows.result.not_published',
-	loop_limit: 'callflows.result.loop_limit'
+	loop_limit: 'callflows.result.loop_limit',
+	sub_flow: 'callflows.result.sub_flow',
+	went_back: 'callflows.result.went_back'
 };
 
 /** The events of a trace */
@@ -279,5 +290,7 @@ export const ADD_KEY: Readonly<Record<string, string>> = {
 	record_call: 'callflows.story.add.record_call',
 	send_sms: 'callflows.story.add.send_sms',
 	chat_post: 'callflows.story.add.chat_post',
-	webhook_event: 'callflows.story.add.webhook_event'
+	webhook_event: 'callflows.story.add.webhook_event',
+	sub_flow: 'callflows.story.add.sub_flow',
+	go_back: 'callflows.story.add.go_back'
 };

@@ -243,6 +243,14 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 			const event = str(c.event);
 			return event ? t('callflows.story.webhook_event', { event }) : t('callflows.story.webhook_event_none');
 		}
+		case 'sub_flow': {
+			const id = str(c.flow_id);
+			return id
+				? t('callflows.story.sub_flow', { name: names.destination('call_flow', id) ?? id })
+				: t('callflows.story.sub_flow_none');
+		}
+		case 'go_back':
+			return t('callflows.story.go_back');
 		case 'record_call':
 			return c.record === 'no' ? t('callflows.story.record_call_no') : t('callflows.story.record_call_yes');
 		case 'queue_status': {
@@ -303,6 +311,7 @@ export const WAY_KEY: Readonly<Record<string, string>> = {
 /** The words of one port: a menu's key, a condition's branch, or the fixed port's words */
 function wayWord(node: FlowNode, port: string, t: Translate): string {
 	if (node.type === 'menu' && !(port in WAY_KEY)) return t('callflows.story.way.key', { key: port });
+	if (node.type === 'sub_flow' && port === 'done') return t('callflows.story.way.went_back');
 	if (node.type === 'condition' && !(port in WAY_KEY)) {
 		const b = arr<{ id: string; label?: string; when?: string }>(node.config.branches).find(
 			(x) => x.id === port

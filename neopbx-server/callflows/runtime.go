@@ -301,6 +301,10 @@ const (
 	ResultLimit        = "limit"
 	ResultNotPublished = "not_published"
 	ResultLoopLimit    = "loop_limit"
+	// ResultSubFlow is a flow that ran another one; ResultWentBack is the
+	// other one going back to it.
+	ResultSubFlow  = "sub_flow"
+	ResultWentBack = "went_back"
 )
 
 // KindExternal is the destination kind of an outside number (package
@@ -336,6 +340,39 @@ type resumeState struct {
 	vars  map[string]expr.Value
 	loops map[string]int
 	path  []string
+}
+
+// valueStack keeps the flows that ran another one, the last on top, each
+// with where it goes on and what it takes back (the sub_flow step).
+const valueStack = "callflow.stack"
+
+// valueInputs hands a flow the values it starts with from the flow that
+// runs it.
+const valueInputs = "callflow.inputs"
+
+// MaxDepth is how many flows may run one inside the other.
+const MaxDepth = 5
+
+// frame is a flow waiting for the one it runs to go back; node is its
+// sub_flow step.
+type frame struct {
+	resumeState
+	outputs []string
+	// ran is the name of the flow it runs, for the trace.
+	ran string
+	// back holds the values the other flow went back with; nil while it
+	// runs.
+	back map[string]expr.Value
+}
+
+type inputs struct {
+	flow string
+	vars map[string]expr.Value
+}
+
+func stackOf(c *engine.Call) []*frame {
+	st, _ := c.Value(valueStack).([]*frame)
+	return st
 }
 
 // Resolve makes the application of a flow.

@@ -47,6 +47,8 @@
 		promptOptions?: Option[];
 		/** The queues the flow may check, for queue settings */
 		queues?: Option[];
+		/** The other flows a sub-flow step may run */
+		flows?: Option[];
 		onchange: (value: unknown) => void;
 	}
 
@@ -64,6 +66,7 @@
 		newVariables = false,
 		promptOptions = [],
 		queues = [],
+		flows = [],
 		onchange
 	}: Props = $props();
 
@@ -255,6 +258,7 @@
 		{:else}
 			<p class="row-hint">{t('callflows.variables_none')}</p>
 		{/if}
+		{#if variables.length && fieldHint(field.name)}<p class="row-hint">{fieldHint(field.name)}</p>{/if}
 		{#if errorText}<p class="row-error">{errorText}</p>{/if}
 	</fieldset>
 {:else if field.kind === 'destination'}
@@ -268,10 +272,16 @@
 				onchange={(d) => onchange(d)}
 			/>{/snippet}
 	</Field>
-{:else if field.kind === 'schedule' || field.kind === 'extension' || field.kind === 'queue'}
+{:else if ['schedule', 'extension', 'queue', 'flow'].includes(field.kind)}
 	{@const options = [
 		{ value: '', label: t('callflows.pick') },
-		...(field.kind === 'schedule' ? schedules : field.kind === 'queue' ? queues : extensions)
+		...(field.kind === 'schedule'
+			? schedules
+			: field.kind === 'queue'
+				? queues
+				: field.kind === 'flow'
+					? flows
+					: extensions)
 	]}
 	<Field {label} error={errorText} width="host" required={field.required}>
 		{#snippet children(f)}<Select

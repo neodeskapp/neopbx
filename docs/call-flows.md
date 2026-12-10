@@ -47,13 +47,14 @@ The defaults and maximums of the limits:
 | Calls placed | 2 | 5 |
 
 A call also stops after 100 steps in a row without waiting for the caller, and after it entered
-flows 20 times (a flow that sends the call to itself, or flows that send it to each other): then
-the flow's fallback takes the call, once per call and only when it is not a call flow, so two
-flows that are each other's fallback cannot send the call between them without end. Otherwise
-the caller hears that the service is not available and the call ends. A call also stops after
-5000 steps in all its flows together, without a fallback. The check warns at a transfer or a
-fallback that sends the call into the flow itself (`transfer_to_itself`), or into another flow
-whose published version, or a flow after it, sends the call back (`transfer_round`).
+flows 20 times (a flow that sends the call to itself, or flows that send it to each other; each
+entry of a sub-flow and each way back counts): then the flow's fallback takes the call, once per call
+and only when it is not a call flow, so two flows that are each other's fallback cannot send the call
+between them without end. Otherwise the caller hears that the service is not available and the call
+ends. A call also stops after 5000 steps in all its flows together, without a fallback. Flows run
+each other at most 5 deep. The check warns at a transfer or a fallback that sends the call into the
+flow itself (`transfer_to_itself`), or into another flow whose published version, or a flow after
+it, sends the call back (`transfer_round`).
 
 ## Components
 
@@ -77,6 +78,8 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `set` | logic | `next` | Gives variables new values from expressions |
 | `loop` | logic | `repeat`, `done` | Goes round a number of times, then takes `done` |
 | `log` | logic | `next` | Writes a line into the server's log and the test trace |
+| `sub_flow` | logic | `done`, `error` | Runs another flow's published version. The other flow's variables named like the step's `inputs` start with their values; when it reaches `go_back`, the step's `outputs` take the values of its variables of the same name and the call goes on at `done` with this flow's variables as they were. A flow that does not exist, is not published, is out of reach, is the flow itself or would run more than 5 deep takes `error`. A try runs the other flow's published version too |
+| `go_back` | logic | | Hands the call back to the flow that ran this one with `sub_flow`; a flow nobody ran fails here and its fallback takes the call |
 | `http_request` | tools | `ok`, `error` | Asks another system over HTTP and keeps values from its JSON answer |
 | `lookup` | tools | `found`, `not_found` | Finds the caller's name and company: `phonebook` in the company phonebook, `providers` with the server's lookup providers of the flow's department ([lookup.md](lookup.md)), the first in their order that knows the number, each with its own address guard and cache |
 | `email` | tools | `sent`, `failed` | Sends a mail through the mail queue ([mail.md](mail.md)) |
@@ -157,6 +160,10 @@ Tables `call_flows`, `call_flow_versions` and `call_flow_secrets` (migration 002
   with the reason `host_changed`). So someone with `callflow.edit` can use a flow's secrets but
   cannot send them to a host of their own.
 - Deleting a flow releases its number and removes it as the destination of DIDs, rules and options.
+- A flow, or any other destination, that a published flow points at (a transfer, the fallback, a
+  sub-flow, an extension it calls or checks) is not deleted: the delete answers
+  `destination_in_use` until that flow publishes a version without it or is deleted itself (#592).
+  Drafts do not hold it; their check names the step once it is gone.
 - In multi-company mode a flow moves to another department only when what its published version
   points at (destinations, extensions, office hours) lies there, and a record moves to another
   department only while no published flow of the one it leaves points at it (#585). Both are

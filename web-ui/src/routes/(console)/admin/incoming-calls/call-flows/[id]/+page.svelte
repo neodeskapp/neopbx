@@ -222,6 +222,11 @@
 			.filter((d) => d.kind === 'queue')
 			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
 	);
+	const flowOptions = $derived(
+		destinations
+			.filter((d) => d.kind === 'call_flow' && d.id !== flow?.id)
+			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
+	);
 	const wholeFindings = $derived(findings.filter((f) => !f.node_id));
 	const unpublished = $derived(publishedDoc ? changes(publishedDoc, editor.doc) : []);
 	/** The saved draft is the published version: there is nothing to publish (#1018) */
@@ -623,6 +628,7 @@
 				{schedules}
 				{promptOptions}
 				queues={queueOptions}
+				flows={flowOptions}
 				departmentId={flow.department_id}
 				{defaultSchedule}
 				flowId={flow.id}
@@ -690,6 +696,7 @@
 						{extensions}
 						{schedules}
 						queues={queueOptions}
+						flows={flowOptions}
 						departmentId={flow.department_id}
 						readonly={!canEdit}
 						ondelete={(nodeId) => void removeNodeAsk(nodeId)}

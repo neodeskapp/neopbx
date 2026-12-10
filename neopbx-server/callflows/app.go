@@ -129,6 +129,36 @@ func (a *app) Enter(c *engine.Call) {
 	a.loops = map[string]int{}
 	a.languages = a.chooseLanguages(c)
 	c.After("limit", time.Duration(a.p.Limits.MaxSeconds)*time.Second)
+	// Back from a flow this one ran: go on at the step's "done" way with
+	// the values it took back
+	if st := stackOf(c); len(st) > 0 && st[len(st)-1].flow == a.ref.ID && st[len(st)-1].back != nil {
+		f := st[len(st)-1]
+		c.SetValue(valueStack, st[:len(st)-1])
+		maps.Copy(a.vars, f.vars)
+		maps.Copy(a.loops, f.loops)
+		a.path = append(a.path, f.path...)
+		for _, name := range f.outputs {
+			if v, ok := f.back[name]; ok {
+				_ = a.set(c, name, v)
+			}
+		}
+		if n := a.p.Nodes[f.node]; n != nil {
+			a.node = n
+			a.leave(c, "done", f.ran)
+			return
+		}
+	}
+	// Run by another flow: start with the values it passed
+	if in, ok := c.Value(valueInputs).(*inputs); ok && in.flow == a.ref.ID {
+		c.SetValue(valueInputs, nil)
+		for name, v := range in.vars {
+			if t, ok := a.p.Vars[name]; ok {
+				if cv, err := expr.Convert(v, t); err == nil {
+					a.vars[name] = cv
+				}
+			}
+		}
+	}
 	// Back after a call this flow put through: go on at the transfer's
 	// "after_call" way with the variables it had
 	if rs, ok := c.Value(valueResume).(*resumeState); ok && rs.flow == a.ref.ID {
@@ -380,6 +410,10 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.post(c, cfg)
 	case *WebhookConfig:
 		a.webhook(c, cfg)
+	case *SubFlowConfig:
+		a.subFlow(c, cfg)
+	case *GoBackConfig:
+		a.goBack(c)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
 	case *QueueStatusConfig:
@@ -1496,6 +1530,71 @@ func (a *app) webhook(c *engine.Call, cfg *WebhookConfig) {
 		}()
 	}
 	a.leave(c, "next", cfg.Event)
+}
+
+// subFlow runs another flow's published version with the values of the
+// step's inputs; when it goes back, this flow goes on at "done" with the
+// outputs. A flow that is not there, not published, out of reach or too
+// deep takes "error".
+func (a *app) subFlow(c *engine.Call, cfg *SubFlowConfig) {
+	st := stackOf(c)
+	id, err := strconv.ParseInt(cfg.FlowID, 10, 64)
+	ref := engine.Ref{Kind: Kind, ID: cfg.FlowID}
+	switch {
+	case err != nil || cfg.FlowID == a.ref.ID:
+		a.leave(c, "error", "no such flow")
+		return
+	case len(st) >= MaxDepth:
+		a.leave(c, "error", "too deep")
+		return
+	case !a.allowed(c, ref):
+		a.leave(c, "error", "out of reach")
+		return
+	}
+	run, err := a.r.Flows.Running(context.Background(), id)
+	if err != nil || run == nil || run.Program == nil || run.Program.Start == "" {
+		a.leave(c, "error", "not published")
+		return
+	}
+	in := &inputs{flow: cfg.FlowID, vars: map[string]expr.Value{}}
+	for _, name := range cfg.Inputs {
+		if v, ok := a.vars[name]; ok {
+			in.vars[name] = v
+		}
+	}
+	f := &frame{resumeState: resumeState{flow: a.ref.ID, node: a.node.ID, vars: maps.Clone(a.vars),
+		loops: maps.Clone(a.loops), path: slices.Clone(a.path)}, outputs: slices.Clone(cfg.Outputs), ran: run.Flow.Name}
+	c.SetValue(valueStack, append(slices.Clone(st), f))
+	c.SetValue(valueInputs, in)
+	a.st = stDone
+	a.trace(c, "end", "", ResultSubFlow+": "+cfg.FlowID)
+	a.closeSegment(c, ResultSubFlow)
+	c.SendTo(ref)
+}
+
+// goBack hands the call back to the flow that ran this one, with this
+// flow's variables for its outputs. A flow nobody ran fails, so its
+// fallback takes the call.
+func (a *app) goBack(c *engine.Call) {
+	st := stackOf(c)
+	if len(st) == 0 {
+		a.fail(c, errors.New("no flow to go back to"))
+		return
+	}
+	top := st[len(st)-1]
+	back := map[string]expr.Value{}
+	for _, name := range top.outputs {
+		if v, ok := a.vars[name]; ok {
+			back[name] = v
+		}
+	}
+	f := *top
+	f.back = back
+	c.SetValue(valueStack, append(slices.Clone(st[:len(st)-1]), &f))
+	a.st = stDone
+	a.trace(c, "end", "", ResultWentBack+": "+top.flow)
+	a.closeSegment(c, ResultWentBack)
+	c.SendTo(engine.Ref{Kind: Kind, ID: top.flow})
 }
 
 func (a *app) makeCall(c *engine.Call, cfg *MakeCallConfig) {

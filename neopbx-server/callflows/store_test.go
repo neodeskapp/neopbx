@@ -307,3 +307,67 @@ func TestAPublishedFlowKeepsItsTransfersInsideItsCompany(t *testing.T) {
 		}
 	})
 }
+
+// A flow, or any destination, that a published flow points at is not
+// deleted (#592): not while another flow's published version transfers to
+// it or runs it as a sub-flow. Once that version lets go, the delete goes
+// through; drafts do not hold it.
+func TestADestinationAPublishedFlowNamesIsNotDeleted(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		ctx := context.Background()
+		if _, err := db.Migrate(ctx); err != nil {
+			t.Fatal(err)
+		}
+		s, err := New(db, testSecret)
+		if err != nil {
+			t.Fatal(err)
+		}
+		in := func(fn func(tx *store.Tx) error) error { return db.InTx(ctx, fn) }
+		main, _ := access.DefaultDepartment(ctx, db)
+		var check, router int64
+		if err := in(func(tx *store.Tx) error {
+			if check, err = s.Create(ctx, tx, Flow{Number: "711", DepartmentID: main, Name: "Customer check"}, NewDocument(), "owner"); err != nil {
+				return err
+			}
+			router, err = s.Create(ctx, tx, Flow{Number: "712", DepartmentID: main, Name: "Router"}, NewDocument(), "owner")
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		id := strconv.FormatInt(check, 10)
+		for name, doc := range map[string]Document{
+			"transfer": newFlow().node("start", TypeStart, StartConfig{}).
+				node("go", TypeTransfer, TransferConfig{Target: "destination", Destination: &calling.Destination{Kind: Kind, ID: id}}).
+				edge("start", "next", "go").Document,
+			"sub-flow": newFlow().node("start", TypeStart, StartConfig{}).node("run", TypeSubFlow, SubFlowConfig{FlowID: id}).
+				node("bye", TypeDisconnect, bye()).edge("start", "next", "run").edge("run", "done", "bye").edge("run", "error", "bye").Document,
+		} {
+			t.Run(name, func(t *testing.T) {
+				if err := in(func(tx *store.Tx) error { _, err := s.Publish(ctx, tx, router, doc, "", "owner"); return err }); err != nil {
+					t.Fatal(err)
+				}
+				del := func() error { return in(func(tx *store.Tx) error { return s.Delete(ctx, tx, check) }) }
+				want(t, del(), calling.ErrDestinationInUse)
+				if err := in(func(tx *store.Tx) error {
+					if _, err := s.Publish(ctx, tx, router, NewDocument(), "", "owner"); err != nil {
+						return err
+					}
+					// A draft naming it does not hold it
+					_, err := s.SaveDraft(ctx, tx, router, doc, "owner")
+					return err
+				}); err != nil {
+					t.Fatal(err)
+				}
+				if err := in(func(tx *store.Tx) error {
+					// Roll back: only see that the delete would go through
+					if err := s.Delete(ctx, tx, check); err != nil {
+						return err
+					}
+					return errors.New("rollback")
+				}); err == nil || err.Error() != "rollback" {
+					t.Fatalf("deleting after the published version let go: %v", err)
+				}
+			})
+		}
+	})
+}
