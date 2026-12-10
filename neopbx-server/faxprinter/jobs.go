@@ -18,7 +18,6 @@ type Printout struct {
 	ID       string
 	Name     string
 	Pages    []*document.Page
-	Previews [][]byte
 	Received time.Time
 	// tiff is the pages as the send route takes them, written once
 	tiff []byte
@@ -45,6 +44,48 @@ type Jobs struct {
 	list     []*Printout
 	subs     map[chan Event]bool
 	converts chan Document
+	// drawn keeps the pages last drawn for the window
+	drawn      map[pageKey][]byte
+	drawnOrder []pageKey
+}
+
+type pageKey struct {
+	id string
+	n  int
+}
+
+// drawnPages is how many drawn pages the printer keeps for the window.
+const drawnPages = 24
+
+// PagePNG draws a printout's page n (from 1) as the window shows it: at the
+// fax's own resolution, as the receiver gets it, so it can be read. Pages
+// are drawn when the window asks for them and only the last few are kept.
+func (j *Jobs) PagePNG(p *Printout, n int) []byte {
+	if n < 1 || n > len(p.Pages) {
+		return nil
+	}
+	key := pageKey{p.ID, n}
+	j.mu.Lock()
+	if b, ok := j.drawn[key]; ok {
+		j.mu.Unlock()
+		return b
+	}
+	j.mu.Unlock()
+	b := Preview(p.Pages[n-1], document.FaxWidth)
+	j.mu.Lock()
+	if j.drawn == nil {
+		j.drawn = map[pageKey][]byte{}
+	}
+	if _, ok := j.drawn[key]; !ok {
+		j.drawn[key] = b
+		j.drawnOrder = append(j.drawnOrder, key)
+		for len(j.drawnOrder) > drawnPages {
+			delete(j.drawn, j.drawnOrder[0])
+			j.drawnOrder = j.drawnOrder[1:]
+		}
+	}
+	j.mu.Unlock()
+	return b
 }
 
 // NewJobs starts the converter that turns documents into fax pages, one at
@@ -95,7 +136,6 @@ func printoutOf(name string, read func(each func(GrayPage) error) error) (*Print
 		}
 		page := FaxPage(g)
 		p.Pages = append(p.Pages, page)
-		p.Previews = append(p.Previews, Preview(page, 420))
 		return nil
 	})
 	if err != nil {
@@ -176,7 +216,7 @@ func (j *Jobs) JoinNext(id string, maxPages int) error {
 		return ErrJoinTooLarge
 	}
 	joined := &Printout{ID: cur.ID, Name: cur.Name, Received: cur.Received,
-		Pages: append(slices.Clone(cur.Pages), next.Pages...), Previews: append(slices.Clone(cur.Previews), next.Previews...)}
+		Pages: append(slices.Clone(cur.Pages), next.Pages...)}
 	tif, err := document.WriteTIFF(joined.Pages)
 	if err != nil {
 		j.mu.Unlock()

@@ -32,7 +32,7 @@ loopback port, under `/app/`, with `Authorization: Bearer <token>`:
 |---|---|
 | `GET /app/events` | Server-sent events: `printouts` (the list changed) and `refused` with `reason` `unreadable`, `too_many_pages` or `full` |
 | `GET /app/printouts` | The printouts in the order they came: `id`, `name`, `pages`, `bytes` (of the TIFF) |
-| `GET /app/printouts/{id}/pages/{n}.png` | A page drawn small, for the window |
+| `GET /app/printouts/{id}/pages/{n}.png` | A page as the receiver gets it (1728 pixels wide, the fax's own resolution), drawn when asked for |
 | `GET /app/printouts/{id}/fax.tif` | The pages as the TIFF `POST /api/faxes` takes |
 | `POST /app/printouts/{id}/join?max_pages=N` | Adds the next printout's pages to this one (409 `too_many_pages` past N) |
 | `DELETE /app/printouts/{id}` | The printout was sent or cancelled |
@@ -70,7 +70,9 @@ runs only the printer, for the conformance tests.
    permission `fax.send` for a department's boxes, and an extension of your own.
 2. Print from any program and pick the printer **NeoPBX Fax**. Pick the paper as for a letter, A4
    or Letter, portrait or landscape.
-3. The window **Send as fax** shows the pages. Type or paste the number, or pick one of your recent
+3. The window **Send as fax** shows the pages. Click a page (or Enter on it) to read it at the
+   window's width; the arrow keys turn the pages, **Whole page** shows all of it, Escape goes back.
+   Type or paste the number, or pick one of your recent
    fax numbers or a contact with a fax number (typing a name searches the phonebooks). Add a note
    for a cover page if you want one. With several phone systems or fax boxes, pick where it goes
    out from; the window starts with the one you used last.

@@ -1,6 +1,7 @@
 package faxprinter
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -8,6 +9,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"image/png"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -169,8 +171,16 @@ func TestThePrintoutGoesToTheServerAsATIFFItReadsPageByPage(t *testing.T) {
 			t.Errorf("page %d: a bar of %d pixels", i+1, best)
 		}
 	}
-	if len(p.Previews) != 3 || string(p.Previews[0][1:4]) != "PNG" {
-		t.Error("previews")
+	// The window gets each page at the fax's own resolution, readable
+	j := NewJobs()
+	for n := 1; n <= 3; n++ {
+		img, err := png.Decode(bytes.NewReader(j.PagePNG(p, n)))
+		if err != nil || img.Bounds().Dx() != document.FaxWidth || img.Bounds().Dy() < 2200 {
+			t.Fatalf("page %d drawn %v: %v", n, img, err)
+		}
+	}
+	if j.PagePNG(p, 0) != nil || j.PagePNG(p, 4) != nil {
+		t.Error("a page that is not there")
 	}
 }
 

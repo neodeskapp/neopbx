@@ -65,5 +65,15 @@
 				</form>
 			</main>
 		</div>
+		<div class="fax-viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="viewer-title" hidden>
+			<div class="fax-viewer-bar">
+				<span id="viewer-title" class="facts"></span>
+				<button type="button" class="text" id="viewer-previous" data-t="desktop.fax_view_previous"></button>
+				<button type="button" class="text" id="viewer-next" data-t="desktop.fax_view_next"></button>
+				<button type="button" class="text" id="viewer-zoom"></button>
+				<button type="button" class="text" id="viewer-close" data-t="desktop.fax_view_close"></button>
+			</div>
+			<div class="fax-viewer-page" id="viewer-page"><img id="viewer-img" alt="" /></div>
+		</div>
 	</body>
 </html>

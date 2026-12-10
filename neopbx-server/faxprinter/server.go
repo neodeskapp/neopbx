@@ -372,13 +372,14 @@ func (s *Server) printout(w http.ResponseWriter, r *http.Request, path string) {
 		writeJSON(w, 200, viewOf(p))
 	case m[3] != "" && r.Method == http.MethodGet:
 		n, _ := strconv.Atoi(m[3])
-		if n < 1 || n > len(p.Previews) {
+		png := s.Jobs.PagePNG(p, n)
+		if png == nil {
 			plain(w, 404, "No such page.")
 			return
 		}
 		w.Header().Set("Content-Type", "image/png")
 		w.Header().Set("Cache-Control", "no-store")
-		_, _ = w.Write(p.Previews[n-1])
+		_, _ = w.Write(png)
 	case m[2] == "/fax.tif" && r.Method == http.MethodGet:
 		tif := p.TIFF()
 		w.Header().Set("Content-Type", "image/tiff")

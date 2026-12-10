@@ -15,7 +15,7 @@
  * (POST /api/faxes) and then drop the printout, and say how the fax went.
  */
 
-import { BrowserWindow, ipcMain, Notification, type IpcMainInvokeEvent } from 'electron';
+import { BrowserWindow, ipcMain, Notification, screen, type IpcMainInvokeEvent } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { T } from '../strings.ts';
@@ -314,7 +314,16 @@ export class FaxService {
 			this.win.focus();
 			return;
 		}
-		const win = this.d.pageWindow({ width: 820, height: 720, minWidth: 420, minHeight: 480, title: this.d.tr()('desktop.fax_title'), show: false });
+		// Large enough to read the pages, within the screen
+		const area = screen.getPrimaryDisplay().workAreaSize;
+		const win = this.d.pageWindow({
+			width: Math.min(1180, area.width - 40),
+			height: Math.min(860, area.height - 40),
+			minWidth: 420,
+			minHeight: 480,
+			title: this.d.tr()('desktop.fax_title'),
+			show: false
+		});
 		this.win = win;
 		win.webContents.once('did-finish-load', () => {
 			void (async () => {

@@ -48,6 +48,9 @@ async function main(): Promise<void> {
 	let contacts: FaxNumberSuggestion[] = [];
 	let active = -1;
 	let printoutId = '';
+	let pageSources: string[] = [];
+	let openViewer: (i: number) => void = () => {};
+	let closeViewer: () => void = () => {};
 	let sending = false;
 
 	const current = (): FaxSystemView | undefined => view?.systems.find((s) => s.id === system.value);
@@ -210,14 +213,23 @@ async function main(): Promise<void> {
 		const pages = $('pages');
 		pages.textContent = '';
 		pages.setAttribute('aria-label', tr('desktop.fax_pages', { count: v.pages.length }));
+		pageSources = v.pages;
+		if (fresh) closeViewer();
 		v.pages.forEach((src, i) => {
 			const f = document.createElement('figure');
+			const open = document.createElement('button');
+			open.type = 'button';
+			open.dataset.page = String(i);
 			const img = document.createElement('img');
 			img.src = src;
+			img.loading = 'lazy';
+			img.decoding = 'async';
 			img.alt = tr('desktop.fax_page_of', { page: i + 1, pages: v.pages.length });
+			open.append(img);
+			open.onclick = () => openViewer(i);
 			const cap = document.createElement('figcaption');
 			cap.textContent = String(i + 1);
-			f.append(img, cap);
+			f.append(open, cap);
 			pages.append(f);
 		});
 		const count = v.pages.length === 1 ? tr('desktop.fax_one_page') : tr('desktop.fax_pages', { count: v.pages.length });
@@ -260,8 +272,58 @@ async function main(): Promise<void> {
 	};
 	$('cancel').onclick = () => void api.cancel(printoutId);
 	document.addEventListener('keydown', (e) => {
+		if (!$('viewer').hidden) {
+			if (e.key === 'Escape') closeViewer();
+			else if (e.key === 'ArrowRight' || e.key === 'PageDown') showPage(viewerPage + 1);
+			else if (e.key === 'ArrowLeft' || e.key === 'PageUp') showPage(viewerPage - 1);
+			else return;
+			e.preventDefault();
+			return;
+		}
 		if (e.key === 'Escape' && !sending) void api.cancel(printoutId);
 	});
+
+	// The page viewer: one page at the window's size, to read what goes out
+	const viewer = $('viewer');
+	const viewerImg = $<HTMLImageElement>('viewer-img');
+	let viewerPage = 0;
+	let opener: HTMLElement | null = null;
+	const drawZoom = () => {
+		$('viewer-zoom').textContent = viewer.classList.contains('whole') ? tr('desktop.fax_view_width') : tr('desktop.fax_view_whole');
+	};
+	const showPage = (i: number) => {
+		if (i < 0 || i >= pageSources.length) return;
+		viewerPage = i;
+		viewerImg.src = pageSources[i]!;
+		viewerImg.alt = tr('desktop.fax_page_of', { page: i + 1, pages: pageSources.length });
+		$('viewer-title').textContent = viewerImg.alt;
+		$<HTMLButtonElement>('viewer-previous').disabled = i === 0;
+		$<HTMLButtonElement>('viewer-next').disabled = i === pageSources.length - 1;
+		$('viewer-page').scrollTo(0, 0);
+	};
+	const toggleZoom = () => {
+		viewer.classList.toggle('whole');
+		drawZoom();
+	};
+	openViewer = (i: number) => {
+		opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		viewer.classList.remove('whole');
+		drawZoom();
+		viewer.hidden = false;
+		showPage(i);
+		$('viewer-close').focus();
+	};
+	closeViewer = () => {
+		if (viewer.hidden) return;
+		viewer.hidden = true;
+		viewerImg.removeAttribute('src');
+		opener?.focus();
+	};
+	$('viewer-previous').onclick = () => showPage(viewerPage - 1);
+	$('viewer-next').onclick = () => showPage(viewerPage + 1);
+	$('viewer-zoom').onclick = toggleZoom;
+	viewerImg.onclick = toggleZoom;
+	$('viewer-close').onclick = () => closeViewer();
 
 	$<HTMLFormElement>('form').addEventListener('submit', (e) => {
 		e.preventDefault();

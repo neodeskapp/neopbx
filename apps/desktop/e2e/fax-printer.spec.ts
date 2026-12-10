@@ -168,6 +168,30 @@ test('a document printed with lp opens the window with its pages', async () => {
 	await expect(w.getByLabel('Phone system')).toHaveValue(STACK_ID);
 });
 
+test('a page opens large enough to read, page by page, and closing it keeps the fax', async () => {
+	const w = await faxWindow();
+	// Drawn at the fax's own resolution, shown wider than a column of thumbnails
+	const first = w.locator('.fax-pages img').first();
+	await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1728);
+	expect((await first.boundingBox())!.width).toBeGreaterThan(450);
+	await w.getByRole('button', { name: 'Page 1 of 2' }).click();
+	const viewer = w.getByRole('dialog', { name: 'Page 1 of 2' });
+	await expect(viewer).toBeVisible();
+	const big = w.locator('#viewer-img');
+	const width = await w.evaluate(() => window.innerWidth);
+	expect((await big.boundingBox())!.width).toBeGreaterThan(width * 0.8);
+	await w.keyboard.press('ArrowRight');
+	await expect(w.getByRole('dialog', { name: 'Page 2 of 2' })).toBeVisible();
+	await expect(w.getByRole('button', { name: 'Next page' })).toBeDisabled();
+	await w.getByRole('button', { name: 'Whole page' }).click();
+	const box = (await big.boundingBox())!;
+	expect(box.y + box.height).toBeLessThanOrEqual(await w.evaluate(() => window.innerHeight));
+	await w.keyboard.press('Escape');
+	await expect(w.locator('#viewer')).toBeHidden();
+	await expect(w.getByRole('heading', { level: 1, name: 'Send as fax' })).toBeVisible();
+	await expect(w.locator('.fax-pages img')).toHaveCount(2);
+});
+
 test('the number is checked as the server checks it', async () => {
 	const w = await faxWindow();
 	await w.getByLabel('Fax number').fill('fax the hotel');
