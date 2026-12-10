@@ -118,6 +118,10 @@ void main() {
       expect(second.exitCode, 0, reason: 'the second start hands over and ends: ${second.stderr}');
     }
     await waitForFinder(tester, find.byKey(const ValueKey('phone-link-sheet')));
+    // The sheet slides in; tap it once it is there.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.text('+49 30 23125 417'), findsOneWidget);
     await tester.tap(find.text('Put in dial pad'));
     await tester.pump(const Duration(milliseconds: 500));
