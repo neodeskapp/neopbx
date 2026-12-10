@@ -21,7 +21,8 @@ and [DNS for Pods](https://kubernetes.io/docs/concepts/services-networking/dns-p
   reachable IPv4 address or DNS name. Forward SIP and RTP to the node on the same ports. Set
   `sip.localNetworks` to the IPv4 CIDRs that reach the node without NAT.
 - Reserve and open UDP and TCP 5060, TCP 5061 for SIP over TLS, and the whole UDP RTP range
-  (10000 through 10999 by default). Open UDP 4000 through 4999 if you use T.38 fax. Set the
+  (10082 through 10999 by default; the chart refuses a range that holds 10080, which browsers
+  never send to, and moves the old default 10000 through 10999 above it). Open UDP 4000 through 4999 if you use T.38 fax. Set the
   firewall and any upstream NAT to match changes to `sip.port`, `sip.tlsPort`,
   `sip.rtpStart` and `sip.rtpEnd`. Saved Network settings in the console take precedence
   over the Helm values. SIP transports require an Asterisk restart to pick up changes.
@@ -129,7 +130,7 @@ nodeHostname: pbx-node
 sip:
   externalAddress: 203.0.113.42
   localNetworks: [192.0.2.0/24]
-  rtpStart: 10000
+  rtpStart: 10082
   rtpEnd: 10999
 ```
 

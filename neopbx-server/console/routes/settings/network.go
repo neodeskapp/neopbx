@@ -194,6 +194,14 @@ func (h *handlers) saveNetwork(w http.ResponseWriter, r *http.Request) {
 		fail(w, r, http.StatusBadRequest, key, code, vars)
 		return
 	}
+	// A new range must leave out the port browsers never send to. A range
+	// that holds it already stays as it is until it is changed, and Admin
+	// Home asks for that change.
+	rangeChanged := next.RTPPortStart != old.RTPPortStart || next.RTPPortEnd != old.RTPPortEnd
+	if rangeChanged && config.RTPRangeHoldsBlockedPort(next.RTPPortStart, next.RTPPortEnd) {
+		fail(w, r, http.StatusBadRequest, "api_errors.network_rtp_blocked_port", "rtp_range_holds_blocked_port", nil)
+		return
+	}
 	// The last word is the configuration writer's: the system part of
 	// Asterisk's configuration must pass its check.
 	try := *cfg

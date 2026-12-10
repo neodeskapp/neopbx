@@ -666,7 +666,7 @@ func Defaults() Config {
 			TCP:          Listener{Enabled: true, Address: "0.0.0.0", Port: 5060},
 			TLS:          Listener{Enabled: false, Address: "0.0.0.0", Port: 5061},
 			WebSocket:    true,
-			RTPPortStart: 10000,
+			RTPPortStart: 10082,
 			RTPPortEnd:   10999,
 			HTTP:         HTTPServer{Address: "127.0.0.1", Port: 8088},
 			ToneZone:     "de",

@@ -12,9 +12,23 @@ app.kubernetes.io/instance: {{ .Release.Name | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service | quote }}
 {{- end -}}
 
+{{/* The first RTP port. The default before it left 10080 (10000 to 10999)
+moves to 10082 by itself: browsers never send to port 10080. */}}
+{{- define "neopbx.rtpStart" -}}
+{{- if and (eq (int .Values.sip.rtpStart) 10000) (eq (int .Values.sip.rtpEnd) 10999) -}}
+10082
+{{- else -}}
+{{- int .Values.sip.rtpStart -}}
+{{- end -}}
+{{- end -}}
+
 {{- define "neopbx.validate" -}}
-{{- if ge (int .Values.sip.rtpStart) (int .Values.sip.rtpEnd) -}}
+{{- $rtpStart := int (include "neopbx.rtpStart" .) -}}
+{{- if ge $rtpStart (int .Values.sip.rtpEnd) -}}
   {{- fail "sip.rtpStart must be below sip.rtpEnd" -}}
+{{- end -}}
+{{- if and (le $rtpStart 10080) (ge (int .Values.sip.rtpEnd) 10080) -}}
+  {{- fail "sip.rtpStart to sip.rtpEnd hold port 10080. Browsers never send to port 10080: start the range above it." -}}
 {{- end -}}
 {{- $tcp := list .Values.console.port .Values.sip.port .Values.sip.tlsPort 8088 -}}
 {{- if .Values.console.https -}}
