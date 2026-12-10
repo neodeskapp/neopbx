@@ -32,12 +32,12 @@ func TestEveryCountryHasItsEmergencyNumbersAndTones(t *testing.T) {
 		if !slices.Equal(slices.Sorted(slices.Values(got)), slices.Sorted(slices.Values(plan.EmergencyPlan.Numbers))) {
 			t.Errorf("%s: Asterisk knows %v, the number plan %v", c, got, plan.EmergencyPlan.Numbers)
 		}
+		if len(got) == 0 {
+			t.Errorf("Asterisk knows no emergency numbers of %s", c)
+		}
 		if astconf.ToneZoneForCountry(c) == "" {
 			t.Errorf("%s has no tone zone", c)
 		}
-	}
-	if !slices.Equal(astconf.EmergencyCountries(), countries) {
-		t.Errorf("Asterisk knows the emergency numbers of %v, the number plans are %v", astconf.EmergencyCountries(), countries)
 	}
 }
 

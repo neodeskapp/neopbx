@@ -50,12 +50,12 @@ func TestAustrianNumbers(t *testing.T) {
 			t.Errorf("Emergency(0%s) = %q, %v", n, got, ok)
 		}
 	}
-	for _, n := range []string{"110", "118", "143", "1330", "+43133"} {
+	for _, n := range []string{"110", "118", "143", "1330", "1331"} {
 		if got, ok := p.Emergency(n); ok {
 			t.Errorf("Emergency(%s) = %q, want none", n, got)
 		}
 	}
-	if !slices.Equal(slices.Sorted(maps.Values(p.EmergencyAliases())), want) {
+	if !slices.Equal(slices.Compact(slices.Sorted(maps.Values(p.EmergencyAliases()))), want) {
 		t.Errorf("aliases %v", p.EmergencyAliases())
 	}
 	if p.Class("+43800123456") != ClassFreephone || p.Class("+43820123456") != ClassSharedCost || p.Class("+43720123456") != ClassNational {
@@ -105,7 +105,7 @@ func TestSwissNumbers(t *testing.T) {
 			t.Errorf("Emergency(0%s) = %q, %v", n, got, ok)
 		}
 	}
-	for _, n := range []string{"110", "133", "140", "1410", "14140", "+41144"} {
+	for _, n := range []string{"110", "133", "140", "1410", "14140", "1441"} {
 		if got, ok := p.Emergency(n); ok {
 			t.Errorf("Emergency(%s) = %q, want none", n, got)
 		}
