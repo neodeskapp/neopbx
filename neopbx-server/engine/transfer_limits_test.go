@@ -101,3 +101,30 @@ func TestATransferToARingingOutsideCallThatALimitRefusesKeepsThatCall(t *testing
 		})
 	}
 }
+
+// After the transfer the call bob sent out is his one outside call: the
+// next outside number he dials is refused, so a transfer of a ringing
+// consultation call never gives him one call more than the limit.
+func TestAfterATransferToARingingOutsideCallTheLimitStillHolds(t *testing.T) {
+	for _, byPhone := range []bool{true, false} {
+		t.Run(map[bool]string{true: "phone", false: "api"}[byPhone], func(t *testing.T) {
+			h := newRoutingHarness(t, func(r *Routing) { r.Guard = &testGuard{maxCalls: 1} })
+			if err := joinRingingOutside(t, h, byPhone, func() {}); err != nil {
+				t.Fatalf("join: %v", err)
+			}
+			h.settle()
+			h.carrierA.SetNumber("+493023125098", fake.Behaviour{})
+			h.b1.Dial("03023125098")
+			h.settle()
+			if rec := h.call("c3"); rec.Outcome != OutcomeLimited {
+				t.Errorf("bob's next outside call %+v", rec)
+			}
+			if dials := h.carrierA.Dials(); len(dials) != 2 {
+				t.Errorf("dials %+v", dials)
+			}
+			h.a1.HangUp()
+			h.settle()
+			h.assertClean()
+		})
+	}
+}
