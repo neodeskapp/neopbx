@@ -347,7 +347,10 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $zip = Join-Path $env:RUNNER_TEMP 'usbmmidd_v2.zip'
-          Invoke-WebRequest -Uri 'https://www.amyuni.com/downloads/usbmmidd_v2.zip' -OutFile $zip
+          for ($i = 1; ; $i++) {
+            try { Invoke-WebRequest -Uri 'https://www.amyuni.com/downloads/usbmmidd_v2.zip' -OutFile $zip -TimeoutSec 60; break }
+            catch { if ($i -ge 4) { throw }; Write-Host "download failed ($_), again in 30 s"; Start-Sleep 30 }
+          }
           $sum = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
           if ($sum -ne '629b51e9944762bae73948171c65d09a79595cf4c771a82ebc003fbba5b24f51') { throw "usbmmidd_v2.zip: $sum" }
           Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
