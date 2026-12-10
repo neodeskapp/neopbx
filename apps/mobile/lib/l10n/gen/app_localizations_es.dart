@@ -1244,6 +1244,18 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Un agente terminó el chat del visitante.';
+
+  @override
+  String get chatSystemVisitorLeft => 'El visitante salió del chat.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Nadie respondió a tiempo. Se pidió al visitante que dejara un mensaje.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'El visitante dejó un mensaje cuando no había nadie disponible.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }

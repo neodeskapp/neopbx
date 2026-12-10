@@ -600,6 +600,28 @@ describe('recent call contact helpers', () => {
 			}
 		} as unknown as ChatConversation;
 		expect(callerChatPreview(agentReply, t)).toBe('Ben Schulz: Ready for pickup today.');
+
+		// A website visitor: their name, else the widget's; never the session's address.
+		const web = {
+			...extConv,
+			channel: 'web',
+			title: 'Website',
+			contact: { ...extConv.contact, channel: 'web', address: 'session-12', name: 'Pia' },
+			last_message: { ...lastMsg, author_name: 'Pia', text: 'Is my backup running?' }
+		} as unknown as ChatConversation;
+		expect(callerChatTitle(web, () => 'Somebody')).toBe('Pia');
+		expect(callerChatPreview(web, t)).toBe('Is my backup running?');
+		const anonymous = { ...web, contact: { ...web.contact, name: '' } } as unknown as ChatConversation;
+		expect(callerChatTitle(anonymous, () => '')).toBe('Website');
+		expect(
+			callerChatPreview(
+				{
+					...anonymous,
+					last_message: { ...lastMsg, system: { code: 'visitor_left', vars: {} } }
+				} as unknown as ChatConversation,
+				t
+			)
+		).toBe('The visitor left the chat.');
 	});
 });
 

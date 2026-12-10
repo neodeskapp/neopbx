@@ -540,7 +540,13 @@ func New(o Options) (*Server, error) {
 		secroutes.Register(d, auth, o.Security, o.CallLimits)
 	}
 	if auth != nil {
-		livechat.Register(d, auth, o.Widgets)
+		// Visitors' chats arrive in the team chat as the channel "web"
+		// (#614).
+		var chatService *chat.Service
+		if chatGroup != nil {
+			chatService = chatGroup.Service
+		}
+		livechat.Register(d, auth, o.Widgets, chatService)
 	}
 	s := &Server{deps: d, auth: auth, sockets: sockets, security: o.Security, trust: cfg.TrustProxy}
 	if o.WebCaller.Devices == nil && o.Calling != nil {

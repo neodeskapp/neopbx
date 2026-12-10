@@ -2335,6 +2335,30 @@ abstract class AppLocalizations {
   /// **'{name} handed the conversation to {to}.'**
   String chatSystemTransferredToPerson(String name, String to);
 
+  /// Product key chat.system.visitor_ended
+  ///
+  /// In en, this message translates to:
+  /// **'An agent ended the visitor\'s chat.'**
+  String get chatSystemVisitorEnded;
+
+  /// Product key chat.system.visitor_left
+  ///
+  /// In en, this message translates to:
+  /// **'The visitor left the chat.'**
+  String get chatSystemVisitorLeft;
+
+  /// Product key chat.system.visitor_missed
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody answered in time. The visitor was asked to leave a message.'**
+  String get chatSystemVisitorMissed;
+
+  /// Product key chat.system.visitor_offline_message
+  ///
+  /// In en, this message translates to:
+  /// **'The visitor left a message while nobody was available.'**
+  String get chatSystemVisitorOfflineMessage;
+
   /// Product key mobile.chat.tab_unread
   ///
   /// In en, this message translates to:

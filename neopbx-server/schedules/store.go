@@ -276,9 +276,10 @@ func (s *Store) Update(ctx context.Context, tx *store.Tx, x Schedule) error {
 }
 
 // checkMove refuses, in multi-company mode, to move a schedule to the
-// department dept while a DID, an inbound rule or an IVR menu of another
-// department follows it: that company's calls would follow hours,
-// overrides and feature codes another company controls.
+// department dept while a DID, an inbound rule, an IVR menu or a live
+// chat widget of another department follows it: that company's calls and
+// chats would follow hours, overrides and feature codes another company
+// controls.
 func checkMove(ctx context.Context, tx *store.Tx, id, dept int64) error {
 	var old int64
 	if err := tx.QueryRow(ctx, `SELECT department_id FROM schedules WHERE id = ?`, id).Scan(&old); err != nil || old == dept {
@@ -293,6 +294,7 @@ func checkMove(ctx context.Context, tx *store.Tx, id, dept int64) error {
 		`SELECT COUNT(*) FROM dids WHERE schedule_id = ? AND department_id <> ?`,
 		`SELECT COUNT(*) FROM inbound_rules r JOIN dids d ON d.id = r.did_id WHERE r.schedule_id = ? AND d.department_id <> ?`,
 		`SELECT COUNT(*) FROM ivr_menus WHERE schedule_id = ? AND department_id <> ?`,
+		`SELECT COUNT(*) FROM chat_widgets WHERE schedule_id = ? AND department_id <> ?`,
 	} {
 		var n int
 		if err := tx.QueryRow(ctx, q, text, dept).Scan(&n); err != nil {
@@ -305,7 +307,7 @@ func checkMove(ctx context.Context, tx *store.Tx, id, dept int64) error {
 	return nil
 }
 
-// Uses lists what sends calls by a schedule.
+// Uses lists what sends calls or chats by a schedule.
 func Uses(ctx context.Context, q store.Querier, id int64) ([]Use, error) {
 	text := strconv.FormatInt(id, 10)
 	out := []Use{}
@@ -313,6 +315,7 @@ func Uses(ctx context.Context, q store.Querier, id int64) ([]Use, error) {
 		{UseDID, `SELECT id, CASE WHEN name = '' THEN number ELSE name END FROM dids WHERE schedule_id = ? ORDER BY number`},
 		{UseInboundRule, `SELECT id, CASE WHEN name = '' THEN caller_pattern ELSE name END FROM inbound_rules WHERE schedule_id = ? ORDER BY did_id, position`},
 		{UseIVRMenu, `SELECT id, name FROM ivr_menus WHERE schedule_id = ? ORDER BY number`},
+		{UseLiveChatWidget, `SELECT id, name FROM chat_widgets WHERE schedule_id = ? ORDER BY name, id`},
 	} {
 		rows, err := q.Query(ctx, u.query, text)
 		if err != nil {

@@ -26274,6 +26274,13 @@
               "type": "string",
               "help": "a clamd that checks uploads: host:port or a socket path",
               "field": "clamd_address"
+            },
+            {
+              "name": "visitor-retention-days",
+              "in": "body",
+              "type": "int",
+              "help": "delete website visitors and their chats this long after they were last seen",
+              "field": "visitor_retention_days"
             }
           ],
           "permission": "chat.edit",
@@ -27368,6 +27375,27 @@
             "neopbx live-chat blocks",
             "neopbx live-chat blocks --department 2"
           ]
+        },
+        {
+          "name": "live-chat busy",
+          "action": "busy",
+          "summary": "List the widgets that hold as many chats nobody answered as they may.",
+          "description": "New visitors of these widgets are asked to try later until an agent takes a chat or one ends.",
+          "usage": "neopbx live-chat busy [flags]",
+          "method": "GET",
+          "path": "/api/live-chat/busy",
+          "args": [],
+          "flags": [],
+          "permission": "a signed-in account",
+          "public": false,
+          "list": true,
+          "read_only": true,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": []
         },
         {
           "name": "live-chat conversation-visitor",
@@ -29920,7 +29948,7 @@
     }
   ],
   "counts": {
-    "commands": 698,
+    "commands": 699,
     "excluded": 138,
     "groups": 75
   }

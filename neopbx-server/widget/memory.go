@@ -3,6 +3,8 @@ package widget
 import (
 	"context"
 	"sync"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 )
 
 // MemoryInbox is an Inbox in memory, for tests: it keeps what it got and
@@ -14,6 +16,8 @@ type MemoryInbox struct {
 	next       int64
 	// Err, when set, is answered by Deliver.
 	Err error
+	// Nobody makes Staffed answer false: no agent answers.
+	Nobody bool
 }
 
 // Deliver keeps the delivery and answers its conversation.
@@ -31,8 +35,15 @@ func (m *MemoryInbox) Deliver(_ context.Context, d Delivery) (int64, error) {
 	return d.ConversationID, nil
 }
 
+// Staffed answers true unless Nobody is set.
+func (m *MemoryInbox) Staffed(context.Context, int64, calling.Destination) bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return !m.Nobody
+}
+
 // Ended keeps the conversation that ended.
-func (m *MemoryInbox) Ended(_ context.Context, conversationID, _ int64) error {
+func (m *MemoryInbox) Ended(_ context.Context, conversationID, _ int64, _ string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.EndedIDs = append(m.EndedIDs, conversationID)
