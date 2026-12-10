@@ -6136,6 +6136,8 @@
       "notify_permission_off": "Az értesítések ki vannak kapcsolva a számítógép beállításaiban.",
       "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
       "open_system_settings": "Rendszerbeállítások megnyitása",
+      "policy_note": "A rendszergazda ezen a számítógépen beállított néhányat ezek közül.",
+      "policy_set": "A rendszergazda állította be",
       "popup_on": "Vonal: {line}",
       "remove_from_computer": "Eltávolítás erről a számítógépről",
       "ring_tone_system": "Alapértelmezett",

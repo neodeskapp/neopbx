@@ -1528,6 +1528,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopOpenSystemSettings => '打开系统设置';
 
   @override
+  String get desktopPolicyNote => '管理员已为此电脑设置了其中部分设置。';
+
+  @override
+  String get desktopPolicySet => '由管理员设置';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line';
   }
@@ -5023,6 +5029,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenSystemSettings => '開啟系統設定';
+
+  @override
+  String get desktopPolicyNote => '管理員已為這台電腦設定其中部分設定。';
+
+  @override
+  String get desktopPolicySet => '由管理員設定';
 
   @override
   String desktopPopupOn(String line) {

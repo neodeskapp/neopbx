@@ -1535,6 +1535,12 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Åbn systemindstillinger';
 
   @override
+  String get desktopPolicyNote => 'Din administrator har fastsat nogle af disse indstillinger for denne computer.';
+
+  @override
+  String get desktopPolicySet => 'Fastsat af din administrator';
+
+  @override
   String desktopPopupOn(String line) {
     return 'På $line';
   }

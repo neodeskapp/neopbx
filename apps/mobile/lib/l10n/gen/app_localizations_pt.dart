@@ -1540,6 +1540,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Abrir definições do sistema';
 
   @override
+  String get desktopPolicyNote => 'O administrador definiu algumas destas definições para este computador.';
+
+  @override
+  String get desktopPolicySet => 'Definido pelo administrador';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Em $line';
   }

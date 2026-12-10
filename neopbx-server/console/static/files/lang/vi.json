@@ -6136,6 +6136,8 @@
       "notify_permission_off": "Thông báo đang tắt trong cài đặt của máy tính.",
       "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
       "open_system_settings": "Mở cài đặt hệ thống",
+      "policy_note": "Quản trị viên của bạn đã đặt một số cài đặt này cho máy tính này.",
+      "policy_set": "Do quản trị viên của bạn đặt",
       "popup_on": "Trên {line}",
       "remove_from_computer": "Xóa khỏi máy tính này",
       "ring_tone_system": "Mặc định",

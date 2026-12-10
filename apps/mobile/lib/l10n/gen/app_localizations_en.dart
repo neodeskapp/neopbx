@@ -1535,6 +1535,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Open system settings';
 
   @override
+  String get desktopPolicyNote => 'Your administrator set some of these settings for this computer.';
+
+  @override
+  String get desktopPolicySet => 'Set by your administrator';
+
+  @override
   String desktopPopupOn(String line) {
     return 'On $line';
   }

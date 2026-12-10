@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "कंप्यूटर की सेटिंग में सूचनाएँ बंद हैं।",
   "desktopOpenLinks": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
   "desktopOpenSystemSettings": "सिस्टम सेटिंग खोलें",
+  "desktopPolicyNote": "आपके व्यवस्थापक ने इस कंप्यूटर के लिए इनमें से कुछ सेटिंग सेट की हैं।",
+  "desktopPolicySet": "आपके व्यवस्थापक ने सेट किया",
   "desktopPopupOn": "{line} पर",
   "desktopRemoveFromComputer": "इस कंप्यूटर से हटाएँ",
   "desktopRingToneSystem": "डिफ़ॉल्ट",

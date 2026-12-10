@@ -1537,6 +1537,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Відкрити налаштування системи';
 
   @override
+  String get desktopPolicyNote => 'Адміністратор задав деякі з цих налаштувань для цього комп\'ютера.';
+
+  @override
+  String get desktopPolicySet => 'Встановлено адміністратором';
+
+  @override
   String desktopPopupOn(String line) {
     return 'На $line';
   }

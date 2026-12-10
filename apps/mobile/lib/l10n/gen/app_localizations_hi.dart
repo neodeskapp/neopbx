@@ -1536,6 +1536,12 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopOpenSystemSettings => 'सिस्टम सेटिंग खोलें';
 
   @override
+  String get desktopPolicyNote => 'आपके व्यवस्थापक ने इस कंप्यूटर के लिए इनमें से कुछ सेटिंग सेट की हैं।';
+
+  @override
+  String get desktopPolicySet => 'आपके व्यवस्थापक ने सेट किया';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line पर';
   }

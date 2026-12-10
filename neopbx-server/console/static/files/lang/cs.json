@@ -6136,6 +6136,8 @@
       "notify_permission_off": "Oznámení jsou v nastavení počítače vypnutá.",
       "open_links": "Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX",
       "open_system_settings": "Otevřít nastavení systému",
+      "policy_note": "Správce nastavil některá z těchto nastavení pro tento počítač.",
+      "policy_set": "Nastavil správce",
       "popup_on": "Na {line}",
       "remove_from_computer": "Odebrat z tohoto počítače",
       "ring_tone_system": "Výchozí",

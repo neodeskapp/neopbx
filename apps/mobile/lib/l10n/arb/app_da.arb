@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "Notifikationer er slået fra i computerens indstillinger.",
   "desktopOpenLinks": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
   "desktopOpenSystemSettings": "Åbn systemindstillinger",
+  "desktopPolicyNote": "Din administrator har fastsat nogle af disse indstillinger for denne computer.",
+  "desktopPolicySet": "Fastsat af din administrator",
   "desktopPopupOn": "På {line}",
   "desktopRemoveFromComputer": "Fjern fra denne computer",
   "desktopRingToneSystem": "Standard",

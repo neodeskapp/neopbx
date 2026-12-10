@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "Notificările sunt oprite în setările computerului.",
   "desktopOpenLinks": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
   "desktopOpenSystemSettings": "Deschide setările sistemului",
+  "desktopPolicyNote": "Administratorul a setat unele dintre aceste setări pentru acest computer.",
+  "desktopPolicySet": "Setat de administrator",
   "desktopPopupOn": "Pe {line}",
   "desktopRemoveFromComputer": "Elimină de pe acest computer",
   "desktopRingToneSystem": "Implicit",

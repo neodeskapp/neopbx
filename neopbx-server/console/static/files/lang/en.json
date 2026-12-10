@@ -6136,6 +6136,8 @@
       "notify_permission_off": "Notifications are off in the computer's settings.",
       "open_links": "Open phone links (tel:, callto: and sip:) with NeoPBX",
       "open_system_settings": "Open system settings",
+      "policy_note": "Your administrator set some of these settings for this computer.",
+      "policy_set": "Set by your administrator",
       "popup_on": "On {line}",
       "remove_from_computer": "Remove from this computer",
       "ring_tone_system": "Default",

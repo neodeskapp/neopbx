@@ -1536,6 +1536,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Sistem ayarlarını aç';
 
   @override
+  String get desktopPolicyNote => 'Yöneticiniz bu bilgisayar için bu ayarların bazılarını belirledi.';
+
+  @override
+  String get desktopPolicySet => 'Yöneticiniz belirledi';
+
+  @override
   String desktopPopupOn(String line) {
     return '$line hattında';
   }

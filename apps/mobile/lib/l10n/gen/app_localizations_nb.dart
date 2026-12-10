@@ -1534,6 +1534,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Åpne systeminnstillinger';
 
   @override
+  String get desktopPolicyNote => 'Administratoren din har satt noen av disse innstillingene for denne datamaskinen.';
+
+  @override
+  String get desktopPolicySet => 'Satt av administratoren din';
+
+  @override
   String desktopPopupOn(String line) {
     return 'På $line';
   }

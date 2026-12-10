@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "Сповіщення вимкнено в налаштуваннях комп'ютера.",
   "desktopOpenLinks": "Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX",
   "desktopOpenSystemSettings": "Відкрити налаштування системи",
+  "desktopPolicyNote": "Адміністратор задав деякі з цих налаштувань для цього комп'ютера.",
+  "desktopPolicySet": "Встановлено адміністратором",
   "desktopPopupOn": "На {line}",
   "desktopRemoveFromComputer": "Вилучити з цього комп'ютера",
   "desktopRingToneSystem": "Типовий",

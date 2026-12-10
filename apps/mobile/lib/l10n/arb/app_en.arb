@@ -2244,6 +2244,14 @@
   "@desktopOpenSystemSettings": {
     "description": "Product key mobile.desktop.open_system_settings"
   },
+  "desktopPolicyNote": "Your administrator set some of these settings for this computer.",
+  "@desktopPolicyNote": {
+    "description": "Product key mobile.desktop.policy_note"
+  },
+  "desktopPolicySet": "Set by your administrator",
+  "@desktopPolicySet": {
+    "description": "Product key mobile.desktop.policy_set"
+  },
   "desktopPopupOn": "On {line}",
   "@desktopPopupOn": {
     "description": "Product key mobile.desktop.popup_on",

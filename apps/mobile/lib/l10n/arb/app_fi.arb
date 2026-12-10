@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "Ilmoitukset ovat pois päältä tietokoneen asetuksissa.",
   "desktopOpenLinks": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä",
   "desktopOpenSystemSettings": "Avaa järjestelmäasetukset",
+  "desktopPolicyNote": "Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.",
+  "desktopPolicySet": "Ylläpitäjäsi asettama",
   "desktopPopupOn": "Linjalla {line}",
   "desktopRemoveFromComputer": "Poista tältä tietokoneelta",
   "desktopRingToneSystem": "Oletus",

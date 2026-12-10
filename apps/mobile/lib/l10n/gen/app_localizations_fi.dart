@@ -1537,6 +1537,12 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';
 
   @override
+  String get desktopPolicyNote => 'Ylläpitäjäsi on asettanut osan näistä asetuksista tälle tietokoneelle.';
+
+  @override
+  String get desktopPolicySet => 'Ylläpitäjäsi asettama';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Linjalla $line';
   }

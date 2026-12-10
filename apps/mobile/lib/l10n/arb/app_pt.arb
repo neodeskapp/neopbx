@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "As notificações estão desativadas nas definições do computador.",
   "desktopOpenLinks": "Abrir links de telefone (tel:, callto: e sip:) com o NeoPBX",
   "desktopOpenSystemSettings": "Abrir definições do sistema",
+  "desktopPolicyNote": "O administrador definiu algumas destas definições para este computador.",
+  "desktopPolicySet": "Definido pelo administrador",
   "desktopPopupOn": "Em {line}",
   "desktopRemoveFromComputer": "Remover deste computador",
   "desktopRingToneSystem": "Predefinido",

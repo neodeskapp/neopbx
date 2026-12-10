@@ -1540,6 +1540,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopOpenSystemSettings => 'Apri impostazioni di sistema';
 
   @override
+  String get desktopPolicyNote => 'L\'amministratore ha impostato alcune di queste impostazioni per questo computer.';
+
+  @override
+  String get desktopPolicySet => 'Impostato dall\'amministratore';
+
+  @override
   String desktopPopupOn(String line) {
     return 'Su $line';
   }

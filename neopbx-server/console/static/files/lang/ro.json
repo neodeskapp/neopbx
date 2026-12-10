@@ -6136,6 +6136,8 @@
       "notify_permission_off": "Notificările sunt oprite în setările computerului.",
       "open_links": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
       "open_system_settings": "Deschide setările sistemului",
+      "policy_note": "Administratorul a setat unele dintre aceste setări pentru acest computer.",
+      "policy_set": "Setat de administrator",
       "popup_on": "Pe {line}",
       "remove_from_computer": "Elimină de pe acest computer",
       "ring_tone_system": "Implicit",

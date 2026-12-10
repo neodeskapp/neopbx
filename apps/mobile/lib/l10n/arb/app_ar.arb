@@ -456,6 +456,8 @@
   "desktopNotifyPermissionOff": "الإشعارات متوقفة في إعدادات الكمبيوتر.",
   "desktopOpenLinks": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX",
   "desktopOpenSystemSettings": "فتح إعدادات النظام",
+  "desktopPolicyNote": "حدّد المسؤول بعض هذه الإعدادات لهذا الكمبيوتر.",
+  "desktopPolicySet": "حدّده المسؤول",
   "desktopPopupOn": "على {line}",
   "desktopRemoveFromComputer": "إزالة من هذا الكمبيوتر",
   "desktopRingToneSystem": "افتراضي",
