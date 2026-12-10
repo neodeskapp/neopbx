@@ -112,7 +112,8 @@ const PALETTE_VARS: Record<string, string> = {
 	borderSecondary: '--border-secondary'
 };
 
-const tokensCss = read('src/lib/styles/tokens.css');
+// The kit's tokens, then NeoPBX's brand values over them, as the root layout loads them
+const tokensCss = [read('kit/src/lib/styles/tokens.css'), read('src/lib/brand/brand.css')].join('');
 const tokenBlocks = blocks(tokensCss);
 const rootTokens = declarations(
 	tokenBlocks
@@ -162,8 +163,13 @@ for (const { file, theme } of themes) {
 	all.push({ name: `themes/${file}`, vars });
 }
 // Contrast modes: every block of the console's stylesheets that sets its own surface and text
-for (const file of ['src/lib/styles/a11y.css', 'src/lib/styles/tokens.css', 'src/lib/styles/base.css']) {
-	if (!fs.existsSync(path.join(ROOT, file))) continue;
+for (const file of [
+	'kit/src/lib/styles/a11y.css',
+	'kit/src/lib/styles/tokens.css',
+	'kit/src/lib/styles/base.css',
+	'src/lib/brand/brand.css'
+]) {
+	if (!fs.existsSync(path.join(ROOT, file))) throw new Error(`${file} is missing`);
 	for (const b of blocks(read(file))) {
 		const own = declarations(b.body);
 		if (!own['--bg'] || !own['--text'] || b.selector === ':root') continue;

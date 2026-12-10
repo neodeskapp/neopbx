@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "id": "pyur-telefonie",
+  "country": "DE",
+  "provider": "PŸUR",
+  "product": "Telefonie (Glasfaser)",
+  "aliases": [
+    "Tele Columbus"
+  ],
+  "sources": [
+    {
+      "url": "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "sip.pyur.net",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "international_00"
+        }
+      },
+      "media": {
+        "dtmf": "inband"
+      },
+      "quirks": [
+        "PŸUR names no transport; sip.pyur.net publishes SRV records for SIP over UDP on port 5060 only (DNS, 2026-12-10).",
+        "The SIP user name is the number as 0049, area code without 0 and subscriber number, such as 00493023125000; the password is in the customer portal. Further numbers of the line use the same login.",
+        "A FRITZ!Box from PŸUR sets itself up; the SIP data in the customer portal are for the customer's own router."
+      ],
+      "fields": [
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf"
+        ],
+        "/media": [
+          "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf"
+        ],
+        "/mode": [
+          "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf"
+        ],
+        "/quirks": [
+          "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf"
+        ],
+        "/registrar": [
+          "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf"
+        ],
+        "/transports": [
+          "https://assets.ctfassets.net/3fjzr649vuly/20M6RnDoNDPyt8Pc3Q4XOh/4a5ea88261f0c7c1606fa2407421a470/FritzBox_7530_Kurzanleitung_Glasfaser.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

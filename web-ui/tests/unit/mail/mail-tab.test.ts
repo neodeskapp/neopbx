@@ -8,7 +8,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import MailTab from '../../../src/lib/settings/tabs/MailTab.svelte';
 import settings from '../../fixtures/mail/mail-settings.json';
 import outbox from '../../fixtures/mail/outbox.json';

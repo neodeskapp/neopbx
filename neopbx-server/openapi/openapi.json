@@ -76927,6 +76927,11 @@
           "beep": {
             "type": "boolean"
           },
+          "heard_ms": {
+            "maximum": 5000,
+            "minimum": 0,
+            "type": "integer"
+          },
           "max_seconds": {
             "maximum": 600,
             "minimum": 0,
@@ -76937,6 +76942,11 @@
               "$ref": "#/components/schemas/CallFlowItem"
             },
             "type": "array"
+          },
+          "quiet_level": {
+            "maximum": 0,
+            "minimum": -70,
+            "type": "integer"
           },
           "silence_seconds": {
             "maximum": 60,
@@ -77715,6 +77725,10 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 3600
+          },
+          "silent_caller": {
+            "type": "boolean",
+            "description": "The caller says nothing when the flow records: the recording takes \"if nothing was recorded\". By default the caller speaks."
           }
         }
       },

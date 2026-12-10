@@ -48,6 +48,9 @@ type Script struct {
 	ExtensionStates map[string]string `json:"extension_states"`
 	// MaxSeconds is how long the run may last on its clock; 0 is 600.
 	MaxSeconds int `json:"max_seconds"`
+	// SilentCaller says nothing when the flow records: the recording
+	// takes "if nothing was recorded". By default the caller speaks.
+	SilentCaller bool `json:"silent_caller"`
 }
 
 // ScriptResponse is one scripted answer to an HTTP request.
@@ -286,7 +289,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 		start, _ = time.Parse(time.RFC3339, s.StartAt)
 	}
 	clk := clock.NewManual(start)
-	ast := fake.New(clk, fake.Options{MediaLength: 2 * time.Second})
+	ast := fake.New(clk, fake.Options{MediaLength: 2 * time.Second, SilentRecordings: s.SilentCaller})
 	id := strconv.FormatInt(flow.ID, 10)
 	if flow.ID == 0 {
 		id = "1"

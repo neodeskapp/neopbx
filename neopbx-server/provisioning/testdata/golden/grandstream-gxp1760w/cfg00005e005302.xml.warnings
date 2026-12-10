@@ -1,0 +1,5 @@
+Grandstream GXP1760W firmware needs a server folder with the documented image name
+Grandstream GXP17xx display language and tones are left to the device
+Grandstream GXP17xx has fewer time server settings than requested
+Grandstream GXP17xx keeps its own NTP update interval
+Grandstream GXP17xx phonebook and multicast groups are left to the device

@@ -294,10 +294,10 @@ docs/web-caller.md has the limits.
 
 ## Kept in step with the server
 
-- `src/lib/i18n/format.ts` `LANGUAGE_FORMATS` (the default Formats locale of each console
+- `kit/src/lib/i18n/format.ts` `LANGUAGE_FORMATS` (the default Formats locale of each console
   language) and `src/lib/i18n/currencies.ts` must match the server's humanize and money packages
   once they exist.
-- The keys of `PREF` in `src/lib/util/storage.ts` for the theme, the accessibility settings and
+- The keys of `PREF` in `kit/src/lib/util/storage.ts` for the theme, the accessibility settings and
   the sidebar width are read by `boot/console-boot.js` too.
 
 ## Passkeys and mail

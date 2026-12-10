@@ -10,7 +10,7 @@ import { cleanup, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, test } from 'vitest';
 import BrandLogo from '../../../src/lib/shell/BrandLogo.svelte';
 import { logoAddress, logoPicture } from '../../../src/lib/shell/logo.ts';
-import { theme } from '../../../src/lib/state/theme.svelte.ts';
+import { theme } from '#lib/state/theme.svelte.ts';
 
 afterEach(() => {
 	cleanup();

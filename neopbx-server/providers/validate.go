@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 func (t Template) check(document map[string]any) error {
@@ -18,6 +20,18 @@ func (t Template) check(document map[string]any) error {
 		urls[source.URL] = true
 	}
 
+	for _, variant := range t.Variants {
+		if variant.Auth == nil {
+			continue
+		}
+		for _, b := range []*Binding{variant.Auth.Username, variant.Auth.AuthUsername, variant.Auth.FromUser, variant.Auth.ContactUser, variant.Auth.ServerUser} {
+			if b != nil && b.Format == "national" {
+				if _, err := numbering.Get(t.Country); err != nil {
+					return fmt.Errorf("variant %s: a national number needs the number plan of %s", variant.ID, t.Country)
+				}
+			}
+		}
+	}
 	labels := map[string]string{}
 	modes := map[string]int{}
 	for _, variant := range t.Variants {

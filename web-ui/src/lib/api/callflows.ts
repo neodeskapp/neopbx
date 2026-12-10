@@ -193,6 +193,7 @@ export interface Script {
 	inputs?: string[];
 	responses?: ScriptResponse[];
 	live_requests?: boolean;
+	silent_caller?: boolean;
 	lookups?: { node_id: string; found?: boolean; name?: string; company?: string }[];
 	hours?: Record<string, 'open' | 'closed' | 'break' | 'holiday'>;
 	speech?: string;

@@ -1,0 +1,92 @@
+{
+  "format": 1,
+  "id": "sewikom-sip",
+  "country": "DE",
+  "provider": "sewikom",
+  "product": "Telefonie (sip.sewikom.com)",
+  "aliases": [
+    "sewinet"
+  ],
+  "sources": [
+    {
+      "url": "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "sip.sewikom.com"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "international_00"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "For lines whose activation confirmation names sip.sewikom.com. Each number is set up on its own: the user name is 0049 followed by the number with area code without its 0, with the number's own telephony password.",
+        "sewikom names no transport; sip.sewikom.com publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+      ],
+      "fields": [
+        {
+          "id": "password",
+          "label_key": "providers.fields.telephony_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de"
+        ],
+        "/login_per_number": [
+          "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de"
+        ],
+        "/mode": [
+          "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de"
+        ],
+        "/quirks": [
+          "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de"
+        ],
+        "/registrar": [
+          "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de"
+        ],
+        "/transports": [
+          "https://luenecom.de/hubfs/Einrichtung%20der%20Telefonie%20(blaue%20Anleitung).pdf?hsLang=de"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "format": 1,
+  "id": "stadtwerke-soest-telefonie",
+  "country": "DE",
+  "provider": "Stadtwerke Soest",
+  "product": "Glasfaser Telefonie",
+  "sources": [
+    {
+      "url": "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "login_per_number": true,
+      "registrar": {
+        "host": "sip.stadtwerke-soest.de",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        },
+        {
+          "protocol": "tcp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "Each number has its own user name and password in the letter with the SIP access data.",
+        "Stadtwerke Soest names no transport; sip.stadtwerke-soest.de publishes SRV records for SIP over UDP and TCP on port 5060 (DNS, 2026-12-10)."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true,
+          "per_number": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907"
+        ],
+        "/login_per_number": [
+          "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907"
+        ],
+        "/mode": [
+          "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907"
+        ],
+        "/quirks": [
+          "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907"
+        ],
+        "/registrar": [
+          "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907"
+        ],
+        "/transports": [
+          "https://glasfaser.stadtwerke-soest.de/downloads/?file=files%2Fsws%2Fglasfaser-spezifisch%2Fpdf%2Fanleitungen%2Fs12-00-23-162-konfiguration-fritzbox-7530-ax-1024-web.pdf&cid=907"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/recommended_transport",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp",
+        "/transports/1/srtp"
+      ]
+    }
+  ]
+}

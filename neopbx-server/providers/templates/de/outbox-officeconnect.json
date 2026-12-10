@@ -1,0 +1,146 @@
+{
+  "format": 1,
+  "id": "outbox-officeconnect",
+  "country": "DE",
+  "provider": "outbox",
+  "product": "OFFICEConnect SIP trunk and SIP account",
+  "aliases": [
+    "siplogin",
+    "outbox AG"
+  ],
+  "sources": [
+    {
+      "url": "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "siplogin.de",
+        "dns": "via_proxy"
+      },
+      "outbound_proxy": {
+        "host": "3.126.4.79"
+      },
+      "match": [
+        "3.125.254.164"
+      ],
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_domain": {
+          "literal": "siplogin.de"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "pai",
+          "formats": [
+            "e164_no_plus"
+          ],
+          "purpose": "network",
+          "use": "preferred"
+        },
+        {
+          "header": "from",
+          "formats": [
+            "e164_no_plus"
+          ],
+          "purpose": "display"
+        }
+      ],
+      "clir": {
+        "privacy": "id",
+        "anonymous_from": true
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164_no_plus"
+        }
+      ],
+      "dial_formats": [
+        "e164_no_plus"
+      ],
+      "media": {},
+      "quirks": [
+        "outbox reaches its registrars through a proxy at 3.126.4.79 or 3.125.254.164; this template uses the first and takes calls from both.",
+        "outbox drops P-Preferred-Identity; numbers in other forms (+, 0, 00) are normalised best effort.",
+        "The access data with user, password and registrar comes with the order."
+      ],
+      "fields": [
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/caller_id": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/clir": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/dial_formats": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/inbound": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/match": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/mode": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/outbound_proxy": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/quirks": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/registrar": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ],
+        "/transports": [
+          "https://faq.outbox.de/geschaeftskunden/officeconnect/profile-fuer-telefonanlagen/profil-sip-connect-2-0-siplogin-de/"
+        ]
+      },
+      "unknown": [
+        "/emergency",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
