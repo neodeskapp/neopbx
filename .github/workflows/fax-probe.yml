@@ -78,7 +78,9 @@ jobs:
         working-directory: apps/desktop
         env:
           FAX_SHOTS_DIR: ${{ runner.temp }}/fax-shots
+          NEOPBX_FAX_PRINTER_DEBUG: '1'
         run: |
+          if [ "$RUNNER_OS" = Windows ]; then wevtutil sl Microsoft-Windows-PrintService/Operational /e:true || true; fi
           mkdir -p "$FAX_SHOTS_DIR"
           npx playwright test e2e/fax-installed.spec.ts --reporter=list
 
@@ -86,7 +88,7 @@ jobs:
         if: always()
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
-            powershell -NoProfile -Command "Get-Printer | Format-List Name,PortName,DriverName,Shared,PrinterStatus,PermissionSDDL; Get-PrintJob -PrinterName 'NeoPBX Fax' | Format-List *; Get-WinEvent -LogName Microsoft-Windows-PrintService/Admin -MaxEvents 20 | Format-List TimeCreated,Message" || true
+            powershell -NoProfile -Command "Get-Printer | Format-List Name,PortName,DriverName,Shared,PrinterStatus,PermissionSDDL; Get-PrintJob -PrinterName 'NeoPBX Fax' | Format-List *; Get-WinEvent -LogName Microsoft-Windows-PrintService/Admin -MaxEvents 20 | Format-List TimeCreated,Message; Get-WinEvent -LogName Microsoft-Windows-PrintService/Operational -MaxEvents 40 | Format-List TimeCreated,Id,Message" || true
             cat "$APPDATA/NeoPBX/logs/"* 2>/dev/null | tail -n 80 || true
             ls -R "$LOCALAPPDATA/Programs/NeoPBX/resources" | head -40 || true
           else

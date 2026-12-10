@@ -43,6 +43,8 @@ type Server struct {
 	Control *Control
 	// Log gets a line for every refused request, never with the secret.
 	Log func(string)
+	// Debug logs every request, for finding out what a system's IPP client sends.
+	Debug bool
 
 	port   int
 	srv    *http.Server
@@ -162,6 +164,13 @@ func (s *Server) refused(r *http.Request, why string) {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.Debug && s.Log != nil && !strings.HasPrefix(r.URL.Path, "/app/") {
+		path := r.URL.Path
+		if strings.HasPrefix(path, "/ipp/print/") {
+			path = "/ipp/print/<secret>"
+		}
+		s.Log(fmt.Sprintf("request %s %s %s (host %q, client %q, length %d, auth %t)", r.Proto, r.Method, path, r.Host, r.UserAgent(), r.ContentLength, r.Header.Get("Authorization") != ""))
+	}
 	if !LoopbackHost(r.Host, s.port) {
 		s.refused(r, "not the loopback address")
 		plain(w, 400, "Use the loopback address.")
@@ -239,6 +248,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		uri += "/" + s.Secret
 	}
 	answer := s.Printer.Handle(append(head, rest...), RequestContext{PrinterURI: uri, User: s.User, Authorized: authorized})
+	if s.Debug && s.Log != nil {
+		s.Log(fmt.Sprintf("operation 0x%04x answered 0x%04x", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:])))
+	}
 	if len(answer) >= 4 && binary.BigEndian.Uint16(answer[2:]) >= 0x0400 {
 		s.refused(r, fmt.Sprintf("operation 0x%04x answered 0x%04x", binary.BigEndian.Uint16(head[2:]), binary.BigEndian.Uint16(answer[2:])))
 	}

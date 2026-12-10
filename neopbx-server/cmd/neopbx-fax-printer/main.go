@@ -87,7 +87,8 @@ func icons(dir string) map[int][]byte {
 
 func newServer(st faxprinter.State, media, iconDir string, jobs *faxprinter.Jobs, onDoc func(faxprinter.Document)) *faxprinter.Server {
 	s := &faxprinter.Server{Jobs: jobs, Secret: st.Secret, AppToken: faxprinter.NewSecret(), User: account(),
-		MaxBody: 520 << 20, Icons: icons(iconDir), Log: func(line string) { fmt.Fprintln(os.Stderr, line) }}
+		MaxBody: 520 << 20, Icons: icons(iconDir), Log: func(line string) { fmt.Fprintln(os.Stderr, line) },
+		Debug: os.Getenv("NEOPBX_FAX_PRINTER_DEBUG") == "1"}
 	defaultMedia := faxprinter.MediaA4
 	if media == "letter" {
 		defaultMedia = faxprinter.MediaLetter
