@@ -1244,6 +1244,18 @@ class AppLocalizationsRo extends AppLocalizations {
   }
 
   @override
+  String get chatSystemVisitorEnded => 'Un agent a încheiat chatul vizitatorului.';
+
+  @override
+  String get chatSystemVisitorLeft => 'Vizitatorul a părăsit chatul.';
+
+  @override
+  String get chatSystemVisitorMissed => 'Nimeni nu a răspuns la timp. Vizitatorul a fost rugat să lase un mesaj.';
+
+  @override
+  String get chatSystemVisitorOfflineMessage => 'Vizitatorul a lăsat un mesaj când nu era nimeni disponibil.';
+
+  @override
   String chatTabUnread(String count, String label) {
     return '$label ($count)';
   }
