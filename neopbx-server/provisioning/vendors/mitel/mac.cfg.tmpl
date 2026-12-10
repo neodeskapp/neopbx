@@ -1,0 +1,49 @@
+# NeoPBX writes this file for the Mitel {{.ModelName}} {{.MAC}} alone. It holds the SIP passwords and is
+# sent only over HTTPS. Parameters after the Mitel 6800/6900/6900w Series SIP Phones Administrator
+# Guide, Release 6.4 SP3.
+sip transport protocol: {{.Transport}}
+sip customized codec: {{v .Codecs}}
+{{- range .Lines}}
+sip line{{.N}} auth name: {{v .User}}
+sip line{{.N}} password: {{v .Password}}
+sip line{{.N}} user name: {{v .User}}
+{{- if .Active}}
+sip line{{.N}} display name: {{v .DisplayName}}
+sip line{{.N}} screen name: {{v .Label}}
+sip line{{.N}} mode: 0
+sip line{{.N}} proxy ip: {{v .Host}}
+sip line{{.N}} proxy port: {{.Port}}
+sip line{{.N}} registrar ip: {{v .Host}}
+sip line{{.N}} registrar port: {{.Port}}
+sip line{{.N}} registration period: {{.Expires}}
+sip line{{.N}} srtp mode: {{.SRTP}}
+sip line{{.N}} vmail: {{v .Voicemail}}
+{{- end}}
+{{- end}}
+{{- range .Keys}}
+{{.Name}} type: {{.Type}}
+{{.Name}} label: {{v .Label}}
+{{.Name}} value: {{v .Value}}
+{{.Name}} line: {{.Line}}
+{{- end}}
+{{- if .AdminPassword}}
+admin password: {{v .AdminPassword}}
+{{- end}}
+{{- if .TimeServer}}
+time server disabled: 0
+time server1: {{v .TimeServer}}
+{{- end}}
+{{- if .TimeZone}}
+time zone name: {{v .TimeZone}}
+{{- end}}
+{{- if .VLAN}}
+tagging enabled: 1
+vlan id: {{.VLAN}}
+{{- end}}
+{{- if .DailyResync}}
+auto resync mode: 1
+{{- end}}
+{{- if .LogServer}}
+log server ip: {{v .LogServer}}
+log server port: {{.LogPort}}
+{{- end}}

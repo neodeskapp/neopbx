@@ -267,6 +267,34 @@ owner's acceptance run):
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
 
+### Mitel
+
+The 6863i, 6865i, 6867i, 6869i, 6873i, 6905, 6910, 6915, 6920, 6930, 6940 and 6970 read
+`parameter: value` lines, as the Mitel 6800/6900/6900w Series SIP Phones Administrator Guide
+(Release 6.4 SP3) describes. A `#` starts a comment unless it is in double quotes, so NeoPBX quotes
+a value that holds one. A phone fetches `startup.cfg`, then `<model>.cfg` (`6930.cfg`), then
+`<MAC>.cfg` with the MAC address in upper case. NeoPBX writes:
+
+| File | What |
+|---|---|
+| `startup.cfg`, `<model>.cfg` | comments only, the same for every phone |
+| `<MAC>.cfg` | `sip transport protocol` (1 UDP, 2 TCP, 4 TLS), `sip customized codec` (`payload=9;ptime=20;silsupp=off,...`: 0 G.711 µ-law, 8 A-law, 9 G.722, 18 G.729, 120 Opus); per line (2 or 24 by model) `sip lineN auth name` and `user name` (the device's SIP login), `password`, `display name`, `screen name`, `mode` 0 (generic), `proxy ip` and `port`, `registrar ip` and `port`, `registration period`, `srtp mode` (0 off, 1 preferred, 2 only) and `vmail`; an unused line has an empty login. Keys: `prgkeyN` (6863i, 6865i, 6905, 6910) or `topsoftkeyN` (the others) and `expmodN keyM` for the M685i and M695 modules, each with `type`, `label`, `value` and `line`: `line`, `blf`, `speeddial` (also for DTMF: it sends its digits during a call), `speeddialmwi` (voicemail), `icom`, `park`, `none`. Then `admin password` (up to 15 letters and digits), `time server1`, `time zone name` (`DE-Berlin`, `US-Eastern` and the other names of the guide's table), `tagging enabled` and `vlan id`, `log server ip` and `port`, and `auto resync mode` 1 for the daily check |
+
+| | Mitel |
+|---|---|
+| Models | [mitel.md](provisioning/mitel.md) |
+| Files | `startup.cfg`, `<model>.cfg`, `<MAC>.cfg` in the phone's own folder |
+| MAC path | `startup.cfg` and `<model>.cfg` go to anyone; `<MAC>.cfg` sets `download protocol` HTTPS, `https server`, `https port` and `https path` to the phone's own folder, over HTTPS only |
+| By hand | the phone's own folder as its configuration server (web: Advanced Settings, Configuration Server: HTTPS server, port and path) |
+| Resync | NOTIFY `check-sync` compares and loads the files |
+| Device certificate | none documented |
+| Left on the phone | language (Mitel loads language packs), tones, phone book, paging, firmware, auto answer, bottom softkeys, and for SIP over TLS the server's CA in sips trusted certificates |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names Mitel
+or Aastra and a 68xx or 69xx model); that the phone takes the new configuration server from
+`<MAC>.cfg` at once rather than at its next start; whether the phone trusts a certificate from a
+public authority without a CA loaded by hand.
+
 ### A server certificate no public authority signed
 
 Yealink phones check the server against their trust list and Snom phones on firmware 10 always
