@@ -28,20 +28,41 @@ func (c *Call) Transfer(ctx context.Context, target string) error {
 // AttendedTransfer joins the far side of this call with the far side of
 // consult (a call this phone made or took while this one waited, usually
 // on hold): a REFER whose Refer-To carries Replaces with consult's dialog.
-// Like Transfer it returns when the REFER is accepted.
+// Refer-To names consult's remote target, which for a call through
+// Asterisk is its Contact without a user part. Like Transfer it returns
+// when the REFER is accepted.
 func (c *Call) AttendedTransfer(ctx context.Context, consult *Call) error {
-	if err := consult.established(); err != nil {
+	return c.AttendedTransferTo(ctx, consult, "")
+}
+
+// AttendedTransferTo is AttendedTransfer with Refer-To naming target (a
+// number at the registrar or a sip: URI, as for Dial) and carrying
+// Replaces with consult's dialog, the way baresip, Linphone and desk
+// phones do it (RFC 3891, RFC 5589). An empty target names consult's
+// remote target. consult may still ring (an early dialog): it needs the
+// far side's tag from 180 Ringing or 183.
+func (c *Call) AttendedTransferTo(ctx context.Context, consult *Call, target string) error {
+	if err := consult.established(); err != nil && (target == "" || consult.incoming || consult.remoteTag() == "") {
 		return fmt.Errorf("phonefarm: consultation call: %w", err)
 	}
-	consult.mu.Lock()
-	target := consult.target
-	consult.mu.Unlock()
-	replaces := fmt.Sprintf("%s;to-tag=%s;from-tag=%s", consult.callID, consult.remoteTag(), consult.localTag)
-	t := sip.Uri{Scheme: target.Scheme, User: target.User, Host: target.Host, Port: target.Port}
-	if c.p.cfg.Transport != UDP {
-		t.UriParams = sip.NewParams()
-		t.UriParams.Add("transport", c.p.network)
+	var t sip.Uri
+	if target == "" {
+		consult.mu.Lock()
+		rt := consult.target
+		consult.mu.Unlock()
+		t = sip.Uri{Scheme: rt.Scheme, User: rt.User, Host: rt.Host, Port: rt.Port}
+		if c.p.cfg.Transport != UDP {
+			t.UriParams = sip.NewParams()
+			t.UriParams.Add("transport", c.p.network)
+		}
+	} else {
+		u, err := c.p.targetURI(target)
+		if err != nil {
+			return err
+		}
+		t = sip.Uri{Scheme: u.Scheme, User: u.User, Host: u.Host, Port: u.Port, UriParams: u.UriParams}
 	}
+	replaces := fmt.Sprintf("%s;to-tag=%s;from-tag=%s", consult.callID, consult.remoteTag(), consult.localTag)
 	return c.refer(ctx, "<"+t.String()+"?Replaces="+url.QueryEscape(replaces)+">")
 }
 

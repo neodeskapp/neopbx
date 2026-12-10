@@ -116,6 +116,26 @@
       "title": "Configuration Template archive, GXP16xx and GXP17xx P-values (accounts, line keys, MPKs, VPKs)",
       "version": "1.0.9.1, 1.0.1.133, archive 2026-12-02",
       "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
+    },
+    {
+      "title": "GHP61x(W)/GHP62x(W) Administration Guide (2 SIP accounts, 3 or 6 programmable keys, codecs)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/ghp6xx-w-administration-guide/"
+    },
+    {
+      "title": "WP816/WP826/WP836 Administration Guide (accounts per model, codecs)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/wp8x6-administration-guide/"
+    },
+    {
+      "title": "WP810/WP822/WP825 Administration Guide (accounts, codecs)",
+      "version": "online edition, read 2026-12-10",
+      "url": "https://documentation.grandstream.com/knowledge-base/wp8xx-administration-guide/"
+    },
+    {
+      "title": "Configuration Template archive, GHP6xx, WP8x6 and WP810/WP822/WP825 XML aliases",
+      "version": "1.0.1.101, 1.0.3.44, 1.0.11.86, archive 2026-12-02",
+      "url": "https://www.grandstream.com/hubfs/Support%20Tools/config-template-12022026.zip"
     }
   ],
   "client_ca": [],
@@ -138,6 +158,17 @@
       "tr": "tr",
       "cs": "cz",
       "sv": "se"
+    },
+    "language_wp8xx": {
+      "cs": "cs",
+      "de": "de",
+      "en": "en",
+      "es": "es",
+      "fr": "fr",
+      "it": "it",
+      "nl": "nl",
+      "pl": "pl",
+      "pt": "pt"
     },
     "tones": {},
     "timezone": {
@@ -1000,6 +1031,258 @@
         "firmware_file": ""
       },
       "firmware": "gxp17xx"
+    },
+    {
+      "id": "grandstream-ghp610",
+      "name": "GHP610",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP610",
+      "lines": 2,
+      "line_keys": 3,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp610w",
+      "name": "GHP610W",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP610W",
+      "lines": 2,
+      "line_keys": 3,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp611",
+      "name": "GHP611",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP611",
+      "lines": 2,
+      "line_keys": 3,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp611w",
+      "name": "GHP611W",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP611W",
+      "lines": 2,
+      "line_keys": 3,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp620",
+      "name": "GHP620",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP620",
+      "lines": 2,
+      "line_keys": 6,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp620w",
+      "name": "GHP620W",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP620W",
+      "lines": 2,
+      "line_keys": 6,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp621",
+      "name": "GHP621",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP621",
+      "lines": 2,
+      "line_keys": 6,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-ghp621w",
+      "name": "GHP621W",
+      "family": "GHP6xx",
+      "user_agent_model": "GHP621W",
+      "lines": 2,
+      "line_keys": 6,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "ghp6xx"
+    },
+    {
+      "id": "grandstream-wp816",
+      "name": "WP816",
+      "family": "WP8x6",
+      "user_agent_model": "WP816",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "wp8x6"
+    },
+    {
+      "id": "grandstream-wp826",
+      "name": "WP826",
+      "family": "WP8x6",
+      "user_agent_model": "WP826",
+      "lines": 3,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "wp8x6"
+    },
+    {
+      "id": "grandstream-wp836",
+      "name": "WP836",
+      "family": "WP8x6",
+      "user_agent_model": "WP836",
+      "lines": 3,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "wp8x6"
+    },
+    {
+      "id": "grandstream-wp810",
+      "name": "WP810",
+      "family": "WP8xx",
+      "user_agent_model": "WP810",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "wp8xx"
+    },
+    {
+      "id": "grandstream-wp822",
+      "name": "WP822",
+      "family": "WP8xx",
+      "user_agent_model": "WP822",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "wp8xx"
+    },
+    {
+      "id": "grandstream-wp825",
+      "name": "WP825",
+      "family": "WP8xx",
+      "user_agent_model": "WP825",
+      "lines": 2,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
+      "tls_versions": ["1.2", "1.3"],
+      "srtp": true,
+      "vars": {
+        "fixed_keys": "0",
+        "virtual_keys": "0",
+        "firmware_file": ""
+      },
+      "firmware": "wp8xx"
     },
     {
       "id": "grandstream-dp750",

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"encoding/json"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
 	"io"
 	"net"
 	"net/http"
@@ -89,6 +90,9 @@ func newServerWith(t *testing.T, db *store.DB, env map[string]string, edit func(
 		WebUI: webui.NewFS(fstest.MapFS{"index.html": {Data: []byte("<html>app</html>")}}, false),
 		Jobs:  jobs.New(), Secret: "a-test-secret-of-length", Version: "9.9.9", Now: c.Now,
 	}
+	o.Pictures = pictures.New(db, c.Now)
+	// A picture still being taken ends before the database closes
+	t.Cleanup(o.Pictures.Wait)
 	if edit != nil {
 		edit(&o)
 	}

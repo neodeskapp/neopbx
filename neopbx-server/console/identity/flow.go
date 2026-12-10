@@ -278,6 +278,9 @@ func (s *Service) Finish(ctx context.Context, state, code, ip string) (Finished,
 			auditlog.Actor{Via: via, IP: ip}, s.now())
 		return err
 	})
+	if err == nil {
+		s.takePicture(f.Account, person, p.AllowedNetworks)
+	}
 	return f, err
 }
 
@@ -303,7 +306,7 @@ func personOf(p Provider, id oidc.Identity) (Person, error) {
 	groups := oidc.Texts(c, p.ClaimGroups)
 	return Person{
 		Source: authn.SourceOIDC, ProviderID: p.ID, ExternalID: id.Subject, Username: name,
-		Email: email, EmailVerified: verified, DisplayName: oidc.Text(c, p.ClaimName),
+		Email: email, EmailVerified: verified, DisplayName: oidc.Text(c, p.ClaimName), Picture: oidc.Text(c, "picture"),
 		Matches: func(group string) bool {
 			for _, g := range groups {
 				if strings.EqualFold(strings.TrimSpace(g), strings.TrimSpace(group)) {

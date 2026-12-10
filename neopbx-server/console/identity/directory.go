@@ -299,7 +299,7 @@ func (d directory) SignIn(ctx context.Context, username, password, ip string) (a
 		return authn.Account{}, authn.ErrDirectoryDown
 	}
 	p := Person{Source: authn.SourceLDAP, ExternalID: person.DN, EntryID: person.EntryID, Username: person.Username, Email: person.Email,
-		EmailVerified: true, DisplayName: person.DisplayName,
+		EmailVerified: true, DisplayName: person.DisplayName, Photo: person.Photo,
 		Matches: func(group string) bool { return ldap.GroupMatches(group, person) }}
 	var a authn.Account
 	actor := auditlog.Actor{Via: auditlog.ViaSession, IP: ip}
@@ -316,6 +316,9 @@ func (d directory) SignIn(ctx context.Context, username, password, ip string) (a
 				"sign_in_dn": changed.SignInDN, "account_entry_id": changed.StoredID, "sign_in_entry_id": changed.SignInID}}); werr != nil {
 			d.s.log("audit: %v", werr)
 		}
+	}
+	if err == nil {
+		d.s.takePicture(a, p, set.AllowedNetworks)
 	}
 	return a, err
 }

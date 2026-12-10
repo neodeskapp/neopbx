@@ -25,8 +25,9 @@ class NoticeRow {
 }
 
 /// Packages in `pubspec.lock` that come from test tools (`flutter_test`,
-/// `flutter_driver`, `flutter_lints`) or desktop/web plugin implementations
-/// and do not ship in the iOS or Android app.
+/// `flutter_driver`, `flutter_lints`) and do not ship in any build of the app.
+/// The desktop plugin implementations ship in the Windows, macOS and Linux
+/// app; the web ones in none (there is no web build).
 const _unbundledPackages = {
   'boolean_selector',
   'convert',
@@ -38,7 +39,6 @@ const _unbundledPackages = {
   'leak_tracker_testing',
   'lints',
   'matcher',
-  'path_provider',
   'process',
   'stream_channel',
   'sync_http',
@@ -48,22 +48,19 @@ const _unbundledPackages = {
   'vm_service',
   'web',
   'webdriver',
-  'win32',
-  'xdg_directories',
 };
 
-bool _isBundledOnMobile(LockedPackage p) {
+bool _isBundled(LockedPackage p) {
   if (p.dependency == 'direct dev' || p.source == 'sdk' || p.source == 'path') return false;
   if (_unbundledPackages.contains(p.name)) return false;
-  if (p.name.endsWith('_linux') || p.name.endsWith('_windows') || p.name.endsWith('_web')) return false;
+  if (p.name.endsWith('_web')) return false;
   return true;
 }
 
 /// Generates `lib/core/licences.g.dart` from [pubspecLock] and
 /// [thirdPartyNotices].
 String generateLicences(String pubspecLock, String thirdPartyNotices) {
-  final packages = parsePubspecLock(pubspecLock).where(_isBundledOnMobile).toList()
-    ..sort((a, b) => a.name.compareTo(b.name));
+  final packages = parsePubspecLock(pubspecLock).where(_isBundled).toList()..sort((a, b) => a.name.compareTo(b.name));
   final notices = parseMobileNotices(thirdPartyNotices);
   final catchAllRow = notices
       .where((r) => r.name.toLowerCase().contains('other parts of the packages above'))

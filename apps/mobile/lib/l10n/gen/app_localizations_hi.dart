@@ -1479,6 +1479,29 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deleteLabel => 'हटाएँ';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '$scheme लिंक से';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'पहले एक फ़ोन सिस्टम जोड़ें, फिर लिंक दोबारा खोलें.';
+
+  @override
+  String get desktopLinkPrefill => 'डायल पैड में डालें';
+
+  @override
+  String get desktopLinkTitle => 'फ़ोन लिंक से कॉल करें';
+
+  @override
+  String get desktopOpenLinks => 'फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें';
+
+  @override
+  String get desktopStartAtSignIn => 'इस कंप्यूटर में साइन इन करने पर NeoPBX शुरू करें';
+
+  @override
+  String get desktopStartTitle => 'शुरुआत और फ़ोन लिंक';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name को फिर कॉल करें, $number';
   }
@@ -2632,6 +2655,10 @@ class AppLocalizationsHi extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'आपका फ़ोन सिस्टम पहले दूसरा फ़ैक्टर माँगता है. उसे वेब कंसोल में सेट करें, फिर यहाँ साइन इन करें.';
+
+  @override
+  String get signInNoKeyring =>
+      'इस कंप्यूटर पर आपका साइन-इन सुरक्षित रखने के लिए कोई कीरिंग नहीं है. GNOME Keyring या KWallet सेट अप करें, फिर दोबारा कोशिश करें.';
 
   @override
   String get signInNoMethods => 'यह फ़ोन सिस्टम इस ऐप से साइन इन करने का कोई तरीका नहीं देता.';

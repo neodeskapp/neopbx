@@ -1483,6 +1483,29 @@ class AppLocalizationsIt extends AppLocalizations {
   String get deleteLabel => 'Elimina';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Da un link $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Aggiungi prima un centralino, poi apri di nuovo il link.';
+
+  @override
+  String get desktopLinkPrefill => 'Inserisci nel tastierino';
+
+  @override
+  String get desktopLinkTitle => 'Chiama da link telefonico';
+
+  @override
+  String get desktopOpenLinks => 'Apri i link telefonici (tel:, callto: e sip:) con NeoPBX';
+
+  @override
+  String get desktopStartAtSignIn => 'Avvia NeoPBX quando accedi a questo computer';
+
+  @override
+  String get desktopStartTitle => 'Avvio e link telefonici';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Richiama $name, $number';
   }
@@ -2647,6 +2670,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Il tuo centralino chiede prima un secondo fattore. Configuralo nella console web, poi accedi qui.';
+
+  @override
+  String get signInNoKeyring =>
+      'Questo computer non ha un portachiavi per custodire il tuo accesso. Configura GNOME Keyring o KWallet e riprova.';
 
   @override
   String get signInNoMethods => 'Questo centralino non offre alcun modo per accedere da questa app.';

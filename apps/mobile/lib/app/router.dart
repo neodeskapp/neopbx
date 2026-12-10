@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/storage/linux_secret_store.dart';
 import '../design/design.dart';
 import '../features/chat/chat_screen.dart';
 import '../features/contacts/contact_detail_screen.dart';
@@ -27,6 +28,7 @@ import '../features/team/team_screen.dart';
 import '../features/voicemail/voicemail_box_settings_screen.dart';
 import '../features/voicemail/voicemail_greetings_screen.dart';
 import '../features/voicemail/voicemail_screen.dart';
+import '../l10n/l10n.dart';
 import 'providers.dart';
 
 /// Every route of the app (docs/mobile.md, "How to add a screen").
@@ -149,9 +151,43 @@ List<RouteBase> _tabSubRoutes(HomeTab tab) => switch (tab) {
 };
 
 /// The empty page while the phone systems load from storage.
-class _Waiting extends StatelessWidget {
+class _Waiting extends ConsumerWidget {
   const _Waiting();
 
   @override
-  Widget build(BuildContext context) => ColoredBox(color: context.neo.bg);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.neo;
+    // The phone systems' sign-ins live in the computer's keyring (Linux):
+    // one that is locked or missing at the start says so and can be tried
+    // again, instead of a blank window.
+    if (ref.watch(phoneSystemsProvider).error is! SecretStoreException) return ColoredBox(color: c.bg);
+    return Scaffold(
+      backgroundColor: c.bg,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(NeoSpace.s5),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  context.l10n.signInNoKeyring,
+                  textAlign: TextAlign.center,
+                  style: NeoText.body.copyWith(color: c.ink),
+                ),
+                const SizedBox(height: NeoSpace.s4),
+                NeoButton(
+                  key: const ValueKey('keyring-retry'),
+                  label: context.l10n.commonRetry,
+                  kind: NeoButtonKind.primary,
+                  height: 48,
+                  onPressed: () => ref.invalidate(phoneSystemsProvider),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

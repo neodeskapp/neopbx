@@ -12,6 +12,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from '#lib/util/display.ts';
 
 	interface Props {
@@ -105,7 +106,7 @@
 							onclick={() => void onselect(a.number, a.name)}
 						>
 							<span class="rail-avatar" aria-hidden="true">
-								{initials(a.name, i18n.lang)}
+								{initials(a.name, i18n.lang)}<AvatarPicture number={a.number} />
 								<span class={`pm pm-${kind}`}></span>
 							</span>
 							<span class="transfer-info">

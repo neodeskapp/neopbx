@@ -96,7 +96,7 @@ Needs the permission account.sessions; only reads. Calls `GET /api/users/{id}/ap
 
 ### neopbx users avatar
 
-Download an account's profile picture (use --output).
+Download an account's profile picture, a JPEG or PNG square (use --output).
 
 ```sh
 neopbx users avatar <id> [flags]
@@ -106,15 +106,20 @@ neopbx users avatar <id> [flags]
 |---|---|
 | `<id>` | the account's id, from neopbx users list |
 
+| Flag | What it is |
+|---|---|
+| `--size small\|large` | small (96 pixels) or large (up to 512, the default) |
+
 Needs a signed-in account; only reads. Calls `GET /api/users/{id}/avatar`.
 
 ```sh
-neopbx users avatar 15 --output anna.webp
+neopbx users avatar 15 --output anna.jpg
+neopbx users avatar 15 --size small --output anna-small.jpg
 ```
 
 ### neopbx users avatars
 
-List which accounts have a profile picture.
+List the accounts with a profile picture whose name you see, with their extension numbers.
 
 ```sh
 neopbx users avatars [flags]
@@ -343,6 +348,50 @@ neopbx users remove-app-session <id> <session_id> [flags]
 | `<session_id>` | the session id |
 
 Needs the permission account.sessions; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given; changes who may do what. Calls `DELETE /api/users/{id}/app-sessions/{session_id}`.
+
+### neopbx users remove-avatar
+
+Remove an account's profile picture; the initials show again.
+
+A picture from the sign-in provider or the directory is not taken again until it changes there.
+
+```sh
+neopbx users remove-avatar <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id, from neopbx users list |
+
+Needs the permission account.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/users/{id}/avatar`.
+
+```sh
+neopbx users remove-avatar 15 --yes
+```
+
+### neopbx users set-avatar
+
+Set an account's profile picture from a JPEG, PNG, WebP or GIF file of up to 8 MiB.
+
+The server cuts the middle square and keeps its own copy without the file's metadata. It wins over the picture from the sign-in provider or the directory until it is removed.
+
+```sh
+neopbx users set-avatar <id> --file PATH [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the account's id, from neopbx users list |
+
+| Flag | What it is |
+|---|---|
+| `--file PATH` | the file to upload |
+
+Needs the permission account.edit; changes something, so the token needs read and write access. Calls `PUT /api/users/{id}/avatar`.
+
+```sh
+neopbx users set-avatar 15 --file anna.jpg
+```
 
 ### neopbx users show
 

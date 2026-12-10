@@ -141,7 +141,7 @@
 				>
 					<span class="icon">
 						{#if h.group === 'numbers'}<Glyph name="call" />
-						{:else if h.group === 'people'}<Avatar name={h.name} size="s" />
+						{:else if h.group === 'people'}<Avatar name={h.name} number={h.colleague?.number} size="s" />
 						{:else}<Glyph name={h.row.kind} />{/if}
 					</span>
 					<span class="copy">
