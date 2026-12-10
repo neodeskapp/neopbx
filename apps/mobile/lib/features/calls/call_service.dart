@@ -1218,6 +1218,12 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
       for (final s in _slots.values) ...s.emergencyNumbers,
       if (checkSlot != null) ...checkSlot.emergencyNumbers,
     };
+    // A computer knows no country, and without route.view the server's
+    // list is refused (403): then every country a server can be in, so no
+    // emergency call is taken for an ordinary one (P84).
+    if (_countryIso == null && extraEmergency.isEmpty) {
+      extraEmergency.addAll(EmergencyNumbers.serverCountryNumbers);
+    }
     return EmergencyNumbers.match(trimmed, countryIso: _countryIso, extraNumbers: extraEmergency);
   }
 
