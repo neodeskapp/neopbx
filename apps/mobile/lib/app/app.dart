@@ -70,6 +70,7 @@ class _NeoPbxAppState extends ConsumerState<NeoPbxApp> {
       themeMode: mode,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
+      localeListResolutionCallback: resolveAppLocale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       routerConfig: ref.watch(routerProvider),
       // The system bars take the page's background and readable icons.
