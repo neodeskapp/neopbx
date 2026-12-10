@@ -48,9 +48,18 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   Asterisk's mix-minus means a caller does not hear their own voice back.
 - Phone to Discord: the server encodes the bridge's mix as Opus (16 kHz, VOIP, 32 kbit/s, FEC),
   encrypts it with DAVE and the transport cipher and sends it to the voice server. A speech
-  gate stops sending during silence, as Discord's clients do.
+  gate stops sending during silence, as Discord's clients do. When the server falls behind (a
+  busy machine), the oldest audio gives way: the callers reach Discord at most 200 ms late
+  instead of later and later.
 - Discord to phone: each speaker gets a jitter buffer (with packet loss concealment and FEC),
-  the speakers are mixed and sent to Asterisk at 16 kHz.
+  the speakers are mixed and sent to Asterisk at 16 kHz. A frame that comes after its time is
+  waited for and the speaker's delay grows by 20 ms (at most 200 ms), so a speaker whose packets
+  come a little behind stays audible; a frame that is lost while later ones came is filled in.
+- On every transition of the DAVE group the bot switches to the new key at once, as the
+  protocol says: someone who left the channel cannot read the callers' voice after their
+  removal. The DAVE library (dave-go) keeps the old key for ten seconds by default, so the server
+  carries it with an option to switch at once (`neopbx-server/third_party/dave-go`, see its
+  NOTICE.md).
 - A channel with callers is one room: the first caller starts the bot's join, later callers wait
   for it and attach to it. The room opens in two steps, the bot joining the voice channel and
   Asterisk connecting the room's audio to it (the media channel enters the application after the
@@ -66,6 +75,30 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   channel and the reason, and the call log keeps the reason as the result of the call's Discord
   stretch (busy, full, unavailable, removed, lost, time_up, ended, or left when the caller hung
   up).
+- End-to-end encryption that falls out of step with Discord's voice server is brought back by
+  the server itself. It starts a fresh DAVE session whenever Discord re-creates the group (the
+  replaced one still decrypts, for ten seconds, what people send with the old group's keys), drops
+  a commit or welcome that comes twice, and applies a transition whose execution came before its
+  commit once the commit is there. When a transition it was ready for is not executed within 3
+  seconds, when the session stays not ready for 3 seconds, or when no frame from the channel can
+  be decrypted for a second, it resyncs as Discord's DAVE protocol describes ("Recovery from
+  Invalid Commit or Welcome"): it tells the voice server the last commit was invalid, resets and
+  sends a new key package, and Discord removes the bot from the group and adds it again, which
+  takes well under a second. When two resyncs do not help, the bot leaves the voice channel and
+  joins it again, at most once in two minutes; callers who heard nothing from the channel for
+  three seconds meanwhile hear "One moment, please. The connection to the Discord channel is
+  being restored." It stops as soon as the bot is back. When joining again fails, the callers
+  hear that the connection to Discord
+  was lost and their calls end. Frames that cannot be decrypted are the
+  exception: one member with a broken client looks the same, so after two resyncs the bot waits
+  for a frame it can decrypt instead of resyncing again or leaving.
+- The server logs one warning per room in which the encryption fell out of step: how often, what
+  happened each time (the transition, the resyncs, a rejoin) and whether it came back, with the
+  counts of commits and welcomes that failed and frames that could not be decrypted. The room's
+  last line counts, per person in the channel, what came from them and what happened to it (not
+  decrypted, dropped as late, made up, played). It holds no
+  key, no group secret and no audio, also with `NEOPBX_LOG_LEVEL=debug`: the DAVE library's debug
+  lines, which show parts of keys and whole MLS messages, never reach the log.
 - The bot is connected to the gateway as long as its token is saved. It joins a voice channel
   only for calls, follows Discord when the voice server moves, resumes dropped gateway and voice
   connections, and ends the calls when it is removed from the server or the channel.
@@ -157,7 +190,9 @@ All commands: [neopbx discord](https://docs.neopbx.org/command-line/reference/di
 5. Hang up to leave. The bot leaves with the last caller.
 
 A call ends with a sentence when the time is up, an admin ended it, the bot was removed from the
-channel or the connection to Discord was lost. A caller who waits for the bot hears a sentence too
+channel or the connection to Discord was lost. When the bot has to join the channel again to
+repair the connection and that takes more than three seconds, the callers hear that the
+connection is being restored. A caller who waits for the bot hears a sentence too
 when it cannot join or the audio does not connect, instead of waiting in silence.
 
 ## Tests
@@ -165,18 +200,41 @@ when it cannot join or the audio does not connect, instead of waiting in silence
 - `discord/discordfake`: a fake Discord with the REST API, the gateway, the voice gateway with
   both AEAD modes, DAVE as Discord runs it (the fake is the MLS external sender, real dave-go
   sessions for its speakers), hidden channels, permission changes, kicks, voice server moves and
-  dropped connections. The speakers send tones and check what they hear by frequency.
+  dropped connections. The speakers send tones and check what they hear by frequency. Its voice
+  gateway runs one transition at a time, always executes a transition it announced (when every
+  member is ready or after two seconds), removes a member who left or flagged an invalid commit
+  after that and adds it again with its next key package, and revokes proposals nobody committed.
+  A test can bend its messages to the bot (`BendBot`: late, twice or dropped, by opcode), have it
+  ignore the bot's messages (`IgnoreFromBot`), re-create the group while audio flows
+  (`RecreateGroup`, or `RecreateGroupLate` when the speakers hear of it after the bot), send the
+  next epoch's proposals while a transition is in flight (`ProposeEarly`), keep sending the bot's
+  frames to someone who left (`LeaveButListen`) and confirm the bot's leaves late
+  (`DelayLeaveConfirmations`).
+  `Options.Log` takes its account of the group; the tests put it into the same log as the
+  bridge's, which a failed test prints.
 - `discord` tests: audio both ways through DAVE in both modes, silence, a moved voice server, a
   resumed gateway, a removed bot, and every refusal (token, View Channel on a hidden channel,
-  Connect, Change Nickname, a busy server).
+  Connect, Change Nickname, a busy server). `TestDAVEFallsBackIntoStep` bends the voice gateway in
+  ten ways, measures that the audio comes back both ways and that the faults the bridge can take
+  in place cost no resync; a speaker can send frames nobody
+  can decrypt (`SendUndecryptable`); other tests cover the rejoin when resyncs do not help, the
+  end as lost when the rejoin fails, quick rejoins, people coming and going, a late leave
+  confirmation, someone who left and still gets the frames, a slow uplink and late frames in the
+  jitter buffer. The audio tests run at most half as many at once as there are CPUs, and their
+  windows stretch under the race detector and on two CPUs or fewer, where the Go Opus library
+  cannot keep up in real time.
 - `engine` tests: admission, prompts, mute, the time limit, an admin's end and the bot's removal
-  on the fake Asterisk, and that nothing is recorded.
+  on the fake Asterisk, the prompt while the bot rejoins, an audio channel Asterisk makes late
+  (`MakeExternalLate`) or after a failed request (`LoseAnswers`), and that nothing is recorded.
 - `console` tests: the token never comes back, channels stay in their departments and companies,
   every refusal has a text.
 - `calls/discord_test.go` (CI, job "call tests"): two inside phones and one from outside through
   the real Asterisk, the phone farm and the carrier simulator talk with two speakers of the fake;
   an extension of nobody, a number not on the list and wrong PINs are refused; mute works; the
-  bot joins once and leaves after the last caller.
+  bot joins once and leaves after the last caller. `TestQuickRedialsKeepTheAudio` has the next
+  caller dial the moment the last one hung up and checks every 300 ms of each room that audio
+  flows both ways; `NEOPBX_DISCORD_REJOIN_MINUTES` (a test setting, read by no server) runs it for
+  that many minutes instead of three rooms.
 - The contract suite and its goldens hold the routes to openapi.json for every role.
 
 ### Checking with a real bot

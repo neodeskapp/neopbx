@@ -7142,6 +7142,7 @@
     "filter_any": "所有電話",
     "filters_clear": "清除篩選",
     "firmware": "韌體",
+    "firmware_needed": "此韌體過舊，無法安全取得設定：請將電話更新至 {version} 或更新版本。",
     "first_contact": "首次聯絡",
     "first_contact_hint": "“視窗”模式在話機視窗開啟期間提供其檔案，之後只提供給它用過的地址。",
     "first_contact_open": "任何擁有 URL 的人",

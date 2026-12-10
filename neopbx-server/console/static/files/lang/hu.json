@@ -7142,6 +7142,7 @@
     "filter_any": "Minden telefon",
     "filters_clear": "Szűrők törlése",
     "firmware": "Firmware",
+    "firmware_needed": "Ez a firmware túl régi a beállítások biztonságos letöltéséhez: frissítsd a telefont {version} vagy újabb verzióra.",
     "first_contact": "Első kapcsolat",
     "first_contact_hint": "Az Ablak kiadja a telefon fájljait, amíg az ablaka nyitva van, utána csak azokra a címekre, amelyeket használt.",
     "first_contact_open": "Bárki, akinél az URL van",
