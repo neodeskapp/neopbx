@@ -231,7 +231,7 @@ func TestGermanRefusedRangesByDefault(t *testing.T) {
 
 func TestCountryFilesAreChecked(t *testing.T) {
 	good := `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_prefix":"0",
-		"national_number_min_digits":4,"national_number_max_digits":12,"mobile_prefixes":[],"emergency":{"numbers":["112"],"dialled_prefixes":[]},
+		"national_number_min_digits":4,"national_number_max_digits":12,"mobile_prefixes":[],"emergency":{"numbers":["112"],"dialled_prefixes":[],"basis":{"112":"Law § 1"}},
 		"anonymous_prefixes":[],"refused_by_default":[],"sources":[{"url":"https://example.org","read_date":"2026-12-05"}]}`
 	if _, err := Parse([]byte(good)); err != nil {
 		t.Fatalf("a good file is refused: %v", err)
@@ -239,9 +239,11 @@ func TestCountryFilesAreChecked(t *testing.T) {
 	for name, bad := range map[string]string{
 		"unknown field": `{"format":1,"extra":1}`,
 		"no emergency":  `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":[]},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
-		"bad prefix":    `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"]},"refused_by_default":[{"prefix":"0900","note":"x"}],"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+		"bad prefix":    `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"],"basis":{"112":"x"}},"refused_by_default":[{"prefix":"0900","note":"x"}],"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+		"no basis":      `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"],"basis":{"112":" "}},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+		"stray basis":   `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"],"basis":{"112":"x","110":"x"}},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
 		"no sources":    `{"format":1,"country":"XY","name":"X","country_code":"99","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":12,"emergency":{"numbers":["112"]}}`,
-		"too long":      `{"format":1,"country":"XY","name":"X","country_code":"999","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":13,"emergency":{"numbers":["112"]},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
+		"too long":      `{"format":1,"country":"XY","name":"X","country_code":"999","international_prefix":"00","national_number_min_digits":4,"national_number_max_digits":13,"emergency":{"numbers":["112"],"basis":{"112":"x"}},"sources":[{"url":"https://example.org","read_date":"x"}]}`,
 	} {
 		if _, err := Parse([]byte(bad)); err == nil {
 			t.Errorf("%s: accepted", name)
