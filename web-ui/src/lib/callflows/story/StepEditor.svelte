@@ -104,7 +104,9 @@
 		send_sms: ['to', 'text'],
 		chat_post: ['text'],
 		webhook_event: ['event', 'variables'],
-		sub_flow: ['flow_id', 'inputs', 'outputs']
+		sub_flow: ['flow_id', 'inputs', 'outputs'],
+		tag_call: ['tag'],
+		show_caller_as: ['name']
 	};
 
 	const comp = $derived(componentOf(catalogue, node.type));

@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/callflows/expr"
 	"github.com/neodeskapp/neopbx/neopbx-server/calling"
@@ -90,6 +92,7 @@ const (
 	FindQueue           = "queue_invalid"
 	FindEventName       = "event_name_invalid"
 	FindFlow            = "flow_invalid"
+	FindTag             = "tag_invalid"
 )
 
 // FindingCodes lists every code, so a test can check each has its
@@ -99,7 +102,7 @@ var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooMany
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
 	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindFlowRound, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
-	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue, FindEventName, FindFlow}
+	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue, FindEventName, FindFlow, FindTag}
 
 // Env is what the check asks the server: whether the prompts,
 // destinations, schedules, extensions and secrets a document names
@@ -639,6 +642,17 @@ func FlowTargets(d Document) []string {
 		}
 	}
 	return out
+}
+
+// MaxTagRunes is the longest tag of "Tag the call".
+const MaxTagRunes = 40
+
+// ValidTag reports whether a tag has 1 to MaxTagRunes characters and no
+// control characters.
+func ValidTag(tag string) bool {
+	tag = strings.TrimSpace(tag)
+	n := utf8.RuneCountInString(tag)
+	return n > 0 && n <= MaxTagRunes && !strings.ContainsFunc(tag, unicode.IsControl)
 }
 
 // toSelf reports whether a destination is the flow itself.

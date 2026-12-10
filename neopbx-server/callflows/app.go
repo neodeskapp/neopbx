@@ -414,6 +414,25 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.subFlow(c, cfg)
 	case *GoBackConfig:
 		a.goBack(c)
+	case *TagCallConfig:
+		tag := strings.TrimSpace(cfg.Tag)
+		if !slices.ContainsFunc(c.Record().Segments, func(s engine.Segment) bool { return s.Kind == SegmentTag && s.Detail == tag }) {
+			now := c.Now()
+			c.AppendSegment(engine.Segment{Kind: SegmentTag, StartedAt: now, EndedAt: now, Target: a.ref, Detail: tag})
+		}
+		a.leave(c, "next", tag)
+	case *ShowCallerAsConfig:
+		name, err := a.render(c, cfg.Name)
+		if err != nil {
+			a.fail(c, err)
+			return
+		}
+		name = strings.Join(strings.Fields(name), " ")
+		if r := []rune(name); len(r) > 80 {
+			name = string(r[:80])
+		}
+		c.ShowCallerAs(name)
+		a.leave(c, "next", name)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
 	case *QueueStatusConfig:

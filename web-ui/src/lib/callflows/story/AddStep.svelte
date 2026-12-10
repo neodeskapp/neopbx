@@ -42,7 +42,10 @@
 			key: 'callflows.story.group.systems',
 			types: ['http_request', 'lookup', 'email', 'send_sms', 'chat_post', 'webhook_event']
 		},
-		{ key: 'callflows.story.group.keep', types: ['record_call', 'set', 'extension_status', 'log'] }
+		{
+			key: 'callflows.story.group.keep',
+			types: ['tag_call', 'show_caller_as', 'record_call', 'set', 'extension_status', 'log']
+		}
 	];
 
 	let query = $state('');

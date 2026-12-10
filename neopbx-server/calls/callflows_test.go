@@ -894,3 +894,53 @@ func TestCallFlowRunsAnotherFlowAndGoesOnWithWhatItHandsBack(t *testing.T) {
 		t.Errorf("segments %v, want %v", got, want)
 	}
 }
+
+// A call flow on the real Asterisk tags the call and shows the caller as
+// "VIP" and their number: Bob's phone rings with that name, the audio goes
+// both ways, and the journal keeps the tag.
+func TestCallFlowTagsTheCallAndShowsTheCallerAs(t *testing.T) {
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion, Variables: []callflows.Variable{},
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "tag", Type: callflows.TypeTagCall, Config: cfg(callflows.TagCallConfig{Tag: "order line"})},
+			{ID: "vip", Type: callflows.TypeShowCallerAs, Config: cfg(callflows.ShowCallerAsConfig{Name: "VIP {{caller.number}}"})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+		},
+		Edges: []callflows.Edge{{From: "start", Port: "next", To: "tag"}, {From: "tag", Port: "next", To: "vip"},
+			{From: "vip", Port: "next", To: "bob"}}}
+	prog, fs := callflows.Check(d, callflows.Env{})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}, Program: prog}}
+	pbx := startFlowWith(t, flows, callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"general.goodbye": flowByeTone}})
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	shown := in.Remote().DisplayName
+	must(t, in.Answer(ctx))
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(ctx, outside.Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	if want := "VIP " + rec.From.Number; shown != want || rec.From.Name != want {
+		t.Errorf("Bob's phone showed %q, the record has %q, want %q", shown, rec.From.Name, want)
+	}
+	var tags []string
+	for _, s := range rec.Segments {
+		if s.Kind == callflows.SegmentTag {
+			tags = append(tags, s.Detail)
+		}
+	}
+	if len(tags) != 1 || tags[0] != "order line" {
+		t.Errorf("tags %q", tags)
+	}
+}

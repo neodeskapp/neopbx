@@ -393,6 +393,26 @@ test.describe('call flows as the owner', () => {
 		await confirm(page, 'Delete E2E runs another?', 'Delete');
 	});
 
+	test('a call is tagged and shown with another name', async ({ page }) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E tags');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('873');
+		await sheet.getByRole('radio', { name: /^A short welcome/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E tags' })).toBeVisible();
+		await addStep(page, 'Add step after When someone calls', 'Tag the call');
+		await page.getByRole('textbox', { name: 'Tag', exact: true }).fill('order line');
+		await expect(step(page, 'Tag the call: order line')).toBeVisible();
+		await addStep(page, 'Add step after Tag the call: order line', 'Show the call as');
+		await expect(page.getByRole('textbox', { name: 'Name shown' })).toHaveValue('{{caller.name}}');
+		await page.getByRole('textbox', { name: 'Name shown' }).fill('VIP {{caller.name}}');
+		await expect(step(page, 'Show the call as: VIP {{caller.name}}')).toBeVisible();
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E tags?', 'Delete');
+	});
+
 	test('the survey after the call reads as a transfer with a way on after the call', async ({ page }) => {
 		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
 		await page.getByRole('button', { name: 'Add call flow' }).click();
