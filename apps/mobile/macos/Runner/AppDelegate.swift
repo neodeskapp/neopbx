@@ -42,7 +42,10 @@ final class CallNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotification
   private static var shared: CallNotificationsPlugin?
   private var channel: FlutterMethodChannel?
   private static let category = "org.neopbx.app.call"
-  private static let id = "org.neopbx.app.incoming"
+  // Each call gets a request of its own: a click on an earlier caller's
+  // notification carries that request's id and is dropped.
+  private var count = 0
+  private var current: String?
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "org.neopbx.app/call_notifications", binaryMessenger: registrar.messenger)
@@ -70,15 +73,25 @@ final class CallNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotification
       content.body = args["body"] as? String ?? ""
       content.categoryIdentifier = Self.category
       if #available(macOS 12.0, *) { content.interruptionLevel = .timeSensitive }
-      center.add(UNNotificationRequest(identifier: Self.id, content: content, trigger: nil))
+      removeCurrent(center)
+      count += 1
+      let id = "org.neopbx.app.incoming.\(count)"
+      current = id
+      center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
       result(nil)
     case "close":
-      center.removeDeliveredNotifications(withIdentifiers: [Self.id])
-      center.removePendingNotificationRequests(withIdentifiers: [Self.id])
+      removeCurrent(center)
       result(nil)
     default:
       result(FlutterMethodNotImplemented)
     }
+  }
+
+  private func removeCurrent(_ center: UNUserNotificationCenter) {
+    guard let id = current else { return }
+    current = nil
+    center.removeDeliveredNotifications(withIdentifiers: [id])
+    center.removePendingNotificationRequests(withIdentifiers: [id])
   }
 
   // Shown also while the app is in front (another window of it).
@@ -95,7 +108,14 @@ final class CallNotificationsPlugin: NSObject, FlutterPlugin, UNUserNotification
   ) {
     switch response.actionIdentifier {
     case "answer", "decline":
-      channel?.invokeMethod("onAction", arguments: response.actionIdentifier)
+      let id = response.notification.request.identifier
+      let action = response.actionIdentifier
+      // On the main thread, where the channel and `current` live.
+      DispatchQueue.main.async {
+        if id == self.current {
+          self.channel?.invokeMethod("onAction", arguments: action)
+        }
+      }
     default:
       // A click on the notification itself: the app comes forward.
       NSApp.activate(ignoringOtherApps: true)

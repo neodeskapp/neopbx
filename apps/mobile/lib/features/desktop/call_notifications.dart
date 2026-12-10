@@ -95,11 +95,15 @@ class LinuxCallNotifier implements CallNotifier {
     required String body,
     required String answer,
     required String decline,
-  }) async {
+  }) => _inTurn(() async {
+    // Each call gets a notification of its own instead of replacing the
+    // one before: a click on the earlier caller's, still on its way, then
+    // carries the old id and is dropped.
+    await _closeNow();
     try {
       final r = await _service().callMethod(_iface, 'Notify', [
         const DBusString('NeoPBX'),
-        DBusUint32(_id),
+        const DBusUint32(0),
         const DBusString('org.neopbx.app'),
         DBusString(title),
         DBusString(body),
@@ -117,10 +121,18 @@ class LinuxCallNotifier implements CallNotifier {
     } on Object {
       // No notification service: the strip shows the call anyway.
     }
-  }
+  });
+
+  // One after the other: a close sent while the notification is still
+  // being posted waits for its id, so a call that rang only briefly leaves
+  // no notification behind.
+  Future<void> _turn = Future.value();
+  Future<void> _inTurn(Future<void> Function() step) => _turn = _turn.then((_) => step()).catchError((Object _) {});
 
   @override
-  Future<void> close() async {
+  Future<void> close() => _inTurn(_closeNow);
+
+  Future<void> _closeNow() async {
     if (_id == 0) return;
     final id = _id;
     _id = 0;
@@ -261,10 +273,16 @@ final callNotificationsProvider = Provider<void>((ref) {
   // rang meanwhile), the notification is replaced, so Answer always answers
   // the call it names.
   String? shownFor;
+  String? keyOf(CallViewState? c) =>
+      c != null && c.phase == CallPhase.incoming ? '${c.party.number}|${c.party.name}|${c.line ?? ''}' : null;
   final sub = notifier.actions.listen((action) {
     final source = ref.read(callStateSourceProvider);
-    // A click on a notification the call outran does nothing.
-    if (source.current?.phase != CallPhase.incoming) return;
+    // A click on a notification the call outran does nothing, and neither
+    // does one on a notification that does not yet name the call ringing
+    // now (the first caller gave up, a second rings, the replacement is
+    // still on its way).
+    final key = keyOf(source.current);
+    if (key == null || key != shownFor) return;
     switch (action) {
       case CallNotificationAction.answer:
         source.actions.answer();
@@ -274,9 +292,8 @@ final callNotificationsProvider = Provider<void>((ref) {
   });
   ref.onDispose(sub.cancel);
   ref.listen<CallViewState?>(currentCallProvider.select((c) => c.value), (prev, next) {
-    final ringing = next != null && next.phase == CallPhase.incoming;
-    final key = ringing ? '${next.party.number}|${next.party.name}|${next.line ?? ''}' : null;
-    if (ringing && key != shownFor && (shownFor != null || !ref.read(appInFrontProvider)())) {
+    final key = keyOf(next);
+    if (next != null && key != null && key != shownFor && (shownFor != null || !ref.read(appInFrontProvider)())) {
       shownFor = key;
       final l10n = pushL10n(ref.read(localeProvider).value);
       final party = next.party;
@@ -292,7 +309,7 @@ final callNotificationsProvider = Provider<void>((ref) {
           decline: l10n.decline,
         ),
       );
-    } else if (!ringing && shownFor != null) {
+    } else if (key == null && shownFor != null) {
       shownFor = null;
       unawaited(notifier.close());
     }

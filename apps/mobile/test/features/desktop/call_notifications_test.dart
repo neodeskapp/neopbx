@@ -18,13 +18,18 @@ class _Daemon extends DBusObject {
 
   final notified = <List<DBusValue>>[];
   final closed = <int>[];
+  int _next = 7;
+
+  /// Answers Notify only when [hold] completes, if set.
+  Completer<void>? hold;
 
   @override
   Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
     switch (call.name) {
       case 'Notify':
         notified.add(call.values);
-        return DBusMethodSuccessResponse([const DBusUint32(7)]);
+        await hold?.future;
+        return DBusMethodSuccessResponse([DBusUint32(_next++)]);
       case 'CloseNotification':
         closed.add(call.values[0].asUint32());
         return DBusMethodSuccessResponse();
@@ -143,6 +148,33 @@ void main() {
       await notifier.close();
       expect(daemon.closed, [7]);
     });
+
+    test('a second call gets a notification of its own, and a click on the first one\'s is dropped', () async {
+      final actions = <CallNotificationAction>[];
+      notifier.actions.listen(actions.add);
+      await notifier.showIncoming(title: 'Lea Brandt', body: '202', answer: 'Answer', decline: 'Decline');
+      await notifier.showIncoming(title: 'Jonas Weber', body: '203', answer: 'Answer', decline: 'Decline');
+      expect(daemon.closed, [7], reason: 'the first caller\'s notification goes');
+      expect(daemon.notified.last[1].asUint32(), 0, reason: 'posted new, not in place of the first');
+      await daemon.emitSignal('org.freedesktop.Notifications', 'ActionInvoked', [
+        const DBusUint32(7),
+        const DBusString('answer'),
+      ]);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(actions, isEmpty, reason: 'a click on the first caller\'s notification answers nobody');
+    });
+
+    test('a close sent while the notification is still being posted closes it', () async {
+      daemon.hold = Completer<void>();
+      final showing = notifier.showIncoming(title: 'Lea Brandt', body: '202', answer: 'Answer', decline: 'Decline');
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      // The caller gave up before the service answered.
+      final closing = notifier.close();
+      daemon.hold!.complete();
+      await showing;
+      await closing;
+      expect(daemon.closed, [7], reason: 'no notification of a call that is gone stays behind');
+    });
   });
 
   group('callNotificationsProvider', () {
@@ -211,6 +243,35 @@ void main() {
       notifier.act(CallNotificationAction.answer);
       await Future<void>.delayed(const Duration(milliseconds: 10));
       expect(calls.done, ['answer']);
+    });
+
+    test('a notification still up when the app came to the front is replaced when another call rings', () async {
+      calls.set(CallSamples.incoming);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      inFront = true;
+      calls.set(
+        const CallViewState(
+          party: CallParty(name: 'Lea Brandt', number: '202'),
+          phase: CallPhase.incoming,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(notifier.shown.last, startsWith('Lea Brandt|202'), reason: 'it never names a caller who gave up');
+    });
+
+    test('a click that comes before the notification names the call ringing now does nothing', () async {
+      calls.set(CallSamples.incoming);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      // The first caller gave up while a second rings; the click on the
+      // notification that still names the first arrives before it is
+      // replaced.
+      calls.current = const CallViewState(
+        party: CallParty(name: 'Lea Brandt', number: '202'),
+        phase: CallPhase.incoming,
+      );
+      notifier.act(CallNotificationAction.answer);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(calls.done, isEmpty, reason: 'Answer never answers a call the notification does not name');
     });
 
     test('a click on a notification the call outran does nothing', () async {
