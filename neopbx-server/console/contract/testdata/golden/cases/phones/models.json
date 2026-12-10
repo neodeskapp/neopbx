@@ -116,7 +116,7 @@
          "y000000000097.cfg",
          "{mac}.cfg"
         ],
-        "firmware": "",
+        "firmware": "86",
         "id": "<id>",
         "key_capacity": 209,
         "line_keys": 29,
@@ -150,7 +150,7 @@
          "y000000000096.cfg",
          "{mac}.cfg"
         ],
-        "firmware": "",
+        "firmware": "86",
         "id": "<id>",
         "key_capacity": 207,
         "line_keys": 27,
@@ -184,7 +184,7 @@
          "y000000000095.cfg",
          "{mac}.cfg"
         ],
-        "firmware": "",
+        "firmware": "86",
         "id": "<id>",
         "key_capacity": 201,
         "line_keys": 21,
