@@ -321,18 +321,27 @@ names it:
 | Country | Help lines | Where the list comes from |
 |---|---|---|
 | Germany | 116 000, 116 006, 116 016, 116 111, 116 117, 116 123; 0800 111 0 111 and 0800 111 0 222 (TelefonSeelsorge), 0800 111 0 550 (parents' line of Nummer gegen Kummer), 0800 22 55 530 (help line on sexual abuse) | the Bundesnetzagentur's 116xyz assignments, the services' own pages |
-| Austria | 142, 147, and the 116 numbers of KEM-V 2009 section 31 | KEM-V 2009 sections 18 and 31 |
+| Austria | the 116 numbers of KEM-V 2009 section 31 | KEM-V 2009 section 31 |
 | Switzerland | 142, 143, 145, 147 (AEFV Art. 28a) and the 116 numbers (AEFV Art. 31b) | FDV Art. 81 para. 2 forbids listing calls to both |
+| France | 116 111, 116 006, 3114, 3919, 3133 (and 3977, which 3133 replaced on 1 March 2026) | Arcep decision 2022-2372 art. 3, the Ministry of the Interior's national useful numbers |
+| Italy | 1522, 116 000, 116 006, 116 111, 116 117, 116 123 | AGCOM delibera 8/15/CIR, Allegato A, art. 13 and 14 |
+| Luxembourg | 116 000, 116 111, 116 123 | ILR's register of 116 numbers (the assigned ones) |
+
+**An emergency number of the country's law stays visible**, also when it is a help line in nature
+(decision P86 keeps emergency numbers visible): Austria's 142 and 147 (KEM-V 2009 section 18),
+France's 115, 119, 116 000 and 116 117 (Arcep's list), Italy's 114 (AGCOM art. 12). The four Swiss
+numbers are no emergency numbers in law: they are help services of AEFV Art. 28a, which FDV Art. 27
+gives the same direct access, so the plan routes them like emergency numbers and they are hidden.
 
 116 116 (blocking a card) is no help line. A help line counts in every form, the same forms as an
 emergency number (`numbering.Plan.HelpLineForms`, the twin of `EmergencyForms`): `+41 143`,
-`0043 142`, `0800-111-0-111`, after an outside-line 0 or `#31#`. Austria's 142 and 147 and the four
-Swiss numbers are also emergency numbers of their plans, so they keep the emergency route; they are
-hidden all the same.
+`0033 3114`, `0800-111-0-111`, after an outside-line 0 or `#31#`.
 
 A call to a help line is an ordinary call by every rule: barring, block lists, outbound rules and
 call limits apply, and a short code goes out as it is (116 123 is no local number after the area
-code: `Plan.Dialled` and the national dial format keep it bare). The engine marks the call
+code, 3114 and 1522 are no numbers the plan would refuse: `Plan.Dialled` and the national dial
+format keep a help line's short code bare). Other short service numbers that are no help lines
+still cannot be dialled (#1283). The engine marks the call
 (`engine.Call.HelpLine`, `CallRecord.HelpLine`) when the number is dialled from a phone, the web
 caller or an app, placed by click-to-call, reached by a blind transfer, a forward or a call flow,
 and then keeps the number out of everything the call keeps: the dialled party, the trunk's leg,

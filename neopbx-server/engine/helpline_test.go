@@ -291,3 +291,42 @@ func TestRecordingAndListeningAreRefusedOnAHelpLineCall(t *testing.T) {
 	s.noLeak("116123")
 	s.assertClean()
 }
+
+// An emergency number of the country's law stays visible, also when it is
+// a help line in nature (decision P86): Italy's 114 (AGCOM art. 12) and
+// Austria's 142 (KEM-V section 18) take the emergency route with their
+// number in the record. A help line of the plan is hidden, and a short one
+// goes out as dialled: Italy's 1522, France's 3114 (#1283).
+func TestAnEmergencyNumberOfTheLawStaysVisible(t *testing.T) {
+	for _, tc := range []struct {
+		country, dialled, sent string
+		hidden, emergency      bool
+	}{
+		{"IT", "114", "114", false, true},
+		{"AT", "142", "142", false, true},
+		{"IT", "1522", "1522", true, false},
+		{"FR", "3114", "3114", true, false},
+	} {
+		t.Run(tc.country+" "+tc.dialled, func(t *testing.T) {
+			s := newHelpLineHarness(t, tc.country)
+			s.carrier.SetNumber(tc.sent, fake.Behaviour{AnswerAfter: time.Second})
+			s.a1.Dial(tc.dialled)
+			s.advance(2 * time.Second)
+			if dials := s.carrier.Dials(); len(dials) != 1 || dials[0].Number != tc.sent {
+				t.Fatalf("dials %+v, want %s", dials, tc.sent)
+			}
+			s.a1.HangUp()
+			s.settle()
+			rec := s.call("c1")
+			if rec.HelpLine != tc.hidden || rec.Emergency != tc.emergency {
+				t.Errorf("record help line %v emergency %v, want %v %v", rec.HelpLine, rec.Emergency, tc.hidden, tc.emergency)
+			}
+			if tc.hidden {
+				s.noLeak(tc.sent)
+			} else if rec.To.Number != tc.sent {
+				t.Errorf("the emergency number shows as %q, want %s", rec.To.Number, tc.sent)
+			}
+			s.assertClean()
+		})
+	}
+}

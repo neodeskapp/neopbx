@@ -31,6 +31,9 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 		// with that number answers; an emergency number goes to the sink.
 		sim       string
 		emergency bool
+		// visible marks an emergency number of the country's law that is
+		// a help line in nature (Italy's 114): it stays visible.
+		visible bool
 		// forms are what must show nowhere.
 		forms *regexp.Regexp
 	}
@@ -39,16 +42,28 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 		calls   []call
 	}{
 		{"DE", []call{
-			{"alice", "116123", "116123", false, regexp.MustCompile(`116\D{0,3}123`)},
-			{"dave", "0800-111-0-111", "+498001110111", false, regexp.MustCompile(`800\D{0,3}111\D{0,3}0\D{0,3}111|8001110111`)},
+			{"alice", "116123", "116123", false, false, regexp.MustCompile(`116\D{0,3}123`)},
+			{"dave", "0800-111-0-111", "+498001110111", false, false, regexp.MustCompile(`800\D{0,3}111\D{0,3}0\D{0,3}111|8001110111`)},
 		}},
 		{"AT", []call{
-			{"alice", "116006", "116006", false, regexp.MustCompile(`116\D{0,3}006`)},
-			{"dave", "0043142", "142", true, regexp.MustCompile(`"142"|\+43\D{0,3}142|0043\D{0,3}142`)},
+			{"alice", "116006", "116006", false, false, regexp.MustCompile(`116\D{0,3}006`)},
+			{"dave", "0043116123", "116123", false, false, regexp.MustCompile(`116\D{0,3}123`)},
 		}},
 		{"CH", []call{
-			{"alice", "116%20111", "116111", false, regexp.MustCompile(`116\D{0,3}111`)},
-			{"dave", "+41%20143", "143", true, regexp.MustCompile(`"143"|\+41\D{0,3}143|0041\D{0,3}143`)},
+			{"alice", "116%20111", "116111", false, false, regexp.MustCompile(`116\D{0,3}111`)},
+			{"dave", "+41%20143", "143", true, false, regexp.MustCompile(`"143"|\+41\D{0,3}143|0041\D{0,3}143`)},
+		}},
+		{"FR", []call{
+			{"alice", "3114", "3114", false, false, regexp.MustCompile(`3114`)},
+			{"dave", "116%20006", "116006", false, false, regexp.MustCompile(`116\D{0,3}006`)},
+		}},
+		{"IT", []call{
+			{"alice", "1522", "1522", false, false, regexp.MustCompile(`1522`)},
+			{"dave", "114", "114", true, true, nil},
+		}},
+		{"LU", []call{
+			{"alice", "116123", "116123", false, false, regexp.MustCompile(`116\D{0,3}123`)},
+			{"dave", "00352116111", "116111", false, false, regexp.MustCompile(`116\D{0,3}111`)},
 		}},
 	} {
 		t.Run(tc.country, func(t *testing.T) {
@@ -112,7 +127,12 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 			for i := range tc.calls {
 				rec, err := pbx.WaitEnded(ctx, "c"+string(rune('1'+i)))
 				must(t, err)
-				if !rec.HelpLine || rec.To.Number != "" || rec.Outcome != engine.OutcomeAnswered || rec.From.ExtensionID != tc.calls[i].from {
+				c := tc.calls[i]
+				wantTo := ""
+				if c.visible {
+					wantTo = c.sim
+				}
+				if rec.HelpLine == c.visible || rec.To.Number != wantTo || rec.Outcome != engine.OutcomeAnswered || rec.From.ExtensionID != c.from {
 					t.Errorf("record %s: help line %v, to %+v, outcome %s, from %+v", rec.ID, rec.HelpLine, rec.To, rec.Outcome, rec.From)
 				}
 			}
@@ -126,6 +146,9 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 				all = append(all, b...)
 			}
 			for _, c := range tc.calls {
+				if c.forms == nil {
+					continue
+				}
 				if loc := c.forms.FindIndex(all); loc != nil {
 					t.Errorf("%s leaked: ...%s...", c.dialled, all[max(0, loc[0]-100):min(len(all), loc[1]+40)])
 				}

@@ -19,13 +19,21 @@ func TestHelpLinesInEveryForm(t *testing.T) {
 			"+49 (0)800 22 55 530": "+498002255530", "008001110111": "+498001110111",
 		},
 		"AT": {
-			"142": "+43142", "147": "+43147", "0043 142": "+43142", "+43 147": "+43147", "0142": "+43142",
-			"116123": "+43116123", "+43116006": "+43116006", "116016": "+43116016",
+			"116123": "+43116123", "+43116006": "+43116006", "116016": "+43116016", "0043 116 111": "+43116111",
 		},
 		"CH": {
 			"143": "+41143", "+41 143": "+41143", "0041143": "+41143", "147": "+41147", "142": "+41142", "145": "+41145",
 			"116111": "+41116111", "+41 116 123": "+41116123",
 		},
+		"FR": {
+			"3114": "+333114", "39 19": "+333919", "+33 3133": "+333133", "3977": "+333977", "116111": "+33116111",
+			"116 006": "+33116006", "0033 3114": "+333114",
+		},
+		"IT": {
+			"1522": "+391522", "+39 1522": "+391522", "116000": "+39116000", "116006": "+39116006", "116111": "+39116111",
+			"116117": "+39116117", "116123": "+39116123",
+		},
+		"LU": {"116000": "+352116000", "116111": "+352116111", "+352 116 123": "+352116123"},
 	} {
 		p := plan(t, country)
 		for in, want := range cases {
@@ -38,7 +46,14 @@ func TestHelpLinesInEveryForm(t *testing.T) {
 		// Emergency numbers stay visible; look-alikes and E.164 without
 		// its plus are other numbers.
 		"DE": {"112", "110", "0112", "+49112", "116116", "1161230", "11612", "49116123", "+4930116123", "08001110112", "0800111011", "+43116123", "143", "147"},
-		"AT": {"112", "133", "144", "122", "1420", "43142", "+49116123", "143"},
+		// Austria's 142 and 147 are emergency numbers by KEM-V section 18,
+		// so they stay visible (an emergency number of the law wins).
+		"AT": {"112", "133", "144", "122", "142", "147", "0043 142", "1420", "43142", "+49116123", "143"},
+		// France's 115, 119, 116000 and 116117 are on Arcep's list of
+		// emergency numbers; Italy's 114 is in art. 12 of AGCOM's plan.
+		"FR": {"112", "15", "115", "119", "116000", "116117", "3115", "31144"},
+		"IT": {"112", "113", "114", "+39 114", "118", "15220"},
+		"LU": {"112", "113", "116006", "116117"},
 		"CH": {"112", "117", "118", "144", "1414", "1415", "1430", "41143", "+43143"},
 	} {
 		p := plan(t, country)
@@ -76,13 +91,23 @@ func TestHelpLineShortCodesAreNoLocalNumbers(t *testing.T) {
 	if e, err := ch.Dialled("116111", ""); err != nil || e != "+41116111" || ch.Format(e, FormatNational) != "116111" {
 		t.Errorf("CH 116111: %q %v", e, err)
 	}
+	// Short service numbers of four digits (#1283), in a country with a
+	// national prefix and in one without.
+	fr := plan(t, "FR")
+	if e, err := fr.Dialled("3114", ""); err != nil || e != "+333114" || fr.Format(e, FormatNational) != "3114" {
+		t.Errorf("FR 3114: %q %v", e, err)
+	}
+	it := plan(t, "IT")
+	if e, err := it.Dialled("1522", ""); err != nil || e != "+391522" || it.Format(e, FormatNational) != "1522" {
+		t.Errorf("IT 1522: %q %v", e, err)
+	}
 }
 
 // A plan's help lines must be digits, named once, with a note.
 func TestHelpLineEntriesAreChecked(t *testing.T) {
 	base := `{"format": 1, "country": "DE", "name": "Germany", "country_code": "49", "international_prefix": "00",
 		"national_prefix": "0", "national_number_min_digits": 4, "national_number_max_digits": 13,
-		"emergency": {"numbers": ["112"]}, "sources": [{"url": "https://example.org/", "read_date": "2026-12-10"}], "help_lines": %s}`
+		"emergency": {"numbers": ["112"], "basis": {"112": "x"}}, "sources": [{"url": "https://example.org/", "read_date": "2026-12-10"}], "help_lines": %s}`
 	for _, bad := range []string{`[{"number": "11612a", "note": "x"}]`, `[{"number": "116123", "note": ""}]`,
 		`[{"number": "116123", "note": "x"}, {"number": "116123", "note": "y"}]`} {
 		if _, err := Parse([]byte(sprintf(base, bad))); err == nil {

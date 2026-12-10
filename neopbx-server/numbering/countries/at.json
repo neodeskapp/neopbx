@@ -24,8 +24,6 @@
     }
   },
   "help_lines": [
-    {"number": "142", "note": "Telefonseelsorge (KEM-V 2009 section 18 no. 7)"},
-    {"number": "147", "note": "Helpline for children and young people (KEM-V 2009 section 18 no. 9)"},
     {"number": "116000", "note": "Hotline for missing children (KEM-V 2009 section 31 no. 1)"},
     {"number": "116111", "note": "Helpline for children (KEM-V 2009 section 31 no. 2)"},
     {"number": "116123", "note": "Emotional support helpline (KEM-V 2009 section 31 no. 3)"},

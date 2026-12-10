@@ -557,10 +557,13 @@ var ErrNotANumber = errors.New("numbering: not a phone number")
 // national number as dialled, "06 12345678" as "+390612345678". Internal
 // numbers must be looked up before this.
 func (p *Plan) Dialled(s, areaCode string) (string, error) {
-	// A help line that is a short code (116 123) is no local number: it
-	// goes out as it is, never after the area code.
+	// A help line that is a short code (116 123, 3114) is no local number:
+	// it goes out as it is, never after the area code. One that is also an
+	// emergency number (the Swiss 143) takes the emergency route instead.
 	if e, ok := p.HelpLine(s); ok {
-		return e, nil
+		if _, emergency := p.Emergency(s); !emergency {
+			return e, nil
+		}
 	}
 	d := clean(s)
 	var e string
