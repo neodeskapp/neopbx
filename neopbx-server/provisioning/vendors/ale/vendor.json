@@ -1,0 +1,141 @@
+{
+  "id": "ale",
+  "name": "Alcatel-Lucent Enterprise",
+  "sources": [
+    {
+      "title": "Cloud Edition and Myriad Series SIP Phones Deployment Guide with Open SIP PBXs (config.<mac>.xml, settings, program keys, transport and SRTP codes, time zone)",
+      "version": "2020 July V1",
+      "url": "https://www.aledevice.com/uploads/5f649faf/ALE_Myriad_CE_SIPTPPhoneDeploymentGuide%20V1.pdf"
+    },
+    {
+      "title": "TG0104 Troubleshooting Guide for Alcatel-Lucent Enterprise SIP DeskPhones (programmable keys per model: M3 20, M5 28, M7 28)",
+      "version": "Ed03, 2025-01-09",
+      "url": "https://www.aledevice.com/uploads/faq/TG0104en-Ed03_FAQ_for_ALE_SIP_DeskPhones.pdf"
+    },
+    {
+      "title": "M3 DeskPhone datasheet (8 SIP accounts, 6 line keys, G.711, G.722, G.729AB, TLS 1.2/1.0, SRTP)",
+      "version": "read 2026-12-10",
+      "url": "https://www.al-enterprise.com/api/media/file/m3-deskphone-datasheet-en.pdf"
+    },
+    {
+      "title": "M5 DeskPhone datasheet (8 SIP accounts, 8 line keys, G.711, G.722, G.729AB, TLS 1.2/1.0, SRTP)",
+      "version": "read 2026-12-10",
+      "url": "https://www.al-enterprise.com/api/media/file/m5-deskphone-datasheet-en.pdf"
+    },
+    {
+      "title": "M7 DeskPhone datasheet (8 SIP accounts, 8 line keys, G.711, G.722, G.729AB, TLS 1.2/1.0, SRTP)",
+      "version": "read 2026-12-10",
+      "url": "https://www.al-enterprise.com/api/media/file/m7-deskphone-datasheet-en.pdf"
+    }
+  ],
+  "client_ca": [],
+  "unconfirmed": [
+    "user_agent_form",
+    "notify_events",
+    "device_ca_missing"
+  ],
+  "check_sync": {
+    "resync": "",
+    "reboot": ""
+  },
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "time_zone": {
+      "Europe/Berlin": "+1:00 Paris",
+      "Europe/Paris": "+1:00 Paris",
+      "Europe/Vienna": "+1:00 Paris",
+      "Europe/Zurich": "+1:00 Paris",
+      "Europe/Rome": "+1:00 Paris",
+      "Europe/Madrid": "+1:00 Paris",
+      "Europe/Amsterdam": "+1:00 Paris",
+      "Europe/Brussels": "+1:00 Paris",
+      "Europe/Luxembourg": "+1:00 Paris",
+      "Europe/Prague": "+1:00 Paris",
+      "Europe/Warsaw": "+1:00 Paris",
+      "Europe/Copenhagen": "+1:00 Paris",
+      "Europe/Stockholm": "+1:00 Paris",
+      "Europe/Oslo": "+1:00 Paris",
+      "Europe/Budapest": "+1:00 Paris",
+      "Europe/Bratislava": "+1:00 Paris",
+      "Europe/Ljubljana": "+1:00 Paris",
+      "Europe/Zagreb": "+1:00 Paris",
+      "Europe/Belgrade": "+1:00 Paris",
+      "Europe/Monaco": "+1:00 Paris",
+      "Europe/Andorra": "+1:00 Paris",
+      "Europe/Malta": "+1:00 Paris",
+      "Europe/Vaduz": "+1:00 Paris"
+    },
+    "codecs": {
+      "pcma": "8",
+      "pcmu": "0",
+      "g722": "9",
+      "g729": "18"
+    }
+  },
+  "models": [
+    {
+      "id": "ale-m3",
+      "name": "M3",
+      "family": "Myriad",
+      "user_agent_model": "M3",
+      "lines": 8,
+      "line_keys": 20,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "myriad"
+    },
+    {
+      "id": "ale-m5",
+      "name": "M5",
+      "family": "Myriad",
+      "user_agent_model": "M5",
+      "lines": 8,
+      "line_keys": 28,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "myriad"
+    },
+    {
+      "id": "ale-m7",
+      "name": "M7",
+      "family": "Myriad",
+      "user_agent_model": "M7",
+      "lines": 8,
+      "line_keys": 28,
+      "expansion": null,
+      "codecs": [
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "myriad"
+    }
+  ]
+}

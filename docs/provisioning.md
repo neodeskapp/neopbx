@@ -319,6 +319,33 @@ company CA, upload that CA into the phone's trusted certificates in its own web 
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
 
+### Alcatel-Lucent Enterprise
+
+The Myriad M3, M5 and M7 take one XML file per phone, `config.<mac>.xml`: a `<settings>` list of
+`<setting id="..." value="..." override="true"/>` entries, as the template of ALE's Cloud Edition and
+Myriad Series SIP Phones Deployment Guide shows. NeoPBX writes:
+
+| Settings | What |
+|---|---|
+| Accounts 1 to 8 | `SipUserPhoneEnable<n>`, `SIPGroup<n>DeviceUri` and `AuthenticationName` (the device's SIP login), `AuthenticationPassword`, `DisplayName`, `LabelName`, `DomainName`, `DtmfMode` (RFC 2833), `TransportMode` (0 UDP, 1 TCP, 2 TLS), `SrtpWorkingMode` (0 none, 1 best effort, 2 strict), `SIPServer<n>Address`, `Port`, `RegisterExpire`, `SIPPreferredVocoder<n>` (RTP payload types: 8 G.711 A-law, 0 G.711 µ-law, 9 G.722, 18 G.729), `TelephonyVmNumber<n>`, `TelephonyInterphonyStatus<n>` (auto answer); an unused account is switched off with empty credentials |
+| Program keys | `PhoneProgKey<n>Type`, `Account`, `Label`, `Number`: 60 account, 59 BLF, 1 speed dial, 5 voicemail, 14 DTMF, 17 call park, 21 intercom, 0 not used; 20 keys on the M3, 28 on the M5 and M7 |
+| Device | `DmAdminPasswd`, `DmEnetcfgSntp` (one time server), `DmEnetcfgSntpRefreshPeriod`, and for the zones with Paris's rules `DmAdmcfgTimeZoneUtoffset` `+1:00`, `DmAdmcfgTimeZoneLocation` `Paris` and `DmAdmcfgDstEnable` `2`, the guide's own example |
+
+| | Alcatel-Lucent Enterprise |
+|---|---|
+| Models | [ale.md](provisioning/ale.md) |
+| Files | `config.<mac>.xml` in the phone's own URL |
+| MAC path | nothing: the guide names no setting for the provisioning URL, so NeoPBX cannot move a phone to its own URL |
+| By hand | the phone's own URL as Provision URL (web: Settings, Auto Provision). A URL from DHCP option 66 takes precedence over it, so leave the option off for these phones |
+| Resync | no NOTIFY event is documented; the phone fetches its file at start |
+| Redirect service | ALE's Easy Deployment Server: not built |
+| Device certificate | none documented |
+| Left on the phone | display language and tones (the guide lists no codes), time zones other than Paris's, polling, phone book, paging, syslog, firmware, VLAN, keys on the EM20 and EM200 modules |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names ALE or
+Alcatel-Lucent and an M3, M5 or M7, and the fetch log shows any other); the NOTIFY events. The M8,
+the Halo series (H3G, H6) and the Cloud Edition phones are not in the catalog yet (#1167).
+
 ### Auerswald
 
 The COMfortel D-100, D-110, D-200, D-210, D-400 and D-600 (also sold as FONtevo) take one XML file
@@ -349,6 +376,36 @@ Auerswald, FONtevo or COMfortel and a D model, and the fetch log shows any other
 (the documents say "check-sync"); TLS versions (firmware 2.12 enabled TLS 1.3; no setting for the
 lowest version is documented).
 
+### Avaya
+
+The J129, J139, J159, J169, J179 and J189 in Open SIP read scripts of `SET NAME "value"` lines, as
+"Installing and Administering Avaya J100 Series SIP IP Phones in Open SIP" (Release 4.0.11)
+describes. A phone fetches `J100Supgrade.txt`, which GETs `46xxsettings.txt`, which GETs
+`$MACADDR.txt`, its MAC address in lower case. A successful GET ends the script it is in, so each
+GET is the last line. NeoPBX writes:
+
+| Script | What |
+|---|---|
+| `J100Supgrade.txt` | `GET 46xxsettings.txt` and no firmware. A phone that finds no upgrade script looks in the server's root, so NeoPBX serves one |
+| `46xxsettings.txt` | `ENABLE_3PCC_ENVIRONMENT` 1, `3PCC_SERVER_MODE` 0 (any call server) and `GET $MACADDR.txt`; the same for every phone |
+| `<mac>.txt` | `SIP_CONTROLLER_LIST` (`host:port;transport=udp, tcp or tls`), `SIPDOMAIN`, `FORCE_SIP_USERNAME` and `FORCE_SIP_EXTENSION` (the device's SIP login), `FORCE_SIP_PASSWORD`, `REGISTERWAIT`, `MEDIAENCRYPTION` (1 AES-CM-128 HMAC-SHA1-80, 9 none; `1,9` when SRTP is optional), `TLS_VERSION` 1 (TLS 1.2 only), `CODEC_PRIORITY`, `PSTN_VM_NUM` (voicemail), `ADMIN_PASSWORD` (6 to 31 letters and digits), `SNTPSRVR`, `GMTOFFSET`, `DAYLIGHT_SAVING_SETTING_MODE`, `DSTOFFSET`, `DSTSTART` and `DSTSTOP` (Europe: `LSunMar1U` and `LSunOct1U`, the last Sundays of March and October at 1:00 UTC; the US zones: `2SunMar2L` and `1SunNov2L`), `L2Q` and `L2QVLAN`, `LLDP_ENABLED`, `LOGSRVR`, and `PHONEKEY` per key: `Type=line;Name=primary`, `Type=feature;Name=blf;attr1=<extension>`, `Type=autodial;Name=autodial;attr1=<number>`, with `Label` and `Forced` |
+
+| | Avaya |
+|---|---|
+| Models | [avaya.md](provisioning/avaya.md) |
+| Files | `J100Supgrade.txt`, `46xxsettings.txt`, `<mac>.txt` in the phone's own folder |
+| MAC path | the two common scripts go to anyone; `<mac>.txt` sets `HTTPSRVR` empty and `TLSSRVR`, `TLSPORT` and `TLSDIR` to the phone's own folder, over HTTPS only, as the guide's MAC address file on a cloud server does. DHCP option 242 points the phone at the MAC path: `TLSSRVR=<host>,TLSDIR=provisioning/mac` |
+| By hand | the phone's own URL on the Enter provisioning details screen (Config soft key) |
+| Resync | no NOTIFY event is documented for Open SIP; the phone fetches its scripts at start |
+| Device certificate | none documented |
+| Left on the phone | language (the phone loads it from Avaya's language files), tones, polling, phone book, paging, firmware, auto answer, DTMF, intercom, voicemail and park keys (no key type in Open SIP), and a time zone NeoPBX has no rule for: the preview says so, and you set it in the phone's web interface under Date & Time, Daylight Saving (Daylight Saving Mode automatic, DST Offset, DST Start and DST Stop in the same `LSunMar1U` form) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names Avaya
+and a J1x9 model); that the phone takes the new server from `<mac>.txt` at once rather than at its
+next start; the NOTIFY events. The guide asks for a DNS name as SIP controller in Open SIP, and the
+preview warns when the server is an address. The button modules (JBM24, JEM24) are not in the
+catalog: the guide numbers `PHONEKEY` keys 1 to 96 and does not say where module keys start.
+
 ## Supported models
 
 Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
@@ -370,7 +427,7 @@ useless at once; so does a new server secret, for every phone.
 
 | Way | How | What the admin does |
 |---|---|---|
-| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL) | copies the URL from `GET /api/phones/{id}/provisioning` |
+| By hand | the phone's own URL in its web interface (Yealink: Settings, Auto Provision, Server URL; Snom: Advanced, Update, Setting URL; Auerswald: Provisioning, Basic Settings, Provisioning server URL; other makers: the By hand row of their section above) | copies the URL from `GET /api/phones/{id}/provisioning` |
 | QR code | the same URL as an SVG, `GET /api/phones/{id}/provisioning/qr` | scans it into the laptop that sets the phone up |
 | DHCP option 66 | the MAC path `<base URL>/provisioning/mac/`; the phone appends its file names | sets the option on the DHCP server; the answer of the settings route names the URL |
 | SIP PnP | the server answers the phone's SUBSCRIBE to 224.0.1.75 with the MAC path | turns `pnp` on in the provisioning settings |
@@ -533,6 +590,8 @@ hand. No new permission names were needed.
 | `GET /provisioning/{id}/{token}/{file}`, `GET /provisioning/mac/{file}` | What phones fetch; no sign-in |
 | `GET /api/provisioning/vendors`, `/models`, `/models/{id}` | The catalog with capabilities |
 | `GET`, `PATCH /api/provisioning/settings` | Base URL, SIP host, transport, SRTP, TLS, codecs, first contact, window, certificates, resync, PnP, the Yealink RPS account |
+| `GET /api/desk-phones` | Every desk phone, provisioned or set up by hand, with its registration |
+| `GET /api/devices/{id}/sip` | What to type into a phone set up by hand, without the password |
 | `GET /api/phones`, `POST /api/phones`, `GET`, `PATCH`, `DELETE /api/phones/{id}` | Phones: MAC, model, device, keys, own settings |
 | `GET /api/phones/{id}/provisioning`, `/provisioning/qr`, `POST .../rotate`, `POST .../window` | The URL, the QR code, a new URL, the window |
 | `GET /api/phones/{id}/config` | The files the phone gets next, passwords and the URL's token replaced, with warnings |
@@ -596,12 +655,26 @@ roles reach it.
 
 `/admin/devices` (Desk phones, `device.view`) has four tabs in the address (`?tab=`):
 
-- **Phones**: model, MAC address, extension and device, last fetch and state (provisioned, waiting for
-  its first fetch, window open, window open for its address, no device), searched by MAC address in
-  any form and filtered by vendor. **Add phone** (`device.edit`) opens a sheet: vendor and model with
-  the model's capabilities, the MAC address typed, pasted or from a barcode scanner (the address is
-  read out of what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk
-  phone devices or a new desk phone device made for it.
+- **Phones**: every desk phone, from `GET /api/desk-phones`: the phones NeoPBX provisions
+  (`setup: automatic`) and the desk phones set up by hand (`setup: manual`), in one list ordered by
+  extension number. A phone set up by hand is a device of kind `desk_phone` or `adapter` that no
+  provisioned phone uses, so a desk phone device someone added on a person's page is in the list
+  without anything else done; a softphone (`sip`), the web caller and the apps are not desk phones.
+  Each row says the phone (the model and MAC address, or the device's name), whose it is (the
+  extension), how it is set up and whether it is registered now (as on a person's page; unknown
+  without a link to Asterisk). The search finds a MAC address in any form, an extension's number or
+  name, a device name or a model; one filter shows the phones of one way of setting up or of one
+  vendor (`?setup=`, `?vendor=`). The permission reaches a phone by its device's department, a
+  provisioned phone without a device only from a system role. A click opens the phone's page, or the
+  by-hand page of a phone set up by hand. With no phone at all the list says to add the first one,
+  with the button.
+- **Add phone** (`device.edit`) opens a sheet for any phone: vendor and model with the model's
+  capabilities, the MAC address typed, pasted or from a barcode scanner (the address is read out of
+  what the scanner sends, such as `MAC: 00-04-13-...`), and the extension: one of its desk phone
+  devices or a new desk phone device made for it. **Another phone** as the vendor is any phone
+  NeoPBX does not provision: the sheet asks only for the extension and a name, makes a desk phone
+  device (`POST /api/devices`, a step-up for a browser session as on a person's page) and opens the
+  by-hand page with the new password shown this once.
 - **Supported phones**: per vendor the device certificate check, the redirect service, SIP PnP, the
   documents, what a real phone still has to confirm (the vendor's `unconfirmed` codes in
   `vendor.json`, each a sentence in every language; `provisioning.UnconfirmedCodes` lists the codes
@@ -614,7 +687,19 @@ roles reach it.
   certificates, the resync interval, SIP PnP and the Yealink RPS account; one save with a step-up, and
   a warning when phones came through an untrusted proxy.
 
-`/admin/devices/phones/<id>` shows the phone's facts, Resync (the primary), **Show URL and QR code** (a step-up,
+`/admin/devices/phones/by-hand/<device id>` (`device.view`) shows what to type into a phone set up by
+hand, each with Copy: the server, the port of the device's transport, the transport, the user name
+(also the authentication name) from `GET /api/devices/{id}/sip`, and the password only after **Show
+password** (`device.edit`, a step-up, audited as `device.password_revealed`, the same route as on a
+person's page). NeoPBX's devices register at the server directly, so there is no outbound proxy to
+give. For a model NeoPBX knows, **Set up automatically** takes the model and the MAC address and
+makes a provisioned phone on the same device (`POST /api/phones` with `device_id`): the extension,
+the device's keys and its history stay. A device that a provisioned phone uses links to that
+phone's page instead. The command line has the same: `neopbx phones list`, `neopbx devices create
+--kind desk_phone`, `neopbx phones sip <device id>`, `neopbx devices password <device id>`.
+
+`/admin/devices/phones/<id>` shows the phone's facts, **Set up by hand** (the by-hand page of its
+device), Resync (the primary), **Show URL and QR code** (a step-up,
 audited), Edit, Reboot, Open the window, Get a new URL, the redirect service, the keys it gets with a
 link to the device's keys page (`/admin/devices/<id>/keys`), the preview of its next files, its fetch log
 and Delete. The seed (`cmd/devseed`, step `phones`) gives Fernhill IT four phones, one per vendor,
@@ -630,7 +715,7 @@ A vendor is data, templates and a small driver:
 
 1. `vendors/<id>/vendor.json`: `id`, `name`, `sources` (title, version, URL of every document used),
    `client_ca` (PEM files in `ca/` with a `SOURCE.md`, or empty), `check_sync` (the Event headers of
-   resync and reboot), `redirect`, `pnp`, `maps` (at least `language` and `tones`; time zones and
+   resync and reboot), `redirect`, `pnp`, `maps` (`language` and `tones` where the vendor documents their codes; time zones and
    codecs as the vendor needs) and `models` with `id` (`<vendor>-<model>`), `name`, `family`,
    `user_agent_model`, `lines`, `line_keys`, `expansion` (`name`, `modules`, `keys`, `first_index`
    for vendors that number every key in one range), `codecs`, `tls_versions`, `srtp`, `vars`,
@@ -652,8 +737,9 @@ A vendor is data, templates and a small driver:
 5. Goldens for every model (`go test ./provisioning/ -run Golden -update` finds the vendor in the
    catalog), reviewed line by line against the vendor's parameter reference; `go run ./cmd/phonedocs`
    for its models file `docs/provisioning/<vendor>.md`; a
-   model change test; the injection test with the new
-   driver; the fake phone of `e2e_calls_test.go` for the new vendor.
+   model change test; the injection test, which the vendor's test file joins with
+   `checksInjection` (a model, a reader of its files, the fields it leaves out); the fake phone of
+   `e2e_calls_test.go` for the new vendor.
 
 ## Tests
 

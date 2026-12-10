@@ -1,7 +1,11 @@
 /**
  * Desk phones against a seeded server (.github/test-stack/up.sh): the list
- * of Fernhill's phones of four vendors, a phone added with a scanned MAC
- * address on a new desk phone device and deleted again, the phone's page
+ * of every Fernhill desk phone, the four provisioned ones of four vendors
+ * and the desk phone devices set up by hand, at desktop and phone width,
+ * light and dark, with the requests it makes; a phone added with a scanned
+ * MAC address on a new desk phone device and deleted again; a phone NeoPBX
+ * does not know added by hand, its values with the password only after
+ * the password again, and switched to automatic set-up; the phone's page
  * with its URL behind a step-up, the supported phones with what each
  * vendor leaves unconfirmed, the fetch log, and a person without device
  * permissions who finds no page. The add spec changes the data, so the
@@ -9,6 +13,7 @@
  *
  *   NEOPBX_URL=http://127.0.0.1:<port> E2E_SECRETS_DIR=<secrets> npx playwright test phones
  */
+import type { Page } from '@playwright/test';
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { e2ePassword } from '../roles.ts';
 import { bodyOf, confirm, dialog, nextRequest, open, stepUp } from '../people/actions.ts';
@@ -16,22 +21,169 @@ import { bodyOf, confirm, dialog, nextRequest, open, stepUp } from '../people/ac
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 test.describe.configure({ mode: 'serial' });
 
-test("lists Fernhill's desk phones with their extension, last fetch and state, and axe finds nothing", async ({
+/** Counts the API requests by path from now on */
+function countRequests(page: Page): Map<string, number> {
+	const asked = new Map<string, number>();
+	page.on('request', (r) => {
+		const path = new URL(r.url()).pathname;
+		if (path.startsWith('/api/')) asked.set(path, (asked.get(path) ?? 0) + 1);
+	});
+	return asked;
+}
+
+const ROWS = 'main tbody tr:not(.spacer)';
+
+test('lists every Fernhill desk phone, set up automatically or by hand, and axe finds nothing', async ({
 	page
 }) => {
 	await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
-	await expect(page.locator('main tbody tr:not(.spacer)')).toHaveCount(4);
+	// The seed's four provisioned phones and its ten desk phone and adapter
+	// devices that no phone uses: before, the list held only the four
+	await expect(page.locator(ROWS)).toHaveCount(14);
 	const yealink = page.getByRole('row', { name: /80:5e:c0:a1:b2:01/ });
 	await expect(yealink).toContainText('T54W');
 	await expect(yealink).toContainText('202 Lea Brandt');
-	await expect(yealink).toContainText('Provisioned');
+	await expect(yealink).toContainText('Automatically');
+	const byHand = page.getByRole('row', { name: /201 Jonas Weber/ });
+	await expect(byHand).toContainText('Desk phone');
+	await expect(byHand).toContainText('By hand');
+	// No Asterisk on the test stack: nobody knows who is registered
+	await expect(byHand).toContainText('Unknown');
 	await expect(page.getByRole('row', { name: /c0:74:ad:a1:b2:99/ })).toContainText('No device');
-	await expect(page.getByRole('row', { name: /0c:38:3e:a1:b2:03/ })).toContainText('Window open');
 	await expectNoAxeViolations(page);
 
-	await page.getByRole('searchbox', { name: 'Search MAC address' }).fill('0004.13a1');
+	await page.getByRole('combobox', { name: 'Show' }).selectOption({ label: 'By hand' });
+	await expect(page.getByText('10 phones')).toBeVisible();
+	await expect(page).toHaveURL(/setup=manual/);
+	await page.getByRole('combobox', { name: 'Show' }).selectOption({ label: 'Every phone' });
+	await page.getByRole('searchbox', { name: 'Search phones' }).fill('0004.13a1');
 	await expect(page.getByText('1 phone')).toBeVisible();
 	await expect(page).toHaveURL(/q=0004\.13a1/);
+	await page.getByRole('searchbox', { name: 'Search phones' }).fill('Jonas');
+	await expect(page.getByText('1 phone')).toBeVisible();
+	await page
+		.getByRole('row', { name: /201 Jonas Weber/ })
+		.getByText('Desk phone')
+		.click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Desk phone' })).toBeVisible();
+	await expect(page.getByText('Type these into the SIP account on the phone')).toBeVisible();
+});
+
+test('the list asks the server once for the phones and once for the catalogue', async ({ page }) => {
+	const asked = countRequests(page);
+	await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
+	await expect(page.locator(ROWS)).toHaveCount(14);
+	await page.waitForTimeout(1_000);
+	expect(asked.get('/api/desk-phones')).toBe(1);
+	expect(asked.get('/api/provisioning/models')).toBe(1);
+	expect(asked.get('/api/provisioning/vendors')).toBe(1);
+	expect(asked.get('/api/phones') ?? 0).toBe(0);
+});
+
+for (const [width, scheme] of [
+	[390, 'light'],
+	[390, 'dark'],
+	[1440, 'light'],
+	[1440, 'dark']
+] as const) {
+	test(`the list and a phone set up by hand at ${width} px, ${scheme}, with no page scroll sideways and axe finds nothing`, async ({
+		page
+	}) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.emulateMedia({ colorScheme: scheme });
+		await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
+		await expect(page.locator(ROWS)).toHaveCount(14);
+		await expectNoAxeViolations(page);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+		await page
+			.getByRole('row', { name: /201 Jonas Weber/ })
+			.getByText('Desk phone')
+			.click();
+		await expect(page.getByRole('button', { name: 'Show password' })).toBeVisible();
+		await expectNoAxeViolations(page);
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+	});
+}
+
+test.describe('a phone NeoPBX does not know', () => {
+	/** The step-ups ask with a 403 (#372, #579) */
+	test.use({
+		allowProblems: /http 403: POST .*\/api\/(devices|phones)(\/\d+\/password\/reveal)?$|status of 403/
+	});
+
+	test('is added by hand, shows its values with the password only after the password again, and switches to automatic set-up', async ({
+		page
+	}) => {
+		await open(page, '/admin/devices', /^(Devices|Desk phones)$/);
+		await page.getByRole('button', { name: 'Add phone' }).click();
+		const sheet = dialog(page, 'Add a desk phone');
+		await sheet.getByRole('combobox', { name: 'Vendor' }).selectOption({ label: 'Another phone' });
+		await expect(sheet.getByRole('textbox', { name: /MAC address/ })).toHaveCount(0);
+		await sheet.getByRole('combobox', { name: /Extension/ }).selectOption({ label: '302 Ada Kim' });
+		await sheet.getByRole('textbox', { name: /^Name/ }).fill('Panasonic KX-HDV130');
+		const created = nextRequest(page, 'POST', /^\/api\/devices$/);
+		await sheet.getByRole('button', { name: 'Add phone' }).click();
+		const asked = dialog(page, 'Confirm it is you');
+		const heading = page.getByRole('heading', { level: 1, name: 'Panasonic KX-HDV130' });
+		await expect(asked.or(heading)).toBeVisible();
+		if (await asked.isVisible()) await stepUp(page, e2ePassword());
+		expect(bodyOf(await created)).toMatchObject({ name: 'Panasonic KX-HDV130', kind: 'desk_phone' });
+		await expect(heading).toBeVisible();
+		// Just made: the password is there this once, with the other values
+		const values = page.getByRole('region', { name: 'SIP account' }).or(page.locator('main section').first());
+		await expect(values.getByText(/^dev-\d+$/)).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Show password' })).toHaveCount(0);
+		await expectNoAxeViolations(page);
+
+		// Again: the password only after the password again (a step-up of
+		// the add counts for a few minutes, so a fresh page asks the server)
+		await page.reload();
+		await expect(heading).toBeVisible();
+		const reveal = nextRequest(page, 'POST', /^\/api\/devices\/\d+\/password\/reveal$/);
+		await page.getByRole('button', { name: 'Show password' }).click();
+		const again = dialog(page, 'Confirm it is you');
+		await reveal;
+		if (await again.isVisible()) await stepUp(page, e2ePassword());
+		await expect(page.getByRole('button', { name: 'Show password' })).toHaveCount(0);
+
+		await page.goto(
+			page.url().replace(/\/admin\/devices\/phones\/by-hand\/\d+$/, '/admin/devices?setup=manual')
+		);
+		await expect(page.getByRole('row', { name: /Panasonic KX-HDV130/ })).toContainText('By hand');
+		await page
+			.getByRole('row', { name: /Panasonic KX-HDV130/ })
+			.getByText('Panasonic KX-HDV130')
+			.click();
+		await expect(heading).toBeVisible();
+
+		// A model NeoPBX knows after all: the same device, provisioned
+		await page.getByRole('combobox', { name: /^Model/ }).selectOption({ label: 'Yealink T54W' });
+		await page.getByRole('textbox', { name: /MAC address/ }).fill('00:15:65:aa:bb:30');
+		const switched = nextRequest(page, 'POST', /^\/api\/phones$/);
+		await page.getByRole('button', { name: 'Set up automatically' }).click();
+		const third = dialog(page, 'Confirm it is you');
+		const phoneHeading = page.getByRole('heading', { level: 1, name: 'Phone 00:15:65:aa:bb:30' });
+		await expect(third.or(phoneHeading)).toBeVisible();
+		if (await third.isVisible()) await stepUp(page, e2ePassword());
+		expect(bodyOf(await switched)).toMatchObject({
+			mac: '00:15:65:aa:bb:30',
+			model: 'yealink-t54w',
+			device_id: expect.any(String)
+		});
+		await expect(phoneHeading).toBeVisible();
+		await expect(page.getByText('302 Ada Kim').first()).toBeVisible();
+		await page.getByRole('link', { name: 'Set up by hand' }).click();
+		await expect(heading).toBeVisible();
+		await expect(page.getByText('NeoPBX sets this phone up by its MAC address.')).toBeVisible();
+		await page.getByRole('link', { name: 'Open the phone' }).click();
+		await expect(phoneHeading).toBeVisible();
+
+		await page.getByRole('button', { name: 'Delete phone…' }).click();
+		const removed = nextRequest(page, 'DELETE', /^\/api\/phones\/\d+$/);
+		await confirm(page, 'Delete the phone?', 'Delete');
+		await removed;
+		await expect(page.getByRole('row', { name: /Panasonic KX-HDV130/ })).toContainText('By hand');
+	});
 });
 
 test.describe('a new phone', () => {

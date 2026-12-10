@@ -7,7 +7,8 @@
   service, Edit, and Delete in the danger zone. The keys come from the
   device's keys (/devices/<id>/keys, the presence part's editor), the
   preview shows the files the phone gets next with every password hidden,
-  and the fetch log is the phone's own.
+  and the fetch log is the phone's own. Set up by hand opens what to type
+  into the phone without provisioning (by-hand/<device id>).
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -315,6 +316,13 @@
 			{#if phone.firmware_needed}
 				<p class="firmware-needed">{t('phones.firmware_needed', { version: phone.firmware_needed })}</p>
 			{/if}
+			{#if phone.device_id}
+				<a
+					class="byhand-link"
+					href={link(`/admin/devices/phones/by-hand/${encodeURIComponent(phone.device_id)}`)}
+					>{t('phones.byhand_link')}</a
+				>
+			{/if}
 			{#if canEdit}
 				<div class="more-actions">
 					<Button class="reboot" size="sm" busy={busy === 'reboot'} onclick={() => void reboot()}
@@ -451,6 +459,7 @@
 		color: var(--np-amber);
 		font-weight: 500;
 	}
+	.byhand-link,
 	.keys-link {
 		display: inline-flex;
 		align-items: center;
