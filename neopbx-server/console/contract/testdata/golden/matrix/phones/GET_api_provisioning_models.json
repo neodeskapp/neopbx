@@ -105,6 +105,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "X300",
         "files": [
@@ -132,6 +133,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "X300",
         "files": [
@@ -159,6 +161,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "XU",
         "files": [
@@ -185,6 +188,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "XU",
         "files": [
@@ -211,6 +215,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "V",
         "files": [
@@ -237,6 +242,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "V",
         "files": [
@@ -263,6 +269,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "V",
         "files": [
@@ -290,6 +297,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "i",
         "files": [
@@ -316,6 +324,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "i",
         "files": [
@@ -342,6 +351,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "i",
         "files": [
@@ -369,6 +379,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "H",
         "files": [
@@ -395,6 +406,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -421,6 +433,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -447,6 +460,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -473,6 +487,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -499,6 +514,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -525,6 +541,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -551,6 +568,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -577,6 +595,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -603,6 +622,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -629,6 +649,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -655,6 +676,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP260x",
         "files": [
@@ -681,6 +703,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -708,6 +731,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -735,6 +759,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -762,6 +787,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -789,6 +815,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -816,6 +843,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -843,6 +871,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -870,6 +899,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -897,6 +927,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -924,6 +955,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -951,6 +983,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 40,
@@ -983,6 +1016,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -1010,6 +1044,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 40,
@@ -1042,6 +1077,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -1069,6 +1105,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx",
         "files": [
@@ -1096,6 +1133,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 40,
@@ -1128,6 +1166,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 40,
@@ -1160,6 +1199,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx Pro",
         "files": [
@@ -1187,6 +1227,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GRP26xx Pro",
         "files": [
@@ -1214,6 +1255,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GXP21xx",
         "files": [
@@ -1240,6 +1282,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GXP21xx",
         "files": [
@@ -1266,6 +1309,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 40,
@@ -1297,6 +1341,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "GXP21xx",
         "files": [
@@ -1323,6 +1368,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": {
          "first_index": 0,
          "keys": 40,
@@ -1354,6 +1400,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 5,
         "expansion": null,
         "family": "DP75x",
         "files": [
@@ -1380,6 +1427,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 5,
         "expansion": null,
         "family": "DP75x",
         "files": [
@@ -1406,6 +1454,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "HT80x V2",
         "files": [
@@ -1433,6 +1482,7 @@
          "pcmu",
          "g729"
         ],
+        "dect_handsets": 0,
         "expansion": null,
         "family": "HT80x V2",
         "files": [

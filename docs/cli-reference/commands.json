@@ -6285,6 +6285,84 @@
           "examples": []
         },
         {
+          "name": "phones handset",
+          "action": "handset",
+          "summary": "Give a handset of a DECT base an extension.",
+          "description": "Handset 1 uses the base's own device. The device must be in the base's department and on no other phone or handset. Another device in place of the handset's old one gives the base a new URL.",
+          "usage": "neopbx phones handset \u003cid\u003e \u003cslot\u003e [flags]",
+          "method": "PUT",
+          "path": "/api/phones/{id}/handsets/{slot}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the base's id, from neopbx phones list"
+            },
+            {
+              "name": "slot",
+              "help": "the handset's number on the base, from 2"
+            }
+          ],
+          "flags": [
+            {
+              "name": "device-id",
+              "in": "body",
+              "type": "string",
+              "help": "the device whose SIP identity the handset uses",
+              "field": "device_id"
+            },
+            {
+              "name": "new-device",
+              "in": "body",
+              "type": "json",
+              "help": "a new desk phone device for the handset instead of --device-id, as JSON: {\"extension_id\":\"5\",\"name\":\"Warehouse\"}",
+              "field": "new_device"
+            }
+          ],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": false,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": false,
+          "examples": [
+            "neopbx phones handset 7 2 --device-id 18",
+            "neopbx phones handset 7 3 --new-device '{\"extension_id\":\"5\"}'"
+          ]
+        },
+        {
+          "name": "phones handset-remove",
+          "action": "handset-remove",
+          "summary": "Take a handset of a DECT base off its extension.",
+          "description": "The handset stays paired with the base and gets no account.",
+          "usage": "neopbx phones handset-remove \u003cid\u003e \u003cslot\u003e [flags]",
+          "method": "DELETE",
+          "path": "/api/phones/{id}/handsets/{slot}",
+          "args": [
+            {
+              "name": "id",
+              "help": "the base's id, from neopbx phones list"
+            },
+            {
+              "name": "slot",
+              "help": "the handset's number on the base, from 2"
+            }
+          ],
+          "flags": [],
+          "permission": "device.edit",
+          "public": false,
+          "list": false,
+          "read_only": false,
+          "destructive": true,
+          "exec": false,
+          "secrets": false,
+          "changes_access": false,
+          "asks_first": true,
+          "examples": []
+        },
+        {
           "name": "phones list",
           "action": "list",
           "summary": "List the desk phones.",
@@ -29891,7 +29969,7 @@
     }
   ],
   "counts": {
-    "commands": 699,
+    "commands": 701,
     "excluded": 138,
     "groups": 75
   }

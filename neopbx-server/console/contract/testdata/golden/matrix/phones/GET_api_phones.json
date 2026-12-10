@@ -137,6 +137,7 @@
         "device_name": "Desk phone",
         "extension_name": "Clara Fernhill",
         "extension_number": "200",
+        "handsets": [],
         "id": "<id>",
         "keys": [],
         "last_fetch": {
@@ -178,6 +179,7 @@
         "device_name": "Desk phone",
         "extension_name": "Lukas Meyer",
         "extension_number": "203",
+        "handsets": [],
         "id": "<id>",
         "keys": [],
         "last_fetch": null,
@@ -214,6 +216,7 @@
         "device_name": "Desk phone",
         "extension_name": "Lea Brandt",
         "extension_number": "202",
+        "handsets": [],
         "id": "<id>",
         "keys": [],
         "last_fetch": {
@@ -255,6 +258,7 @@
         "device_name": "",
         "extension_name": "",
         "extension_number": "",
+        "handsets": [],
         "id": "<id>",
         "keys": [],
         "last_fetch": null,

@@ -4163,6 +4163,61 @@
       ]
     },
     {
+      "name": "phones handset",
+      "summary": "Give a handset of a DECT base an extension.",
+      "description": "Handset 1 uses the base's own device. The device must be in the base's department and on no other phone or handset. Another device in place of the handset's old one gives the base a new URL.",
+      "route": "PUT /api/phones/{id}/handsets/{slot}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the base's id, from neopbx phones list"
+        },
+        {
+          "name": "slot",
+          "help": "the handset's number on the base, from 2"
+        }
+      ],
+      "flags": [
+        {
+          "name": "device-id",
+          "in": "body",
+          "type": "string",
+          "help": "the device whose SIP identity the handset uses",
+          "field": "device_id"
+        },
+        {
+          "name": "new-device",
+          "in": "body",
+          "type": "json",
+          "help": "a new desk phone device for the handset instead of --device-id, as JSON: {\"extension_id\":\"5\",\"name\":\"Warehouse\"}",
+          "field": "new_device"
+        }
+      ],
+      "examples": [
+        "neopbx phones handset 7 2 --device-id 18",
+        "neopbx phones handset 7 3 --new-device '{\"extension_id\":\"5\"}'"
+      ]
+    },
+    {
+      "name": "phones handset-remove",
+      "summary": "Take a handset of a DECT base off its extension.",
+      "description": "The handset stays paired with the base and gets no account.",
+      "route": "DELETE /api/phones/{id}/handsets/{slot}",
+      "permission": "device.edit",
+      "args": [
+        {
+          "name": "id",
+          "help": "the base's id, from neopbx phones list"
+        },
+        {
+          "name": "slot",
+          "help": "the handset's number on the base, from 2"
+        }
+      ],
+      "destructive": true
+    },
+    {
       "name": "phones delete",
       "summary": "Remove a desk phone; its URL stops working at once.",
       "description": "A phone on a redirect service is taken off it first; when the service cannot be told, the delete is refused unless --keep-redirect is given.",

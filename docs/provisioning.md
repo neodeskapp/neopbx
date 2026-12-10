@@ -373,6 +373,36 @@ the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmwa
 | T31P | T3 |  | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 <!-- models: end -->
 
+## DECT bases
+
+A DECT base is one phone with several handsets, and each handset rings for its own extension. A
+model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the base's own device
+(the phone's `device_id`). Every further handset gets a device of its own, kept in the table
+`phone_handsets` (phone, slot from 2, device), and so gets a line in the base's file:
+`Service.Profile` adds one line per handset in slot order and marks each line with its handset
+(`Line.Handset`). The driver binds the account to the handset. For the Grandstream DP75x that is
+handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
+handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
+without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
+on the base.
+
+| Rule | Where |
+|---|---|
+| A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
+| Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
+| Another device in place of a handset's old one gives the base a new URL | the route |
+| The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
+| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+
+`PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
+(`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
+takes a handset off its extension. The audit log has `phone.handset_set` and
+`phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
+On the base's page in the console, the Handsets section lists every handset the model pairs: handset
+1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
+offers the extensions of the base's department, then one of their desk phone devices or a new one.
+
 ## How a phone finds its URL
 
 Every phone has its own URL: `<base URL>/provisioning/<phone id>/<token>/`, and for Snom

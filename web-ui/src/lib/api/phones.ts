@@ -76,6 +76,15 @@ export const Phone = v.object({
 	device_name: v.string(),
 	extension_number: v.string(),
 	extension_name: v.string(),
+	handsets: v.array(
+		v.object({
+			slot: v.number(),
+			device_id: v.string(),
+			device_name: v.string(),
+			extension_number: v.string(),
+			extension_name: v.string()
+		})
+	),
 	keys: v.array(PhoneKey),
 	settings: PhoneSettings,
 	redirect: v.string(),
@@ -184,7 +193,8 @@ export const PhoneModel = v.object({
 	srtp: v.boolean(),
 	files: v.array(v.string()),
 	firmware: v.string(),
-	tested_firmware: v.string()
+	tested_firmware: v.string(),
+	dect_handsets: v.number()
 });
 export type PhoneModel = v.InferOutput<typeof PhoneModel>;
 export const PhoneModelPage = pageOf(PhoneModel);
@@ -276,6 +286,23 @@ export function getConfig(id: string, signal?: AbortSignal): Promise<PhoneConfig
 
 export function resyncPhone(id: string, reboot: boolean): Promise<Phone> {
 	return api(wrapped(Phone), `/api/phones/${enc(id)}/${reboot ? 'reboot' : 'resync'}`, { method: 'POST' });
+}
+
+/**
+ * Gives handset `slot` of a DECT base an extension: an existing device of
+ * the base's department, or a new desk phone device on an extension. Its
+ * SIP password goes into the base's files, so a browser session steps up.
+ */
+export function setHandset(
+	id: string,
+	slot: number,
+	input: { device_id: string } | { new_device: { extension_id: string; name?: string } }
+): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}/handsets/${slot}`, { method: 'PUT', body: input });
+}
+
+export function removeHandset(id: string, slot: number): Promise<Phone> {
+	return api(wrapped(Phone), `/api/phones/${enc(id)}/handsets/${slot}`, { method: 'DELETE' });
 }
 
 export function setRedirect(id: string, on: boolean): Promise<Phone> {

@@ -136,6 +136,50 @@ neopbx phones get <id> [flags]
 
 Needs the permission device.view; only reads. Calls `GET /api/phones/{id}`.
 
+### neopbx phones handset
+
+Give a handset of a DECT base an extension.
+
+Handset 1 uses the base's own device. The device must be in the base's department and on no other phone or handset. Another device in place of the handset's old one gives the base a new URL.
+
+```sh
+neopbx phones handset <id> <slot> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the base's id, from neopbx phones list |
+| `<slot>` | the handset's number on the base, from 2 |
+
+| Flag | What it is |
+|---|---|
+| `--device-id DEVICE_ID` | the device whose SIP identity the handset uses |
+| `--new-device JSON` | a new desk phone device for the handset instead of --device-id, as JSON: {"extension_id":"5","name":"Warehouse"} |
+
+Needs the permission device.edit; changes something, so the token needs read and write access. Calls `PUT /api/phones/{id}/handsets/{slot}`.
+
+```sh
+neopbx phones handset 7 2 --device-id 18
+neopbx phones handset 7 3 --new-device '{"extension_id":"5"}'
+```
+
+### neopbx phones handset-remove
+
+Take a handset of a DECT base off its extension.
+
+The handset stays paired with the base and gets no account.
+
+```sh
+neopbx phones handset-remove <id> <slot> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the base's id, from neopbx phones list |
+| `<slot>` | the handset's number on the base, from 2 |
+
+Needs the permission device.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/phones/{id}/handsets/{slot}`.
+
 ### neopbx phones list
 
 List the desk phones.
