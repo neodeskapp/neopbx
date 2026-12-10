@@ -2,6 +2,7 @@ package faxprinter
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -228,5 +229,61 @@ func TestTheFaxPagesAreTheReviewedGoldens(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("the pages changed:\n got %v\nwant %v\n(go test -run Golden -update after reviewing them)", got, want)
+	}
+}
+
+// blankRaster is a white page of any size in a few bytes: each line record
+// stands for 256 lines and each run for 128 pixels (PWG raster and URF code
+// lines the same way).
+func blankRaster(format string, w, h, dpi int) []byte {
+	var out, head []byte
+	be := binary.BigEndian
+	if format == "image/urf" {
+		out = []byte("UNIRAST\x00\x00\x00\x00\x01")
+		head = make([]byte, 32)
+		head[0] = 8
+		be.PutUint32(head[12:], uint32(w))
+		be.PutUint32(head[16:], uint32(h))
+		be.PutUint32(head[20:], uint32(dpi))
+	} else {
+		out = []byte("RaS2")
+		head = make([]byte, pwgHeader)
+		copy(head, "PwgRaster")
+		for off, v := range map[int]int{276: dpi, 280: dpi, 372: w, 376: h, 384: 8, 388: 8, 392: w, 400: csSW} {
+			be.PutUint32(head[off:], uint32(v))
+		}
+	}
+	out = append(out, head...)
+	var line []byte
+	for x := 0; x < w; x += 128 {
+		line = append(line, byte(min(128, w-x)-1), 0xff)
+	}
+	for y := 0; y < h; y += 256 {
+		out = append(out, byte(min(256, h-y)-1))
+		out = append(out, line...)
+	}
+	return out
+}
+
+func TestARasterPageMayNotClaimMorePixelsThanThePrintersPaper(t *testing.T) {
+	each := func(GrayPage) error { return nil }
+	for _, format := range []string{"image/pwg-raster", "image/urf"} {
+		read := ReadPWG
+		if format == "image/urf" {
+			read = ReadURF
+		}
+		// A4 and US Legal at 300 dpi, the largest pages a system sends
+		for _, size := range [][2]int{{2480, 3508}, {2550, 4200}} {
+			if n, err := read(blankRaster(format, size[0], size[1], 300), MaxPages, each); err != nil || n != 1 {
+				t.Errorf("%s %v: %d pages, %v", format, size, n, err)
+			}
+		}
+		// 120 megapixels at 1200 dpi in a few kilobytes, and a page wider than the paper
+		for _, page := range [][3]int{{10954, 10954, 1200}, {4000, 3000, 300}} {
+			doc := blankRaster(format, page[0], page[1], page[2])
+			if _, err := read(doc, MaxPages, each); !errors.Is(err, ErrRaster) {
+				t.Errorf("%s %v in %d bytes: %v", format, page, len(doc), err)
+			}
+		}
 	}
 }

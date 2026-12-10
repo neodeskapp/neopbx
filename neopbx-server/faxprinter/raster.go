@@ -25,10 +25,16 @@ var ErrRaster = errors.New("faxprinter: the document does not read")
 // ErrTooManyPages is a document with more pages than a fax may have.
 var ErrTooManyPages = errors.New("faxprinter: too many pages")
 
-// The limits of a page: a little over A3 at 600 dpi, at most 120 megapixels.
+// The limits of a page. Raster pages are what the printer asks for: A4 or
+// Letter at 300 dpi, held to a little over US Legal (a header of a few
+// bytes can claim any size, and every pixel costs time to turn into a fax
+// page). A picture is a photo of up to 50 megapixels.
 const (
-	maxSide   = 12000
-	maxPixels = 120_000_000
+	maxSide         = 12000
+	maxPixels       = 50_000_000
+	maxRasterPixels = 12_000_000
+	maxRasterWidth  = 9.5  // inches
+	maxRasterHeight = 15.0 // inches
 	// MaxPages is the most pages a printout may have: the most a phone
 	// system's settings allow in one fax.
 	MaxPages = 200
@@ -65,11 +71,12 @@ type rasterHeader struct {
 }
 
 func (h rasterHeader) check() error {
-	if h.width < 1 || h.height < 1 || h.width > maxSide || h.height > maxSide || h.width*h.height > maxPixels {
-		return fmt.Errorf("%w: a page of %d by %d pixels", ErrRaster, h.width, h.height)
-	}
 	if h.xdpi < 50 || h.xdpi > 1200 || h.ydpi < 50 || h.ydpi > 1200 {
 		return fmt.Errorf("%w: a resolution out of range", ErrRaster)
+	}
+	if h.width < 1 || h.height < 1 || h.width*h.height > maxRasterPixels ||
+		float64(h.width)/float64(h.xdpi) > maxRasterWidth || float64(h.height)/float64(h.ydpi) > maxRasterHeight {
+		return fmt.Errorf("%w: a page of %d by %d pixels at %d by %d dpi", ErrRaster, h.width, h.height, h.xdpi, h.ydpi)
 	}
 	gray := h.space == csW || h.space == csSW
 	rgb := h.space == csRGB || h.space == csSRGB || h.space == csAdobe
