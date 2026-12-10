@@ -106,9 +106,9 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
   sent or cancelled; nothing of them is written to disk. The printer's settings (secret, port,
   UUID) are in `fax-printer/state.json` in the app's data, readable by the account only.
 
-On Windows the address with the secret is readable to the computer's other accounts through the
-list of printer ports. A program of another account that reads it can still not use the printer
-(its security descriptor), but could send a document straight to the loopback port; #1082 follows
+On Windows the printer gets a WSD port of Windows' own, which keeps the address with the secret
+in its settings. Other accounts' programs cannot use the printer (its security descriptor), but
+one that finds the address could send a document straight to the loopback port; #1082 follows
 that up.
 
 ## Limits
