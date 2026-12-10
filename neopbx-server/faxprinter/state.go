@@ -34,7 +34,8 @@ func RandomPort() int {
 
 var uuidRE = regexp.MustCompile(`^urn:uuid:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 
-// LoadState reads the state of a folder, makes what is missing or broken and saves it.
+// LoadState reads the state of a folder, makes what is missing or broken and
+// saves it. A missing or broken secret stays empty.
 func LoadState(dir string) (State, error) {
 	var s State
 	raw, err := os.ReadFile(filepath.Join(dir, "state.json"))
@@ -42,8 +43,9 @@ func LoadState(dir string) (State, error) {
 		_ = json.Unmarshal(raw, &s)
 	}
 	fixed := s
+	// A secret is made each time the printer goes into the system (Control.Fresh)
 	if !SecretOK(fixed.Secret) {
-		fixed.Secret = NewSecret()
+		fixed.Secret = ""
 	}
 	if fixed.Port < 1024 || fixed.Port > 65535 {
 		fixed.Port = RandomPort()

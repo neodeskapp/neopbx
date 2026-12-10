@@ -377,7 +377,8 @@ func TestTheStateIsTheAccountsOnlyAndBrokenPartsAreReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !SecretOK(first.Secret) || first.Port < portLow || first.Port >= portHigh || !uuidRE.MatchString(first.UUID) {
+	// The secret comes only when the printer goes into the system (Control.Fresh)
+	if first.Secret != "" || first.Port < portLow || first.Port >= portHigh || !uuidRE.MatchString(first.UUID) {
 		t.Fatalf("%+v", first)
 	}
 	if again, _ := LoadState(dir); again != first {

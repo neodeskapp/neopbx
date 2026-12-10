@@ -80,9 +80,16 @@ type Control struct {
 	Manage bool
 	// OnRegistered is told whether the printer is now in the system, and its name there.
 	OnRegistered func(in bool, queue string)
+	// Fresh makes, keeps and serves a new secret for the printer's address,
+	// each time the printer goes into the system; nil where the system's
+	// printer takes no secret (Windows). Taking the printer out drops it.
+	Fresh func() string
+	// Forget drops the secret once the printer is out.
+	Forget func()
 
 	mu     sync.Mutex
 	status Status
+	apply  sync.Mutex
 }
 
 // Status is the last known state.
@@ -128,6 +135,8 @@ func (c *Control) Apply(want, admin bool) Status {
 	if c == nil {
 		return Status{State: StateOff}
 	}
+	c.apply.Lock()
+	defer c.apply.Unlock()
 	if !c.Manage {
 		if want {
 			return c.set(Status{State: StateReady, Name: PrinterName})
@@ -141,6 +150,10 @@ func (c *Control) Apply(want, admin bool) Status {
 		if c.OnRegistered != nil {
 			c.OnRegistered(false, c.Reg.Queue)
 		}
+		if c.Fresh != nil && c.Forget != nil {
+			c.Forget()
+			c.Reg.Secret = ""
+		}
 		return c.set(Status{State: StateOff})
 	}
 	if c.Reg.Queue == "" {
@@ -153,7 +166,12 @@ func (c *Control) Apply(want, admin bool) Status {
 	if errors.Is(err, ErrNoSpooler) {
 		return c.set(Status{State: StateNoSpooler})
 	}
-	if state != StateReady {
+	// The queue's address takes a new secret each time it goes in, and when
+	// the secret was lost the queue there gets the new one
+	if state != StateReady || c.Fresh != nil && c.Reg.Secret == "" {
+		if c.Fresh != nil {
+			c.Reg.Secret = c.Fresh()
+		}
 		if admin {
 			err = c.Setup.AddAsAdmin(c.Reg)
 		} else {

@@ -47,11 +47,26 @@ type Server struct {
 	// Debug logs every request, for finding out what a system's IPP client sends.
 	Debug bool
 
-	port   int
-	srv    *http.Server
-	ln     net.Listener
-	mu     sync.Mutex
-	closed bool
+	port     int
+	srv      *http.Server
+	ln       net.Listener
+	mu       sync.Mutex
+	closed   bool
+	secretMu sync.RWMutex
+}
+
+// SetSecret changes the secret a job must carry while the printer runs; ""
+// lets no job in (the printer is out of the system).
+func (s *Server) SetSecret(v string) {
+	s.secretMu.Lock()
+	s.Secret = v
+	s.secretMu.Unlock()
+}
+
+func (s *Server) secret() string {
+	s.secretMu.RLock()
+	defer s.secretMu.RUnlock()
+	return s.Secret
 }
 
 // SecretOK reports whether a secret has the form the printer uses.
@@ -96,7 +111,7 @@ func Where(path, secret string) string {
 	if !ok || strings.Contains(strings.TrimSuffix(rest, "/"), "/") {
 		return "other"
 	}
-	if same(strings.TrimSuffix(rest, "/"), secret) {
+	if secret != "" && same(strings.TrimSuffix(rest, "/"), secret) {
 		return "printer-secret"
 	}
 	return "wrong-secret"
@@ -113,7 +128,7 @@ func BasicAuthorized(header, secret string) bool {
 		return false
 	}
 	_, pw, found := strings.Cut(string(plain), ":")
-	return found && same(pw, secret)
+	return found && secret != "" && same(pw, secret)
 }
 
 // Listen starts on 127.0.0.1:port (0 for a free one) and serves until Close.
@@ -171,7 +186,7 @@ func (s *Server) refused(r *http.Request, why string) {
 	if strings.HasPrefix(path, "/ipp/print/") {
 		path = "/ipp/print/<secret>"
 	}
-	s.Log(redact(fmt.Sprintf("refused %s %s: %s (host %q, client %q)", r.Method, path, why, r.Host, r.UserAgent()), s.Secret))
+	s.Log(redact(fmt.Sprintf("refused %s %s: %s (host %q, client %q)", r.Method, path, why, r.Host, r.UserAgent()), s.secret()))
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -212,7 +227,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		plain(w, 405, "Not allowed.")
 		return
 	}
-	where := Where(r.URL.Path, s.Secret)
+	where := Where(r.URL.Path, s.secret())
 	if where == "other" || where == "wrong-secret" {
 		s.refused(r, where)
 		plain(w, 404, "Not found.")
@@ -228,7 +243,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		plain(w, 413, "The document is larger than a fax may be.")
 		return
 	}
-	authorized := where == "printer-secret" || BasicAuthorized(r.Header.Get("Authorization"), s.Secret)
+	authorized := where == "printer-secret" || BasicAuthorized(r.Header.Get("Authorization"), s.secret())
 	body := http.MaxBytesReader(w, r.Body, s.MaxBody)
 	// The operation is in the first four bytes: a job without the secret is
 	// refused before its document arrives, so CUPS sends the password
@@ -256,7 +271,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	uri := fmt.Sprintf("ipp://127.0.0.1:%d/ipp/print", s.port)
 	if where == "printer-secret" {
-		uri += "/" + s.Secret
+		uri += "/" + s.secret()
 	}
 	answer := s.Printer.Handle(append(head, rest...), RequestContext{PrinterURI: uri, User: s.User, Authorized: authorized})
 	if s.Debug && s.Log != nil {
@@ -268,7 +283,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					for _, v := range a.Values {
 						vs = append(vs, fmt.Sprint(v))
 					}
-					detail += fmt.Sprintf(" %s=%s", n, redact(strings.Join(vs, ","), s.Secret))
+					detail += fmt.Sprintf(" %s=%s", n, redact(strings.Join(vs, ","), s.secret()))
 				}
 			}
 		}

@@ -148,6 +148,25 @@ func runCmd(args []string) int {
 				_ = faxprinter.SaveState(*dir, st)
 			}
 		}}
+	if runtime.GOOS != "windows" && *manage {
+		// CUPS's queue carries the secret in its address: a new one each time
+		// the queue goes in, none kept while it is out
+		s.Control.Fresh = func() string {
+			st.Secret = faxprinter.NewSecret()
+			_ = faxprinter.SaveState(*dir, st)
+			s.SetSecret(st.Secret)
+			return st.Secret
+		}
+		s.Control.Forget = func() {
+			st.Secret = ""
+			_ = faxprinter.SaveState(*dir, st)
+			s.SetSecret("")
+		}
+		if !st.Registered && st.Secret != "" {
+			s.Control.Forget()
+			s.Control.Reg.Secret = ""
+		}
+	}
 	hello, _ := json.Marshal(map[string]any{"port": port, "token": s.AppToken, "registered": st.Registered})
 	fmt.Println(string(hello))
 	// Gone with the app: its end of standard input closes

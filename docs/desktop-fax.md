@@ -110,7 +110,8 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
 - Every print job over IPP needs the account's secret (32 random bytes, written as lowercase
   letters and digits): in CUPS as the password of the printer's address, which CUPS shows to no
   other account (`lpstat -v` shows `ipp://127.0.0.1:<port>/ipp/print`). Without it the printer
-  answers what it is and takes nothing.
+  answers what it is and takes nothing. The secret is new each time the queue goes into CUPS, and
+  taking the queue out (turning the printer off, signing out of every phone system) deletes it.
 - On a computer with several signed-in accounts each has a printer of its own. Another account
   cannot print through it: CUPS takes jobs for the queue only from its account
   (`requesting-user-name-allowed`) and checks who is on its socket instead of the name a program

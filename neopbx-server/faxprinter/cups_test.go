@@ -2,20 +2,21 @@ package faxprinter
 
 import (
 	"bytes"
+	"encoding/base64"
 	"image"
 	"image/png"
 	"io"
-	"os"
-	"os/exec"
-	"time"
-
-	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 	"net"
 	"net/http"
+	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 )
 
 // fakeCUPSD answers on a Unix socket as cupsd does: 401 with PeerCred
@@ -308,8 +309,8 @@ func TestTheAdminPromptReadsCUPSsGroupAsRoot(t *testing.T) {
 	}
 	for conf, want := range map[string]string{
 		"# Fedora and RHEL\nSystemGroup sys root wheel\n": "-aG sys alice",
-		"SystemGroup root lpadmin\n":                       "-aG lpadmin alice",
-		"  SystemGroup wheel admin\n":                      "-aG lpadmin alice",
+		"SystemGroup root lpadmin\n":                      "-aG lpadmin alice",
+		"  SystemGroup wheel admin\n":                     "-aG lpadmin alice",
 	} {
 		f := filepath.Join(dir, "cups-files.conf")
 		if err := os.WriteFile(f, []byte(conf), 0o600); err != nil {
@@ -322,5 +323,58 @@ func TestTheAdminPromptReadsCUPSsGroupAsRoot(t *testing.T) {
 		if strings.TrimSpace(string(got)) != want || AdminGroup(conf, false) != strings.Fields(want)[1] {
 			t.Errorf("%q: %q, AdminGroup %q", conf, got, AdminGroup(conf, false))
 		}
+	}
+}
+
+// The queue's address gets a new secret each time it goes into CUPS; at
+// sign-out the secret is gone from the printer, its state and its server.
+func TestTheSecretIsNewEachTimeTheQueueGoesInAndGoneWhenItIsOut(t *testing.T) {
+	f, sock := startCUPSD(t)
+	s, _ := startServer(t, 10<<20)
+	s.SetSecret("")
+	kept := testSecret
+	var made []string
+	c := &Control{Setup: &CUPS{Socket: sock}, Reg: Registration{User: "clara", Port: 23456}, Manage: true,
+		Fresh: func() string {
+			kept = NewSecret()
+			made = append(made, kept)
+			s.SetSecret(kept)
+			return kept
+		},
+		Forget: func() { kept = ""; s.SetSecret("") }}
+	doc := request(opPrintJob, []Attr{aName("job-name", "Offer")}, nil, pwgRaster([]testPage{framedPage(1, 1, 100, 0)}, "sgray_8"))
+	basic := func(secret string) map[string]string {
+		return map[string]string{"Authorization": "Basic " + base64.StdEncoding.EncodeToString([]byte("fax:"+secret))}
+	}
+	if res := post(t, s, "/ipp/print", doc, basic("")); res.StatusCode != 401 {
+		t.Fatalf("an empty password before the printer is in: %d", res.StatusCode)
+	}
+	for round := range 2 {
+		if st := c.Apply(true, false); st.State != StateReady {
+			t.Fatalf("round %d: %+v", round, st)
+		}
+		if len(made) != round+1 || f.queues["NeoPBX_Fax"]["device-uri"] != "ipp://fax:"+kept+"@127.0.0.1:23456/ipp/print" {
+			t.Fatalf("round %d: %d secrets, the queue has %q", round, len(made), f.queues["NeoPBX_Fax"]["device-uri"])
+		}
+		if res := post(t, s, "/ipp/print", doc, basic(kept)); res.StatusCode != 200 {
+			t.Fatalf("round %d: the queue's secret: %d", round, res.StatusCode)
+		}
+		// Already in: the secret stays
+		c.Apply(true, false)
+		if len(made) != round+1 {
+			t.Fatalf("round %d: a new secret for a queue that is there", round)
+		}
+		old := kept
+		if st := c.Apply(false, false); st.State != StateOff || kept != "" || c.Reg.Secret != "" {
+			t.Fatalf("round %d: out %+v, kept %q", round, st, kept)
+		}
+		for _, secret := range []string{old, ""} {
+			if res := post(t, s, "/ipp/print", doc, basic(secret)); res.StatusCode != 401 {
+				t.Fatalf("round %d: a job with %q after sign-out: %d", round, secret, res.StatusCode)
+			}
+		}
+	}
+	if made[0] == made[1] {
+		t.Fatal("the same secret twice")
 	}
 }
