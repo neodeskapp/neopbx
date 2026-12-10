@@ -456,6 +456,7 @@
   "desktopNameOnComputer": "mobile.desktop.name_on_computer",
   "desktopNotifyPermissionOff": "mobile.desktop.notify_permission_off",
   "desktopOpenLinks": "mobile.desktop.open_links",
+  "desktopOpenLogFolder": "mobile.desktop.open_log_folder",
   "desktopOpenSystemSettings": "mobile.desktop.open_system_settings",
   "desktopRemoveFromComputer": "mobile.desktop.remove_from_computer",
   "desktopRingToneSystem": "mobile.desktop.ring_tone_system",

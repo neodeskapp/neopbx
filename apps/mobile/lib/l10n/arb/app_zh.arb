@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "在此电脑上的名称",
   "desktopNotifyPermissionOff": "电脑设置中的通知已关闭。",
   "desktopOpenLinks": "使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）",
+  "desktopOpenLogFolder": "打开日志文件夹",
   "desktopOpenSystemSettings": "打开系统设置",
   "desktopRemoveFromComputer": "从此电脑移除",
   "desktopRingToneSystem": "默认",

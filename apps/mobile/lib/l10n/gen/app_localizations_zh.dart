@@ -1533,6 +1533,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
 
   @override
+  String get desktopOpenLogFolder => '打开日志文件夹';
+
+  @override
   String get desktopOpenSystemSettings => '打开系统设置';
 
   @override
@@ -4976,6 +4979,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopOpenLogFolder => '開啟記錄檔資料夾';
 
   @override
   String get desktopOpenSystemSettings => '開啟系統設定';

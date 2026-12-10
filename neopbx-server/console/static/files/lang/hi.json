@@ -6133,6 +6133,7 @@
       "name_on_computer": "इस कंप्यूटर पर नाम",
       "notify_permission_off": "कंप्यूटर की सेटिंग में सूचनाएँ बंद हैं।",
       "open_links": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
+      "open_log_folder": "लॉग फ़ोल्डर खोलें",
       "open_system_settings": "सिस्टम सेटिंग खोलें",
       "remove_from_computer": "इस कंप्यूटर से हटाएँ",
       "ring_tone_system": "डिफ़ॉल्ट",

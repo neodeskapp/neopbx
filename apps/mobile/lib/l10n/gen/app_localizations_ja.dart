@@ -1533,6 +1533,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopOpenLinks => '電話リンク (tel:、callto:、sip:) を NeoPBX で開く';
 
   @override
+  String get desktopOpenLogFolder => 'ログフォルダーを開く';
+
+  @override
   String get desktopOpenSystemSettings => 'システム設定を開く';
 
   @override

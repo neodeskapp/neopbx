@@ -6133,6 +6133,7 @@
       "name_on_computer": "Nume pe acest computer",
       "notify_permission_off": "Notificările sunt oprite în setările computerului.",
       "open_links": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
+      "open_log_folder": "Deschide folderul de jurnale",
       "open_system_settings": "Deschide setările sistemului",
       "remove_from_computer": "Elimină de pe acest computer",
       "ring_tone_system": "Implicit",

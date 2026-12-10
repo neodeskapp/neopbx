@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "Bu bilgisayardaki ad",
   "desktopNotifyPermissionOff": "Bildirimler bilgisayarın ayarlarında kapalı.",
   "desktopOpenLinks": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
+  "desktopOpenLogFolder": "Günlük klasörünü aç",
   "desktopOpenSystemSettings": "Sistem ayarlarını aç",
   "desktopRemoveFromComputer": "Bu bilgisayardan kaldır",
   "desktopRingToneSystem": "Varsayılan",

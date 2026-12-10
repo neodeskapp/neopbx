@@ -1542,6 +1542,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
 
   @override
+  String get desktopOpenLogFolder => 'Avaa lokikansio';
+
+  @override
   String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';
 
   @override

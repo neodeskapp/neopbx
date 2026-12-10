@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "Nimi tällä tietokoneella",
   "desktopNotifyPermissionOff": "Ilmoitukset ovat pois päältä tietokoneen asetuksissa.",
   "desktopOpenLinks": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä",
+  "desktopOpenLogFolder": "Avaa lokikansio",
   "desktopOpenSystemSettings": "Avaa järjestelmäasetukset",
   "desktopRemoveFromComputer": "Poista tältä tietokoneelta",
   "desktopRingToneSystem": "Oletus",

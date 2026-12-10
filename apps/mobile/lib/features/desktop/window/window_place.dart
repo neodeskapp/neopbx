@@ -4,6 +4,7 @@ import 'package:flutter/painting.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/logging/app_log.dart';
 import '../../../core/platform/desktop_platform.dart';
 import '../../../core/platform/desktop_window.dart';
 import '../../../core/storage/stores.dart';
@@ -43,6 +44,7 @@ Future<void> placeWindowAtStart(DesktopWindow window, PreferencesStore prefs) as
   if (caps.docks && await prefs.getString('desktop.dock') == 'true') return;
   final place = await windowPlace(window, prefs);
   if (place != null) await window.setFrame(place);
+  unawaited(appLog?.log('window', {'frame': place == null ? 'as the system put it' : rectText(place)}));
 }
 
 /// How often the window's place is written down while it is a window.

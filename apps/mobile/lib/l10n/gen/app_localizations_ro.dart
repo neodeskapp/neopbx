@@ -1545,6 +1545,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
 
   @override
+  String get desktopOpenLogFolder => 'Deschide folderul de jurnale';
+
+  @override
   String get desktopOpenSystemSettings => 'Deschide setările sistemului';
 
   @override

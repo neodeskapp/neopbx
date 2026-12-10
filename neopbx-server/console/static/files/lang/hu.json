@@ -6133,6 +6133,7 @@
       "name_on_computer": "Név ezen a számítógépen",
       "notify_permission_off": "Az értesítések ki vannak kapcsolva a számítógép beállításaiban.",
       "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
+      "open_log_folder": "Naplómappa megnyitása",
       "open_system_settings": "Rendszerbeállítások megnyitása",
       "remove_from_computer": "Eltávolítás erről a számítógépről",
       "ring_tone_system": "Alapértelmezett",

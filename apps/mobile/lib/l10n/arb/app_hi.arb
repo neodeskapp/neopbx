@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "इस कंप्यूटर पर नाम",
   "desktopNotifyPermissionOff": "कंप्यूटर की सेटिंग में सूचनाएँ बंद हैं।",
   "desktopOpenLinks": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
+  "desktopOpenLogFolder": "लॉग फ़ोल्डर खोलें",
   "desktopOpenSystemSettings": "सिस्टम सेटिंग खोलें",
   "desktopRemoveFromComputer": "इस कंप्यूटर से हटाएँ",
   "desktopRingToneSystem": "डिफ़ॉल्ट",

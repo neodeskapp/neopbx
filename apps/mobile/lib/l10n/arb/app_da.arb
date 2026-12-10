@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "Navn på denne computer",
   "desktopNotifyPermissionOff": "Notifikationer er slået fra i computerens indstillinger.",
   "desktopOpenLinks": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
+  "desktopOpenLogFolder": "Åbn logmappe",
   "desktopOpenSystemSettings": "Åbn systemindstillinger",
   "desktopRemoveFromComputer": "Fjern fra denne computer",
   "desktopRingToneSystem": "Standard",

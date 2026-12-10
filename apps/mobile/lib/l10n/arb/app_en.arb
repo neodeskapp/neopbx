@@ -2253,6 +2253,10 @@
   "@desktopOpenLinks": {
     "description": "Product key mobile.desktop.open_links"
   },
+  "desktopOpenLogFolder": "Open log folder",
+  "@desktopOpenLogFolder": {
+    "description": "Product key mobile.desktop.open_log_folder"
+  },
   "desktopOpenSystemSettings": "Open system settings",
   "@desktopOpenSystemSettings": {
     "description": "Product key mobile.desktop.open_system_settings"

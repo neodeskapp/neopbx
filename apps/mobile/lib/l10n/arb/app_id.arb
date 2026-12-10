@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "Nama di komputer ini",
   "desktopNotifyPermissionOff": "Notifikasi dimatikan di pengaturan komputer.",
   "desktopOpenLinks": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX",
+  "desktopOpenLogFolder": "Buka folder log",
   "desktopOpenSystemSettings": "Buka pengaturan sistem",
   "desktopRemoveFromComputer": "Hapus dari komputer ini",
   "desktopRingToneSystem": "Bawaan",

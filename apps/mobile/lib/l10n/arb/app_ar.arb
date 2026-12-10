@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "الاسم على هذا الكمبيوتر",
   "desktopNotifyPermissionOff": "الإشعارات متوقفة في إعدادات الكمبيوتر.",
   "desktopOpenLinks": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX",
+  "desktopOpenLogFolder": "فتح مجلد السجل",
   "desktopOpenSystemSettings": "فتح إعدادات النظام",
   "desktopRemoveFromComputer": "إزالة من هذا الكمبيوتر",
   "desktopRingToneSystem": "افتراضي",

@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "Nume pe acest computer",
   "desktopNotifyPermissionOff": "Notificările sunt oprite în setările computerului.",
   "desktopOpenLinks": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
+  "desktopOpenLogFolder": "Deschide folderul de jurnale",
   "desktopOpenSystemSettings": "Deschide setările sistemului",
   "desktopRemoveFromComputer": "Elimină de pe acest computer",
   "desktopRingToneSystem": "Implicit",

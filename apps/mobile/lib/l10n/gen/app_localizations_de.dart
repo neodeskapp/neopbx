@@ -1549,6 +1549,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopOpenLinks => 'Telefonlinks (tel:, callto: und sip:) mit NeoPBX öffnen';
 
   @override
+  String get desktopOpenLogFolder => 'Protokollordner öffnen';
+
+  @override
   String get desktopOpenSystemSettings => 'Systemeinstellungen öffnen';
 
   @override

@@ -6133,6 +6133,7 @@
       "name_on_computer": "Namn på den här datorn",
       "notify_permission_off": "Notiser är avstängda i datorns inställningar.",
       "open_links": "Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX",
+      "open_log_folder": "Öppna loggmappen",
       "open_system_settings": "Öppna systeminställningar",
       "remove_from_computer": "Ta bort från den här datorn",
       "ring_tone_system": "Standard",

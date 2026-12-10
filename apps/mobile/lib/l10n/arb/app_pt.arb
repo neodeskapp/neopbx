@@ -457,6 +457,7 @@
   "desktopNameOnComputer": "Nome neste computador",
   "desktopNotifyPermissionOff": "As notificações estão desativadas nas definições do computador.",
   "desktopOpenLinks": "Abrir links de telefone (tel:, callto: e sip:) com o NeoPBX",
+  "desktopOpenLogFolder": "Abrir pasta de registos",
   "desktopOpenSystemSettings": "Abrir definições do sistema",
   "desktopRemoveFromComputer": "Remover deste computador",
   "desktopRingToneSystem": "Predefinido",

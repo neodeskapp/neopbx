@@ -6133,6 +6133,7 @@
       "name_on_computer": "Bu bilgisayardaki ad",
       "notify_permission_off": "Bildirimler bilgisayarın ayarlarında kapalı.",
       "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
+      "open_log_folder": "Günlük klasörünü aç",
       "open_system_settings": "Sistem ayarlarını aç",
       "remove_from_computer": "Bu bilgisayardan kaldır",
       "ring_tone_system": "Varsayılan",

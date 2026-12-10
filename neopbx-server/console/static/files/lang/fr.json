@@ -6133,6 +6133,7 @@
       "name_on_computer": "Nom sur cet ordinateur",
       "notify_permission_off": "Les notifications sont désactivées dans les réglages de l'ordinateur.",
       "open_links": "Ouvrir les liens téléphoniques (tel:, callto: et sip:) avec NeoPBX",
+      "open_log_folder": "Ouvrir le dossier des journaux",
       "open_system_settings": "Ouvrir les réglages du système",
       "remove_from_computer": "Retirer de cet ordinateur",
       "ring_tone_system": "Par défaut",
