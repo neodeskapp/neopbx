@@ -32,9 +32,9 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
 1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
    user, password, display name, voicemail number, auto answer), the server (host, port, transport,
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
-   language, the country for the tones, the phone's admin password, the programmable keys, the
-   remote phone book, firmware, syslog, VLAN and LLDP, multicast paging, the phone's own URL and the
-   resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
+   language, the country for the tones (the server's country unless an admin picks another), the
+   phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
+   LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
 2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
    settings: the phone's own settings first, then the user's language, then the server's. The

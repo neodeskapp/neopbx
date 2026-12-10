@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/auth"
+	"github.com/neodeskapp/neopbx/neopbx-server/calling"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/auditlog"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/authn"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/config"
@@ -190,7 +191,8 @@ func (h *handlers) phoneFile(w http.ResponseWriter, r *http.Request) {
 }
 
 // loadSettings reads the saved provisioning settings over the server's
-// own: the SIP ports, the time zone, the language and the time servers.
+// own: the SIP ports, the time zone, the language, the time servers and
+// the country.
 func loadSettings(ctx context.Context, d *kit.Deps) (prov.Settings, error) {
 	set := prov.DefaultSettings()
 	if d.Store == nil {
@@ -222,6 +224,11 @@ func loadSettings(ctx context.Context, d *kit.Deps) (prov.Settings, error) {
 		if cfg.ProvisioningPort > 0 && cfg.PublicHost != "" {
 			set.DefaultBaseURL = "https://" + net.JoinHostPort(cfg.PublicHost, strconv.Itoa(cfg.ProvisioningPort))
 		}
+	}
+	// Phones play the tones of the server's country unless an admin
+	// picks another.
+	if c := saved[calling.KeyCountry]; c != "" {
+		set.Country = c
 	}
 	if raw := saved[keySettings]; raw != "" {
 		var s savedSettings
