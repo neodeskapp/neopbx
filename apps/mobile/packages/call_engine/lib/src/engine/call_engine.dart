@@ -1621,7 +1621,12 @@ class CallEngine {
     }
     final mic = await _microphoneFor(call);
     final pc = call.peerConnection;
-    if (mic == null || call.isEnded) {
+    if (call.isEnded || !_started || _disposed) {
+      // Ended while the microphone opened: no microphone stays on after it.
+      await _releaseAudioIfIdle();
+      return false;
+    }
+    if (mic == null) {
       return false;
     }
     if (pc != null && !call.localHold) {

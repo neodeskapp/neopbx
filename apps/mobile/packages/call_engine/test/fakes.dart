@@ -1269,6 +1269,9 @@ class FakePeerConnection implements CallPeerConnection {
 /// Fake [MediaEngine] creating [FakePeerConnection] and [FakeLocalAudioTrack].
 class FakeMediaEngine implements MediaEngine {
   bool failMicrophone = false;
+
+  /// When set, opening the microphone waits for it (a system prompt).
+  Completer<void>? microphoneGate;
   bool canSendRtpDtmf = true;
   Completer<void>? nextPeerAnswerGate;
 
@@ -1278,6 +1281,10 @@ class FakeMediaEngine implements MediaEngine {
 
   @override
   Future<LocalAudioTrack> openMicrophone(AudioCaptureConfig config) async {
+    final gate = microphoneGate;
+    if (gate != null) {
+      await gate.future;
+    }
     if (failMicrophone) {
       throw const CallEngineException(
         CallEngineErrorCode.microphoneDenied,

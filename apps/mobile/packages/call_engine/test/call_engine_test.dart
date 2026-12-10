@@ -994,6 +994,44 @@ void main() {
     });
   });
 
+  test('a microphone that opens only after the emergency call ended is closed again', () {
+    fakeAsync((async) {
+      final h = _TestHarness(
+        clock: () => async.getClock(DateTime.utc(2026, 12, 7, 10, 0)).now(),
+      );
+      unawaited(h.engine.start());
+      async.flushMicrotasks();
+      h.server.outgoingInviteStatus = 200;
+      h.server.outgoingInviteReason = 'OK';
+      h.media.failMicrophone = true;
+
+      late String id;
+      unawaited(h.engine.dial('112', microphoneOptional: true).then((v) => id = v));
+      async.flushMicrotasks();
+      expect(h.engine.state.callById(id)!.microphoneMissing, isTrue);
+
+      // The person turns it on; the system takes its time, and the call
+      // ends meanwhile.
+      h.media.failMicrophone = false;
+      final gate = Completer<void>();
+      h.media.microphoneGate = gate;
+      late bool took;
+      unawaited(h.engine.retryMicrophone(id).then((v) => took = v));
+      async.flushMicrotasks();
+      unawaited(h.engine.hangup(id));
+      async.flushMicrotasks();
+      gate.complete();
+      async.flushMicrotasks();
+
+      expect(took, isFalse);
+      expect(h.media.openedTracks.single.disposed, isTrue,
+          reason: 'no microphone stays open after the call');
+
+      unawaited(h.dispose());
+      async.flushMicrotasks();
+    });
+  });
+
   group('Network switches, ICE restart and clean give-up', () {
     test('Wi-Fi to mobile switch reconnects SIP and sends ICE restart re-INVITE',
         () {
