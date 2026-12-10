@@ -31,10 +31,10 @@ type snomDECTAccount struct {
 type snomDECTData struct {
 	snomData
 	Outbound, Transport, SRTP, Codecs string
-	SyslogPort, SyslogTLS              int
-	SubscribedHS                       bool
-	Accounts                           []snomDECTAccount
-	Unused                             []int
+	SyslogPort, SyslogTLS             int
+	SubscribedHS                      bool
+	Accounts                          []snomDECTAccount
+	Unused                            []int
 }
 
 func snomDECTView(v *Vendor, base snomData, in RenderInput, warn func(string, ...any)) (any, error) {
