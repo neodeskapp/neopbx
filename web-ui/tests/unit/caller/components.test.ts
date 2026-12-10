@@ -27,7 +27,7 @@ import { recent } from '../../../src/lib/caller/recent.svelte.ts';
 import type { CallFeatures, CallView } from '../../../src/lib/caller/types.ts';
 import { ui } from '../../../src/lib/caller/ui.svelte.ts';
 import { viewport } from '../../../src/lib/caller/viewport.svelte.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import { caller } from '../../../src/lib/webcaller/caller.svelte.ts';
 
 type Strings = Parameters<typeof setStrings>[2];

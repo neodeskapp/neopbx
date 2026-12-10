@@ -1,8 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { STORAGE_KEY, applyToRoot, load } from '../../src/lib/shell/a11y.svelte.ts';
-import { PREF, writePref } from '../../src/lib/util/storage.ts';
+import { applyToRoot, load } from '#lib/shell/a11y.svelte.ts';
+import { PREF, writePref } from '#lib/util/storage.ts';
 
 // /console-boot.js applies the theme, the accessibility settings and the
 // sidebar width before the first paint: the server answers it with
@@ -53,7 +53,7 @@ beforeEach(() => {
 	fetchMock = vi.fn(() => new Promise(() => {}));
 	vi.stubGlobal('fetch', fetchMock);
 	localStorage.clear();
-	writePref(STORAGE_KEY, null);
+	writePref(PREF.a11y, null);
 	root.removeAttribute('style');
 	delete (window as unknown as { __NEOPBX_BOOT__?: unknown }).__NEOPBX_BOOT__;
 });
@@ -87,8 +87,8 @@ for (const c of cases) {
 		stubSystem(c.system ?? {});
 		const store = () => {
 			localStorage.clear();
-			writePref(STORAGE_KEY, null);
-			if (c.stored) localStorage.setItem(STORAGE_KEY, JSON.stringify(c.stored));
+			writePref(PREF.a11y, null);
+			if (c.stored) localStorage.setItem(PREF.a11y, JSON.stringify(c.stored));
 		};
 		store();
 		const fromBoot = runBoot();

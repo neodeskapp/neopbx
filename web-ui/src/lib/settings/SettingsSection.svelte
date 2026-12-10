@@ -15,7 +15,7 @@
 	import { untrack, type Snippet } from 'svelte';
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import ChangesBar from '#lib/ui/settings/ChangesBar.svelte';
-	import { SectionSave, provideSection } from './section.svelte.ts';
+	import { SectionSave, provideSection } from '#lib/settings/section.svelte.ts';
 	import './settings-pane.css';
 
 	interface Props {
