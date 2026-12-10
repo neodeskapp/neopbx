@@ -4,9 +4,17 @@
   "country": "AT",
   "provider": "Drei",
   "product": "SIP Connect",
+  "aliases": [
+    "Tele2",
+    "Tele2 Business SIP Connect"
+  ],
   "sources": [
     {
       "url": "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.drei.at/media/common/info/agb/fruehere-agb/lb-sip-connect-august2010.pdf",
       "read_date": "2026-12-10"
     }
   ],
@@ -48,7 +56,8 @@
         "Drei uses neither STUN, SIP over TCP nor port 5060. The Contact address must reach Drei unchanged.",
         "Without CLIP no screening Drei appends the extension from Remote-Party-ID (or From) to the head number; with it, From is shown as written and read as international. P-Asserted-Identity must not be sent.",
         "Incoming calls carry either the extension or the whole number in To. Fax goes as G.711; one head number per trunk.",
-        "Over a Drei internet line."
+        "Over a Drei internet line.",
+        "Drei keeps Tele2's 2010 description of Tele2 Business SIP Connect among its earlier terms: the same design (login user@domain, registrar found by NAPTR and SRV, no STUN, TCP or port 5060), then with the proxy sip-reg.utanet.at on port 5082."
       ],
       "fields": [
         {
@@ -86,7 +95,8 @@
           "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
         ],
         "/quirks": [
-          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf",
+          "https://www.drei.at/media/common/info/agb/fruehere-agb/lb-sip-connect-august2010.pdf"
         ],
         "/registrar": [
           "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
@@ -143,7 +153,8 @@
         "Drei uses neither STUN, SIP over TCP nor port 5060. The Contact address must reach Drei unchanged.",
         "Without CLIP no screening Drei appends the extension from Remote-Party-ID (or From) to the head number; with it, From is shown as written and read as international. P-Asserted-Identity must not be sent.",
         "Incoming calls carry either the extension or the whole number in To. Fax goes as G.711; one head number per trunk.",
-        "Over another provider's internet line signalling and voice must be encrypted, and Drei has to enable the line's address first."
+        "Over another provider's internet line signalling and voice must be encrypted, and Drei has to enable the line's address first.",
+        "Drei keeps Tele2's 2010 description of Tele2 Business SIP Connect among its earlier terms: the same design (login user@domain, registrar found by NAPTR and SRV, no STUN, TCP or port 5060), then with the proxy sip-reg.utanet.at on port 5082."
       ],
       "fields": [
         {
@@ -181,7 +192,8 @@
           "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
         ],
         "/quirks": [
-          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"
+          "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf",
+          "https://www.drei.at/media/common/info/agb/fruehere-agb/lb-sip-connect-august2010.pdf"
         ],
         "/registrar": [
           "https://www.drei.at/media/common/business/sip-connect/sip-connect-lb-07-2025.pdf"

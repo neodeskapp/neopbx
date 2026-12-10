@@ -358,7 +358,7 @@
 		gap: var(--space-1);
 	}
 	.mac-url-label {
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.rps-state {
 		margin: 0;

@@ -63,11 +63,13 @@ NeoPBX provisions these phones: [provisioning.md](../provisioning.md).
 | WP816 | WP8x6 | 1.0.3.44 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | WP826 | WP8x6 | 1.0.3.44 | 3 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | WP836 | WP8x6 | 1.0.3.44 | 3 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| GAC2570 | GAC2570 | 1.0.3.38 (GAC2570) | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | WP810 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | WP822 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | WP825 | WP8xx | 1.0.11.86 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | DP750 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | DP752 | DP75x | 1.0.21.33 | 10 | 0 | 5 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| DP755 | DP755 | 1.0.3.27 (DP755) | 20 | 0 | 10 DECT handsets | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
 | HT801 V2 | HT80x V2 | 1.0.15.3 | 1 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | HT802 V2 | HT80x V2 | 1.0.15.3 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
 | HT812 V2 | HT81x V2 | 1.0.15.3 | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |

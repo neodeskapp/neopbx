@@ -13,6 +13,9 @@ device="${1:?windows or macos}"
 audio="${2:-optional}"
 port=3399
 cd "$(dirname "$0")/.."
+# The API client is not in git; flutter build compiles before its hook has
+# written it, so write it first (docs/mobile.md)
+dart run tool/gen_api.dart
 
 # A new person's folders on Linux: the app starts signed out, whatever ran
 # before in this session.

@@ -246,7 +246,7 @@
 		min-height: 44px;
 		padding: 0 10px;
 		border: 0;
-		border-radius: 8px;
+		border-radius: var(--radius);
 		background: none;
 		color: var(--np-ink);
 		font: inherit;

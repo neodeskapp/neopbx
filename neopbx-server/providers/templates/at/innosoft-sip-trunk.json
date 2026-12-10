@@ -1,0 +1,141 @@
+{
+  "format": 1,
+  "id": "innosoft-sip-trunk",
+  "country": "AT",
+  "provider": "Innosoft",
+  "product": "SIP Trunk (InnoTrunk)",
+  "aliases": [
+    "innofon",
+    "InnoTrunk"
+  ],
+  "sources": [
+    {
+      "url": "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf",
+      "read_date": "2026-12-10"
+    },
+    {
+      "url": "https://www.innosoft.at/assets/help/konfiguration-innosoft-sip-trunk-fuer-3cx-pbx-v20.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5160,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "login"
+        },
+        "from_user": {
+          "input": "login"
+        },
+        "from_domain": {
+          "input": "service_host"
+        }
+      },
+      "inbound": [
+        {
+          "source": "request_uri",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164",
+        "national",
+        "international_00"
+      ],
+      "media": {
+        "codecs": [
+          "ulaw",
+          "alaw"
+        ],
+        "codec_order": "listed"
+      },
+      "registration": {
+        "expiry_seconds": 590
+      },
+      "quirks": [
+        "The SIP user name is the head number in E.164 with a small u in front (u+435352207207); the SIP server, trunk.innofon.at or innotrunk.at, is in the MyInno web app or the access letter. Innosoft uses port 5160 for all its services.",
+        "Calls arrive for the head number followed by the extension, in E.164.",
+        "Innosoft's 3CX profile sends the caller's number with extension in the display name of From (\"+4353522072071\" <sip:u+435352207207@trunk.innofon.at:5160>); without a valid number there only the head number is shown. Its example INVITE also carries P-Asserted-Identity with the head number and P-Preferred-Identity with the number and extension.",
+        "Two or more Innosoft trunks on one system need a change on Innosoft's side first."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "login",
+          "label_key": "providers.fields.sip_login",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf"
+        ],
+        "/dial_formats": [
+          "https://www.innosoft.at/assets/help/konfiguration-innosoft-sip-trunk-fuer-3cx-pbx-v20.pdf"
+        ],
+        "/inbound": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf"
+        ],
+        "/media": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf"
+        ],
+        "/mode": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf"
+        ],
+        "/quirks": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf",
+          "https://www.innosoft.at/assets/help/konfiguration-innosoft-sip-trunk-fuer-3cx-pbx-v20.pdf"
+        ],
+        "/registrar": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf",
+          "https://www.innosoft.at/assets/help/konfiguration-innosoft-sip-trunk-fuer-3cx-pbx-v20.pdf"
+        ],
+        "/registration": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf"
+        ],
+        "/transports": [
+          "https://www.innosoft.at/assets/help/sip-trunk-bei-asterisk-11-und-13-einrichten.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/emergency",
+        "/keep_alive",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/session_timers"
+      ]
+    }
+  ]
+}

@@ -1495,6 +1495,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteLabel => 'Eliminar';
 
   @override
+  String get desktopAppLockHint =>
+      'Bloquea la apertura de la app con Windows Hello, Touch ID o la contraseña del ordenador. Las llamadas entrantes y las notificaciones siguen apareciendo.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Configura primero Windows Hello o Touch ID en este ordenador.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Desde un enlace $scheme';
   }
@@ -1509,13 +1516,40 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopLinkTitle => 'Llamar desde enlace de teléfono';
 
   @override
+  String get desktopNameOnComputer => 'Nombre en este ordenador';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Las notificaciones están desactivadas en los ajustes del ordenador.';
+
+  @override
   String get desktopOpenLinks => 'Abrir los enlaces de teléfono (tel:, callto: y sip:) con NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Abrir ajustes del sistema';
 
   @override
   String get desktopRemoveFromComputer => 'Quitar de este ordenador';
 
   @override
+  String get desktopRingToneSystem => 'Predeterminado';
+
+  @override
   String get desktopSameAsComputer => 'Igual que el ordenador';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Esto cierra la sesión de este ordenador en esta centralita. Puedes volver a iniciar sesión más tarde.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Este ordenador';
+
+  @override
+  String get desktopSignOutComputer => 'Cerrar sesión en este ordenador';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Dejarás de recibir llamadas de $name en este ordenador hasta que vuelvas a iniciar sesión.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Iniciar NeoPBX al iniciar sesión en este ordenador';

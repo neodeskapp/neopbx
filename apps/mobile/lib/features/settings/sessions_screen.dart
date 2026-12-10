@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/api/api_caller.dart';
 import '../../core/api/generated/neopbx_api.g.dart' hide Provider;
 import '../../core/display_time.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../sign_in/app_step_up.dart';
@@ -27,7 +28,9 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
 
   Future<void> _endAppSession(AppSession session, {required bool isCurrent}) async {
     final l10n = context.l10n;
-    final bodyText = isCurrent ? '${session.name}\n\n${l10n.sessionsEndThisPhone}' : session.name;
+    final bodyText = isCurrent
+        ? '${session.name}\n\n${isDesktopPlatform ? l10n.desktopSessionsEndThisComputer : l10n.sessionsEndThisPhone}'
+        : session.name;
     final yes = await showNeoSheet<bool>(
       context: context,
       builder: (context, bottom) => NeoSheet(
@@ -260,7 +263,10 @@ class _SessionsScreenState extends ConsumerState<SessionsScreen> {
                       title: s.userAgent.isEmpty ? l10n.sessionsUnknownDevice : s.userAgent,
                       subtitle: _sessionSubtitle(l10n, s),
                       trailing: s.current && snapshot.currentAppSessionId == null
-                          ? Text(l10n.settingsSessionsThisPhone, style: NeoText.caption.copyWith(color: c.ink2))
+                          ? Text(
+                              (isDesktopPlatform ? l10n.desktopSessionsThisComputer : l10n.settingsSessionsThisPhone),
+                              style: NeoText.caption.copyWith(color: c.ink2),
+                            )
                           : NeoTextButton(
                               key: ValueKey('end-browser-session-${s.id}'),
                               label: l10n.sessionsEnd,
@@ -378,7 +384,7 @@ IconData _deviceIcon(String type) => switch (type) {
 
 String _appSessionSubtitle(AppLocalizations l10n, AppSession s, {required bool isCurrent}) {
   final parts = <String>[
-    if (isCurrent) l10n.settingsSessionsThisPhone,
+    if (isCurrent) (isDesktopPlatform ? l10n.desktopSessionsThisComputer : l10n.settingsSessionsThisPhone),
     if (s.createdAt.isNotEmpty) l10n.sessionsStartedAt(_shortStamp(s.createdAt)),
     if (s.lastUsedAt.isNotEmpty) l10n.sessionsLastSeen(_shortStamp(s.lastUsedAt)),
   ];

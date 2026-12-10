@@ -513,7 +513,7 @@
 	}
 	.skel-bar {
 		height: 12px;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--hover);
 	}
 	.skel-bar.w-xs {
