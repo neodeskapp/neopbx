@@ -220,13 +220,15 @@ func (e *Engine) discordBridge(id asterisk.BridgeID) bool {
 	return ok
 }
 
-// discordChan reports whether a channel is a Discord room's media channel.
+// discordChan reports whether a channel is the media channel of a room
+// that is still open. A closed room's channel is left to the orphan check
+// when the room could not hang it up.
 func (e *Engine) discordChan(id asterisk.ChannelID) bool {
 	if e.dc == nil {
 		return false
 	}
-	_, ok := e.dc.chans[id]
-	return ok
+	r, ok := e.dc.chans[id]
+	return ok && !r.closed
 }
 
 func (e *Engine) registerDiscord() {

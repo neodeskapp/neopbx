@@ -928,3 +928,27 @@ func TestAudioThatEndsDuringAnAsteriskReconnectIsExplained(t *testing.T) {
 	waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
 	w.assertClean()
 }
+
+// The bot is removed on Discord's side while the connection to Asterisk
+// is down, so the room cannot hang up its audio channel: after the
+// reconnect the orphan check removes it like any channel no call knows
+// (#1048).
+func TestARoomThatClosesWhileAsteriskIsAwayLeavesNoChannelBehind(t *testing.T) {
+	w := newDiscordWorld(t, supportChannel())
+	w.a1.Dial("850")
+	w.connected()
+	media := w.media()
+	w.ast.Disconnect()
+	w.settle()
+	w.peer.link(0).remove("discord.removed")
+	w.until("the room to close", func() bool { return len(w.channels()) == 0 })
+	w.ast.Reconnect()
+	w.settle()
+	w.advance(3 * time.Second)
+	w.settle()
+	if _, ok := w.ast.ExternalChannels()[media]; ok {
+		t.Fatalf("the closed room's audio channel %s is still in Asterisk", media)
+	}
+	w.until("the call to end", w.ended("c1"))
+	w.assertClean()
+}
