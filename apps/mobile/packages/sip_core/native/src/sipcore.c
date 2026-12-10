@@ -1,7 +1,8 @@
 /*
  * sipcore: engine thread, commands and events. See include/sipcore.h.
  *
- * Commands (one line each; ids are the caller's own names):
+ * Commands (one line each; account ids are the caller's own names, a call
+ * is named by its handle "<account id>:<SIP Call-ID>" from the events):
  *
  *   account <id> <baresip account line>   add and register an account
  *   unregister <id>                       remove an account
@@ -16,6 +17,7 @@
  *   tone <hz> | hears                     the test audio (testaudio.c)
  *   calls                                 list the calls with codec, SRTP
  *   trace <on|off>                        SIP messages to standard error
+ *   selfsigned                            a throwaway TLS listener certificate
  *   ping                                  answers "pong"
  *
  * Every event is a JSON object with "type"; baresip's own events carry its
@@ -73,6 +75,33 @@ static struct {
 
 static char version[96];
 
+/* Every event is kept for sipcore_wait (the self-test and tests). */
+#define LOG_MAX 20000
+static struct {
+	mtx_t lock;
+	char **v;
+	unsigned n;
+	bool init;
+} evlog;
+
+
+static void deliver(const char *json)
+{
+	if (evlog.init) {
+		mtx_lock(&evlog.lock);
+		if (evlog.n < LOG_MAX) {
+			char *copy = malloc(strlen(json) + 1);
+			if (copy) {
+				strcpy(copy, json);
+				evlog.v[evlog.n++] = copy;
+			}
+		}
+		mtx_unlock(&evlog.lock);
+	}
+	if (g.cb)
+		g.cb(json, g.arg);
+}
+
 
 /* baresip's log goes to standard error, never between the events. */
 static void log_handler(uint32_t level, const char *msg)
@@ -95,8 +124,7 @@ static void emitf(const char *fmt, ...)
 	va_end(ap);
 	if (err)
 		return;
-	if (g.cb)
-		g.cb(s, g.arg);
+	deliver(s);
 	mem_deref(s);
 }
 
@@ -131,6 +159,18 @@ static const char *account_id(const struct ua *ua)
 			return a->id;
 	}
 	return "";
+}
+
+
+/* A call's handle is "<account id>:<SIP Call-ID>": both ends of a call
+ * the engine makes to itself share the Call-ID. */
+static const char *handle(const struct call *call)
+{
+	static char buf[256];
+
+	re_snprintf(buf, sizeof(buf), "%s:%s", account_id(call_get_ua(call)),
+		    call_id(call));
+	return buf;
 }
 
 
@@ -218,20 +258,36 @@ static void bevent_handler(enum bevent_ev ev, struct bevent *event, void *arg)
 				      account_id(ua));
 	if (call) {
 		(void)odict_entry_add(od, "call", ODICT_STRING,
-				      call_id(call));
+				      handle(call));
 		(void)odict_entry_add(od, "onhold", ODICT_BOOL,
 				      call_is_onhold(call));
 	}
-	if (0 == re_sdprintf(&json, "%H", json_encode_odict, od) && g.cb)
-		g.cb(json, g.arg);
+	if (0 == re_sdprintf(&json, "%H", json_encode_odict, od))
+		deliver(json);
 	mem_deref(json);
 	mem_deref(od);
 }
 
 
-static struct call *find_call(const char *id)
+static struct call *find_call(const char *h)
 {
-	return uag_call_find(id);
+	const char *slash = strchr(h, ':');
+	struct account_ref *a;
+	char id[64];
+	struct le *le;
+
+	if (!slash || (size_t)(slash - h) >= sizeof(id))
+		return NULL;
+	memcpy(id, h, (size_t)(slash - h));
+	id[slash - h] = '\0';
+	a = account_by_id(id);
+	if (!a)
+		return NULL;
+	for (le = list_head(ua_calls(a->ua)); le; le = le->next) {
+		if (0 == str_cmp(call_id(le->data), slash + 1))
+			return le->data;
+	}
+	return NULL;
 }
 
 
@@ -289,8 +345,8 @@ static void blf_notify(struct sip *sip, const struct sip_msg *msg, void *arg)
 	(void)odict_entry_add(od, "account", ODICT_STRING, b->id);
 	(void)odict_entry_add(od, "target", ODICT_STRING, b->target);
 	(void)odict_entry_add(od, "body", ODICT_STRING, body ? body : "");
-	if (0 == re_sdprintf(&json, "%H", json_encode_odict, od) && g.cb)
-		g.cb(json, g.arg);
+	if (0 == re_sdprintf(&json, "%H", json_encode_odict, od))
+		deliver(json);
  out:
 	mem_deref(json);
 	mem_deref(od);
@@ -391,7 +447,7 @@ static void emit_calls(void)
 					  "\"codec\":\"%s\",\"srate\":%u,"
 					  "\"secure\":%s}",
 					  first ? "" : ",",
-					  call_id(c), account_id(ua),
+					  handle(c), account_id(ua),
 					  call_statename(c),
 					  call_is_onhold(c) ? "true" : "false",
 					  ac ? ac->name : "",
@@ -402,8 +458,8 @@ static void emit_calls(void)
 	}
 	(void)mbuf_printf(mb, "]}");
 	mb->pos = 0;
-	if (0 == mbuf_strdup(mb, &s, mb->end) && g.cb)
-		g.cb(s, g.arg);
+	if (0 == mbuf_strdup(mb, &s, mb->end))
+		deliver(s);
 	mem_deref(s);
 	mem_deref(mb);
 }
@@ -490,7 +546,7 @@ static void run_command(char *line)
 		if (!err)
 			emitf("{\"type\":\"dialing\",\"account\":\"%s\","
 			      "\"call\":\"%s\",\"peer\":\"%s\"}", a->id,
-			      call_id(call), argv[2]);
+			      handle(call), argv[2]);
 	}
 	else if (0 == str_cmp(argv[0], "answer")) {
 		NEED(2);
@@ -515,7 +571,7 @@ static void run_command(char *line)
 		if (!err)
 			emitf("{\"type\":\"%s\",\"call\":\"%s\"}",
 			      0 == str_cmp(argv[0], "hold") ? "held" :
-			      "resumed", call_id(call));
+			      "resumed", handle(call));
 	}
 	else if (0 == str_cmp(argv[0], "dtmf")) {
 		struct dtmf_job *j;
@@ -567,10 +623,17 @@ static void run_command(char *line)
 	}
 	else if (0 == str_cmp(argv[0], "hears")) {
 		char *s = NULL;
-		if (0 == re_sdprintf(&s, "%H", testaudio_hears_json, NULL) &&
-		    g.cb)
-			g.cb(s, g.arg);
+		if (0 == re_sdprintf(&s, "%H", testaudio_hears_json, NULL))
+			deliver(s);
 		mem_deref(s);
+	}
+	else if (0 == str_cmp(argv[0], "selfsigned")) {
+		/* A throwaway certificate for the TLS listener, for the
+		 * self-test's calls to itself. */
+		err = tls_set_selfsigned_ec(uag_tls(), "sipcore self-test",
+					    "prime256v1");
+		if (!err)
+			emitf("{\"type\":\"selfsigned\"}");
 	}
 	else if (0 == str_cmp(argv[0], "trace")) {
 		NEED(2);
@@ -667,6 +730,15 @@ static int engine_thread(void *arg)
 	err = testaudio_register();
 	if (err)
 		goto out3;
+	/* "sipcore_loopback yes": SIP on 127.0.0.1, which baresip leaves out
+	 * otherwise. Only the self-test calls itself there. */
+	{
+		bool loop = false;
+		struct sa sa;
+		(void)conf_get_bool(conf_cur(), "sipcore_loopback", &loop);
+		if (loop && 0 == sa_set_str(&sa, "127.0.0.1", 0))
+			(void)net_add_address(baresip_network(), &sa);
+	}
 	err = ua_init("NeoPBX sipcore/" SIPCORE_VERSION, true, true, true);
 	if (err)
 		goto out3;
@@ -728,6 +800,13 @@ int sipcore_start(const char *config, sipcore_event_cb cb, void *arg)
 	}
 	mtx_init(&g.lock, mtx_plain);
 	cnd_init(&g.cond);
+	if (!evlog.init) {
+		evlog.v = calloc(LOG_MAX, sizeof(char *));
+		if (!evlog.v)
+			return ENOMEM;
+		mtx_init(&evlog.lock, mtx_plain);
+		evlog.init = true;
+	}
 	if (thrd_create(&g.thread, engine_thread, NULL) != thrd_success)
 		return EAGAIN;
 	mtx_lock(&g.lock);
@@ -779,6 +858,55 @@ void sipcore_stop(void)
 	g.running = false;
 	free(g.config);
 	g.config = NULL;
+}
+
+
+unsigned sipcore_mark(void)
+{
+	unsigned n;
+
+	if (!evlog.init)
+		return 0;
+	mtx_lock(&evlog.lock);
+	n = evlog.n;
+	mtx_unlock(&evlog.lock);
+	return n;
+}
+
+
+int sipcore_wait(unsigned from, const char *a, const char *b,
+		 int timeout_ms, char *out, size_t outsz)
+{
+	uint64_t until = tmr_jiffies() + (uint64_t)timeout_ms;
+	unsigned i = from;
+	int found = -1;
+
+	if (!evlog.init)
+		return -1;
+	mtx_lock(&evlog.lock);
+	for (;;) {
+		for (; i < evlog.n; i++) {
+			const char *e = evlog.v[i];
+			if ((!a || strstr(e, a)) && (!b || strstr(e, b))) {
+				found = (int)i;
+				if (out && outsz)
+					str_ncpy(out, e, outsz);
+				break;
+			}
+		}
+		if (found >= 0)
+			break;
+		uint64_t now = tmr_jiffies();
+		if (now >= until)
+			break;
+		/* A short sleep instead of a timed wait: timespec_get is not
+		 * on every system the engine runs on (Android before 29). */
+		mtx_unlock(&evlog.lock);
+		sys_msleep(10);
+		mtx_lock(&evlog.lock);
+	}
+	mtx_unlock(&evlog.lock);
+	return found;
 }
 
 

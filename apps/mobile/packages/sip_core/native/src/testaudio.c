@@ -1,13 +1,14 @@
 /*
  * Test audio drivers, see testaudio.h.
  *
- * "sctest,tone" plays a sine at the frequency set by testaudio_set_tone()
- * at about -12 dBFS (0 Hz is silence). "sctest,probe" pulls what the call
+ * "sctest,<hz>" plays a sine of that frequency, any other device the one
+ * set by testaudio_set_tone(), at about -12 dBFS (0 Hz is silence). "sctest,probe" pulls what the call
  * plays and cuts it into 20 ms blocks; for each block it keeps the level
  * and the share of the block's energy at each of the phone farm's eight
  * table tones. "hears" reports the last 200 ms of every open player.
  */
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 #include <re.h>
 #include <re_atomic.h>
@@ -32,6 +33,7 @@ static unsigned next_id;
 
 struct ausrc_st {
 	struct ausrc_prm prm;
+	int hz;                 /* the device's own tone, 0: the global one */
 	size_t sampc;
 	RE_ATOMIC bool run;
 	thrd_t thread;
@@ -55,6 +57,7 @@ struct auplay_st {
 	auplay_write_h *wh;
 	void *arg;
 	unsigned id;
+	char *dev;
 	/* the block being filled */
 	int16_t *buf;
 	size_t bufn;
@@ -94,7 +97,7 @@ static int src_thread(void *arg)
 		return ENOMEM;
 	while (re_atomic_rlx(&st->run)) {
 		struct auframe af;
-		int hz = re_atomic_rlx(&tone_hz);
+		int hz = st->hz ? st->hz : re_atomic_rlx(&tone_hz);
 		size_t frames = st->sampc / st->prm.ch;
 		size_t i, c;
 
@@ -130,7 +133,6 @@ static int src_alloc(struct ausrc_st **stp, const struct ausrc *as,
 {
 	struct ausrc_st *st;
 	(void)as;
-	(void)device;
 	(void)errh;
 
 	if (!stp || !prm || !rh)
@@ -143,6 +145,7 @@ static int src_alloc(struct ausrc_st **stp, const struct ausrc *as,
 	st->prm = *prm;
 	st->rh = rh;
 	st->arg = arg;
+	st->hz = device ? atoi(device) : 0;
 	st->sampc = prm->srate * prm->ch * prm->ptime / 1000;
 	re_atomic_rlx_set(&st->run, true);
 	if (thrd_create(&st->thread, src_thread, st) != thrd_success) {
@@ -211,6 +214,7 @@ static void play_destructor(void *arg)
 	list_unlink(&st->le);
 	mtx_unlock(&probes_lock);
 	mem_deref(st->buf);
+	mem_deref(st->dev);
 }
 
 
@@ -257,7 +261,6 @@ static int play_alloc(struct auplay_st **stp, const struct auplay *ap,
 {
 	struct auplay_st *st;
 	(void)ap;
-	(void)device;
 
 	if (!stp || !prm || !wh)
 		return EINVAL;
@@ -272,7 +275,7 @@ static int play_alloc(struct auplay_st **stp, const struct auplay *ap,
 	st->sampc = prm->srate * prm->ch * prm->ptime / 1000;
 	st->blockn = prm->srate / 50;
 	st->buf = mem_zalloc(st->blockn * sizeof(int16_t), NULL);
-	if (!st->buf) {
+	if (!st->buf || str_dup(&st->dev, device ? device : "")) {
 		mem_deref(st);
 		return ENOMEM;
 	}
@@ -334,10 +337,11 @@ int testaudio_hears_json(struct re_printf *pf, void *arg)
 					maxf[k] = b->frac[k];
 			}
 		}
-		err |= re_hprintf(pf, "%s{\"id\":%u,\"blocks\":%zu,"
+		err |= re_hprintf(pf, "%s{\"id\":%u,\"device\":\"%s\","
+				  "\"blocks\":%zu,"
 				  "\"age_ms\":%llu,\"max_dbfs\":%.1f,"
 				  "\"min_dbfs\":%.1f,\"tones\":{",
-				  first ? "" : ",", st->id, n,
+				  first ? "" : ",", st->id, st->dev, n,
 				  n ? (unsigned long long)(now - newest) : 0ULL,
 				  n ? maxdb : -120.0, n ? mindb : -120.0);
 		for (k = 0; k < NTONES; k++)

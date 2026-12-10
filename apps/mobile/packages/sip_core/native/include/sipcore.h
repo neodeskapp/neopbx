@@ -10,12 +10,16 @@
 #ifndef SIPCORE_H
 #define SIPCORE_H
 
+#include <stddef.h>
+
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-#if defined(_WIN32)
+#if defined(_WIN32) && defined(SIPCORE_BUILD)
 #define SIPCORE_API __declspec(dllexport)
+#elif defined(_WIN32)
+#define SIPCORE_API __declspec(dllimport)
 #else
 #define SIPCORE_API __attribute__((visibility("default")))
 #endif
@@ -36,6 +40,14 @@ SIPCORE_API int sipcore_command(const char *line);
 
 /* Stops the engine: hangs up, unregisters, ends the thread. */
 SIPCORE_API void sipcore_stop(void);
+
+/* For tests: the number of events so far, and a wait for the first event
+ * at or after index from that contains both a and b (either may be NULL).
+ * Returns the event's index and copies it into out, or -1 after
+ * timeout_ms. */
+SIPCORE_API unsigned sipcore_mark(void);
+SIPCORE_API int sipcore_wait(unsigned from, const char *a, const char *b,
+			     int timeout_ms, char *out, size_t outsz);
 
 /* The versions of the facade, baresip and libre. */
 SIPCORE_API const char *sipcore_version(void);

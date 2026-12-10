@@ -4,6 +4,7 @@
  * line of JSON to standard output. "quit" or the end of input stops it.
  *
  *   sipcore-cli [config-file]
+ *   sipcore-cli --selftest <udp|tcp|tls> <codec> [srtp]   (selftest.c)
  *
  * The tests drive it this way; it is also how to try an account by hand.
  */
@@ -11,6 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 #include "sipcore.h"
+
+int selftest(int argc, char *argv[]);
 
 static void on_event(const char *json, void *arg)
 {
@@ -48,6 +51,8 @@ int main(int argc, char *argv[])
 	char *config = NULL;
 	int err;
 
+	if (argc > 1 && 0 == strcmp(argv[1], "--selftest"))
+		return selftest(argc - 2, argv + 2);
 	if (argc > 1) {
 		config = read_file(argv[1]);
 		if (!config) {
