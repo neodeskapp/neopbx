@@ -1,7 +1,9 @@
 package provisioning
 
 import (
+	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"text/template"
 )
@@ -48,7 +50,8 @@ var (
 	// static.auto_provision.user_agent_mac.enable the phone adds its MAC
 	// address to the header of its provisioning requests; the guide does
 	// not show where, so the MAC is taken from any place in the header.
-	yealinkUA    = regexp.MustCompile(`(?i)^Yealink\s+(?:SIP[-_ ]?)?([A-Z]+[0-9]+[A-Z]*)(?:\s+([0-9]+(?:\.[0-9]+)+))?`)
+	// The T19P E2 and T21P E2 name themselves "SIP-T21P_E2".
+	yealinkUA    = regexp.MustCompile(`(?i)^Yealink\s+(?:SIP[-_ ]?)?([A-Z]+[0-9]+[A-Z]*(?:[_ ]E2)?)(?:\s+([0-9]+(?:\.[0-9]+)+))?`)
 	uaMACColons  = regexp.MustCompile(`(?i)\b([0-9a-f]{2}(?::[0-9a-f]{2}){5})\b`)
 	uaMACPlain   = regexp.MustCompile(`(?i)\b([0-9a-f]{12})\b`)
 	yealinkCodec = []string{"opus", "g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}
@@ -72,7 +75,7 @@ func (d *yealinkDriver) ParseUserAgent(ua string) (UserAgent, bool) {
 	if m == nil {
 		return UserAgent{}, false
 	}
-	out := UserAgent{Model: strings.ToUpper(m[1]), Firmware: m[2]}
+	out := UserAgent{Model: strings.ToUpper(strings.Replace(m[1], " ", "_", 1)), Firmware: m[2]}
 	out.MAC = macInUserAgent(ua)
 	return out, true
 }
@@ -88,6 +91,41 @@ func macInUserAgent(ua string) string {
 		return mac
 	}
 	return ""
+}
+
+// yealinkSettingSet is what differs between the firmware lines beyond the
+// setting names, which vendors/yealink/firmware/<line>.json lists: the
+// prefix of the language parameters, the languages the firmware lacks and
+// the codec parameters it knows. A model names its line in "firmware".
+type yealinkSettingSet struct {
+	// LangPrefix goes before lang.gui and lang.wui: "static." on the
+	// firmware 83 line (Administrator Guide V83.10, "Language"), nothing
+	// on later ones (V86.60).
+	LangPrefix string
+	// NoLanguages are the vendor's language names the firmware lacks
+	// (V86.60, lang.gui: the lists for the T48G, T46G, T42G, T41P and for
+	// the T40P, T40G, T29G, T23P, T23G, T21(P) E2, T19(P) E2).
+	NoLanguages []string
+	// Codecs are the codec names of account.X.codec.<name> the firmware
+	// knows (V86.60, "Supported Audio Codecs" per phone model).
+	Codecs []string
+}
+
+var yealinkSettingSets = map[string]yealinkSettingSet{
+	// The current models, the T4S, T5S, T3 and the T27G
+	"86": {Codecs: yealinkCodec},
+	// T48G, T46G, T42G, T41P, T29G: last firmware 83, no Opus
+	"83": {LangPrefix: "static.", NoLanguages: []string{"Arabic", "Czech"},
+		Codecs: []string{"g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "g723_53", "g723_63", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},
+	// T40P, T40G, T23P, T23G, T21P E2, T19P E2: Opus, no G.723
+	"84": {NoLanguages: []string{"Arabic", "Czech"},
+		Codecs: []string{"opus", "g722", "pcmu", "pcma", "g729", "g726_16", "g726_24", "g726_32", "g726_40", "ilbc_15_2kpbs", "ilbc_13_33kpbs"}},
+}
+
+// yealinkSettingsOf is the setting set of a model's firmware line.
+func yealinkSettingsOf(m *Model) (yealinkSettingSet, bool) {
+	set, ok := yealinkSettingSets[m.Firmware]
+	return set, ok
 }
 
 type yealinkAccount struct {
@@ -119,7 +157,7 @@ type yealinkData struct {
 	Accounts                                   []yealinkAccount
 	UnusedAccounts                             []int
 	TimeZoneOffset, TimeZoneName               string
-	LanguageName, Tones                        string
+	LanguageName, Tones, LangPrefix            string
 	SSLMethod                                  int
 	LineKeys, ModuleKeys                       []yealinkKey
 	SyslogTransport                            int
@@ -143,7 +181,11 @@ func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...
 		return struct{}{}, nil
 	}
 	m := in.Model
-	d := yealinkData{ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL,
+	set, ok := yealinkSettingsOf(m)
+	if !ok {
+		return nil, fmt.Errorf("model %s: firmware line %q has no setting set", m.ID, m.Firmware)
+	}
+	d := yealinkData{LangPrefix: set.LangPrefix, ModelName: m.Name, MACColons: FormatMAC(in.MAC), PhoneURL: in.PhoneURL,
 		CommonFile: m.Vars["common_file"], MACFile: in.MAC + ".cfg"}
 	if spec.Kind != FileConfig {
 		return d, nil
@@ -172,7 +214,7 @@ func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...
 		for j, c := range codecs {
 			prio[c] = j + 1
 		}
-		for _, c := range yealinkCodec {
+		for _, c := range set.Codecs {
 			s := yealinkCodecSetting{Name: c}
 			if n, ok := prio[c]; ok {
 				s.Enable, s.Priority = 1, n
@@ -191,6 +233,10 @@ func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...
 		}
 	}
 	d.LanguageName = lookup(v, "language", p.Language, "language", warn)
+	if slices.Contains(set.NoLanguages, d.LanguageName) {
+		warn("the %s has no %s menus; it keeps its own language", m.Name, d.LanguageName)
+		d.LanguageName = ""
+	}
 	d.Tones = lookup(v, "tones", p.Country, "country", warn)
 	// static.security.default_ssl_method: 3 negotiates and starts at TLS
 	// 1.2, 6 is TLS 1.3 only

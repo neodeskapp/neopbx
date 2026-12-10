@@ -39,7 +39,7 @@ with its licence, and [NOTICE.md](NOTICE.md#asterisk) says where their source bu
 | github.com/hajimehoshi/go-mp3 | Apache-2.0 | Reading MP3 files admins upload as prompts or music on hold |
 | github.com/go-text/typesetting | BSD-3-Clause (or the Unlicense) | Shapes and wraps the text of report PDFs (`neopbx-server/pdfdoc`) in every script of the console's languages |
 | golang.org/x/image | BSD-3-Clause | Fax: reading uploaded WebP, BMP and colour TIFF images, and the Go fonts (also BSD-3-Clause, by Bigelow & Holmes) the cover page is set in; also part of go-text/typesetting |
-| github.com/thomas-vilte/dave-go | Apache-2.0 | DAVE, the end-to-end encryption Discord requires in voice channels ([docs/discord.md](docs/discord.md)) |
+| github.com/thomas-vilte/dave-go | Apache-2.0 | DAVE, the end-to-end encryption Discord requires in voice channels ([docs/discord.md](docs/discord.md)); carried with a small change in neopbx-server/third_party/dave-go ([NOTICE.md](neopbx-server/third_party/dave-go/NOTICE.md)) |
 | github.com/thomas-vilte/mls-go | MIT | Messaging Layer Security (RFC 9420), part of dave-go |
 | github.com/disgoorg/godave | Apache-2.0 | The DAVE session interface dave-go implements |
 | github.com/darui3018823/opus | BSD-2-Clause; a Go port of libopus (BSD-3-Clause, Xiph.Org Foundation and others) | Opus, the codec of Discord voice channels: decodes the people in a channel and encodes the callers |

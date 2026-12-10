@@ -507,6 +507,8 @@ func (l *link) Callers(names []string) {
 	l.l.SetNick(l.s.Nick(l.ch, names))
 }
 
+func (l *link) Rejoining() <-chan bool { return l.l.Rejoining() }
+
 func (l *link) EndPrompt() string {
 	if l.l.Reason() == discord.ReasonLost {
 		return "discord.lost"

@@ -3,9 +3,9 @@ package discordfake
 import (
 	"encoding/binary"
 	"encoding/json"
-	"log/slog"
 	"math"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/darui3018823/opus"
@@ -21,16 +21,22 @@ type Speaker struct {
 	UserID string
 	Hz     float64
 
-	mu      sync.Mutex
-	c       *call
-	ssrc    uint32
-	dave    *davesession.Session
-	enc     *opus.Encoder
-	dec     *opus.Decoder
-	talking bool
-	heard   []int16
-	frames  int
-	sent    int
+	mu sync.Mutex
+	c  *call
+	// cur is c for the DAVE session's callbacks.
+	cur atomic.Pointer[call]
+	// garble breaks the speaker's frames (SendUndecryptable).
+	garble atomic.Bool
+	// undecrypted counts the bot's frames the speaker could not decrypt.
+	undecrypted atomic.Int64
+	ssrc        uint32
+	dave        *davesession.Session
+	enc         *opus.Encoder
+	dec         *opus.Decoder
+	talking     bool
+	heard       []int16
+	frames      int
+	sent        int
 	// tone are the speaker's Opus frames, encoded once and played in a
 	// loop, so the fake costs little time under the race detector.
 	tone   [][]byte
@@ -76,8 +82,11 @@ func (s *Speaker) rejoin(c *call) {
 		_ = s.dave.Close()
 	}
 	s.c = c
+	s.cur.Store(c)
 	s.ssrc = c.v.nextSSRC()
-	d := davesession.New(godave.UserID(s.UserID), speakerCallbacks{s}, davesession.WithLogger(slog.New(slog.DiscardHandler)))
+	d := davesession.New(godave.UserID(s.UserID), speakerCallbacks{s}, davesession.WithLogger(s.f.o.Log.With("speaker", s.UserID)),
+		// Like Discord's clients, switch the send key at execute.
+		davesession.WithSendRetention(0))
 	s.dave = d
 	s.mu.Unlock()
 	id := mustUint(c.channel)
@@ -109,6 +118,7 @@ func (s *Speaker) Leave() {
 	s.mu.Lock()
 	c := s.c
 	s.c = nil
+	s.cur.Store(nil)
 	s.mu.Unlock()
 	if c != nil {
 		c.leave(s.UserID)
@@ -125,11 +135,30 @@ func (s *Speaker) Leave() {
 	s.once.Do(func() { close(s.quit) })
 }
 
+// LeaveButListen takes the speaker out of the channel as Leave does, but
+// the speaker keeps getting the bot's frames and tries to decrypt them
+// with the keys it had, as if the voice server went on forwarding them to
+// someone who left. Frames counts what it could still decode.
+func (s *Speaker) LeaveButListen() {
+	s.mu.Lock()
+	c := s.c
+	s.mu.Unlock()
+	if c != nil {
+		c.mu.Lock()
+		c.listeners = append(c.listeners, s)
+		c.mu.Unlock()
+	}
+	s.Leave()
+}
+
+// SendUndecryptable makes the speaker's frames fail end-to-end decryption
+// (on) or work again (off), as a member with a broken client does.
+func (s *Speaker) SendUndecryptable(on bool) { s.garble.Store(on) }
+
 // Ready reports whether the speaker's DAVE session is up.
 func (s *Speaker) Ready() bool {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	return s.dave != nil && s.dave.Ready() && s.dave.State().EpochID > 0
+	d := s.session()
+	return d != nil && d.Ready() && d.State().EpochID > 0
 }
 
 // Heard returns the last d of what the speaker heard from the bot, at
@@ -157,6 +186,9 @@ func (s *Speaker) Sent() int {
 	defer s.mu.Unlock()
 	return s.sent
 }
+
+// Undecrypted counts the bot's frames the speaker could not decrypt.
+func (s *Speaker) Undecrypted() int { return int(s.undecrypted.Load()) }
 
 // Clear forgets what the speaker heard so far.
 func (s *Speaker) Clear() {
@@ -258,11 +290,10 @@ func (s *Speaker) sendBinary(op int, payload []byte) {
 
 type speakerCallbacks struct{ s *Speaker }
 
-func (cb speakerCallbacks) call() *call {
-	cb.s.mu.Lock()
-	defer cb.s.mu.Unlock()
-	return cb.s.c
-}
+// call is the speaker's call. The DAVE session calls back with its own
+// lock held, so this must not take the speaker's lock, which is held
+// while the speaker calls into the session.
+func (cb speakerCallbacks) call() *call { return cb.s.cur.Load() }
 
 func (cb speakerCallbacks) SendMLSKeyPackage(kp []byte) error {
 	if c := cb.call(); c != nil {
@@ -324,14 +355,19 @@ func (s *Speaker) audio() {
 		frame := s.tone[s.toneAt%len(s.tone)]
 		s.toneAt++
 		frame = append([]byte(nil), frame...)
-		enc := make([]byte, d.MaxEncryptedFrameSize(len(frame)))
-		n, err := d.Encrypt(s.ssrc, frame, enc)
 		seq, ts, ssrc := s.seq, s.ts, s.ssrc
 		s.seq++
 		s.ts += SampleRate / 50
 		s.mu.Unlock()
+		// Not under the speaker's lock: the session's callbacks run under
+		// its own lock (speakerCallbacks.call).
+		enc := make([]byte, d.MaxEncryptedFrameSize(len(frame)))
+		n, err := d.Encrypt(ssrc, frame, enc)
 		if err != nil {
 			continue
+		}
+		if s.garble.Load() && n > 0 {
+			enc[0] ^= 0xff
 		}
 		pkt := b.seal(ssrc, seq, ts, enc[:n])
 		if pkt == nil {
@@ -374,7 +410,11 @@ func (s *Speaker) receive(frame []byte) {
 	}
 	out := make([]byte, d.MaxDecryptedFrameSize(godave.UserID(BotUserID), len(frame)))
 	n, err := d.Decrypt(godave.UserID(BotUserID), frame, out)
-	if err != nil || n <= 3 {
+	if err != nil {
+		s.undecrypted.Add(1)
+		return
+	}
+	if n <= 3 {
 		return
 	}
 	pcm := make([]int16, SampleRate/50*6)

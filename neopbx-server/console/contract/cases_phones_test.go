@@ -112,6 +112,12 @@ func init() {
 			Name: "own-url-wrong-token", Path: "/provisioning/{phone}/not-the-token/001565aabb01.cfg", Roles: contract.Roles("system_admin"),
 			NoSession: true, Headers: map[string]string{"User-Agent": "Yealink SIP-T54W 96.86.0.100 00:15:65:aa:bb:01"},
 		},
+		// The phone is a desk phone, no DECT base: it has no handsets
+		contract.Case{
+			Name: "handset-of-a-desk-phone", Method: "PUT", Path: "/api/phones/{phone}/handsets/2",
+			Body: map[string]any{"device_id": "1"}, Roles: admin,
+		},
+		contract.Case{Name: "handset-remove-of-a-desk-phone", Method: "DELETE", Path: "/api/phones/{phone}/handsets/2", Roles: admin},
 		contract.Case{Name: "fetches", Path: "/api/phones/{phone}/fetches"},
 		contract.Case{Name: "discovered", Path: "/api/provisioning/discovered"},
 		contract.Case{Name: "fetch-log", Path: "/api/provisioning/fetches", Query: url.Values{"limit": {"5"}}, Roles: admin},

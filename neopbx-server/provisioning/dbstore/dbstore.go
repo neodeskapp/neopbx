@@ -123,7 +123,10 @@ func (s *Store) Phone(ctx context.Context, id string) (prov.Phone, error) {
 	if isNoRows(err) {
 		return prov.Phone{}, prov.ErrNotFound
 	}
-	return p, err
+	if err != nil {
+		return p, err
+	}
+	return p, s.fillHandsets(ctx, []*prov.Phone{&p})
 }
 
 // PhoneByMAC implements provisioning.Store.
@@ -132,7 +135,45 @@ func (s *Store) PhoneByMAC(ctx context.Context, mac string) (prov.Phone, error) 
 	if isNoRows(err) {
 		return prov.Phone{}, prov.ErrNotFound
 	}
-	return p, err
+	if err != nil {
+		return p, err
+	}
+	return p, s.fillHandsets(ctx, []*prov.Phone{&p})
+}
+
+// fillHandsets reads the handsets of the phones, with their devices'
+// names like the phone's own.
+func (s *Store) fillHandsets(ctx context.Context, phones []*prov.Phone) error {
+	if len(phones) == 0 {
+		return nil
+	}
+	byID := map[int64]*prov.Phone{}
+	args := make([]any, 0, len(phones))
+	for _, p := range phones {
+		n, _ := parseID(p.ID)
+		byID[n] = p
+		args = append(args, n)
+	}
+	rows, err := s.db.Query(ctx, `SELECT h.phone_id, h.slot, h.device_id, COALESCE(e.department_id, 0), COALESCE(d.name, ''),
+		COALESCE(e.number, ''), COALESCE(e.name, '') FROM phone_handsets h LEFT JOIN devices d ON d.id = h.device_id
+		LEFT JOIN extensions e ON e.id = d.extension_id
+		WHERE h.phone_id IN (`+strings.TrimSuffix(strings.Repeat("?,", len(args)), ",")+`) ORDER BY h.phone_id, h.slot`, args...)
+	if err != nil {
+		return fmt.Errorf("list handsets: %w", err)
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var phone, device int64
+		var h prov.Handset
+		if err := rows.Scan(&phone, &h.Slot, &device, &h.DepartmentID, &h.DeviceName, &h.ExtensionNumber, &h.ExtensionName); err != nil {
+			return err
+		}
+		h.DeviceID = strconv.FormatInt(device, 10)
+		if p := byID[phone]; p != nil {
+			p.Handsets = append(p.Handsets, h)
+		}
+	}
+	return rows.Err()
 }
 
 // Phones implements provisioning.Store, ordered by MAC address.
@@ -185,7 +226,15 @@ func (s *Store) Phones(ctx context.Context, f prov.PhoneFilter, limit, offset in
 		}
 		out = append(out, p)
 	}
-	return out, total, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	rows.Close()
+	ptrs := make([]*prov.Phone, len(out))
+	for i := range out {
+		ptrs[i] = &out[i]
+	}
+	return out, total, s.fillHandsets(ctx, ptrs)
 }
 
 // values are the columns of a phone an admin changes.
@@ -198,6 +247,12 @@ type values struct {
 	created, updated        any
 	tokenGeneration         int
 	mac, model              string
+	handsets                []handsetValue
+}
+
+type handsetValue struct {
+	slot   int
+	device int64
 }
 
 func (s *Store) valuesOf(p prov.Phone) (values, error) {
@@ -208,6 +263,13 @@ func (s *Store) valuesOf(p prov.Phone) (values, error) {
 			return v, prov.ErrNotFound
 		}
 		v.device = n
+	}
+	for _, h := range p.Handsets {
+		n, ok := parseID(h.DeviceID)
+		if !ok {
+			return v, prov.ErrNotFound
+		}
+		v.handsets = append(v.handsets, handsetValue{slot: h.Slot, device: n})
 	}
 	keys := p.Keys
 	if keys == nil {
@@ -250,19 +312,49 @@ func taken(ctx context.Context, tx *store.Tx, id int64, v values) error {
 	if !isNoRows(err) {
 		return err
 	}
+	// Every device of the phone, its own and its handsets', is on no
+	// other phone and no other handset, and only once on this one
+	var devices []int64
 	if v.device != nil {
-		var exists int
-		if err := tx.QueryRow(ctx, `SELECT COUNT(*) FROM devices WHERE id = ?`, v.device).Scan(&exists); err != nil {
-			return err
-		}
-		if exists == 0 {
-			return prov.ErrNotFound
-		}
-		err := tx.QueryRow(ctx, `SELECT id FROM phones WHERE device_id = ? AND id <> ?`, v.device, id).Scan(&other)
-		if err == nil {
+		devices = append(devices, v.device.(int64))
+	}
+	for _, h := range v.handsets {
+		devices = append(devices, h.device)
+	}
+	for i, d := range devices {
+		if slices.Contains(devices[:i], d) {
 			return prov.ErrDeviceTaken
 		}
-		if !isNoRows(err) {
+		// FOR UPDATE holds the device on PostgreSQL, so two requests that
+		// put it on a phone and on a handset at once cannot both pass;
+		// SQLite has one writer
+		var exists int64
+		err := tx.QueryRow(ctx, `SELECT id FROM devices WHERE id = ?`+tx.Pick("", " FOR UPDATE"), d).Scan(&exists)
+		if isNoRows(err) {
+			return prov.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		var others int
+		if err := tx.QueryRow(ctx, `SELECT (SELECT COUNT(*) FROM phones WHERE device_id = ? AND id <> ?)
+			+ (SELECT COUNT(*) FROM phone_handsets WHERE device_id = ? AND phone_id <> ?)`, d, id, d, id).Scan(&others); err != nil {
+			return err
+		}
+		if others > 0 {
+			return prov.ErrDeviceTaken
+		}
+	}
+	return nil
+}
+
+// writeHandsets replaces the phone's handsets.
+func writeHandsets(ctx context.Context, tx *store.Tx, id int64, v values) error {
+	if _, err := tx.Exec(ctx, `DELETE FROM phone_handsets WHERE phone_id = ?`, id); err != nil {
+		return err
+	}
+	for _, h := range v.handsets {
+		if _, err := tx.Exec(ctx, `INSERT INTO phone_handsets (phone_id, slot, device_id) VALUES (?, ?, ?)`, id, h.slot, h.device); err != nil {
 			return err
 		}
 	}
@@ -285,7 +377,10 @@ func (s *Store) CreatePhone(ctx context.Context, p prov.Phone) (prov.Phone, erro
 			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			v.mac, v.model, v.device, v.keys, v.settings, v.tokenGeneration, v.window, v.windowAddress, v.known, v.sealed,
 			v.redirect, v.created, v.updated)
-		return err
+		if err != nil {
+			return err
+		}
+		return writeHandsets(ctx, tx, id, v)
 	})
 	if err != nil {
 		return prov.Phone{}, err
@@ -320,7 +415,10 @@ func (s *Store) UpdatePhone(ctx context.Context, p prov.Phone) error {
 			window_until = ?, window_address = ?, known_addresses = ?, admin_password = ?, redirect = ?, updated_at = ? WHERE id = ?`,
 			v.mac, v.model, v.device, v.keys, v.settings, v.tokenGeneration, v.window, v.windowAddress, v.known, v.sealed,
 			v.redirect, v.updated, id)
-		return err
+		if err != nil {
+			return err
+		}
+		return writeHandsets(ctx, tx, id, v)
 	})
 }
 

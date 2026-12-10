@@ -50,6 +50,9 @@ const (
 	// the room's audio to the bot and put its channel into the
 	// application.
 	discordMediaTimeout = 10 * time.Second
+	// discordRejoinNotice: callers hear that the connection is being
+	// restored when the bot has been joining the channel again that long.
+	discordRejoinNotice = 3 * time.Second
 	// DiscordMuteKey mutes and unmutes the caller.
 	DiscordMuteKey = "1"
 )
@@ -126,6 +129,14 @@ type DiscordLink interface {
 	Close()
 }
 
+// DiscordRejoiner is a DiscordLink that leaves and joins its channel
+// again to repair its connection: Rejoining says true when it starts and
+// false when it is back. The callers hear nothing from the channel
+// meanwhile, so the engine tells them after discordRejoinNotice.
+type DiscordRejoiner interface {
+	Rejoining() <-chan bool
+}
+
 // Discord sets up Discord voice channels. A nil *Discord in Config turns
 // them off.
 type Discord struct {
@@ -190,8 +201,11 @@ type discordRoom struct {
 	media     asterisk.ChannelID
 	link      DiscordLink
 	mediaWait *timer
-	open      bool
-	closed    bool
+	// rejoin runs while the bot repairs its connection, until callers
+	// are told.
+	rejoin *timer
+	open   bool
+	closed bool
 	// abandoned is set when the room closed; a bot that has not started
 	// to join yet does not.
 	abandoned atomic.Bool
@@ -220,13 +234,15 @@ func (e *Engine) discordBridge(id asterisk.BridgeID) bool {
 	return ok
 }
 
-// discordChan reports whether a channel is a Discord room's media channel.
+// discordChan reports whether a channel is the media channel of a room
+// that is still open. A closed room's channel is left to the orphan check
+// when the room could not hang it up.
 func (e *Engine) discordChan(id asterisk.ChannelID) bool {
 	if e.dc == nil {
 		return false
 	}
-	_, ok := e.dc.chans[id]
-	return ok
+	r, ok := e.dc.chans[id]
+	return ok && !r.closed
 }
 
 func (e *Engine) registerDiscord() {
@@ -258,8 +274,11 @@ type discordApp struct {
 	tries    int
 	playback asterisk.PlaybackID
 	then     func()
-	music    bool
-	muted    bool
+	// notice is the playback that tells the caller the connection is
+	// being restored; it stops when the bot is back.
+	notice asterisk.PlaybackID
+	music  bool
+	muted  bool
 	// person is who the caller is in the phone system, from Admit.
 	person   string
 	joinedAt time.Time
@@ -674,6 +693,18 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 		return
 	}
 	r.link = link
+	if rj, ok := link.(DiscordRejoiner); ok {
+		go func() {
+			for {
+				select {
+				case on := <-rj.Rejoining():
+					e.post(func() { e.discordRejoining(r, link, on) })
+				case <-link.Done():
+					return
+				}
+			}
+		}()
+	}
 	// The bot may leave on Discord's side at any time from now on.
 	go func() {
 		<-link.Done()
@@ -689,15 +720,16 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 	}
 	st := e.discords()
 	st.seq++
-	r.media = asterisk.ChannelID(fmt.Sprintf("discord-media-%s-%d", r.ch.ID, st.seq))
+	r.media = asterisk.ChannelID(fmt.Sprintf("%s%s-%d", discordMediaPrefix, r.ch.ID, st.seq))
 	st.chans[r.media] = r
 	ctx, cancel := e.command()
 	_, err = e.port.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: r.media, Host: link.Address(), Format: format,
 		Encapsulation: "audiosocket", Transport: "tcp", Data: link.Session()})
 	cancel()
 	if err != nil {
-		delete(st.chans, r.media)
-		r.media = ""
+		// Asterisk may have made the channel although the request failed
+		// (its answer timed out): it stays the room's, so closing the room
+		// hangs it up and a late StasisStart does not become a call.
 		e.discordFailed(r, "discord.unavailable", fmt.Errorf("connecting the audio: %w", err))
 		return
 	}
@@ -712,22 +744,79 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 	})
 }
 
+// discordRejoining runs when the room's bot starts joining the channel
+// again to repair its connection (on) and when it is back: callers who
+// have heard nothing for discordRejoinNotice are told why.
+func (e *Engine) discordRejoining(r *discordRoom, link DiscordLink, on bool) {
+	if r.closed || r.link != link {
+		return
+	}
+	if r.rejoin != nil {
+		e.cancel(r.rejoin)
+		r.rejoin = nil
+	}
+	if !on {
+		// The channel is back: a caller still hearing why it was gone
+		// hears the channel again at once.
+		for _, a := range r.members {
+			a.stopNotice()
+		}
+		return
+	}
+	r.rejoin = e.after(discordRejoinNotice, func() {
+		r.rejoin = nil
+		if r.closed || r.link != link {
+			return
+		}
+		for _, a := range r.members {
+			if a.step != "joined" || a.call.ended {
+				continue
+			}
+			c := a.call
+			if a.playback != "" {
+				id := a.playback
+				a.playback, a.then = "", nil
+				_ = c.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+			}
+			a.say(c, func() {}, Say{Key: "discord.reconnecting"})
+			a.notice = a.playback
+		}
+	})
+}
+
+// stopNotice stops the playback that tells the caller the connection is
+// being restored, if it still plays.
+func (a *discordApp) stopNotice() {
+	id := a.notice
+	a.notice = ""
+	if id == "" || a.playback != id || a.call == nil || a.call.ended {
+		return
+	}
+	a.playback, a.then = "", nil
+	_ = a.call.Do("stop playback", func(ctx context.Context, p asterisk.Port) error { return p.StopPlayback(ctx, id) })
+}
+
 // discordMediaUp runs when the room's media channel entered the
 // application: it joins the bridge and the waiting callers join the room.
 func (e *Engine) discordMediaUp(r *discordRoom) {
 	if r.closed || r.open {
 		return
 	}
-	if r.mediaWait != nil {
-		e.cancel(r.mediaWait)
-		r.mediaWait = nil
-	}
 	ctx, cancel := e.command()
 	err := e.port.AddToBridge(ctx, r.bridge, r.media, asterisk.BridgeOptions{})
 	cancel()
+	if errors.Is(err, asterisk.ErrNotInApplication) {
+		// Only after a reconnect (discordReconcile): the channel has not
+		// entered the application yet, its StasisStart is still to come.
+		return
+	}
 	if err != nil {
 		e.discordFailed(r, "discord.unavailable", fmt.Errorf("connecting the audio: %w", err))
 		return
+	}
+	if r.mediaWait != nil {
+		e.cancel(r.mediaWait)
+		r.mediaWait = nil
 	}
 	r.open = true
 	waiting := r.waiting
@@ -803,13 +892,29 @@ func (e *Engine) closeDiscordRoom(r *discordRoom) {
 		e.cancel(r.mediaWait)
 		r.mediaWait = nil
 	}
+	if r.rejoin != nil {
+		e.cancel(r.rejoin)
+		r.rejoin = nil
+	}
 	if link := r.link; link != nil {
 		e.discordLeave(r, link)
 	}
 	ctx, cancel := e.command()
 	defer cancel()
 	if r.media != "" {
-		if err := e.port.Hangup(ctx, r.media, asterisk.CauseNormal); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		err := e.port.Hangup(ctx, r.media, asterisk.CauseNormal)
+		switch {
+		case errors.Is(err, asterisk.ErrNotFound):
+			// Asterisk has no such channel (yet): a StasisStart that still
+			// comes hangs it up (discordEvent); after the time the audio
+			// had to connect, the id is forgotten.
+			media := r.media
+			e.after(discordMediaTimeout, func() {
+				if st.chans[media] == r {
+					delete(st.chans, media)
+				}
+			})
+		case err != nil:
 			e.log.Warn("could not hang up a Discord channel's media", "channel", r.media, "err", err)
 		}
 	}
@@ -831,6 +936,16 @@ func (e *Engine) discordEvent(id asterisk.ChannelID, ev asterisk.Event) bool {
 	}
 	switch ev.(type) {
 	case asterisk.StasisStart:
+		if r.closed {
+			// The room closed before Asterisk connected its audio.
+			ctx, cancel := e.command()
+			err := e.port.Hangup(ctx, id, asterisk.CauseNormal)
+			cancel()
+			if err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+				e.log.Warn("could not hang up a Discord channel's media", "channel", id, "err", err)
+			}
+			return true
+		}
 		if r.media == id {
 			e.discordMediaUp(r)
 		}
@@ -846,6 +961,53 @@ func (e *Engine) discordEvent(id asterisk.ChannelID, ev asterisk.Event) bool {
 			// talk to the channel any more.
 			e.discordLost(r, "discord.lost")
 		}
+	}
+	return true
+}
+
+// discordReconcile runs after the connection to Asterisk came back: a
+// room whose media channel entered the application while the connection
+// was down (its StasisStart is lost) opens now, one whose channel is gone
+// is refused.
+func (e *Engine) discordReconcile() {
+	if e.dc == nil {
+		return
+	}
+	for _, r := range e.dc.rooms {
+		if r.closed || r.open || r.media == "" || r.mediaWait == nil {
+			continue
+		}
+		ctx, cancel := e.command()
+		_, err := e.port.Channel(ctx, r.media)
+		cancel()
+		switch {
+		case errors.Is(err, asterisk.ErrNotFound):
+			delete(e.dc.chans, r.media)
+			r.media = ""
+			e.discordFailed(r, "discord.unavailable", errors.New("the audio channel ended while the connection to Asterisk was down"))
+		case err != nil:
+			e.log.Warn("could not check a Discord channel's media after the reconnect", "channel", r.media, "err", err)
+		default:
+			e.discordMediaUp(r)
+		}
+	}
+}
+
+// discordMediaPrefix starts the id of every room's media channel.
+const discordMediaPrefix = "discord-media-"
+
+// discordStray hangs up a room's media channel that enters the application
+// after the engine forgot it (Asterisk made it long after the request
+// failed), instead of letting it become a call. It reports whether the
+// channel was one.
+func (e *Engine) discordStray(id asterisk.ChannelID) bool {
+	if !strings.HasPrefix(string(id), discordMediaPrefix) {
+		return false
+	}
+	ctx, cancel := e.command()
+	defer cancel()
+	if err := e.port.Hangup(ctx, id, asterisk.CauseNormal); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		e.log.Warn("could not hang up a Discord channel's media that came late", "channel", id, "err", err)
 	}
 	return true
 }
