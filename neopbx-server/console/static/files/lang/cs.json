@@ -7146,6 +7146,7 @@
     "filter_any": "Všechny telefony",
     "filters_clear": "Zrušit filtry",
     "firmware": "Firmware",
+    "firmware_needed": "Tento firmware je příliš starý na bezpečné stažení nastavení: aktualizuj telefon na {version} nebo novější.",
     "first_contact": "První kontakt",
     "first_contact_hint": "Okno vydává soubory telefonu, dokud je jeho okno otevřené, potom jen na adresy, které použil.",
     "first_contact_open": "Kdokoli s adresou URL",

@@ -7146,6 +7146,7 @@
     "filter_any": "すべての電話機",
     "filters_clear": "絞り込みを解除",
     "firmware": "ファームウェア",
+    "firmware_needed": "このファームウェアは古すぎて設定を安全に取得できません。電話機を {version} 以降に更新してください。",
     "first_contact": "最初の接続",
     "first_contact_hint": "「ウィンドウ」は、ウィンドウが開いている間は電話機のファイルを渡し、その後は使ったことのあるアドレスにだけ渡します。",
     "first_contact_open": "URL を持つ誰でも",

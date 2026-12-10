@@ -7146,6 +7146,7 @@
     "filter_any": "Wszystkie telefony",
     "filters_clear": "Wyczyść filtry",
     "firmware": "Oprogramowanie",
+    "firmware_needed": "To oprogramowanie jest zbyt stare, by bezpiecznie pobrać ustawienia: zaktualizuj telefon do {version} lub nowszej.",
     "first_contact": "Pierwszy kontakt",
     "first_contact_hint": "Okno wydaje pliki telefonu, gdy jego okno jest otwarte, a potem tylko na adresy, których używał.",
     "first_contact_open": "Każdy z adresem URL",

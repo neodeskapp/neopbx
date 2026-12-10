@@ -7146,6 +7146,7 @@
     "filter_any": "Tutti i telefoni",
     "filters_clear": "Cancella filtri",
     "firmware": "Firmware",
+    "firmware_needed": "Questo firmware è troppo vecchio per scaricare le impostazioni in modo sicuro: aggiorna il telefono a {version} o successivo.",
     "first_contact": "Primo contatto",
     "first_contact_hint": "Finestra fornisce i file di un telefono finché la sua finestra è aperta, poi solo agli indirizzi che ha usato.",
     "first_contact_open": "Chiunque abbia l'URL",

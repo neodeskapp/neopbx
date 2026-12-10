@@ -316,6 +316,9 @@
 		<section class="section" aria-labelledby="phone-facts-title">
 			<h2 id="phone-facts-title">{t('phones.facts_title')}</h2>
 			<Facts items={facts} label={t('phones.facts_title')} />
+			{#if phone.firmware_needed}
+				<p class="firmware-needed">{t('phones.firmware_needed', { version: phone.firmware_needed })}</p>
+			{/if}
 			{#if phone.device_id}
 				<a
 					class="byhand-link"
@@ -457,6 +460,11 @@
 	.section p {
 		margin: 0;
 		max-width: var(--measure);
+	}
+	.section .firmware-needed {
+		margin-block-start: var(--space-3);
+		color: var(--np-amber);
+		font-weight: 500;
 	}
 	.byhand-link,
 	.keys-link {
