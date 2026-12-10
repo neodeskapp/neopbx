@@ -446,6 +446,7 @@
   "deleteLabel": "Hapus",
   "desktopAppLockHint": "Mengunci pembukaan aplikasi dengan Windows Hello, Touch ID, atau kata sandi komputer. Panggilan masuk dan notifikasi tetap muncul.",
   "desktopAppLockUnavailable": "Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.",
+  "desktopIncomingTitle": "Panggilan masuk",
   "desktopLinkEmergency": "Ini nomor darurat. Periksa sebelum menelepon.",
   "desktopLinkFrom": "Dari tautan {scheme}",
   "desktopLinkNoSystem": "Tambahkan sistem telepon terlebih dahulu, lalu buka tautannya lagi.",

@@ -104,7 +104,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('password')), _password);
     await tester.tap(find.text('Sign in'));
     await until(() => find.text('Skip').evaluate().isNotEmpty, 'skip');
-    await tester.tap(find.text('Skip'));
+    await skipFirstRun(tester);
     await until(() => find.byKey(const ValueKey('strip')).evaluate().isNotEmpty, 'strip');
 
     final c = ProviderScope.containerOf(tester.element(find.byKey(const ValueKey('strip'))));
@@ -216,4 +216,16 @@ void main() {
       strip.fold();
     }
   });
+}
+
+/// Taps Skip on the first run until it has gone: a tap while the page still
+/// slides in does not reach the button (a macOS run timed out on that).
+Future<void> skipFirstRun(WidgetTester tester) async {
+  for (var i = 0; i < 20 && find.text('Skip').evaluate().isNotEmpty; i++) {
+    await tester.tap(find.text('Skip'), warnIfMissed: false);
+    for (var j = 0; j < 5; j++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+  expect(find.text('Skip'), findsNothing, reason: 'the first run did not take the tap on Skip');
 }

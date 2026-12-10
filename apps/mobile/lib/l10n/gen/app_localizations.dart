@@ -2815,6 +2815,12 @@ abstract class AppLocalizations {
   /// **'Set up Windows Hello or Touch ID on this computer first.'**
   String get desktopAppLockUnavailable;
 
+  /// Product key desktop.incoming_title
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming call'**
+  String get desktopIncomingTitle;
+
   /// Product key mobile.desktop.link_emergency
   ///
   /// In en, this message translates to:
