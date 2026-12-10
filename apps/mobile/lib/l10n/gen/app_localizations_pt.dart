@@ -1502,6 +1502,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Configure primeiro o Windows Hello ou o Touch ID neste computador.';
 
   @override
+  String get desktopDock => 'Ancorar';
+
+  @override
+  String get desktopDockMainScreen => 'Ecrã principal';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ecrã $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ancorar na margem do ecrã';
+
+  @override
+  String get desktopDockWhere => 'Onde ancorar o NeoPBX?';
+
+  @override
+  String get desktopDockWhereText => 'Há outros monitores dos dois lados deste ecrã. Escolha um ecrã e uma margem.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'A partir de um link $scheme';
   }

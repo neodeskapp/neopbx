@@ -1499,6 +1499,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Спершу налаштуйте Windows Hello або Touch ID на цьому комп\'ютері.';
 
   @override
+  String get desktopDock => 'Закріпити';
+
+  @override
+  String get desktopDockMainScreen => 'Головний екран';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Екран $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Закріпити біля краю екрана';
+
+  @override
+  String get desktopDockWhere => 'Де закріпити NeoPBX?';
+
+  @override
+  String get desktopDockWhereText => 'По обидва боки цього екрана починаються інші монітори. Виберіть екран і край.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Із посилання $scheme';
   }

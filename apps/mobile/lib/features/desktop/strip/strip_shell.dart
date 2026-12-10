@@ -117,9 +117,14 @@ class _StripShellState extends ConsumerState<StripShell> {
     // screen before it (the sign-in) would otherwise be drawn 76 px wide
     // while it slides out.
     if (_arrived) ref.watch(stripWindowProvider);
-    // Until the runner says what it can do, the strip is a strip: a window
-    // that turns out not to dock opens its column a moment later.
-    final caps = ref.watch(dockCapabilitiesProvider).value ?? const DockCapabilities(DockMode.floating);
+    // A window by default (P87): the strip and the content side by side,
+    // nothing folds. Docked to a screen edge only when the person says so.
+    final docked = ref.watch(stripDockedProvider);
+    // Both are read before the first frame (main.dart); until then, nothing
+    // that could switch from a window to a strip.
+    if (!ref.watch(dockCapabilitiesProvider).hasValue || !ref.watch(desktopSettingsProvider).hasValue) {
+      return ColoredBox(color: context.neo.bg);
+    }
     final settings = ref.watch(desktopSettingsProvider).value ?? const DesktopSettings();
     final strip = ref.watch(stripProvider);
     ref.listen(stripProvider, (prev, next) {
@@ -132,18 +137,18 @@ class _StripShellState extends ConsumerState<StripShell> {
         );
       }
     });
-    // A normal window has no strip to fold to: the column is always open.
-    final wanted = strip.expanded || !caps.docks;
-    final left = settings.edge == DockEdge.left;
+    // A window has no strip to fold to: the content is always there.
+    final wanted = strip.expanded || !docked;
+    final left = docked && settings.edge == DockEdge.left;
     final windowWidth = MediaQuery.sizeOf(context).width;
     // The window grows a moment after the column is asked for: until it has
     // the room, the strip alone, at its edge.
-    final expanded = wanted && (!caps.docks || windowWidth >= StripSize.strip + stripColumnMinimum);
-    final bar = _Strip(expanded: wanted, docks: caps.docks);
+    final expanded = wanted && (!docked || windowWidth >= StripSize.strip + stripColumnMinimum);
+    final bar = _Strip(expanded: wanted, docks: docked);
     final children = <Widget>[
       if (expanded)
         Expanded(
-          child: _Column(field: _field, shell: widget.shell, docks: caps.docks, left: left),
+          child: _Column(field: _field, shell: widget.shell, docks: docked, left: left),
         ),
       if (expanded) VerticalDivider(width: 1, thickness: 1, color: context.neo.line),
       bar,

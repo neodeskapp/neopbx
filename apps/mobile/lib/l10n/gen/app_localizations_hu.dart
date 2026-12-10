@@ -1502,6 +1502,27 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Előbb állítsd be a Windows Hellót vagy a Touch ID-t ezen a számítógépen.';
 
   @override
+  String get desktopDock => 'Rögzítés';
+
+  @override
+  String get desktopDockMainScreen => 'Fő képernyő';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '$number. képernyő';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Rögzítés a képernyő széléhez';
+
+  @override
+  String get desktopDockWhere => 'Hova rögzüljön a NeoPBX?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Ebből: $scheme hivatkozás';
   }

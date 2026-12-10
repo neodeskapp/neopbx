@@ -1500,6 +1500,27 @@ class AppLocalizationsSv extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Konfigurera Windows Hello eller Touch ID på den här datorn först.';
 
   @override
+  String get desktopDock => 'Docka';
+
+  @override
+  String get desktopDockMainScreen => 'Huvudskärm';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Skärm $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Docka vid skärmkanten';
+
+  @override
+  String get desktopDockWhere => 'Var ska NeoPBX dockas?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Andra skärmar börjar på båda sidor av den här skärmen. Välj en skärm och en kant.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Från en $scheme-länk';
   }

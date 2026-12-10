@@ -1500,6 +1500,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Siapkan Windows Hello atau Touch ID di komputer ini terlebih dahulu.';
 
   @override
+  String get desktopDock => 'Tambatkan';
+
+  @override
+  String get desktopDockMainScreen => 'Layar utama';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Layar $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Tambatkan ke tepi layar';
+
+  @override
+  String get desktopDockWhere => 'Di mana NeoPBX ditambatkan?';
+
+  @override
+  String get desktopDockWhereText => 'Monitor lain dimulai di kedua sisi layar ini. Pilih layar dan tepi.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Dari tautan $scheme';
   }

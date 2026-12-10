@@ -6120,6 +6120,12 @@
     "desktop": {
       "app_lock_hint": "Windows Hello, Touch ID या कंप्यूटर के पासवर्ड से ऐप खोलना लॉक करता है। आने वाली कॉल और सूचनाएँ फिर भी दिखती हैं।",
       "app_lock_unavailable": "पहले इस कंप्यूटर पर Windows Hello या Touch ID सेट करें।",
+      "dock": "डॉक करें",
+      "dock_main_screen": "मुख्य स्क्रीन",
+      "dock_screen": "स्क्रीन {number}",
+      "dock_to_edge": "स्क्रीन के किनारे पर डॉक करें",
+      "dock_where": "NeoPBX कहाँ डॉक हो?",
+      "dock_where_text": "इस स्क्रीन के दोनों ओर दूसरे मॉनिटर शुरू होते हैं। एक स्क्रीन और एक किनारा चुनें।",
       "link_from": "{scheme} लिंक से",
       "link_no_system": "पहले एक फ़ोन सिस्टम जोड़ें, फिर लिंक दोबारा खोलें.",
       "link_prefill": "डायल पैड में डालें",

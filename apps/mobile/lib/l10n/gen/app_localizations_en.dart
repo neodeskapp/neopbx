@@ -1497,6 +1497,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Set up Windows Hello or Touch ID on this computer first.';
 
   @override
+  String get desktopDock => 'Dock';
+
+  @override
+  String get desktopDockMainScreen => 'Main screen';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Screen $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Dock to the screen edge';
+
+  @override
+  String get desktopDockWhere => 'Where should NeoPBX dock?';
+
+  @override
+  String get desktopDockWhereText => 'Other monitors begin at both sides of this screen. Pick a screen and an edge.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'From a $scheme link';
   }

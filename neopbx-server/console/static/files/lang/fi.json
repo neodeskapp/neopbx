@@ -6120,6 +6120,12 @@
     "desktop": {
       "app_lock_hint": "Lukitsee sovelluksen avaamisen Windows Hellolla, Touch ID:llä tai tietokoneen salasanalla. Saapuvat puhelut ja ilmoitukset näkyvät silti.",
       "app_lock_unavailable": "Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.",
+      "dock": "Telakoi",
+      "dock_main_screen": "Päänäyttö",
+      "dock_screen": "Näyttö {number}",
+      "dock_to_edge": "Telakoi näytön reunaan",
+      "dock_where": "Mihin NeoPBX telakoidaan?",
+      "dock_where_text": "Tämän näytön molemmin puolin alkaa toinen näyttö. Valitse näyttö ja reuna.",
       "link_from": "Linkistä {scheme}",
       "link_no_system": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",
       "link_prefill": "Lisää numeronäppäimistöön",

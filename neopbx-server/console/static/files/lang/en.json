@@ -6120,6 +6120,12 @@
     "desktop": {
       "app_lock_hint": "Locks opening the app with Windows Hello, Touch ID or the computer's password. Incoming calls and notifications still appear.",
       "app_lock_unavailable": "Set up Windows Hello or Touch ID on this computer first.",
+      "dock": "Dock",
+      "dock_main_screen": "Main screen",
+      "dock_screen": "Screen {number}",
+      "dock_to_edge": "Dock to the screen edge",
+      "dock_where": "Where should NeoPBX dock?",
+      "dock_where_text": "Other monitors begin at both sides of this screen. Pick a screen and an edge.",
       "link_from": "From a {scheme} link",
       "link_no_system": "Add a phone system first, then open the link again.",
       "link_prefill": "Put in dial pad",

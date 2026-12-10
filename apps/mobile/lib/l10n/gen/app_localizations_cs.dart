@@ -1496,6 +1496,27 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Nejprve na tomto počítači nastavte Windows Hello nebo Touch ID.';
 
   @override
+  String get desktopDock => 'Ukotvit';
+
+  @override
+  String get desktopDockMainScreen => 'Hlavní obrazovka';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Obrazovka $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ukotvit k okraji obrazovky';
+
+  @override
+  String get desktopDockWhere => 'Kde se má NeoPBX ukotvit?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Na obou stranách této obrazovky začínají další monitory. Vyberte obrazovku a okraj.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Z odkazu $scheme';
   }

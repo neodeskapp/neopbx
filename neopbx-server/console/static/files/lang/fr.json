@@ -6120,6 +6120,12 @@
     "desktop": {
       "app_lock_hint": "Verrouille l'ouverture de l'app avec Windows Hello, Touch ID ou le mot de passe de l'ordinateur. Les appels entrants et les notifications s'affichent toujours.",
       "app_lock_unavailable": "Configurez d'abord Windows Hello ou Touch ID sur cet ordinateur.",
+      "dock": "Ancrer",
+      "dock_main_screen": "Écran principal",
+      "dock_screen": "Écran {number}",
+      "dock_to_edge": "Ancrer au bord de l'écran",
+      "dock_where": "Où ancrer NeoPBX ?",
+      "dock_where_text": "D'autres écrans commencent des deux côtés de celui-ci. Choisissez un écran et un bord.",
       "link_from": "Depuis un lien {scheme}",
       "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
       "link_prefill": "Mettre dans le clavier",

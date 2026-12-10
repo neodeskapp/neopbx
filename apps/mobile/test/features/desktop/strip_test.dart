@@ -17,7 +17,9 @@ import 'package:neopbx/features/calls/call_state.dart';
 import 'package:neopbx/features/desktop/desktop_integration.dart';
 import 'package:neopbx/features/desktop/desktop_providers.dart';
 import 'package:neopbx/features/desktop/strip/strip_state.dart';
+import 'package:neopbx/features/desktop/window/window_place.dart';
 import 'package:neopbx/features/settings/first_run_screen.dart';
+import 'package:neopbx/features/settings/settings_screen.dart';
 
 import '../../support/harness.dart';
 
@@ -79,15 +81,23 @@ Future<(ProviderContainer, FixedDesktopWindow)> _pump(
   _Calls? callSource,
   double textScale = 1,
   Map<String, String> extraPrefs = const {},
+  // These tests are of the docked strip; a window is the default (P87).
+  bool docked = true,
+  FixedDesktopWindow? window,
+  double pixelRatio = 3,
+  Locale? locale,
+  Size size = const Size(416, 720),
 }) async {
-  final window = FixedDesktopWindow(DockCapabilities(mode));
+  window ??= FixedDesktopWindow(DockCapabilities(mode));
   final calls = callSource ?? _Calls();
   final container = await pumpApp(
     tester,
-    size: const Size(416, 720),
+    size: size,
     dark: dark,
     textScale: textScale,
-    extraPrefs: extraPrefs,
+    pixelRatio: pixelRatio,
+    locale: locale,
+    extraPrefs: {'desktop.dock': docked ? 'true' : 'false', ...extraPrefs},
     overrides: [
       desktopWindowProvider.overrideWithValue(window),
       // Nothing written to this machine's autostart or links.
@@ -212,6 +222,119 @@ void main() {
     expect(container.read(stripProvider).expanded, isFalse);
   }, variant: _desktop);
 
+  group('a window by default (P87)', () {
+    // The owner's PC: three monitors in a row, the primary in the middle at
+    // 125 %, a taskbar at the bottom of each.
+    ScreenInfo screen(double l, double w, double h, double scale, {bool primary = false}) => ScreenInfo(
+      bounds: Rect.fromLTWH(l, 0, w, h),
+      work: Rect.fromLTWH(l, 0, w, h - 48 * scale),
+      scale: scale,
+      primary: primary,
+    );
+    final owner = [
+      screen(-1920, 1920, 1080, 1),
+      screen(0, 2560, 1440, 1.25, primary: true),
+      screen(2560, 1920, 1080, 1),
+    ];
+
+    testWidgets('where the system can dock, the app is still a window: strip and content, nothing folds', (
+      tester,
+    ) async {
+      final (container, window) = await _pump(tester, docked: false);
+      expect(find.byKey(const ValueKey('strip-field')), findsOneWidget, reason: 'the content beside the strip');
+      expect(find.bySemanticsLabel('Fold in'), findsNothing, reason: 'no control that folds');
+      expect(window.docks, isEmpty, reason: 'nothing docks by itself');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      container.read(stripProvider.notifier).show(StripSection.recent);
+      container.read(stripProvider.notifier).show(StripSection.recent);
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('strip-field')), findsOneWidget, reason: 'Esc and a second click fold nothing');
+      expect(window.docks, isEmpty);
+    }, variant: _desktop);
+
+    testWidgets("turning docking on on the owner's middle screen asks for screen and edge, and docks nowhere before", (
+      tester,
+    ) async {
+      final window = FixedDesktopWindow(
+        const DockCapabilities(DockMode.appBar),
+        owner,
+        Rect.fromLTWH(1800, 200, 520, 900),
+      );
+      final (container, _) = await _pump(tester, docked: false, window: window);
+      container.read(stripProvider.notifier).show(StripSection.settings);
+      await _settle(tester);
+      await tester.dragUntilVisible(
+        find.byKey(const ValueKey('desktop-dock')),
+        find.byType(SettingsScreen),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('desktop-dock')).first);
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('desktop-dock-pick')),
+        findsOneWidget,
+        reason: 'both side edges border a monitor',
+      );
+      expect(window.docks, isEmpty, reason: 'nothing docks before the person picks');
+      expect(container.read(desktopSettingsProvider).value!.dockToEdge, isFalse);
+
+      // The right monitor, its right edge: an outer edge, docked there.
+      await tester.tap(find.byKey(const ValueKey('desktop-dock-screen-2')));
+      await tester.tap(find.byKey(const ValueKey('desktop-dock-edge-right')));
+      await tester.tap(find.byKey(const ValueKey('desktop-dock-confirm')));
+      await tester.pumpAndSettle();
+      final settings = container.read(desktopSettingsProvider).value!;
+      expect(settings.dockToEdge, isTrue);
+      expect(settings.edge, DockEdge.right);
+      expect(settings.dockScreen, owner[2].bounds);
+      expect(window.docks.last.edge, DockEdge.right);
+      expect(owner[2].bounds.contains(window.at!.center), isTrue, reason: 'moved to the picked screen before docking');
+    }, variant: _desktop);
+
+    testWidgets('on a screen with a free side, docking turns on at that outer edge at once', (tester) async {
+      final window = FixedDesktopWindow(const DockCapabilities(DockMode.appBar), [
+        owner[1],
+        owner[2],
+      ], Rect.fromLTWH(1800, 200, 520, 900));
+      final (container, _) = await _pump(tester, docked: false, window: window);
+      container.read(stripProvider.notifier).show(StripSection.settings);
+      await _settle(tester);
+      await tester.dragUntilVisible(
+        find.byKey(const ValueKey('desktop-dock')),
+        find.byType(SettingsScreen),
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('desktop-dock')).first);
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('desktop-dock-pick')), findsNothing);
+      expect(window.docks.last.edge, DockEdge.left, reason: 'the right side borders the other monitor');
+    }, variant: _desktop);
+
+    testWidgets('turning docking off gives the window back where it was', (tester) async {
+      final place = Rect.fromLTWH(1800, 200, 520, 900);
+      final window = FixedDesktopWindow(const DockCapabilities(DockMode.appBar), [owner[1]], place);
+      final (container, _) = await _pump(tester, docked: false, window: window);
+      container.listen(windowKeeperProvider, (_, _) {});
+      await container.read(desktopSettingsProvider.notifier).setDock(true, edge: DockEdge.right);
+      await _settle(tester);
+      expect(window.docks, isNotEmpty);
+      window.at = Rect.fromLTWH(2464, 0, 96, 1380);
+      await container.read(desktopSettingsProvider.notifier).setDock(false);
+      await _settle(tester);
+      expect(window.undocks, 1);
+      expect(window.at, place);
+    }, variant: _desktop);
+
+    testWidgets('where the system cannot dock, the option is not shown', (tester) async {
+      final (container, _) = await _pump(tester, mode: DockMode.window, docked: false);
+      container.read(stripProvider.notifier).show(StripSection.settings);
+      await _settle(tester);
+      expect(find.byKey(const ValueKey('desktop-dock'), skipOffstage: false), findsNothing);
+    }, variant: _desktop);
+  });
+
   testWidgets('the edge in the settings moves the strip and the window', (tester) async {
     final (container, window) = await _pump(tester);
     await container.read(desktopSettingsProvider.notifier).setEdge(DockEdge.left);
@@ -296,6 +419,39 @@ void main() {
       // A key that works has no reason.
       expect(find.ancestor(of: find.text('Mute'), matching: find.byType(Tooltip)), findsNothing);
     }, variant: _desktop);
+  });
+
+  group('window goldens (P87)', () {
+    // The window at the scalings a computer has, at its smallest, its first
+    // and its two-column size.
+    const smallest = Size(416, 480);
+    const first = Size(416, 720);
+    const twoColumns = Size(760, 720);
+    final cases = <(String, Size, double, bool, Locale)>[
+      for (final dpr in [1.0, 1.25, 1.5, 1.75, 2.0]) ('first-${dpr}x', first, dpr, false, const Locale('en')),
+      for (final dark in [false, true])
+        for (final locale in const [Locale('en'), Locale('de')]) ...[
+          ('smallest', smallest, 1.25, dark, locale),
+          ('two-columns', twoColumns, 1.25, dark, locale),
+        ],
+      ('first', first, 1.25, true, const Locale('de')),
+    ];
+    for (final (name, size, dpr, dark, locale) in cases) {
+      final file = '$name-${dark ? 'dark' : 'light'}-${locale.languageCode}';
+      testWidgets('window $file', (tester) async {
+        final (container, _) = await _pump(
+          tester,
+          docked: false,
+          dark: dark,
+          pixelRatio: dpr,
+          locale: locale,
+          size: size,
+        );
+        container.read(stripProvider.notifier).show(StripSection.team);
+        await _settle(tester);
+        await expectLater(find.byType(MaterialApp), matchesGoldenFile('goldens/window/$file.png'));
+      }, variant: _desktop);
+    }
   });
 
   group('goldens', () {

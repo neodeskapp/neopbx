@@ -1497,6 +1497,26 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.';
 
   @override
+  String get desktopDock => 'Gắn';
+
+  @override
+  String get desktopDockMainScreen => 'Màn hình chính';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Màn hình $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Gắn vào cạnh màn hình';
+
+  @override
+  String get desktopDockWhere => 'Gắn NeoPBX ở đâu?';
+
+  @override
+  String get desktopDockWhereText => 'Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Từ liên kết $scheme';
   }

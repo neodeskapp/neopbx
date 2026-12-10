@@ -2803,6 +2803,42 @@ abstract class AppLocalizations {
   /// **'Set up Windows Hello or Touch ID on this computer first.'**
   String get desktopAppLockUnavailable;
 
+  /// Product key mobile.desktop.dock
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get desktopDock;
+
+  /// Product key mobile.desktop.dock_main_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Main screen'**
+  String get desktopDockMainScreen;
+
+  /// Product key mobile.desktop.dock_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Screen {number}'**
+  String desktopDockScreen(String number);
+
+  /// Product key mobile.desktop.dock_to_edge
+  ///
+  /// In en, this message translates to:
+  /// **'Dock to the screen edge'**
+  String get desktopDockToEdge;
+
+  /// Product key mobile.desktop.dock_where
+  ///
+  /// In en, this message translates to:
+  /// **'Where should NeoPBX dock?'**
+  String get desktopDockWhere;
+
+  /// Product key mobile.desktop.dock_where_text
+  ///
+  /// In en, this message translates to:
+  /// **'Other monitors begin at both sides of this screen. Pick a screen and an edge.'**
+  String get desktopDockWhereText;
+
   /// Product key mobile.desktop.link_from
   ///
   /// In en, this message translates to:

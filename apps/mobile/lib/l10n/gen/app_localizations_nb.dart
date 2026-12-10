@@ -1496,6 +1496,27 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopAppLockUnavailable => 'Sett opp Windows Hello eller Touch ID på denne datamaskinen først.';
 
   @override
+  String get desktopDock => 'Dokk';
+
+  @override
+  String get desktopDockMainScreen => 'Hovedskjerm';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Skjerm $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Dokk til skjermkanten';
+
+  @override
+  String get desktopDockWhere => 'Hvor skal NeoPBX dokkes?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Andre skjermer begynner på begge sider av denne skjermen. Velg en skjerm og en kant.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Fra en $scheme-lenke';
   }
