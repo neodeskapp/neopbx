@@ -13,6 +13,14 @@ class AppDelegate: FlutterAppDelegate {
   override func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
     return true
   }
+
+  // Links from other programs (tel:, callto:, sip:, neopbx://, the identity
+  // provider's way back). macOS runs one NeoPBX and sends them to it.
+  override func application(_ application: NSApplication, open urls: [URL]) {
+    DesktopLinksPlugin.deliver(urls.map { $0.absoluteString })
+    NSApp.activate(ignoringOtherApps: true)
+    mainFlutterWindow?.makeKeyAndOrderFront(nil)
+  }
 }
 
 /// The app's own channels on macOS. They live in this file, as on iOS, so the
@@ -21,6 +29,56 @@ enum DesktopPlugins {
   static func register(with registry: FlutterPluginRegistry) {
     InstallKeyPlugin.register(with: registry.registrar(forPlugin: "NeoPbxInstallKey"))
     AppPermissionsPlugin.register(with: registry.registrar(forPlugin: "NeoPbxPermissions"))
+    DesktopLinksPlugin.register(with: registry.registrar(forPlugin: "NeoPbxDesktopLinks"))
+  }
+}
+
+/// `org.neopbx.app/desktop_links` (lib/core/platform/desktop_links.dart):
+/// the links of the start ("start") and later ones ("onLinks"), and making
+/// NeoPBX the handler of its schemes ("setDefaultHandler").
+final class DesktopLinksPlugin: NSObject, FlutterPlugin {
+  private static var channel: FlutterMethodChannel?
+  /// Links that came before Dart asked for the start's.
+  private static var pending: [String] = []
+  private static var dartListens = false
+
+  static func register(with registrar: FlutterPluginRegistrar) {
+    let channel = FlutterMethodChannel(name: "org.neopbx.app/desktop_links", binaryMessenger: registrar.messenger)
+    registrar.addMethodCallDelegate(DesktopLinksPlugin(), channel: channel)
+    Self.channel = channel
+  }
+
+  static func deliver(_ links: [String]) {
+    let clean = links.filter { !$0.isEmpty }
+    if clean.isEmpty { return }
+    guard let channel = channel, dartListens else {
+      pending.append(contentsOf: clean)
+      return
+    }
+    channel.invokeMethod("onLinks", arguments: clean)
+  }
+
+  func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
+    switch call.method {
+    case "start":
+      let links = Self.pending
+      Self.pending = []
+      Self.dartListens = true
+      result(["links": links, "hidden": CommandLine.arguments.contains("--hidden")])
+    case "setDefaultHandler":
+      guard let map = call.arguments as? [String: Any], let schemes = map["schemes"] as? [String],
+        let id = Bundle.main.bundleIdentifier
+      else {
+        result(FlutterError(code: "bad_args", message: "schemes", details: nil))
+        return
+      }
+      for scheme in schemes {
+        LSSetDefaultHandlerForURLScheme(scheme as CFString, id as CFString)
+      }
+      result(nil)
+    default:
+      result(FlutterMethodNotImplemented)
+    }
   }
 }
 

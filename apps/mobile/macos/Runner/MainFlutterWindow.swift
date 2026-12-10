@@ -13,5 +13,11 @@ class MainFlutterWindow: NSWindow {
     DesktopPlugins.register(with: flutterViewController)
 
     super.awakeFromNib()
+
+    // Started at sign-in (the launch agent passes --hidden): there, but not
+    // in the way.
+    if CommandLine.arguments.contains("--hidden") {
+      DispatchQueue.main.async { self.miniaturize(nil) }
+    }
   }
 }
