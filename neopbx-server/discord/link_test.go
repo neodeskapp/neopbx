@@ -637,3 +637,31 @@ func TestASlowUplinkKeepsTheDelayDown(t *testing.T) {
 		t.Fatal("the uplink dropped nothing although it could not keep up")
 	}
 }
+
+// A join that fails (here the bot may no longer connect) ends with the bot
+// asking Discord to take it out of the channel. Discord's confirmation is
+// then the bot's own leave and not a removal, so a link that joins again
+// to repair its connection and fails ends as lost: its callers hear that
+// the connection broke, not that the phone was removed (#1047).
+func TestTheLeaveAfterAFailedJoinIsNotARemoval(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
+	f.DenyInChannel(discordfake.GuildID, discordfake.ChannelSupport, discordfake.PermConnect)
+	if err := discord.JoinAgain(l, time.Second); err == nil {
+		t.Fatal("the bot joined without the permission to connect")
+	}
+	waitFor(t, "Discord to take the bot out", 5*time.Second, func() bool { return f.BotChannel(discordfake.GuildID) == "" })
+	// The link itself waits two seconds before it reacts to its voice
+	// connection closing; a removal would end it at once.
+	select {
+	case <-l.Done():
+		if l.Reason() == discord.ReasonBotRemoved {
+			t.Fatalf("the leave after the failed join ended the link as %q", l.Reason())
+		}
+	case <-time.After(time.Second):
+	}
+}
