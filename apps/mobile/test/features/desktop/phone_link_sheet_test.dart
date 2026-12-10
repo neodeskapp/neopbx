@@ -58,6 +58,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('This is an emergency number. Check it before you call.'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.sendKeyEvent(LogicalKeyboardKey.numpadEnter);
     await tester.pumpAndSettle();
     expect(starter.calls, isEmpty, reason: 'no button has the focus');
     expect(find.byKey(const ValueKey('phone-link-sheet')), findsOneWidget);
