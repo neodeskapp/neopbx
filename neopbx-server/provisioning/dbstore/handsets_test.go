@@ -121,6 +121,39 @@ func TestAWriteOnAnOlderCopyOfAPhoneIsRefused(t *testing.T) {
 	})
 }
 
+// TestAWriteWithinAMillisecondStillMovesThePhone (#1119): updated_at is
+// stored in milliseconds, so a write less than one after the stored time
+// must still move it, or a copy read before that write passes the check
+// and brings a removed handset back.
+func TestAWriteWithinAMillisecondStillMovesThePhone(t *testing.T) {
+	storetest.Each(t, func(t *testing.T, db *store.DB) {
+		f := newFixture(t, db)
+		base, _ := f.device("201", f.main, "")
+		h2, _ := f.device("202", f.main, "")
+		now := time.Now().UTC().Truncate(time.Millisecond)
+		p, err := f.s.CreatePhone(f.ctx, prov.Phone{MAC: "00005e005302", Model: "grandstream-dp752", DeviceID: base,
+			Handsets: []prov.Handset{{Slot: 2, DeviceID: h2}}, CreatedAt: now, UpdatedAt: now})
+		if err != nil {
+			t.Fatal(err)
+		}
+		edit, _ := f.s.Phone(f.ctx, p.ID)
+		removal, _ := f.s.Phone(f.ctx, p.ID)
+		removal.Handsets = nil
+		removal.UpdatedAt = now.Add(400 * time.Microsecond)
+		if err := f.s.UpdatePhone(f.ctx, removal); err != nil {
+			t.Fatal(err)
+		}
+		edit.TokenGeneration++
+		edit.UpdatedAt = now.Add(800 * time.Microsecond)
+		if err := f.s.UpdatePhone(f.ctx, edit); !errors.Is(err, prov.ErrPhoneChanged) {
+			t.Fatalf("a write on the copy read before the removal: %v", err)
+		}
+		if got, _ := f.s.Phone(f.ctx, p.ID); len(got.Handsets) != 0 {
+			t.Fatalf("the removed handset is back: %+v", got.Handsets)
+		}
+	})
+}
+
 // TestAHandsetLeavesItsBaseWithItsExtension (#1118): an extension that
 // moves to another department takes its devices along, so a handset on
 // one of them leaves a base of the department it left, and a base on one
