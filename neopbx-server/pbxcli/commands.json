@@ -2038,11 +2038,12 @@
           "name": "flag",
           "in": "query",
           "type": "string",
-          "help": "only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, or a directory account disabled because its entry is gone",
+          "help": "only accounts with this flag: an address nobody confirmed, an address confirmed on several accounts, a directory account disabled because its entry is gone, or one whose entry could not be checked for a while",
           "enum": [
             "email_unconfirmed",
             "email_duplicate",
-            "directory_entry_gone"
+            "directory_entry_gone",
+            "directory_unchecked"
           ]
         }
       ],
@@ -2810,6 +2811,13 @@
           "type": "bool",
           "help": "send the browser to the provider's sign-out after the console's",
           "field": "sign_out_at_provider"
+        },
+        {
+          "name": "fresh-sign-in-days",
+          "in": "body",
+          "type": "int",
+          "help": "make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off",
+          "field": "fresh_sign_in_days"
         }
       ],
       "examples": [
@@ -2993,6 +3001,13 @@
           "type": "bool",
           "help": "send the browser to the provider's sign-out after the console's",
           "field": "sign_out_at_provider"
+        },
+        {
+          "name": "fresh-sign-in-days",
+          "in": "body",
+          "type": "int",
+          "help": "make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off",
+          "field": "fresh_sign_in_days"
         }
       ],
       "examples": [
@@ -3218,6 +3233,27 @@
           "field": "attr_group_name"
         },
         {
+          "name": "attr-entry-id",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of an entry's unique id; empty finds entryUUID or objectGUID",
+          "field": "attr_entry_id"
+        },
+        {
+          "name": "hold-back-percent",
+          "in": "body",
+          "type": "int",
+          "help": "disable nobody when this share of the directory accounts or more looks gone at once, 1 to 100",
+          "field": "hold_back_percent"
+        },
+        {
+          "name": "unchecked-alert-hours",
+          "in": "body",
+          "type": "int",
+          "help": "tell admins of accounts whose entry could not be checked for longer, 1 to 720",
+          "field": "unchecked_alert_hours"
+        },
+        {
           "name": "timeout-seconds",
           "in": "body",
           "type": "int",
@@ -3391,6 +3427,27 @@
           "type": "string",
           "help": "the attribute of a group's name",
           "field": "attr_group_name"
+        },
+        {
+          "name": "attr-entry-id",
+          "in": "body",
+          "type": "string",
+          "help": "the attribute of an entry's unique id; empty finds entryUUID or objectGUID",
+          "field": "attr_entry_id"
+        },
+        {
+          "name": "hold-back-percent",
+          "in": "body",
+          "type": "int",
+          "help": "disable nobody when this share of the directory accounts or more looks gone at once, 1 to 100",
+          "field": "hold_back_percent"
+        },
+        {
+          "name": "unchecked-alert-hours",
+          "in": "body",
+          "type": "int",
+          "help": "tell admins of accounts whose entry could not be checked for longer, 1 to 720",
+          "field": "unchecked_alert_hours"
         },
         {
           "name": "timeout-seconds",

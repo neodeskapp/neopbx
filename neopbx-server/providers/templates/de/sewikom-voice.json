@@ -37,7 +37,8 @@
       "media": {},
       "quirks": [
         "For lines whose activation confirmation names voice.sewikom.de. The number registers with its area code; the user name starts with sk.",
-        "sewikom names no transport; voice.sewikom.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263)."
+        "sewikom names no transport; voice.sewikom.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263).",
+        "The guide is sewikom GmbH's own document (its footer names sewikom GmbH, Beverungen); lünecom publishes it on luenecom.de."
       ],
       "fields": [
         {

@@ -3,6 +3,15 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Provider accounts that must sign in at their provider again (migration 0053)
+
+A provider gets **Sign in at the provider again after (days)**, off by default. Nothing changes
+until an admin sets it. With it set, a provider account whose last sign-in at its provider is older
+loses its passkey sign-in, sessions, app sessions and API tokens until it signs in there again
+([identity.md](identity.md#the-provider-sign-in)). The update takes each provider account's last
+sign-in of any kind as its last one at the provider, so turning the setting on can end the sessions
+and tokens of people who signed in by passkey only for longer than that.
+
 ## Call flow recordings need the caller to be heard
 
 A call flow's recording step keeps a recording only when the caller said something into it: at
@@ -12,6 +21,20 @@ values are under More settings of the step (**Quieter than this is silence** and
 needed**); flows saved before take the defaults. A caller who hangs up after a message now also
 gets every step after it that needs no caller, such as a lookup before the mail, where the flow
 used to stop at the first one ([call-flows.md](call-flows.md)).
+
+## Directory entries followed by their unique id (migration 0052)
+
+Directory accounts now follow their entry by its unique id (`entryUUID`, or `objectGUID` in Active
+Directory), not only by its DN. Nothing needs doing: the job "directory entries" reads the id of
+every directory account at its next run, and each sign-in keeps it. After that, renaming or moving
+an OU only changes the accounts' DNs, and an entry deleted and made again at the same DN is
+noticed: its account is disabled with its passkeys and API tokens ended, until an admin gives it
+the new entry with `forget-directory-entry`. Check under Settings, Directory, with **Test
+connection** and a name, that the server found the id; a directory without one keeps the DN rule,
+and **Hold back from (%)** should then be lower than the share of people in your largest OU
+([identity.md](identity.md#accounts)). Accounts the job could not check for a day show on the
+Admin home as **N directory accounts could not be checked**. With departments or companies,
+**N accounts share a confirmed address** now counts only pairs whose both accounts the admin sees.
 
 ## Addresses that link single sign-on (migration 0050, 0.0.158)
 

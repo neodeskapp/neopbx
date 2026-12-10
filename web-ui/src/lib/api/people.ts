@@ -79,8 +79,13 @@ export const PersonPage = v.object({
 });
 export type PersonPage = v.InferOutput<typeof PersonPage>;
 
-/** The flags of the list (?flag=): addresses that link nobody, and directory accounts whose entry is gone */
-export const FLAGS = ['email_unconfirmed', 'email_duplicate', 'directory_entry_gone'] as const;
+/** The flags of the list (?flag=): addresses that link nobody, directory accounts whose entry is gone, and those the directory check could not check for a while */
+export const FLAGS = [
+	'email_unconfirmed',
+	'email_duplicate',
+	'directory_entry_gone',
+	'directory_unchecked'
+] as const;
 export type PeopleFlag = (typeof FLAGS)[number];
 
 export interface PeopleQuery {

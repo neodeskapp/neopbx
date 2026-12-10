@@ -100,6 +100,47 @@
        {
         "client_certificate": false,
         "id": "<id>",
+        "models": 6,
+        "name": "Auerswald",
+        "pnp": false,
+        "redirect": "",
+        "sources": [
+         {
+          "title": "Auerswald DokuWiki: Provisioning (sources, DHCP options 66/67, redirect service, reference files, markers {mac}, {type}, {serial})",
+          "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/",
+          "version": "read 2026-12-10"
+         },
+         {
+          "title": "Auerswald DokuWiki: Provisioning settings, the section list",
+          "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/settings/",
+          "version": "read 2026-12-10"
+         },
+         {
+          "title": "Auerswald DokuWiki: unsolicited notify (check-sync with an allowlist of senders)",
+          "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/unsolicited_notify/",
+          "version": "read 2026-12-10"
+         },
+         {
+          "title": "Auerswald DokuWiki: keys settings (D-100/D-200: 18 Xtension keys, D-400/D-600: up to 40, D-400 shows 20)",
+          "url": "https://wiki.auerswald.de/comfortel-d-series/developer/provisioning/settings/keys/",
+          "version": "settings version 1.34.0, read 2026-12-10"
+         },
+         {
+          "title": "COMfortel D-100/110/200/210 Operation Instructions (technical data, provisioning, TLS 1.3 in 2.12)",
+          "url": "https://www.auerswald-root.de/download/datei/handbuch/COMfortel_D100_D110_D200_D210/Advanced/COMfortel_D100_D110_D200_D210_Advanced_V14_12_2025_en.pdf",
+          "version": "V14 12/2025, firmware V2.12"
+         }
+        ],
+        "unconfirmed": [
+         "user_agent_form",
+         "notify_events",
+         "device_ca_missing",
+         "redirect_partner"
+        ]
+       },
+       {
+        "client_certificate": false,
+        "id": "<id>",
         "models": 51,
         "name": "Fanvil",
         "pnp": false,
@@ -690,7 +731,7 @@
       ],
       "limit": 50,
       "offset": 0,
-      "total": 4
+      "total": 5
      },
      "success": true
     }

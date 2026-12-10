@@ -40,6 +40,7 @@ neopbx oidc add --name NAME --issuer-url ISSUER_URL --client-id CLIENT_ID [flags
 | `--default-role DEFAULT_ROLE` | the department role of people no rule matches |
 | `--group-map JSON` | rules as JSON: [{"group":"...","role":"...","department_id":"..."}] |
 | `--sign-out-at-provider` | send the browser to the provider's sign-out after the console's |
+| `--fresh-sign-in-days N` | make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off |
 
 Needs the permission integration.edit; changes something, so the token needs read and write access; changes who may do what. Calls `POST /api/settings/oidc/providers`.
 
@@ -87,6 +88,7 @@ neopbx oidc change <id> [flags]
 | `--default-role DEFAULT_ROLE` | the department role of people no rule matches |
 | `--group-map JSON` | rules as JSON: [{"group":"...","role":"...","department_id":"..."}] |
 | `--sign-out-at-provider` | send the browser to the provider's sign-out after the console's |
+| `--fresh-sign-in-days N` | make accounts sign in at the provider again within this many days, else their passkeys, sessions and tokens stop; 0 is off |
 
 Needs the permission integration.edit; changes something, so the token needs read and write access; changes who may do what. Calls `PATCH /api/settings/oidc/providers/{id}`.
 

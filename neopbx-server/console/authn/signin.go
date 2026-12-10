@@ -560,13 +560,18 @@ func (s *Service) CheckPasskeySignIn(ctx context.Context, a Account, ip string) 
 	return nil
 }
 
-// CheckDirectoryEntry is the directory's part of a proof without the
-// password (a passkey's sign-in or step-up). A passkey proves the person
-// to this server only: a directory account passes while the directory
-// still has its entry, as with its password; ErrEntryGone or
-// ErrDirectoryDown otherwise. Other accounts, and every account with the
-// directory switched off, pass without asking.
+// CheckDirectoryEntry is the outside source's part of a proof without
+// the password (a passkey's sign-in or step-up). A passkey proves the
+// person to this server only: a directory account passes while the
+// directory still has its entry, as with its password; ErrEntryGone or
+// ErrDirectoryDown otherwise. A provider account passes while its last
+// sign-in at the provider is recent enough (ProviderStale), else
+// ErrProviderSignInNeeded. Local accounts, and directory accounts with
+// the directory switched off, pass without asking.
 func (s *Service) CheckDirectoryEntry(ctx context.Context, a Account) error {
+	if s.ProviderStale(ctx, a) {
+		return ErrProviderSignInNeeded
+	}
 	if dir := s.directory; dir != nil && a.IdentitySource == SourceLDAP && dir.Enabled(ctx) {
 		return dir.Holds(ctx, a)
 	}

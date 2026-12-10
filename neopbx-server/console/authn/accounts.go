@@ -47,6 +47,12 @@ type Account struct {
 	Status         string
 	IdentitySource string
 	ExternalID     string
+	// ProviderSignedInAt is a provider account's last sign-in or step-up
+	// at its provider (provider_age.go), zero for none.
+	ProviderSignedInAt httpx.Time
+	// DirectoryEntryID is a directory account's entry id ("entryuuid:…",
+	// "objectguid:…"), "" until it is read (console/identity).
+	DirectoryEntryID string
 	// IdentityProviderID is the OpenID Connect provider of an oidc
 	// account, 0 for none.
 	IdentityProviderID int64
@@ -81,7 +87,7 @@ func (a Account) DisplayName() string {
 const accountColumns = `id, username, email, first_name, last_name, language, time_zone, formats, clock, status,
 	identity_source, external_id, system_role, password_hash, password_changed_at, second_factor, totp_secret,
 	totp_pending_secret, totp_last_step, recovery_codes, accessibility, theme, last_sign_in_at, last_sign_in_ip,
-	disabled_at, created_at, updated_at, identity_provider_id, app_auth_version, email_confirmed`
+	disabled_at, created_at, updated_at, identity_provider_id, app_auth_version, email_confirmed, directory_entry_id, provider_signed_in_at`
 
 func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	var a Account
@@ -89,7 +95,8 @@ func scanAccount(s interface{ Scan(...any) error }) (Account, error) {
 	err := s.Scan(&a.ID, &a.Username, &a.Email, &a.FirstName, &a.LastName, &a.Language, &a.TimeZone, &a.Formats,
 		&a.Clock, &a.Status, &a.IdentitySource, &a.ExternalID, &a.SystemRole, &a.PasswordHash, &a.PasswordChangedAt,
 		&a.SecondFactor, &a.TOTPSecret, &a.TOTPPending, &a.TOTPLastStep, &a.RecoveryCodes, &a.Accessibility, &a.Theme,
-		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider, &a.AppAuthVersion, &a.EmailConfirmed)
+		&a.LastSignInAt, &a.LastSignInIP, &a.DisabledAt, &a.CreatedAt, &a.UpdatedAt, &provider, &a.AppAuthVersion, &a.EmailConfirmed,
+		&a.DirectoryEntryID, &a.ProviderSignedInAt)
 	a.IdentityProviderID = provider.Int64
 	return a, err
 }

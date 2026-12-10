@@ -283,6 +283,50 @@ func TestASnomD8PhoneProvisionsAndRegisters(t *testing.T) {
 	must(t, alice.Unregister(e.pbx.Context()))
 }
 
+// TestAnAuerswaldPhoneProvisionsAndRegisters walks a COMfortel D-210 on
+// the MAC path (DHCP option 67): the reference file, then its own file,
+// registration and a call with what identity 1 holds.
+func TestAnAuerswaldPhoneProvisionsAndRegisters(t *testing.T) {
+	t.Parallel()
+	e := startE2E(t)
+	e.env.phone("00005e005304", "auerswald-d210", "a1")
+	base, err := e.env.svc.MACURL(e.env.set)
+	must(t, err)
+	d210 := e.phone(auerswaldTestAgent, nil)
+	code, body := d210.fetch(base + "auerswald-00005E005304.xml")
+	if code != http.StatusOK {
+		t.Fatalf("the reference file: %d", code)
+	}
+	var refs struct {
+		URLs []string `xml:"URL"`
+	}
+	if err := xml.Unmarshal([]byte(body), &refs); err != nil || len(refs.URLs) != 1 {
+		t.Fatalf("the reference file: %v\n%s", err, body)
+	}
+	code, body = d210.fetch(refs.URLs[0])
+	if code != http.StatusOK {
+		t.Fatalf("the phone's own file: %d", code)
+	}
+	var cfg struct {
+		Identities []struct {
+			Active    bool   `xml:"active"`
+			User      string `xml:"username"`
+			Password  string `xml:"password"`
+			Registrar string `xml:"registrar"`
+			Port      string `xml:"registrarPort"`
+			Protocol  string `xml:"protocolType"`
+		} `xml:"identities>identity"`
+	}
+	must(t, xml.Unmarshal([]byte(body), &cfg))
+	id := cfg.Identities[0]
+	if !id.Active || id.Protocol != "udp" || len(cfg.Identities) != 6 {
+		t.Fatalf("identities: %+v", cfg.Identities)
+	}
+	alice := e.register(id.User, id.Password, net.JoinHostPort(id.Registrar, id.Port))
+	e.callBob(alice)
+	must(t, alice.Unregister(e.pbx.Context()))
+}
+
 // TestAYealinkPhoneProvisionsAndRegisters walks a Yealink T54W with its
 // own URL typed in: the common file, then <mac>.cfg, registration and a
 // call with what they hold.

@@ -90,6 +90,9 @@ const (
 	CodeDirectoryDisabled  = "accounts.directory_disabled"
 	CodeDirectoryEnabled   = "accounts.directory_enabled"
 	CodeDirectoryCheckHeld = "accounts.directory_check_held"
+	// The directory check could not check the entries of accounts for
+	// longer than the directory's unchecked_alert_hours.
+	CodeDirectoryUnchecked = "accounts.directory_unchecked"
 	// A provider's person took over an account whose extension has
 	// phones that sign in with their own password and kept working
 	// (console/identity, rule 2).
@@ -124,6 +127,7 @@ var Codes = map[string][2]string{
 	CodeDirectoryDisabled:    {LevelWarning, SourceAccounts},
 	CodeDirectoryEnabled:     {LevelInfo, SourceAccounts},
 	CodeDirectoryCheckHeld:   {LevelWarning, SourceAccounts},
+	CodeDirectoryUnchecked:   {LevelWarning, SourceAccounts},
 	CodeLinkedPhonesKept:     {LevelWarning, SourceAccounts},
 }
 
