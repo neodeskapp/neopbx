@@ -3844,14 +3844,6 @@ jobs:
           flutter build ios --debug --no-codesign
           find build/ios -maxdepth 6 -name 'sipcore*' | head
 
-      # A fresh build folder: Xcode's simulator link failed on the device
-      # build's leftovers. The hook's builds stay in .dart_tool.
-      - name: Build the example app for the simulator
-        working-directory: apps/mobile/packages/sip_core/example
-        run: |
-          rm -rf build
-          flutter build ios --simulator --debug --no-codesign
-
       - name: The simulator
         id: sim
         run: |
@@ -3871,6 +3863,13 @@ jobs:
           xcrun simctl bootstatus "$sim" -b > /dev/null
           echo "id=$sim" >> "$GITHUB_OUTPUT"
 
+      # Built for the booted simulator's architecture only (arm64)
+      - name: The example app's call in the simulator
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          ../../../../../.github/emulator/bounded.sh 900 \
+            flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
+
       # The command line tool of the hook's simulator build, run inside the
       # simulator; without the echo variants (see the macOS job).
       - name: Self-test in the simulator
@@ -3879,12 +3878,6 @@ jobs:
         run: |
           cli=$(find apps/mobile/packages/sip_core/example/.dart_tool -path '*sipcore-ios-sim-*/prefix/bin/sipcore-cli' | head -1)
           apps/mobile/packages/sip_core/native/selftest.sh xcrun simctl spawn "${{ steps.sim.outputs.id }}" "$PWD/$cli"
-
-      - name: The example app's call in the simulator
-        working-directory: apps/mobile/packages/sip_core/example
-        run: |
-          ../../../../../.github/emulator/bounded.sh 900 \
-            flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
 
   passed:
     needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
