@@ -82,21 +82,28 @@ static struct {
 	char **v;
 	unsigned n;
 	bool init;
+	sipcore_notify_cb notify;
 } evlog;
 
 
 static void deliver(const char *json)
 {
 	if (evlog.init) {
+		int index = -1;
+		sipcore_notify_cb notify;
 		mtx_lock(&evlog.lock);
 		if (evlog.n < LOG_MAX) {
 			char *copy = malloc(strlen(json) + 1);
 			if (copy) {
 				strcpy(copy, json);
+				index = (int)evlog.n;
 				evlog.v[evlog.n++] = copy;
 			}
 		}
+		notify = evlog.notify;
 		mtx_unlock(&evlog.lock);
+		if (notify && index >= 0)
+			notify(index);
 	}
 	if (g.cb)
 		g.cb(json, g.arg);
@@ -858,6 +865,32 @@ void sipcore_stop(void)
 	g.running = false;
 	free(g.config);
 	g.config = NULL;
+}
+
+
+void sipcore_set_notify(sipcore_notify_cb cb)
+{
+	if (!evlog.init)
+		return;
+	mtx_lock(&evlog.lock);
+	evlog.notify = cb;
+	mtx_unlock(&evlog.lock);
+}
+
+
+int sipcore_event(unsigned index, char *out, size_t outsz)
+{
+	int n = -1;
+
+	if (!evlog.init || !out || !outsz)
+		return -1;
+	mtx_lock(&evlog.lock);
+	if (index < evlog.n) {
+		n = (int)strlen(evlog.v[index]);
+		str_ncpy(out, evlog.v[index], outsz);
+	}
+	mtx_unlock(&evlog.lock);
+	return n;
 }
 
 

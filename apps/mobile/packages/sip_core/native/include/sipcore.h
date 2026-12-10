@@ -41,6 +41,16 @@ SIPCORE_API int sipcore_command(const char *line);
 /* Stops the engine: hangs up, unregisters, ends the thread. */
 SIPCORE_API void sipcore_stop(void);
 
+/* Events by number, for callers that cannot take a string on another
+ * thread (Dart's NativeCallable.listener runs later, on its isolate): the
+ * notify callback gets each new event's index from the engine thread, and
+ * sipcore_event copies event index into out. It returns the event's length
+ * (more than outsz - 1 when it was cut), or -1 when there is no such
+ * event. Set the callback after sipcore_start. */
+typedef void (*sipcore_notify_cb)(int index);
+SIPCORE_API void sipcore_set_notify(sipcore_notify_cb cb);
+SIPCORE_API int sipcore_event(unsigned index, char *out, size_t outsz);
+
 /* For tests: the number of events so far, and a wait for the first event
  * at or after index from that contains both a and b (either may be NULL).
  * Returns the event's index and copies it into out, or -1 after
