@@ -7,7 +7,8 @@
 //     service (Linux) or the system key store (Windows, macOS), the session
 //     in the secret store; the install is a desktop calling device
 //   - SIP registration of that device
-//   - Outgoing call to farm phone B (201) with two-way audio checked by
+//   - Outgoing call to farm phone B (201): ring-back heard while it rings,
+//     then two-way audio checked by
 //     frequency, hold (music on hold to B, silence here) and resume, DTMF
 //     from the in-call keypad, hang up
 //   - Incoming call from phone B: rings in the app, answered, two-way audio,
@@ -177,7 +178,9 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.go);
     }
 
-    final answered = control.post('/step/answer-b');
+    // Phone B rings first: the harness hears the app's ring-back (425 Hz) at
+    // the speaker before it answers.
+    final answered = control.post('/step/ring-answer-b');
     await typeAndCall('201');
     await pumpWhileWaiting(tester, answered);
     await waitUntil(tester, () => callService.current?.phase == CallPhase.active, label: 'outgoing call active');

@@ -74,6 +74,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     this._screenShown = true,
     this.endToneHold = Duration.zero,
     this.emergencyToPhoneDialer = true,
+    this.ringsItself = false,
     RingToneFileWriter? ringToneFile,
     CallDiagnosticsLog? diagnosticsLog,
   }) : _telecom = telecom,
@@ -96,6 +97,28 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   /// where it is. A computer has neither, so the desktop app places them
   /// through the phone system as the web caller does (#1098).
   final bool emergencyToPhoneDialer;
+
+  /// Whether the app rings for an incoming call itself. A phone's call
+  /// system rings (CallKit, the Android ringer); a computer has none, so
+  /// the desktop app plays the ring tone while a call rings and nothing
+  /// else runs.
+  final bool ringsItself;
+  bool _ringing = false;
+
+  void _syncOwnRinging() {
+    if (!ringsItself) return;
+    final live = _allLiveCalls();
+    final ringing = live.any((c) => c.snapshot.state == ce.CallState.ringingIn);
+    final talking = live.any((c) => c.snapshot.state != ce.CallState.ringingIn);
+    final ring = ringing && !talking;
+    if (ring == _ringing) return;
+    _ringing = ring;
+    if (ring) {
+      unawaited(_tonePlayer.playRingtone(_settings.ringTone).catchError((Object _) {}));
+    } else {
+      unawaited(_tonePlayer.stopRingtone().catchError((Object _) {}));
+    }
+  }
 
   /// How long the busy or call-ended tone plays before the call leaves the
   /// phone's call system (Telecom keeps the call's audio route meanwhile).
@@ -2508,6 +2531,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     final next = _buildViewState();
     _currentView = next;
     if (!_viewChanges.isClosed) _viewChanges.add(next);
+    _syncOwnRinging();
     checkIdle();
   }
 

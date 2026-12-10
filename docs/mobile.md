@@ -873,9 +873,13 @@ Who else can use the install key and the session on the same computer:
   off with Turn on microphone, after which the call tries it again every 2 s for 2 minutes.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
-- Sound: libwebrtc plays and records the call itself. The tones the phones play through the
-  telecom framework or `just_audio` are silent on Windows and Linux for now
-  (`SilentCallTonePlayer`); macOS plays them with `just_audio`.
+- Sound: the call engine plays and records the call itself. The app's own tones (ring-back, the
+  ring tone of Settings, the test tone) are the phone app's (`CallToneGenerator`), played on
+  Windows and Linux by the system's own player (`DesktopTonePlayer`: `PlaySound` in
+  `windows/runner/desktop_sound.cpp`; `paplay`, `pw-play` or `aplay` on Linux) and on macOS with
+  `just_audio`. There is no audio engine of the app's; devices come with the call engine.
+- Ringing: a phone's call system rings (CallKit, the Android ringer); a computer has none, so the
+  app rings itself while a call rings and no other call runs (`MobileCallService.ringsItself`).
 - **The window is the strip** (the owner's concept C): on a computer the router's tabs live in
   `StripShell` (`lib/features/desktop/strip/`) instead of `HomeShell`. A 76 px strip on a screen
   edge holds the mark, Call, the favourites with their busy lamps (a click calls, or asks first
@@ -914,7 +918,8 @@ flutter run -d linux --dart-define=NEOPBX_ALLOW_HTTP=true    # or -d windows, -d
 The CI job `desktop app` proves it on each system:
 
 - **Linux**: `integration_test/desktop_calling_test.dart` (`tool/ci_desktop_calling.sh`) signs in
-  to a seeded server with Asterisk and the phone farm, registers, calls phone B and takes a call
+  to a seeded server with Asterisk and the phone farm, registers, calls phone B (the harness hears
+  the app's ring-back while B rings) and takes a call
   from it, with two-way audio checked by frequency through PulseAudio's virtual microphone and
   speaker, hold with music on hold, DTMF and hang-up; then 112, which the phone system journals
   as an emergency call from the desktop device (the test stack's trunks are off, so it goes no
