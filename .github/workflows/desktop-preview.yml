@@ -245,17 +245,19 @@ jobs:
           # profile each time.
           $tool = Join-Path $env:GITHUB_WORKSPACE 'apps\mobile\tool\windows_screen.ps1'
           New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\screens" | Out-Null
-          & $tool -Action resolution -Width 1920 -Height 1080
+          # Windows PowerShell: the tool's C# compiles against .NET Framework.
+          function Screen { powershell -NoProfile -ExecutionPolicy Bypass -File $tool @args; if ($LASTEXITCODE) { throw "windows_screen.ps1 $args" } }
+          Screen -Action resolution -Width 1920 -Height 1080
           foreach ($scale in 100, 125, 150) {
-            & $tool -Action scale -Value $scale
+            Screen -Action scale -Value $scale
             Remove-Item -Recurse -Force "$env:LOCALAPPDATA\NeoPBX" -ErrorAction SilentlyContinue
             Start-Process -FilePath (Join-Path $dir 'neopbx.exe') | Out-Null
             Start-Sleep 10
-            & $tool -Action shot -Path "$env:RUNNER_TEMP\screens\windows-packaged-$scale-first-start.png"
+            Screen -Action shot -Path "$env:RUNNER_TEMP\screens\windows-packaged-$scale-first-start.png"
             Stop-Process -Name neopbx -Force
             Start-Sleep 2
           }
-          & $tool -Action scale -Value 100
+          Screen -Action scale -Value 100
 
       - name: Test the installer
         if: always() && matrix.part == 'windows'

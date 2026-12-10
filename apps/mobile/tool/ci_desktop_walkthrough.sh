@@ -20,6 +20,8 @@ script="$(cygpath -w "$PWD/tool/windows_screen.ps1")"
 powershell -NoProfile -ExecutionPolicy Bypass -File "$script" -Action resolution -Width 1920 -Height 1080
 if [ "${SCREENS:-1}" -gt 1 ]; then
   powershell -NoProfile -ExecutionPolicy Bypass -File "$script" -Action arrange
+  # Arranging gives the main screen its old mode back.
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$script" -Action resolution -Width 1920 -Height 1080
   powershell -NoProfile -ExecutionPolicy Bypass -File "$script" -Action scale -Value 100
   powershell -NoProfile -ExecutionPolicy Bypass -File "$script" -Action scale -Value "$scale" -MainOnly
 else
