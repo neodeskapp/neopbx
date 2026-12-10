@@ -1,5 +1,6 @@
 {
   "agent": "Pracovník",
+  "busy": "Právě nám píše mnoho lidí. Zkuste to prosím znovu za pár minut.",
   "call": "Zavolejte nám",
   "call_connected": "Spojeno",
   "call_ended": "Hovor skončil.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Napište zprávu",
   "messages": "Zprávy",
   "mic_denied": "Prohlížeč nepovolil mikrofon.",
+  "missed": "Nikdo nestihl odpovědět včas. Nechte nám zprávu a ozveme se vám.",
   "mute": "Ztlumit",
   "name": "Jméno",
   "new_chat": "Začít nový chat",

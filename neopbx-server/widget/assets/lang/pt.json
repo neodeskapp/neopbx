@@ -1,5 +1,6 @@
 {
   "agent": "Atendente",
+  "busy": "Muitas pessoas estão a escrever-nos agora. Tente novamente dentro de alguns minutos.",
   "call": "Ligue para nós",
   "call_connected": "Conectado",
   "call_ended": "A chamada terminou.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Escreva uma mensagem",
   "messages": "Mensagens",
   "mic_denied": "O navegador não permitiu o microfone.",
+  "missed": "Ninguém conseguiu responder a tempo. Deixe-nos uma mensagem e entraremos em contacto.",
   "mute": "Silenciar",
   "name": "Nome",
   "new_chat": "Iniciar um novo chat",
