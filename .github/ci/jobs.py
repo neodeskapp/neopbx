@@ -37,8 +37,11 @@ SHARED = [
 
 # A merge to main runs these: what breaks when two pull requests that passed
 # alone meet (a route or a setting next to another one, a name both use, a
-# generated file), in a few runners. The nightly run runs the rest.
-ON_MAIN = ["checks", "go", "web", "contract"]
+# command or a route of the merged API), in a few runners. "mobile" runs its
+# checks part alone there: the phone app's API client is not in git but made
+# from the merged openapi.json, so an app that uses what another pull
+# request took out of the API fails here. The nightly run runs the rest.
+ON_MAIN = ["checks", "go", "web", "contract", "mobile"]
 
 # The paths of files no test reads: they run the repo checks alone.
 DOCS_ONLY = [

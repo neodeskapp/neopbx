@@ -124,9 +124,23 @@ class Rules(unittest.TestCase):
             self.assertEqual(run("README.md", event=event), ALL)
 
     def test_a_merge_to_main_runs_the_jobs_of_meeting_pull_requests(self):
-        self.assertEqual(run(event="push"), {"checks", "go", "web", "contract"})
+        self.assertEqual(run(event="push"), {"checks", "go", "web", "contract", "mobile"})
         self.assertEqual(run(".github/workflows/ci.yml", event="push"), set(jobs.ON_MAIN))
         self.assertTrue(set(jobs.ON_MAIN) <= ALL)
+
+    def test_a_merge_to_main_checks_the_app_against_the_merged_api(self):
+        # The API client is made from openapi.json at build time, so two pull
+        # requests meet in the app only on main: its checks run there, the
+        # emulator and the simulator do not.
+        self.assertIn("mobile", run(event="push"))
+        text = ci_yml()
+        job = text[text.index("\n  mobile:\n"):text.index("\n  mobile-calling-android:\n")]
+        include = re.search(r"^        include: (.*)$", job, re.M).group(1)
+        on_push, otherwise = re.search(r"github\.event_name == 'push' && '([^']*)' \|\| '([^']*)'", include).groups()
+        self.assertEqual([p["part"] for p in json.loads(on_push)], ["checks"])
+        self.assertEqual([p["part"] for p in json.loads(otherwise)], ["checks", "android", "ios"])
+        gen = job.index("run: dart run tool/gen_api.dart")
+        self.assertLess(gen, job.index("flutter analyze"), "the analyzer needs the API client written first")
 
     def test_the_vm_image_is_built_for_its_own_parts_only(self):
         self.assertNotIn("vm-image", run(".github/workflows/ci.yml"))

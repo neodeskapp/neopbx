@@ -33,7 +33,7 @@ apps/mobile/
     app/                   the app, the router (router.dart) and the DI root (providers.dart)
     core/                  everything that talks to the server or the platform, no widgets
       api/                 the HTTP client, DPoP proofs and app sessions, envelope, address rules
-        generated/         the typed client from openapi.json (tool/gen_api.dart), never edited
+        generated/         the typed client from openapi.json (hook/build.dart), not in git
       events/              the live event socket with its reconnect
       net/                 websocket handshakes with the session (/ws/console-events, /ws/sip)
       phone_systems/       the phone systems on this phone, their sessions, ServerConnection
@@ -45,6 +45,7 @@ apps/mobile/
   packages/                call_engine, telecom and car: packages of their own (their workstreams)
   test/                    unit, widget and golden tests; test/support has the harness
   integration_test/        flows on an emulator or simulator against a real server
+  hook/build.dart          writes the API client before every flutter run, test, build and drive
   tool/                    generators (tokens, API, languages) and the fake server
   l10n/keys.json           the product's text keys the app uses, with their names in the app
 ```
@@ -177,15 +178,17 @@ The app's own channels are named `org.neopbx.app/<name>`. The browser sign-in is
 phone system. `connectionProvider(id)` makes it for a signed-in phone system and
 `activeConnectionProvider` for the one the app shows; it is null while the system is signed out.
 
-- **The API client** is generated: `dart run tool/gen_api.dart` writes
-  `lib/core/api/generated/neopbx_api.g.dart` from `neopbx-server/openapi/openapi.json`, one class
-  per schema and one method per operation on `NeoPbxApi`, which answers the `data` of the
-  envelope. Its first line is the SHA-256 of the file it was made from;
-  `test/core/api/generated_api_test.dart` fails when `openapi.json` changed and the client was
-  not made again. Never edit it; a route the description lacks is a gap in the description.
-  In CI a pull request that changes the app must bring the client (and the ARB files) up to
-  date; a server pull request that changes only `openapi.json` or the language files is tested
-  against freshly made ones and is not held up.
+- **The API client** is generated and not in git: `lib/core/api/generated/neopbx_api.g.dart`,
+  made from `neopbx-server/openapi/openapi.json`, one class per schema and one method per
+  operation on `NeoPbxApi`, which answers the `data` of the envelope. The build hook
+  `hook/build.dart` writes it before every `flutter run`, `flutter test`, `flutter build` and
+  `flutter drive` whenever `openapi.json`, the file or the generator changed (Flutter then says
+  "File modified during build" once; that is harmless). `flutter analyze` and editors run no
+  hook: `dart run tool/gen_api.dart` writes it for them after a fresh clone or a change of
+  `openapi.json`. Two pull requests that change the API never conflict in it. Never edit it; a
+  route the description lacks is a gap in the description. CI's `mobile` checks write it before
+  the analyzer, and a merge to main runs those checks, so an app that uses what another pull
+  request took out of the API fails there.
 - **HTTP and app sessions** (`AppApiCaller`, `AppSessionManager`) authenticate with the install's
   non-exportable P-256 key (`InstallKeyStore`, channel `org.neopbx.app/install_key`) and rotating
   DPoP tokens (`Authorization: DPoP <access>` plus a fresh `DPoP` proof per request), without
@@ -786,6 +789,7 @@ profile or team id goes into the repository.
 ```sh
 cd apps/mobile
 flutter pub get
+dart run tool/gen_api.dart            # the API client, for the analyzer; run, test and build write it
 flutter analyze --fatal-infos
 flutter test                          # unit and widget tests; goldens compare on Linux only
 flutter test --update-goldens         # on Linux, after a deliberate change of a look

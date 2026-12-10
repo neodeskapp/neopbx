@@ -5,6 +5,7 @@ screen, a feature, a text or a platform channel: [docs/mobile.md](../../docs/mob
 
 ```sh
 flutter pub get
+dart run tool/gen_api.dart    # the API client, for the analyzer; run, test and build write it
 flutter analyze --fatal-infos
 flutter test
 ```

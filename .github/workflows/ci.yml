@@ -86,7 +86,7 @@
 #                           TRADEMARKS.md, NOTICE.md, LICENSE,
 #                           THIRD_PARTY_NOTICES.md
 #   A merge to main runs:
-#                           checks, go, web, contract
+#                           checks, go, web, contract, mobile
 # path-table-end
 #
 # "CI passed" is the one check that sums the run up. A merge waits for it.
@@ -2088,7 +2088,9 @@ jobs:
   # hand always do. checks: format, analyze, the generated files, unit,
   # widget and golden tests. android: a debug build and the sign-in on an
   # emulator against a seeded server, with the screenshots. ios: a simulator
-  # build without signing.
+  # build without signing. A merge to main runs checks alone: the API client
+  # is made from the merged openapi.json there, so an app that uses what
+  # another pull request took out of the API fails on main.
   mobile:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.jobs), 'mobile')
@@ -2098,13 +2100,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - part: checks
-            os: ubuntu-latest
-          - part: android
-            os: ubuntu-latest
-          - part: ios
-            os: macos-latest
+        include: ${{ fromJSON(github.event_name == 'push' && '[{"part":"checks","os":"ubuntu-latest"}]' || '[{"part":"checks","os":"ubuntu-latest"},{"part":"android","os":"ubuntu-latest"},{"part":"ios","os":"macos-latest"}]') }}
     defaults:
       run:
         shell: bash
@@ -2114,9 +2110,9 @@ jobs:
           # The merge commit and its first parent, the base it is tested on
           fetch-depth: 2
 
-      # A pull request that changes the app must bring its generated files
-      # up to date; one that changes only what they are made from (the
-      # server's openapi.json, the language files) is tested against files
+      # A pull request that changes the app must bring its committed
+      # generated files (tokens, languages) up to date; one that changes only
+      # what they are made from (the language files) is tested against files
       # made from it now.
       - name: Did the app change?
         id: changed
@@ -2143,6 +2139,12 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Not in git: flutter test and build write it through hook/build.dart,
+      # the analyzer needs it written first
+      - name: The API client from openapi.json
+        working-directory: apps/mobile
+        run: dart run tool/gen_api.dart
+
       - name: Formatted, and the analyzer finds nothing
         if: matrix.part == 'checks'
         working-directory: apps/mobile
@@ -2150,13 +2152,12 @@ jobs:
           sh tool/format.sh --check
           flutter analyze --fatal-infos
 
-      - name: The generated files are current (tokens, API client, languages)
+      - name: The generated files are current (tokens, languages)
         working-directory: apps/mobile
         env:
           APP_CHANGED: ${{ steps.changed.outputs.app }}
         run: |
           dart run tool/gen_tokens.dart
-          dart run tool/gen_api.dart
           dart run tool/l10n.dart
           flutter gen-l10n
           if ! git diff --quiet -- .; then
