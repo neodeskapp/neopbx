@@ -537,6 +537,11 @@ PushKit and Android self-managed `ConnectionService`).
   ends its calls, and `/ws/sip` close codes `4401` (checked against `POST /api/app/refresh` so IP
   allow-list blocks keep stored tokens and the install key intact), `4403` (device disabled) and
   `4404` (device removed, clearing cached credentials) stop reconnect loops at once.
+  The server keeps only a device's newest socket and closes the older one with `4000`, which
+  also ends reconnecting, so a system never has two SIP sockets open or opening: a reconnect
+  asked for during a handshake (the app coming to the front, a network change) waits for it and
+  then opens the next one. A handshake still open 3 seconds after such a request is taken as
+  stuck on a network that went away, and the next socket opens without it.
 - **Emergency numbers**: `EmergencyNumbers` (`emergency_numbers.dart`) matches universal (`110`,
   `112`, `911`), country-specific and server-configured (`GET /api/emergency`) emergency numbers
   across plain digits, spaces, international prefixes (`+49 112`, `0049 112`), outside-line `0`
