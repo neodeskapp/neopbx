@@ -58,6 +58,8 @@ struct ausrc_st {
 	char echo_dev[32];
 	uint32_t delay_ms;
 	double echo_gain;
+	uint64_t echo_read;     /* the player's sample the echo takes next */
+	bool echo_started;
 	uint32_t rand;
 	size_t sampc;
 	RE_ATOMIC bool run;
@@ -134,7 +136,9 @@ static struct ring *ring_find(const char *dev, bool make)
 }
 
 
-/* Adds what the echo player played delay_ms ago (the first channel). */
+/* Adds what the echo player played delay_ms ago (the first channel). The
+ * reading point advances with the source's own time, so the echo's delay
+ * stays the same however the player's writes bunch up, as in a room. */
 static void add_echo(struct ausrc_st *st, int16_t *sampv, size_t frames)
 {
 	struct ring *r;
@@ -144,20 +148,28 @@ static void add_echo(struct ausrc_st *st, int16_t *sampv, size_t frames)
 	r = ring_find(st->echo_dev, false);
 	if (r && r->srate == st->prm.srate) {
 		uint64_t delay = (uint64_t)st->prm.srate * st->delay_ms / 1000;
+		if (!st->echo_started) {
+			if (r->total < delay)
+				goto out;
+			st->echo_read = r->total - delay;
+			st->echo_started = true;
+		}
 		for (i = 0; i < frames; i++) {
-			uint64_t back = delay + frames - i;
+			uint64_t at = st->echo_read + i;
 			double v;
-			if (back > r->total || back >= RING_SAMPLES)
+			if (at >= r->total || at + RING_SAMPLES <= r->total)
 				continue;
 			v = sampv[i * st->prm.ch] + st->echo_gain *
-				r->v[(r->total - back) % RING_SAMPLES];
+				r->v[at % RING_SAMPLES];
 			if (v > 32767)
 				v = 32767;
 			if (v < -32768)
 				v = -32768;
 			sampv[i * st->prm.ch] = (int16_t)v;
 		}
+		st->echo_read += frames;
 	}
+ out:
 	mtx_unlock(&probes_lock);
 }
 

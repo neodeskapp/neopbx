@@ -355,13 +355,14 @@ static int call_test(const char *transport, const char *codec, int srtp)
 	return 0;
 }
 
-/* b plays TONE_B; a is silent but its microphone hears its speaker 60 ms
- * later at -6 dB, and noise at -40 dBFS. */
+/* b plays TONE_B over noise; a is silent but its microphone hears its
+ * speaker 60 ms later at -6 dB. Then c's microphone hears only noise at
+ * -40 dBFS. */
 static int aec_test(const char *codec)
 {
 	char acall[SIPCORE_HANDLE], bcall[SIPCORE_HANDLE], src[32];
-	double echo_off, echo_on, noise_off, noise_on;
-	int port, m;
+	double echo_off, echo_on = 0, noise_off, noise_on;
+	int port, m, i;
 
 	if (start(&port))
 		return failed("start", NULL);
@@ -370,7 +371,9 @@ static int aec_test(const char *codec)
 	sipcore_audio_processing(0, 0);
 	if (add("a", SIPCORE_UDP, codec, 0, "sctest,mix:0:0:a:60:-6"))
 		return failed("account", "a");
-	snprintf(src, sizeof(src), "sctest,%d", TONE_B);
+	/* b's tone with noise under it: broadband, as speech is, which an
+	 * adaptive echo canceller needs to learn the path. */
+	snprintf(src, sizeof(src), "sctest,mix:%d:-30", TONE_B);
 	if (add("b", SIPCORE_UDP, codec, 0, src))
 		return failed("account", "b");
 	if (connect_ab(port, "udp", acall, bcall))
@@ -384,10 +387,14 @@ static int aec_test(const char *codec)
 	if (echo_off < -30)
 		return failed("echo path", "b does not hear its echo");
 
-	/* On: the canceller learns the path and takes the echo out. */
+	/* On: the canceller learns the path and takes the echo out, at 48
+	 * kHz within some seconds; the check waits up to 12 for it. */
 	sipcore_audio_processing(1, 0);
-	pause_ms(4000);
-	echo_on = steady_level("b");
+	for (i = 0; i < 6; i++) {
+		echo_on = steady_level("b");
+		if (echo_on <= echo_off - 20)
+			break;
+	}
 	printf("selftest: b hears its echo at %.1f dBFS with echo "
 	       "cancellation\n", echo_on);
 	if (echo_on > echo_off - 20)

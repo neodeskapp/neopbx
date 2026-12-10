@@ -2,11 +2,15 @@
  * Audio filter "speexaec": echo cancellation and noise suppression with
  * speexdsp (BSD-3-Clause).
  *
- * The receive side hands every decoded 20 ms frame to the echo canceller as
- * the far end's reference (speex_echo_playback); the send side takes the
- * microphone's frame out of it (speex_echo_capture) and runs the
- * preprocessor, which removes the residual echo and, when noise
- * suppression is on, the noise. One state per call, shared by both sides.
+ * The receive side writes every decoded frame into a ring of the far end's
+ * audio, counted in samples; the send side reads the reference for each
+ * microphone frame from that ring a fixed 40 ms behind the newest sample,
+ * cancels the echo (speex_echo_cancellation) and runs the preprocessor,
+ * which removes the residual echo and, when noise suppression is on, the
+ * noise. Counting samples instead of frames keeps the alignment when the
+ * two sides run in bursts or stall, as on a busy machine; when they drift
+ * more than half the ring apart, the reading point is set anew. One state
+ * per call, shared by both sides.
  * The echo tail is 200 ms. A stereo pipeline (Opus) is processed on its
  * first channel, and the result goes to both; other formats pass through.
  *
@@ -28,9 +32,17 @@
 static RE_ATOMIC bool aec_on = true;
 static RE_ATOMIC bool ns_on = true;
 
+#define REF_RING_MS 1000
+#define REF_LAG_FRAMES 2
+
 struct shared {
 	mtx_t lock;
 	uint8_t ch;
+	int16_t *ref;           /* the far end's audio, a ring */
+	size_t ref_size;
+	uint64_t ref_written;   /* samples written so far */
+	uint64_t ref_read;      /* the next sample the microphone takes */
+	bool ref_synced;
 	SpeexEchoState *echo;
 	SpeexPreprocessState *pre;
 	uint32_t srate;
@@ -45,12 +57,12 @@ struct enc {
 	struct shared *s;       /* NULL: a format it passes through */
 	int16_t *in;
 	int16_t *out;
+	int16_t *far;
 };
 
 struct dec {
 	struct aufilt_dec_st af;
 	struct shared *s;
-	int16_t *ref;
 };
 
 
@@ -65,6 +77,7 @@ static void shared_destructor(void *arg)
 {
 	struct shared *s = arg;
 
+	mem_deref(s->ref);
 	if (s->pre)
 		speex_preprocess_state_destroy(s->pre);
 	if (s->echo)
@@ -103,6 +116,12 @@ static int shared_get(struct shared **sp, void **ctx,
 	s->srate = prm->srate;
 	s->ch = prm->ch;
 	s->frame = prm->srate / 50;
+	s->ref_size = prm->srate * REF_RING_MS / 1000;
+	s->ref = mem_zalloc(s->ref_size * sizeof(int16_t), NULL);
+	if (!s->ref) {
+		mem_deref(s);
+		return ENOMEM;
+	}
 	s->system_aec = driver_has_aec(conf_config()->audio.src_mod);
 	s->echo = speex_echo_state_init((int)s->frame,
 					(int)(prm->srate * TAIL_MS / 1000));
@@ -128,6 +147,7 @@ static void enc_destructor(void *arg)
 	list_unlink(&st->af.le);
 	mem_deref(st->in);
 	mem_deref(st->out);
+	mem_deref(st->far);
 	mem_deref(st->s);
 }
 
@@ -137,7 +157,6 @@ static void dec_destructor(void *arg)
 	struct dec *st = arg;
 
 	list_unlink(&st->af.le);
-	mem_deref(st->ref);
 	mem_deref(st->s);
 }
 
@@ -167,7 +186,8 @@ static int encode_update(struct aufilt_enc_st **stp, void **ctx,
 	if (!err) {
 		st->in = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
 		st->out = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
-		if (!st->in || !st->out)
+		st->far = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
+		if (!st->in || !st->out || !st->far)
 			err = ENOMEM;
 	}
 	if (err) {
@@ -200,17 +220,44 @@ static int decode_update(struct aufilt_dec_st **stp, void **ctx,
 		*stp = (struct aufilt_dec_st *)st;
 		return 0;
 	}
-	if (!err) {
-		st->ref = mem_alloc(st->s->frame * sizeof(int16_t), NULL);
-		if (!st->ref)
-			err = ENOMEM;
-	}
 	if (err) {
 		mem_deref(st);
 		return err;
 	}
 	*stp = (struct aufilt_dec_st *)st;
 	return 0;
+}
+
+
+/* The reference for the next microphone frame, REF_LAG_FRAMES behind the
+ * newest far end sample; silence for what the ring does not hold yet. */
+static void take_reference(struct shared *s, int16_t *far)
+{
+	uint64_t lag = (uint64_t)s->frame * REF_LAG_FRAMES;
+	size_t k;
+
+	/* Set the reading point anew when it has none yet or the two sides
+	 * drifted half the ring apart. When the far end stalls, the reading
+	 * goes on in time and takes silence for what has not come yet, so a
+	 * burst afterwards does not move the alignment. Until 40 ms are
+	 * there, the reference is silence. */
+	if (!s->ref_synced ||
+	    s->ref_written > s->ref_read + s->ref_size / 2 ||
+	    s->ref_read > s->ref_written + s->ref_size / 2) {
+		if (s->ref_written < lag) {
+			memset(far, 0, s->frame * sizeof(int16_t));
+			s->ref_synced = false;
+			return;
+		}
+		s->ref_read = s->ref_written - lag;
+		s->ref_synced = true;
+	}
+	for (k = 0; k < s->frame; k++) {
+		uint64_t i = s->ref_read + k;
+		far[k] = (i < s->ref_written && i + s->ref_size > s->ref_written) ?
+			s->ref[i % s->ref_size] : 0;
+	}
+	s->ref_read += s->frame;
 }
 
 
@@ -247,8 +294,11 @@ static int encode(struct aufilt_enc_st *aest, struct auframe *af)
 		int16_t *frame = &sampv[i];
 		for (k = 0; k < s->frame; k++)
 			st->in[k] = frame[k * s->ch];
-		if (aec)
-			speex_echo_capture(s->echo, st->in, st->out);
+		if (aec) {
+			take_reference(s, st->far);
+			speex_echo_cancellation(s->echo, st->in, st->far,
+						st->out);
+		}
 		else
 			memcpy(st->out, st->in, s->frame * sizeof(int16_t));
 		speex_preprocess_run(s->pre, st->out);
@@ -280,8 +330,9 @@ static int decode(struct aufilt_dec_st *adst, struct auframe *af)
 	mtx_lock(&s->lock);
 	for (i = 0; i < af->sampc; i += block) {
 		for (k = 0; k < s->frame; k++)
-			st->ref[k] = sampv[i + k * s->ch];
-		speex_echo_playback(s->echo, st->ref);
+			s->ref[(s->ref_written + k) % s->ref_size] =
+				sampv[i + k * s->ch];
+		s->ref_written += s->frame;
 	}
 	mtx_unlock(&s->lock);
 	return 0;
