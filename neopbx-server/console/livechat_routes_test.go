@@ -399,12 +399,12 @@ func TestLiveChatMessagesStayText(t *testing.T) {
 			done <- v.plain("POST", "/widget/v1/w/"+key+"/poll", map[string]any{"token": token, "after_id": m.data()["id"]})
 		}()
 		time.Sleep(50 * time.Millisecond)
-		if err := lc.svc.Reply(context.Background(), sid, "Mira Novak", "Hello <i>there</i>", 0); err != nil {
+		if err := lc.svc.Reply(context.Background(), sid, "Mira Novak", "Mira", "Hello <i>there</i>", 0); err != nil {
 			t.Fatal(err)
 		}
 		p := <-done
 		msgs := p.data()["messages"].([]any)
-		if len(msgs) != 1 || msgs[0].(map[string]any)["text"] != "Hello <i>there</i>" || msgs[0].(map[string]any)["author"] != "Mira Novak" {
+		if len(msgs) != 1 || msgs[0].(map[string]any)["text"] != "Hello <i>there</i>" || msgs[0].(map[string]any)["author"] != "Mira" {
 			t.Errorf("poll %s", p.raw)
 		}
 	})

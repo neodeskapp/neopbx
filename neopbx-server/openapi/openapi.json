@@ -55187,6 +55187,9 @@
                   "clamd_address": {
                     "type": "string",
                     "maxLength": 800
+                  },
+                  "visitor_retention_days": {
+                    "type": "integer"
                   }
                 }
               }
@@ -57021,6 +57024,81 @@
           },
           "404": {
             "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/live-chat/busy": {
+      "get": {
+        "operationId": "listLiveChatBusyWidgets",
+        "tags": [
+          "live_chat"
+        ],
+        "summary": "List live chat widgets that are full",
+        "description": "Needs a sign-in. The widgets whose chats the account sees (chat.view in the widget's department or its destination's) that hold as many chats nobody answered as they may (limits.waiting_chats): new visitors are asked to try later. The chat pages show one line for each.",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/LiveChatBusyWidgetPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "429": {
             "$ref": "#/components/responses/RateLimited"
@@ -72471,7 +72549,8 @@
             "enum": [
               "did",
               "inbound_rule",
-              "ivr_menu"
+              "ivr_menu",
+              "live_chat_widget"
             ]
           },
           "id": {
@@ -85590,6 +85669,7 @@
           "max_file_bytes",
           "digest_minutes",
           "clamd_address",
+          "visitor_retention_days",
           "can_edit",
           "file_types"
         ],
@@ -85622,6 +85702,12 @@
           "clamd_address": {
             "type": "string",
             "description": "A clamd that checks every upload: host:port or a socket path; empty checks nothing."
+          },
+          "visitor_retention_days": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3650,
+            "description": "Website visitors of the live chat (their session, messages and the chat with them) are deleted this long after they were last seen."
           },
           "can_edit": {
             "type": "boolean",
@@ -86116,10 +86202,11 @@
           "agent_display": {
             "type": "string",
             "enum": [
+              "first",
               "real",
               "default"
             ],
-            "description": "real shows the agent's name, default shows agent_name."
+            "description": "first shows the first name of the agent who answers (new widgets), real the full name, default agent_name for everyone."
           },
           "agent_name": {
             "type": "string",
@@ -86200,7 +86287,9 @@
           "messages_per_minute",
           "calls_per_hour",
           "calls_at_once",
-          "max_call_seconds"
+          "max_call_seconds",
+          "waiting_chats",
+          "answer_minutes"
         ],
         "description": "What one address or the widget may do.",
         "properties": {
@@ -86233,6 +86322,18 @@
             "minimum": 60,
             "maximum": 14400,
             "description": "A visitor's call ends after this long."
+          },
+          "waiting_chats": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
+            "description": "Open chats nobody answered yet (no agent wrote in them or took them) that the widget holds at once, offline messages included (20 by default). Over it a new chat or offline message is refused with 429 widget_busy. The widget takes this many new chats at once, then this many every ten minutes. A change that leaves it out keeps 20."
+          },
+          "answer_minutes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1440,
+            "description": "A chat nobody answered ends after this long (30 by default): the visitor is offered the offline form and the conversation closes as missed. A change that leaves it out keeps 30."
           }
         }
       },
@@ -86524,7 +86625,7 @@
           "id",
           "widget_id",
           "address",
-          "user_agent",
+          "browser",
           "page_url",
           "page_title",
           "referrer",
@@ -86556,11 +86657,11 @@
           },
           "address": {
             "type": "string",
-            "description": "The visitor's network address."
+            "description": "The visitor's network address; empty unless the caller has chat.edit in the widget's department, which may block it."
           },
-          "user_agent": {
+          "browser": {
             "type": "string",
-            "description": "The browser as it named itself."
+            "description": "The visitor's browser and system in short (\"Firefox, Windows\"); the full User-Agent is not kept."
           },
           "page_url": {
             "type": "string",
@@ -86632,7 +86733,8 @@
             "enum": [
               "",
               "visitor",
-              "agent"
+              "agent",
+              "missed"
             ]
           },
           "widget_name": {
@@ -86647,6 +86749,52 @@
             "description": "The session did not end and the widget was seen within a minute."
           }
         }
+      },
+      "LiveChatBusyWidget": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "widget_id",
+          "widget_name",
+          "waiting",
+          "waiting_chats"
+        ],
+        "description": "A live chat widget that holds as many chats nobody answered as it may.",
+        "properties": {
+          "widget_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "widget_name": {
+            "type": "string"
+          },
+          "waiting": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Its open chats nobody answered yet (no agent wrote in them or took them), offline messages included."
+          },
+          "waiting_chats": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Its limit (limits.waiting_chats)."
+          }
+        }
+      },
+      "LiveChatBusyWidgetPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LiveChatBusyWidget"
+            }
+          }
+        },
+        "unevaluatedProperties": false
       },
       "LiveChatVisitorPage": {
         "allOf": [
@@ -86742,6 +86890,7 @@
           "name",
           "language",
           "online",
+          "busy",
           "call_online",
           "texts",
           "look",
@@ -86763,7 +86912,11 @@
           },
           "online": {
             "type": "boolean",
-            "description": "Agents take chats now."
+            "description": "Agents take chats now: the office hours are open and an agent who would be offered the chat is signed in (an open console, web caller or app, or a session used in the last five minutes)."
+          },
+          "busy": {
+            "type": "boolean",
+            "description": "The widget holds as many chats nobody answered as it may: it takes no new chat now, and shows a sentence that asks the visitor to try later. Its offline form still takes messages while they have room of their own."
           },
           "call_online": {
             "type": "boolean",

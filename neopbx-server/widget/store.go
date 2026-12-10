@@ -289,20 +289,88 @@ func Delete(ctx context.Context, tx *store.Tx, id int64) error {
 	return nil
 }
 
-// UsesSchedule lists the widgets that follow a schedule.
-func UsesSchedule(ctx context.Context, q store.Querier, scheduleID string) ([]string, error) {
-	rows, err := q.Query(ctx, `SELECT name FROM chat_widgets WHERE schedule_id = ? ORDER BY name`, scheduleID)
+func init() {
+	// A widget whose call destination goes offers no call any more: the
+	// column pair is cleared (calling/kinds.go), and a widget with calls on
+	// and no destination could not be saved again (#627).
+	calling.RegisterDestinationRelease(func(ctx context.Context, tx *store.Tx, _ calling.Destination) (calling.Released, error) {
+		res, err := tx.Exec(ctx, `UPDATE chat_widgets SET call_enabled = 0 WHERE call_enabled = 1 AND call_destination_kind = ''`)
+		if err != nil {
+			return calling.Released{}, err
+		}
+		n, _ := res.RowsAffected()
+		return calling.Released{Cleared: int(n)}, nil
+	})
+}
+
+// OldSessions lists up to limit visitor sessions last seen before
+// before, oldest first: the ones PurgeSessions deletes.
+func OldSessions(ctx context.Context, q store.Querier, before time.Time, limit int) ([]int64, error) {
+	rows, err := q.Query(ctx, `SELECT id FROM chat_widget_sessions WHERE last_seen_at < ? ORDER BY last_seen_at, id LIMIT ?`,
+		store.TimeValue(before), limit)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []string
+	var out []int64
 	for rows.Next() {
-		var n string
-		if err := rows.Scan(&n); err != nil {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
 			return nil, err
 		}
-		out = append(out, n)
+		out = append(out, id)
 	}
 	return out, rows.Err()
+}
+
+// PurgeSessions deletes visitor sessions with their messages.
+func PurgeSessions(ctx context.Context, q store.Querier, ids []int64) (int, error) {
+	n := 0
+	for _, id := range ids {
+		res, err := q.Exec(ctx, `DELETE FROM chat_widget_sessions WHERE id = ?`, id)
+		if err != nil {
+			return n, err
+		}
+		k, _ := res.RowsAffected()
+		n += int(k)
+	}
+	return n, nil
+}
+
+// ShortenBrowsers replaces what sessions kept of the browser before only
+// its short form was kept (the full User-Agent, or other text) with the
+// short form (BrowserName). It answers how many it changed.
+func ShortenBrowsers(ctx context.Context, db *store.DB) (int, error) {
+	n := 0
+	for {
+		// A short form is at most 16 characters and has no slash.
+		rows, err := db.Query(ctx, `SELECT id, user_agent FROM chat_widget_sessions
+			WHERE user_agent LIKE '%/%' OR LENGTH(user_agent) > 16 ORDER BY id LIMIT 200`)
+		if err != nil {
+			return n, err
+		}
+		type row struct {
+			id int64
+			ua string
+		}
+		var list []row
+		for rows.Next() {
+			var r row
+			if err := rows.Scan(&r.id, &r.ua); err != nil {
+				rows.Close()
+				return n, err
+			}
+			list = append(list, r)
+		}
+		rows.Close()
+		if err := rows.Err(); err != nil || len(list) == 0 {
+			return n, err
+		}
+		for _, r := range list {
+			if _, err := db.Exec(ctx, `UPDATE chat_widget_sessions SET user_agent = ? WHERE id = ?`, BrowserName(r.ua), r.id); err != nil {
+				return n, err
+			}
+			n++
+		}
+	}
 }

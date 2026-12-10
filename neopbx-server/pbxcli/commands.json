@@ -19704,6 +19704,13 @@
           "type": "string",
           "help": "a clamd that checks uploads: host:port or a socket path",
           "field": "clamd_address"
+        },
+        {
+          "name": "visitor-retention-days",
+          "in": "body",
+          "type": "int",
+          "help": "delete website visitors and their chats this long after they were last seen",
+          "field": "visitor_retention_days"
         }
       ],
       "examples": [
@@ -20634,6 +20641,19 @@
       ],
       "examples": [
         "neopbx live-chat embed 1 --value snippet"
+      ]
+    },
+    {
+      "name": "live-chat busy",
+      "summary": "List the widgets that hold as many chats nobody answered as they may.",
+      "description": "New visitors of these widgets are asked to try later until an agent takes a chat or one ends.",
+      "route": "GET /api/live-chat/busy",
+      "list": true,
+      "columns": [
+        "widget_id",
+        "widget_name",
+        "waiting",
+        "waiting_chats"
       ]
     },
     {

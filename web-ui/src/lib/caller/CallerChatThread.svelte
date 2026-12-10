@@ -2,7 +2,8 @@
   One conversation in the caller's Quiet design: header with person or group
   title, live presence or subtitle, round Call button and actions sheet;
   day-grouped message bubbles (incoming on --np-fill, outgoing outlined on
-  --np-bg); and a compact Quiet composer at the bottom.
+  --np-bg); and a compact Quiet composer at the bottom. A website visitor's
+  conversation (channel "web") shows who the visitor is from the actions.
 -->
 <script lang="ts">
 	import { tick } from 'svelte';
@@ -19,7 +20,9 @@
 		type ChatFile,
 		type ChatMessage
 	} from '#lib/api/chat.ts';
+	import { conversationVisitor, type Visitor } from '#lib/api/livechat.ts';
 	import { dayBreaks, DELIVERY_KEY, startsGroup, STATE_KEY, systemText } from '#lib/chat/logic.ts';
+	import VisitorFacts from '#lib/livechat/VisitorFacts.svelte';
 	import { dayKey, formatBytes, formatNumber, formatPhone, formatTime } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { session } from '#lib/state/session.svelte.ts';
@@ -48,7 +51,7 @@
 	const c = $derived(chat.current);
 	const title = $derived(c ? callerChatTitle(c, (n) => caller.nameOf(n)) : '');
 	const externalNumber = $derived(
-		c?.kind === 'external' && c.contact?.address ? formatPhone(c.contact.address) : ''
+		c?.kind === 'external' && c.channel === 'sms' && c.contact?.address ? formatPhone(c.contact.address) : ''
 	);
 	const externalSubtitle = $derived(
 		c?.kind === 'external'
@@ -173,6 +176,26 @@
 		} finally {
 			if (fileInput) fileInput.value = '';
 			uploading = false;
+		}
+	}
+
+	// The website visitor of a conversation on the channel "web"
+	let visitorOpen = $state(false);
+	let visitor = $state.raw<Visitor | null>(null);
+	let visitorError = $state('');
+
+	async function showVisitor() {
+		if (!c) return;
+		actionsOpen = false;
+		visitorOpen = true;
+		visitor = null;
+		visitorError = '';
+		const id = c.id;
+		try {
+			const v = await conversationVisitor(id);
+			if (c?.id === id) visitor = v;
+		} catch (err) {
+			visitorError = err instanceof Error && err.message ? err.message : t('live_chat.visitor_failed');
 		}
 	}
 
@@ -518,6 +541,9 @@
 	onclose={() => (actionsOpen = false)}
 >
 	{#if c}
+		{#if c.channel === 'web'}
+			<LineRow label={t('live_chat.facts_label')} glyph="contacts" onclick={() => void showVisitor()} />
+		{/if}
 		<LineRow
 			label={c.muted ? t('chat.unmute') : t('chat.mute')}
 			glyph={c.muted ? 'bell' : 'bell_off'}
@@ -562,6 +588,22 @@
 	{/if}
 </Sheet>
 
+<Sheet
+	open={visitorOpen && c !== null}
+	title={visitor?.name || t('live_chat.facts_label')}
+	kind="chat-visitor"
+	mode={viewport.sheetMode}
+	onclose={() => (visitorOpen = false)}
+>
+	{#if visitor}
+		<div class="visitor-facts"><VisitorFacts {visitor} /></div>
+	{:else if visitorError}
+		<ListState state="error" message={visitorError} onretry={() => void showVisitor()} />
+	{:else}
+		<ListState state="loading" />
+	{/if}
+</Sheet>
+
 {#snippet confirmFoot()}
 	<Btn onclick={() => (confirmKind = null)}>{t('actions.cancel')}</Btn>
 	<Btn variant="primary" disabled={actionBusy} onclick={() => void runConfirm()}>
@@ -593,6 +635,20 @@
 </Sheet>
 
 <style>
+	/* The sheet is narrow: each label above its value, as on a phone */
+	.visitor-facts :global(.facts) {
+		grid-template-columns: minmax(0, 1fr);
+		margin: 0;
+	}
+	.visitor-facts :global(.facts > dt) {
+		min-height: 0;
+		padding-bottom: 0;
+		border-bottom: 0;
+		font-size: var(--text-sm);
+	}
+	.visitor-facts :global(.facts > dd) {
+		padding-top: var(--space-1);
+	}
 	.np-chat-thread {
 		display: flex;
 		flex: 1 1 0;
