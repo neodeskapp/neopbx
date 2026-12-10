@@ -1,0 +1,52 @@
+# The provider templates cite the providers' own pages (docs/provider-templates.md).
+# Once a week this fetches every page a template cites and fails when one is
+# gone or has moved for good; the run's summary lists them, and a failed run
+# opens an issue (or comments on the open one). A pull request does not run
+# it: it asks the providers' web servers, whose answers are not the change's.
+name: Provider sources
+
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  # By hand: gh workflow run provider-sources.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sources:
+    name: provider template sources
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
+      - name: Fetch every source a template cites
+        working-directory: neopbx-server
+        run: go run ./cmd/repotool provider-sources --summary "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the issue of gone or moved sources
+        if: failure() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Provider template sources gone or moved"
+          n=$(gh issue list --state open --search "\"$title\" in:title" --json number,title -q ".[] | select(.title == \"$title\") | .number" | head -n1)
+          if [ -n "$n" ]; then
+            gh issue comment "$n" --body "Still or again: $RUN"
+          else
+            gh issue create --title "$title" --body "A template cites a page that is gone or moved. The run's summary lists them: $RUN"
+          fi

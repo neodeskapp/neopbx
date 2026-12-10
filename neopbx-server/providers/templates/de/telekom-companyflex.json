@@ -4,6 +4,10 @@
   "country": "DE",
   "provider": "Deutsche Telekom",
   "product": "CompanyFlex SIP-Trunk",
+  "aliases": [
+    "Telekom",
+    "T-Online"
+  ],
   "sources": [
     {
       "url": "https://www.telekom.de/hilfe/downloads/1tr119",

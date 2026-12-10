@@ -1,12 +1,19 @@
 <!--
-  Add a trunk (trunk.edit), in two steps. First the provider: the country
-  and a search over the template catalogue (GET /api/providers), or a
-  generic SIP trunk. Then what that provider needs: for a template only
-  the fields its variant names, labelled with the provider's own words
-  (providers.fields.*), with the template's notes as hints (GET
-  /api/providers/{id}, profile.notes, in the provider documentation's
-  language); for a generic trunk every field. The server checks the
-  trunk against Asterisk before it saves it (trunk_invalid).
+  Add a trunk (trunk.edit), in two steps. First the provider: a search over
+  the template catalogue (GET /api/providers, every page) by provider,
+  product and the names people know them by, in the chosen country (the
+  server's at first) and, once something is typed, in the others below
+  it; or "My provider is not listed", the generic SIP trunk. Then what
+  that provider needs: how it connects when the product has more than one
+  way, asked in plain words; for a template only the fields its variant
+  names, labelled with the provider's own words (providers.fields.*),
+  with the template's notes as hints (GET /api/providers/{id},
+  profile.notes, in the provider documentation's language); for a
+  generic trunk every field. An account where every number signs in by
+  itself (login_per_number) takes its numbers one per row, each with its
+  own login where the provider gives one per number, and adds one line
+  per number. The server checks each trunk against Asterisk before it
+  saves it (trunk_invalid).
 -->
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
@@ -17,8 +24,8 @@
 		type ProviderVariant,
 		type Trunk
 	} from '#lib/api/trunks.ts';
-	import { regionName } from '#lib/i18n/format.ts';
-	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { formatNumber, regionName } from '#lib/i18n/format.ts';
+	import { t, tn } from '#lib/i18n/i18n.svelte.ts';
 	import {
 		CALLER_ID_MODES,
 		DTMF_MODES,
@@ -27,11 +34,16 @@
 		countriesOf,
 		defaultTransport,
 		fieldLabelKey,
-		findProviders,
 		genericBody,
 		parseNumbers,
+		perNumberBodies,
+		pickProviders,
 		templateBody,
+		toE164,
+		transportKey,
+		variantTitleKey,
 		type GenericValues,
+		type NumberLogin,
 		type TemplateValues
 	} from '#lib/trunks/trunks.ts';
 	import Button from '#lib/ui/Button.svelte';
@@ -48,24 +60,35 @@
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import States from '#lib/ui/States.svelte';
 	import Textarea from '#lib/ui/Textarea.svelte';
-	import { createForm, type FieldErrors, type Form } from '#lib/ui/form.svelte.ts';
+	import { FormError, createForm, type FieldErrors, type Form } from '#lib/ui/form.svelte.ts';
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 
 	interface Props {
 		providers: Provider[];
+		/** The server's country, whose templates the search starts in */
+		home?: string;
 		onclose: () => void;
-		onsaved: (t: Trunk) => void;
+		/** A line was added (one of several, for an account with one login per number) */
+		onadded?: (t: Trunk) => void;
+		/** Every line asked for was added */
+		onsaved: (lines: Trunk[]) => void;
 	}
 
-	let { providers, onclose, onsaved }: Props = $props();
+	let { providers, home = '', onclose, onadded, onsaved }: Props = $props();
 
 	/* ── Step 1: the provider ── */
 
 	let step = $state<'provider' | 'template' | 'generic'>('provider');
 	const countries = $derived(countriesOf(providers));
-	let country = $state(untrack(() => (countriesOf(providers).includes('DE') ? 'DE' : '')));
+	let country = $state(
+		untrack(() => {
+			const list = countriesOf(providers);
+			return list.includes(home) ? home : list.includes('DE') ? 'DE' : '';
+		})
+	);
 	let search = $state('');
-	const found = $derived(findProviders(providers, country, search));
+	const picked = $derived(pickProviders(providers, country, search));
+	const foundCount = $derived(picked.here.length + picked.elsewhere.length);
 	const countryOptions = $derived([
 		{ value: '', label: t('trunks.country_all') },
 		...countries.map((c) => ({ value: c, label: regionName(c) }))
@@ -92,6 +115,7 @@
 			tpl.values.variant = v?.id ?? '';
 			tpl.values.transport = defaultTransport(v);
 			tpl.values.name = `${p.provider} ${p.product}`;
+			rows = [newRow()];
 		} catch (err) {
 			templateError = err instanceof Error && err.message ? err.message : t('trunks.template_failed');
 		} finally {
@@ -125,6 +149,101 @@
 		return t(fieldLabelKey(f?.label_key ?? '', id));
 	};
 
+	/* The account's own fields: those the template names, less what a row asks per number */
+	const hasAccountFields = $derived(
+		(variant?.fields ?? []).some((f) => f.id !== 'numbers' && !(variant?.login_per_number && f.per_number)) ||
+			!variant?.login_per_number
+	);
+
+	/* One login per number: the numbers as rows, each with what the provider gave for it */
+	const perNumber = $derived(!!variant?.login_per_number);
+	const perNumberIds: Set<string> = $derived(
+		new Set(variant?.fields.filter((f) => f.per_number).map((f) => f.id) ?? [])
+	);
+	let rowSeq = 0;
+	const newRow = (): NumberLogin & { key: number } => ({
+		key: ++rowSeq,
+		number: '',
+		login: '',
+		password: ''
+	});
+	let rows = $state<(NumberLogin & { key: number })[]>([newRow()]);
+	let rowErrors = $state<Record<number, Partial<Record<'number' | 'login' | 'password', string>>>>({});
+
+	async function addRow() {
+		rows.push(newRow());
+		await tick();
+		document
+			.querySelector<HTMLInputElement>(`.trunk-create-sheet [data-row="${rows.at(-1)?.key}"] input`)
+			?.focus();
+	}
+
+	async function removeRow(key: number) {
+		const i = rows.findIndex((r) => r.key === key);
+		rows = rows.filter((r) => r.key !== key);
+		await tick();
+		const next = rows[Math.min(i, rows.length - 1)];
+		document.querySelector<HTMLInputElement>(`.trunk-create-sheet [data-row="${next?.key}"] input`)?.focus();
+	}
+
+	/** Each row's problems; true when every row is fine */
+	function checkRows(): boolean {
+		const errors: typeof rowErrors = {};
+		const seen: string[] = [];
+		for (const r of rows) {
+			const e: Partial<Record<'number' | 'login' | 'password', string>> = {};
+			const n = toE164(r.number);
+			if (!r.number.trim()) e.number = t('trunks.field_required');
+			else if (!n) e.number = t('trunks.number_invalid');
+			else if (seen.includes(n)) e.number = t('trunks.number_twice');
+			if (n) seen.push(n);
+			for (const id of ['login', 'password'] as const)
+				if (perNumberIds.has(id) && required(id) && !r[id].trim()) e[id] = t('trunks.field_required');
+			if (Object.keys(e).length) errors[r.key] = e;
+		}
+		rowErrors = errors;
+		return !Object.keys(errors).length;
+	}
+
+	/** Adds the lines one by one; the rows of lines added leave the form, so a retry adds only the rest */
+	async function addPerNumber(v: TemplateValues) {
+		if (!chosen || !variant) return;
+		if (!checkRows()) {
+			await tick();
+			document.querySelector<HTMLElement>('.trunk-create-sheet .number-row [aria-invalid="true"]')?.focus();
+			throw new FormError(t('trunks.rows_invalid'));
+		}
+		const lines: Trunk[] = [];
+		const total = rows.length;
+		for (const row of [...rows]) {
+			const [body] = perNumberBodies(chosen, variant, v, [row]);
+			if (!body) continue;
+			try {
+				const saved = await createTrunk(body);
+				lines.push(saved);
+				rows = rows.filter((r) => r.key !== row.key);
+				onadded?.(saved);
+			} catch (err) {
+				const added = lines.length;
+				const why = err instanceof Error && err.message ? err.message : t('trunks.action_failed');
+				if (!rows.length) rows = [newRow()];
+				throw new FormError(
+					added
+						? t('trunks.lines_partly', {
+								added: formatNumber(added),
+								count: formatNumber(total),
+								number: row.number.trim(),
+								error: why
+							})
+						: t('trunks.line_failed', { number: row.number.trim(), error: why })
+				);
+			}
+		}
+		toast.success(tn('trunks.lines_added_one', 'trunks.lines_added_other', lines.length));
+		onsaved(lines);
+		onclose();
+	}
+
 	const tpl: Form<TemplateValues> = createForm<TemplateValues>({
 		initial: {
 			name: '',
@@ -142,26 +261,33 @@
 			const missing = (id: keyof TemplateValues): string | undefined =>
 				fieldIds.has(id) && required(id) && !String(v[id]).trim() ? t('trunks.field_required') : undefined;
 			const nums = parseNumbers(v.numbers);
+			// Values a row asks for per number are checked in the rows
+			const shared = (id: 'login' | 'password') =>
+				perNumber && perNumberIds.has(id) ? undefined : missing(id);
 			return {
 				name: v.name.trim() ? undefined : t('trunks.name_required'),
-				login: missing('login'),
+				login: shared('login'),
 				auth_login: missing('auth_login'),
-				password: missing('password'),
+				password: shared('password'),
 				domain: missing('domain'),
 				host: missing('host'),
 				proxy: missing('proxy'),
-				numbers: nums.bad.length
-					? t('trunks.numbers_bad', { numbers: nums.bad.join(', ') })
-					: fieldIds.has('numbers') && required('numbers') && !nums.numbers.length
-						? t('trunks.field_required')
-						: undefined
+				numbers: perNumber
+					? undefined
+					: nums.bad.length
+						? t('trunks.numbers_bad', { numbers: nums.bad.join(', ') })
+						: fieldIds.has('numbers') && required('numbers') && !nums.numbers.length
+							? t('trunks.field_required')
+							: undefined
 			};
 		},
 		submit: async (v) => {
 			if (!chosen || !variant) return;
+			if (perNumber) return addPerNumber(v);
 			const saved = await createTrunk(templateBody(chosen, variant, v));
 			toast.success(t('trunks.added_done', { name: saved.name }));
-			onsaved(saved);
+			onadded?.(saved);
+			onsaved([saved]);
 			onclose();
 		}
 	});
@@ -169,19 +295,23 @@
 	const variantChoices = $derived(
 		(chosen?.variants ?? []).map((v) => ({
 			value: v.id,
-			title: t(v.mode === 'address' ? 'trunks.variant_address' : 'trunks.variant_register'),
-			description: t('trunks.variant_id', { id: v.id })
+			title: t(variantTitleKey(v)),
+			description: t(v.mode === 'address' ? 'trunks.mode_address_desc' : 'trunks.mode_register_desc')
 		}))
 	);
-	const transportOptions = $derived(
-		(variant?.transports ?? []).map((tr) => ({
+	/* How it connects, in plain words: whether the sign-in and the calls are encrypted */
+	const transportChoices = $derived.by(() => {
+		const v = variant;
+		if (!v) return [];
+		return v.transports.map((tr) => ({
 			value: tr,
-			label:
-				tr === variant?.recommended_transport
-					? t('trunks.transport_recommended', { transport: tr.toUpperCase() })
-					: tr.toUpperCase()
-		}))
-	);
+			title:
+				tr === v.recommended_transport
+					? t('trunks.transport_recommended', { transport: t(transportKey(v, tr)) })
+					: t(transportKey(v, tr)),
+			description: tr === 'tls' ? 'TLS' : ''
+		}));
+	});
 
 	/* ── Step 2: a generic trunk ── */
 
@@ -224,7 +354,8 @@
 		submit: async (v) => {
 			const saved = await createTrunk(genericBody(v));
 			toast.success(t('trunks.added_done', { name: saved.name }));
-			onsaved(saved);
+			onadded?.(saved);
+			onsaved([saved]);
 			onclose();
 		}
 	});
@@ -283,14 +414,46 @@
 			</Field>
 			<SearchField label={t('trunks.provider_search')} bind:value={search} data-autofocus />
 		</div>
+		<p class="sr-only" role="status">
+			{search.trim() ? tn('trunks.providers_found_one', 'trunks.providers_found_other', foundCount) : ''}
+		</p>
 		<RowList label={t('trunks.providers')}>
-			{#each found as p (p.id)}
-				<ListRow title={p.provider} sub={p.product} chevron onclick={() => void pick(p)} />
+			{#each picked.here as p (p.id)}
+				<ListRow
+					title={p.provider}
+					sub={country
+						? p.product
+						: t('trunks.product_in', { product: p.product, country: regionName(p.country) })}
+					chevron
+					onclick={() => void pick(p)}
+				/>
 			{:else}
 				<ListRow title={t('trunks.providers_none')} empty />
 			{/each}
-			<ListRow title={t('trunks.generic')} sub={t('trunks.generic_sub')} chevron onclick={pickGeneric} />
 		</RowList>
+		{#if picked.elsewhere.length}
+			<h3 class="group-title" id="providers-elsewhere">{t('trunks.providers_elsewhere')}</h3>
+			<RowList label={t('trunks.providers_elsewhere')}>
+				{#each picked.elsewhere as p (p.id)}
+					<ListRow
+						title={p.provider}
+						sub={t('trunks.product_in', { product: p.product, country: regionName(p.country) })}
+						chevron
+						onclick={() => void pick(p)}
+					/>
+				{/each}
+			</RowList>
+		{/if}
+		<div class="not-listed">
+			<RowList>
+				<ListRow
+					title={t('trunks.not_listed')}
+					sub={t('trunks.not_listed_sub')}
+					chevron
+					onclick={pickGeneric}
+				/>
+			</RowList>
+		</div>
 	{:else if step === 'template'}
 		{#if loadingTemplate}
 			<States kind="loading" message={t('trunks.template_loading')} />
@@ -314,48 +477,112 @@
 						/>
 					</FormSection>
 				{/if}
-				{#if transportOptions.length > 1}
-					<Field label={t('trunks.transport')} width="medium">
-						{#snippet children(f)}<Select
-								{...f}
-								options={transportOptions}
-								bind:value={tpl.values.transport}
-							/>{/snippet}
-					</Field>
+				{#if transportChoices.length > 1}
+					<FormSection
+						title={variant.transports.includes('tls') ? t('trunks.encryption') : t('trunks.transport')}
+					>
+						<ChoiceList
+							label={variant.transports.includes('tls') ? t('trunks.encryption') : t('trunks.transport')}
+							choices={transportChoices}
+							bind:value={tpl.values.transport}
+						/>
+					</FormSection>
 				{/if}
-				<FormSection title={t('trunks.account')}>
-					<p class="note">{t('trunks.account_note', { provider: chosen.provider })}</p>
-					{#if fieldIds.has('login')}{@render inputFor('login')}{/if}
-					{#if fieldIds.has('auth_login')}{@render inputFor('auth_login')}{/if}
-					{#if fieldIds.has('password')}
-						<Field label={labelOf('password')} error={tpl.errors.password} required={required('password')}>
-							{#snippet children(f)}<Input
-									{...f}
-									type="password"
-									autocomplete="new-password"
-									bind:value={tpl.values.password}
-								/>{/snippet}
-						</Field>
-					{/if}
-					{#if fieldIds.has('domain')}{@render inputFor('domain')}{/if}
-					{#if fieldIds.has('host')}{@render inputFor('host')}{/if}
-					{#if fieldIds.has('proxy')}{@render inputFor('proxy')}{/if}
-					{#if fieldIds.has('numbers')}
-						<Field
-							label={labelOf('numbers')}
-							hint={t('trunks.numbers_hint')}
-							error={tpl.errors.numbers}
-							required={required('numbers')}
-						>
-							{#snippet children(f)}<Textarea
-									{...f}
-									rows={3}
-									placeholder="+49 30 23125000"
-									bind:value={tpl.values.numbers}
-								/>{/snippet}
-						</Field>
-					{/if}
-				</FormSection>
+				{#if hasAccountFields}
+					<FormSection title={t('trunks.account')}>
+						<p class="note">{t('trunks.account_note', { provider: chosen.provider })}</p>
+						{#if fieldIds.has('login') && !(perNumber && perNumberIds.has('login'))}{@render inputFor(
+								'login'
+							)}{/if}
+						{#if fieldIds.has('auth_login')}{@render inputFor('auth_login')}{/if}
+						{#if fieldIds.has('password') && !(perNumber && perNumberIds.has('password'))}
+							<Field label={labelOf('password')} error={tpl.errors.password} required={required('password')}>
+								{#snippet children(f)}<Input
+										{...f}
+										type="password"
+										autocomplete="new-password"
+										bind:value={tpl.values.password}
+									/>{/snippet}
+							</Field>
+						{/if}
+						{#if fieldIds.has('domain')}{@render inputFor('domain')}{/if}
+						{#if fieldIds.has('host')}{@render inputFor('host')}{/if}
+						{#if fieldIds.has('proxy')}{@render inputFor('proxy')}{/if}
+						{#if fieldIds.has('numbers') && !perNumber}
+							<Field
+								label={labelOf('numbers')}
+								hint={t('trunks.numbers_hint')}
+								error={tpl.errors.numbers}
+								required={required('numbers')}
+							>
+								{#snippet children(f)}<Textarea
+										{...f}
+										rows={3}
+										placeholder="+49 30 23125000"
+										bind:value={tpl.values.numbers}
+									/>{/snippet}
+							</Field>
+						{/if}
+					</FormSection>
+				{/if}
+				{#if perNumber}
+					<FormSection title={t('trunks.numbers_title')}>
+						<p class="note">{t('trunks.per_number_note')}</p>
+						{#each rows as row, i (row.key)}
+							{@const e = rowErrors[row.key] ?? {}}
+							<div
+								class="number-row"
+								role="group"
+								aria-label={t('trunks.number_n', { n: formatNumber(i + 1) })}
+								data-row={row.key}
+							>
+								<Field
+									label={labelOf('numbers') === t('providers.fields.numbers')
+										? t('trunks.phone_number')
+										: labelOf('numbers')}
+									error={e.number}
+									required
+									width="medium"
+								>
+									{#snippet children(f)}<Input
+											{...f}
+											inputmode="tel"
+											autocomplete="off"
+											placeholder="+49 30 23125000"
+											bind:value={row.number}
+										/>{/snippet}
+								</Field>
+								{#if perNumberIds.has('login')}
+									<Field label={labelOf('login')} error={e.login} required={required('login')} width="medium">
+										{#snippet children(f)}<Input {...f} autocomplete="off" bind:value={row.login} />{/snippet}
+									</Field>
+								{/if}
+								{#if perNumberIds.has('password')}
+									<Field
+										label={labelOf('password')}
+										error={e.password}
+										required={required('password')}
+										width="medium"
+									>
+										{#snippet children(f)}<Input
+												{...f}
+												type="password"
+												autocomplete="new-password"
+												bind:value={row.password}
+											/>{/snippet}
+									</Field>
+								{/if}
+								{#if rows.length > 1}
+									<Button class="row-remove" onclick={() => void removeRow(row.key)}
+										>{t('trunks.remove_number', { n: formatNumber(i + 1) })}</Button
+									>
+								{/if}
+							</div>
+						{/each}
+						<Button onclick={() => void addRow()}>{t('trunks.add_number')}</Button>
+						<p class="note out">{t('trunks.per_number_out')}</p>
+					</FormSection>
+				{/if}
 				{#if notes.length}
 					<Notice tone="info" title={t('trunks.notes_title', { provider: chosen.provider })}>
 						<ul class="notes" lang="en">
@@ -522,9 +749,42 @@
 		gap: 0 var(--space-4);
 		margin-block-end: var(--space-3);
 	}
+	/* The search lines up with the country field, which keeps a field's gap under it */
+	.pick-row > :global(.search-wrapper) {
+		margin-block-end: var(--space-4);
+	}
 	.notes {
 		margin: 0;
 		padding-inline-start: 1.25em;
+	}
+	.group-title {
+		margin: var(--space-5) 0 var(--space-2);
+		font-size: var(--text-sm);
+		font-weight: 600;
+		color: var(--text-muted);
+	}
+	.not-listed {
+		margin-block-start: var(--space-5);
+	}
+	.number-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: 0 var(--space-4);
+		padding-block: var(--space-2);
+		border-bottom: 1px solid var(--rule);
+	}
+	.number-row:first-of-type {
+		border-top: 1px solid var(--rule);
+	}
+	.number-row + :global(.btn) {
+		margin-block-start: var(--space-3);
+	}
+	.number-row :global(.row-remove) {
+		margin-block-end: var(--space-3);
+	}
+	.out {
+		margin-block-start: var(--space-4);
 	}
 	.notes > li + li {
 		margin-block-start: var(--space-1);

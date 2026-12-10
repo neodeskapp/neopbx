@@ -7,6 +7,7 @@
 				"country": "DE",
 				"provider": "1&1 Versatel",
 				"product": "1&1 Voice SIP",
+				"aliases": ["Versatel", "1und1 Versatel"],
 				"sources": [
 					"https://fs.1und1.net/docs/produkt/1und1_voice_business/ex_beschreibungen/2195-lb_1und1_voice_sip.pdf",
 					"https://www.1und1.net/hilfe/sip"
@@ -14,24 +15,30 @@
 				"variants": [
 					{
 						"id": "registration",
+						"label_key": "",
 						"mode": "register",
+						"login_per_number": false,
 						"transports": ["udp", "tcp", "tls"],
+						"srtp_transports": ["tls"],
 						"recommended_transport": "",
 						"fields": [
 							{
 								"id": "login",
 								"label_key": "providers.fields.sip_user_number",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "password",
 								"label_key": "providers.fields.sip_password",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "numbers",
 								"label_key": "providers.fields.numbers",
-								"required": true
+								"required": true,
+								"per_number": false
 							}
 						]
 					}
@@ -42,6 +49,7 @@
 				"country": "DE",
 				"provider": "easybell",
 				"product": "SIP-Trunk",
+				"aliases": [],
 				"sources": [
 					"https://www.easybell.de/hilfe/telefon-konfiguration/allgemein/so-koennen-sie-telefonie-verschluesseln/",
 					"https://www.easybell.de/hilfe/telefon-konfiguration/ip-telefonanlagen-fuer-unsere-sip-trunks/antwort/asterisk-telefonanlagen/",
@@ -50,52 +58,65 @@
 				"variants": [
 					{
 						"id": "registration",
+						"label_key": "providers.variants.auth_same",
 						"mode": "register",
+						"login_per_number": false,
 						"transports": ["udp", "tcp", "tls"],
+						"srtp_transports": ["tls"],
 						"recommended_transport": "udp",
 						"fields": [
 							{
 								"id": "login",
 								"label_key": "providers.fields.sip_login",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "password",
 								"label_key": "providers.fields.sip_password",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "numbers",
 								"label_key": "providers.fields.numbers",
-								"required": true
+								"required": true,
+								"per_number": false
 							}
 						]
 					},
 					{
 						"id": "separate-auth",
+						"label_key": "providers.variants.auth_separate",
 						"mode": "register",
+						"login_per_number": false,
 						"transports": ["udp", "tcp", "tls"],
+						"srtp_transports": ["tls"],
 						"recommended_transport": "udp",
 						"fields": [
 							{
 								"id": "login",
 								"label_key": "providers.fields.sip_login",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "auth_login",
 								"label_key": "providers.fields.separate_sip_auth_user",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "password",
 								"label_key": "providers.fields.sip_password",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "numbers",
 								"label_key": "providers.fields.numbers",
-								"required": true
+								"required": true,
+								"per_number": false
 							}
 						]
 					}
@@ -106,28 +127,35 @@
 				"country": "DE",
 				"provider": "fonial",
 				"product": "SIP-Trunking",
+				"aliases": [],
 				"sources": ["https://www.fonial.de/hilfe/trunking/konfiguration-der-telefonanlagen/asterisk/"],
 				"variants": [
 					{
 						"id": "registration",
+						"label_key": "",
 						"mode": "register",
+						"login_per_number": false,
 						"transports": ["udp"],
+						"srtp_transports": [],
 						"recommended_transport": "",
 						"fields": [
 							{
 								"id": "login",
 								"label_key": "providers.fields.sip_login",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "password",
 								"label_key": "providers.fields.sip_password",
-								"required": true
+								"required": true,
+								"per_number": false
 							},
 							{
 								"id": "numbers",
 								"label_key": "providers.fields.numbers",
-								"required": true
+								"required": true,
+								"per_number": false
 							}
 						]
 					}
@@ -136,6 +164,7 @@
 		],
 		"total": 16,
 		"limit": 3,
-		"offset": 0
+		"offset": 0,
+		"country": "DE"
 	}
 }
