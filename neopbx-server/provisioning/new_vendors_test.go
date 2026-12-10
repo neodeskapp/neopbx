@@ -85,6 +85,21 @@ func fanvilParameters(t *testing.T, data []byte) map[string][]string {
 	return params
 }
 
+var _ = checksInjection("fanvil", injectionCheck{
+	model: "fanvil-v64", read: fanvilParameters,
+	unwritten: []string{"label", "admin_password", "key_label", "phonebook_name", "paging_label", "firmware_url"},
+})
+
+var _ = checksInjection("grandstream", injectionCheck{
+	model: "grandstream-grp2624",
+	read: func(t *testing.T, body []byte) map[string][]string {
+		_, params := grandstreamParameters(t, body)
+		return params
+	},
+	unwritten:   []string{"phonebook_name", "firmware_url"},
+	keyLabelMax: 32,
+})
+
 func TestFanvilAndGrandstreamModelChanges(t *testing.T) {
 	c, drivers := testDrivers(t)
 	render := func(id, mac string, change func(*Profile)) (FileSpec, []byte) {
