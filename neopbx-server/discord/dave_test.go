@@ -26,6 +26,9 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 		bends []discordfake.Bend
 		// act changes the call instead of a second speaker joining.
 		act func(f *discordfake.Fake)
+		// early: the gateway sends the next epoch's proposals before the
+		// transition in flight is executed, and two people join at once.
+		early bool
 	}{
 		{name: "commit twice", bends: []discordfake.Bend{{Op: 29, Twice: true}}},
 		{name: "commit late, after the transition", bends: []discordfake.Bend{{Op: 29, Delay: 2500 * time.Millisecond}}},
@@ -35,6 +38,7 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 		{name: "proposal lost", resyncs: true, bends: []discordfake.Bend{{Op: 27, Drop: true}}},
 		{name: "proposals twice", bends: []discordfake.Bend{{Op: 27, Twice: true}}},
 		{name: "proposal for someone the bot was not told about", resyncs: true, bends: []discordfake.Bend{{Op: 11, Delay: 1500 * time.Millisecond}}},
+		{name: "next epoch's proposals before the transition is executed", early: true},
 		{name: "group recreated while audio flows", act: func(f *discordfake.Fake) { f.RecreateGroup(discordfake.GuildID) }},
 	}
 	for _, tc := range cases {
@@ -54,10 +58,22 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 			for _, b := range tc.bends {
 				f.BendBot(b)
 			}
+			f.ProposeEarly(tc.early)
+			if tc.early {
+				// The bot's ready for the first join is not heard, so that
+				// transition stays announced for two seconds and the
+				// second join is proposed meanwhile.
+				f.IgnoreFromBot(23, 1)
+			}
 			if tc.act != nil {
 				tc.act(f)
 			} else {
 				s := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, bob, 1500)
+				defer s.Leave()
+				speakers = append(speakers, s)
+			}
+			if tc.early {
+				s := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000003", 1300)
 				defer s.Leave()
 				speakers = append(speakers, s)
 			}
@@ -71,6 +87,9 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 			}
 			if n := f.BotInvalids(); n > 0 && !tc.resyncs {
 				t.Fatalf("the bot resynced %d times for a fault it can take in place", n)
+			}
+			if log := logged(t); tc.early && log != "" && !strings.Contains(log, "proposals for the next epoch sent early") {
+				t.Fatalf("the gateway never sent proposals early, so the case shows nothing")
 			}
 			t.Logf("audio both ways again after %v", took.Round(10*time.Millisecond))
 		})

@@ -95,7 +95,15 @@ type Fake struct {
 	ignore map[int]int
 	// invalids counts the bot's invalid_commit_welcome messages.
 	invalids atomic.Int64
+	// early sends the next epoch's proposals before the announced
+	// transition is executed (ProposeEarly).
+	early atomic.Bool
 }
+
+// ProposeEarly makes the voice gateway send the proposals for the next
+// epoch while the transition before is announced but not executed, as
+// Discord may; the members hold them until the transition is executed.
+func (f *Fake) ProposeEarly(on bool) { f.early.Store(on) }
 
 // BotInvalids counts the times the bot told the voice gateway a commit or
 // welcome was invalid, each of which has it removed from the group and

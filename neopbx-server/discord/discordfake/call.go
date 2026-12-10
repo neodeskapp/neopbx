@@ -57,6 +57,9 @@ type call struct {
 	// removals are members to remove once no transition is in flight.
 	removals []string
 	pending  *transition
+	// ahead holds proposals for the next epoch sent while pending, an
+	// announced transition, waits for its execution (Fake.ProposeEarly).
+	ahead *transition
 	nextTID  uint16
 	// Transitions counts the executed transitions, for tests.
 	transitions int
@@ -295,9 +298,31 @@ func (c *call) keyPackage(u string, kp []byte) {
 // removals first, then the next member to add.
 func (c *call) process() {
 	c.dbg("process", "queue", c.queue, "removals", c.removals, "pending", c.pending != nil, "in_group", c.inGroup, "epoch", c.epoch)
-	if c.pending != nil {
+	if cur := c.pending; cur != nil {
+		if !c.v.f.early.Load() || !cur.committed || c.ahead != nil || len(c.staying()) < 2 {
+			return
+		}
+		// Discord may send the next epoch's proposals before the
+		// announced transition is executed; the members queue them.
+		c.pending = nil
+		c.propose(false)
+		c.ahead, c.pending = c.pending, cur
+		if c.ahead != nil {
+			c.dbg("proposals for the next epoch sent early", "adds", c.ahead.adds, "removes", c.ahead.removes)
+			if c.ahead.timer != nil {
+				c.ahead.timer.Stop()
+				c.ahead.timer = nil
+			}
+		}
 		return
 	}
+	c.propose(true)
+}
+
+// propose sends the next proposals: the removals first, then the next
+// member to add. mayReset allows the sole member reset when one member
+// would be left.
+func (c *call) propose(mayReset bool) {
 	var rm []string
 	for _, u := range c.removals {
 		if c.inGroup[u] {
@@ -314,6 +339,10 @@ func (c *call) process() {
 			}
 		}
 		rm = append(rm, gone...)
+		if len(stay) <= 1 && !mayReset {
+			c.removals = rm
+			return
+		}
 		if len(stay) <= 1 {
 			c.resetGroup(stay)
 		} else {
@@ -524,6 +553,10 @@ func (c *call) commitWelcome(u string, payload []byte) {
 		}
 		if len(t.waiting) == 0 {
 			c.execute()
+			return
+		}
+		if c.v.f.early.Load() {
+			c.process()
 		}
 	})
 }
@@ -572,6 +605,12 @@ func (c *call) execute() {
 	}
 	c.pending = nil
 	c.transitions++
+	if t := c.ahead; t != nil {
+		// Its proposals are out already; the members commit them now.
+		c.ahead, c.pending = nil, t
+		c.armTimeout(t)
+		return
+	}
 	c.process()
 }
 
@@ -600,7 +639,7 @@ func (c *call) recreate(lag time.Duration) {
 		if t := c.pending; t != nil && t.timer != nil {
 			t.timer.Stop()
 		}
-		c.pending, c.removals, c.queue = nil, nil, nil
+		c.pending, c.ahead, c.removals, c.queue = nil, nil, nil, nil
 		c.inGroup, c.leaves, c.epoch, c.kps = map[string]bool{}, map[string]uint32{}, 0, map[string][]byte{}
 		c.mu.Lock()
 		ms := make([]member, 0, len(c.members))

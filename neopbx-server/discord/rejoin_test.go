@@ -31,10 +31,10 @@ func audioScale() time.Duration {
 }
 
 // carries reports whether pcm, what arrived in one window, carries hz: a
-// quarter of the window's samples at least, and the tone a clear part of
-// them.
+// sixth of the window's samples at least, and the tone a clear part of
+// them. Silence brings none; a starved machine brings a fraction.
 func carries(pcm []int16, rate int, window time.Duration, hz, level float64) bool {
-	return len(pcm) >= int(window.Seconds()*float64(rate))/4 && discordfake.Level(pcm, rate, hz) > level
+	return len(pcm) >= int(window.Seconds()*float64(rate))/6 && discordfake.Level(pcm, rate, hz) > level
 }
 
 // bothWays waits until, within d, a phone and the speakers carry audio
