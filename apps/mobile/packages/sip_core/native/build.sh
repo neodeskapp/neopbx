@@ -111,6 +111,8 @@ ios-arm64|ios-sim-arm64)
 		-DCMAKE_FIND_ROOT_PATH_MODE_PACKAGE=BOTH
 		-DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=BOTH
 		-DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=BOTH
+		# Plain executables, not app bundles, for simctl spawn.
+		-DCMAKE_MACOSX_BUNDLE=OFF
 	)
 	modules="$modules;audiounit"
 	;;
@@ -170,9 +172,14 @@ build() { # name source-dir extra-args...
 			>> "$out/build-$name.log" 2>&1 || { tail -60 "$out/build-$name.log"; exit 1; }
 		mkdir -p "$prefix/lib" "$prefix/include"
 		cp "$dir/include/baresip.h" "$prefix/include/"
-		find "$out/build/$name" -maxdepth 2 \( -name libbaresip.a -o -name baresip.lib \) \
-			-exec cp {} "$prefix/lib/" \;
-		ls "$prefix/lib" | grep -q baresip || { say "no libbaresip after the build"; exit 1; }
+		find "$out/build/$name" -maxdepth 3 \( -name 'libbaresip.a' -o -name 'baresip.lib' \
+			-o -name 'libbaresip.lib' \) -exec cp {} "$prefix/lib/" \;
+		ls "$prefix/lib" | grep -q baresip || {
+			say "no libbaresip after the build; libraries in the build:"
+			find "$out/build/$name" \( -name '*.lib' -o -name '*.a' \) >&2
+			tail -30 "$out/build-$name.log"
+			exit 1
+		}
 		return
 	fi
 	cmake --build "$(p "$out/build/$name")" --config Release --parallel "$jobs" >> "$out/build-$name.log" 2>&1 ||
