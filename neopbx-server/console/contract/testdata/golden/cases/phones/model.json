@@ -112,12 +112,14 @@
        "y000000000096.cfg",
        "{mac}.cfg"
       ],
+      "firmware": "",
       "id": "<id>",
       "key_capacity": 207,
       "line_keys": 27,
       "lines": 16,
       "name": "T54W",
       "srtp": true,
+      "tested_firmware": "",
       "tls_versions": [
        "1.2",
        "1.3"

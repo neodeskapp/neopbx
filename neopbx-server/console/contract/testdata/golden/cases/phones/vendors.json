@@ -354,7 +354,7 @@
        {
         "client_certificate": true,
         "id": "<id>",
-        "models": 7,
+        "models": 26,
         "name": "Snom",
         "pnp": true,
         "redirect": "snom-sraps",
@@ -403,6 +403,31 @@
           "title": "Snom Service Hub: How to trigger the phone to reset or synchronize its settings via provisioning",
           "url": "https://service.snom.com/display/wiki/How+to+trigger+the+phone+to+reset+or+synchronize+its+settings+via+provisioning+-+mass+deployment",
           "version": "firmware 10.1"
+         },
+         {
+          "title": "Snom Service Hub: D3xx Function Key Index Ranges",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339854/D3xx+Function+Key+Index+Ranges",
+          "version": "page of 2021-08-02"
+         },
+         {
+          "title": "Snom Service Hub: D7xx Function Key Index Ranges",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339788/D7xx+Function+Key+Index+Ranges",
+          "version": "page of 2021-08-02"
+         },
+         {
+          "title": "Snom Service Hub: D86x Function Key Index Ranges",
+          "url": "https://service.snom.com/spaces/wiki/pages/234339777/D86x+Function+Key+Index+Ranges",
+          "version": "page of 2026-03-02"
+         },
+         {
+          "title": "Snom Service Hub: Datasheets (D120, D305, D315, D335, D345, D375, D712, D715, D725, D745, D765, D785, D810W, D812, D815W, D815WB, D862, D865, D892M, D895M)",
+          "url": "https://service.snom.com/spaces/wiki/pages/234332266/Datasheets",
+          "version": "page of 2026-06-17"
+         },
+         {
+          "title": "Snom Service Hub: release pages naming the last firmware of the end-of-life models (10.1.64.14 D120, 10.1.73.16 D305, D375 and D765, 10.1.57.14 D745, 10.1.175.10 D345 and D725, 10.1.184.14 D712, 10.1.198.19 D315, 10.1.215.13 D715)",
+          "url": "https://service.snom.com/spaces/wiki/pages/241402149/10.1.175.10+Release",
+          "version": "pages as of 2026-12-10"
          }
         ],
         "unconfirmed": [
