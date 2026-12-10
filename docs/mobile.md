@@ -842,6 +842,12 @@ What differs from a phone:
   says so before the password (`SignInProblem.noKeyring`). A keyring that is locked or missing
   when the app starts shows the same sentence with Try again, and the sign-in is kept. It talks to the Secret Service itself
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
+- A keyring that locks while a token refresh is on its way: the server has already spent the old
+  refresh token, so the new pair stays in memory and the session goes on with it
+  (`AppSessionManager`); it is stored again before the next refresh, and on a timer from 30
+  seconds up to ten minutes. A refresh waits at most five seconds for the store, and an unlock
+  prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
+  opens, the next start has only the spent token, and the person signs in again.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the

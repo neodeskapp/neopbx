@@ -518,7 +518,8 @@ typedef RawTransport = Future<ApiResponse> Function(
 
 /// Manages one phone system's DPoP app session: proof signing, clock-skew
 /// calibration, serialized token rotation (in-isolate and across isolates),
-/// persisting each new token pair before use, single lost-answer retry inside
+/// persisting each new token pair before use (kept in memory and stored again
+/// when the store refuses it for a while), single lost-answer retry inside
 /// the server's 20-second grace window, app-lock gating of refresh token use,
 /// and credential wipe only on explicit token invalidation or required update.
 class AppSessionManager {
@@ -538,6 +539,8 @@ class AppSessionManager {
     Random? random,
     this.proactiveRefreshMargin = const Duration(seconds: 60),
     this.graceWindow = const Duration(seconds: 20),
+    this.storeWait = const Duration(seconds: 5),
+    this.storeRetry = const Duration(seconds: 30),
   }) : _session = initialSession,
        _lock = lock ?? MemorySessionRefreshLock(),
        _clock = clock ?? DateTime.now,
@@ -556,6 +559,14 @@ class AppSessionManager {
   final DateTime Function() _clock;
   final Duration proactiveRefreshMargin;
   final Duration graceWindow;
+
+  /// How long a refresh waits for the store (a keyring's unlock prompt)
+  /// before it goes on with the new pair in memory.
+  final Duration storeWait;
+
+  /// The first wait before storing a refused pair again; it doubles up to
+  /// ten minutes.
+  final Duration storeRetry;
   final DpopProofBuilder _proofBuilder;
 
   AppSessionCredentials _session;
@@ -563,6 +574,20 @@ class AppSessionManager {
   Future<AppSessionCredentials>? _inFlight;
   bool _revoked = false;
   AppReachabilityBlock? _reachabilityBlock;
+
+  /// A rotated pair the store has not taken (a locked keyring, an unlock
+  /// prompt nobody answered). The server has already spent the refresh token
+  /// before it, so this pair is the only one that still works: the session
+  /// goes on with it, and it is stored again before the next refresh can
+  /// send a token.
+  AppSessionCredentials? _unsaved;
+  Future<bool> _storing = Future.value(true);
+  Timer? _storeTimer;
+  int _storeFailures = 0;
+  bool _disposed = false;
+
+  /// Whether the newest token pair waits for the store.
+  bool get hasUnsavedSession => _unsaved != null;
 
   String get sessionId => _session.sessionId;
   String get keyId => _session.keyId;
@@ -702,7 +727,7 @@ class AppSessionManager {
 
     // Re-read secure storage inside the cross-isolate lock: another isolate
     // may have already rotated while we waited.
-    var stored = await readStored();
+    var stored = await _readLatest();
     if (stored == null) {
       clearReachabilityBlock();
       await _triggerRevoked(AppSignOutReason.refreshRefused, null);
@@ -725,7 +750,7 @@ class AppSessionManager {
 
     // Re-check storage after the app-lock prompt in case another isolate
     // rotated while the unlock dialog was open.
-    stored = await readStored();
+    stored = await _readLatest();
     if (stored == null) {
       clearReachabilityBlock();
       await _triggerRevoked(AppSignOutReason.refreshRefused, null);
@@ -750,7 +775,7 @@ class AppSessionManager {
       // If this isolate was suspended across the lock lease and another isolate
       // rotated the refresh token in storage, adopt that rotation rather than
       // replaying the spent token.
-      final latest = await readStored();
+      final latest = await _readLatest();
       if (latest == null) {
         clearReachabilityBlock();
         await _triggerRevoked(AppSignOutReason.refreshRefused, null);
@@ -803,8 +828,12 @@ class AppSessionManager {
           throw ApiException(ApiFailure.badAnswer, status: response.status, message: 'missing token pair');
         }
         final next = AppSessionCredentials.fromPair(AppTokenPair.fromJson(data), keyId: _session.keyId);
-        // Save both new tokens atomically BEFORE using or exposing them.
-        await writeStored(next);
+        // Save both new tokens BEFORE using or exposing them. A store that
+        // refuses them (or keeps asking past [storeWait]) does not lose them:
+        // the old refresh token is spent, so they stay in memory and are
+        // stored again later.
+        _unsaved = next;
+        await _storeBounded();
         _session = next;
         clearReachabilityBlock();
         return next;
@@ -862,9 +891,56 @@ class AppSessionManager {
     }
   }
 
+  /// The stored pair, or the unsaved one while the store still refuses it:
+  /// the stored one is older and its refresh token spent.
+  Future<AppSessionCredentials?> _readLatest() async {
+    if (_unsaved != null && !await _storeBounded()) return _unsaved;
+    return readStored();
+  }
+
+  /// Stores the unsaved pair, one write at a time, the newest pair each time.
+  Future<bool> _store() {
+    final run = _storing.then((_) async {
+      final pending = _unsaved;
+      if (pending == null || _revoked) return true;
+      try {
+        await writeStored(pending);
+      } on Object {
+        _storeLater();
+        return false;
+      }
+      if (identical(_unsaved, pending)) {
+        _unsaved = null;
+        _storeFailures = 0;
+        _storeTimer?.cancel();
+        _storeTimer = null;
+      }
+      return _unsaved == null;
+    });
+    _storing = run;
+    return run;
+  }
+
+  /// [_store] for at most [storeWait]; the write goes on after that.
+  Future<bool> _storeBounded() => _store().timeout(storeWait, onTimeout: () => false);
+
+  void _storeLater() {
+    if (_disposed || _revoked || (_storeTimer?.isActive ?? false)) return;
+    final factor = 1 << _storeFailures.clamp(0, 5);
+    _storeFailures++;
+    final wait = storeRetry * factor;
+    const longest = Duration(minutes: 10);
+    _storeTimer = Timer(wait > longest ? longest : wait, () {
+      _storeTimer = null;
+      if (!_disposed) unawaited(_store());
+    });
+  }
+
   Future<void> _triggerRevoked(AppSignOutReason reason, ApiException? error) async {
     if (_revoked) return;
     _revoked = true;
+    _unsaved = null;
+    _storeTimer?.cancel();
     _reachabilityBlock = null;
     _proofBuilder.clearCache();
     await onRevoked(reason, error);
@@ -872,6 +948,8 @@ class AppSessionManager {
 
   /// Drops cached key material when closing the connection.
   void dispose() {
+    _disposed = true;
+    _storeTimer?.cancel();
     _proofBuilder.clearCache();
   }
 }

@@ -33,11 +33,19 @@ class SecretStoreException implements Exception {
 /// libsecret's C++ wrapper ends the whole process. Each secret is one item
 /// in the default collection with the attributes `application` and `key`.
 class LinuxSecretStore implements SecretStore {
-  LinuxSecretStore({DBusClient Function()? client, this.application = 'org.neopbx.app'})
-    : _newClient = client ?? DBusClient.session;
+  LinuxSecretStore({
+    DBusClient Function()? client,
+    this.application = 'org.neopbx.app',
+    this.promptTimeout = const Duration(minutes: 2),
+  }) : _newClient = client ?? DBusClient.session;
 
   final DBusClient Function() _newClient;
   final String application;
+
+  /// How long an unlock prompt may wait for the person. Past it the prompt
+  /// is dismissed and the keyring counts as locked, so nothing that waits
+  /// for a secret (a token refresh holds its lock) waits without end.
+  final Duration promptTimeout;
 
   static const _serviceName = 'org.freedesktop.secrets';
   static const _serviceIface = 'org.freedesktop.Secret.Service';
@@ -93,7 +101,8 @@ class LinuxSecretStore implements SecretStore {
   });
 
   /// Waits for a prompt the service asked the person (unlock, a new
-  /// keyring's password). A dismissed prompt is [SecretStoreFailure.locked].
+  /// keyring's password). A dismissed prompt, or one nobody answers within
+  /// [promptTimeout], is [SecretStoreFailure.locked].
   Future<DBusValue> _prompt(DBusObjectPath prompt) async {
     if (prompt == _none) return const DBusString('');
     final object = _object(prompt);
@@ -105,7 +114,17 @@ class LinuxSecretStore implements SecretStore {
     );
     final done = completed.first;
     await object.callMethod(_promptIface, 'Prompt', [const DBusString('')], replySignature: DBusSignature(''));
-    final signal = await done;
+    final DBusSignal signal;
+    try {
+      signal = await done.timeout(promptTimeout);
+    } on TimeoutException {
+      unawaited(
+        object
+            .callMethod(_promptIface, 'Dismiss', const [], replySignature: DBusSignature(''))
+            .then((_) {}, onError: (Object _) {}),
+      );
+      throw const SecretStoreException(SecretStoreFailure.locked, 'no answer to the unlock prompt');
+    }
     if (signal.values[0].asBoolean()) throw const SecretStoreException(SecretStoreFailure.locked, 'dismissed');
     return signal.values[1].asVariant();
   }
