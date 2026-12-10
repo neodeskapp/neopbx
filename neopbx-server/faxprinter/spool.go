@@ -36,7 +36,7 @@ type Spool struct {
 	// Queue is the spooler's queue of the account's printer; nil takes
 	// whatever lands in the file.
 	Queue SpoolQueue
-	// Tick is how often the spool looks; 0 is 500 ms.
+	// Tick is how often the spool looks; 0 is 100 ms.
 	Tick time.Duration
 }
 
@@ -44,6 +44,10 @@ type Spool struct {
 type SpoolQueue interface {
 	// Hold holds every job that came since, but the one released.
 	Hold(except uint32) error
+	// HoldAll holds every job, also those that failed while the spool was
+	// away: done before the spool folder comes back, so none of them
+	// writes over another.
+	HoldAll() error
 	// Waiting lists the jobs the spooler holds, in the order they came.
 	Waiting() ([]uint32, error)
 	// Release lets one job print.
@@ -66,6 +70,11 @@ const spoolGiveUp = 5 * time.Minute
 func (s *Spool) Run(stop <-chan struct{}) {
 	// What a program that ended while drawing left behind goes at start
 	_ = os.RemoveAll(s.Dir)
+	if s.Queue != nil {
+		if err := s.Queue.HoldAll(); err != nil {
+			s.log("spool: %v", err)
+		}
+	}
 	_ = os.MkdirAll(s.Dir, 0o700)
 	_ = os.MkdirAll(filepath.Dir(s.File), 0o700)
 	defer s.close()
@@ -77,9 +86,10 @@ func (s *Spool) Run(stop <-chan struct{}) {
 		}
 	}()
 	defer close(taken)
+	// Often enough to hold a job that came before the one ahead of it is done
 	tick := s.Tick
 	if tick == 0 {
-		tick = 500 * time.Millisecond
+		tick = 100 * time.Millisecond
 	}
 	t := time.NewTicker(tick)
 	defer t.Stop()

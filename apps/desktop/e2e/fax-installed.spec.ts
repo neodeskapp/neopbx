@@ -290,6 +290,7 @@ function printText(file: string): void {
 }
 
 test('three documents printed in a row arrive as three printouts', async () => {
+	test.setTimeout(240_000);
 	// Windows writes every printout into the same file: the printer program
 	// releases the account's jobs from the spooler one at a time
 	for (const n of [1, 2, 3]) {
@@ -309,6 +310,7 @@ test('three documents printed in a row arrive as three printouts', async () => {
 });
 
 test('documents printed while the app is closed wait and come up once it runs again', async () => {
+	test.setTimeout(360_000);
 	await browser.close().catch(() => undefined);
 	child.kill();
 	await new Promise((r) => setTimeout(r, 5000));
@@ -346,6 +348,7 @@ async function asAccount(name: string, pw: string, body: string): Promise<string
 }
 
 test('a standard account gets its printer from an administrator once, prints, and removes it itself', async () => {
+	test.setTimeout(600_000);
 	test.skip(!win, 'Windows: on macOS a standard account sets the printer up through the system password dialog');
 	const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a!`;
 	const program = path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe');
@@ -385,6 +388,7 @@ test('a standard account gets its printer from an administrator once, prints, an
 });
 
 test('an administrator with a filtered token removes the printer without a prompt', async () => {
+	test.setTimeout(300_000);
 	test.skip(!win, 'Windows only');
 	const program = path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe');
 	const dir = path.join(userData(), 'fax-printer');

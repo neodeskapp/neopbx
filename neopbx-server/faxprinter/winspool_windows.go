@@ -208,6 +208,25 @@ func (q *winQueue) jobs() (*spoolPrinter, []SpoolJob, error) {
 	return p, jobs, nil
 }
 
+// HoldAll pauses every job, also one the spooler failed to write while the
+// program was away (it shows as printing, with an error).
+func (q *winQueue) HoldAll() error {
+	p, jobs, err := q.jobs()
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	for _, j := range jobs {
+		if j.Status&(jobStatusPaused|jobDone) != 0 {
+			continue
+		}
+		if err := p.ControlJob(j.ID, jobControlPause); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // Hold pauses every job that came since, but the one released.
 func (q *winQueue) Hold(except uint32) error {
 	p, jobs, err := q.jobs()

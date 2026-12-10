@@ -432,6 +432,8 @@ type fakeSpooler struct {
 
 func (f *fakeSpooler) Hold(uint32) error { return nil }
 
+func (f *fakeSpooler) HoldAll() error { return nil }
+
 func (f *fakeSpooler) Waiting() ([]uint32, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -502,5 +504,68 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 	<-ended
 	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
 		t.Fatalf("the spool folder is still there: %v", err)
+	}
+}
+
+// retryingSpooler retries jobs that failed while the spool folder was away
+// as soon as it is back, one after the other into the one file, unless
+// they are held.
+type retryingSpooler struct {
+	*fakeSpooler
+	held bool
+}
+
+func (r *retryingSpooler) HoldAll() error {
+	r.mu.Lock()
+	r.held = true
+	r.mu.Unlock()
+	return nil
+}
+
+func (r *retryingSpooler) retry(stop <-chan struct{}) {
+	for {
+		select {
+		case <-stop:
+			return
+		case <-time.After(time.Millisecond):
+		}
+		r.mu.Lock()
+		if _, err := os.Stat(filepath.Dir(r.file)); err == nil && !r.held {
+			for _, id := range r.jobs {
+				_ = os.WriteFile(r.file, []byte(r.content[id]), 0o600)
+				delete(r.content, id)
+			}
+			r.jobs = nil
+		}
+		r.mu.Unlock()
+	}
+}
+
+// Two documents printed while the app was closed failed to be written (no
+// spool folder): when the spool starts they are held before the folder is
+// back, and come out as two printouts.
+func TestJobsPrintedWhileTheAppWasClosedComeOutOneByOne(t *testing.T) {
+	dir := t.TempDir()
+	page := pngPage(t, framedPage(8.27, 11.69, SpoolDPI, 1))
+	jobs := NewJobs()
+	ev, done := jobs.Subscribe()
+	defer done()
+	file := filepath.Join(dir, "spool", "printout.pdf")
+	q := &retryingSpooler{fakeSpooler: &fakeSpooler{file: file, jobs: []uint32{3, 4}, content: map[uint32]string{3: "%PDF one", 4: "%PDF two"}}}
+	stop := make(chan struct{})
+	defer close(stop)
+	go q.retry(stop)
+	sp := &Spool{File: file, Dir: filepath.Join(dir, "spool", "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
+		Render: func(pdf, out string) ([]string, error) {
+			f := filepath.Join(out, "page-0000.png")
+			return []string{f}, os.WriteFile(f, page, 0o600)
+		}}
+	go sp.Run(stop)
+	for range 2 {
+		select {
+		case <-ev:
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%d printouts of 2", len(jobs.List()))
+		}
 	}
 }
