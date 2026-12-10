@@ -11,8 +11,10 @@ import (
 	"math"
 	"net"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -77,6 +79,19 @@ func (b *logBuffer) String() string {
 	return b.buf.String()
 }
 
+// audioSlots limits how many tests that measure audio in real time run at
+// once: each runs a fake Discord, a bridge and Opus coders that must keep
+// up with 20 ms frames, so on a small or busy runner too many at once
+// measure the machine instead of the bridge. Half the CPUs, at least one.
+var audioSlots = make(chan struct{}, max(1, runtime.GOMAXPROCS(0)/2))
+
+// audioSlot waits for a slot and gives it back when the test ends. Call it
+// right after t.Parallel.
+func audioSlot(t *testing.T) {
+	audioSlots <- struct{}{}
+	t.Cleanup(func() { <-audioSlots })
+}
+
 func startFake(t *testing.T, o discordfake.Options) *discordfake.Fake {
 	t.Helper()
 	if o.Log == nil {
@@ -122,6 +137,10 @@ type phone struct {
 	muted bool
 	stop  chan struct{}
 	once  sync.Once
+	// sent counts the 20 ms frames the phone sent; uplink reads the
+	// link's frames from the phone and to Discord.
+	sent   atomic.Int64
+	uplink func() (fromPhone, toDiscord int64)
 }
 
 func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
@@ -137,7 +156,8 @@ func newPhone(t *testing.T, l *discord.Link, hz float64) *phone {
 	if _, err := conn.Write(append([]byte{0x01, 0x00, 0x10}, id...)); err != nil {
 		t.Fatal(err)
 	}
-	p := &phone{conn: conn, hz: hz, stop: make(chan struct{}), diag: func() string { return "" }}
+	p := &phone{conn: conn, hz: hz, stop: make(chan struct{}), diag: func() string { return "flow: " + discord.Flow(l) },
+		uplink: func() (int64, int64) { _, toDiscord := l.Stats(); return discord.FromPhone(l), toDiscord }}
 	go p.send()
 	go p.recv()
 	t.Cleanup(p.hangup)
@@ -151,6 +171,13 @@ func (p *phone) hangup() {
 		close(p.stop)
 		p.conn.Close()
 	})
+}
+
+// setTone changes the phone's tone.
+func (p *phone) setTone(hz float64) {
+	p.mu.Lock()
+	p.hz = hz
+	p.mu.Unlock()
 }
 
 func (p *phone) setMuted(m bool) {
@@ -170,7 +197,7 @@ func (p *phone) send() {
 		case <-tk.C:
 		}
 		p.mu.Lock()
-		muted, amp := p.muted, p.amp
+		muted, amp, hz := p.muted, p.amp, p.hz
 		p.mu.Unlock()
 		if amp == 0 {
 			amp = 8000
@@ -183,12 +210,13 @@ func (p *phone) send() {
 			if !muted {
 				v = amp * math.Sin(phase)
 			}
-			phase += 2 * math.Pi * p.hz / discord.SampleRate
+			phase += 2 * math.Pi * hz / discord.SampleRate
 			binary.LittleEndian.PutUint16(msg[3+2*i:], uint16(int16(v)))
 		}
 		if _, err := p.conn.Write(msg); err != nil {
 			return
 		}
+		p.sent.Add(1)
 	}
 }
 
@@ -579,5 +607,33 @@ func TestALateLeaveConfirmationDoesNotEndTheNextLink(t *testing.T) {
 	}
 	if second.Reason() != discord.ReasonBotRemoved {
 		t.Fatalf("the link ended with %q", second.Reason())
+	}
+}
+
+// When the uplink cannot keep up (a busy server), the callers' voice
+// reaches the channel late by a bounded delay: the oldest audio gives way
+// instead of the delay growing for the rest of the call (#1136).
+func TestASlowUplinkKeepsTheDelayDown(t *testing.T) {
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	waitFor(t, "end-to-end encryption", 10*time.Second, l.Ready)
+	p := newPhone(t, l, 1100)
+	speakerHears(t, alice, 1100)
+	// Each frame now takes 30 ms to go out, for three seconds.
+	discord.SlowUplink(l, 30*time.Millisecond)
+	time.Sleep(3 * time.Second)
+	p.setTone(1300)
+	switched := time.Now()
+	waitFor(t, "the speaker to hear the new tone", 5*time.Second, func() bool {
+		return discordfake.Level(alice.Heard(200*time.Millisecond), discordfake.SampleRate, 1300) > 0.2
+	})
+	if d := time.Since(switched); d > 800*time.Millisecond {
+		t.Fatalf("the channel heard the phone %v late (dropped %d frames to keep up)", d.Round(10*time.Millisecond), discord.PhoneDropped(l))
+	}
+	if discord.PhoneDropped(l) == 0 {
+		t.Fatal("the uplink dropped nothing although it could not keep up")
 	}
 }

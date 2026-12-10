@@ -531,15 +531,19 @@ func (v *voiceConn) readUDP() {
 			// Audio of someone whose SSRC was not announced yet.
 			continue
 		}
+		flow := v.dave.rep.flow
+		flow.add(user, func(c *flowCounts) { c.Arrived++ })
 		m, out, err := v.dave.decrypt(godave.UserID(user), p.Payload)
 		v.dave.decrypted(err == nil)
 		if err != nil {
+			flow.add(user, func(c *flowCounts) { c.NotDecrypted++ })
 			continue
 		}
 		f := voiceFrame{UserID: user, SSRC: p.SSRC, Seq: p.Seq, Timestamp: p.Timestamp, Opus: out[:m]}
 		select {
 		case v.frames <- f:
 		default:
+			flow.add(user, func(c *flowCounts) { c.QueueFull++ })
 		}
 	}
 }

@@ -26,15 +26,17 @@ type Speaker struct {
 	// cur is c for the DAVE session's callbacks.
 	cur atomic.Pointer[call]
 	// garble breaks the speaker's frames (SendUndecryptable).
-	garble  atomic.Bool
-	ssrc    uint32
-	dave    *davesession.Session
-	enc     *opus.Encoder
-	dec     *opus.Decoder
-	talking bool
-	heard   []int16
-	frames  int
-	sent    int
+	garble atomic.Bool
+	// undecrypted counts the bot's frames the speaker could not decrypt.
+	undecrypted atomic.Int64
+	ssrc        uint32
+	dave        *davesession.Session
+	enc         *opus.Encoder
+	dec         *opus.Decoder
+	talking     bool
+	heard       []int16
+	frames      int
+	sent        int
 	// tone are the speaker's Opus frames, encoded once and played in a
 	// loop, so the fake costs little time under the race detector.
 	tone   [][]byte
@@ -166,6 +168,9 @@ func (s *Speaker) Sent() int {
 	defer s.mu.Unlock()
 	return s.sent
 }
+
+// Undecrypted counts the bot's frames the speaker could not decrypt.
+func (s *Speaker) Undecrypted() int { return int(s.undecrypted.Load()) }
 
 // Clear forgets what the speaker heard so far.
 func (s *Speaker) Clear() {
@@ -387,7 +392,11 @@ func (s *Speaker) receive(frame []byte) {
 	}
 	out := make([]byte, d.MaxDecryptedFrameSize(godave.UserID(BotUserID), len(frame)))
 	n, err := d.Decrypt(godave.UserID(BotUserID), frame, out)
-	if err != nil || n <= 3 {
+	if err != nil {
+		s.undecrypted.Add(1)
+		return
+	}
+	if n <= 3 {
 		return
 	}
 	pcm := make([]int16, SampleRate/50*6)

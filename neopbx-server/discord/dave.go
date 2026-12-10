@@ -588,9 +588,11 @@ type daveReport struct {
 	// notDecrypted counts frames from the channel that neither the
 	// session nor the one it replaced could decrypt.
 	notDecrypted atomic.Uint64
+	// flow counts each speaker's frames on the way to the callers.
+	flow *flowStats
 }
 
-func newDaveReport() *daveReport { return &daveReport{started: time.Now()} }
+func newDaveReport() *daveReport { return &daveReport{started: time.Now(), flow: newFlowStats()} }
 
 func parseSnowflake(s string) (uint64, error) { return strconv.ParseUint(s, 10, 64) }
 

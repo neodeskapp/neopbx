@@ -72,7 +72,13 @@ type Link struct {
 
 	stats struct {
 		toPhone, toDiscord, fromPhone, fromDiscord atomic.Int64
+		// phoneDropped counts the callers' frames dropped because the
+		// uplink fell behind.
+		phoneDropped atomic.Int64
 	}
+	// uplinkWork, when set, makes the uplink take that much longer per
+	// frame (tests stand in a busy server with it).
+	uplinkWork atomic.Int64
 
 	once   sync.Once
 	reason Reason
@@ -348,7 +354,8 @@ func (l *Link) endErr(r Reason, err error) {
 		l.dave.log(l.bot.log, l.guild, l.channel)
 		l.bot.log.Info("left a Discord voice channel", "guild", l.guild, "channel", l.channel, "reason", string(r), "err", err,
 			"frames_from_asterisk", l.stats.fromPhone.Load(), "frames_to_discord", l.stats.toDiscord.Load(),
-			"frames_from_discord", l.stats.fromDiscord.Load(), "frames_to_asterisk", l.stats.toPhone.Load())
+			"frames_from_discord", l.stats.fromDiscord.Load(), "frames_to_asterisk", l.stats.toPhone.Load(),
+			"frames_from_asterisk_dropped", l.stats.phoneDropped.Load(), "speakers", l.dave.flow.String())
 		l.bot.mu.Lock()
 		if l.bot.leaving[l.guild] == l {
 			delete(l.bot.leaving, l.guild)
@@ -488,11 +495,8 @@ func (l *Link) uplink() {
 		l.connMu.Unlock()
 		l.bot.log.Info("Asterisk's audio for a Discord channel connected", "guild", l.guild, "from", conn.RemoteAddr().String())
 		pcm = pcm[:0]
-		for {
-			kind, payload, err := readAudioSocket(conn)
-			if err != nil {
-				break
-			}
+		for m := range l.readPhone(conn) {
+			kind, payload := m.kind, m.payload
 			switch kind {
 			case audioSocketHangup:
 				conn.Close()
@@ -509,6 +513,9 @@ func (l *Link) uplink() {
 				pcm = append(pcm[:0], pcm[FrameLen:]...)
 				for i, v := range frame {
 					stereo[2*i], stereo[2*i+1] = v, v
+				}
+				if d := l.uplinkWork.Load(); d > 0 {
+					time.Sleep(time.Duration(d))
 				}
 				opusFrame, err := enc.Encode(stereo, FrameLen)
 				if err != nil {
@@ -542,6 +549,51 @@ func (l *Link) uplink() {
 	}
 }
 
+// uplinkQueue is how many of Asterisk's messages wait for the uplink:
+// 200 ms of audio. When the uplink falls behind (a busy server), the
+// oldest audio is dropped, so the callers' voice reaches Discord late by
+// at most that much instead of later and later.
+const uplinkQueue = 10
+
+type phoneMsg struct {
+	kind    byte
+	payload []byte
+}
+
+// readPhone reads Asterisk's messages into a queue the uplink takes them
+// from; it is closed when the connection ends.
+func (l *Link) readPhone(conn net.Conn) <-chan phoneMsg {
+	q := make(chan phoneMsg, uplinkQueue)
+	go func() {
+		defer close(q)
+		for {
+			kind, payload, err := readAudioSocket(conn)
+			if err != nil {
+				return
+			}
+			m := phoneMsg{kind, payload}
+			select {
+			case q <- m:
+				continue
+			default:
+			}
+			// Full: the oldest message gives way.
+			select {
+			case old := <-q:
+				if old.kind == audioSocketSlin16 {
+					l.stats.phoneDropped.Add(1)
+				}
+			default:
+			}
+			select {
+			case q <- m:
+			default:
+			}
+		}
+	}()
+	return q
+}
+
 // hello reads the UUID Asterisk sends first and checks it is the link's.
 func (l *Link) hello(conn net.Conn) bool {
 	_ = conn.SetReadDeadline(time.Now().Add(5 * time.Second))
@@ -557,7 +609,7 @@ func (l *Link) hello(conn net.Conn) bool {
 // voice connection, a jitter buffer and decoder per speaker, the mix,
 // RTP to Asterisk every 20 ms.
 func (l *Link) downlink() {
-	mix := newMixer()
+	mix := newMixer(l.dave.flow)
 	t := time.NewTicker(FrameMillis * time.Millisecond)
 	defer t.Stop()
 	msg := make([]byte, 3+FrameLen*2)
@@ -569,14 +621,14 @@ func (l *Link) downlink() {
 			return
 		case <-l.swap:
 			// Another voice server: the speakers' SSRCs start over.
-			mix = newMixer()
+			mix = newMixer(l.dave.flow)
 			ssrcs = map[string]uint32{}
 		case f := <-vc.frames:
 			if l.stats.fromDiscord.Add(1) == 1 {
 				l.bot.log.Info("the Discord channel's audio arrived", "guild", l.guild, "user", f.UserID)
 			}
 			ssrcs[f.UserID] = f.SSRC
-			mix.push(f.SSRC, f.Seq, f.Opus)
+			mix.push(f.UserID, f.SSRC, f.Seq, f.Opus)
 		case user := <-vc.left:
 			if s, ok := ssrcs[user]; ok {
 				mix.drop(s)

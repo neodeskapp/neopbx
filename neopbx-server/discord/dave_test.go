@@ -36,6 +36,7 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			audioSlot(t)
 			f := startFake(t, discordfake.Options{})
 			alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
 			defer alice.Leave()
@@ -156,6 +157,7 @@ func TestDAVEThatCannotBeFixedEndsTheLinkAsLost(t *testing.T) {
 // no reason to resync.
 func TestTheChannelStaysAudibleWhileTheGroupIsRecreated(t *testing.T) {
 	t.Parallel()
+	audioSlot(t)
 	f := startFake(t, discordfake.Options{})
 	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
 	defer alice.Leave()
@@ -185,6 +187,7 @@ func TestTheChannelStaysAudibleWhileTheGroupIsRecreated(t *testing.T) {
 // still stay out of the log.
 func TestNoKeyMaterialInADebugLog(t *testing.T) {
 	t.Parallel()
+	audioSlot(t)
 	f := startFake(t, discordfake.Options{})
 	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
 	defer alice.Leave()
@@ -217,6 +220,7 @@ func TestNoKeyMaterialInADebugLog(t *testing.T) {
 // member is heard again once its frames are fine.
 func TestAMemberWhoseFramesNeverDecryptDoesNotMakeTheBotResyncForever(t *testing.T) {
 	t.Parallel()
+	audioSlot(t)
 	f := startFake(t, discordfake.Options{})
 	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
 	defer alice.Leave()
