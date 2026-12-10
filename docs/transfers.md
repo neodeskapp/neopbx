@@ -48,7 +48,9 @@ number) or from the API (`POST /api/calls/{id}/transfer` with `number`).
    emergency number to the emergency route. A number that leads nowhere, or the transferring
    extension itself, refuses the transfer: the phone is told so (NOTIFY with 603) and keeps its call,
    the API answers `transfer_refused`. A call the other party holds through the API is refused
-   the same way, with `call_held_by_other`, until that party resumes it.
+   the same way, with `call_held_by_other`, until that party resumes it. A Refer-To URI of another
+   domain counts by its number: the host is not looked at, as for a call (calling.md, "Numbers in
+   SIP URIs").
 2. The transferring leg is hung up with the result `transferred`, and the talk segment closes with the
    same word. The phone is told the transfer worked (NOTIFY with 200).
 3. The other party stays in the call's bridge and hears music on hold while the target rings. The

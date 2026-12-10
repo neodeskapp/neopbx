@@ -7142,6 +7142,7 @@
     "filter_any": "Alle Telefone",
     "filters_clear": "Filter zurücksetzen",
     "firmware": "Firmware",
+    "firmware_needed": "Diese Firmware ist zu alt, um Einstellungen sicher abzurufen: Aktualisiere das Telefon auf {version} oder neuer.",
     "first_contact": "Erster Kontakt",
     "first_contact_hint": "Fenster gibt die Dateien eines Telefons aus, solange sein Fenster offen ist, danach nur an die Adressen, die es benutzt hat.",
     "first_contact_open": "Jeder mit der URL",
