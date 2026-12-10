@@ -3,6 +3,7 @@ package engine
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/asterisk"
@@ -108,7 +109,7 @@ func (c *Call) startPendingAnswer(req AnswerPendingRequest) (AnswerPendingState,
 	if c.state == CallEnded || c.app == nil {
 		return AnswerPendingState{}, ErrCallNotFound
 	}
-	if c.heldGiveUp != nil {
+	if len(c.noAnswerWaits) > 0 {
 		// The ring time is over and the call waits only for the phones
 		// that pressed Answer in time; a later one would keep it ringing.
 		return AnswerPendingState{}, ErrCallNotRinging
@@ -183,7 +184,7 @@ func (c *Call) startPendingAnswer(req AnswerPendingRequest) (AnswerPendingState,
 		if !leg.Gone {
 			c.Hangup(leg, asterisk.CauseNormal, LegNoAnswer)
 		}
-		c.releaseGiveUp()
+		c.releaseWaits()
 		c.saveIfDirty()
 	})
 	c.Logger().Info("answering pending call", "device", dev.ID, "extension", req.ExtensionID)
@@ -225,42 +226,77 @@ func (c *Call) pendingAnswerEvent(pa *pendingAnswer, _ asterisk.Event) {
 	if leg.Gone {
 		c.cancelTimer(&pa.ring)
 		delete(c.pendingAnswers, leg)
-		c.releaseGiveUp()
+		c.releaseWaits()
 	}
 }
 
-// heldGiveUp is the give-up of an application that waits for a pending
-// answer. The person pressed Answer on a woken phone, which then starts,
-// registers and answers the leg AnswerPending dialed: seconds a phone
-// needs, which may run past the ring time. A "no answer" then waits for
-// that leg (as long as its own ring time at most) instead of sending the
-// call on to voicemail or a forward while the phone connects (#929). The
+// A phone that a push woke and whose person pressed Answer asks for the
+// call with AnswerPending; it then starts, registers and answers the leg
+// AnswerPending dialed: seconds a phone needs, which may run past the ring
+// time. An application that would act on "no answer" meanwhile (close the
+// ringing's records, tell the live board, send the call to a forward, the
+// next member or destination, or end it) would drop that phone although
+// its person answered in time (#929, #1075). So every such step goes
+// through AwaitPendingAnswer, which holds it while such a leg rings. The
 // application's other devices ring on meanwhile.
-type heldGiveUp struct {
-	outcome Outcome
-	cause   asterisk.Cause
+//
+// Nothing rings without end: a wait lasts while legs that AnswerPending
+// dialed before it still ring, each for its own ring time at most, and
+// while any wait is set AnswerPending refuses further phones.
+
+// noAnswerWait is a step of the application held by AwaitPendingAnswer.
+type noAnswerWait struct {
+	extensionID string
+	then        func()
+}
+
+// AwaitPendingAnswer holds a step an application takes at "no answer"
+// while a phone of extensionID ("" for any) whose person pressed Answer
+// still rings for the call. It then reports true and runs then once no
+// such leg is left; the application does nothing else until then. An
+// answer, Connect, Enter and End drop the step. Without such a leg it
+// reports false, and the application goes on at once.
+func (c *Call) AwaitPendingAnswer(extensionID string, then func()) bool {
+	if c.ended || !c.answerPendingFor(extensionID) {
+		return false
+	}
+	c.noAnswerWaits = append(c.noAnswerWaits, &noAnswerWait{extensionID: extensionID, then: then})
+	c.Logger().Info("no answer waits for a woken phone that answers", "extension", extensionID)
+	return true
 }
 
 // answerPending reports whether a leg AnswerPending dialed still rings.
-func (c *Call) answerPending() bool {
+func (c *Call) answerPending() bool { return c.answerPendingFor("") }
+
+// answerPendingFor reports whether a leg AnswerPending dialed for a device
+// of extensionID ("" for any) still rings.
+func (c *Call) answerPendingFor(extensionID string) bool {
 	for leg := range c.pendingAnswers {
-		if !leg.Gone {
+		if !leg.Gone && (extensionID == "" || leg.Device.ExtensionID == extensionID) {
 			return true
 		}
 	}
 	return false
 }
 
-// releaseGiveUp gives up as the application asked once no pending answer
-// is left: the woken phone did not answer in its time.
-func (c *Call) releaseGiveUp() {
-	g := c.heldGiveUp
-	if g == nil || c.ended || c.answerPending() {
-		return
+// releaseWaits runs the held steps whose phones are gone, oldest first. A
+// step may enter another application or end the call, which drops the
+// steps after it.
+func (c *Call) releaseWaits() {
+	for !c.ended {
+		i := slices.IndexFunc(c.noAnswerWaits, func(w *noAnswerWait) bool { return !c.answerPendingFor(w.extensionID) })
+		if i < 0 {
+			return
+		}
+		w := c.noAnswerWaits[i]
+		c.noAnswerWaits = slices.Delete(c.noAnswerWaits, i, i+1)
+		w.then()
 	}
-	c.heldGiveUp = nil
-	c.GiveUp(g.outcome, g.cause)
 }
+
+// dropWaits forgets the held steps: the call was answered, moved on or
+// ended.
+func (c *Call) dropWaits() { c.noAnswerWaits = nil }
 
 // abortPendingAnswers cancels any in-flight AnswerPending dials except winner.
 func (c *Call) abortPendingAnswers(winner *Leg, answered bool) {
@@ -296,6 +332,7 @@ func (c *Call) abortPendingAnswersFor(deviceIDs []string, declined bool) {
 	if declined {
 		cause, result = asterisk.CauseAnsweredElsewhere, LegDeclinedElsewhere
 	}
+	stopped := false
 	for leg, pa := range c.pendingAnswers {
 		if !stop[pa.deviceID] {
 			continue
@@ -305,5 +342,17 @@ func (c *Call) abortPendingAnswersFor(deviceIDs []string, declined bool) {
 		if !leg.Gone {
 			c.Hangup(leg, cause, result)
 		}
+		stopped = true
+	}
+	if stopped && len(c.noAnswerWaits) > 0 {
+		// A held step waited for these phones. It runs once the caller
+		// of this (an application's event, a decline) is done, not in
+		// the middle of it.
+		c.e.after(0, func() {
+			if !c.ended {
+				c.releaseWaits()
+				c.saveIfDirty()
+			}
+		})
 	}
 }

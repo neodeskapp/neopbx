@@ -832,7 +832,15 @@ in one sentence that calls arrive only while the app is open (`pushAvailableProv
    answered elsewhere when the item is gone.
 4. Answer on the call screen, the notification or the lock screen calls `handleWake`: SIP
    registers, `POST /api/me/calls/{id}/answer` asks the server to ring this device with
-   `X-NeoPBX-Take`, and that INVITE is answered at once and bound to the ringing call.
+   `X-NeoPBX-Take`, and that INVITE is answered at once and bound to the ringing call. When the
+   ring time ends while that device connects, nothing moves on at "no answer" until it answered or
+   its own ring time is over: not the person's forward on no answer or voicemail, not a ring
+   group's next member, no-answer destination or live state, not a queue's missed offer or
+   maximum wait. The person's other devices ring on meanwhile, and the call's records and the
+   queue's counts say answered when it answers. An Answer that arrives after the ring time ended
+   is refused (`call_not_ringing`), so the call cannot ring on without end; a decline on that
+   device ends the wait at once. Every application takes this step through
+   `engine.Call.AwaitPendingAnswer`.
 5. While it rings, the app asks for the item every 4 seconds and ends the call when it stops
    ringing (the `ended_elsewhere` wake does the same at once on Android); after 90 seconds
    without news it ends as unanswered. When three reads in a row reach no server (about 12

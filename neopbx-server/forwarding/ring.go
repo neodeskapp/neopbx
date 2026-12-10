@@ -397,6 +397,10 @@ func outcomeOf(cond Condition) (engine.Outcome, asterisk.Cause) {
 // closing is the result of the segment that ends (the ringing); "" when
 // nothing rang.
 func (r *ringer) apply(c *engine.Call, cond Condition, closing string) {
+	if cond == NoAnswer && c.AwaitPendingAnswer("", func() { r.apply(c, cond, closing) }) {
+		// A woken phone whose person pressed Answer still connects.
+		return
+	}
 	outcome, cause := outcomeOf(cond)
 	if r.mobileOnly {
 		c.GiveUp(outcome, cause)
