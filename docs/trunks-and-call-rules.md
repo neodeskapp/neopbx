@@ -106,9 +106,10 @@ shows first.
 | Switzerland | 112, 117, 118, 142, 143, 144, 145, 147, 1414, 1415 | AEFV Art. 28, 28a and 29 (BAKOM) |
 
 Each country's number plan is a file in `neopbx-server/numbering/countries/` with its sources; the
-emergency numbers are in it and, for Asterisk, in `astconf/emergency_numbers.json`
-(`TestEveryCountryHasItsEmergencyNumbersAndTones` keeps the two the same). An outside-line 0 in
-front of an emergency number ("0133") still reaches it. The list holds every number a line must
+emergency numbers are in it, and the engine and Asterisk's failsafe both take them from there, in
+every form the plan gives (see [calling.md](calling.md)): "0133", "+43 133" and "0043 (0) 133"
+reach 133 like the bare number, while a longer number that starts with one ("1330") is an ordinary
+call. The list holds every number a line must
 reach directly, not only the emergency services in the narrow sense: Austria's help lines of § 18
 (141, 142, 147) and Switzerland's help lines (142 victim support, 143, 145 poison, 147) and air
 rescue (1414 Rega, 1415 Air-Glaciers). A call limit, a lock or barring never stops them.
