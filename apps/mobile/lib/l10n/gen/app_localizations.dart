@@ -475,6 +475,30 @@ abstract class AppLocalizations {
   /// **'Join'**
   String get callJoin;
 
+  /// Product key mobile.call.key_off_on_hold
+  ///
+  /// In en, this message translates to:
+  /// **'Works once you resume the call'**
+  String get callKeyOffOnHold;
+
+  /// Product key mobile.call.key_off_reconnecting
+  ///
+  /// In en, this message translates to:
+  /// **'Works again once the call is back'**
+  String get callKeyOffReconnecting;
+
+  /// Product key mobile.call.key_off_two_calls
+  ///
+  /// In en, this message translates to:
+  /// **'Works with one call: join or end the other first'**
+  String get callKeyOffTwoCalls;
+
+  /// Product key mobile.call.key_off_until_answered
+  ///
+  /// In en, this message translates to:
+  /// **'Works once the call is answered'**
+  String get callKeyOffUntilAnswered;
+
   /// Product key mobile.call.mic_open
   ///
   /// In en, this message translates to:
@@ -2767,6 +2791,18 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteLabel;
 
+  /// Product key mobile.desktop.app_lock_hint
+  ///
+  /// In en, this message translates to:
+  /// **'Locks opening the app with Windows Hello, Touch ID or the computer\'s password. Incoming calls and notifications still appear.'**
+  String get desktopAppLockHint;
+
+  /// Product key mobile.desktop.app_lock_unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Set up Windows Hello or Touch ID on this computer first.'**
+  String get desktopAppLockUnavailable;
+
   /// Product key mobile.desktop.link_from
   ///
   /// In en, this message translates to:
@@ -2791,11 +2827,71 @@ abstract class AppLocalizations {
   /// **'Call from phone link'**
   String get desktopLinkTitle;
 
+  /// Product key mobile.desktop.name_on_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Name on this computer'**
+  String get desktopNameOnComputer;
+
+  /// Product key mobile.desktop.notify_permission_off
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are off in the computer\'s settings.'**
+  String get desktopNotifyPermissionOff;
+
   /// Product key mobile.desktop.open_links
   ///
   /// In en, this message translates to:
   /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
   String get desktopOpenLinks;
+
+  /// Product key mobile.desktop.open_system_settings
+  ///
+  /// In en, this message translates to:
+  /// **'Open system settings'**
+  String get desktopOpenSystemSettings;
+
+  /// Product key mobile.desktop.remove_from_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this computer'**
+  String get desktopRemoveFromComputer;
+
+  /// Product key mobile.desktop.ring_tone_system
+  ///
+  /// In en, this message translates to:
+  /// **'Default'**
+  String get desktopRingToneSystem;
+
+  /// Product key mobile.desktop.same_as_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the computer'**
+  String get desktopSameAsComputer;
+
+  /// Product key mobile.desktop.sessions_end_this_computer
+  ///
+  /// In en, this message translates to:
+  /// **'This signs this computer out of this phone system. You can sign in again later.'**
+  String get desktopSessionsEndThisComputer;
+
+  /// Product key mobile.desktop.sessions_this_computer
+  ///
+  /// In en, this message translates to:
+  /// **'This computer'**
+  String get desktopSessionsThisComputer;
+
+  /// Product key mobile.desktop.sign_out_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of this computer'**
+  String get desktopSignOutComputer;
+
+  /// Product key mobile.desktop.sign_out_computer_confirm
+  ///
+  /// In en, this message translates to:
+  /// **'You will stop getting calls from {name} on this computer until you sign in again.'**
+  String desktopSignOutComputerConfirm(String name);
 
   /// Product key desktop.settings_launch
   ///
@@ -2808,6 +2904,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start and phone links'**
   String get desktopStartTitle;
+
+  /// Product key mobile.desktop.strip_ask_before_call
+  ///
+  /// In en, this message translates to:
+  /// **'Ask before calling from the strip'**
+  String get desktopStripAskBeforeCall;
+
+  /// Product key mobile.desktop.strip_call_person
+  ///
+  /// In en, this message translates to:
+  /// **'Call {name}?'**
+  String desktopStripCallPerson(String name);
+
+  /// Product key mobile.desktop.strip_edge
+  ///
+  /// In en, this message translates to:
+  /// **'Screen edge'**
+  String get desktopStripEdge;
+
+  /// Product key mobile.desktop.strip_edge_left
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get desktopStripEdgeLeft;
+
+  /// Product key mobile.desktop.strip_edge_right
+  ///
+  /// In en, this message translates to:
+  /// **'Right'**
+  String get desktopStripEdgeRight;
+
+  /// Product key mobile.desktop.strip_fold
+  ///
+  /// In en, this message translates to:
+  /// **'Fold in'**
+  String get desktopStripFold;
+
+  /// Product key mobile.desktop.strip_mac_covers
+  ///
+  /// In en, this message translates to:
+  /// **'macOS keeps no screen edge free for apps, so other windows can go under NeoPBX.'**
+  String get desktopStripMacCovers;
+
+  /// Product key mobile.desktop.strip_no_dock
+  ///
+  /// In en, this message translates to:
+  /// **'This desktop does not let apps keep a place at the screen edge, so NeoPBX opens as a normal window.'**
+  String get desktopStripNoDock;
+
+  /// Product key mobile.desktop.strip_open
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get desktopStripOpen;
+
+  /// Product key mobile.desktop.strip_search
+  ///
+  /// In en, this message translates to:
+  /// **'Name or number'**
+  String get desktopStripSearch;
 
   /// Product key mobile.dial.call_again
   ///

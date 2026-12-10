@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,11 @@ import 'settings_providers.dart';
 /// language, status and forwarding, calls, notifications, security and about.
 /// Two balanced columns on a tablet.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onClose});
+
+  /// Closes the page where it is not a route of its own (the desktop's
+  /// column); null pops the route.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -59,7 +64,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return;
     }
     if (!supported) {
-      setState(() => _securityNotice = l10n.settingsAppLockUnavailable);
+      setState(
+        () => _securityNotice = isDesktopPlatform ? l10n.desktopAppLockUnavailable : l10n.settingsAppLockUnavailable,
+      );
       return;
     }
     final ok = await ref
@@ -182,7 +189,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 const Hairline(),
                 OptionRow(
-                  title: l10n.settingsSameAsPhone,
+                  title: isDesktopPlatform ? l10n.desktopSameAsComputer : l10n.settingsSameAsPhone,
                   selected: locale == null,
                   onPressed: () => unawaited(ref.read(localeProvider.notifier).set(null)),
                 ),
@@ -250,9 +257,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final yes = await showNeoSheet<bool>(
       context: context,
       builder: (context, bottom) => NeoSheet(
-        title: l10n.settingsSignOutPhone,
+        title: isDesktopPlatform ? l10n.desktopSignOutComputer : l10n.settingsSignOutPhone,
         bottom: bottom,
-        body: Text(l10n.settingsSignOutPhoneConfirm(activeName), style: NeoText.body.copyWith(color: context.neo.ink)),
+        body: Text(
+          isDesktopPlatform
+              ? l10n.desktopSignOutComputerConfirm(activeName)
+              : l10n.settingsSignOutPhoneConfirm(activeName),
+          style: NeoText.body.copyWith(color: context.neo.ink),
+        ),
         actions: [
           NeoButton(label: l10n.cancel, height: bottom ? 48 : 44, onPressed: () => Navigator.of(context).pop(false)),
           NeoButton(
@@ -361,7 +373,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       GroupLabel(l10n.settingsAppearance),
       const Hairline(),
       for (final (m, label) in [
-        (ThemeMode.system, l10n.settingsSameAsPhone),
+        (ThemeMode.system, (isDesktopPlatform ? l10n.desktopSameAsComputer : l10n.settingsSameAsPhone)),
         (ThemeMode.light, l10n.themeLight),
         (ThemeMode.dark, l10n.themeDark),
       ])
@@ -370,7 +382,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         builder: (anchor) => NeoRow(
           leading: const Icon(NeoIcons.language),
           title: l10n.settingsLanguage,
-          subtitle: locale == null ? l10n.settingsSameAsPhone : (localeNames[localeTag(locale)] ?? localeTag(locale)),
+          subtitle: locale == null
+              ? (isDesktopPlatform ? l10n.desktopSameAsComputer : l10n.settingsSameAsPhone)
+              : (localeNames[localeTag(locale)] ?? localeTag(locale)),
           trailing: const Icon(NeoIcons.next),
           onPressed: () => _pickLanguage(anchor),
         ),
@@ -411,23 +425,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onPressed: () => _pickRingTone(anchor, callSettings),
         ),
       ),
-      LineRow(
-        icon: NeoIcons.mobile,
-        label: l10n.settingsVibration,
-        switchValue: callSettings.vibration,
-        onPressed: () => unawaited(
-          ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(vibration: !s.vibration)),
+      // A computer neither vibrates nor has an earpiece.
+      if (!isDesktopPlatform)
+        LineRow(
+          icon: NeoIcons.mobile,
+          label: l10n.settingsVibration,
+          switchValue: callSettings.vibration,
+          onPressed: () => unawaited(
+            ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(vibration: !s.vibration)),
+          ),
         ),
-      ),
-      Builder(
-        builder: (anchor) => NeoRow(
-          leading: const Icon(NeoIcons.audio),
-          title: l10n.settingsDefaultRoute,
-          subtitle: _routeLabel(l10n, callSettings.defaultRoute),
-          trailing: const Icon(NeoIcons.next),
-          onPressed: () => _pickDefaultRoute(anchor, callSettings),
+      if (!isDesktopPlatform)
+        Builder(
+          builder: (anchor) => NeoRow(
+            leading: const Icon(NeoIcons.audio),
+            title: l10n.settingsDefaultRoute,
+            subtitle: _routeLabel(l10n, callSettings.defaultRoute),
+            trailing: const Icon(NeoIcons.next),
+            onPressed: () => _pickDefaultRoute(anchor, callSettings),
+          ),
         ),
-      ),
       LineRow(
         icon: NeoIcons.call,
         label: l10n.settingsCallWaiting,
@@ -436,16 +453,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(callWaiting: !s.callWaiting)),
         ),
       ),
-      LineRow(
-        icon: NeoIcons.recent,
-        label: l10n.settingsPhoneCallList,
-        switchValue: callSettings.showInPhoneCallList,
-        onPressed: () => unawaited(
-          ref
-              .read(callSettingsProvider.notifier)
-              .updateSettings((s) => s.copyWith(showInPhoneCallList: !s.showInPhoneCallList)),
+      // A computer has no call list of its own.
+      if (!isDesktopPlatform)
+        LineRow(
+          icon: NeoIcons.recent,
+          label: l10n.settingsPhoneCallList,
+          switchValue: callSettings.showInPhoneCallList,
+          onPressed: () => unawaited(
+            ref
+                .read(callSettingsProvider.notifier)
+                .updateSettings((s) => s.copyWith(showInPhoneCallList: !s.showInPhoneCallList)),
+          ),
         ),
-      ),
       LineRow(
         icon: NeoIcons.noise,
         label: l10n.settingsNoiseDefault,
@@ -498,7 +517,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ? Icon(NeoIcons.check, color: c.ink)
             : NeoTextButton(
                 label: notifyPermission == PermissionState.denied
-                    ? l10n.settingsOpenPhoneSettings
+                    ? (isDesktopPlatform ? l10n.desktopOpenSystemSettings : l10n.settingsOpenPhoneSettings)
                     : l10n.settingsAllowNotifications,
                 onPressed: () {
                   if (notifyPermission == PermissionState.denied) {
@@ -560,31 +579,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final securityItems = <Widget>[
       GroupLabel(l10n.settingsSecurity),
       const Hairline(),
-      LineRow(
-        icon: NeoIcons.lock,
-        label: l10n.settingsAppLock,
-        switchValue: appLock.enabled,
-        onPressed: () => unawaited(_toggleAppLock(!appLock.enabled)),
-      ),
-      Padding(
-        padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
-        child: Text(l10n.settingsAppLockHint, style: NeoText.caption.copyWith(color: c.ink2)),
-      ),
-      if (_securityNotice != null)
-        Padding(
-          padding: const EdgeInsets.only(bottom: NeoSpace.s2),
-          child: NoticeBox(icon: NeoIcons.problem, text: _securityNotice!),
+      // Linux has no system lock (Windows Hello, Touch ID, a phone's) for it.
+      if (defaultTargetPlatform != TargetPlatform.linux) ...[
+        LineRow(
+          icon: NeoIcons.lock,
+          label: l10n.settingsAppLock,
+          switchValue: appLock.enabled,
+          onPressed: () => unawaited(_toggleAppLock(!appLock.enabled)),
         ),
-      if (appLock.enabled)
-        Builder(
-          builder: (anchor) => NeoRow(
-            leading: const Icon(NeoIcons.lock),
-            title: l10n.settingsAppLockAfter,
-            subtitle: _lockTimeoutLabel(l10n, appLock.timeoutSeconds),
-            trailing: const Icon(NeoIcons.next),
-            onPressed: () => _pickLockTimeout(anchor, appLock),
+        Padding(
+          padding: const EdgeInsets.only(top: NeoSpace.s1, bottom: NeoSpace.s1),
+          child: Text(
+            isDesktopPlatform ? l10n.desktopAppLockHint : l10n.settingsAppLockHint,
+            style: NeoText.caption.copyWith(color: c.ink2),
           ),
         ),
+        if (_securityNotice != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: NeoSpace.s2),
+            child: NoticeBox(icon: NeoIcons.problem, text: _securityNotice!),
+          ),
+        if (appLock.enabled)
+          Builder(
+            builder: (anchor) => NeoRow(
+              leading: const Icon(NeoIcons.lock),
+              title: l10n.settingsAppLockAfter,
+              subtitle: _lockTimeoutLabel(l10n, appLock.timeoutSeconds),
+              trailing: const Icon(NeoIcons.next),
+              onPressed: () => _pickLockTimeout(anchor, appLock),
+            ),
+          ),
+      ],
       NeoRow(
         leading: const Icon(NeoIcons.move),
         title: l10n.settingsSessionsAndDevices,
@@ -596,7 +621,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Align(
           alignment: AlignmentDirectional.centerStart,
           child: NeoButton(
-            label: l10n.settingsSignOutPhone,
+            label: isDesktopPlatform ? l10n.desktopSignOutComputer : l10n.settingsSignOutPhone,
             icon: NeoIcons.signOut,
             onPressed: systems.systems.any((s) => s.signedIn) ? _confirmSignOutPhone : null,
           ),
@@ -649,7 +674,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: ListView(
               padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s7),
               children: [
-                PageBar(backLabel: l10n.settingsClose, onBack: () => context.pop()),
+                PageBar(backLabel: l10n.settingsClose, onBack: widget.onClose ?? () => context.pop()),
                 PageTitle(l10n.settingsTitle),
                 if (isTablet)
                   Row(
@@ -746,7 +771,7 @@ class _SystemRow extends ConsumerWidget {
               if (total > 1 && index < total - 1)
                 NeoTextButton(label: l10n.settingsMoveDown, onPressed: () => controller.reorder(index, index + 1)),
               NeoButton(
-                label: l10n.settingsRemove,
+                label: isDesktopPlatform ? l10n.desktopRemoveFromComputer : l10n.settingsRemove,
                 icon: NeoIcons.remove,
                 onPressed: () => _confirmRemove(context, ref),
               ),
@@ -779,7 +804,7 @@ class _SystemRow extends ConsumerWidget {
         actions: [
           NeoButton(label: l10n.cancel, height: bottom ? 48 : 44, onPressed: () => Navigator.of(context).pop(false)),
           NeoButton(
-            label: l10n.settingsRemove,
+            label: isDesktopPlatform ? l10n.desktopRemoveFromComputer : l10n.settingsRemove,
             kind: NeoButtonKind.primary,
             height: bottom ? 48 : 44,
             onPressed: () => Navigator.of(context).pop(true),
@@ -820,7 +845,7 @@ class _RenameSystemSheetState extends State<_RenameSystemSheet> {
         padding: const EdgeInsets.only(top: NeoSpace.s2),
         child: NeoTextField(
           fieldKey: const Key('rename-system-field'),
-          label: l10n.settingsPhoneSystemName,
+          label: isDesktopPlatform ? l10n.desktopNameOnComputer : l10n.settingsPhoneSystemName,
           controller: _controller,
           autofocus: true,
           textInputAction: TextInputAction.done,
@@ -845,7 +870,7 @@ class _RenameSystemSheetState extends State<_RenameSystemSheet> {
 }
 
 String _ringToneLabel(AppLocalizations l10n, RingToneChoice tone) => switch (tone) {
-  RingToneChoice.system => l10n.settingsRingToneSystem,
+  RingToneChoice.system => isDesktopPlatform ? l10n.desktopRingToneSystem : l10n.settingsRingToneSystem,
   RingToneChoice.chord => l10n.settingsToneChord,
   RingToneChoice.classic => l10n.settingsToneClassic,
   RingToneChoice.bright => l10n.settingsToneBright,

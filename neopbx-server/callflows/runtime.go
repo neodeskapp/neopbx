@@ -115,6 +115,12 @@ type Runtime struct {
 	// Trace gets each step of a call in a flow, for the debugger. It is
 	// called in the engine's loop and must not block.
 	Trace func(callID string, ev TraceEvent)
+	// Waiting is told each time a call starts waiting for the caller: a
+	// menu or an input waiting for keys (also when it asks again after no
+	// key or a wrong one), a recording that started. kind is the node's
+	// type. It is called in the engine's loop and must not block; the
+	// debugger serves its script's keys by it.
+	Waiting func(callID, nodeID, kind string)
 	// Finished gets how a call's flow ended and its variables at the end,
 	// for the debugger. It is called in the engine's loop.
 	Finished func(callID, result string, vars map[string]expr.Value)
@@ -246,6 +252,18 @@ const KindExternal = "external_number"
 const MaxVisits = 20
 
 const valueVisits = "callflow.visits"
+
+// maxCallSteps bounds the steps one call runs in all its flows together,
+// on top of the visit limit and each flow's own limits, so no call keeps
+// the engine's loop busy without end. A variable for the tests.
+var maxCallSteps = 5000
+
+const (
+	// valueCallSteps counts a call's steps in all its flows.
+	valueCallSteps = "callflow.steps"
+	// valueLimitFallback says the call took a fallback at the visit limit.
+	valueLimitFallback = "callflow.limit_fallback"
+)
 
 // Resolve makes the application of a flow.
 func (r *Runtime) Resolve(c *engine.Call, ref engine.Ref) (engine.Application, error) {

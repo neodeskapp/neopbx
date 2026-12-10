@@ -51,6 +51,28 @@ func outsideKey(u Extension) string {
 // call without a guard pass. A forward or a DID that sends a call out
 // for a department counts under "department:<id>".
 func (c *Call) AdmitOutside(u Extension, e164 string) string {
+	if why := c.outsideRefusal(u, e164, nil); why != "" {
+		return why
+	}
+	key := outsideKey(u)
+	if c.rec.Emergency || !strings.HasPrefix(e164, "+") || key == "" || (c.rec.OutsideFor == key && c.rec.OutsideNumber == e164) {
+		return ""
+	}
+	if r, _ := c.Routing(); r != nil && r.Guard != nil {
+		if max := r.Guard.MaxDuration(u); max > 0 && (c.limitFor == 0 || max < c.limitFor) {
+			c.limitFor = max
+		}
+	}
+	c.rec.OutsideFor, c.rec.OutsideNumber = key, e164
+	c.dirty = true
+	return ""
+}
+
+// outsideRefusal says why AdmitOutside would refuse the outside call to
+// e164 now, or "", and changes nothing. except is a call of u that does
+// not count against u's calls at once: the ringing consultation call a
+// transfer ends before it dials (#1140).
+func (c *Call) outsideRefusal(u Extension, e164 string, except *Call) string {
 	// A call over a bridge to another phone system dials that system's
 	// internal number, no number of the phone network: the other system
 	// guards its own trunks.
@@ -65,25 +87,18 @@ func (c *Call) AdmitOutside(u Extension, e164 string) string {
 	if err != nil {
 		return GuardTooManyCalls
 	}
-	if r != nil && r.Guard != nil {
-		live := 0
-		for _, o := range c.e.order {
-			if o != c && !o.ended && o.rec.OutsideFor == key {
-				live++
-			}
-		}
-		who := u
-		who.ID = key
-		if why := r.Guard.Admit(who, e164, live); why != "" {
-			return why
-		}
-		if max := r.Guard.MaxDuration(u); max > 0 && (c.limitFor == 0 || max < c.limitFor) {
-			c.limitFor = max
+	if r == nil || r.Guard == nil {
+		return ""
+	}
+	live := 0
+	for _, o := range c.e.order {
+		if o != c && o != except && !o.ended && o.rec.OutsideFor == key {
+			live++
 		}
 	}
-	c.rec.OutsideFor, c.rec.OutsideNumber = key, e164
-	c.dirty = true
-	return ""
+	who := u
+	who.ID = key
+	return r.Guard.Admit(who, e164, live)
 }
 
 // dropOutside takes back the admission of AdmitOutside when a phone of

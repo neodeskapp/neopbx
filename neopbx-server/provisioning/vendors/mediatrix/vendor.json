@@ -1,0 +1,43 @@
+{
+  "id": "mediatrix",
+  "name": "Mediatrix",
+  "sources": [
+    {"title": "Media5: DGW Reference Guide (every service's parameters, tables and commands: Conf, Hoc, SipEp, Mipt, CRout, Nlm)", "version": "DGW 50.4, 2026-11-19", "url": "https://documentation.media5corp.com/display/DGWLATEST/Reference+Guide"},
+    {"title": "Media5: DGW Software Configuration Guide (endpoint names per unit, naming conventions)", "version": "page as of 2026-12-10", "url": "https://documentation.media5corp.com/display/DGWLATEST/DGW+Software+Configuration+Guide"},
+    {"title": "BroadSoft Partner Configuration Guide, Media5 Mediatrix 3000/4000/LP/C7 Series (script syntax with a 4102S sample)", "version": "document version 2.0, Dgw 2.0.28.504", "url": "https://documentation.media5corp.com/download/attachments/50889144/Broadsoft%20Partner%20Configuration%20Guide%20Media5%20Mediatrix%203xxx%204xxx%20LPxx%20Cxxx%20Series.pdf?version=1&modificationDate=1574795507144&api=v2"}
+  ],
+  "client_ca": [],
+  "unconfirmed": ["user_agent_form", "device_ca_missing", "first_contact_switch", "tls_versions"],
+  "check_sync": {"resync": "check-sync", "reboot": "reboot"},
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "codecs": {
+      "g722": "G722", "pcma": "G711Alaw", "pcmu": "G711Mulaw", "g729": "G729"
+    },
+    "time_zone": {
+      "Europe/Amsterdam": "CET-1CEST,M3.5.0,M10.5.0/3", "Europe/Berlin": "CET-1CEST,M3.5.0,M10.5.0/3",
+      "Europe/Brussels": "CET-1CEST,M3.5.0,M10.5.0/3", "Europe/Madrid": "CET-1CEST,M3.5.0,M10.5.0/3",
+      "Europe/Paris": "CET-1CEST,M3.5.0,M10.5.0/3", "Europe/Prague": "CET-1CEST,M3.5.0,M10.5.0/3",
+      "Europe/Rome": "CET-1CEST,M3.5.0,M10.5.0/3", "Europe/Vienna": "CET-1CEST,M3.5.0,M10.5.0/3",
+      "Europe/Warsaw": "CET-1CEST,M3.5.0,M10.5.0/3", "Europe/London": "GMT0BST,M3.5.0/1,M10.5.0",
+      "America/New_York": "EST5EDT,M3.2.0,M11.1.0", "America/Chicago": "CST6CDT,M3.2.0,M11.1.0",
+      "America/Denver": "MST7MDT,M3.2.0,M11.1.0", "America/Los_Angeles": "PST8PDT,M3.2.0,M11.1.0",
+      "UTC": "UTC0", "Etc/UTC": "UTC0"
+    }
+  },
+  "models": [
+    {"id": "mediatrix-4102s", "name": "4102S", "family": "4100", "user_agent_model": "4102S", "lines": 2, "line_keys": 0,
+     "expansion": null, "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"endpoint": "Phone-Fax%d"}, "firmware": "dgw50"},
+    {"id": "mediatrix-4108", "name": "4108", "family": "4100", "user_agent_model": "4108", "lines": 8, "line_keys": 0,
+     "expansion": null, "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"endpoint": "Port%02d"}, "firmware": "dgw50"},
+    {"id": "mediatrix-4116", "name": "4116", "family": "4100", "user_agent_model": "4116", "lines": 16, "line_keys": 0,
+     "expansion": null, "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"endpoint": "Port%02d"}, "firmware": "dgw50"},
+    {"id": "mediatrix-4124", "name": "4124", "family": "4100", "user_agent_model": "4124", "lines": 24, "line_keys": 0,
+     "expansion": null, "codecs": ["g722", "pcma", "pcmu", "g729"], "tls_versions": ["1.2"], "srtp": true,
+     "vars": {"endpoint": "Port%02d"}, "firmware": "dgw50"}
+  ]
+}

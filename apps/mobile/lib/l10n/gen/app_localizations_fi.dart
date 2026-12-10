@@ -193,6 +193,18 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callJoin => 'Yhdistä';
 
   @override
+  String get callKeyOffOnHold => 'Toimii, kun jatkat puhelua';
+
+  @override
+  String get callKeyOffReconnecting => 'Toimii taas, kun puhelu palaa';
+
+  @override
+  String get callKeyOffTwoCalls => 'Toimii yhdellä puhelulla: yhdistä tai lopeta toinen ensin';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Toimii, kun puheluun on vastattu';
+
+  @override
   String get callMicOpen => 'Avaa puhelimen asetukset';
 
   @override
@@ -1480,6 +1492,13 @@ class AppLocalizationsFi extends AppLocalizations {
   String get deleteLabel => 'Poista';
 
   @override
+  String get desktopAppLockHint =>
+      'Lukitsee sovelluksen avaamisen Windows Hellolla, Touch ID:llä tai tietokoneen salasanalla. Saapuvat puhelut ja ilmoitukset näkyvät silti.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Ota ensin Windows Hello tai Touch ID käyttöön tällä tietokoneella.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Linkistä $scheme';
   }
@@ -1494,13 +1513,80 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopLinkTitle => 'Soita puhelinlinkistä';
 
   @override
+  String get desktopNameOnComputer => 'Nimi tällä tietokoneella';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Ilmoitukset ovat pois päältä tietokoneen asetuksissa.';
+
+  @override
   String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
+
+  @override
+  String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';
+
+  @override
+  String get desktopRemoveFromComputer => 'Poista tältä tietokoneelta';
+
+  @override
+  String get desktopRingToneSystem => 'Oletus';
+
+  @override
+  String get desktopSameAsComputer => 'Kuten tietokone';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Tämä kirjaa tämän tietokoneen ulos tästä puhelinjärjestelmästä. Voit kirjautua myöhemmin uudelleen.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Tämä tietokone';
+
+  @override
+  String get desktopSignOutComputer => 'Kirjaudu ulos tältä tietokoneelta';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Et saa puheluita kohteesta $name tällä tietokoneella, ennen kuin kirjaudut taas sisään.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Käynnistä NeoPBX, kun kirjaudut tähän tietokoneeseen';
 
   @override
   String get desktopStartTitle => 'Käynnistys ja puhelinlinkit';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Kysy ennen soittamista palkista';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Soitetaanko: $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Näytön reuna';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vasen';
+
+  @override
+  String get desktopStripEdgeRight => 'Oikea';
+
+  @override
+  String get desktopStripFold => 'Pienennä';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS ei pidä näytön reunaa vapaana sovelluksille, joten muut ikkunat voivat jäädä NeoPBX:n alle.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Tämä työpöytä ei anna sovellusten pitää paikkaa näytön reunassa, joten NeoPBX avautuu tavallisena ikkunana.';
+
+  @override
+  String get desktopStripOpen => 'Avaa';
+
+  @override
+  String get desktopStripSearch => 'Nimi tai numero';
 
   @override
   String dialCallAgain(String name, String number) {

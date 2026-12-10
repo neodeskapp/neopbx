@@ -53,6 +53,13 @@ class PhoneSystemsRepository {
   Future<bool> hasLegacyCookieSession(PhoneSystem system) async =>
       AppSessionCredentials.isLegacyCookieSession(await secrets.read(system.sessionKey));
 
+  /// Whether a write to the secret store would go through without asking
+  /// the person (#1190); a store that never asks always would.
+  Future<bool> secretsUnlocked() async {
+    final store = secrets;
+    return store is SecretStoreLock ? store.isUnlocked() : true;
+  }
+
   Future<void> saveAppSession(PhoneSystem system, AppSessionCredentials session) async {
     final key = system.sessionKey;
     _unsaved[key] = session;

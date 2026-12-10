@@ -194,6 +194,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get callJoin => 'Unir';
 
   @override
+  String get callKeyOffOnHold => 'Funciona cuando reanudes la llamada';
+
+  @override
+  String get callKeyOffReconnecting => 'Vuelve a funcionar cuando se recupere la llamada';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funciona con una llamada: une o termina la otra primero';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funciona cuando se responde la llamada';
+
+  @override
   String get callMicOpen => 'Abrir los ajustes del teléfono';
 
   @override
@@ -1483,6 +1495,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get deleteLabel => 'Eliminar';
 
   @override
+  String get desktopAppLockHint =>
+      'Bloquea la apertura de la app con Windows Hello, Touch ID o la contraseña del ordenador. Las llamadas entrantes y las notificaciones siguen apareciendo.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Configura primero Windows Hello o Touch ID en este ordenador.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Desde un enlace $scheme';
   }
@@ -1497,13 +1516,80 @@ class AppLocalizationsEs extends AppLocalizations {
   String get desktopLinkTitle => 'Llamar desde enlace de teléfono';
 
   @override
+  String get desktopNameOnComputer => 'Nombre en este ordenador';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Las notificaciones están desactivadas en los ajustes del ordenador.';
+
+  @override
   String get desktopOpenLinks => 'Abrir los enlaces de teléfono (tel:, callto: y sip:) con NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Abrir ajustes del sistema';
+
+  @override
+  String get desktopRemoveFromComputer => 'Quitar de este ordenador';
+
+  @override
+  String get desktopRingToneSystem => 'Predeterminado';
+
+  @override
+  String get desktopSameAsComputer => 'Igual que el ordenador';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Esto cierra la sesión de este ordenador en esta centralita. Puedes volver a iniciar sesión más tarde.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Este ordenador';
+
+  @override
+  String get desktopSignOutComputer => 'Cerrar sesión en este ordenador';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Dejarás de recibir llamadas de $name en este ordenador hasta que vuelvas a iniciar sesión.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Iniciar NeoPBX al iniciar sesión en este ordenador';
 
   @override
   String get desktopStartTitle => 'Inicio y enlaces de teléfono';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Preguntar antes de llamar desde la barra';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '¿Llamar a $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Borde de la pantalla';
+
+  @override
+  String get desktopStripEdgeLeft => 'Izquierda';
+
+  @override
+  String get desktopStripEdgeRight => 'Derecha';
+
+  @override
+  String get desktopStripFold => 'Plegar';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS no deja libre ningún borde de la pantalla para las aplicaciones, así que otras ventanas pueden quedar debajo de NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Este escritorio no deja que las aplicaciones ocupen un lugar en el borde de la pantalla, así que NeoPBX se abre como una ventana normal.';
+
+  @override
+  String get desktopStripOpen => 'Abrir';
+
+  @override
+  String get desktopStripSearch => 'Nombre o número';
 
   @override
   String dialCallAgain(String name, String number) {

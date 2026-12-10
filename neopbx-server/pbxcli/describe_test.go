@@ -1,10 +1,7 @@
 package pbxcli
 
 import (
-	"bytes"
 	"encoding/json"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -119,32 +116,38 @@ func TestTheReferenceTablesKeepTheirCells(t *testing.T) {
 	}
 }
 
-// The copy of the reference in docs/cli-reference is what clidocs writes
-// from the table: a command added without running clidocs fails here.
-// Run: go run ./cmd/clidocs -out ../docs/cli-reference
-func TestTheReferenceInTheRepositoryIsCurrent(t *testing.T) {
-	files, err := mustLoad(t).Reference("")
+// The reference clidocs writes from the command table documents every
+// command on its group's page, with its route, and every route the command
+// line leaves out. The website makes its pages from it; the repository
+// keeps no copy.
+func TestTheReferenceDocumentsEveryCommand(t *testing.T) {
+	tab := mustLoad(t)
+	files, err := tab.Reference("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	dir := filepath.Join("..", "..", "docs", "cli-reference")
-	have, err := os.ReadDir(dir)
-	if err != nil {
-		t.Fatalf("%v; run: go run ./cmd/clidocs -out ../docs/cli-reference", err)
-	}
-	for _, e := range have {
-		if _, ok := files[e.Name()]; !ok {
-			t.Errorf("docs/cli-reference/%s is not part of the reference any more", e.Name())
+	for _, c := range tab.Commands {
+		page := string(files[c.Group()+".md"])
+		at := strings.Index(page, "\n### neopbx "+c.Name+"\n")
+		if at < 0 {
+			t.Errorf("%s is not on the page %s.md", c.Name, c.Group())
+			continue
+		}
+		next := strings.Index(page[at+1:], "\n### ")
+		if next < 0 {
+			next = len(page) - at - 1
+		}
+		if section := page[at : at+1+next]; !strings.Contains(section, c.Summary) || !strings.Contains(section, strings.SplitN(c.Route, " ", 2)[1]) {
+			t.Errorf("the section of %s lacks its summary or its route:\n%s", c.Name, section)
 		}
 	}
-	for _, name := range ReferenceNames(files) {
-		got, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil || !bytes.Equal(got, files[name]) {
-			t.Errorf("docs/cli-reference/%s is not what clidocs writes", name)
+	for _, e := range tab.Excluded {
+		if !strings.Contains(string(files["excluded.md"]), strings.SplitN(e.Route, " ", 2)[1]) {
+			t.Errorf("excluded.md lacks %s", e.Route)
 		}
 	}
-	if t.Failed() {
-		t.Log("run in neopbx-server: go run ./cmd/clidocs -out ../docs/cli-reference")
+	if want := len(tab.Groups) + 3; len(files) != want {
+		t.Errorf("the reference has %d files, want %d: index.md, excluded.md, commands.json and one per group", len(files), want)
 	}
 }
 

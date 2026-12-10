@@ -312,7 +312,7 @@ inbound call from the visitor's name.
 
 `neopbx live-chat` lists, shows, adds, changes and deletes widgets, prints the embed code, makes a
 new key, lists and ends visitors, and blocks, lists and unblocks visitor addresses per department
-([cli-reference/live-chat.md](cli-reference/live-chat.md)). The public routes are left out of the
+([neopbx live-chat](https://docs.neopbx.org/command-line/reference/live-chat)). The public routes are left out of the
 command line on purpose.
 
 ## Tests

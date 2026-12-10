@@ -130,6 +130,13 @@ func startFlow(t *testing.T) (*calls.PBX, *shop) {
 		Hosts: map[string]string{"shop_key": callflows.HostOf("http://" + sh.addr)}}}
 	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowMenuTone,
 		"flow.enter_digits": flowInputTone, "general.goodbye": flowByeTone}}
+	return startFlowWith(t, flows, speaker), sh
+}
+
+// startFlowWith starts a phone system whose first DID goes to flow 1 of
+// flows, with the speaker's tone files in Asterisk.
+func startFlowWith(t *testing.T, flows flowStore, speaker callflows.ToneSpeaker) *calls.PBX {
+	t.Helper()
 	rt := &callflows.Runtime{Flows: flows, Speaker: speaker, Requests: callflows.HTTPRequester{
 		Settings: func(context.Context) (callflows.Settings, error) {
 			return callflows.Settings{AllowedNetworks: []string{"127.0.0.1"}, AllowHTTP: true}, nil
@@ -154,7 +161,7 @@ func startFlow(t *testing.T) (*calls.PBX, *shop) {
 		t.Fatal(err)
 	}
 	pbx.WaitRegistered()
-	return pbx, sh
+	return pbx
 }
 
 func flowSegment(t *testing.T, rec engine.CallRecord) engine.Segment {
@@ -230,4 +237,66 @@ func TestCallFlowSaysGoodbyeWhenTheShopDoesNotKnowTheOrder(t *testing.T) {
 		t.Errorf("the shop got %v", got)
 	}
 	pbx.AssertIdle(ctx)
+}
+
+// The language step and call.seconds through the real Asterisk: the caller
+// hears the welcome in English, the flow switches to German and the same
+// prompt plays in German (its own tone), and a condition on call.seconds
+// takes its "else" way on the first pass and its other way once the call
+// has gone on for a while, which puts the call through to Bob.
+var (
+	flowWelcomeEN = phonefarm.Tones[6]
+	flowWelcomeDE = phonefarm.Tones[7]
+)
+
+func TestCallFlowSpeaksGermanAfterTheLanguageStepAndGoesOnByTheCallsTime(t *testing.T) {
+	t.Parallel()
+	cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+	d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion, Language: "en",
+		Nodes: []callflows.Node{
+			{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+			{ID: "waited", Type: callflows.TypeCondition, Config: cfg(callflows.ConditionConfig{Branches: []callflows.Branch{
+				{ID: "long", When: "call.seconds >= 5"}}})},
+			{ID: "english", Type: callflows.TypePlay, Config: cfg(callflows.PlayConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+			{ID: "german", Type: callflows.TypeSetLanguage, Config: cfg(callflows.SetLanguageConfig{Language: "de"})},
+			{ID: "again", Type: callflows.TypePlay, Config: cfg(callflows.PlayConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+			{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+				Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+		},
+		Edges: []callflows.Edge{
+			{From: "start", Port: "next", To: "waited"}, {From: "waited", Port: "long", To: "bob"},
+			{From: "waited", Port: "else", To: "english"}, {From: "english", Port: "next", To: "german"},
+			{From: "german", Port: "next", To: "again"}, {From: "again", Port: "next", To: "waited"},
+		}}
+	prog, fs := callflows.Check(d, callflows.Env{})
+	if callflows.HasErrors(fs) {
+		t.Fatalf("the flow has problems: %+v", fs)
+	}
+	flows := flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1}, Program: prog}}
+	speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"en:ivr.welcome": flowWelcomeEN,
+		"de:ivr.welcome": flowWelcomeDE}}
+	pbx := startFlowWith(t, flows, speaker)
+	ctx := pbx.Context()
+	outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+	must(t, err)
+	out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+	must(t, err)
+	must(t, out.WaitAnswered(ctx))
+	must(t, out.Hears(ctx, flowWelcomeEN))
+	must(t, out.Hears(ctx, flowWelcomeDE))
+	in, err := pbx.Phone("b1").WaitCall(ctx)
+	must(t, err)
+	must(t, in.Answer(ctx))
+	if _, err := pbx.WaitRecord(ctx, "c1", func(r engine.CallRecord) bool { return !r.AnsweredAt.IsZero() }); err != nil {
+		t.Fatal(err)
+	}
+	must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+	must(t, in.HearsOnly(ctx, outside.Tone()))
+	must(t, out.Hangup(ctx))
+	rec, err := pbx.WaitEnded(ctx, "c1")
+	must(t, err)
+	seg := flowSegment(t, rec)
+	if seg.Result != callflows.ResultTransfer || seg.Detail != "start,waited,english,german,again,waited,bob" {
+		t.Errorf("segment %+v", seg)
+	}
 }

@@ -192,6 +192,18 @@ class AppLocalizationsDa extends AppLocalizations {
   String get callJoin => 'Saml';
 
   @override
+  String get callKeyOffOnHold => 'Virker, når du genoptager opkaldet';
+
+  @override
+  String get callKeyOffReconnecting => 'Virker igen, når opkaldet er tilbage';
+
+  @override
+  String get callKeyOffTwoCalls => 'Virker med ét opkald: saml eller afslut det andet først';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Virker, når opkaldet er besvaret';
+
+  @override
   String get callMicOpen => 'Åbn telefonens indstillinger';
 
   @override
@@ -1478,6 +1490,13 @@ class AppLocalizationsDa extends AppLocalizations {
   String get deleteLabel => 'Slet';
 
   @override
+  String get desktopAppLockHint =>
+      'Låser åbning af appen med Windows Hello, Touch ID eller computerens adgangskode. Indgående opkald og notifikationer vises stadig.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Konfigurer først Windows Hello eller Touch ID på denne computer.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Fra et $scheme-link';
   }
@@ -1492,13 +1511,80 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopLinkTitle => 'Ring op fra telefonlink';
 
   @override
+  String get desktopNameOnComputer => 'Navn på denne computer';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Notifikationer er slået fra i computerens indstillinger.';
+
+  @override
   String get desktopOpenLinks => 'Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Åbn systemindstillinger';
+
+  @override
+  String get desktopRemoveFromComputer => 'Fjern fra denne computer';
+
+  @override
+  String get desktopRingToneSystem => 'Standard';
+
+  @override
+  String get desktopSameAsComputer => 'Som computeren';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Dette logger denne computer ud af telefonsystemet. Du kan logge ind igen senere.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Denne computer';
+
+  @override
+  String get desktopSignOutComputer => 'Log ud på denne computer';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Du får ikke flere opkald fra $name på denne computer, før du logger ind igen.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Start NeoPBX, når du logger på denne computer';
 
   @override
   String get desktopStartTitle => 'Start og telefonlinks';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Spørg før opkald fra bjælken';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Ring til $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Skærmkant';
+
+  @override
+  String get desktopStripEdgeLeft => 'Venstre';
+
+  @override
+  String get desktopStripEdgeRight => 'Højre';
+
+  @override
+  String get desktopStripFold => 'Fold sammen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS holder ingen skærmkant fri til apps, så andre vinduer kan ligge under NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Dette skrivebord lader ikke apps have en plads ved skærmkanten, så NeoPBX åbner som et normalt vindue.';
+
+  @override
+  String get desktopStripOpen => 'Åbn';
+
+  @override
+  String get desktopStripSearch => 'Navn eller nummer';
 
   @override
   String dialCallAgain(String name, String number) {

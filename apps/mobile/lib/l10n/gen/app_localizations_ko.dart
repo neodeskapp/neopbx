@@ -190,6 +190,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get callJoin => '합치기';
 
   @override
+  String get callKeyOffOnHold => '통화를 재개하면 사용할 수 있습니다';
+
+  @override
+  String get callKeyOffReconnecting => '통화가 복구되면 다시 사용할 수 있습니다';
+
+  @override
+  String get callKeyOffTwoCalls => '통화가 하나일 때 사용할 수 있습니다. 먼저 다른 통화를 합치거나 종료하세요';
+
+  @override
+  String get callKeyOffUntilAnswered => '통화가 연결되면 사용할 수 있습니다';
+
+  @override
   String get callMicOpen => '전화 설정 열기';
 
   @override
@@ -1472,6 +1484,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteLabel => '삭제';
 
   @override
+  String get desktopAppLockHint => 'Windows Hello, Touch ID 또는 컴퓨터 암호로 앱 열기를 잠급니다. 수신 전화와 알림은 계속 표시됩니다.';
+
+  @override
+  String get desktopAppLockUnavailable => '먼저 이 컴퓨터에서 Windows Hello 또는 Touch ID를 설정하세요.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '$scheme 링크에서';
   }
@@ -1486,13 +1504,77 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopLinkTitle => '전화 링크에서 발신';
 
   @override
+  String get desktopNameOnComputer => '이 컴퓨터에서의 이름';
+
+  @override
+  String get desktopNotifyPermissionOff => '컴퓨터 설정에서 알림이 꺼져 있습니다.';
+
+  @override
   String get desktopOpenLinks => 'NeoPBX로 전화 링크(tel:, callto:, sip:) 열기';
+
+  @override
+  String get desktopOpenSystemSettings => '시스템 설정 열기';
+
+  @override
+  String get desktopRemoveFromComputer => '이 컴퓨터에서 제거';
+
+  @override
+  String get desktopRingToneSystem => '기본값';
+
+  @override
+  String get desktopSameAsComputer => '컴퓨터와 동일';
+
+  @override
+  String get desktopSessionsEndThisComputer => '이 컴퓨터를 이 전화 시스템에서 로그아웃합니다. 나중에 다시 로그인할 수 있습니다.';
+
+  @override
+  String get desktopSessionsThisComputer => '이 컴퓨터';
+
+  @override
+  String get desktopSignOutComputer => '이 컴퓨터에서 로그아웃';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return '다시 로그인할 때까지 이 컴퓨터에서 $name의 전화를 받지 않습니다.';
+  }
 
   @override
   String get desktopStartAtSignIn => '이 컴퓨터에 로그인하면 NeoPBX 시작';
 
   @override
   String get desktopStartTitle => '시작과 전화 링크';
+
+  @override
+  String get desktopStripAskBeforeCall => '바에서 전화하기 전에 묻기';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name에게 전화할까요?';
+  }
+
+  @override
+  String get desktopStripEdge => '화면 가장자리';
+
+  @override
+  String get desktopStripEdgeLeft => '왼쪽';
+
+  @override
+  String get desktopStripEdgeRight => '오른쪽';
+
+  @override
+  String get desktopStripFold => '접기';
+
+  @override
+  String get desktopStripMacCovers => 'macOS는 앱을 위해 화면 가장자리를 비워 두지 않으므로 다른 창이 NeoPBX 아래로 갈 수 있습니다.';
+
+  @override
+  String get desktopStripNoDock => '이 데스크톱은 앱이 화면 가장자리에 자리를 둘 수 없게 하므로 NeoPBX가 일반 창으로 열립니다.';
+
+  @override
+  String get desktopStripOpen => '열기';
+
+  @override
+  String get desktopStripSearch => '이름 또는 번호';
 
   @override
   String dialCallAgain(String name, String number) {

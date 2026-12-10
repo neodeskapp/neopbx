@@ -192,6 +192,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get callJoin => 'Gộp';
 
   @override
+  String get callKeyOffOnHold => 'Dùng được khi bạn tiếp tục cuộc gọi';
+
+  @override
+  String get callKeyOffReconnecting => 'Dùng lại được khi cuộc gọi kết nối lại';
+
+  @override
+  String get callKeyOffTwoCalls => 'Dùng được khi chỉ có một cuộc gọi: hãy gộp hoặc kết thúc cuộc kia trước';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Dùng được khi cuộc gọi được trả lời';
+
+  @override
   String get callMicOpen => 'Mở cài đặt điện thoại';
 
   @override
@@ -1478,6 +1490,13 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deleteLabel => 'Xóa';
 
   @override
+  String get desktopAppLockHint =>
+      'Khóa việc mở ứng dụng bằng Windows Hello, Touch ID hoặc mật khẩu máy tính. Cuộc gọi đến và thông báo vẫn hiện.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Hãy thiết lập Windows Hello hoặc Touch ID trên máy tính này trước.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Từ liên kết $scheme';
   }
@@ -1492,13 +1511,80 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopLinkTitle => 'Gọi từ liên kết điện thoại';
 
   @override
+  String get desktopNameOnComputer => 'Tên trên máy tính này';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Thông báo đang tắt trong cài đặt của máy tính.';
+
+  @override
   String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Mở cài đặt hệ thống';
+
+  @override
+  String get desktopRemoveFromComputer => 'Xóa khỏi máy tính này';
+
+  @override
+  String get desktopRingToneSystem => 'Mặc định';
+
+  @override
+  String get desktopSameAsComputer => 'Giống máy tính';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Thao tác này đăng xuất máy tính này khỏi hệ thống điện thoại này. Bạn có thể đăng nhập lại sau.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Máy tính này';
+
+  @override
+  String get desktopSignOutComputer => 'Đăng xuất khỏi máy tính này';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Bạn sẽ không nhận cuộc gọi từ $name trên máy tính này cho đến khi đăng nhập lại.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'Khởi động NeoPBX khi bạn đăng nhập vào máy tính này';
 
   @override
   String get desktopStartTitle => 'Khởi động và liên kết điện thoại';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Hỏi trước khi gọi từ dải';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Gọi cho $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Cạnh màn hình';
+
+  @override
+  String get desktopStripEdgeLeft => 'Trái';
+
+  @override
+  String get desktopStripEdgeRight => 'Phải';
+
+  @override
+  String get desktopStripFold => 'Thu gọn';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS không chừa cạnh màn hình cho ứng dụng, nên cửa sổ khác có thể nằm dưới NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Màn hình nền này không cho ứng dụng giữ chỗ ở cạnh màn hình, nên NeoPBX mở thành cửa sổ thường.';
+
+  @override
+  String get desktopStripOpen => 'Mở';
+
+  @override
+  String get desktopStripSearch => 'Tên hoặc số';
 
   @override
   String dialCallAgain(String name, String number) {

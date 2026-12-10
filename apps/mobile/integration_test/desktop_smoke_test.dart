@@ -19,14 +19,15 @@ import 'dart:io';
 import 'package:call_engine/call_engine.dart' as ce;
 import 'package:call_engine/flutter_webrtc.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/platform/desktop_window.dart';
 import 'package:neopbx/core/storage/stores.dart';
-import 'package:neopbx/features/dialpad/dial_controller.dart';
-import 'package:neopbx/features/dialpad/dial_screen.dart';
+import 'package:neopbx/features/desktop/strip/strip_state.dart';
 
 import '../tool/src/ecdsa_p256.dart';
 
@@ -75,6 +76,17 @@ void main() {
       ),
     );
     await tester.pump(const Duration(milliseconds: 500));
+    // What the window and the screen are before the strip docks.
+    const windowChannel = MethodChannel('org.neopbx.app/desktop_window');
+    Future<Map<Object?, Object?>?> windowState() async {
+      try {
+        return await windowChannel.invokeMapMethod<Object?, Object?>('state');
+      } on MissingPluginException {
+        return null;
+      }
+    }
+
+    final before = await pumpWhileWaiting(tester, windowState());
 
     // 1. Sign in through the screens.
     await waitForFinder(tester, find.byKey(const ValueKey('address')));
@@ -88,10 +100,10 @@ void main() {
     await tester.tap(find.text('Sign in'));
     await waitForFinder(tester, find.text('Skip'));
     await tester.tap(find.text('Skip'));
-    await waitForFinder(tester, find.byType(DialScreen));
+    await waitForFinder(tester, find.byKey(const ValueKey('strip')));
 
     // 2. The key and the session are in the system's stores.
-    final container = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
+    final container = ProviderScope.containerOf(tester.element(find.byKey(const ValueKey('strip'))));
     final system = container.read(activeSystemProvider)!;
     expect(system.signedIn, isTrue);
     final keys = container.read(installKeyStoreProvider);
@@ -106,7 +118,46 @@ void main() {
       'desktop smoke: $defaultTargetPlatform install key in the system store, hardware: ${pub.hardwareBacked}',
     );
 
-    // 3. A second start hands its link to this app, which asks before it
+    // 3. The window docks at the right edge as the strip, folded: 76 px wide
+    // where the system lets an app dock, and on X11 the edge is kept free.
+    final caps = await pumpWhileWaiting(tester, container.read(dockCapabilitiesProvider.future));
+    debugPrint('desktop smoke: docking ${caps.mode.name}');
+    if (caps.docks) {
+      final end = DateTime.now().add(const Duration(seconds: 10));
+      double width() => tester.view.physicalSize.width / tester.view.devicePixelRatio;
+      while ((width() - 76).abs() > 1 && DateTime.now().isBefore(end)) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+      expect(width(), closeTo(76, 1), reason: 'the folded strip is the whole window');
+    }
+    final after = await pumpWhileWaiting(tester, windowState());
+    debugPrint('desktop smoke: window before $before, docked $after');
+    if (caps.mode == DockMode.appBar) {
+      // Windows: the shell keeps the strip's edge, so the screen's work
+      // area ends at least 76 px (scaled) further left, and it is on top.
+      final was = (before!['workArea']! as List)[2]! as int;
+      final now = (after!['workArea']! as List)[2]! as int;
+      expect(after['appBar'], isTrue);
+      expect(after['topmost'], isTrue);
+      expect(was - now, greaterThanOrEqualTo(70), reason: 'the work area makes room for the strip: $was to $now');
+    }
+    if (caps.mode == DockMode.floating) {
+      // macOS keeps no edge for an app: a borderless window over others on
+      // every Space.
+      expect(after!['borderless'], isTrue);
+      expect(after['floating'], isTrue);
+      expect(after['allSpaces'], isTrue);
+    }
+    if (caps.mode == DockMode.x11Dock) {
+      final strut = await pumpWhileWaiting(tester, Process.run('xprop', ['-name', 'NeoPBX', '_NET_WM_STRUT_PARTIAL']));
+      debugPrint('desktop smoke: ${'${strut.stdout}'.trim()}');
+      // left, right, top, bottom, ...: the right edge keeps at least the strip.
+      final values = RegExp(r'= (.*)').firstMatch('${strut.stdout}')?.group(1)?.split(', ').map(int.parse).toList();
+      expect(values, isNotNull, reason: 'the dock window keeps its edge: ${strut.stdout} ${strut.stderr}');
+      expect(values![1], greaterThanOrEqualTo(76));
+    }
+
+    // 4. A second start hands its link to this app, which asks before it
     // calls: one NeoPBX per session.
     final exe = Platform.resolvedExecutable;
     const link = 'tel:+49%2030%2023125%20417';
@@ -125,10 +176,10 @@ void main() {
     expect(find.text('+49 30 23125 417'), findsOneWidget);
     await tester.tap(find.text('Put in dial pad'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(container.read(dialProvider).typed, '+493023125417');
+    expect(container.read(stripProvider).query, '+493023125417', reason: 'the number waits in the strip\'s field');
     debugPrint('desktop smoke: a second start handed its tel: link to the running app');
 
-    // 4. Microphone audio from one peer connection to another.
+    // 5. Microphone audio from one peer connection to another.
     const engine = FlutterWebRtcMediaEngine();
     ce.LocalAudioTrack mic;
     try {

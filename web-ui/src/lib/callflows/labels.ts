@@ -66,7 +66,8 @@ export const TYPE_KEY: Readonly<Record<string, string>> = {
 	lookup: 'callflows.type.lookup',
 	email: 'callflows.type.email',
 	make_call: 'callflows.type.make_call',
-	extension_status: 'callflows.type.extension_status'
+	extension_status: 'callflows.type.extension_status',
+	set_language: 'callflows.type.set_language'
 };
 
 /** What each component type does, in one sentence */
@@ -89,7 +90,8 @@ export const TYPE_ABOUT_KEY: Readonly<Record<string, string>> = {
 	lookup: 'callflows.type_about.lookup',
 	email: 'callflows.type_about.email',
 	make_call: 'callflows.type_about.make_call',
-	extension_status: 'callflows.type_about.extension_status'
+	extension_status: 'callflows.type_about.extension_status',
+	set_language: 'callflows.type_about.set_language'
 };
 
 /** The text of a key a table gives for a word, or the fallback when the table has none */
@@ -154,7 +156,8 @@ export const FIELD_KEY: Readonly<Record<string, string>> = {
 	to: 'callflows.field.to',
 	subject: 'callflows.field.subject',
 	extension_id: 'callflows.field.extension_id',
-	when: 'callflows.field.when'
+	when: 'callflows.field.when',
+	language: 'callflows.field.language'
 };
 
 /** Hints under some settings */
@@ -225,3 +228,26 @@ export const EXAMPLE = {
 	header: 'Authorization',
 	headerValue: 'Bearer {{secret.api_key}}'
 } as const;
+
+/** The steps as a person asks for them ("Say something"), in the add dialog */
+export const ADD_KEY: Readonly<Record<string, string>> = {
+	play: 'callflows.story.add.play',
+	menu: 'callflows.story.add.menu',
+	input: 'callflows.story.add.input',
+	speech_input: 'callflows.story.add.speech_input',
+	record: 'callflows.story.add.record',
+	transfer: 'callflows.story.add.transfer',
+	disconnect: 'callflows.story.add.disconnect',
+	make_call: 'callflows.story.add.make_call',
+	office_hours: 'callflows.story.add.office_hours',
+	date_time: 'callflows.story.add.date_time',
+	condition: 'callflows.story.add.condition',
+	loop: 'callflows.story.add.loop',
+	http_request: 'callflows.story.add.http_request',
+	lookup: 'callflows.story.add.lookup',
+	email: 'callflows.story.add.email',
+	set: 'callflows.story.add.set',
+	extension_status: 'callflows.story.add.extension_status',
+	log: 'callflows.story.add.log',
+	set_language: 'callflows.story.add.set_language'
+};

@@ -15,6 +15,7 @@ import type { Page } from '@playwright/test';
 import { test, expect, SW_INTERCEPT_FAILED } from '../fixtures.ts';
 import { UI, authFile, e2ePassword } from '../roles.ts';
 import { csrfOf, keptSession, signInApi, uniqueName, write } from '../stack.ts';
+import { areaLinks, areaRail } from './frame.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // Each test walks 17 full navigations across the caller, 10 personal pages and the rail
@@ -157,17 +158,18 @@ async function runCallerShellFlow(
 
 	// Area rail presence on /phone matches the person's allowed areas
 	if (opts.areas.length === 1) {
-		await expect(page.locator('aside.rail')).toHaveCount(0);
+		await expect(areaRail(page)).toHaveCount(0);
 		await expect(page.locator('nav.phone-bottom-rail')).toHaveCount(0);
 	} else if (opts.mobile) {
-		await expect(page.locator('aside.rail')).toBeHidden();
+		// At phone width the one navigation named "Areas" is the bottom bar; the far-left rail is hidden
+		await expect(areaRail(page)).toHaveCount(1);
 		const bottomRail = page.locator('nav.phone-bottom-rail');
 		await expect(bottomRail).toBeVisible();
 		await expect(bottomRail.getByRole('link')).toHaveText([...opts.areas]);
 	} else {
-		const rail = page.getByRole('navigation', { name: 'Areas' });
+		const rail = areaRail(page);
 		await expect(rail).toBeVisible();
-		await expect(rail.getByRole('link')).toHaveText([...opts.areas]);
+		await expect(areaLinks(rail)).toHaveText([...opts.areas]);
 	}
 
 	// Open caller Settings (audio device lists) and close back to caller
@@ -228,22 +230,21 @@ async function runCallerShellFlow(
 
 	// Switch areas on the rail (or bottom area rail) to Supervisor and Admin and back to Phone
 	if (opts.areas.length > 1) {
-		const areaRail = () =>
-			opts.mobile ? page.locator('nav.phone-bottom-rail') : page.getByRole('navigation', { name: 'Areas' });
+		const railOf = () => (opts.mobile ? page.locator('nav.phone-bottom-rail') : areaRail(page));
 
 		if (opts.areas.includes('Supervisor')) {
-			await areaRail().getByRole('link', { name: 'Supervisor', exact: true }).click();
+			await railOf().getByRole('link', { name: 'Supervisor', exact: true }).click();
 			await expect(page).toHaveURL(/\/supervisor\/live$/, NAV_TIMEOUT);
 			await expect(page.getByRole('heading', { level: 1, name: 'Live' })).toBeVisible(NAV_TIMEOUT);
 			await expectNoErrorScreen(page);
 		}
 		if (opts.areas.includes('Admin')) {
-			await areaRail().getByRole('link', { name: 'Admin', exact: true }).click();
+			await railOf().getByRole('link', { name: 'Admin', exact: true }).click();
 			await expect(page).toHaveURL(/\/admin$/, NAV_TIMEOUT);
 			await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible(NAV_TIMEOUT);
 			await expectNoErrorScreen(page);
 		}
-		await areaRail().getByRole('link', { name: 'Phone', exact: true }).click();
+		await railOf().getByRole('link', { name: 'Phone', exact: true }).click();
 		await expect(page).toHaveURL(/\/phone$/, NAV_TIMEOUT);
 		await expect(page.locator('.np-app')).toBeVisible(NAV_TIMEOUT);
 		await expectNoErrorScreen(page);

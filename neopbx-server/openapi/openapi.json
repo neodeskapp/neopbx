@@ -23070,7 +23070,7 @@
         "operationId": "setCallingSettings",
         "tags": ["call_rules"],
         "summary": "Change the calling settings",
-        "description": "",
+        "description": "A new country is refused with 409 (country_numbers_taken) while an internal number is one of its emergency numbers.",
         "x-permission": "server.config",
         "security": [
           { "session": [] },
@@ -23115,6 +23115,7 @@
           "401": { "$ref": "#/components/responses/SignInRequired" },
           "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
+          "409": { "$ref": "#/components/responses/Error" },
           "413": { "$ref": "#/components/responses/PayloadTooLarge" },
           "415": { "$ref": "#/components/responses/UnsupportedMediaType" },
           "429": { "$ref": "#/components/responses/RateLimited" }
@@ -26724,7 +26725,7 @@
                     "items": {
                       "type": "string"
                     },
-                    "description": "Ids of public holiday sets."
+                    "description": "Ids of public holiday sets. Left out, new office hours get the nationwide set of the server's country."
                   },
                   "department_id": {
                     "type": "string"
@@ -27307,7 +27308,7 @@
           "office_hours"
         ],
         "summary": "List the public holiday sets",
-        "description": "Germany by state, and other countries; the data names its sources.",
+        "description": "Germany by state, and other countries, with the server's country; the data names its sources.",
         "x-permission": "officehours.view",
         "security": [
           {
@@ -73341,11 +73342,18 @@
           }
         ],
         "type": "object",
+        "required": [
+          "country"
+        ],
         "properties": {
           "items": {
             "items": {
               "$ref": "#/components/schemas/HolidaySet"
             }
+          },
+          "country": {
+            "type": "string",
+            "description": "The server's country (ISO 3166-1 alpha-2); the console shows its sets first."
           }
         },
         "unevaluatedProperties": false
@@ -77381,6 +77389,18 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigSetLanguage": {
+        "additionalProperties": false,
+        "description": "The settings of a set language component.",
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigSpeechInput": {
         "additionalProperties": false,
         "description": "The settings of a speech input component.",
@@ -77855,6 +77875,9 @@
                 "$ref": "#/components/schemas/CallFlowConfigDisconnect"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigSetLanguage"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigSpeechInput"
               },
               {
@@ -77910,6 +77933,7 @@
               "record",
               "transfer",
               "disconnect",
+              "set_language",
               "speech_input",
               "condition",
               "date_time",
@@ -78099,7 +78123,7 @@
                 "holiday"
               ]
             },
-            "description": "The state of office hours by schedule id."
+            "description": "The state of office hours by schedule id; a schedule not listed takes its own state at start_at."
           },
           "speech": {
             "type": "string",

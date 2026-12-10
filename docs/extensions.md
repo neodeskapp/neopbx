@@ -151,7 +151,7 @@ In multi-company mode each company keeps to its range; a department's range is s
 The answers that carry a device's password (create, new password, reveal) also carry `sip_server`
 and `sip_port`. The command line has `neopbx extensions check-many`, `neopbx devices registrations`,
 `neopbx numbers space` and the new flags of `extensions list`, `numbers list` and `dids list`
-([cli-reference](cli-reference/index.md)).
+([command reference](https://docs.neopbx.org/command-line/reference)).
 
 ## Tests
 

@@ -1,0 +1,265 @@
+{
+  "format": 1,
+  "id": "drei-business-sip-connect",
+  "country": "AT",
+  "provider": "Drei",
+  "product": "Business SIP Connect (festnetz.drei.at)",
+  "aliases": [
+    "Hutchison Drei",
+    "Drei Austria"
+  ],
+  "sources": [
+    {
+      "url": "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "drei-access",
+      "label_key": "providers.variants.unencrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "festnetz.drei.at"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "e164"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        },
+        "from_domain": {
+          "literal": "festnetz.drei.at"
+        },
+        "realm": "festnetz.drei.at"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "to",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "quirks": [
+        "The digest user is the head number in E.164 with @festnetz.drei.at, such as +43123456789@festnetz.drei.at; From and To carry the head number at festnetz.drei.at.",
+        "Calls go out with From and P-Preferred-Identity in E.164; Drei refuses P-Asserted-Identity. Request-URI and To carry the called number in E.164.",
+        "Incoming calls name the called number in To or P-Called-Party-ID; the Request-URI holds the head number only.",
+        "Drei's media gateways send from 194.24.130.128 to 194.24.130.254, RTP on UDP 20000 to 59999.",
+        "Over a Drei internet line: UDP port 5060 without encryption."
+      ],
+      "fields": [
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/caller_id": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/dial_formats": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/inbound": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/media": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/mode": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/quirks": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/registrar": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/transports": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    },
+    {
+      "id": "other-access",
+      "label_key": "providers.variants.encrypted",
+      "mode": "register",
+      "registrar": {
+        "host": "festnetz.drei.at"
+      },
+      "transports": [
+        {
+          "protocol": "tls",
+          "port": 5062,
+          "srtp": {
+            "mode": "optional"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "e164"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        },
+        "from_domain": {
+          "literal": "festnetz.drei.at"
+        },
+        "realm": "festnetz.drei.at"
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        }
+      ],
+      "inbound": [
+        {
+          "source": "to",
+          "format": "e164"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "media": {
+        "dtmf": "rfc4733"
+      },
+      "quirks": [
+        "The digest user is the head number in E.164 with @festnetz.drei.at, such as +43123456789@festnetz.drei.at; From and To carry the head number at festnetz.drei.at.",
+        "Calls go out with From and P-Preferred-Identity in E.164; Drei refuses P-Asserted-Identity. Request-URI and To carry the called number in E.164.",
+        "Incoming calls name the called number in To or P-Called-Party-ID; the Request-URI holds the head number only.",
+        "Drei's media gateways send from 194.24.130.128 to 194.24.130.254, RTP on UDP 20000 to 59999.",
+        "Over another provider's internet line: TLS on port 5062 with SRTP switched on but not enforced; Drei has to enable the line's address first."
+      ],
+      "fields": [
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/caller_id": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/dial_formats": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/inbound": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/media": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/mode": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/quirks": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/registrar": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ],
+        "/transports": [
+          "https://www.drei.at/de/business/grossunternehmen/loesungen/sip-connect/hilfe.html"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/emergency",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

@@ -193,6 +193,18 @@ class AppLocalizationsNl extends AppLocalizations {
   String get callJoin => 'Samenvoegen';
 
   @override
+  String get callKeyOffOnHold => 'Werkt zodra je het gesprek hervat';
+
+  @override
+  String get callKeyOffReconnecting => 'Werkt weer zodra het gesprek terug is';
+
+  @override
+  String get callKeyOffTwoCalls => 'Werkt met één gesprek: voeg het andere eerst samen of beëindig het';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Werkt zodra het gesprek is aangenomen';
+
+  @override
   String get callMicOpen => 'Instellingen van de telefoon openen';
 
   @override
@@ -1484,6 +1496,13 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deleteLabel => 'Verwijderen';
 
   @override
+  String get desktopAppLockHint =>
+      'Vergrendelt het openen van de app met Windows Hello, Touch ID of het wachtwoord van de computer. Inkomende gesprekken en meldingen verschijnen nog steeds.';
+
+  @override
+  String get desktopAppLockUnavailable => 'Stel eerst Windows Hello of Touch ID in op deze computer.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Van een $scheme-link';
   }
@@ -1498,13 +1517,80 @@ class AppLocalizationsNl extends AppLocalizations {
   String get desktopLinkTitle => 'Bellen via telefoonlink';
 
   @override
+  String get desktopNameOnComputer => 'Naam op deze computer';
+
+  @override
+  String get desktopNotifyPermissionOff => 'Meldingen staan uit in de instellingen van de computer.';
+
+  @override
   String get desktopOpenLinks => 'Open telefoonlinks (tel:, callto: en sip:) met NeoPBX';
+
+  @override
+  String get desktopOpenSystemSettings => 'Systeeminstellingen openen';
+
+  @override
+  String get desktopRemoveFromComputer => 'Van deze computer verwijderen';
+
+  @override
+  String get desktopRingToneSystem => 'Standaard';
+
+  @override
+  String get desktopSameAsComputer => 'Zoals de computer';
+
+  @override
+  String get desktopSessionsEndThisComputer =>
+      'Hiermee wordt deze computer afgemeld bij deze telefooncentrale. Je kunt je later weer aanmelden.';
+
+  @override
+  String get desktopSessionsThisComputer => 'Deze computer';
+
+  @override
+  String get desktopSignOutComputer => 'Afmelden op deze computer';
+
+  @override
+  String desktopSignOutComputerConfirm(String name) {
+    return 'Je krijgt op deze computer geen gesprekken van $name meer tot je je weer aanmeldt.';
+  }
 
   @override
   String get desktopStartAtSignIn => 'NeoPBX starten als je je op deze computer aanmeldt';
 
   @override
   String get desktopStartTitle => 'Starten en telefoonlinks';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Vragen voor bellen vanuit de balk';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name bellen?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Schermrand';
+
+  @override
+  String get desktopStripEdgeLeft => 'Links';
+
+  @override
+  String get desktopStripEdgeRight => 'Rechts';
+
+  @override
+  String get desktopStripFold => 'Inklappen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS houdt geen schermrand vrij voor apps, dus andere vensters kunnen onder NeoPBX vallen.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Deze desktop geeft apps geen plek aan de schermrand, dus NeoPBX opent als een normaal venster.';
+
+  @override
+  String get desktopStripOpen => 'Openen';
+
+  @override
+  String get desktopStripSearch => 'Naam of nummer';
 
   @override
   String dialCallAgain(String name, String number) {

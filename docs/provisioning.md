@@ -32,9 +32,9 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
 1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
    user, password, display name, voicemail number, auto answer), the server (host, port, transport,
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
-   language, the country for the tones, the phone's admin password, the programmable keys, the
-   remote phone book, firmware, syslog, VLAN and LLDP, multicast paging, the phone's own URL and the
-   resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
+   language, the country for the tones (the server's country unless an admin picks another), the
+   phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
+   LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
 2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
    settings: the phone's own settings first, then the user's language, then the server's. The
@@ -137,7 +137,8 @@ phone with only the older suites gets no handshake.
 See each vendor's `vendor.json` for the document links and revisions. Use the vendor's exact hardware
 revision when comparing published capabilities. The count of Grandstream SIP accounts is separate
 from the number of fixed keys, virtual keys and module keys. DP750 and DP752 take 10 SIP accounts
-and five DECT handsets. Pair handsets and assign accounts to them on the base.
+and five DECT handsets, the DP755 20 accounts and ten handsets. Pair the handsets on the base;
+NeoPBX gives each paired handset its account.
 
 #### Fanvil configuration
 
@@ -213,6 +214,16 @@ dial with nothing to dial. These phones speak TLS up to 1.2 (`P22293` takes 10, 
 seven vocoder choices on the GXP16xx and eight on the GXP17xx (Opus is 125), and check for their
 files every `P193` minutes with `P194` = 1. The GXP17xx template has no `P22030`.
 
+The GAC2570 conference phone (1.0.3.38, two accounts) takes the same alias file with Android names:
+`account.N.sip.subscriber.userId`, `security.tls.minversion` (up to TLS 1.2), TLS as `TlsOrTcp`,
+optional SRTP as `EnabledButNotForced` (it has no Optional), one time server, no NTP interval, the
+VLAN by tag alone, and `provisioning.validateCertificationChain.enable` in place of the two
+certificate checks. Its time zone list has no Europe/Berlin, Paris, Prague, Rome, Vienna or Warsaw;
+those zones get Europe/Amsterdam, which keeps the same offset and EU summer time, and a zone the
+list lacks entirely (UTC) is left to the phone with a warning. NeoPBX sets no keys on it. The older
+GAC2500 (1.0.3.51) is not in: its template uses the numbered layout but swaps the firmware and
+config transports (`P212`, `P6767`) and gives no P-value for the time zone (#1248).
+
 The GHP61x(W)/GHP62x(W) hotel phones (1.0.1.101), the WP816/WP826/WP836 (1.0.3.44) and the
 WP810/WP822/WP825 (1.0.11.86) Wi-Fi phones use the same XML aliases as the desk phones, less what
 their templates lack: the GHP6xx have no language, phone book or programmable keys, the Wi-Fi phones
@@ -220,7 +231,11 @@ no LLDP, Ethernet VLAN or programmable keys (`grandstreamLacks`); the preview na
 out. The WP810/822/825 write SRTP off as `No`, take seven vocoder choices and their own language
 codes (Czech is `cs`, no Swedish). The GHP6xx and WP8x6 speak TLS up to 1.2.
 
-The numbered mappings use DP75x 1.0.21.33, HT80x V2 and HT81x V2 1.0.15.3 and GDS372x 1.0.3.9.
+The numbered mappings use DP75x 1.0.21.33, DP755 1.0.3.27, HT80x V2 and HT81x V2 1.0.15.3 and
+GDS372x 1.0.3.9. The DP755 gives every account its own SIP settings block, like the GXP desk phones;
+its twenty account tables are read off the template by setting name, because the numbers follow no
+pattern past account 2. Its VLAN is `P22174`, `P51` and `P87`, and `P194` = 1 checks every `P193`
+minutes.
 The account tables in the driver name the source sections. In particular, `P271`, `P47`, `P35`,
 `P36`, `P34`, `P130`, `P32` and `P183` are the first profile's enable, server, login,
 authentication ID, password, transport, registration period and SRTP fields where applicable.
@@ -376,6 +391,37 @@ company CA, upload that CA into the phone's trusted certificates in its own web 
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
 
+### AudioCodes
+
+The 425HD, 445HD and C450HD take one file per phone, `<mac>.cfg`, of `name=value` lines without
+spaces around `=` ("File Syntax", 400HD Series IP Phones Administrator's Manual Ver. 3.5.1, Generic
+SIP). NeoPBX writes `system/type`; the SIP server for every line (`voip/signalling/sip/proxy_address`,
+`proxy_port`, `use_proxy_ip_port_for_registrar` 1, `transport_protocol` UDP, TCP or TLS,
+`proxy_timeout` the registration expiry); `voip/media/srtp/mode` (DoNotSupportEncryption,
+SupportEncryption, RequireEncryption); up to five codecs in `voip/codec/codec_info/n/enabled` and
+`name` (G722, PCMA, PCMU, G729); per line (`voip/line/n/`, from 0; 30 lines on the 445HD and C450HD,
+8 on the 425HD) `enabled`, `id` and `auth_name` (the device's SIP login), `auth_password`,
+`description` and `line_mode` PRIVATE; the voicemail number (one for all lines); the function keys
+`personal_settings/functional_key/n/type`, `line`, `key_label` and `speed_dial_number` with
+`SIP_ACCOUNT` and `SPEED_DIAL` (the 445HD numbers its keys 1-12 as 0-11 and 13-33 as 18-38, the
+C450HD's module keys follow its own from 8); `system/ntp/*` with the zone's offset as `gmt_offset`;
+`personal_settings/language`; the VLAN; and `provisioning/method` Static with
+`provisioning/configuration/url`, the URL of the phone's own file.
+
+| | AudioCodes |
+|---|---|
+| Models | [audiocodes.md](provisioning/audiocodes.md) |
+| Files | `<mac>.cfg`; the phone's URL names that file |
+| MAC path | `<mac>.cfg`, which Yealink spells alike: the phone's own vendor answers. The file sets `provisioning/method` Static and the phone's own URL, over HTTPS only |
+| By hand | the phone's own URL as the static provisioning URL, with the provisioning method Static |
+| Resync | no NOTIFY event is documented |
+| Device certificate | none documented |
+| Left on the phone | the admin password (the phone takes it only encrypted by AudioCodes' tool), daylight saving dates, tones, BLF, DTMF, intercom, voicemail and park keys (no key type), polling, phone book, paging, syslog, firmware, Opus (the manual does not say which models have it) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names
+AudioCodes and a 400HD model); the TLS versions; the exact value `Static` of `provisioning/method`
+(the manual writes "Static URL"); that the phone moves to the static URL at first contact.
+
 ### Alcatel-Lucent Enterprise
 
 The Myriad M3, M5 and M7 take one XML file per phone, `config.<mac>.xml`: a `<settings>` list of
@@ -463,6 +509,63 @@ next start; the NOTIFY events. The guide asks for a DNS name as SIP controller i
 preview warns when the server is an address. The button modules (JBM24, JEM24) are not in the
 catalog: the guide numbers `PHONEKEY` keys 1 to 96 and does not say where module keys start.
 
+### Cisco
+
+The ATA 191 and ATA 192 analogue adapters (two phone ports each) on multiplatform firmware read an
+XML `<flat-profile>`, as the "Cisco ATA 191 and ATA 192 Analog Telephone Adapter Provisioning Guide
+for Multiplatform Firmware" (first published 2018-02-05) describes. Port N's parameters end in
+`_N_`, as in the guide's sample profile; time, VLAN, syslog and the admin login sit in
+`<router-configuration>`. cisco.com refuses automated downloads, so the guide was read from the copy
+attached to Cisco's community forum; a newer revision may exist.
+
+| | Cisco |
+|---|---|
+| Models | [cisco.md](provisioning/cisco.md) |
+| File | `cisco-<mac>.xml` in the adapter's own folder |
+| MAC path | none: the factory `Profile_Rule` is `ata$PSN.cfg` without a scheme, which the adapter fetches over TFTP and which names no MAC address |
+| By hand | Voice, Provisioning, Profile Rule: the adapter's own URL, ending in `cisco-$MA.xml` (`$MA` is the adapter's MAC address in lower case) |
+| Profile | `Profile_Rule` (the own file), `Resync_On_Reset`, `Resync_From_SIP`, `Resync_Periodic`, `Upgrade_Rule`; per port `Line_Enable`, `Proxy` (`host:port`), `SIP_Transport`, `Register_Expires`, `Display_Name`, `User_ID`, `Password`, three codecs (G.722, G.711 a-law and µ-law, G.729a), `Secure_Call_Setting` (SRTP on every outbound call when SRTP is required), `DTMF_Tx_Method` AVT; `Time_Zone` from the guide's table (`+01 2 2` for central Europe), `Time_Server`, `WAN_VLAN_Enable` and `WAN_VLAN_ID`, `Syslog_Server_IP` (an IPv4 address only), `Web_Login_Admin_Password` |
+| Fax | per port `FAX_Enable_T38` Yes and `FAX_Passthru_Method` ReINVITE with the profile's first G.711 codec (`FAX_Passthru_Codec`): a fax relays over T.38 when NeoPBX's `adapter_t38` is on (the default) and switches to G.711 audio by re-INVITE when it is off. The guide's sample profile has T.38 off and pass-through by NSE, which is Cisco's own method and not one Asterisk speaks |
+| Resync | NOTIFY `Event: resync` (`reboot_now` to restart); the adapter challenges it with 401 and acts on an authenticated one only |
+| Device certificate | none NeoPBX can check |
+| Left on the adapter | optional SRTP (the adapter encrypts every call or only those dialled with `*18`), voicemail (Mailbox_ID is the mailbox, not the number to dial), tones and region, CDP and LLDP, a syslog server given by name |
+
+Not confirmed: that `Proxy` takes `host:port`; that Asterisk answers the adapter's 401 to the
+resync NOTIFY; the TLS versions; which of the two documented settings `Time_Server_Mode` and
+`Time_Mode` the adapter reads (NeoPBX writes both); the guide's Pacific value `-08 1 1`, which
+differs in its second field from the other US zones. The guide's own VLAN example writes
+`WAN_VALN_ID`; NeoPBX writes `WAN_VLAN_ID` as the parameter table names it.
+
+### Mediatrix
+
+The Mediatrix 4102S (two phone ports) and 4108, 4116 and 4124 (8, 16 and 24) analogue adapters on
+DGW firmware read configuration scripts of `Module.Parameter = "value"` lines and commands, as
+Media5's DGW 50.4 Reference Guide (2026-11-19) describes. A port is an endpoint: `Phone-Fax1` and
+`Phone-Fax2` on the 4102S, `Port01` to `Port24` on the 4108, 4116 and 4124 (DGW Software
+Configuration Guide, endpoint examples). The C7 series names its ports `FXS1` and up, but no
+document gives its port counts, so it is not in the catalog.
+
+| | Mediatrix |
+|---|---|
+| Models | [mediatrix.md](provisioning/mediatrix.md) |
+| File | `mediatrix-<mac>.cfg` in the unit's own folder |
+| MAC path | DHCP option 66 set to `https://<server>/provisioning/mac/mediatrix-%mac%.cfg` (the unit downloads the script DHCP names when it starts, and expands `%mac%`). That file sets `Conf.ScriptsTransferProtocol` Https, `Conf.ScriptsTransferSrvHostname` and `Conf.ScriptsLocation` to the unit's own folder, `Conf.ScriptSpecificFileName` to `mediatrix-%mac%.cfg`, a fetch at start and every 10 minutes, and adds `%mac%` to the unit's HTTP User-Agent (`Hoc.HttpUaHeaderFormat`), so the guard can check its MAC address from then on. It holds no login and goes out over HTTPS only |
+| By hand | Management, Configuration Scripts: HTTPS, the server and location of the unit's folder, specific file name `mediatrix-%mac%.cfg` |
+| Script | `SipEp`: one gateway `default` (proxy and registrar NeoPBX, UDP, TCP or TLS), per port `UserAgent[EpId=…]` Username, FriendlyName, Register and an `Authentication` row bound to the endpoint; `CRout`: auto-routing on, each used port routed to and from `default`, `ApplyConfig`; `Mipt`: G.722, G.711 and G.729 by priority, DTMF as RTP events, SRTP off, with fallback or forced (SDES); fax as below; `Hoc.StaticTimeZone` (POSIX), one SNTP server; `Nlm.SyslogRemoteHost` |
+| Fax | T.38 on (`Mipt.DefaultCodecT38DataEnable`), G.711 a-law and µ-law enabled as data codecs, and a re-INVITE to G.711 clear channel when the other side answers 488 or 415 to T.38 (`SipEp.BehaviorOnT38InviteNotAccepted`). That fits NeoPBX's fax side either way: with `adapter_t38` on (the default) the fax relays over T.38, with it off it stays G.711 audio. A call set up with SRTP keeps fax as G.711, because the unit refuses T.38 after SRTP unless told to (and NeoPBX does not, T.38 being unencrypted) |
+| Resync | NOTIFY `check-sync` runs the configured scripts again (`SipEp.GwEventHandling.CheckSync` TransferScript); `reboot` restarts the unit |
+| Left on the unit | the admin password (`Aaa.Users.Password` holds a hash, the reference names no plain form for a script), VLAN and other network settings (a wrong one in a script cuts the unit off), country tones and ringing, firmware, a display name with characters past ASCII or a double quote (left out with a warning; a password with them is refused) |
+
+Not confirmed: the form of `%product%` in the User-Agent (taken as `Mediatrix 4102S`); the case of
+`%mac%` in the DHCP URL (the MAC path takes both); that a unit fresh from the factory has no routes of
+its own that win over the automatic ones; that `SipEp.Authentication.DeleteAllRows` numbers the 20 new
+rows from 1; that the unit applies the SIP settings without a restart; the TLS versions.
+
+What a person with a Mediatrix should check: the unit registers each used port and an analogue
+phone on it calls out and rings; a fax machine on a port sends and receives a page through a fax box
+(with `adapter_t38` on, over T.38, and once with it off); NeoPBX's Resync makes the unit fetch its
+file; the fetch log shows the unit's MAC address in the User-Agent after the first fetch.
+
 ## Supported models
 
 Every vendor's models are in a file of their own, `docs/provisioning/<vendor>.md`, written from
@@ -484,7 +587,12 @@ model with `dect_handsets` in its `vendor.json` is a base. Handset 1 uses the ba
 handset N's first line setting (`P4300`, `P4310`, `P4320`, `P4250`, `P21328` in 1.0.21.33). The
 handset's name is `P27020` onwards, and every other line setting of every handset is 0: a handset
 without a line gets no account and cannot call with somebody else's login. Pairing a handset stays
-on the base.
+on the base. The DP755 (1.0.3.27) binds the other way round: each account's Account Assignment names
+the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its handset's number, and of
+its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
+on. An account without a line is off and rings on no handset. Every handset gets its name
+(`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
+the template's own `HS N`, so it shows nobody's name from before.
 
 | Rule | Where |
 |---|---|

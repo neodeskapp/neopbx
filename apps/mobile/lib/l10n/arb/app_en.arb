@@ -257,6 +257,22 @@
   "@callJoin": {
     "description": "Product key mobile.call.join"
   },
+  "callKeyOffOnHold": "Works once you resume the call",
+  "@callKeyOffOnHold": {
+    "description": "Product key mobile.call.key_off_on_hold"
+  },
+  "callKeyOffReconnecting": "Works again once the call is back",
+  "@callKeyOffReconnecting": {
+    "description": "Product key mobile.call.key_off_reconnecting"
+  },
+  "callKeyOffTwoCalls": "Works with one call: join or end the other first",
+  "@callKeyOffTwoCalls": {
+    "description": "Product key mobile.call.key_off_two_calls"
+  },
+  "callKeyOffUntilAnswered": "Works once the call is answered",
+  "@callKeyOffUntilAnswered": {
+    "description": "Product key mobile.call.key_off_until_answered"
+  },
   "callMicOpen": "Open phone settings",
   "@callMicOpen": {
     "description": "Product key mobile.call.mic_open"
@@ -2167,6 +2183,14 @@
   "@deleteLabel": {
     "description": "Product key chat.delete"
   },
+  "desktopAppLockHint": "Locks opening the app with Windows Hello, Touch ID or the computer's password. Incoming calls and notifications still appear.",
+  "@desktopAppLockHint": {
+    "description": "Product key mobile.desktop.app_lock_hint"
+  },
+  "desktopAppLockUnavailable": "Set up Windows Hello or Touch ID on this computer first.",
+  "@desktopAppLockUnavailable": {
+    "description": "Product key mobile.desktop.app_lock_unavailable"
+  },
   "desktopLinkFrom": "From a {scheme} link",
   "@desktopLinkFrom": {
     "description": "Product key mobile.desktop.link_from",
@@ -2188,9 +2212,54 @@
   "@desktopLinkTitle": {
     "description": "Product key mobile.desktop.link_title"
   },
+  "desktopNameOnComputer": "Name on this computer",
+  "@desktopNameOnComputer": {
+    "description": "Product key mobile.desktop.name_on_computer"
+  },
+  "desktopNotifyPermissionOff": "Notifications are off in the computer's settings.",
+  "@desktopNotifyPermissionOff": {
+    "description": "Product key mobile.desktop.notify_permission_off"
+  },
   "desktopOpenLinks": "Open phone links (tel:, callto: and sip:) with NeoPBX",
   "@desktopOpenLinks": {
     "description": "Product key mobile.desktop.open_links"
+  },
+  "desktopOpenSystemSettings": "Open system settings",
+  "@desktopOpenSystemSettings": {
+    "description": "Product key mobile.desktop.open_system_settings"
+  },
+  "desktopRemoveFromComputer": "Remove from this computer",
+  "@desktopRemoveFromComputer": {
+    "description": "Product key mobile.desktop.remove_from_computer"
+  },
+  "desktopRingToneSystem": "Default",
+  "@desktopRingToneSystem": {
+    "description": "Product key mobile.desktop.ring_tone_system"
+  },
+  "desktopSameAsComputer": "Same as the computer",
+  "@desktopSameAsComputer": {
+    "description": "Product key mobile.desktop.same_as_computer"
+  },
+  "desktopSessionsEndThisComputer": "This signs this computer out of this phone system. You can sign in again later.",
+  "@desktopSessionsEndThisComputer": {
+    "description": "Product key mobile.desktop.sessions_end_this_computer"
+  },
+  "desktopSessionsThisComputer": "This computer",
+  "@desktopSessionsThisComputer": {
+    "description": "Product key mobile.desktop.sessions_this_computer"
+  },
+  "desktopSignOutComputer": "Sign out of this computer",
+  "@desktopSignOutComputer": {
+    "description": "Product key mobile.desktop.sign_out_computer"
+  },
+  "desktopSignOutComputerConfirm": "You will stop getting calls from {name} on this computer until you sign in again.",
+  "@desktopSignOutComputerConfirm": {
+    "description": "Product key mobile.desktop.sign_out_computer_confirm",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   },
   "desktopStartAtSignIn": "Start NeoPBX when you sign in to this computer",
   "@desktopStartAtSignIn": {
@@ -2199,6 +2268,51 @@
   "desktopStartTitle": "Start and phone links",
   "@desktopStartTitle": {
     "description": "Product key desktop.settings_start_title"
+  },
+  "desktopStripAskBeforeCall": "Ask before calling from the strip",
+  "@desktopStripAskBeforeCall": {
+    "description": "Product key mobile.desktop.strip_ask_before_call"
+  },
+  "desktopStripCallPerson": "Call {name}?",
+  "@desktopStripCallPerson": {
+    "description": "Product key mobile.desktop.strip_call_person",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "desktopStripEdge": "Screen edge",
+  "@desktopStripEdge": {
+    "description": "Product key mobile.desktop.strip_edge"
+  },
+  "desktopStripEdgeLeft": "Left",
+  "@desktopStripEdgeLeft": {
+    "description": "Product key mobile.desktop.strip_edge_left"
+  },
+  "desktopStripEdgeRight": "Right",
+  "@desktopStripEdgeRight": {
+    "description": "Product key mobile.desktop.strip_edge_right"
+  },
+  "desktopStripFold": "Fold in",
+  "@desktopStripFold": {
+    "description": "Product key mobile.desktop.strip_fold"
+  },
+  "desktopStripMacCovers": "macOS keeps no screen edge free for apps, so other windows can go under NeoPBX.",
+  "@desktopStripMacCovers": {
+    "description": "Product key mobile.desktop.strip_mac_covers"
+  },
+  "desktopStripNoDock": "This desktop does not let apps keep a place at the screen edge, so NeoPBX opens as a normal window.",
+  "@desktopStripNoDock": {
+    "description": "Product key mobile.desktop.strip_no_dock"
+  },
+  "desktopStripOpen": "Open",
+  "@desktopStripOpen": {
+    "description": "Product key mobile.desktop.strip_open"
+  },
+  "desktopStripSearch": "Name or number",
+  "@desktopStripSearch": {
+    "description": "Product key mobile.desktop.strip_search"
   },
   "dialCallAgain": "Call {name} again, {number}",
   "@dialCallAgain": {

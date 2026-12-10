@@ -36,8 +36,8 @@ the MCP server's read-only default with --allow-writes, --allow-exec, --allow-se
   `server/discover`, `resultType`, elicitation as an `input_required` result with a signed
   `requestState`) as well as the handshake revisions 2025-11-25, 2025-06-18 and 2025-03-26. An
   unknown tool is a JSON-RPC error -32602, as the specification says.
-- The reference (reference.go) is a function cmd/clidocs and a test share; the repository keeps a
-  copy in docs/cli-reference.
+- The reference (reference.go) is a function cmd/clidocs and a test share; the repository keeps no
+  copy of it.
 - Left out: cli_setup.go and cli_client.go (NeoDesk's installer and desktop app), container.go
   (the warning about a sign-in saved inside the NeoDesk image), version_notice.go (the server
   sends no version header yet), the PowerShell completion and NeoDesk's API token rules text.

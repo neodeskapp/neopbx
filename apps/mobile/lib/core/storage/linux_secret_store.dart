@@ -32,7 +32,7 @@ class SecretStoreException implements Exception {
 /// missing keyring is an error the app can say in a sentence, where
 /// libsecret's C++ wrapper ends the whole process. Each secret is one item
 /// in the default collection with the attributes `application` and `key`.
-class LinuxSecretStore implements SecretStore {
+class LinuxSecretStore implements SecretStoreLock {
   LinuxSecretStore({
     DBusClient Function()? client,
     this.application = 'org.neopbx.app',
@@ -146,6 +146,23 @@ class LinuxSecretStore implements SecretStore {
     final locked = r.returnValues[1].asObjectPathArray().toList();
     await _unlock(locked);
     return [...unlocked, ...locked];
+  }
+
+  /// Whether the default collection is there and unlocked, read from its
+  /// `Locked` property: no prompt, so a timer may ask it (#1190).
+  @override
+  Future<bool> isUnlocked() async {
+    try {
+      final r = await _service.callMethod(_serviceIface, 'ReadAlias', [
+        const DBusString('default'),
+      ], replySignature: DBusSignature('o'));
+      final collection = r.returnValues[0].asObjectPath();
+      if (collection == _none) return false;
+      final locked = await _object(collection).getProperty(_collectionIface, 'Locked', signature: DBusSignature('b'));
+      return !locked.asBoolean();
+    } on Object {
+      return false;
+    }
   }
 
   Future<DBusObjectPath> _defaultCollection() async {
