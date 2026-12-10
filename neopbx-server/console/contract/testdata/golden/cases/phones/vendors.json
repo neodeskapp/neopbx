@@ -100,7 +100,7 @@
        {
         "client_certificate": false,
         "id": "<id>",
-        "models": 11,
+        "models": 51,
         "name": "Fanvil",
         "pnp": false,
         "redirect": "",
@@ -224,6 +224,206 @@
           "title": "i63 release notes",
           "url": "https://www.fanvil.com/upload/files/20261113/1110dvzjpr.pdf",
           "version": "2.12.56"
+         },
+         {
+          "title": "X1S data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/1114n6b8zt.pdf",
+          "version": "2023-07-27 edition"
+         },
+         {
+          "title": "X1SP data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/1114n6b8zt.pdf",
+          "version": "2023-07-27 edition"
+         },
+         {
+          "title": "X1SG data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/1115t8f688.pdf",
+          "version": "2023-07-27 edition"
+         },
+         {
+          "title": "X3SG data sheet",
+          "url": "https://www.fanvil.com/upload/files/20210927/1813tpr2tl.pdf",
+          "version": "2021-09-27 edition"
+         },
+         {
+          "title": "X305 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20240228/1002dj8nv8.pdf",
+          "version": "2024-02-28 edition"
+         },
+         {
+          "title": "X306 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20251215/16432j86lb.pdf",
+          "version": "2025-12-15 edition"
+         },
+         {
+          "title": "X5S data sheet",
+          "url": "https://www.fanvil.com/upload/files/20210929/1004f8f22p.pdf",
+          "version": "2021-09-29 edition"
+         },
+         {
+          "title": "X6 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20210929/10020jt26p.pdf",
+          "version": "2021-09-29 edition"
+         },
+         {
+          "title": "X301 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/16388vbxv6.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "X301P data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/16388vbxv6.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "X301G data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/163764nxz0.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "X301W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250325/0951ftv62j.pdf",
+          "version": "2025-03-25 edition"
+         },
+         {
+          "title": "X303G data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250813/1429p88p8t.pdf",
+          "version": "2025-08-13 edition"
+         },
+         {
+          "title": "X303W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250121/12116h48vt.pdf",
+          "version": "2025-01-21 edition"
+         },
+         {
+          "title": "X3U Pro data sheet",
+          "url": "https://www.fanvil.com/upload/files/20230727/1338jdrnjx.pdf",
+          "version": "2023-07-27 edition"
+         },
+         {
+          "title": "X5U-V2 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/16422rdvb8.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "X5U-R-V2 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1642zhpdx4.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V50P data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1352hfr48l.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V50G data sheet",
+          "url": "https://www.fanvil.com/upload/files/20251113/16250n6hvb.pdf",
+          "version": "2025-11-13 edition"
+         },
+         {
+          "title": "V60P data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1356j4d2z4.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V60W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/1356j4d2z4.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V60G data sheet",
+          "url": "https://www.fanvil.com/upload/files/20251113/101800zpn4.pdf",
+          "version": "2025-11-13 edition"
+         },
+         {
+          "title": "V61G data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250416/1143v42zf8.pdf",
+          "version": "2025-04-16 edition"
+         },
+         {
+          "title": "V61W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20251212/1814l06864.pdf",
+          "version": "2025-12-12 edition"
+         },
+         {
+          "title": "V62W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20251212/2008rx8b62.pdf",
+          "version": "2025-12-12 edition"
+         },
+         {
+          "title": "V62 Pro data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250327/09488lv6x2.pdf",
+          "version": "2025-03-27 edition"
+         },
+         {
+          "title": "V63 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20241231/16334jp4xp.pdf",
+          "version": "2024-12-31 edition"
+         },
+         {
+          "title": "V66 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20260703/0931j8686r.pdf",
+          "version": "2026-07-03 edition"
+         },
+         {
+          "title": "V66 Pro data sheet",
+          "url": "https://www.fanvil.com/upload/files/20260902/16512x608r.pdf",
+          "version": "2026-09-02 edition"
+         },
+         {
+          "title": "H1 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20240508/1338lb0t0l.pdf",
+          "version": "2024-05-08 edition"
+         },
+         {
+          "title": "H2U-V2 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20260112/17252rp0h0.pdf",
+          "version": "2026-01-12 edition"
+         },
+         {
+          "title": "H3W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250522/165260p468.pdf",
+          "version": "2025-05-22 edition"
+         },
+         {
+          "title": "H4 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250522/165240tl0t.pdf",
+          "version": "2025-05-22 edition"
+         },
+         {
+          "title": "H4W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250522/16510hdnz0.pdf",
+          "version": "2025-05-22 edition"
+         },
+         {
+          "title": "H6W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250522/1651086jjp.pdf",
+          "version": "2025-05-22 edition"
+         },
+         {
+          "title": "H601 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250603/103262p66b.pdf",
+          "version": "2025-06-03 edition"
+         },
+         {
+          "title": "H601W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250603/1033z46jv2.pdf",
+          "version": "2025-06-03 edition"
+         },
+         {
+          "title": "H602 data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250603/1033866044.pdf",
+          "version": "2025-06-03 edition"
+         },
+         {
+          "title": "H602W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250603/1033t6x408.pdf",
+          "version": "2025-06-03 edition"
+         },
+         {
+          "title": "H603W data sheet",
+          "url": "https://www.fanvil.com/upload/files/20250423/1403lrpdj8.pdf",
+          "version": "2025-04-23 edition"
          }
         ],
         "unconfirmed": [

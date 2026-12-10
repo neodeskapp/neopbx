@@ -14,6 +14,13 @@ import (
 // form its firmware line lists them. Vendors join here when their models
 // name a firmware line.
 var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
+	"fanvil": func(t *testing.T, body []byte) []string {
+		var out []string
+		for name := range fanvilParameters(t, body) {
+			out = append(out, fanvilLineNumber.ReplaceAllString(name, "SIPN "))
+		}
+		return out
+	},
 	// Yealink: the parameter names of "name = value" lines, every number
 	// between dots written as X, as the guides write them
 	"yealink": func(t *testing.T, body []byte) []string {
@@ -43,7 +50,10 @@ var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
 	},
 }
 
-var yealinkNumber = regexp.MustCompile(`\.[0-9]+(\.|$)`)
+var (
+	yealinkNumber    = regexp.MustCompile(`\.[0-9]+(\.|$)`)
+	fanvilLineNumber = regexp.MustCompile(`^SIP[0-9]+ `)
+)
 
 // richProfile uses every part of a profile the model can take: as many
 // lines as it holds, a key on every kind, one on the last expansion
