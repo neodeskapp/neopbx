@@ -147,3 +147,34 @@ func TestDAVEThatCannotBeFixedEndsTheLinkAsLost(t *testing.T) {
 		t.Fatalf("the link ended with %q (%v)", l.Reason(), l.Err())
 	}
 }
+
+// Discord re-creates the group while someone talks, and the speaker hears
+// of it later than the bot. What it still sends with the old group's keys
+// is decrypted with the replaced session (receivers keep the old keys for
+// up to ten seconds): no frame is lost to the encryption, and the bot sees
+// no reason to resync.
+func TestTheChannelStaysAudibleWhileTheGroupIsRecreated(t *testing.T) {
+	t.Parallel()
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	p := newPhone(t, l, 1100)
+	speakers := []*discordfake.Speaker{alice}
+	if _, err := bothWays(p, speakers, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("before the re-creation: %v", err)
+	}
+	f.RecreateGroupLate(discordfake.GuildID, 1500*time.Millisecond)
+	time.Sleep(1500 * time.Millisecond)
+	if _, err := bothWays(p, speakers, 8*time.Second, 2*time.Second); err != nil {
+		t.Fatalf("after the re-creation: %v", err)
+	}
+	l.Close()
+	if n := discord.FramesNotDecrypted(l); n != 0 {
+		t.Errorf("%d frames from the channel could not be decrypted", n)
+	}
+	if log := logged(t); strings.Contains(log, "fell out of step") {
+		t.Errorf("the bot saw its encryption out of step: %s", log)
+	}
+}

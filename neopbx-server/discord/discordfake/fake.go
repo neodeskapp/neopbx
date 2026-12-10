@@ -152,12 +152,16 @@ func (f *Fake) takeBend(op int) (Bend, bool) {
 // DAVE group while the call goes on, as Discord does when the protocol
 // version changes: every member resets, sends a new key package and is
 // added again.
-func (f *Fake) RecreateGroup(guild string) {
+func (f *Fake) RecreateGroup(guild string) { f.RecreateGroupLate(guild, 0) }
+
+// RecreateGroupLate is RecreateGroup where the speakers hear of the new
+// group lag after the bot and go on talking in the old one until then.
+func (f *Fake) RecreateGroupLate(guild string, lag time.Duration) {
 	f.mu.Lock()
 	idx := f.voiceOf[guild]
 	f.mu.Unlock()
 	if c := f.voices[idx].call(guild); c != nil {
-		c.recreate()
+		c.recreate(lag)
 	}
 }
 

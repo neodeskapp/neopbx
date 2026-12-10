@@ -531,9 +531,7 @@ func (v *voiceConn) readUDP() {
 			// Audio of someone whose SSRC was not announced yet.
 			continue
 		}
-		sess := v.dave.session()
-		out := make([]byte, sess.MaxDecryptedFrameSize(godave.UserID(user), len(p.Payload)))
-		m, err := sess.Decrypt(godave.UserID(user), p.Payload, out)
+		m, out, err := v.dave.decrypt(godave.UserID(user), p.Payload)
 		v.dave.decrypted(err == nil)
 		if err != nil {
 			continue

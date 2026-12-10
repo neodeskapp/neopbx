@@ -45,6 +45,10 @@ const (
 	daveResyncs = 2
 	// daveHealthy: in step for that long ends an episode.
 	daveHealthy = 500 * time.Millisecond
+	// daveRetainPrevious: how long a replaced session still decrypts
+	// (Discord's DAVE protocol: receivers retain the keys of previous
+	// epochs for up to ten seconds, for media in flight).
+	daveRetainPrevious = 10 * time.Second
 )
 
 // dave runs a voice connection's DAVE session and keeps it in step with
@@ -72,6 +76,9 @@ type dave struct {
 	rep *daveReport
 
 	sess atomic.Pointer[davesession.Session]
+	// prev is the session fresh replaced, kept for daveRetainPrevious to
+	// decrypt frames still sent with the old group's keys.
+	prev atomic.Pointer[davesession.Session]
 	gen  atomic.Int64
 
 	mu        sync.Mutex
@@ -84,6 +91,7 @@ type dave struct {
 	readyFor  map[uint16]time.Time
 	since     time.Time // the connection's start
 	everReady bool
+	epoch     uint64 // the session's epoch at the last check
 	notReady  time.Time
 	failing   time.Time
 	resyncs   int
@@ -127,10 +135,40 @@ func (d *dave) fresh() *davesession.Session {
 		s.AssignSsrcToCodec(d.v.ssrc, godave.CodecOpus)
 	}
 	if old := d.sess.Swap(s); old != nil {
-		d.rep.addStats(old.Stats())
-		_ = old.Close()
+		// The old session sends nothing any more (its callbacks are of
+		// an old generation) but decrypts what is still in flight.
+		if gone := d.prev.Swap(old); gone != nil {
+			d.retire(gone)
+		}
+		time.AfterFunc(daveRetainPrevious, func() {
+			if d.prev.CompareAndSwap(old, nil) {
+				d.retire(old)
+			}
+		})
 	}
 	return s
+}
+
+// retire closes a session that no longer decrypts.
+func (d *dave) retire(s *davesession.Session) {
+	d.rep.addStats(s.Stats())
+	_ = s.Close()
+}
+
+// decrypt decrypts a frame from the channel with the current session, or
+// with the replaced one when the frame was sent with the old group's keys.
+func (d *dave) decrypt(user godave.UserID, payload []byte) (int, []byte, error) {
+	s := d.session()
+	out := make([]byte, s.MaxDecryptedFrameSize(user, len(payload)))
+	n, err := s.Decrypt(user, payload, out)
+	if err != nil {
+		if p := d.prev.Load(); p != nil {
+			if pn, perr := p.Decrypt(user, payload, out); perr == nil {
+				return pn, out, nil
+			}
+		}
+	}
+	return n, out, err
 }
 
 // reset starts a fresh session for a new group and sends its key
@@ -151,8 +189,10 @@ func (d *dave) reset(version uint16) {
 
 func (d *dave) close() {
 	if s := d.sess.Load(); s != nil {
-		d.rep.addStats(s.Stats())
-		_ = s.Close()
+		d.retire(s)
+	}
+	if p := d.prev.Swap(nil); p != nil {
+		d.retire(p)
 	}
 	d.mu.Lock()
 	if d.ep != nil {
@@ -267,6 +307,9 @@ func (d *dave) commitOrWelcome(tid uint16, msg []byte, welcome bool) {
 
 // decrypted notes whether a frame from the channel could be decrypted.
 func (d *dave) decrypted(ok bool) {
+	if !ok {
+		d.rep.notDecrypted.Add(1)
+	}
 	d.mu.Lock()
 	if ok {
 		d.failing = time.Time{}
@@ -307,6 +350,12 @@ func (d *dave) check(now time.Time) bool {
 		d.notReady = time.Time{}
 	} else if d.notReady.IsZero() {
 		d.notReady = now
+	}
+	// Frames that failed before the session had its current epoch say
+	// nothing about that epoch: the decrypt watch starts again with it.
+	if !st.Ready || st.EpochID != d.epoch {
+		d.epoch = st.EpochID
+		d.failing = time.Time{}
 	}
 	why, mayRejoin := "", true
 	wait := daveReadyWait
@@ -495,6 +544,9 @@ type daveReport struct {
 	rejoins  int
 	failed   int // episodes that did not end in step
 	stats    davesession.Stats
+	// notDecrypted counts frames from the channel that neither the
+	// session nor the one it replaced could decrypt.
+	notDecrypted atomic.Uint64
 }
 
 func newDaveReport() *daveReport { return &daveReport{started: time.Now()} }
@@ -527,7 +579,6 @@ func (r *daveReport) addStats(s davesession.Stats) {
 	defer r.mu.Unlock()
 	r.stats.CommitsFailed += s.CommitsFailed
 	r.stats.WelcomesFailed += s.WelcomesFailed
-	r.stats.DecryptFailures += s.DecryptFailures
 	r.stats.RecoveryAttempts += s.RecoveryAttempts
 }
 
@@ -543,5 +594,5 @@ func (r *daveReport) log(log *slog.Logger, guild, channel string) {
 		"times", len(r.episodes), "recovered", len(r.episodes)-r.failed, "rejoins", r.rejoins,
 		"what_happened", strings.Join(r.episodes, "; "),
 		"commits_failed", r.stats.CommitsFailed, "welcomes_failed", r.stats.WelcomesFailed,
-		"frames_not_decrypted", r.stats.DecryptFailures)
+		"frames_not_decrypted", r.notDecrypted.Load())
 }

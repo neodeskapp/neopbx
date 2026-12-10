@@ -67,7 +67,8 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   stretch (busy, full, unavailable, removed, lost, time_up, ended, or left when the caller hung
   up).
 - End-to-end encryption that falls out of step with Discord's voice server is brought back by
-  the server itself. It starts a fresh DAVE session whenever Discord re-creates the group, drops
+  the server itself. It starts a fresh DAVE session whenever Discord re-creates the group (the
+  replaced one still decrypts, for ten seconds, what people send with the old group's keys), drops
   a commit or welcome that comes twice, and applies a transition whose execution came before its
   commit once the commit is there. When a transition it was ready for is not executed within 3
   seconds, when the session stays not ready for 3 seconds, or when no frame from the channel can
@@ -186,7 +187,8 @@ when it cannot join or the audio does not connect, instead of waiting in silence
   after that and adds it again with its next key package, and revokes proposals nobody committed.
   A test can bend its messages to the bot (`BendBot`: late, twice or dropped, by opcode), have it
   ignore the bot's messages (`IgnoreFromBot`), re-create the group while audio flows
-  (`RecreateGroup`) and confirm the bot's leaves late (`DelayLeaveConfirmations`).
+  (`RecreateGroup`, or `RecreateGroupLate` when the speakers hear of it after the bot) and confirm
+  the bot's leaves late (`DelayLeaveConfirmations`).
   `Options.Log` takes its account of the group; the tests put it into the same log as the
   bridge's, which a failed test prints.
 - `discord` tests: audio both ways through DAVE in both modes, silence, a moved voice server, a

@@ -591,7 +591,10 @@ func (c *call) invalid(u string, tid uint16) {
 // protocol version changes (Discord's DAVE protocol, "Protocol Version
 // Changes"): an epoch of 1 for everyone, new key packages, the first
 // becomes the group, the others are added.
-func (c *call) recreate() {
+//
+// The speakers hear of it lag after the bot; until then they go on
+// sending with the old group's keys, as members on a slower path do.
+func (c *call) recreate(lag time.Duration) {
 	c.post(func() {
 		c.dbg("recreate the group")
 		if t := c.pending; t != nil && t.timer != nil {
@@ -606,8 +609,15 @@ func (c *call) recreate() {
 		}
 		c.mu.Unlock()
 		for _, m := range ms {
-			m.sendJSON(24, map[string]any{"epoch": 1, "protocol_version": 1})
-			m.sendBinary(25, c.extPkg)
+			reset := func() {
+				m.sendJSON(24, map[string]any{"epoch": 1, "protocol_version": 1})
+				m.sendBinary(25, c.extPkg)
+			}
+			if _, speaker := m.(*Speaker); speaker && lag > 0 {
+				time.AfterFunc(lag, reset)
+				continue
+			}
+			reset()
 		}
 	})
 }
