@@ -173,10 +173,56 @@ func (c *grandstreamConfig) sharedAccounts(m *Model, p *Profile, codecs []string
 	c.numberedSIP(p.Server, grandstreamFXS[0], dect)
 	c.numberedCodecs(codecs, grandstreamFXS[0].codec, dect)
 	if dect {
-		warn("DECT handset pairing and line assignment are managed on the base")
+		c.dectHandsets(m, p, warn)
 	} else {
 		c.integer(271, 1)
 	}
+}
+
+// dpHandsetLines are the four line settings of each DP75x handset, and
+// dpHandsetName the first handset's name (DP75x 1.0.21.33, Handset N /
+// Handset Line Settings and General Settings). The numbers do not follow
+// one pattern past handset 3.
+var dpHandsetLines = [][4]int{
+	{4300, 4301, 4302, 4303},
+	{4310, 4311, 4312, 4313},
+	{4320, 4321, 4322, 4323},
+	{4250, 4251, 21320, 21321},
+	{21328, 21329, 21330, 21331},
+}
+
+const dpHandsetName = 27020
+
+// dectHandsets gives each handset the account of its line as line 1 and
+// nothing else: a handset without a line gets no account, so it cannot
+// call with somebody else's login. Pairing stays on the base.
+func (c *grandstreamConfig) dectHandsets(m *Model, p *Profile, warn func(string, ...any)) {
+	if m.DECTHandsets > len(dpHandsetLines) {
+		warn("the %s pairs %d handsets; the template names line settings for %d", m.Name, m.DECTHandsets, len(dpHandsetLines))
+	}
+	for h := 1; h <= min(m.DECTHandsets, len(dpHandsetLines)); h++ {
+		account, label := 0, ""
+		for i, l := range p.Lines {
+			if l.Handset == h {
+				account, label = i+1, firstString(l.Label, l.Extension)
+			}
+		}
+		for i, param := range dpHandsetLines[h-1] {
+			if i == 0 {
+				c.integer(param, account)
+			} else {
+				c.integer(param, 0)
+			}
+		}
+		if len(label) > 10 {
+			warn("handset %d's name is longer than the 10 characters the base takes; the base keeps its own", h)
+			label = ""
+		}
+		if label != "" {
+			c.number(dpHandsetName+h-1, label)
+		}
+	}
+	warn("pair the handsets on the base; NeoPBX gives each paired handset its account")
 }
 
 func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn func(string, ...any)) {
