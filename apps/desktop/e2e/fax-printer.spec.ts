@@ -76,6 +76,8 @@ const FAKE_ID = 'sys-fake';
 test.beforeAll(async () => {
 	expect(fs.existsSync(path.join(appDir, 'dist/main.cjs')), 'run node build.ts first').toBe(true);
 	fake = await startFakePbx();
+	// Signed out of both systems at first, as on a first start: the app stops the printer, then starts it on Ben's sign-in
+	fake.state.signedIn = false;
 	profile = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-fax-'));
 	// The documents go where cupsd reads them (a shared folder when cupsd runs in a container)
 	docs = process.env.FAX_E2E_DOCS ?? fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-fax-docs-'));
@@ -158,6 +160,7 @@ test('the printer goes into CUPS once Ben is signed in, its secret hidden', asyn
 });
 
 test('a document printed with lp opens the window with its pages', async () => {
+	fake.state.signedIn = true;
 	lp(path.join(docs, 'letter-2.pdf'));
 	const w = await faxWindow();
 	await expect(w.locator('.fax-pages img')).toHaveCount(2);

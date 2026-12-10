@@ -243,6 +243,7 @@ export class FaxService {
 
 	private onEvent(e: PrinterEvent): void {
 		const t = this.d.tr();
+		this.d.info('fax.event', `${e.type}${e.reason ? ` ${e.reason}` : ''}`);
 		if (e.type === 'refused') {
 			this.notify(
 				PRINTER_NAME,
@@ -261,7 +262,7 @@ export class FaxService {
 				if (list.length && (!this.win || this.win.isDestroyed())) this.showWindow();
 				else if (this.win) void this.pushView();
 			})
-			.catch(() => undefined);
+			.catch((err: Error) => this.d.warn('fax.printouts_failed', err.message.slice(0, 200)));
 	}
 
 	private async view(): Promise<FaxWindowView | null> {

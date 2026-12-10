@@ -68,6 +68,7 @@ export class PrinterLink {
 			this.log('fax.program_missing');
 			return false;
 		}
+		this.stopping = false;
 		fs.mkdirSync(this.dir, { recursive: true, mode: 0o700 });
 		const child = spawn(this.program, ['run', '--dir', this.dir, ...this.args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 		this.child = child;
