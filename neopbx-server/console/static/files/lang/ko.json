@@ -7142,6 +7142,7 @@
     "filter_any": "모든 전화기",
     "filters_clear": "필터 지우기",
     "firmware": "펌웨어",
+    "firmware_needed": "이 펌웨어는 너무 오래되어 설정을 안전하게 가져올 수 없습니다. 전화기를 {version} 이상으로 업데이트하세요.",
     "first_contact": "첫 연결",
     "first_contact_hint": "창 방식은 전화기의 창이 열려 있는 동안 파일을 제공하고, 그 뒤에는 전화기가 사용한 주소에만 제공합니다.",
     "first_contact_open": "URL이 있는 누구나",
