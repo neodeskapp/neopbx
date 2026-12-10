@@ -236,6 +236,9 @@ The account and security events come from the audit log: every entry is an `audi
 `token.revoked`; `voicemail.message_received` (a new message, with its box and call) is
 `voicemail.received`. Entries written before the server started are not sent.
 
+A call to a help line carries `help_line: true` and no number of the help line, in the live
+events and in `call.record` alike ([calling.md](calling.md#help-lines)).
+
 <!-- events:begin -->
 ### Calls
 

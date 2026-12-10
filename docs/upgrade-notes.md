@@ -3,6 +3,17 @@
 What an admin has to do, or will notice, after updating to a version. The newest first; the
 release notes of each version repeat its paragraph.
 
+## Calls to help lines keep no number (migration 0056)
+
+Calls to help lines of the server's country (116 123, the TelefonSeelsorge, the Swiss 143 and the
+others of [calling.md](calling.md#help-lines)) now keep their place in the call log without the
+number: the log, a person's own calls, exports, reports, webhooks and the live board say "Help
+line", and such a call is never recorded and cannot be listened to. Nothing needs doing. Calls in
+the journal from before the update keep the number they had; the update rewrites no history. To
+remove them, delete those calls (or let the journal's retention remove them). Help lines are also
+refused as internal numbers from now on; an extension that already has the number of a short code
+help line (116 123 in Germany) still gets calls dialled to it, so give it another number.
+
 ## Provider accounts that must sign in at their provider again (migration 0053)
 
 A provider gets **Sign in at the provider again after (days)**, off by default. Nothing changes

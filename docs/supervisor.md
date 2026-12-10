@@ -18,6 +18,9 @@ on NeoPBX.
 
 ## Listen, whisper and barge
 
+Nobody listens to a call to a help line: the board offers no listening for it, and the engine
+refuses all three modes with "That is not possible for this call." ([calling.md](calling.md#help-lines)).
+
 A supervisor joins a call in one of three modes. The engine makes a snoop channel on the agent's
 channel of the call (`asterisk.Port.Snoop`) and bridges it with the supervisor's device in a call
 of its own:
