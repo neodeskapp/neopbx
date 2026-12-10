@@ -203,6 +203,10 @@ class FakeSipServer {
   /// Most sockets of the device open at once, as the server saw them.
   int maxOpenSockets = 0;
 
+  /// Sockets whose frames from the client get lost (a NAT that dropped the
+  /// flow): the client still sees them open.
+  final Set<FakeSipSocket> halfOpen = <FakeSipSocket>{};
+
   /// Whether outgoing INVITEs auto-respond with 180 + 200 (or custom status).
   bool autoAnswerOutgoing = true;
 
@@ -643,6 +647,10 @@ class FakeSipServer {
   }
 
   void _handleClientFrame(FakeSipSocket socket, String payload) {
+    // A half-open socket: what the client sends reaches nobody
+    if (halfOpen.contains(socket)) {
+      return;
+    }
     // RFC 5626 CRLF keep-alive.
     if (payload.trim().isEmpty && payload.length <= 4) {
       keepAliveCount++;

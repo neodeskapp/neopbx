@@ -610,7 +610,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
 
     // Bring up SIP registration if not already registered.
-    final registered = await _waitForRegistration(slot, timeout: wakeRegistrationTimeout);
+    final registered = await _waitForRegistration(slot, timeout: wakeRegistrationTimeout, confirm: true);
     if (_disposed || !identical(_slots[systemId], slot)) {
       await _endProvisional(provisionalCallId, tc.TelecomEndReason.failed);
       return const WakeAnswerResult(accepted: false, errorCode: 'signed_out');
@@ -907,9 +907,16 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     }
   }
 
-  Future<bool> _waitForRegistration(_SystemSlot slot, {required Duration timeout}) async {
+  Future<bool> _waitForRegistration(_SystemSlot slot, {required Duration timeout, bool confirm = false}) async {
+    var reconnecting = false;
     if (slot.engine.state.registration == ce.RegistrationState.registered && slot.deviceId != null) {
-      return true;
+      // A wake must not trust a socket that may be half-open: the server
+      // would send the call's INVITE where nobody reads it (#1296)
+      if (!confirm || await slot.engine.confirmRegistered()) {
+        return true;
+      }
+      // The engine opens a new socket by itself
+      reconnecting = true;
     }
     final completer = Completer<bool>();
     late final StreamSubscription<ce.CallEngineState> sub;
@@ -932,7 +939,7 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
     if (slot.engine.state.registration == ce.RegistrationState.off ||
         slot.engine.state.registration == ce.RegistrationState.failed) {
       unawaited(slot.engine.start());
-    } else {
+    } else if (!reconnecting) {
       unawaited(slot.engine.reconnectNow());
     }
     try {

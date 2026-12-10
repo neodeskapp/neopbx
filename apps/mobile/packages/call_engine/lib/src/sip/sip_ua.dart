@@ -210,6 +210,11 @@ abstract interface class SipUserAgent {
   /// while no handshake is in flight (#1294).
   void reconnectIfStuck();
 
+  /// Asks the registrar again over the open socket and reports whether it
+  /// answered within [timeout]. Without an answer the socket is taken for
+  /// dead and a new one opens (#1296).
+  Future<bool> checkAlive(Duration timeout);
+
   /// Places a new outgoing call with [localSdpOffer].
   ///
   /// When [onCreated] is provided, it runs synchronously after the session

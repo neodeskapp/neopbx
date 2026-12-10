@@ -1040,6 +1040,20 @@ class CallEngine {
 
   // ---- Connectivity & ICE restart recovery ---------------------------------
 
+  /// Whether the registration still holds: the registrar answers over the
+  /// socket within [timeout]. A socket can be half-open (a network change
+  /// the phone did not report, a NAT that dropped the flow) while the state
+  /// says registered; then a new one opens and this answers false (#1296).
+  Future<bool> confirmRegistered({
+    Duration timeout = const Duration(seconds: 2),
+  }) async {
+    final ua = _ua;
+    if (_disposed || !_started || ua == null || _registration != RegistrationState.registered) {
+      return false;
+    }
+    return ua.checkAlive(timeout);
+  }
+
   /// Forces an immediate reconnect or retries startup after connectivity returns
   /// or the app resumes from background.
   Future<void> reconnectNow() async {

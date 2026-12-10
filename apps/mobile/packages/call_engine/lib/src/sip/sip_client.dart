@@ -222,6 +222,32 @@ class SipClient implements SipUserAgent {
   }
 
   @override
+  Future<bool> checkAlive(Duration timeout) async {
+    if (_stopped || !_started || _socket == null || !_socket!.isOpen || !_registered) {
+      return false;
+    }
+    final socket = _socket;
+    try {
+      final response = await _sendRegister(
+        expiresSeconds: _config.registerExpires.inSeconds,
+      ).timeout(timeout);
+      if (response.isSuccess) {
+        _scheduleRegisterRefresh(_parseRegisterExpires(
+          response,
+          fallbackSeconds: _config.registerExpires.inSeconds,
+        ));
+        return true;
+      }
+    } catch (_) {
+      // No answer in time: the socket is half-open
+    }
+    if (identical(_socket, socket)) {
+      reconnectNow();
+    }
+    return false;
+  }
+
+  @override
   void reconnectIfStuck() {
     if (_stopped || !_started || !_connecting) {
       return;

@@ -821,6 +821,40 @@ void main() {
         async.flushMicrotasks();
       });
     });
+
+    test('a wake confirms a registered socket before it trusts it (#1296)', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+
+        bool? alive;
+        unawaited(h.engine.confirmRegistered().then((v) => alive = v));
+        async.flushMicrotasks();
+        expect(alive, isTrue);
+        expect(h.server.connectCount, 1);
+
+        // The flow dies without the phone noticing: the state still says
+        // registered, the registrar gets nothing
+        h.server.halfOpen.add(h.server.activeSocket!);
+        alive = null;
+        unawaited(h.engine.confirmRegistered().then((v) => alive = v));
+        async.elapse(const Duration(milliseconds: 1900));
+        expect(alive, isNull);
+        async.elapse(const Duration(milliseconds: 200));
+        expect(alive, isFalse);
+        async.elapse(const Duration(seconds: 2));
+        expect(h.server.connectCount, 2);
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen && !h.server.halfOpen.contains(s)), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
   });
 
   group('Hold, resume, remote hold and multiple calls', () {

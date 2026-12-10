@@ -275,6 +275,29 @@ class _FakeSipUa implements ce.SipUserAgent {
   @override
   void reconnectIfStuck() {}
 
+  // A half-open socket: the check finds no answer and the engine connects
+  // again, which then registers
+  bool alive = true;
+  int aliveChecks = 0;
+  void Function()? whenRegisteredAgain;
+
+  @override
+  Future<bool> checkAlive(Duration timeout) async {
+    aliveChecks++;
+    if (stopped) return false;
+    if (alive) return true;
+    alive = true;
+    onUnregistered?.call();
+    onDisconnected?.call(1006, 'half-open');
+    Future<void>.delayed(const Duration(milliseconds: 5), () {
+      if (stopped) return;
+      whenRegisteredAgain?.call();
+      onConnected?.call();
+      onRegistered?.call();
+    });
+    return false;
+  }
+
   @override
   void reconnectNow() {
     reconnectCalls++;
@@ -1878,6 +1901,31 @@ void main() {
         expect(telecom.calls['wake-provisional-1']?.state, tc.FakeCallState.active);
       },
     );
+
+    test('a wake over a half-open socket asks to answer only after the app registered again (#1296)', () async {
+      final s1 = _system('fernhill');
+      final api = _FakeApiCaller()..deviceId = 'dev-app-1';
+      callers['fernhill'] = api;
+      await sync([s1]);
+      final ua = uas['fernhill']!;
+      ua.alive = false;
+      int? requestsWhenRegistered;
+      ua.whenRegisteredAgain = () => requestsWhenRegistered = api.requests.length;
+
+      await telecom.reportIncomingCall(const tc.IncomingCallRequest(callId: 'wake-half', handle: 'Incoming call'));
+      final result = await service.handleWake(
+        callId: 'pending-half',
+        systemId: 'fernhill',
+        provisionalCallId: 'wake-half',
+      );
+      expect(result.accepted, isTrue);
+      expect(ua.aliveChecks, 1);
+      final answer = api.requests.indexWhere((r) => r.method == 'POST' && r.path == '/api/me/calls/pending-half/answer');
+      expect(requestsWhenRegistered, isNotNull);
+      expect(answer, greaterThanOrEqualTo(requestsWhenRegistered!));
+      // The engine reconnects by itself; the wake asks for no second socket
+      expect(ua.reconnectCalls, 0);
+    });
 
     test('push wake seam handles 409 call_not_ringing by dismissing provisional call cleanly', () async {
       final s1 = _system('fernhill');
