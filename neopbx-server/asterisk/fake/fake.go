@@ -65,6 +65,10 @@ type Fake struct {
 	actions   []string
 	reloads   []string
 	stalls    map[string]int
+	lost      map[string]int
+	// externalLate makes the next external media channel appear late
+	// (MakeExternalLate).
+	externalLate time.Duration
 	// quiet holds channels whose events no longer reach the
 	// application.
 	quiet map[asterisk.ChannelID]bool
@@ -409,6 +413,34 @@ func (f *Fake) Stall(op string, n int) {
 		f.stalls = map[string]int{}
 	}
 	f.stalls[op] += n
+}
+
+// LoseAnswers makes the next n operations named op do their work and then
+// lose the answer, the way a request whose answer does not come back in
+// time does: Asterisk made the change, and the caller waits until its
+// context ends and gets asterisk.ErrUnavailable. ExternalMedia honours it.
+// The action log gets "lost the answer to <op>" for each.
+func (f *Fake) LoseAnswers(op string, n int) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.lost == nil {
+		f.lost = map[string]int{}
+	}
+	f.lost[op] += n
+}
+
+// loseAnswerLocked waits out the context of an operation whose answer
+// LoseAnswers takes, and returns its error; nil for the others.
+func (f *Fake) loseAnswerLocked(ctx context.Context, op string) error {
+	if f.lost[op] <= 0 {
+		return nil
+	}
+	f.lost[op]--
+	f.recordLocked("lost the answer to %s", op)
+	f.mu.Unlock()
+	<-ctx.Done()
+	f.mu.Lock()
+	return &asterisk.Error{Op: op, Kind: asterisk.ErrUnavailable, Err: ctx.Err()}
 }
 
 // checkLocked returns the error every operation gives while disconnected,

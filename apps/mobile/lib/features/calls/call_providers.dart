@@ -12,6 +12,7 @@ import '../../core/api/app_session.dart';
 import '../../core/api/generated/neopbx_api.g.dart' as api;
 import '../../core/phone_systems/phone_system.dart';
 import '../../core/platform/app_permissions.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/phone_platform.dart';
 import '../recent/recent_providers.dart';
 import '../settings/settings_providers.dart';
@@ -51,7 +52,16 @@ final connectivityMonitorProvider = Provider<ce.ConnectivityMonitor>((ref) {
 
 /// Ringback, ringtone and speaker test tone player.
 final callTonePlayerProvider = Provider<CallTonePlayer>((ref) {
-  final player = TelecomCallTonePlayer(telecom: ref.watch(telecomProvider), fallback: JustAudioCallTonePlayer());
+  // just_audio plays on Android, iOS and macOS; it has no Windows or Linux
+  // player.
+  final justAudio = switch (defaultTargetPlatform) {
+    TargetPlatform.windows || TargetPlatform.linux => false,
+    _ => true,
+  };
+  final player = TelecomCallTonePlayer(
+    telecom: ref.watch(telecomProvider),
+    fallback: justAudio ? JustAudioCallTonePlayer() : const SilentCallTonePlayer(),
+  );
   ref.onDispose(() => unawaited(player.dispose()));
   return player;
 });
@@ -82,6 +92,7 @@ final mobileCallServiceProvider = Provider<MobileCallService>((ref) {
         ref.read(phoneSystemsProvider.notifier).markSignedOut(systemId, reason: AppSignOutReason.refreshRefused),
     // The busy and ended tones play this long before the call leaves Telecom.
     endToneHold: const Duration(milliseconds: 1500),
+    emergencyToPhoneDialer: !isDesktopPlatform,
     screenShown: _screenShownAtStart(),
     onVibrate: () async {
       // Android's ringer vibrates as the phone is set to (CallRinger.kt).

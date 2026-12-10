@@ -1,0 +1,218 @@
+{
+  "id": "avaya",
+  "name": "Avaya",
+  "sources": [
+    {
+      "title": "Installing and Administering Avaya J100 Series SIP IP Phones in Open SIP (J100Supgrade.txt, 46xxsettings.txt, $MACADDR.txt, settings file syntax, parameter list, PHONEKEY values, models, codecs)",
+      "version": "Release 4.0.11, Issue 1, February 2022",
+      "url": "https://support.avaya.com/css/public/documents/101053965"
+    }
+  ],
+  "client_ca": [],
+  "unconfirmed": [
+    "user_agent_form",
+    "first_contact_switch",
+    "notify_events",
+    "device_ca_missing"
+  ],
+  "check_sync": {
+    "resync": "",
+    "reboot": ""
+  },
+  "redirect": "",
+  "pnp": false,
+  "maps": {
+    "time_zone": {
+      "America/Anchorage": "-9:00|1|2SunMar2L|1SunNov2L",
+      "America/Chicago": "-6:00|1|2SunMar2L|1SunNov2L",
+      "America/Denver": "-7:00|1|2SunMar2L|1SunNov2L",
+      "America/Los_Angeles": "-8:00|1|2SunMar2L|1SunNov2L",
+      "America/New_York": "-5:00|1|2SunMar2L|1SunNov2L",
+      "America/Phoenix": "-7:00|0||",
+      "America/Toronto": "-5:00|1|2SunMar2L|1SunNov2L",
+      "America/Vancouver": "-8:00|1|2SunMar2L|1SunNov2L",
+      "Asia/Dubai": "+4:00|0||",
+      "Asia/Kolkata": "+5:30|0||",
+      "Asia/Shanghai": "+8:00|0||",
+      "Asia/Singapore": "+8:00|0||",
+      "Asia/Tokyo": "+9:00|0||",
+      "Europe/Amsterdam": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Andorra": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Athens": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Belgrade": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Berlin": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Bratislava": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Brussels": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Bucharest": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Budapest": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Copenhagen": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Dublin": "0:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Helsinki": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Kyiv": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Lisbon": "0:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Ljubljana": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/London": "0:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Luxembourg": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Madrid": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Malta": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Monaco": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Oslo": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Paris": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Prague": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Riga": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Rome": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Sofia": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Stockholm": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Tallinn": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Vaduz": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Vienna": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Vilnius": "+2:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Warsaw": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Zagreb": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Europe/Zurich": "+1:00|1|LSunMar1U|LSunOct1U",
+      "Pacific/Honolulu": "-10:00|0||",
+      "UTC": "0:00|0||"
+    },
+    "codecs": {
+      "opus": "OPUS",
+      "g722": "G722",
+      "pcmu": "G711U",
+      "pcma": "G711A",
+      "g729": "G729"
+    }
+  },
+  "models": [
+    {
+      "id": "avaya-j129",
+      "name": "J129",
+      "family": "J100",
+      "user_agent_model": "J129",
+      "lines": 1,
+      "line_keys": 0,
+      "expansion": null,
+      "codecs": [
+        "opus",
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "4.0"
+    },
+    {
+      "id": "avaya-j139",
+      "name": "J139",
+      "family": "J100",
+      "user_agent_model": "J139",
+      "lines": 1,
+      "line_keys": 96,
+      "expansion": null,
+      "codecs": [
+        "opus",
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "4.0"
+    },
+    {
+      "id": "avaya-j159",
+      "name": "J159",
+      "family": "J100",
+      "user_agent_model": "J159",
+      "lines": 1,
+      "line_keys": 96,
+      "expansion": null,
+      "codecs": [
+        "opus",
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "4.0"
+    },
+    {
+      "id": "avaya-j169",
+      "name": "J169",
+      "family": "J100",
+      "user_agent_model": "J169",
+      "lines": 1,
+      "line_keys": 96,
+      "expansion": null,
+      "codecs": [
+        "opus",
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "4.0"
+    },
+    {
+      "id": "avaya-j179",
+      "name": "J179",
+      "family": "J100",
+      "user_agent_model": "J179",
+      "lines": 1,
+      "line_keys": 96,
+      "expansion": null,
+      "codecs": [
+        "opus",
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "4.0"
+    },
+    {
+      "id": "avaya-j189",
+      "name": "J189",
+      "family": "J100",
+      "user_agent_model": "J189",
+      "lines": 1,
+      "line_keys": 96,
+      "expansion": null,
+      "codecs": [
+        "opus",
+        "g722",
+        "pcma",
+        "pcmu",
+        "g729"
+      ],
+      "tls_versions": [
+        "1.2"
+      ],
+      "srtp": true,
+      "vars": {},
+      "firmware": "4.0"
+    }
+  ]
+}

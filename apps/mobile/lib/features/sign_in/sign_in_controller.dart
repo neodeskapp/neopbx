@@ -13,9 +13,11 @@ import '../../core/api/generated/neopbx_api.g.dart';
 import '../../core/api/server_address.dart';
 import '../../core/phone_systems/connection.dart';
 import '../../core/phone_systems/phone_system.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/enrolment_platform.dart';
 import '../../core/platform/install_key.dart';
 import '../../core/platform/passkey_sign_in.dart';
+import '../../core/storage/linux_secret_store.dart';
 import 'enrolment_uri.dart';
 import 'provider_sign_in.dart';
 
@@ -98,8 +100,16 @@ enum SignInProblem {
   passwordMismatch,
   cameraDenied,
   cameraUnavailable,
+
+  /// The computer has no keyring to keep the session in (Linux without a
+  /// secret service), or the person left it locked.
+  noKeyring,
   unknown,
 }
+
+/// A key no secret is kept under: reading it asks the keyring whether it is
+/// there at all.
+const _keyringProbe = 'keyring.probe';
 
 /// Whose account an invitation is for, and how the person can set up their
 /// sign-in in the app.
@@ -387,6 +397,19 @@ class SignInFlow extends Notifier<SignInState> {
     _closeConnection();
     await _discardPendingKey();
     if (!ref.mounted) return;
+    // The session lives in the system's keyring: a computer without one
+    // hears it now, not after the password.
+    try {
+      await ref.read(secretStoreProvider).read(_keyringProbe);
+    } on SecretStoreException {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.noKeyring);
+      return;
+    } on Object {
+      // Only a keyring that is missing or locked stops here; a phone's
+      // store answers when the session is written, as before.
+    }
+    if (!ref.mounted) return;
     final connection = _factory.connectPublic(address: address);
     try {
       final discovery = await connection.api.discoverAppSignIn();
@@ -496,7 +519,7 @@ class SignInFlow extends Notifier<SignInState> {
       keyId = _newKeyId();
       await keyStore.ensureKey(keyId);
       final rawName = await keyStore.installName();
-      install = AppInstall(name: sanitizeInstallName(rawName), kind: 'mobile');
+      install = AppInstall(name: sanitizeInstallName(rawName), kind: installKind);
       _pendingKeyId = keyId;
       _pendingInstall = install;
     }
@@ -538,6 +561,9 @@ class SignInFlow extends Notifier<SignInState> {
     } on ApiException catch (e) {
       if (!ref.mounted) return;
       state = _failed(e);
+    } on SecretStoreException {
+      if (!ref.mounted) return;
+      state = state.copyWith(busy: false, problem: SignInProblem.noKeyring);
     } on Object {
       if (!ref.mounted) return;
       state = state.copyWith(busy: false, problem: SignInProblem.unknown);

@@ -30,6 +30,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/limits"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/mail"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/media"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
 	discordroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/discord"
 	meetingroutes "github.com/neodeskapp/neopbx/neopbx-server/console/routes/meetings"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/owndevices"
@@ -94,6 +95,9 @@ type Options struct {
 	Forwarding *forwarding.Store
 	// Presence follows BLF and presence; nil makes one on Store.
 	Presence *presence.Service
+	// Pictures takes people's pictures from sign-ins; nil makes one on
+	// Store.
+	Pictures *pictures.Service
 	// Supervisor holds the call centre's live tools; nil makes one on
 	// Store, without an engine.
 	Supervisor *supervisor.Service
@@ -438,6 +442,7 @@ func New(o Options) (*Server, error) {
 		Queues:       o.Queues,
 		Forwarding:   o.Forwarding,
 		Presence:     o.Presence,
+		Pictures:     o.Pictures,
 		Supervisor:   o.Supervisor,
 		Fax:          o.Fax,
 		Voicemail:    o.Voicemail,

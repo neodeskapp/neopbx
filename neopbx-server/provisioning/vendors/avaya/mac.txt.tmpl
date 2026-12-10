@@ -1,0 +1,45 @@
+## NeoPBX writes this file for the Avaya {{.ModelName}} {{.MAC}} alone. It holds the SIP password
+## and is sent only over HTTPS. Parameters after "Installing and Administering Avaya J100 Series
+## SIP IP Phones in Open SIP", Release 4.0.11.
+SET SIP_CONTROLLER_LIST {{q .Controller}}
+SET SIPDOMAIN {{q .Host}}
+SET FORCE_SIP_USERNAME {{q .User}}
+SET FORCE_SIP_EXTENSION {{q .User}}
+SET FORCE_SIP_PASSWORD {{q .Password}}
+SET REGISTERWAIT {{q .RegisterSeconds}}
+SET MEDIAENCRYPTION {{q .MediaEncryption}}
+SET TLS_VERSION "1"
+SET CODEC_PRIORITY {{q .Codecs}}
+{{- if .Voicemail}}
+SET PSTN_VM_NUM {{q .Voicemail}}
+{{- end}}
+{{- if .AdminPassword}}
+SET ADMIN_PASSWORD {{q .AdminPassword}}
+{{- end}}
+{{- if .NTP}}
+SET SNTPSRVR {{q .NTP}}
+{{- end}}
+{{- if .GMTOffset}}
+SET GMTOFFSET {{q .GMTOffset}}
+{{- if .DSTStart}}
+SET DAYLIGHT_SAVING_SETTING_MODE "2"
+SET DSTOFFSET {{q .DSTOffset}}
+SET DSTSTART {{q .DSTStart}}
+SET DSTSTOP {{q .DSTStop}}
+{{- else}}
+SET DAYLIGHT_SAVING_SETTING_MODE "0"
+{{- end}}
+{{- end}}
+{{- if .VLAN}}
+SET L2Q "1"
+SET L2QVLAN {{q .VLAN}}
+{{- end}}
+{{- if .LLDP}}
+SET LLDP_ENABLED "1"
+{{- end}}
+{{- if .Syslog}}
+SET LOGSRVR {{q .Syslog}}
+{{- end}}
+{{- range .Keys}}
+SET PHONEKEY {{q .}}
+{{- end}}

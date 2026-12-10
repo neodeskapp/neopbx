@@ -136,9 +136,55 @@ neopbx phones get <id> [flags]
 
 Needs the permission device.view; only reads. Calls `GET /api/phones/{id}`.
 
+### neopbx phones handset
+
+Give a handset of a DECT base an extension.
+
+Handset 1 uses the base's own device. The device must be in the base's department and on no other phone or handset. Another device in place of the handset's old one gives the base a new URL.
+
+```sh
+neopbx phones handset <id> <slot> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the base's id, from neopbx phones list |
+| `<slot>` | the handset's number on the base, from 2 |
+
+| Flag | What it is |
+|---|---|
+| `--device-id DEVICE_ID` | the device whose SIP identity the handset uses |
+| `--new-device JSON` | a new desk phone device for the handset instead of --device-id, as JSON: {"extension_id":"5","name":"Warehouse"} |
+
+Needs the permission device.edit; changes something, so the token needs read and write access. Calls `PUT /api/phones/{id}/handsets/{slot}`.
+
+```sh
+neopbx phones handset 7 2 --device-id 18
+neopbx phones handset 7 3 --new-device '{"extension_id":"5"}'
+```
+
+### neopbx phones handset-remove
+
+Take a handset of a DECT base off its extension.
+
+The handset stays paired with the base and gets no account.
+
+```sh
+neopbx phones handset-remove <id> <slot> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the base's id, from neopbx phones list |
+| `<slot>` | the handset's number on the base, from 2 |
+
+Needs the permission device.edit; changes something, so the token needs read and write access; deletes or ends something for good, so it asks first unless --yes is given. Calls `DELETE /api/phones/{id}/handsets/{slot}`.
+
 ### neopbx phones list
 
-List the desk phones.
+List every desk phone, set up automatically or by hand.
+
+A phone set up by hand is a desk phone or adapter device of an extension that no provisioned phone uses; neopbx devices create --kind desk_phone adds one, neopbx phones create one NeoPBX provisions. neopbx phones get shows a provisioned one by its phone_id, neopbx phones sip one set up by hand by its device_id.
 
 ```sh
 neopbx phones list [flags]
@@ -146,18 +192,18 @@ neopbx phones list [flags]
 
 | Flag | What it is |
 |---|---|
-| `--vendor VENDOR` | only this vendor's phones |
-| `--model MODEL` | only this model |
-| `--search SEARCH` | only MAC addresses that hold this |
+| `--setup automatic\|manual` | only phones set up this way |
+| `--vendor VENDOR` | only this vendor's provisioned phones |
+| `--search SEARCH` | only phones whose MAC address, extension, device or model holds this |
 | `--limit N` | how many rows one page holds (the server has a default and a maximum) |
 | `--offset N` | how many rows to skip |
 | `--all` | read every page from --offset on and show all rows |
 
-Needs the permission device.view; only reads. Calls `GET /api/phones`.
+Needs the permission device.view; only reads. Calls `GET /api/desk-phones`.
 
 ```sh
 neopbx phones list
-neopbx phones list --vendor snom --all --value mac
+neopbx phones list --setup manual --all --value device_id
 ```
 
 ### neopbx phones model
@@ -347,6 +393,25 @@ Needs the permission server.config; changes something, so the token needs read a
 
 ```sh
 neopbx phones settings-set --base-url https://pbx.example.com --transport tls --srtp optional
+```
+
+### neopbx phones sip
+
+Show what to type into a phone set up by hand, without the password.
+
+```sh
+neopbx phones sip <id> [flags]
+```
+
+| Argument | What it is |
+|---|---|
+| `<id>` | the device's id, from neopbx phones list |
+
+Needs the permission device.view; only reads. Calls `GET /api/devices/{id}/sip`.
+
+```sh
+neopbx phones sip 9
+neopbx devices password 9 --value sip_password
 ```
 
 ### neopbx phones unredirect

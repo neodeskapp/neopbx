@@ -1,0 +1,132 @@
+<!--
+  The handsets of a DECT base, one row each: handset 1 rings for the base's
+  own device, every further handset for the extension it is given here.
+  Pairing a handset happens on the base.
+-->
+<script lang="ts">
+	import { removeHandset, type Phone, type PhoneModel } from '#lib/api/phones.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import { confirm } from '#lib/ui/dialogs.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+	import HandsetSheet from './HandsetSheet.svelte';
+
+	interface Props {
+		phone: Phone;
+		model: PhoneModel;
+		canEdit: boolean;
+		onchanged: (phone: Phone) => void;
+	}
+
+	let { phone, model, canEdit, onchanged }: Props = $props();
+	let editing = $state<number | null>(null);
+	let busy = $state(0);
+
+	const rows = $derived(
+		Array.from({ length: model.dect_handsets }, (_, i) => {
+			const slot = i + 1;
+			if (slot === 1) return { slot, number: phone.extension_number, name: phone.extension_name, own: true };
+			const h = phone.handsets.find((x) => x.slot === slot);
+			return { slot, number: h?.extension_number ?? '', name: h?.extension_name ?? '', own: false, set: !!h };
+		})
+	);
+
+	async function remove(slot: number, number: string) {
+		const ok = await confirm({
+			title: t('phones.handset_remove_title', { slot: String(slot), number }),
+			message: t('phones.handset_remove_message'),
+			confirmLabel: t('phones.handset_remove'),
+			danger: true
+		});
+		if (!ok) return;
+		busy = slot;
+		try {
+			const saved = await removeHandset(phone.id, slot);
+			toast.success(t('phones.handset_removed_done', { slot: String(slot) }));
+			onchanged(saved);
+		} catch (err) {
+			toast.error(err instanceof Error && err.message ? err.message : t('phones.handset_failed'));
+		} finally {
+			busy = 0;
+		}
+	}
+</script>
+
+<section class="section handsets" aria-labelledby="phone-handsets-title">
+	<h2 id="phone-handsets-title">{t('phones.handsets_title')}</h2>
+	<p class="hint">{t('phones.handsets_hint')}</p>
+	<ul class="rows">
+		{#each rows as r (r.slot)}
+			<li data-slot={r.slot}>
+				<span class="slot" id="handset-slot-{r.slot}"
+					>{t('phones.handset_line', { slot: String(r.slot) })}</span
+				>
+				{#if r.number}
+					<span class="who">{t('phones.extension_line', { number: r.number, name: r.name })}</span>
+				{:else}
+					<span class="who empty">{t('phones.handset_empty')}</span>
+				{/if}
+				{#if canEdit && !r.own}
+					<span class="actions">
+						<Button
+							size="sm"
+							class="handset-assign"
+							aria-describedby="handset-slot-{r.slot}"
+							onclick={() => (editing = r.slot)}
+							>{r.number ? t('phones.handset_change') : t('phones.handset_assign')}</Button
+						>
+						{#if r.number}
+							<Button
+								size="sm"
+								class="handset-remove"
+								aria-describedby="handset-slot-{r.slot}"
+								busy={busy === r.slot}
+								onclick={() => void remove(r.slot, r.number)}>{t('phones.handset_remove')}</Button
+							>
+						{/if}
+					</span>
+				{/if}
+			</li>
+		{/each}
+	</ul>
+</section>
+
+{#if editing !== null}
+	<HandsetSheet {phone} slot={editing} onclose={() => (editing = null)} onsaved={onchanged} />
+{/if}
+
+<style>
+	.hint {
+		margin: 0;
+		max-width: var(--measure);
+		color: var(--text-muted);
+	}
+	.rows {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	.rows li {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--space-2) var(--space-4);
+		padding-block: var(--space-3);
+		border-block-end: 1px solid var(--border);
+	}
+	.slot {
+		min-inline-size: 7rem;
+		font-weight: 600;
+	}
+	.who {
+		flex: 1;
+		min-inline-size: 10rem;
+	}
+	.empty {
+		color: var(--text-muted);
+	}
+	.actions {
+		display: flex;
+		gap: var(--space-2);
+	}
+</style>

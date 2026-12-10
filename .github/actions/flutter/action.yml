@@ -1,0 +1,44 @@
+# Flutter for a job, the one way the workflows set it up:
+# subosito/flutter-action, after making sure the runner has what its setup
+# script needs. Some Windows images come without unzip, and the setup then
+# fails at once ("unzip: command not found").
+#
+#   - uses: ./.github/actions/flutter
+#     with:
+#       flutter-version-file: apps/mobile/pubspec.yaml
+#       cache: true
+name: Flutter
+description: subosito/flutter-action with unzip on runners that lack it
+inputs:
+  channel:
+    description: Flutter's channel
+    default: stable
+  flutter-version:
+    description: Flutter's version
+    default: ''
+  flutter-version-file:
+    description: A pubspec.yaml whose environment names Flutter's version
+    default: ''
+  cache:
+    description: Keeps Flutter in the Actions cache when true
+    default: 'false'
+  pub-cache:
+    description: Keeps the pub cache too when true
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: unzip for Flutter's setup
+      if: runner.os == 'Windows'
+      shell: bash
+      env:
+        RETRY: ${{ github.action_path }}/../../retry.sh
+      run: command -v unzip >/dev/null || "$RETRY" 3 300 choco install unzip -y --no-progress
+
+    - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        channel: ${{ inputs.channel }}
+        flutter-version: ${{ inputs.flutter-version }}
+        flutter-version-file: ${{ inputs.flutter-version-file }}
+        cache: ${{ inputs.cache }}
+        pub-cache: ${{ inputs.pub-cache }}

@@ -48,7 +48,9 @@ number) or from the API (`POST /api/calls/{id}/transfer` with `number`).
    emergency number to the emergency route. A number that leads nowhere, or the transferring
    extension itself, refuses the transfer: the phone is told so (NOTIFY with 603) and keeps its call,
    the API answers `transfer_refused`. A call the other party holds through the API is refused
-   the same way, with `call_held_by_other`, until that party resumes it.
+   the same way, with `call_held_by_other`, until that party resumes it. A Refer-To URI of another
+   domain counts by its number: the host is not looked at, as for a call (calling.md, "Numbers in
+   SIP URIs").
 2. The transferring leg is hung up with the result `transferred`, and the talk segment closes with the
    same word. The phone is told the transfer worked (NOTIFY with 200).
 3. The other party stays in the call's bridge and hears music on hold while the target rings. The
@@ -77,10 +79,17 @@ with `call_id`, "connect these two calls").
   with the role `transfer`.
 - Both phones are told who they talk to now. Music for a hold the extension's phone started stops.
 - When the second call still rings (the extension transfers before the target answers), the ringing
-  call ends and the first call is transferred blind to the number it rang.
+  call ends and the first call is transferred blind to the number it rang. Everything that can refuse
+  that transfer (the extension's rights included) is checked before the ringing call ends, so a
+  refused transfer leaves both calls.
 - Both calls must be the same extension's, and the first must be an answered call of two; otherwise
   the API answers `calls_not_joinable`, `call_party_not_found` or `call_has_three_parties`, and the
   phone is told the transfer did not happen.
+- A phone's Replaces decides which call is joined. Most phones (desk phones, baresip, Linphone) also
+  put the target's number in Refer-To, in any form, or a URI of another domain; Asterisk passes on
+  only its user part, and the engine does not use it for an attended transfer. A Replaces that names
+  a dialog Asterisk does not know, or a call of another extension or company, refuses the transfer.
+  It never becomes a blind transfer to the number in Refer-To.
 
 ## Calls of three
 

@@ -165,7 +165,8 @@ func PhoneNames(phones []Phone) string {
 // links that set one, app invitations, an address change that waits,
 // web push subscriptions, the secret of faxes sent by mail and click to
 // call pairings that were approved but have no token yet; and of its
-// extension the voicemail PIN and the PIN for shared phones. An
+// extension the voicemail PIN and the PIN for shared phones. The profile
+// picture goes too: it shows the former holder's face. An
 // identity provider's person who takes over a local account, or another
 // directory entry an admin gives a directory account (console/identity),
 // gets it with nothing of its former holder's left.
@@ -224,6 +225,9 @@ func EndCredentials(ctx context.Context, tx *store.Tx, id int64, now time.Time) 
 		`DELETE FROM fax_mail_secrets WHERE account_id = ?`,
 		// A pairing approved but not yet polled would make a token
 		`DELETE FROM click_to_call_pairings WHERE account_id = ?`,
+		// The former holder's face, and what the server saw of their
+		// provider's or directory's picture, so the new holder's is taken
+		`DELETE FROM account_pictures WHERE account_id = ?`,
 	} {
 		if _, err := tx.Exec(ctx, query, id); err != nil {
 			return e, err

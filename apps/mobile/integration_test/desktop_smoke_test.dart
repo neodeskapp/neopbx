@@ -1,0 +1,177 @@
+// The desktop app on Windows and macOS runners, which have no Docker for the
+// test stack's Asterisk (tool/ci_desktop_smoke.sh):
+//
+//   - Sign-in with a password against the fake NeoPBX (tool/fake_server.dart,
+//     a separate process), which checks every DPoP proof the app signs: the
+//     install key is made in the system's key store (CNG on Windows, the
+//     keychain on macOS) and signs proofs the server accepts; the session is
+//     kept in the system's secret store
+//   - A second start of the app with a tel: link hands it to the running
+//     one and ends; the running one asks before it calls
+//   - The app's WebRTC (libwebrtc of flutter_webrtc) opens the microphone and
+//     carries its audio from one peer connection to another over ICE and
+//     DTLS-SRTP, as in a call. A runner without an audio input device says
+//     so; with NEOPBX_TEST_AUDIO=required that fails the test.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:call_engine/call_engine.dart' as ce;
+import 'package:call_engine/flutter_webrtc.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:neopbx/app/app.dart';
+import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/storage/stores.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
+import 'package:neopbx/features/dialpad/dial_screen.dart';
+
+import '../tool/src/ecdsa_p256.dart';
+
+const _serverUrl = String.fromEnvironment('NEOPBX_TEST_URL');
+const _password = String.fromEnvironment('NEOPBX_TEST_PASSWORD');
+const _audio = String.fromEnvironment('NEOPBX_TEST_AUDIO', defaultValue: 'optional');
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  Future<void> waitForFinder(
+    WidgetTester tester,
+    Finder finder, {
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    final end = DateTime.now().add(timeout);
+    while (finder.evaluate().isEmpty) {
+      if (DateTime.now().isAfter(end)) fail('Timed out after ${timeout.inSeconds}s waiting for $finder');
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+  }
+
+  Future<T> pumpWhileWaiting<T>(WidgetTester tester, Future<T> future) async {
+    var done = false;
+    unawaited(future.whenComplete(() => done = true));
+    while (!done) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    return future;
+  }
+
+  testWidgets('desktop: signs in with the system key store, takes a second start\'s link, carries audio over WebRTC', (
+    tester,
+  ) async {
+    expect(_serverUrl, isNotEmpty, reason: 'NEOPBX_TEST_URL is required');
+    expect(_password, isNotEmpty, reason: 'NEOPBX_TEST_PASSWORD is required');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        retry: (_, _) => null,
+        overrides: [
+          secretStoreProvider.overrideWithValue(platformSecretStore()),
+          preferencesProvider.overrideWithValue(PlatformPreferencesStore()),
+        ],
+        child: const NeoPbxApp(),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // 1. Sign in through the screens.
+    await waitForFinder(tester, find.byKey(const ValueKey('address')));
+    await tester.enterText(find.byKey(const ValueKey('address')), _serverUrl);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Continue'));
+    await waitForFinder(tester, find.byKey(const ValueKey('password')));
+    await tester.enterText(find.byKey(const ValueKey('username')), 'e2e_owner');
+    await tester.enterText(find.byKey(const ValueKey('password')), _password);
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.tap(find.text('Sign in'));
+    await waitForFinder(tester, find.text('Skip'));
+    await tester.tap(find.text('Skip'));
+    await waitForFinder(tester, find.byType(DialScreen));
+
+    // 2. The key and the session are in the system's stores.
+    final container = ProviderScope.containerOf(tester.element(find.byType(DialScreen)));
+    final system = container.read(activeSystemProvider)!;
+    expect(system.signedIn, isTrue);
+    final keys = container.read(installKeyStoreProvider);
+    expect(await pumpWhileWaiting(tester, keys.hasKey(system.installKeyId)), isTrue);
+    final pub = await pumpWhileWaiting(tester, keys.ensureKey(system.installKeyId));
+    final message = Uint8List.fromList(utf8.encode('desktop smoke'));
+    final sig = await pumpWhileWaiting(tester, keys.sign(system.installKeyId, message));
+    expect(verifyP256Raw64(x: pub.x, y: pub.y, message: message, sig64: sig), isTrue);
+    final session = await pumpWhileWaiting(tester, platformSecretStore().read(system.sessionKey));
+    expect(session, isNotNull);
+    debugPrint(
+      'desktop smoke: $defaultTargetPlatform install key in the system store, hardware: ${pub.hardwareBacked}',
+    );
+
+    // 3. A second start hands its link to this app, which asks before it
+    // calls: one NeoPBX per session.
+    final exe = Platform.resolvedExecutable;
+    const link = 'tel:+49%2030%2023125%20417';
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      final bundle = exe.substring(0, exe.indexOf('.app/') + 4);
+      await pumpWhileWaiting(tester, Process.run('open', ['-a', bundle, link]));
+    } else {
+      final second = await pumpWhileWaiting(tester, Process.run(exe, [link]).timeout(const Duration(seconds: 30)));
+      expect(second.exitCode, 0, reason: 'the second start hands over and ends: ${second.stderr}');
+    }
+    await waitForFinder(tester, find.byKey(const ValueKey('phone-link-sheet')));
+    // The sheet slides in; tap it once it is there.
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('+49 30 23125 417'), findsOneWidget);
+    await tester.tap(find.text('Put in dial pad'));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(container.read(dialProvider).typed, '+493023125417');
+    debugPrint('desktop smoke: a second start handed its tel: link to the running app');
+
+    // 4. Microphone audio from one peer connection to another.
+    const engine = FlutterWebRtcMediaEngine();
+    ce.LocalAudioTrack mic;
+    try {
+      mic = await pumpWhileWaiting(tester, engine.openMicrophone(const ce.AudioCaptureConfig()));
+    } on Object catch (e) {
+      if (_audio == 'required') fail('no microphone on this machine: $e');
+      debugPrint('desktop smoke: no audio input device on this runner, audio not checked ($e)');
+      return;
+    }
+    final a = await pumpWhileWaiting(tester, engine.createPeerConnection(iceServers: const []));
+    final b = await pumpWhileWaiting(tester, engine.createPeerConnection(iceServers: const []));
+    addTearDown(() async {
+      await a.close();
+      await b.close();
+      await mic.dispose();
+    });
+    await pumpWhileWaiting(tester, a.addAudioTransceiver());
+    await pumpWhileWaiting(tester, a.attachLocalTrack(mic));
+    await pumpWhileWaiting(tester, b.addAudioTransceiver());
+    final offer = await pumpWhileWaiting(tester, a.createOffer());
+    await pumpWhileWaiting(tester, b.setRemoteOffer(offer));
+    final answer = await pumpWhileWaiting(tester, b.createAnswer());
+    await pumpWhileWaiting(tester, a.setRemoteAnswer(answer));
+
+    bool connected(ce.CallPeerConnection pc) =>
+        pc.iceState == ce.PeerIceState.connected || pc.iceState == ce.PeerIceState.completed;
+    final end = DateTime.now().add(const Duration(seconds: 20));
+    while (!(connected(a) && connected(b))) {
+      if (DateTime.now().isAfter(end)) fail('ICE did not connect: ${a.iceState} ${b.iceState}');
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    await tester.pump(const Duration(seconds: 3));
+    num stat(List<ce.RtcStatEntry> stats, String type, String key) =>
+        stats.where((s) => s.type == type).map((s) => s.values[key]).whereType<num>().fold<num>(0, (sum, v) => sum + v);
+    final sent = stat(await pumpWhileWaiting(tester, a.getStats()), 'outbound-rtp', 'bytesSent');
+    final received = stat(await pumpWhileWaiting(tester, b.getStats()), 'inbound-rtp', 'bytesReceived');
+    debugPrint('desktop smoke: ICE and DTLS-SRTP connected, $sent bytes sent, $received bytes received');
+    if (sent == 0 && _audio != 'required') {
+      // Windows runners have no sound device: the capture gives nothing.
+      debugPrint('desktop smoke: no audio from the microphone on this runner, audio not checked');
+      return;
+    }
+    expect(sent, greaterThan(0));
+    expect(received, greaterThan(0));
+  });
+}

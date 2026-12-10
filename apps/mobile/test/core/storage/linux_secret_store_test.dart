@@ -1,0 +1,479 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:dbus/dbus.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:neopbx/core/api/api_caller.dart';
+import 'package:neopbx/core/api/app_session.dart';
+import 'package:neopbx/core/api/server_address.dart';
+import 'package:neopbx/core/storage/linux_secret_store.dart';
+
+import '../../support/memory_install_key.dart';
+
+const _service = 'org.freedesktop.secrets';
+
+Map<String, String> _strings(DBusValue v) => {for (final e in v.asDict().entries) e.key.asString(): e.value.asString()};
+
+/// A Secret Service as GNOME Keyring answers, on a private bus: one default
+/// collection, items found by their attributes, a prompt for locked items
+/// that the person accepts or dismisses.
+class _FakeSecretService {
+  _FakeSecretService(this.client);
+
+  final DBusClient client;
+  final items = <String, _Item>{};
+  bool lockedItems = false;
+  bool dismissPrompts = false;
+
+  /// Nobody answers the prompt: no Completed until it is dismissed.
+  bool silentPrompts = false;
+  int dismissed = 0;
+
+  /// The keyring locks between the search and the read: the search still
+  /// names the item unlocked.
+  bool lockedAfterSearch = false;
+  var _next = 0;
+  final sessions = <String>[];
+
+  Future<void> start() async {
+    await client.requestName(_service);
+    await client.registerObject(_ServiceObject(this));
+    await client.registerObject(_CollectionObject(this));
+  }
+
+  Future<DBusObjectPath> promptPath() async {
+    final prompt = _PromptObject(this, DBusObjectPath('/org/freedesktop/secrets/prompt/p${_next++}'));
+    await client.registerObject(prompt);
+    return prompt.path;
+  }
+
+  Future<DBusObjectPath> addItem(Map<String, String> attributes, List<int> secret) async {
+    final existing = items.values.where((i) => _same(i.attributes, attributes)).firstOrNull;
+    if (existing != null) {
+      existing.secret = secret;
+      return existing.path;
+    }
+    final item = _Item(
+      this,
+      DBusObjectPath('/org/freedesktop/secrets/collection/login/i${_next++}'),
+      attributes,
+      secret,
+    );
+    items[item.path.value] = item;
+    await client.registerObject(item);
+    return item.path;
+  }
+
+  static bool _same(Map<String, String> a, Map<String, String> b) =>
+      a.length == b.length && a.entries.every((e) => b[e.key] == e.value);
+}
+
+class _Item extends DBusObject {
+  _Item(this.fake, super.path, this.attributes, this.secret);
+
+  final _FakeSecretService fake;
+  final Map<String, String> attributes;
+  List<int> secret;
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.interface != 'org.freedesktop.Secret.Item') return DBusMethodErrorResponse.unknownInterface();
+    switch (call.name) {
+      case 'GetSecret':
+        if (fake.lockedItems) return DBusMethodErrorResponse('org.freedesktop.Secret.Error.IsLocked');
+        return DBusMethodSuccessResponse([
+          DBusStruct([
+            call.values[0],
+            DBusArray.byte(const []),
+            DBusArray.byte(secret),
+            const DBusString('text/plain'),
+          ]),
+        ]);
+      case 'Delete':
+        fake.items.remove(path.value);
+        return DBusMethodSuccessResponse([DBusObjectPath('/')]);
+    }
+    return DBusMethodErrorResponse.unknownMethod();
+  }
+}
+
+class _ServiceObject extends DBusObject {
+  _ServiceObject(this.fake) : super(DBusObjectPath('/org/freedesktop/secrets'));
+
+  final _FakeSecretService fake;
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    switch (call.name) {
+      case 'OpenSession':
+        if (call.values[0].asString() != 'plain') return DBusMethodErrorResponse.notSupported();
+        fake.sessions.add('s');
+        return DBusMethodSuccessResponse([
+          const DBusVariant(DBusString('')),
+          DBusObjectPath('/org/freedesktop/secrets/session/s1'),
+        ]);
+      case 'SearchItems':
+        final want = _strings(call.values[0]);
+        final found = [
+          for (final i in fake.items.values)
+            if (_FakeSecretService._same(i.attributes, want)) i.path,
+        ];
+        return DBusMethodSuccessResponse([
+          DBusArray.objectPath(fake.lockedItems && !fake.lockedAfterSearch ? const [] : found),
+          DBusArray.objectPath(fake.lockedItems && !fake.lockedAfterSearch ? found : const []),
+        ]);
+      case 'Unlock':
+        return DBusMethodSuccessResponse([DBusArray.objectPath(const []), await fake.promptPath()]);
+      case 'ReadAlias':
+        return DBusMethodSuccessResponse([DBusObjectPath('/org/freedesktop/secrets/collection/login')]);
+    }
+    return DBusMethodErrorResponse.unknownMethod();
+  }
+}
+
+class _CollectionObject extends DBusObject {
+  _CollectionObject(this.fake) : super(DBusObjectPath('/org/freedesktop/secrets/collection/login'));
+
+  final _FakeSecretService fake;
+
+  @override
+  Future<DBusMethodResponse> getProperty(String interface, String name) async {
+    if (name == 'Locked') return DBusGetPropertyResponse(DBusBoolean(fake.lockedItems));
+    return DBusMethodErrorResponse.unknownProperty();
+  }
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.name != 'CreateItem') return DBusMethodErrorResponse.unknownMethod();
+    final props = call.values[0].asStringVariantDict();
+    final attributes = _strings(props['org.freedesktop.Secret.Item.Attributes']!);
+    final secret = call.values[1].asStruct()[2].asByteArray().toList();
+    final item = await fake.addItem(attributes, secret);
+    return DBusMethodSuccessResponse([item, DBusObjectPath('/')]);
+  }
+}
+
+class _PromptObject extends DBusObject {
+  _PromptObject(this.fake, super.path);
+
+  final _FakeSecretService fake;
+
+  @override
+  Future<DBusMethodResponse> handleMethodCall(DBusMethodCall call) async {
+    if (call.name == 'Dismiss') {
+      fake.dismissed++;
+      return DBusMethodSuccessResponse();
+    }
+    if (call.name != 'Prompt') return DBusMethodErrorResponse.unknownMethod();
+    if (fake.silentPrompts) return DBusMethodSuccessResponse();
+    Future<void>.delayed(const Duration(milliseconds: 10), () async {
+      if (!fake.dismissPrompts) fake.lockedItems = false;
+      await emitSignal('org.freedesktop.Secret.Prompt', 'Completed', [
+        DBusBoolean(fake.dismissPrompts),
+        const DBusVariant(DBusString('')),
+      ]);
+    });
+    return DBusMethodSuccessResponse();
+  }
+}
+
+void main() {
+  late Directory dir;
+  late DBusServer server;
+  late DBusAddress address;
+  late DBusClient serviceClient;
+  late _FakeSecretService fake;
+  late LinuxSecretStore store;
+
+  setUp(() async {
+    dir = await Directory.systemTemp.createTemp('neopbx-dbus');
+    server = DBusServer();
+    address = await server.listenAddress(DBusAddress.unix(path: '${dir.path}/bus'));
+    serviceClient = DBusClient(address);
+    fake = _FakeSecretService(serviceClient);
+    await fake.start();
+    store = LinuxSecretStore(client: () => DBusClient(address));
+  });
+
+  tearDown(() async {
+    await store.close();
+    await serviceClient.close();
+    await server.close();
+    await dir.delete(recursive: true);
+  });
+
+  test('keeps, replaces and deletes a secret by its key', () async {
+    expect(await store.read('session.a'), isNull);
+    await store.write('session.a', 'first');
+    await store.write('session.b', 'other');
+    expect(await store.read('session.a'), 'first');
+    await store.write('session.a', 'second ü');
+    expect(await store.read('session.a'), 'second ü');
+    expect(fake.items, hasLength(2), reason: 'a write replaces the item of its key');
+    expect(fake.items.values.first.attributes, {'application': 'org.neopbx.app', 'key': 'session.a'});
+    expect(utf8.decode(fake.items.values.first.secret), 'second ü');
+
+    await store.delete('session.a');
+    expect(await store.read('session.a'), isNull);
+    expect(await store.read('session.b'), 'other');
+  });
+
+  test('a locked item is unlocked through the prompt; a dismissed prompt is an error', () async {
+    await store.write('session.a', 'secret');
+    fake.lockedItems = true;
+    expect(await store.read('session.a'), 'secret');
+
+    fake
+      ..lockedItems = true
+      ..dismissPrompts = true;
+    await expectLater(
+      store.read('session.a'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+  });
+
+  test('a keyring left locked keeps a new secret out', () async {
+    fake
+      ..lockedItems = true
+      ..dismissPrompts = true;
+    await expectLater(
+      store.write('session.a', 'secret'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+    expect(fake.items, isEmpty);
+  });
+
+  test('a keyring that locks during a read says it is locked', () async {
+    await store.write('session.a', 'secret');
+    fake
+      ..lockedItems = true
+      ..lockedAfterSearch = true;
+    await expectLater(
+      store.read('session.a'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+  });
+
+  test('without a keyring on the bus it says so instead of ending the app', () async {
+    final empty = LinuxSecretStore(client: () => DBusClient(address), application: 'org.neopbx.app');
+    await serviceClient.releaseName(_service);
+    addTearDown(empty.close);
+    await expectLater(
+      empty.write('session.a', 'x'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.noKeyring)),
+    );
+    await expectLater(empty.read('session.a'), throwsA(isA<SecretStoreException>()));
+  });
+
+  test('without a session bus at all it says there is no keyring', () async {
+    final none = LinuxSecretStore(client: () => DBusClient(DBusAddress.unix(path: '${dir.path}/nothing')));
+    addTearDown(none.close);
+    await expectLater(
+      none.read('session.a'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.noKeyring)),
+    );
+  });
+
+  test('an unlock prompt nobody answers ends after its time limit and is dismissed', () async {
+    final quick = LinuxSecretStore(client: () => DBusClient(address), promptTimeout: const Duration(milliseconds: 200));
+    addTearDown(quick.close);
+    fake
+      ..lockedItems = true
+      ..silentPrompts = true;
+    final started = DateTime.now();
+    await expectLater(
+      quick.write('session.a', 'x'),
+      throwsA(isA<SecretStoreException>().having((e) => e.failure, 'failure', SecretStoreFailure.locked)),
+    );
+    expect(DateTime.now().difference(started), lessThan(const Duration(seconds: 2)));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(fake.dismissed, 1);
+  });
+
+  group('a token refresh while the keyring locks (#1157)', () {
+    late _RotatingServer server;
+    late AppSessionManager manager;
+    var revoked = false;
+    var now = DateTime.utc(2026, 12, 10, 9);
+
+    setUp(() async {
+      server = _RotatingServer(() => now);
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      revoked = false;
+      final first = server.pair();
+      await store.write('session.sys-1', first.encode());
+      manager = AppSessionManager(
+        systemId: 'sys-1',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => AppSessionCredentials.decode(await store.read('session.sys-1')),
+        writeStored: (next) => store.write('session.sys-1', next.encode()),
+        onRevoked: (_, _) async => revoked = true,
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 300),
+      );
+    });
+
+    tearDown(() => manager.dispose());
+
+    test('a dismissed unlock prompt loses no token; it is stored once the keyring opens', () async {
+      now = now.add(const Duration(minutes: 11));
+      // The screen locks while the refresh is on its way, and the person
+      // dismisses the unlock prompt.
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..dismissPrompts = true;
+      final second = await manager.refresh();
+      expect(second.refreshToken, server.current);
+      expect(manager.hasUnsavedSession, isTrue);
+
+      // Later, still locked: the refresh sends the token the server gave last.
+      now = now.add(const Duration(minutes: 11));
+      final third = await manager.refresh();
+      expect(server.reuse, isFalse);
+      expect(revoked, isFalse);
+
+      // The person unlocks: the next refresh stores first, then rotates.
+      server.onRefresh = null;
+      fake.dismissPrompts = false;
+      now = now.add(const Duration(minutes: 11));
+      final fourth = await manager.refresh();
+      expect(fourth.refreshToken, isNot(third.refreshToken));
+      expect(server.reuse, isFalse);
+      expect(manager.hasUnsavedSession, isFalse);
+      expect(AppSessionCredentials.decode(await store.read('session.sys-1'))!.refreshToken, server.current);
+    });
+
+    test('a prompt nobody answers holds the refresh no longer than the store wait', () async {
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..silentPrompts = true;
+      final started = DateTime.now();
+      final next = await manager.refresh().timeout(const Duration(seconds: 5));
+      expect(DateTime.now().difference(started), lessThan(const Duration(seconds: 2)));
+      expect(next.refreshToken, server.current);
+      expect(revoked, isFalse);
+    });
+
+    test('the next refresh while the prompt still waits holds no longer than the store wait either', () async {
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..silentPrompts = true;
+      await manager.refresh();
+
+      // Every wait for the store in one refresh (before it sends, after the
+      // answer) together stays within the store wait of 300 ms.
+      now = now.add(const Duration(minutes: 11));
+      final started = DateTime.now();
+      final next = await manager.refresh();
+      expect(DateTime.now().difference(started), lessThan(const Duration(milliseconds: 900)));
+      expect(next.refreshToken, server.current);
+      expect(server.reuse, isFalse);
+    });
+
+    test('after a sign-out no pair that waited for the keyring is written', () async {
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      final hold = Completer<void>();
+      final writes = <String>[];
+      final first = server.pair();
+      final signOut = AppSessionManager(
+        systemId: 'sys-2',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => first,
+        writeStored: (next) async {
+          await hold.future;
+          writes.add(next.refreshToken);
+        },
+        onRevoked: (_, _) async {},
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 100),
+      );
+      now = now.add(const Duration(minutes: 11));
+      final second = await signOut.refresh();
+      now = now.add(const Duration(minutes: 11));
+      final third = await signOut.refresh();
+      expect(third.refreshToken, isNot(second.refreshToken));
+
+      // The person signs out, then unlocks: the write that was already
+      // running lands (the repository's wipe covers it), nothing after it.
+      signOut.dispose();
+      hold.complete();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(writes, [second.refreshToken]);
+    });
+  });
+}
+
+/// The server's side of `/api/app/refresh`: each refresh token works once;
+/// a spent one is reuse, which ends the session.
+class _RotatingServer {
+  _RotatingServer(this.clock);
+
+  final DateTime Function() clock;
+  var _n = 0;
+  String current = '';
+  final spent = <String>{};
+  bool reuse = false;
+
+  /// Runs as the server answers a refresh (the keyring locks meanwhile).
+  void Function()? onRefresh;
+
+  AppSessionCredentials pair() {
+    _n++;
+    current = 'npr_${'$_n' * 64}'.substring(0, 68);
+    final now = clock().toUtc();
+    return AppSessionCredentials(
+      sessionId: 'app-sess-1',
+      keyId: 'key-1',
+      accessToken: 'npa_${'$_n' * 64}'.substring(0, 68),
+      refreshToken: current,
+      accessExpiresAt: now.add(const Duration(minutes: 10)),
+      refreshExpiresAt: now.add(const Duration(days: 90)),
+    );
+  }
+
+  Future<ApiResponse> send(
+    String method,
+    String path, {
+    Map<String, String>? headers,
+    ApiBody? body,
+    Duration? timeout,
+  }) async {
+    final token = (jsonDecode(utf8.decode(body!.bytes)) as Map<String, Object?>)['refresh_token'];
+    if (token != current) {
+      if (spent.contains(token)) reuse = true;
+      return _json(401, {'success': false, 'code': 'token_invalid', 'error': 'Refresh reuse detected.'});
+    }
+    spent.add(current);
+    onRefresh?.call();
+    final next = pair();
+    return _json(200, {
+      'success': true,
+      'data': {
+        'session_id': next.sessionId,
+        'token_type': 'DPoP',
+        'access_token': next.accessToken,
+        'refresh_token': next.refreshToken,
+        'access_expires_at': next.accessExpiresAt.toIso8601String(),
+        'refresh_expires_at': next.refreshExpiresAt.toIso8601String(),
+      },
+    });
+  }
+
+  static ApiResponse _json(int status, Object body) => ApiResponse(
+    status: status,
+    headers: const {'content-type': 'application/json'},
+    body: Uint8List.fromList(utf8.encode(jsonEncode(body))),
+  );
+}

@@ -340,6 +340,58 @@ void main() {
     expect(server.accessTokensSeen.single, stored.accessToken);
   });
 
+  test('a store that refuses the new pair keeps it in memory: no refresh sends the spent token (#1157)', () async {
+    var now = DateTime.utc(2026, 12, 7, 15, 0);
+    final server = await _AppSessionServer.start(() => now);
+    addTearDown(server.close);
+
+    final keys = MemoryInstallKeyStore();
+    await keys.ensureKey('key-1');
+    var stored = server.initialCredentials();
+    final firstRefresh = stored.refreshToken;
+    var refusals = 2;
+    var revoked = false;
+
+    final factory = HttpConnectionFactory(client: HttpClient.new);
+    final conn = factory.connectApp(
+      systemId: 'sys-1',
+      address: server.address,
+      session: stored,
+      keyStore: keys,
+      readStored: () async => stored,
+      writeStored: (next) async {
+        // The keyring is locked, and the person dismissed the unlock prompt.
+        if (refusals > 0) {
+          refusals--;
+          throw StateError('keyring locked');
+        }
+        stored = next;
+      },
+      onRevoked: (_, _) async => revoked = true,
+      lock: MemorySessionRefreshLock(),
+      clock: () => now,
+    );
+    addTearDown(() => conn.close(force: true));
+
+    // The access token runs out: the refresh rotates, the store refuses.
+    now = now.add(const Duration(minutes: 11));
+    expect(await conn.caller.json('GET', '/api/me'), {'id': '1', 'username': 'e2e_owner'});
+    expect(stored.refreshToken, firstRefresh, reason: 'the store has not taken the new pair');
+
+    // Long past the grace window the next refresh must send the new token,
+    // not the spent stored one (that would end the session as reuse). The
+    // store still refuses once before it, then takes the newest pair.
+    now = now.add(const Duration(minutes: 11));
+    expect(await conn.caller.json('GET', '/api/me'), {'id': '1', 'username': 'e2e_owner'});
+    expect(server.refreshHits, 2);
+    expect(server.revoked, isFalse);
+    expect(revoked, isFalse);
+    now = now.add(const Duration(minutes: 11));
+    expect(await conn.caller.json('GET', '/api/me'), {'id': '1', 'username': 'e2e_owner'});
+    expect(server.revoked, isFalse);
+    expect(stored.refreshToken, server.currentRefresh, reason: 'stored once the store took it');
+  });
+
   test('lost answer during refresh retries once with the old refresh token inside the 20s grace window', () async {
     var now = DateTime.utc(2026, 12, 7, 15, 0);
     final server = await _AppSessionServer.start(() => now);

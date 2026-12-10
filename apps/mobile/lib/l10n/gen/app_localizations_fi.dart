@@ -1480,6 +1480,29 @@ class AppLocalizationsFi extends AppLocalizations {
   String get deleteLabel => 'Poista';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Linkistä $scheme';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.';
+
+  @override
+  String get desktopLinkPrefill => 'Lisää numeronäppäimistöön';
+
+  @override
+  String get desktopLinkTitle => 'Soita puhelinlinkistä';
+
+  @override
+  String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
+
+  @override
+  String get desktopStartAtSignIn => 'Käynnistä NeoPBX, kun kirjaudut tähän tietokoneeseen';
+
+  @override
+  String get desktopStartTitle => 'Käynnistys ja puhelinlinkit';
+
+  @override
   String dialCallAgain(String name, String number) {
     return 'Soita uudelleen: $name, $number';
   }
@@ -2640,6 +2663,10 @@ class AppLocalizationsFi extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Puhelinjärjestelmäsi vaatii ensin toisen tekijän. Ota se käyttöön verkkokonsolissa ja kirjaudu sitten tässä.';
+
+  @override
+  String get signInNoKeyring =>
+      'Tässä tietokoneessa ei ole avainnippua, joka säilyttäisi kirjautumisesi turvassa. Ota käyttöön GNOME Keyring tai KWallet ja yritä uudelleen.';
 
   @override
   String get signInNoMethods => 'Tämä puhelinjärjestelmä ei tarjoa tapaa kirjautua tällä sovelluksella.';
