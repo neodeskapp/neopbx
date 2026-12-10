@@ -56,8 +56,7 @@ Command line, for deployment and tests:
 | `--hidden` | Starts in the tray, as the autostart entry does. |
 | `--profile=DIR` | Keeps the app's data and single-instance lock in `DIR` instead of the system's app data folder. |
 | `--lang=LOCALE` | Overrides the UI language for testing (for example `--lang=en-US`). |
-| `--manage-printer` | With `--profile`, puts the fax printer into the system all the same (the tests); a profile run leaves the system's printers alone otherwise. |
-| `--fax-printer-remove` | Takes this account's fax printer out of the system and quits; the Windows uninstaller runs it. |
+| `--manage-printer` | With `--profile`, lets the fax printer program put the printer into the system all the same (the tests); a profile run leaves the system's printers alone otherwise. |
 | a `tel:`, `callto:` or `sip:` link | Passes the link to the running instance (or opens confirmation after startup). |
 
 ### Policy for administrators
@@ -143,6 +142,7 @@ node build.ts                      # dist/: main process, preloads, Quiet pages,
 npx electron .                     # runs the app
 npx playwright test e2e/multi-system.spec.ts
 NEOPBX_URL=... E2E_SECRETS_DIR=... xvfb-run -a npx playwright test e2e/desktop.spec.ts
+node build-fax-printer.ts          # the fax printer program into build/fax-printer/<os>-<arch> (needs Go)
 NEOPBX_URL=... E2E_SECRETS_DIR=... FAX_E2E=cups xvfb-run -a npx playwright test e2e/fax-printer.spec.ts
 FAX_INSTALLED_APP=<installed app> npx playwright test e2e/fax-installed.spec.ts
 DESKTOP_CALL_URL=... DESKTOP_CALL_SECRETS_DIR=... xvfb-run -a npx playwright test e2e/asterisk-call.spec.ts

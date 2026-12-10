@@ -6,15 +6,47 @@ phone system they are signed in to, over the send route of [fax.md](fax.md). No 
 installed: the printer is an IPP Everywhere printer that the app serves on the loopback address,
 and each system's own driverless printing drives it.
 
-The code is in `apps/desktop/src/fax`:
+The printer is a program of its own, `neopbx-fax-printer` (`neopbx-server/cmd/neopbx-fax-printer`,
+package `neopbx-server/faxprinter`), written in Go without Electron or Node, so a native desktop
+app can take the window over and keep the printer. The app ships it next to itself and starts it;
+the program ends when the app goes.
 
-| File | What it is |
+| Part | What it is |
 |---|---|
-| `ipp-codec.ts`, `ipp-printer.ts`, `ipp-server.ts` | The printer: IPP's encoding, the operations and attributes of an IPP Everywhere printer, and the HTTP side on 127.0.0.1 |
-| `raster.ts`, `fax-page.ts`, `ccitt.ts`, `fax-convert.ts` | Printed pages to fax pages: PWG raster, Apple raster (URF) and JPEG read, scaled to the fax line, coded as MH and written as the TIFF the send route takes, in a worker thread |
-| `printer-setup.ts`, `cups.ts` | The printer put into the system and taken out: CUPS on Linux and macOS, Windows' IPP class driver |
-| `fax-queue.ts`, `fax-service.ts`, `fax-client.ts`, `fax-numbers.ts`, `fax-store.ts` | Printouts waiting, the window, sending, following the fax to its end, the printer's own settings |
-| `../pages/fax.html`, `../pages/fax.ts` | The window |
+| `faxprinter/ipp.go`, `printer.go`, `server.go` | The printer: IPP's encoding, the operations and attributes of an IPP Everywhere printer, the HTTP side on 127.0.0.1 and the app's channel |
+| `faxprinter/raster.go`, `jobs.go` | Printed pages to fax pages: PWG raster, Apple raster (URF) and JPEG read and placed on the fax page with the server's own page code (`fax/document`), the printouts in memory with their limits |
+| `faxprinter/setup.go`, `cups.go`, `windows.go`, `state.go` | The printer put into the system and taken out (CUPS on Linux and macOS, Windows' IPP class driver), the account's secret and port |
+| `apps/desktop/src/fax/fax-printer-link.ts` | The app's side of the channel: starts the program, follows its events |
+| `apps/desktop/src/fax/fax-service.ts`, `fax-client.ts`, `fax-numbers.ts`, `../pages/fax.*` | The window, sending through the person's session, following the fax, the notifications |
+
+### The channel between the program and the app
+
+The app starts `neopbx-fax-printer run --dir <the app's data>/fax-printer` and reads its first line
+of output: `{"port": <port>, "token": <token>}`. The token is new on every start and goes only
+through that pipe. The program ends when its standard input closes. The channel is HTTP on the same
+loopback port, under `/app/`, with `Authorization: Bearer <token>`:
+
+| Route | What it does |
+|---|---|
+| `GET /app/events` | Server-sent events: `printouts` (the list changed) and `refused` with `reason` `unreadable`, `too_many_pages` or `full` |
+| `GET /app/printouts` | The printouts in the order they came: `id`, `name`, `pages`, `bytes` (of the TIFF) |
+| `GET /app/printouts/{id}/pages/{n}.png` | A page drawn small, for the window |
+| `GET /app/printouts/{id}/fax.tif` | The pages as the TIFF `POST /api/faxes` takes |
+| `POST /app/printouts/{id}/join?max_pages=N` | Adds the next printout's pages to this one (409 `too_many_pages` past N) |
+| `DELETE /app/printouts/{id}` | The printout was sent or cancelled |
+| `GET /app/printer`, `POST /app/printer {"want", "admin"}` | The printer's state in the system; put it in or take it out, `admin` with the system's admin prompt |
+
+What a native app has to provide to take the window over: start the program and read that line;
+follow the events; show the window (the pages from the channel, the number with the recent numbers
+and contacts of the phone system, the system and box to send from, the cover note, Send and
+Cancel); decide whether the printer should be there (a phone system with the person signed in and a
+box to send from) and say so with `POST /app/printer`; send the TIFF through the person's session
+with `POST /api/faxes` and then delete the printout; follow the fax with `GET /api/faxes/{id}` and
+say how it went. Everything else stays in the program.
+
+`neopbx-fax-printer remove --dir <folder>` takes the account's printer out (the Windows
+uninstaller runs it); `neopbx-fax-printer serve --port N --secret S` runs only the printer, for the
+conformance tests.
 
 ## How to print to fax
 
@@ -46,7 +78,7 @@ trying, `printer-error-policy retry-job`); the app does not start by itself for 
 |---|---|---|---|
 | Linux | A CUPS queue `NeoPBX_Fax_<account>`, shown as "NeoPBX Fax", whose driver CUPS builds from the printer itself (`ppd-name everywhere`). The app adds it over cupsd's local socket. | An account in CUPS's admin group (`lpadmin` on Debian and Ubuntu, where the first account is a member) adds it without a password. Any other account sees "Your account may not add printers. An administrator can allow it once." and **Set up the printer**, which asks for an administrator's password (pkexec) once and adds the account to the group. Without CUPS the app says to install it. | Removing the deb or rpm takes every account's fax queue out of CUPS; an upgrade keeps them. The AppImage has no uninstall step: turn the printer off in the settings before deleting it. |
 | macOS | The same CUPS queue; macOS builds the driver from the printer as for any AirPrint printer. | Administrators add it without a password. A standard account gets **Set up the printer**, which shows macOS's password dialog once and adds the account to `_lpadmin`. | None: a macOS app is removed by moving it to the Bin, which runs nothing. Turn the printer off in the settings first, or remove it in System Settings, Printers. |
-| Windows 10 and 11 | A printer on Windows' own IPP class driver (`Add-Printer -IppURL`), with no driver to download. Its security descriptor lets only this account print to it. | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. | Uninstalling runs the app with `--fax-printer-remove`, which removes this account's printer (with UAC when Windows asks). An update keeps it. |
+| Windows 10 and 11 | A printer on Windows' own IPP class driver (`Add-Printer -IppURL`), with no driver to download. Its security descriptor lets only this account print to it. | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. | Uninstalling runs `neopbx-fax-printer remove`, which removes this account's printer. An update keeps it. |
 
 The builds are unsigned (P60). Nothing of the printer needs a signature: Windows' IPP class driver
 and CUPS's driverless printing are the systems' own. Unsigned builds still bring the warnings of
@@ -68,10 +100,11 @@ and CUPS's driverless printing are the systems' own. Unsigned builds still bring
 - The secret is never on a command line another account could read: CUPS gets it over its socket,
   PowerShell reads its script from standard input, and only the elevated PowerShell of a UAC
   prompt has it in its arguments, which only administrators read.
-- Printouts are held in memory only, from the moment they arrive until they are sent or
-  cancelled; nothing of them is written to disk. The printer's settings (secret, port, UUID, the
-  last phone system and box) are in `fax-printer.json` in the app's data, readable by the account
-  only.
+- The app's channel needs a token that is new on every start and goes only through the pipe
+  between the app and the program.
+- Printouts are held in the program's memory only, from the moment they arrive until they are
+  sent or cancelled; nothing of them is written to disk. The printer's settings (secret, port,
+  UUID) are in `fax-printer/state.json` in the app's data, readable by the account only.
 
 On Windows the address with the secret is readable to the computer's other accounts through the
 list of printer ports. A program of another account that reads it can still not use the printer
@@ -90,15 +123,15 @@ the outbound rules are the server's to check, and its refusal shows as it comes.
 ## The pages
 
 The printer offers PWG raster (sgray_8, srgb_8 and black_1) and Apple raster at 300 dpi, and JPEG,
-with gzip and deflate. It offers A4 and Letter, portrait and landscape (A4 first, Letter first where
+with gzip and deflate, the same way a printer does. It offers A4 and Letter, portrait and landscape (A4 first, Letter first where
 people print on Letter), with margins of 1/6 inch, so programs keep their content where a fax
 machine prints it. Every page becomes a fax page 1728 pixels wide at 204 dpi and 196 lines an inch
 (fine): A4 keeps its size, centred on the fax line; Letter, a little wider than the line, is scaled
-to fit whole; a page that lies on its side is turned to stand upright. Text is cut black or white
-at the middle; a page that is mostly a picture is drawn in dots (Floyd and Steinberg). The pages go
-to the server as one TIFF of MH-coded pages, which the server reads page by page
-(`fax/document`, ReadTIFF). All of this is the app's own code under AGPL-3.0; no tool of the
-computer is called.
+to fit whole, on a page of A4's height as the server sends every fax; a page that lies on its side
+is turned to stand upright. Text is cut black or white at the middle; a page that is mostly a
+picture is drawn in dots (Floyd and Steinberg). The pages go to the server as one TIFF of MH-coded
+pages, written and read by the server's own page code (`fax/document`, WriteTIFF and ReadTIFF).
+All of this is NeoPBX's own code under AGPL-3.0; no tool of the computer is called.
 
 ## Settings and policy
 
@@ -133,12 +166,10 @@ The window asks the phone system through the person's own session: `GET /api/aut
 
 | Where | What |
 |---|---|
-| `tests/unit/fax-ipp.test.ts` | The IPP encoding with hostile messages, the printer's operations and refusals (no secret, too large, a gzip bomb, another format, bad requests), the loopback server with the secret in the path and as the password, the Host check and the size limit |
-| `tests/unit/fax-pages.test.ts` | PWG raster in three colour kinds and Apple raster read back pixel for pixel, hostile raster, A4 and Letter on the fax line with the frame at the margins intact, landscape turned upright, MH and TIFF round trips, golden pages (`tests/unit/golden/fax-pages.json`) |
-| `tests/unit/fax-parts.test.ts` | Number checks as the server's, pasting, waiting and joining printouts, the settings file and its rights, the policy, CUPS's address and admin group, the Windows security descriptor, the client of the server's routes |
-| CI, repo checks | `ipptool` with `ipp-1.1.test`, `ipp-2.0.test` and `ipp-everywhere.test` against the printer (`tools/fax-printer.ts`), with sample documents from `tools/ipp-samples.sh` |
-| `e2e/fax-printer.spec.ts`, CI job `apps` on Linux | The app with the seeded server and a fake second system, the printer in a real CUPS, documents printed with `lp`, the window driven like a person, the fax checked page by page in the server's PDF of it; landscape and Letter; a system one is signed out of; signing out takes the printer away; removing the deb takes the queues out |
-| `e2e/fax-installed.spec.ts`, CI job `desktop-fax` on Windows and macOS | The installed app with the fake phone system of `e2e/fake-pbx.ts`: the printer in the system, a print from Notepad or `lp` into the window and to the system, a second account of the computer refused, signing out and back in, uninstalling on Windows |
+| `neopbx-server/faxprinter` | IPP's encoding with hostile messages; the printer's operations and refusals (no secret, too large, a gzip bomb, another format, bad requests); the loopback server with the secret in the path and as the password, the Host check; the app's channel (its token, pages, TIFF, join, delete); PWG raster in three colour kinds and Apple raster read back pixel for pixel, hostile raster; A4 and Letter on the fax line with the frame at the margins intact, landscape turned upright, the TIFF read by the server's own reader, golden pages (`testdata/golden-pages.json`); CUPS against a fake cupsd on a Unix socket (PeerCred, the queue's address, its account, a second account); the Windows security descriptor and scripts; the state file and its rights; the limits of waiting pages |
+| `apps/desktop/tests/unit/fax-parts.test.ts` | Number checks as the server's, pasting, the policy, finding the program, the client of the server's routes |
+| CI job `apps`, Linux | `ipptool` with `ipp-1.1.test`, `ipp-2.0.test` and `ipp-everywhere.test` against `neopbx-fax-printer serve`, with sample documents from `faxprinter/testdata/ipp-samples.sh`; `e2e/fax-printer.spec.ts`: the app with the seeded server and a fake second system, the printer in a real CUPS, documents printed with `lp`, the window driven like a person, the fax checked page by page in the server's PDF of it, landscape and Letter, a system one is signed out of, signing out takes the printer away; removing the deb takes the queues out |
+| CI job `desktop-fax`, Windows and macOS | `e2e/fax-installed.spec.ts` with the installed app and the fake phone system of `e2e/fake-pbx.ts`: the printer in the system, a print from Notepad or `lp` into the window and to the system, a second account of the computer refused, signing out and back in, uninstalling on Windows |
 | `neopbx-server/console/fax_routes_test.go` | `sendable=true` in two departments |
 
 The trip of a printed fax on from the server through Asterisk to the carrier simulator is not
