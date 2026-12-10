@@ -214,6 +214,16 @@ dial with nothing to dial. These phones speak TLS up to 1.2 (`P22293` takes 10, 
 seven vocoder choices on the GXP16xx and eight on the GXP17xx (Opus is 125), and check for their
 files every `P193` minutes with `P194` = 1. The GXP17xx template has no `P22030`.
 
+The GAC2570 conference phone (1.0.3.38, two accounts) takes the same alias file with Android names:
+`account.N.sip.subscriber.userId`, `security.tls.minversion` (up to TLS 1.2), TLS as `TlsOrTcp`,
+optional SRTP as `EnabledButNotForced` (it has no Optional), one time server, no NTP interval, the
+VLAN by tag alone, and `provisioning.validateCertificationChain.enable` in place of the two
+certificate checks. Its time zone list has no Europe/Berlin, Paris, Prague, Rome, Vienna or Warsaw;
+those zones get Europe/Amsterdam, which keeps the same offset and EU summer time, and a zone the
+list lacks entirely (UTC) is left to the phone with a warning. NeoPBX sets no keys on it. The older
+GAC2500 (1.0.3.51) is not in: its template uses the numbered layout but swaps the firmware and
+config transports (`P212`, `P6767`) and gives no P-value for the time zone (#1248).
+
 The GHP61x(W)/GHP62x(W) hotel phones (1.0.1.101), the WP816/WP826/WP836 (1.0.3.44) and the
 WP810/WP822/WP825 (1.0.11.86) Wi-Fi phones use the same XML aliases as the desk phones, less what
 their templates lack: the GHP6xx have no language, phone book or programmable keys, the Wi-Fi phones
