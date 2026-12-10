@@ -224,12 +224,12 @@
 	<div class="page byhand-page">
 		<div class="page-head">
 			<h1>{sip.name}</h1>
-			<p class="whose">
-				<span>{t('phones.extension_line', { number: sip.extension_number, name: sip.extension_name })}</span>
-				{#if registered}<Status tone={registered.tone} label={t(registered.key)} />{/if}
-			</p>
 			<p class="page-description">{t('phones.byhand_description')}</p>
 		</div>
+		<p class="whose">
+			<span>{t('phones.extension_line', { number: sip.extension_number, name: sip.extension_name })}</span>
+			{#if registered}<Status tone={registered.tone} label={t(registered.key)} />{/if}
+		</p>
 
 		<section class="section" aria-labelledby="byhand-values-title">
 			<h2 id="byhand-values-title" class="sr-only">{t('phones.byhand_values')}</h2>
