@@ -49,7 +49,7 @@ func TestAServerAbroadRoutesItsCountrysEmergencyNumbers(t *testing.T) {
 		numbers                 []string
 	}{
 		{"AT", "1", "+4315880000", []string{"112", "122", "128", "133", "140", "141", "142", "144", "147"}},
-		{"CH", "", "+41446681800", []string{"112", "117", "118", "142", "143", "144", "147"}},
+		{"CH", "", "+41446681800", []string{"112", "117", "118", "142", "143", "144", "145", "147", "1414", "1415"}},
 	} {
 		t.Run(tc.country, func(t *testing.T) {
 			storetest.Each(t, func(t *testing.T, db *store.DB) {

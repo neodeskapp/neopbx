@@ -682,8 +682,8 @@ void main() {
       for (final n in ['128', '140', '141', '147']) {
         expect(EmergencyNumbers.match(n, countryIso: 'AT'), n);
       }
-      for (final n in ['142', '143', '147']) {
-        expect(EmergencyNumbers.match(n, countryIso: 'CH'), n);
+      for (final n in ['142', '143', '145', '147', '1414', '1415', '01415']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'CH'), n.replaceFirst(RegExp('^0'), ''));
       }
       expect(EmergencyNumbers.match('000', countryIso: 'AU'), '000');
       expect(EmergencyNumbers.match('tel:112'), '112');

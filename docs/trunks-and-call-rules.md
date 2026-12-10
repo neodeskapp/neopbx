@@ -103,12 +103,18 @@ shows first.
 |---|---|---|
 | Germany | 110, 112 | Bundesnetzagentur |
 | Austria | 112, 122, 128, 133, 140, 141, 142, 144, 147 | KEM-V 2009, § 18 |
-| Switzerland | 112, 117, 118, 142, 143, 144, 147 | BAKOM |
+| Switzerland | 112, 117, 118, 142, 143, 144, 145, 147, 1414, 1415 | AEFV Art. 28, 28a and 29 (BAKOM) |
 
 Each country's number plan is a file in `neopbx-server/numbering/countries/` with its sources; the
 emergency numbers are in it and, for Asterisk, in `astconf/emergency_numbers.json`
 (`TestEveryCountryHasItsEmergencyNumbersAndTones` keeps the two the same). An outside-line 0 in
-front of an emergency number ("0133") still reaches it.
+front of an emergency number ("0133") still reaches it. The list holds every number a line must
+reach directly, not only the emergency services in the narrow sense: Austria's help lines of § 18
+(141, 142, 147) and Switzerland's help lines (142 victim support, 143, 145 poison, 147) and air
+rescue (1414 Rega, 1415 Air-Glaciers). A call limit, a lock or barring never stops them.
+
+The country is the server's: every company, department and site of one server takes its number
+plan and its emergency numbers. A site in another country needs a server of its own.
 
 ## Command line and audit
 

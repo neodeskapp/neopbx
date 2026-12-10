@@ -195,8 +195,9 @@ Every number of the outside world is stored and compared in E.164 (`+49302312500
 country-specific is data in `numbering/countries/<country>.json`:
 
 - the country code, the international prefix (`00`) and the national prefix (`0`);
-- the emergency numbers (110, 112) and the prefixes people dial before them out of habit (`0`, so
-  `0112` is an emergency call and goes out as `112`; this settles #36);
+- the emergency numbers (Germany's 110 and 112, the lists of Austria and Switzerland in
+  [trunks-and-call-rules.md](trunks-and-call-rules.md)) and the prefixes people dial before them
+  out of habit (`0`, so `0112` is an emergency call and goes out as `112`; this settles #36);
 - the prefix that hides the caller's number for one call (`#31#`);
 - the mobile ranges, and the ranges refused by default: premium rate (0900), mass traffic (0137),
   directory enquiry (0118), innovative services (012), and two international networks;
@@ -206,8 +207,8 @@ country-specific is data in `numbering/countries/<country>.json`:
 `numbering.Plan` turns what a person dials into E.164 (`Dialled`, with the server's area code for
 local numbers), what a provider sends into E.164 (`Received`), and E.164 into the form a provider
 wants (`Format`: `e164`, `e164_no_plus`, `national`, `international_00`). The server's country and
-area code are calling settings (`PATCH /api/calling/settings`). Germany is the first country;
-another country is a new file.
+area code are calling settings (`PATCH /api/calling/settings`). Germany, Austria and Switzerland
+have a plan; another country is a new file.
 
 The refused ranges are a table an admin changes (`/api/refused-ranges`); the country's defaults go
 in once, at the first start.

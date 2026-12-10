@@ -70,7 +70,9 @@ func TestAustrianNumbers(t *testing.T) {
 
 // Switzerland's plan follows BAKOM's numbering plan (edition 8): national
 // numbers of 9 digits, mobile ranges 068 to 079 without 070 and 071, and
-// the seven emergency numbers BAKOM lists.
+// the numbers every line must reach directly: the emergency services and
+// the help lines of AEFV Art. 28 and 28a (112, 117, 118, 144; 142, 143,
+// 145, 147) and the air rescue of Art. 29 (1414, 1415).
 func TestSwissNumbers(t *testing.T) {
 	p := plan(t, "CH")
 	for _, tc := range []struct{ in, area, want string }{
@@ -94,13 +96,16 @@ func TestSwissNumbers(t *testing.T) {
 			t.Errorf("Mobile(%s) = %v", number, !mobile)
 		}
 	}
-	want := []string{"112", "117", "118", "142", "143", "144", "147"}
+	want := []string{"112", "117", "118", "142", "143", "144", "145", "147", "1414", "1415"}
 	for _, n := range want {
 		if got, ok := p.Emergency(n); !ok || got != n {
 			t.Errorf("Emergency(%s) = %q, %v", n, got, ok)
 		}
+		if got, ok := p.Emergency("0" + n); !ok || got != n {
+			t.Errorf("Emergency(0%s) = %q, %v", n, got, ok)
+		}
 	}
-	for _, n := range []string{"110", "133", "1414", "145"} {
+	for _, n := range []string{"110", "133", "140", "1410", "14140", "+41144"} {
 		if got, ok := p.Emergency(n); ok {
 			t.Errorf("Emergency(%s) = %q, want none", n, got)
 		}

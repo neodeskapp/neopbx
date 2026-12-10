@@ -254,7 +254,7 @@ func TestCountriesNameTheirEmergencyNumbers(t *testing.T) {
 		want := map[string]string{
 			"DE": "49 [110 112]",
 			"AT": "43 [112 122 128 133 140 141 142 144 147]",
-			"CH": "41 [112 117 118 142 143 144 147]",
+			"CH": "41 [112 117 118 142 143 144 145 147 1414 1415]",
 		}
 		for _, it := range items {
 			c := it.(map[string]any)
