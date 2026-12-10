@@ -1,10 +1,11 @@
 # The one way a job of this repository runs Gradle (the phone app, the car
 # and telecom examples, the test scripts that build an APK): Gradle's files
-# from the Actions cache, its downloads tried again, and the build's plugins
-# fetched before the build so a refused download is tried again instead of
-# failing the job. Maven Central answers runners with 429 Too Many Requests
-# at times, for minutes. .github/actions/gradle/check.py fails CI when a job
-# runs Gradle without this action before it.
+# from the Actions cache, Maven Central through Google's mirror of it
+# (mirror.gradle), its downloads tried again, and the build's plugins fetched
+# before the build so a refused download is tried again instead of failing
+# the job. Maven Central answers runners with 429 Too Many Requests for half
+# an hour at a time. .github/actions/gradle/check.py fails CI when a job runs
+# Gradle without this action before it.
 #
 #   - uses: ./.github/actions/gradle
 #     with:
@@ -59,6 +60,9 @@ runs:
         done
         echo "GRADLE_OPTS=$opts" >>"$GITHUB_ENV"
         echo "GRADLE_OPTS=$opts"
+        # Maven Central through Google's mirror first (mirror.gradle)
+        mkdir -p ~/.gradle/init.d
+        cp "$GITHUB_ACTION_PATH/mirror.gradle" ~/.gradle/init.d/
 
     - name: Gradle's caches
       if: inputs.save != 'true'
