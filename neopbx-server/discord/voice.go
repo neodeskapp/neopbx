@@ -1,6 +1,7 @@
 package discord
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/disgoorg/godave"
+	daveframe "github.com/thomas-vilte/dave-go/frame"
+	davesession "github.com/thomas-vilte/dave-go/session"
 )
 
 // The voice gateway's opcodes (version 8). 21 to 31 are DAVE's; 25 to 30
@@ -593,17 +596,38 @@ func (v *voiceConn) sendLocked(opus []byte) error {
 	if tr == nil {
 		return nil
 	}
-	sess := v.dave.session()
-	enc := make([]byte, sess.MaxEncryptedFrameSize(len(opus)))
-	n, err := sess.Encrypt(v.ssrc, opus, enc)
-	if err != nil {
+	enc, err := daveSeal(v.dave.session(), v.ssrc, opus)
+	if err != nil || enc == nil {
 		return err
 	}
-	pkt := tr.seal(make([]byte, 0, rtpHeaderSize+n+32), rtpHeader(v.seq, v.ts, v.ssrc), enc[:n])
+	pkt := tr.seal(make([]byte, 0, rtpHeaderSize+len(enc)+32), rtpHeader(v.seq, v.ts, v.ssrc), enc)
 	v.seq++
 	v.ts += 960
 	_, err = v.udp.Write(pkt)
 	return err
+}
+
+// daveSeal encrypts one Opus frame end to end with sess. It returns nil
+// for a frame the session would send without end-to-end encryption: a
+// session without a key passes frames through as they are, and the
+// session can be replaced by a fresh one between send's check and this
+// call (dave.fresh). Only Opus silence may go out as it is (Discord's
+// DAVE protocol, "Silence Packets").
+func daveSeal(sess *davesession.Session, ssrc uint32, opus []byte) ([]byte, error) {
+	silence := bytes.Equal(opus, silenceFrame)
+	if !silence && !sess.Ready() {
+		return nil, nil
+	}
+	enc := make([]byte, sess.MaxEncryptedFrameSize(len(opus)))
+	n, err := sess.Encrypt(ssrc, opus, enc)
+	if err != nil {
+		return nil, err
+	}
+	enc = enc[:n]
+	if !silence && !daveframe.LooksLikeDAVEFrame(enc) {
+		return nil, nil
+	}
+	return enc, nil
 }
 
 // quiet ends a stretch of speech: five silence frames, then not speaking.
