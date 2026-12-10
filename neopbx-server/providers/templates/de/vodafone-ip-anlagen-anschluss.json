@@ -4,6 +4,9 @@
   "country": "DE",
   "provider": "Vodafone",
   "product": "IP Anlagen-Anschluss",
+  "aliases": [
+    "Arcor"
+  ],
   "sources": [
     {
       "url": "https://www.vodafone.de/business/media/schnittstellenbeschreibung-ip-anlagen-anschluss-r6.pdf",

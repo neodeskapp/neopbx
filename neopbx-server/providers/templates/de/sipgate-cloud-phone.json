@@ -4,6 +4,9 @@
   "country": "DE",
   "provider": "sipgate",
   "product": "Cloud phone system SIP device",
+  "aliases": [
+    "sipgate team"
+  ],
   "sources": [
     {
       "url": "https://help.sipgate.de/cloud-telefonanlage/anbindungen-und-integrationen/asteriske/wie-konfiguriere-ich-asterisk-fuer-sipgate",
