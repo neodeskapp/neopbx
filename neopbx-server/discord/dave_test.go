@@ -209,3 +209,47 @@ func TestNoKeyMaterialInADebugLog(t *testing.T) {
 		}
 	}
 }
+
+// One member's frames can never be decrypted (a broken client): the bot
+// resyncs twice, then waits for a frame it can decrypt instead of having
+// Discord rebuild the group every few seconds, which would cost every
+// caller audio each time. The phone stays audible in the channel, and the
+// member is heard again once its frames are fine.
+func TestAMemberWhoseFramesNeverDecryptDoesNotMakeTheBotResyncForever(t *testing.T) {
+	t.Parallel()
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	m := startManager(t, f, discordfake.Token)
+	l := open(t, m, discordfake.ChannelSupport)
+	p := newPhone(t, l, 1100)
+	speakers := []*discordfake.Speaker{alice}
+	if _, err := bothWays(p, speakers, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("before: %v", err)
+	}
+	alice.SendUndecryptable(true)
+	time.Sleep(15 * time.Second)
+	resyncs := 0
+	for _, ln := range strings.Split(logged(t), "\n") {
+		if strings.Contains(ln, "discordfake: invalid commit or welcome") && strings.Contains(ln, "user="+discordfake.BotUserID) {
+			resyncs++
+		}
+	}
+	if resyncs > 2 {
+		t.Errorf("the bot resynced %d times in 15 s for one member's frames", resyncs)
+	}
+	alice.Clear()
+	time.Sleep(300 * time.Millisecond)
+	if got := alice.Heard(300 * time.Millisecond); discordfake.Level(got, discordfake.SampleRate, 1100) < 0.2 {
+		t.Errorf("the channel does not hear the phone (%d samples)", len(got))
+	}
+	alice.SendUndecryptable(false)
+	if _, err := bothWays(p, speakers, 10*time.Second, time.Second); err != nil {
+		t.Fatalf("after the member's frames are fine again: %v", err)
+	}
+	select {
+	case <-l.Done():
+		t.Fatalf("the link ended: %s %v", l.Reason(), l.Err())
+	default:
+	}
+}

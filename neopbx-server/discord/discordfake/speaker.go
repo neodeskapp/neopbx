@@ -24,7 +24,9 @@ type Speaker struct {
 	mu sync.Mutex
 	c  *call
 	// cur is c for the DAVE session's callbacks.
-	cur     atomic.Pointer[call]
+	cur atomic.Pointer[call]
+	// garble breaks the speaker's frames (SendUndecryptable).
+	garble  atomic.Bool
 	ssrc    uint32
 	dave    *davesession.Session
 	enc     *opus.Encoder
@@ -128,6 +130,10 @@ func (s *Speaker) Leave() {
 	s.f.mu.Unlock()
 	s.once.Do(func() { close(s.quit) })
 }
+
+// SendUndecryptable makes the speaker's frames fail end-to-end decryption
+// (on) or work again (off), as a member with a broken client does.
+func (s *Speaker) SendUndecryptable(on bool) { s.garble.Store(on) }
 
 // Ready reports whether the speaker's DAVE session is up.
 func (s *Speaker) Ready() bool {
@@ -336,6 +342,9 @@ func (s *Speaker) audio() {
 		n, err := d.Encrypt(ssrc, frame, enc)
 		if err != nil {
 			continue
+		}
+		if s.garble.Load() && n > 0 {
+			enc[0] ^= 0xff
 		}
 		pkt := b.seal(ssrc, seq, ts, enc[:n])
 		if pkt == nil {

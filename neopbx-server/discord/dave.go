@@ -96,9 +96,14 @@ type dave struct {
 	notReady  time.Time
 	failing   time.Time
 	resyncs   int
-	resynced  time.Time
-	healthy   time.Time
-	ep        *daveEpisode
+	// decryptResyncs counts the resyncs for frames that could not be
+	// decrypted since a frame last could; decryptGaveUp is set once they
+	// did not help.
+	decryptResyncs int
+	decryptGaveUp  bool
+	resynced       time.Time
+	healthy        time.Time
+	ep             *daveEpisode
 }
 
 func newDave(v *voiceConn, log *slog.Logger, rep *daveReport) *dave {
@@ -314,6 +319,7 @@ func (d *dave) decrypted(ok bool) {
 	d.mu.Lock()
 	if ok {
 		d.failing = time.Time{}
+		d.decryptResyncs, d.decryptGaveUp = 0, false
 	} else if d.failing.IsZero() {
 		d.failing = time.Now()
 	}
@@ -379,9 +385,26 @@ func (d *dave) check(now time.Time) bool {
 		why = fmt.Sprintf("not ready for %v", wait)
 	case st.Ready && !d.failing.IsZero() && now.Sub(d.failing) > daveDecryptWait:
 		why = "no frame from the channel could be decrypted"
-		// Another member that is out of step looks the same; resyncing
-		// does no harm, leaving would end calls for someone else's fault.
+		// Another member that is out of step or has a broken client looks
+		// the same: leaving would end calls for someone else's fault, and
+		// each resync costs the callers audio while Discord rebuilds the
+		// group, so after daveResyncs the guard waits for a frame that
+		// can be decrypted.
 		mayRejoin = false
+		if d.decryptResyncs >= daveResyncs {
+			if !d.decryptGaveUp {
+				d.decryptGaveUp = true
+				if d.ep == nil {
+					d.ep = &daveEpisode{start: now, offset: now.Sub(d.rep.start()), why: why}
+				}
+				d.ep.end(false, "resyncs did not help; waiting for a frame that can be decrypted")
+				d.rep.add(d.ep)
+				d.ep = nil
+				d.log.Warn("frames from the Discord channel still cannot be decrypted after resyncing; waiting for one that can")
+			}
+			d.mu.Unlock()
+			return false
+		}
 	}
 	if why == "" {
 		if d.ep != nil && st.Ready {
@@ -403,11 +426,7 @@ func (d *dave) check(now time.Time) bool {
 		d.ep = &daveEpisode{start: now, offset: now.Sub(d.rep.start()), why: why}
 		d.log.Warn("Discord's end-to-end encryption fell out of step", "why", why)
 	}
-	pause := daveResyncWait
-	if !mayRejoin && d.resyncs >= daveResyncs {
-		pause = 10 * time.Second
-	}
-	if !d.resynced.IsZero() && now.Sub(d.resynced) < pause {
+	if !d.resynced.IsZero() && now.Sub(d.resynced) < daveResyncWait {
 		d.mu.Unlock()
 		return false
 	}
@@ -419,8 +438,10 @@ func (d *dave) check(now time.Time) bool {
 		d.mu.Unlock()
 		return true
 	}
-	if d.resyncs < daveResyncs || mayRejoin {
+	if mayRejoin {
 		d.resyncs++
+	} else {
+		d.decryptResyncs++
 	}
 	d.ep.resyncs++
 	d.resynced = now

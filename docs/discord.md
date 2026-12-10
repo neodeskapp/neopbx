@@ -77,7 +77,9 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
   sends a new key package, and Discord removes the bot from the group and adds it again, which
   takes well under a second. When two resyncs do not help, the bot leaves the voice channel and
   joins it again, at most once in two minutes; when that fails, the callers hear that the
-  connection to Discord was lost and their calls end.
+  connection to Discord was lost and their calls end. Frames that cannot be decrypted are the
+  exception: one member with a broken client looks the same, so after two resyncs the bot waits
+  for a frame it can decrypt instead of resyncing again or leaving.
 - The server logs one warning per room in which the encryption fell out of step: how often, what
   happened each time (the transition, the resyncs, a rejoin) and whether it came back, with the
   counts of commits and welcomes that failed and frames that could not be decrypted. It holds no
@@ -195,9 +197,10 @@ when it cannot join or the audio does not connect, instead of waiting in silence
 - `discord` tests: audio both ways through DAVE in both modes, silence, a moved voice server, a
   resumed gateway, a removed bot, and every refusal (token, View Channel on a hidden channel,
   Connect, Change Nickname, a busy server). `TestDAVEFallsBackIntoStep` bends the voice gateway in
-  nine ways and measures that the audio comes back both ways; other tests cover the rejoin when
-  resyncs do not help, the end as lost when the rejoin fails, quick rejoins, people coming and
-  going, and a late leave confirmation.
+  nine ways and measures that the audio comes back both ways; a speaker can send frames nobody
+  can decrypt (`SendUndecryptable`); other tests cover the rejoin when resyncs do not help, the
+  end as lost when the rejoin fails, quick rejoins, people coming and going, and a late leave
+  confirmation.
 - `engine` tests: admission, prompts, mute, the time limit, an admin's end and the bot's removal
   on the fake Asterisk, and that nothing is recorded.
 - `console` tests: the token never comes back, channels stay in their departments and companies,
