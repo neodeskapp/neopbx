@@ -621,6 +621,65 @@ void main() {
         async.flushMicrotasks();
       });
     });
+
+    test('a reconnect waits at most 3 seconds for a stuck handshake', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.heldConnectCount, 1);
+
+        // The network goes away and comes back while the handshake is in
+        // flight, and that handshake never ends: a wake must not wait for
+        // its 15 second connect timeout.
+        h.connectivity.setStatus(const NetworkStatus.offline());
+        async.flushMicrotasks();
+        h.connectivity.setStatus(const NetworkStatus.online(NetworkType.wifi));
+        async.flushMicrotasks();
+        async.elapse(const Duration(milliseconds: 2900));
+        expect(h.server.connectCount, 1);
+
+        async.elapse(const Duration(milliseconds: 100));
+        expect(h.server.connectCount, 2);
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
+
+    test(
+        'a switch from Wi-Fi to mobile data during the first handshake '
+        'opens a socket on the new network', () {
+      fakeAsync((async) {
+        final h = _TestHarness(
+          clock: () => async.getClock(DateTime.utc(2026, 12, 10, 20, 45)).now(),
+        );
+        h.server.holdConnects = true;
+        unawaited(h.engine.start());
+        async.flushMicrotasks();
+        expect(h.server.heldConnectCount, 1);
+
+        h.connectivity.setStatus(const NetworkStatus.online(NetworkType.mobile));
+        async.flushMicrotasks();
+        async.elapse(const Duration(seconds: 3));
+        expect(h.server.connectCount, 2);
+
+        h.server.releaseConnect(1);
+        async.flushMicrotasks();
+        expect(h.engine.state.registration, RegistrationState.registered);
+        expect(h.server.sockets.where((s) => s.isOpen), hasLength(1));
+
+        unawaited(h.dispose());
+        async.flushMicrotasks();
+      });
+    });
   });
 
   group('Hold, resume, remote hold and multiple calls', () {

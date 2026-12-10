@@ -1078,7 +1078,10 @@ class CallEngine {
       return;
     }
     if (!_everConnected) {
-      if (!previous.connected && next.connected) {
+      // Back online, or on another network (Wi-Fi to mobile data) while the
+      // first socket opens: that socket may be stuck on the old one (#1061).
+      if (next.connected &&
+          (!previous.connected || previous.type != next.type)) {
         ua.reconnectNow();
       }
       return;
