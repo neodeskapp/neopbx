@@ -216,7 +216,7 @@ func (h *handlers) transfer(w http.ResponseWriter, r *http.Request) {
 	case in.Number != "":
 		h.control(w, r, in, "call.transferred", func(id, ext string) error {
 			return h.d.PBX.Transfer(r.Context(), id, ext, in.Number)
-		}, map[string]any{"number": in.Number})
+		}, calling.AuditNumber(r.Context(), h.d.Store, nil, in.Number))
 	default:
 		if _, ok := h.visibleCall(w, r, in.CallID); !ok {
 			return

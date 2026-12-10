@@ -30,6 +30,10 @@ func CheckInternalNumber(ctx context.Context, q store.Querier, number string, de
 	if _, emergency := plan.Emergency(number); emergency {
 		return ErrNumberInvalid
 	}
+	if _, help := plan.HelpLine(number); help {
+		// Dialling a help line must reach the help line (decision P86).
+		return ErrNumberInvalid
+	}
 	multi, err := access.MultiCompany(ctx, q)
 	if err != nil {
 		return err
@@ -240,7 +244,8 @@ func FreeNumbers(ctx context.Context, q store.Querier, departmentID int64, n int
 	out := []string{}
 	for i := lo; i <= hi && len(out) < n; i++ {
 		s := fmt.Sprintf("%0*d", len(start), i)
-		if _, emergency := plan.Emergency(s); taken[s] || emergency || strings.HasPrefix(s, "0") {
+		_, help := plan.HelpLine(s)
+		if _, emergency := plan.Emergency(s); taken[s] || emergency || help || strings.HasPrefix(s, "0") {
 			continue
 		}
 		out = append(out, s)

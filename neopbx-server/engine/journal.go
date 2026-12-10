@@ -249,6 +249,7 @@ type callJSON struct {
 	CallerIDPresented string        `json:"caller_id_presented"`
 	Anonymous         bool          `json:"anonymous"`
 	Emergency         bool          `json:"emergency"`
+	HelpLine          bool          `json:"help_line"`
 	From              Party         `json:"from"`
 	To                Party         `json:"to"`
 	AnsweredBy        *Party        `json:"answered_by"`
@@ -316,6 +317,7 @@ func (r CallRecord) MarshalJSON() ([]byte, error) {
 		CallerIDPresented: r.CallerIDPresented,
 		Anonymous:         r.Anonymous,
 		Emergency:         r.Emergency,
+		HelpLine:          r.HelpLine,
 		From:              r.From,
 		To:                r.To,
 		AnsweredBy:        r.AnsweredBy,

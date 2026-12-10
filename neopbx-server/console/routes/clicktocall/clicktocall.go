@@ -444,7 +444,7 @@ func (h *handlers) call(w http.ResponseWriter, r *http.Request) {
 	}
 	err = h.d.Store.InTx(ctx, func(tx *store.Tx) error {
 		return auditlog.Write(ctx, tx, authn.Actor(r), auditlog.Entry{Action: "call.started", TargetType: "call", TargetID: id,
-			DepartmentID: x.DepartmentID, Details: map[string]any{"extension": x.Number, "number": number, "via": "click_to_call"}})
+			DepartmentID: x.DepartmentID, Details: calling.AuditNumber(ctx, tx, map[string]any{"extension": x.Number, "via": "click_to_call"}, number)})
 	})
 	if err != nil {
 		routeutil.Internal(w, r, "audit", err)

@@ -254,6 +254,8 @@ type ownCall struct {
 	Remote           live.Party `json:"remote"`
 	OnHold           bool       `json:"on_hold"`
 	Emergency        bool       `json:"emergency"`
+	// HelpLine marks a call to a help line: Remote has no number.
+	HelpLine bool `json:"help_line"`
 	// Movable: the person may move it now.
 	Movable    bool        `json:"movable"`
 	Move       *live.Move  `json:"move"`
@@ -310,7 +312,7 @@ func (h *handlers) calls(w http.ResponseWriter, r *http.Request) {
 		c := oc.Call
 		v := ownCall{ID: c.ID, State: string(c.State), Direction: string(c.Direction), DeviceID: oc.DeviceID,
 			DeviceName: names[oc.DeviceID], RingingDeviceIDs: oc.RingingDeviceIDs, Remote: remoteOf(c, ext), OnHold: c.Held,
-			Emergency: c.Emergency, Movable: oc.Movable, StartedAt: httpx.TimeOf(c.StartedAt), AnsweredAt: routeutil.TimeOrNil(c.AnsweredAt)}
+			Emergency: c.Emergency, HelpLine: c.HelpLine, Movable: oc.Movable, StartedAt: httpx.TimeOf(c.StartedAt), AnsweredAt: routeutil.TimeOrNil(c.AnsweredAt)}
 		if v.RingingDeviceIDs == nil {
 			v.RingingDeviceIDs = []string{}
 		}

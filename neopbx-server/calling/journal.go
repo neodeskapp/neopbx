@@ -251,6 +251,11 @@ func deptID(s string) int64 {
 
 // writeCall replaces a call's rows with the record.
 func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
+	if r.HelpLine {
+		// The engine keeps a help line's number out of the record; the
+		// store makes sure of it (decision P86).
+		r = withoutHelpLineNumber(r)
+	}
 	answered := engine.Party{}
 	if r.AnsweredBy != nil {
 		answered = *r.AnsweredBy
@@ -266,11 +271,11 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 		r.To.Number, r.To.Name, r.To.ExtensionID, answered.ExtensionID, answered.DeviceID, r.TrunkID, r.DID, r.OutboundRuleID,
 		r.CallerIDReceived, presented, boolInt(r.Anonymous), boolInt(r.Emergency), store.TimeValue(r.StartedAt),
 		timeOrNil(r.AnsweredAt), timeOrNil(r.EndedAt), r.RingDuration().Milliseconds(), r.TalkDuration().Milliseconds(),
-		string(r.Outcome), string(r.EndedBy), int(r.Cause), r.OutsideFor, r.OutsideNumber}
+		string(r.Outcome), string(r.EndedBy), int(r.Cause), r.OutsideFor, r.OutsideNumber, boolInt(r.HelpLine)}
 	if _, err := tx.Exec(ctx, `INSERT INTO calls (id, department_id, direction, from_number, from_name, from_extension_id,
 		from_device_id, to_number, to_name, to_extension_id, answered_extension_id, answered_device_id, trunk_id, did,
 		outbound_rule_id, caller_id_received, caller_id_presented, anonymous, emergency, started_at, answered_at, ended_at,
-		ring_ms, talk_ms, outcome, ended_by, cause, outside_for, outside_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ring_ms, talk_ms, outcome, ended_by, cause, outside_for, outside_number, help_line) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET department_id = excluded.department_id, direction = excluded.direction,
 		from_number = excluded.from_number, from_name = excluded.from_name, from_extension_id = excluded.from_extension_id,
 		from_device_id = excluded.from_device_id, to_number = excluded.to_number, to_name = excluded.to_name,
@@ -280,7 +285,8 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 		caller_id_presented = excluded.caller_id_presented, anonymous = excluded.anonymous, emergency = excluded.emergency,
 		started_at = excluded.started_at, answered_at = excluded.answered_at, ended_at = excluded.ended_at,
 		ring_ms = excluded.ring_ms, talk_ms = excluded.talk_ms, outcome = excluded.outcome, ended_by = excluded.ended_by,
-		cause = excluded.cause, outside_for = excluded.outside_for, outside_number = excluded.outside_number`, args...); err != nil {
+		cause = excluded.cause, outside_for = excluded.outside_for, outside_number = excluded.outside_number,
+		help_line = excluded.help_line`, args...); err != nil {
 		return err
 	}
 	for i, l := range r.Legs {
@@ -308,45 +314,72 @@ func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
 
 // Call is a call of the journal as the API answers it.
 type Call struct {
-	ID                  string        `json:"id"`
-	DepartmentID        string        `json:"department_id"`
-	Direction           string        `json:"direction"`
-	FromNumber          string        `json:"from_number"`
-	FromName            string        `json:"from_name"`
-	FromExtensionID     string        `json:"from_extension_id"`
-	FromDeviceID        string        `json:"from_device_id"`
-	FromDeviceName      string        `json:"from_device_name,omitempty"`
-	ToNumber            string        `json:"to_number"`
-	ToName              string        `json:"to_name"`
-	ToExtensionID       string        `json:"to_extension_id"`
-	AnsweredExtensionID string        `json:"answered_extension_id"`
-	AnsweredDeviceID    string        `json:"answered_device_id"`
-	AnsweredDeviceName  string        `json:"answered_device_name,omitempty"`
-	TrunkID             string        `json:"trunk_id"`
-	TrunkName           string        `json:"trunk_name,omitempty"`
-	DID                 string        `json:"did"`
-	OutboundRuleID      string        `json:"outbound_rule_id"`
-	CallerIDReceived    string        `json:"caller_id_received"`
-	CallerIDPresented   string        `json:"caller_id_presented"`
-	Anonymous           bool          `json:"anonymous"`
-	Emergency           bool          `json:"emergency"`
-	StartedAt           httpx.Time    `json:"started_at"`
-	AnsweredAt          *httpx.Time   `json:"answered_at"`
-	EndedAt             *httpx.Time   `json:"ended_at"`
-	RingMS              int64         `json:"ring_ms"`
-	TalkMS              int64         `json:"talk_ms"`
-	Outcome             string        `json:"outcome"`
-	EndedBy             string        `json:"ended_by"`
-	Cause               int           `json:"cause"`
-	HasRecording        bool          `json:"has_recording,omitempty"`
-	HasTranscript       bool          `json:"has_transcript,omitempty"`
-	QueueName           string        `json:"queue_name,omitempty"`
-	QueueNumber         string        `json:"queue_number,omitempty"`
-	RingGroupName       string        `json:"ring_group_name,omitempty"`
-	RingGroupNumber     string        `json:"ring_group_number,omitempty"`
-	MenuName            string        `json:"menu_name,omitempty"`
-	Legs                []CallLeg     `json:"legs,omitempty"`
-	Segments            []CallSegment `json:"segments,omitempty"`
+	ID                  string `json:"id"`
+	DepartmentID        string `json:"department_id"`
+	Direction           string `json:"direction"`
+	FromNumber          string `json:"from_number"`
+	FromName            string `json:"from_name"`
+	FromExtensionID     string `json:"from_extension_id"`
+	FromDeviceID        string `json:"from_device_id"`
+	FromDeviceName      string `json:"from_device_name,omitempty"`
+	ToNumber            string `json:"to_number"`
+	ToName              string `json:"to_name"`
+	ToExtensionID       string `json:"to_extension_id"`
+	AnsweredExtensionID string `json:"answered_extension_id"`
+	AnsweredDeviceID    string `json:"answered_device_id"`
+	AnsweredDeviceName  string `json:"answered_device_name,omitempty"`
+	TrunkID             string `json:"trunk_id"`
+	TrunkName           string `json:"trunk_name,omitempty"`
+	DID                 string `json:"did"`
+	OutboundRuleID      string `json:"outbound_rule_id"`
+	CallerIDReceived    string `json:"caller_id_received"`
+	CallerIDPresented   string `json:"caller_id_presented"`
+	Anonymous           bool   `json:"anonymous"`
+	Emergency           bool   `json:"emergency"`
+	// HelpLine marks a call to a help line (decision P86): ToNumber and
+	// ToName are empty, people see "Help line".
+	HelpLine        bool          `json:"help_line"`
+	StartedAt       httpx.Time    `json:"started_at"`
+	AnsweredAt      *httpx.Time   `json:"answered_at"`
+	EndedAt         *httpx.Time   `json:"ended_at"`
+	RingMS          int64         `json:"ring_ms"`
+	TalkMS          int64         `json:"talk_ms"`
+	Outcome         string        `json:"outcome"`
+	EndedBy         string        `json:"ended_by"`
+	Cause           int           `json:"cause"`
+	HasRecording    bool          `json:"has_recording,omitempty"`
+	HasTranscript   bool          `json:"has_transcript,omitempty"`
+	QueueName       string        `json:"queue_name,omitempty"`
+	QueueNumber     string        `json:"queue_number,omitempty"`
+	RingGroupName   string        `json:"ring_group_name,omitempty"`
+	RingGroupNumber string        `json:"ring_group_number,omitempty"`
+	MenuName        string        `json:"menu_name,omitempty"`
+	Legs            []CallLeg     `json:"legs,omitempty"`
+	Segments        []CallSegment `json:"segments,omitempty"`
+}
+
+// withoutHelpLineNumber is r without any number of the help line it went
+// to: To, the answering party and every leg without an extension but the
+// caller's.
+func withoutHelpLineNumber(r engine.CallRecord) engine.CallRecord {
+	if r.To.ExtensionID == "" {
+		r.To.Number, r.To.Name = "", ""
+	}
+	r.OutsideNumber = ""
+	if r.AnsweredBy != nil && r.AnsweredBy.ExtensionID == "" {
+		a := *r.AnsweredBy
+		a.Number, a.Name = "", ""
+		r.AnsweredBy = &a
+	}
+	legs := make([]engine.LegRecord, len(r.Legs))
+	copy(legs, r.Legs)
+	for i := range legs {
+		if i > 0 && legs[i].ExtensionID == "" {
+			legs[i].Number = ""
+		}
+	}
+	r.Legs = legs
+	return r
 }
 
 // CallLeg is one channel of a call.
@@ -428,22 +461,22 @@ type CallFilter struct {
 const callColumns = `c.id, c.department_id, c.direction, c.from_number, c.from_name, c.from_extension_id, c.from_device_id,
 	c.to_number, c.to_name, c.to_extension_id, c.answered_extension_id, c.answered_device_id, c.trunk_id, c.did,
 	c.outbound_rule_id, c.caller_id_received, c.caller_id_presented, c.anonymous, c.emergency, c.started_at,
-	c.answered_at, c.ended_at, c.ring_ms, c.talk_ms, c.outcome, c.ended_by, c.cause`
+	c.answered_at, c.ended_at, c.ring_ms, c.talk_ms, c.outcome, c.ended_by, c.cause, c.help_line`
 
 func scanCall(s interface{ Scan(...any) error }) (Call, error) {
 	var c Call
 	var dept int64
-	var anon, emerg int
+	var anon, emerg, help int
 	var answered, ended httpx.Time
 	err := s.Scan(&c.ID, &dept, &c.Direction, &c.FromNumber, &c.FromName, &c.FromExtensionID, &c.FromDeviceID,
 		&c.ToNumber, &c.ToName, &c.ToExtensionID, &c.AnsweredExtensionID, &c.AnsweredDeviceID, &c.TrunkID, &c.DID,
 		&c.OutboundRuleID, &c.CallerIDReceived, &c.CallerIDPresented, &anon, &emerg, &c.StartedAt, &answered, &ended,
-		&c.RingMS, &c.TalkMS, &c.Outcome, &c.EndedBy, &c.Cause)
+		&c.RingMS, &c.TalkMS, &c.Outcome, &c.EndedBy, &c.Cause, &help)
 	c.DepartmentID = idText(dept)
 	if dept == 0 {
 		c.DepartmentID = ""
 	}
-	c.Anonymous, c.Emergency = anon == 1, emerg == 1
+	c.Anonymous, c.Emergency, c.HelpLine = anon == 1, emerg == 1, help == 1
 	if !answered.IsZero() {
 		c.AnsweredAt = &answered
 	}
