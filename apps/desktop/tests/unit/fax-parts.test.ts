@@ -1,24 +1,9 @@
-import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FaxApiError, FaxClient } from '../../src/fax/fax-client.ts';
 import { checkFaxNumber, normalDial, numberFromPaste } from '../../src/fax/fax-numbers.ts';
-import type { FaxPage } from '../../src/fax/fax-page.ts';
-import { FaxQueue, MAX_WAITING_PAGES, type Printout } from '../../src/fax/fax-queue.ts';
-import { FaxStore } from '../../src/fax/fax-store.ts';
-import { queueName } from '../../src/fax/cups.ts';
-import {
-	cupsAdminGroup,
-	cupsDeviceUri,
-	printerSddl,
-	windowsAddScript,
-	windowsPrinterUrl,
-	type PrinterRegistration
-} from '../../src/fax/printer-setup.ts';
+import { programPath } from '../../src/fax/fax-printer-link.ts';
 import { policyPath, readPolicy } from '../../src/managed-policy.ts';
-
-const SECRET = 'abcdefghijklmnopqrstuvwxyz0123456789ABCDEF';
 
 describe('fax numbers', () => {
 	it('are read the way the server reads them before it dials', () => {
@@ -42,62 +27,7 @@ describe('fax numbers', () => {
 	});
 });
 
-const page = (): FaxPage => ({ width: 1728, height: 10, mh: new Uint8Array(1), preview: Buffer.alloc(1) });
-const printout = (id: string, pages: number): Printout => ({ id, name: id, pages: Array.from({ length: pages }, page), receivedAt: 0 });
 
-describe('the printouts waiting to go out', () => {
-	it('show the first at once and let the next wait behind it', () => {
-		const q = new FaxQueue();
-		expect(q.add(printout('a', 2))).toBe('shown');
-		expect(q.add(printout('b', 3))).toBe('waiting');
-		expect(q.current?.id).toBe('a');
-		expect(q.finishCurrent('a')?.id).toBe('b');
-		expect(q.finishCurrent('b')).toBeNull();
-	});
-
-	it('join the next printout to the fax on screen when asked, within the pages a fax may have', () => {
-		const q = new FaxQueue();
-		q.add(printout('a', 2));
-		q.add(printout('b', 3));
-		q.add(printout('c', 1));
-		expect(q.joinNext(4)).toBe('too_many_pages');
-		expect(q.joinNext(50)).toBe('joined');
-		expect(q.current?.pages).toHaveLength(5);
-		expect(q.waiting.map((p) => p.id)).toEqual(['c']);
-	});
-
-	it('refuse a printout when too many pages wait', () => {
-		const q = new FaxQueue();
-		q.add(printout('a', MAX_WAITING_PAGES - 1));
-		expect(q.add(printout('b', 2))).toBe('refused');
-		expect(q.add(printout('c', 1))).toBe('waiting');
-	});
-
-	it('ignore a finish for a printout that is not on screen', () => {
-		const q = new FaxQueue();
-		q.add(printout('a', 1));
-		q.add(printout('b', 1));
-		expect(q.finishCurrent('b')?.id).toBe('a');
-		expect(q.pageCount()).toBe(2);
-	});
-});
-
-describe("the printer's own settings", () => {
-	it('keep a secret and a port, in a file only the account reads, and replace what is broken', () => {
-		const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fax-store-'));
-		const store = new FaxStore(dir);
-		const first = store.load();
-		expect(first.secret).toMatch(/^[A-Za-z0-9_-]{43}$/);
-		expect(first.port).toBeGreaterThanOrEqual(20_000);
-		expect(store.load()).toEqual(first);
-		if (process.platform !== 'win32') expect(fs.statSync(path.join(dir, 'fax-printer.json')).mode & 0o777).toBe(0o600);
-		fs.writeFileSync(path.join(dir, 'fax-printer.json'), JSON.stringify({ ...first, secret: 'short', port: 80 }));
-		const fixed = store.load();
-		expect(fixed.secret).not.toBe('short');
-		expect(fixed.port).not.toBe(80);
-		expect(fixed.uuid).toBe(first.uuid);
-	});
-});
 
 describe("the administrator's policy", () => {
 	it('turns the fax printer off with fax_printer false, and anything else is no policy', () => {
@@ -112,34 +42,6 @@ describe("the administrator's policy", () => {
 	});
 });
 
-const reg: PrinterRegistration = { user: 'clara', sid: 'S-1-5-21-1-2-3-1001', port: 23456, secret: SECRET };
-
-describe('putting the printer into the system', () => {
-	it('gives CUPS the secret as the password, which CUPS hides from other accounts', () => {
-		expect(cupsDeviceUri(reg)).toBe(`ipp://fax:${SECRET}@127.0.0.1:23456/ipp/print`);
-		expect(queueName('clara')).toBe('NeoPBX_Fax_clara');
-		expect(queueName('jonas.weber@fernhill')).toBe('NeoPBX_Fax_jonas_weber_fernhill');
-	});
-
-	it("asks CUPS's admin group, never one that brings sudo", () => {
-		expect(cupsAdminGroup('SystemGroup lpadmin\n', 'linux')).toBe('lpadmin');
-		expect(cupsAdminGroup('SystemGroup sys root wheel\n', 'linux')).toBe('sys');
-		expect(cupsAdminGroup('SystemGroup root wheel\n', 'linux')).toBe('lpadmin');
-		expect(cupsAdminGroup('', 'darwin')).toBe('_lpadmin');
-	});
-
-	it('lets only the account print to its Windows printer', () => {
-		const sddl = printerSddl(reg.sid);
-		expect(sddl).toContain(`(A;;SWRC;;;${reg.sid})`);
-		expect(sddl).not.toContain(';;;WD)');
-		expect(() => printerSddl('S-1-5-21; rm -rf')).toThrow();
-		const script = windowsAddScript('NeoPBX Fax', reg);
-		expect(script).toContain(`-IppURL $url`);
-		expect(script).toContain(`'${windowsPrinterUrl(reg)}'`);
-		expect(script).toContain('-PermissionSDDL');
-		expect(windowsAddScript("NeoPBX Fax (o'brien)", reg)).toContain("'NeoPBX Fax (o''brien)'");
-	});
-});
 
 describe('the phone system as the fax window asks it', () => {
 	type Call = { url: string; init?: RequestInit };
@@ -198,5 +100,17 @@ describe('the phone system as the fax window asks it', () => {
 		});
 		expect((await client.recentNumbers()).map((r) => r.number)).toEqual(['+493023125417', '+493023125418']);
 		expect(await client.contacts('hotel')).toEqual([{ number: '+493023125401', name: 'Hotel am See', source: 'contact' }]);
+	});
+});
+
+describe('the printer program', () => {
+	it('is found next to the packaged app, in the build folder while developing, or where NEOPBX_FAX_PRINTER says', () => {
+		const base = { packaged: true, resources: '/opt/NeoPBX/resources', appDir: '/src/apps/desktop', env: {}, arch: 'x64' };
+		expect(programPath({ ...base, platform: 'linux' })).toBe(path.join('/opt/NeoPBX/resources', 'fax-printer', 'neopbx-fax-printer'));
+		expect(programPath({ ...base, platform: 'win32' })).toBe(path.join('/opt/NeoPBX/resources', 'fax-printer', 'neopbx-fax-printer.exe'));
+		expect(programPath({ ...base, packaged: false, platform: 'darwin', arch: 'arm64' })).toBe(
+			path.join('/src/apps/desktop', 'build', 'fax-printer', 'mac-arm64', 'neopbx-fax-printer')
+		);
+		expect(programPath({ ...base, env: { NEOPBX_FAX_PRINTER: '/tmp/p' }, platform: 'linux' })).toBe('/tmp/p');
 	});
 });

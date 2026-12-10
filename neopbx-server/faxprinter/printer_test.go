@@ -1,0 +1,395 @@
+package faxprinter
+
+import (
+	"bytes"
+	"compress/flate"
+	"compress/gzip"
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"reflect"
+	"runtime"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+)
+
+const testSecret = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEF"
+
+func request(op uint16, operation []Attr, job []Attr, data []byte) []byte {
+	groups := []Group{{Tag: tagOperation, Attrs: append([]Attr{aCharset("attributes-charset", "utf-8"), aLang("attributes-natural-language", "en"),
+		aURI("printer-uri", "ipp://127.0.0.1/ipp/print"), aName("requesting-user-name", "clara")}, operation...)}}
+	if len(job) > 0 {
+		groups = append(groups, Group{Tag: tagJob, Attrs: job})
+	}
+	return Encode(&Message{Major: 2, Code: op, RequestID: 7, Groups: groups, Data: data})
+}
+
+type docs struct {
+	mu   sync.Mutex
+	list []Document
+}
+
+func (d *docs) add(x Document) { d.mu.Lock(); d.list = append(d.list, x); d.mu.Unlock() }
+
+func testPrinter(d *docs, maxBytes int64) *Printer {
+	return NewPrinter(PrinterOptions{Info: PrinterName, UUID: "urn:uuid:00000000-0000-4000-8000-000000000001", MaxBytes: maxBytes,
+		IconURI: func(n int) string { return fmt.Sprintf("http://127.0.0.1:1/icon-%d.png", n) }, OnDocument: d.add})
+}
+
+var ctx = RequestContext{PrinterURI: "ipp://127.0.0.1:1/ipp/print", User: "clara", Authorized: true}
+
+func decoded(t *testing.T, b []byte) *Message {
+	t.Helper()
+	m, err := Decode(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return m
+}
+
+func TestIPPMessagesRoundTripAndHostileOnesAreRefused(t *testing.T) {
+	when := time.Date(2026, 12, 10, 8, 30, 15, 300_000_000, time.UTC)
+	m := &Message{Major: 2, Code: 2, RequestID: 42, Groups: []Group{{Tag: tagOperation, Attrs: []Attr{
+		aCharset("attributes-charset", "utf-8"), aInt("copies", 1, 2), aBool("last-document", true),
+		aRes("printer-resolution", Resolution{300, 300, 3}), aRange("copies-supported", Range{1, 9}), aDate("date", when),
+		aCol("media-col", []Attr{aCol("media-size", []Attr{aInt("x-dimension", 21000), aInt("y-dimension", 29700)}), aKw("media-source", "auto")}),
+		aNoValue("nothing"),
+	}}}, Data: []byte("DOC")}
+	back := decoded(t, Encode(m))
+	if back.RequestID != 42 || string(back.Data) != "DOC" || !reflect.DeepEqual(back.Groups, m.Groups) {
+		t.Fatalf("round trip:\n%#v\n%#v", back.Groups, m.Groups)
+	}
+	good := request(opGetPrinterAttributes, nil, nil, nil)
+	if _, err := Decode(good[:len(good)-3]); !errors.Is(err, ErrParse) {
+		t.Errorf("a message that ends early: %v", err)
+	}
+	deep := aCol("a", []Attr{})
+	cur := &deep
+	for i := 0; i < 12; i++ {
+		next := aCol("m", []Attr{})
+		cur.Values[0] = []Attr{next}
+		cur = &cur.Values[0].([]Attr)[0]
+	}
+	if _, err := Decode(Encode(&Message{Major: 2, Code: 11, RequestID: 1, Groups: []Group{{Tag: tagOperation, Attrs: []Attr{deep}}}})); err == nil || !strings.Contains(err.Error(), "deep") {
+		t.Errorf("nested too deep: %v", err)
+	}
+	many := make([]Attr, 5000)
+	for i := range many {
+		many[i] = aInt(fmt.Sprintf("a%d", i), 1)
+	}
+	if _, err := Decode(Encode(&Message{Major: 2, Code: 11, RequestID: 1, Groups: []Group{{Tag: tagOperation, Attrs: many}}})); err == nil || !strings.Contains(err.Error(), "too many") {
+		t.Errorf("too many attributes: %v", err)
+	}
+}
+
+func TestThePrinterSaysItIsAnIPPEverywherePrinterOfFaxPages(t *testing.T) {
+	a := decoded(t, testPrinter(&docs{}, 1<<20).Handle(request(opGetPrinterAttributes, nil, nil, nil), ctx))
+	if a.Code != statusOK {
+		t.Fatalf("status 0x%x", a.Code)
+	}
+	want := map[string][]any{
+		"ipp-features-supported":      {"ipp-everywhere"},
+		"document-format-supported":   {"application/octet-stream", "image/jpeg", "image/pwg-raster", "image/urf"},
+		"media-supported":             {MediaA4, MediaLetter},
+		"printer-info":                {"NeoPBX Fax"},
+		"media-left-margin-supported": {int32(Margin)},
+		"printer-is-accepting-jobs":   {true},
+	}
+	for n, v := range want {
+		if got := a.Find(tagPrinter, n); got == nil || !reflect.DeepEqual(got.Values, v) {
+			t.Errorf("%s: %v", n, got)
+		}
+	}
+}
+
+func TestAPrintoutReachesTheAppPlainAndCompressed(t *testing.T) {
+	d := &docs{}
+	p := testPrinter(d, 50<<20)
+	doc := pwgRaster([]testPage{framedPage(1, 1, 100, 0)}, "sgray_8")
+	a := decoded(t, p.Handle(request(opPrintJob, []Attr{aName("job-name", "Letter.odt"), aMime("document-format", "image/pwg-raster")},
+		[]Attr{aKw("media", MediaLetter)}, doc), ctx))
+	if a.Code != statusOK {
+		t.Fatalf("Print-Job: 0x%x", a.Code)
+	}
+	var gz bytes.Buffer
+	z := gzip.NewWriter(&gz)
+	_, _ = z.Write(doc)
+	_ = z.Close()
+	decoded(t, p.Handle(request(opPrintJob, []Attr{aKw("compression", "gzip")}, nil, gz.Bytes()), ctx))
+	created := decoded(t, p.Handle(request(opCreateJob, nil, nil, nil), ctx))
+	id := toInt32(created.Find(tagJob, "job-id").first())
+	var fl bytes.Buffer
+	fw, _ := flate.NewWriter(&fl, 5)
+	_, _ = fw.Write(doc)
+	_ = fw.Close()
+	sent := decoded(t, p.Handle(request(opSendDocument, []Attr{aInt("job-id", id), aBool("last-document", true), aKw("compression", "deflate")}, nil, fl.Bytes()), ctx))
+	if sent.Code != statusOK || len(d.list) != 3 {
+		t.Fatalf("Send-Document 0x%x, %d documents", sent.Code, len(d.list))
+	}
+	if d.list[0].Name != "Letter.odt" || d.list[0].Media != MediaLetter || d.list[0].Format != "image/pwg-raster" {
+		t.Errorf("the first document: %+v", d.list[0].Name)
+	}
+	for i, x := range d.list {
+		if !bytes.Equal(x.Data, doc) {
+			t.Errorf("document %d differs", i+1)
+		}
+	}
+}
+
+func TestThePrinterRefusesJobsWithoutTheSecretAndDocumentsOverTheLimit(t *testing.T) {
+	d := &docs{}
+	p := testPrinter(d, 1000)
+	doc := pwgRaster([]testPage{framedPage(1, 1, 100, 0)}, "sgray_8")
+	cases := []struct {
+		name string
+		req  []byte
+		ctx  RequestContext
+		want uint16
+	}{
+		{"no secret", request(opPrintJob, nil, nil, doc), RequestContext{PrinterURI: ctx.PrinterURI, User: "clara"}, statusNotAuthorized},
+		{"too large", request(opPrintJob, nil, nil, make([]byte, 5000)), ctx, statusTooLarge},
+		{"a gzip that grows past the limit", func() []byte {
+			var b bytes.Buffer
+			z := gzip.NewWriter(&b)
+			_, _ = z.Write(make([]byte, 10<<20))
+			_ = z.Close()
+			return request(opPrintJob, []Attr{aKw("compression", "gzip")}, nil, b.Bytes())
+		}(), ctx, statusTooLarge},
+		{"a PDF", request(opPrintJob, []Attr{aMime("document-format", "application/pdf")}, nil, []byte("%PDF-1.7")), ctx, statusFormatNotSupported},
+		{"no document", request(opPrintJob, nil, nil, []byte("hello")), ctx, statusFormatError},
+	}
+	for _, c := range cases {
+		if got := decoded(t, p.Handle(c.req, c.ctx)).Code; got != c.want {
+			t.Errorf("%s: 0x%x, want 0x%x", c.name, got, c.want)
+		}
+	}
+	if got := decoded(t, p.Handle(request(opGetPrinterAttributes, nil, nil, nil), RequestContext{PrinterURI: ctx.PrinterURI})).Code; got != statusOK {
+		t.Errorf("what the printer is, without the secret: 0x%x", got)
+	}
+	if len(d.list) != 0 {
+		t.Errorf("%d documents came through", len(d.list))
+	}
+}
+
+func TestBadRequestsAreAnsweredAsRFC8011Asks(t *testing.T) {
+	p := testPrinter(&docs{}, 1<<20)
+	zeroID := request(opGetPrinterAttributes, nil, nil, nil)
+	zeroID[4], zeroID[5], zeroID[6], zeroID[7] = 0, 0, 0, 0
+	v0 := request(opGetPrinterAttributes, nil, nil, nil)
+	v0[0] = 0
+	noCharset := Encode(&Message{Major: 2, Code: opGetPrinterAttributes, RequestID: 1, Groups: []Group{{Tag: tagOperation, Attrs: []Attr{aLang("attributes-natural-language", "en")}}}})
+	for name, c := range map[string]struct {
+		req  []byte
+		want uint16
+	}{
+		"request-id 0": {zeroID, statusBadRequest}, "version 0": {v0, statusVersionNotSupported},
+		"no charset": {noCharset, statusBadRequest}, "Print-URI": {request(0x0003, nil, nil, nil), statusOperationNotSupported},
+		"nonsense": {[]byte("nonsense!"), statusBadRequest},
+	} {
+		if got := decoded(t, p.Handle(c.req, ctx)).Code; got != c.want {
+			t.Errorf("%s: 0x%x, want 0x%x", name, got, c.want)
+		}
+	}
+}
+
+func TestJobsAreCancelledOnlyWhileOpenAndListedToTheirOwner(t *testing.T) {
+	p := testPrinter(&docs{}, 1<<20)
+	id := toInt32(decoded(t, p.Handle(request(opCreateJob, nil, nil, nil), ctx)).Find(tagJob, "job-id").first())
+	if got := decoded(t, p.Handle(request(opCancelJob, []Attr{aInt("job-id", id)}, nil, nil), ctx)).Code; got != statusOK {
+		t.Fatalf("cancel: 0x%x", got)
+	}
+	if got := decoded(t, p.Handle(request(opCancelJob, []Attr{aInt("job-id", id)}, nil, nil), ctx)).Code; got != statusNotPossible {
+		t.Fatalf("cancel again: 0x%x", got)
+	}
+	mine := decoded(t, p.Handle(request(opGetJobs, []Attr{aKw("which-jobs", "all"), aBool("my-jobs", true)}, nil, nil), ctx))
+	if n := len(mine.Groups) - 1; n != 1 {
+		t.Fatalf("%d of my jobs", n)
+	}
+	other := decoded(t, request(opGetJobs, []Attr{aKw("which-jobs", "all"), aBool("my-jobs", true)}, nil, nil))
+	other.Groups[0].Attrs[3] = aName("requesting-user-name", "someone")
+	if n := len(decoded(t, p.Handle(Encode(other), ctx)).Groups) - 1; n != 0 {
+		t.Fatalf("someone sees %d jobs", n)
+	}
+}
+
+// ---- the loopback server and the app's channel
+
+func startServer(t *testing.T, maxBody int64) (*Server, *Jobs) {
+	t.Helper()
+	jobs := NewJobs()
+	s := &Server{Jobs: jobs, Secret: testSecret, AppToken: "app-token-for-the-tests-0123456789abcdef", User: "clara", MaxBody: maxBody,
+		Control: &Control{Manage: false}}
+	s.Printer = NewPrinter(PrinterOptions{Info: PrinterName, UUID: "urn:uuid:00000000-0000-4000-8000-000000000001", MaxBytes: maxBody,
+		IconURI: func(n int) string { return "http://127.0.0.1/icon.png" }, OnDocument: jobs.Add})
+	if _, err := s.Listen(0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	return s, jobs
+}
+
+func post(t *testing.T, s *Server, path string, body []byte, h map[string]string) *http.Response {
+	t.Helper()
+	req, _ := http.NewRequest(http.MethodPost, fmt.Sprintf("http://127.0.0.1:%d%s", s.Port(), path), bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/ipp")
+	for k, v := range h {
+		if k == "Host" {
+			req.Host = v
+		} else {
+			req.Header.Set(k, v)
+		}
+	}
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	return res
+}
+
+func app(t *testing.T, s *Server, method, path string) *http.Response {
+	t.Helper()
+	req, _ := http.NewRequest(method, fmt.Sprintf("http://127.0.0.1:%d/app%s", s.Port(), path), nil)
+	req.Header.Set("Authorization", "Bearer "+s.AppToken)
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { res.Body.Close() })
+	return res
+}
+
+func TestTheServerListensOnLoopbackAndTakesPrintoutsOnlyWithTheSecret(t *testing.T) {
+	s, jobs := startServer(t, 10<<20)
+	addr := s.ln.Addr().(*net.TCPAddr)
+	if !addr.IP.IsLoopback() {
+		t.Fatalf("listens on %v", addr)
+	}
+	ev, done := jobs.Subscribe()
+	defer done()
+	doc := request(opPrintJob, []Attr{aName("job-name", "Offer")}, nil, pwgRaster([]testPage{framedPage(8.27, 11.69, 100, 0)}, "sgray_8"))
+	if res := post(t, s, "/ipp/print/"+testSecret, doc, nil); res.StatusCode != 200 {
+		t.Fatalf("with the secret in the path: %d", res.StatusCode)
+	}
+	basic := "Basic " + base64.StdEncoding.EncodeToString([]byte("fax:"+testSecret))
+	if res := post(t, s, "/ipp/print", doc, map[string]string{"Authorization": basic}); res.StatusCode != 200 {
+		t.Fatalf("with the secret as the password: %d", res.StatusCode)
+	}
+	res := post(t, s, "/ipp/print", doc, nil)
+	if res.StatusCode != 401 || !strings.HasPrefix(res.Header.Get("WWW-Authenticate"), "Basic") {
+		t.Fatalf("without the secret: %d %q", res.StatusCode, res.Header.Get("WWW-Authenticate"))
+	}
+	wrong := "Basic " + base64.StdEncoding.EncodeToString([]byte("fax:wrong"))
+	if res := post(t, s, "/ipp/print", doc, map[string]string{"Authorization": wrong}); res.StatusCode != 401 {
+		t.Fatalf("a wrong password: %d", res.StatusCode)
+	}
+	if res := post(t, s, "/ipp/print/"+testSecret[:len(testSecret)-1]+"x", doc, nil); res.StatusCode != 404 {
+		t.Fatalf("a wrong secret in the path: %d", res.StatusCode)
+	}
+	if res := post(t, s, "/ipp/print/"+testSecret, request(opGetPrinterAttributes, nil, nil, nil), map[string]string{"Host": "evil.example"}); res.StatusCode != 400 {
+		t.Fatalf("another host name: %d", res.StatusCode)
+	}
+	for i := 0; i < 2; i++ {
+		select {
+		case e := <-ev:
+			if e.Type != "printouts" {
+				t.Fatalf("event %+v", e)
+			}
+		case <-time.After(10 * time.Second):
+			t.Fatal("no printout")
+		}
+	}
+	if n := len(jobs.List()); n != 2 {
+		t.Fatalf("%d printouts", n)
+	}
+}
+
+func TestTheAppsChannelNeedsItsTokenAndHandsOutPagesTIFFJoinAndDelete(t *testing.T) {
+	s, jobs := startServer(t, 10<<20)
+	for _, n := range []int{0, 1} {
+		p, err := Convert(Document{Name: fmt.Sprintf("Doc %d", n), Format: "image/pwg-raster", Data: pwgRaster([]testPage{framedPage(8.27, 11.69, 100, n)}, "sgray_8")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		jobs.put(p)
+	}
+	req, _ := http.NewRequest(http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/app/printouts", s.Port()), nil)
+	if res, _ := http.DefaultClient.Do(req); res.StatusCode != 401 {
+		t.Fatalf("without the token: %d", res.StatusCode)
+	}
+	var list []printoutView
+	_ = json.NewDecoder(app(t, s, "GET", "/printouts").Body).Decode(&list)
+	if len(list) != 2 || list[0].Pages != 1 || list[0].Bytes == 0 {
+		t.Fatalf("printouts %+v", list)
+	}
+	if res := app(t, s, "GET", "/printouts/"+list[0].ID+"/pages/1.png"); res.StatusCode != 200 || res.Header.Get("Content-Type") != "image/png" {
+		t.Fatalf("a page: %d", res.StatusCode)
+	}
+	tif, _ := io.ReadAll(app(t, s, "GET", "/printouts/"+list[0].ID+"/fax.tif").Body)
+	if !bytes.HasPrefix(tif, []byte("II*\x00")) || len(tif) != list[0].Bytes {
+		t.Fatalf("the TIFF: %d bytes, %d listed", len(tif), list[0].Bytes)
+	}
+	if res := app(t, s, "POST", "/printouts/"+list[0].ID+"/join?max_pages=1"); res.StatusCode != 409 {
+		t.Fatalf("a join past the limit: %d", res.StatusCode)
+	}
+	if res := app(t, s, "POST", "/printouts/"+list[0].ID+"/join?max_pages=50"); res.StatusCode != 200 {
+		t.Fatalf("a join: %d", res.StatusCode)
+	}
+	if got := jobs.List(); len(got) != 1 || len(got[0].Pages) != 2 {
+		t.Fatalf("after the join: %d printouts", len(got))
+	}
+	if res := app(t, s, "DELETE", "/printouts/"+list[0].ID); res.StatusCode != 204 || len(jobs.List()) != 0 {
+		t.Fatalf("delete: %d", res.StatusCode)
+	}
+}
+
+func TestTooManyWaitingPagesAreRefused(t *testing.T) {
+	jobs := NewJobs()
+	ev, done := jobs.Subscribe()
+	defer done()
+	jobs.put(&Printout{ID: "a", Pages: make([]*document.Page, MaxWaitingPages-1)})
+	<-ev
+	jobs.put(&Printout{ID: "b", Pages: make([]*document.Page, 2)})
+	if e := <-ev; e.Type != "refused" || e.Reason != "full" {
+		t.Fatalf("event %+v", e)
+	}
+	if len(jobs.List()) != 1 {
+		t.Fatal("the second printout was taken")
+	}
+}
+
+// ---- the printer's own settings
+
+func TestTheStateIsTheAccountsOnlyAndBrokenPartsAreReplaced(t *testing.T) {
+	dir := t.TempDir()
+	first, err := LoadState(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !SecretOK(first.Secret) || first.Port < portLow || first.Port >= portHigh || !uuidRE.MatchString(first.UUID) {
+		t.Fatalf("%+v", first)
+	}
+	if again, _ := LoadState(dir); again != first {
+		t.Fatal("the state changed")
+	}
+	if runtime.GOOS != "windows" {
+		if fi, _ := os.Stat(filepath.Join(dir, "state.json")); fi.Mode().Perm() != 0o600 {
+			t.Fatalf("mode %v", fi.Mode().Perm())
+		}
+	}
+	_ = os.WriteFile(filepath.Join(dir, "state.json"), []byte(`{"secret":"short","port":80,"uuid":"`+first.UUID+`"}`), 0o600)
+	fixed, _ := LoadState(dir)
+	if fixed.Secret == "short" || fixed.Port == 80 || fixed.UUID != first.UUID {
+		t.Fatalf("%+v", fixed)
+	}
+}

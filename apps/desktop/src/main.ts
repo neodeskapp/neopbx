@@ -141,7 +141,8 @@ import {
 	trayStatus
 } from './tray-model.ts';
 import { NoUpdater, type Updater } from './updater.ts';
-import { FaxService, workerFile } from './fax/fax-service.ts';
+import { FaxService } from './fax/fax-service.ts';
+import { programPath } from './fax/fax-printer-link.ts';
 import { policyPath, readPolicy, type ManagedPolicy } from './managed-policy.ts';
 
 const argv = process.argv;
@@ -150,8 +151,6 @@ const arg = (name: string) => argv.find((a) => a.startsWith(`--${name}=`))?.slic
 // --profile=DIR keeps the app's data in DIR (several profiles, tests)
 const profile = arg('profile');
 if (profile) app.setPath('userData', path.resolve(profile));
-// The uninstaller runs the app with --fax-printer-remove: take the printer out and quit
-const removeFaxPrinterOnly = argv.includes('--fax-printer-remove');
 
 protocol.registerSchemesAsPrivileged([{ scheme: APP_SCHEME, privileges: { standard: true, secure: true } }]);
 app.enableSandbox();
@@ -309,18 +308,23 @@ function displayAreas(): { displays: DisplayArea[]; primary: DisplayArea } {
 
 const OFFLINE_ASSETS = new Set(['offline.html', 'offline.js', 'page.css', 'app-icon-64.png']);
 
-function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response {
+/** The pages of the printout in the fax window come from the printer program. */
+async function faxPageResponse(name: string): Promise<Response | null> {
+	const m = /^fax-pages\/([a-f0-9]{16})-(\d{1,3})\.png$/.exec(name);
+	if (!m) return null;
+	const buf = await faxService?.page(m[1]!, Number(m[2]));
+	if (!buf) return new Response('Not found', { status: 404 });
+	return new Response(new Uint8Array(buf), {
+		headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
+	});
+}
+
+function handleAppSchemeRequest(req: Request, offlineOnly: boolean): Response | Promise<Response> {
 	const u = new URL(req.url);
 	if (u.host !== 'pages') return new Response('Not found', { status: 404 });
 	const name = u.pathname.replace(/^\/+/, '');
-	const faxPage = /^fax-pages\/([a-f0-9]{32})\.png$/.exec(name);
-	if (faxPage) {
-		const buf = offlineOnly ? undefined : faxService?.preview(faxPage[1]!);
-		if (!buf) return new Response('Not found', { status: 404 });
-		return new Response(new Uint8Array(buf), {
-			headers: { 'Content-Type': 'image/png', 'Content-Security-Policy': CSP, 'Cache-Control': 'no-store' }
-		});
-	}
+	if (!offlineOnly && name.startsWith('fax-pages/'))
+		return faxPageResponse(name).then((r) => r ?? new Response('Not found', { status: 404 }));
 	const thumb = /^thumbnails\/([a-f0-9]{16,32})\.png$/.exec(name);
 	if (thumb) {
 		if (offlineOnly) return new Response('Not found', { status: 404 });
@@ -912,9 +916,20 @@ function showSystemAt(systemId: string, at: string): void {
 	if (!host.offline && /^\/[A-Za-z0-9/_?&=.%-]*$/.test(at)) void host.window.loadURL(`${host.system.origin}${at}`);
 }
 
+/** Countries that print on Letter: the printer starts with Letter there. */
+const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI', 'HN', 'BZ']);
+
 function startFaxService(): void {
+	const resources = process.resourcesPath ?? '';
+	const args: string[] = [];
+	// Runs with --profile leave the system's printers alone unless told (the tests)
+	if (profile && !argv.includes('--manage-printer')) args.push('--manage=false');
+	if (LETTER.has(app.getLocaleCountryCode().toUpperCase())) args.push('--media=letter');
+	args.push(`--icons=${app.isPackaged ? path.join(resources, 'fax-printer', 'icons') : path.join(__dirname, '..', 'build', 'icons')}`);
 	faxService = new FaxService({
 		dataDir: app.getPath('userData'),
+		program: programPath({ packaged: app.isPackaged, resources, appDir: path.join(__dirname, '..'), env: process.env, platform: process.platform, arch: process.arch }),
+		programArgs: args,
 		tr: () => tr,
 		systems: () => settings.systems.map((s) => ({ id: s.id, name: s.name, origin: s.origin })),
 		fetchFor: (id) => {
@@ -928,31 +943,13 @@ function startFaxService(): void {
 		appUrl: (page) => appUrl(page),
 		isTrackedAppPage,
 		icon: () => icon(64),
-		icons: faxIcons(),
-		workerPath: workerFile(__dirname),
 		info: (ev, detail) => diagnostics.info(ev, detail),
 		warn: (ev, detail) => diagnostics.warn(ev, detail),
 		settingOn: () => settings.faxPrinter,
 		policyAllows: () => policy.faxPrinter !== false,
-		countryCode: () => app.getLocaleCountryCode(),
-		quiet: () => dndActive,
-		// Runs with --profile change the system's printers only when told to (the tests)
-		manageSystemPrinter: !profile || argv.includes('--manage-printer')
+		quiet: () => dndActive
 	});
 	void faxService.start().catch((e: Error) => diagnostics.warn('fax.start_failed', e.message.slice(0, 200)));
-}
-
-/** The printer's icons for the print dialogs, from the app's own icon files. */
-function faxIcons(): Map<number, Buffer> {
-	const out = new Map<number, Buffer>();
-	for (const size of [48, 128, 512]) {
-		try {
-			out.set(size, fs.readFileSync(path.join(__dirname, 'fax-icons', `${size}.png`)));
-		} catch {
-			/* a build without the icons: the dialogs show their own */
-		}
-	}
-	return out;
 }
 
 function showHostWindow(host: SystemHost, focus = true): void {
@@ -2402,35 +2399,5 @@ function start(): void {
 	});
 }
 
-if (removeFaxPrinterOnly) {
-	// The uninstaller's step: no window, no tray, no lock; the running app was closed before
-	void app.whenReady().then(async () => {
-		diagnostics = new DiagnosticsLog(path.join(app.getPath('userData'), 'logs'));
-		const service = new FaxService({
-			dataDir: app.getPath('userData'),
-			tr: () => tr,
-			systems: () => [],
-			fetchFor: () => null,
-			offline: () => true,
-			showSystem: () => undefined,
-			openSettings: () => undefined,
-			pageWindow,
-			appUrl: (page) => appUrl(page),
-			isTrackedAppPage: () => false,
-			icon: () => icon(64),
-			icons: new Map(),
-			workerPath: workerFile(__dirname),
-			info: (ev, detail) => diagnostics.info(ev, detail),
-			warn: (ev, detail) => diagnostics.warn(ev, detail),
-			settingOn: () => false,
-			policyAllows: () => false,
-			countryCode: () => '',
-			quiet: () => true,
-			manageSystemPrinter: true
-		});
-		const ok = await service.removeForUninstall().catch(() => false);
-		diagnostics.info('fax.uninstall_removed', `ok=${ok}`);
-		app.exit(ok ? 0 : 1);
-	});
-} else if (!app.requestSingleInstanceLock()) app.quit();
+if (!app.requestSingleInstanceLock()) app.quit();
 else start();

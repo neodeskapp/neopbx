@@ -38,6 +38,11 @@ jobs:
           cache: npm
           cache-dependency-path: apps/desktop/package-lock.json
 
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: neopbx-server/go.mod
+          cache-dependency-path: neopbx-server/go.mod
+
       - name: Install the app's packages
         working-directory: apps/desktop
         run: npx -y npm@11.6.2 ci --no-audit --no-fund
@@ -46,6 +51,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           node build.ts
+          if [ "$RUNNER_OS" = Windows ]; then node build-fax-printer.ts win-x64; else node build-fax-printer.ts mac-arm64; fi
           if [ "$RUNNER_OS" = Windows ]; then
             npx electron-builder --publish never --win nsis -c.extraMetadata.version="$(cat ../../VERSION)"
           else
@@ -57,7 +63,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           if [ "$RUNNER_OS" = Windows ]; then
-            ./release/*.exe /S
+            MSYS_NO_PATHCONV=1 ./release/*.exe /S
             for i in $(seq 1 60); do [ -f "$LOCALAPPDATA/Programs/NeoPBX/NeoPBX.exe" ] && break; sleep 2; done
             echo "FAX_INSTALLED_APP=$LOCALAPPDATA\\Programs\\NeoPBX\\NeoPBX.exe" >> "$GITHUB_ENV"
             ls "$LOCALAPPDATA/Programs/NeoPBX"
@@ -82,6 +88,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then
             powershell -NoProfile -Command "Get-Printer | Format-List Name,PortName,DriverName,Shared,PermissionSDDL; Get-PrinterPort | Format-List Name,Description" || true
             cat "$APPDATA/NeoPBX/logs/"* 2>/dev/null | tail -n 80 || true
+            ls -R "$LOCALAPPDATA/Programs/NeoPBX/resources" | head -40 || true
           else
             lpstat -t || true
             tail -n 60 /private/var/log/cups/error_log 2>/dev/null || true

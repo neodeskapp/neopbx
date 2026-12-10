@@ -1,0 +1,213 @@
+package faxprinter
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
+)
+
+// A printout waiting to go out as a fax, in memory only: from the moment
+// it arrives until the app sends or cancels it. Nothing of it is written
+// to disk.
+type Printout struct {
+	ID       string
+	Name     string
+	Pages    []*document.Page
+	Previews [][]byte
+	Received time.Time
+	// tiff is the pages as the send route takes them, written once
+	tiff []byte
+}
+
+// MaxWaitingPages is the most pages that may wait in all, so a runaway
+// program cannot fill the memory.
+const MaxWaitingPages = 1000
+
+// Event is what the app hears: the printouts changed, a printout was
+// refused, or the printer's state changed.
+type Event struct {
+	Type string `json:"type"`
+	// For "refused": why (unreadable, too_many_pages, full) and the document's name
+	Reason string `json:"reason,omitempty"`
+	Name   string `json:"name,omitempty"`
+	Max    int    `json:"max,omitempty"`
+}
+
+// Jobs keeps the printouts in the order they came. The app shows the
+// first; the others wait behind it.
+type Jobs struct {
+	mu       sync.Mutex
+	list     []*Printout
+	subs     map[chan Event]bool
+	converts chan Document
+}
+
+// NewJobs starts the converter that turns documents into fax pages, one at
+// a time, so a long printout never holds up the printer.
+func NewJobs() *Jobs {
+	j := &Jobs{subs: map[chan Event]bool{}, converts: make(chan Document, 16)}
+	go j.convertLoop()
+	return j
+}
+
+// Add takes a finished document; it is converted in the background.
+func (j *Jobs) Add(d Document) {
+	select {
+	case j.converts <- d:
+	default:
+		j.emit(Event{Type: "refused", Reason: "full", Name: d.Name})
+	}
+}
+
+func (j *Jobs) convertLoop() {
+	for d := range j.converts {
+		p, err := Convert(d)
+		switch {
+		case errors.Is(err, ErrTooManyPages):
+			j.emit(Event{Type: "refused", Reason: "too_many_pages", Name: d.Name, Max: MaxPages})
+		case err != nil:
+			j.emit(Event{Type: "refused", Reason: "unreadable", Name: d.Name})
+		default:
+			j.put(p)
+		}
+	}
+}
+
+// Convert turns a document into a printout of fax pages and previews.
+func Convert(d Document) (*Printout, error) {
+	p := &Printout{ID: newID(), Name: d.Name, Received: time.Now()}
+	_, err := ReadDocument(d.Format, d.Data, MaxPages, func(g GrayPage) error {
+		page := FaxPage(g)
+		p.Pages = append(p.Pages, page)
+		p.Previews = append(p.Previews, Preview(page, 420))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if p.tiff, err = document.WriteTIFF(p.Pages); err != nil {
+		return nil, err
+	}
+	return p, nil
+}
+
+func (j *Jobs) put(p *Printout) {
+	j.mu.Lock()
+	n := len(p.Pages)
+	for _, q := range j.list {
+		n += len(q.Pages)
+	}
+	if n > MaxWaitingPages {
+		j.mu.Unlock()
+		j.emit(Event{Type: "refused", Reason: "full", Name: p.Name})
+		return
+	}
+	j.list = append(j.list, p)
+	j.mu.Unlock()
+	j.emit(Event{Type: "printouts"})
+}
+
+// List returns the printouts in order.
+func (j *Jobs) List() []*Printout {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return slices.Clone(j.list)
+}
+
+// Get returns a printout by its id.
+func (j *Jobs) Get(id string) *Printout {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for _, p := range j.list {
+		if p.ID == id {
+			return p
+		}
+	}
+	return nil
+}
+
+// Delete drops a printout: it was sent or cancelled.
+func (j *Jobs) Delete(id string) bool {
+	j.mu.Lock()
+	i := slices.IndexFunc(j.list, func(p *Printout) bool { return p.ID == id })
+	if i >= 0 {
+		j.list = slices.Delete(j.list, i, i+1)
+	}
+	j.mu.Unlock()
+	if i >= 0 {
+		j.emit(Event{Type: "printouts"})
+	}
+	return i >= 0
+}
+
+// ErrJoin is a join that cannot be made.
+var (
+	ErrNothingToJoin = errors.New("faxprinter: no printout waits behind this one")
+	ErrJoinTooLarge  = errors.New("faxprinter: together the printouts have too many pages")
+)
+
+// JoinNext adds the pages of the printout behind id to it, within maxPages.
+func (j *Jobs) JoinNext(id string, maxPages int) error {
+	j.mu.Lock()
+	i := slices.IndexFunc(j.list, func(p *Printout) bool { return p.ID == id })
+	if i < 0 || i+1 >= len(j.list) {
+		j.mu.Unlock()
+		return ErrNothingToJoin
+	}
+	cur, next := j.list[i], j.list[i+1]
+	if len(cur.Pages)+len(next.Pages) > maxPages {
+		j.mu.Unlock()
+		return ErrJoinTooLarge
+	}
+	joined := &Printout{ID: cur.ID, Name: cur.Name, Received: cur.Received,
+		Pages: append(slices.Clone(cur.Pages), next.Pages...), Previews: append(slices.Clone(cur.Previews), next.Previews...)}
+	tif, err := document.WriteTIFF(joined.Pages)
+	if err != nil {
+		j.mu.Unlock()
+		return err
+	}
+	joined.tiff = tif
+	j.list[i] = joined
+	j.list = slices.Delete(j.list, i+1, i+2)
+	j.mu.Unlock()
+	j.emit(Event{Type: "printouts"})
+	return nil
+}
+
+// TIFF is the printout as the TIFF the send route takes.
+func (p *Printout) TIFF() []byte { return p.tiff }
+
+// Subscribe returns a channel of events and its end.
+func (j *Jobs) Subscribe() (chan Event, func()) {
+	ch := make(chan Event, 32)
+	j.mu.Lock()
+	j.subs[ch] = true
+	j.mu.Unlock()
+	return ch, func() {
+		j.mu.Lock()
+		delete(j.subs, ch)
+		j.mu.Unlock()
+	}
+}
+
+func (j *Jobs) emit(e Event) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for ch := range j.subs {
+		select {
+		case ch <- e:
+		default:
+		}
+	}
+}
+
+func newID() string {
+	b := make([]byte, 8)
+	_, _ = rand.Read(b)
+	return hex.EncodeToString(b)
+}

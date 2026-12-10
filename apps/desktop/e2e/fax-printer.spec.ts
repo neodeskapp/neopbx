@@ -46,6 +46,13 @@ const lpstat = () => {
 	}
 };
 
+/** The height in millimetres between the first and the last row with a long black run (the frame's top and bottom). */
+function frameHeightMm(p: { bars: number[]; yres: number }): number {
+	const long = p.bars.map((b, i) => (b > 100 ? i : -1)).filter((i) => i >= 0);
+	if (!long.length) return 0;
+	return ((long[long.length - 1]! - long[0]!) * 4 * 25.4) / p.yres;
+}
+
 let app: ElectronApplication;
 let profile: string;
 let docs: string;
@@ -208,8 +215,9 @@ test('a landscape page and a US Letter page arrive whole, upright and within the
 	await gone();
 	const land = fake.faxes[0]!.pages[0]!;
 	expect(land.width).toBe(1728);
-	// Upright: taller than wide in millimetres, as a fax machine prints it
-	expect(land.height / land.yres).toBeGreaterThan(land.width / land.xres);
+	// Upright: the frame runs most of the fax page's height; a page left on its side would be shrunk to the width (about 150 mm)
+	expect(frameHeightMm(land)).toBeGreaterThan(170);
+	expect(Math.max(...land.bars)).toBeGreaterThan(170);
 
 	lp(path.join(docs, 'us-letter-1.pdf'), 'Letter');
 	w = await faxWindow();
@@ -220,9 +228,8 @@ test('a landscape page and a US Letter page arrive whole, upright and within the
 	await gone();
 	const letter = fake.faxes[1]!.pages[0]!;
 	expect(letter.width).toBe(1728);
-	// 11 inches at 196 lines, a little less for the scale that fits 8.5 inches into the fax line
-	expect(letter.height).toBeGreaterThan(2100);
-	expect(letter.height).toBeLessThanOrEqual(2156);
+	// The whole frame came through: 30 mm less than Letter's 11 inches high, and nearly the fax line's width
+	expect(Math.abs(frameHeightMm(letter) - (279.4 - 30))).toBeLessThanOrEqual(6);
 	expect(Math.max(...letter.bars)).toBeGreaterThan(180);
 });
 

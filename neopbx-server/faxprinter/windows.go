@@ -1,0 +1,226 @@
+package faxprinter
+
+import (
+	"encoding/base64"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os/exec"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf16"
+)
+
+// Windows puts the printer on Windows' own IPP class driver
+// (Add-Printer -IppURL), with no driver to download, and lets only the
+// account print to it (its security descriptor). Windows adds local
+// printers only for administrators: the one action asks for elevation
+// (UAC) once. PowerShell reads its scripts from standard input, so the
+// secret is on no command line other accounts can read; only the elevated
+// PowerShell of the UAC prompt has it in its arguments, which only
+// administrators read.
+type Windows struct{}
+
+// WindowsURL is the address Windows keeps: the secret in the path.
+func WindowsURL(r Registration) string {
+	return fmt.Sprintf("http://127.0.0.1:%d/ipp/print/%s", r.Port, r.Secret)
+}
+
+// PSQuote quotes a string for PowerShell.
+func PSQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+
+var sidRE = regexp.MustCompile(`^S-1-[0-9-]+$`)
+
+// PrinterSDDL is Windows' default security descriptor of a printer with
+// Everyone (WD) replaced by the account: only it, the system and the
+// administrators (who manage printers) may print to it.
+func PrinterSDDL(sid string) (string, error) {
+	if !sidRE.MatchString(sid) {
+		return "", errors.New("faxprinter: not a security identifier")
+	}
+	return "O:BAG:SYD:" +
+		"(A;;LCSWSDRCWDWO;;;SY)(A;OIIO;RPWPSDRCWDWO;;;SY)" +
+		"(A;;LCSWSDRCWDWO;;;BA)(A;OIIO;RPWPSDRCWDWO;;;BA)" +
+		"(A;OIIO;GA;;;CO)(A;OIIO;GA;;;AC)" +
+		"(A;;SWRC;;;" + sid + ")(A;CIIO;GX;;;" + sid + ")" +
+		"(A;;SWRC;;;AC)(A;CIIO;GX;;;AC)", nil
+}
+
+// WindowsAddScript is the PowerShell that adds the printer; it prints OK, DENIED or FAILED and the reason.
+func WindowsAddScript(name string, r Registration) (string, error) {
+	sddl, err := PrinterSDDL(r.SID)
+	if err != nil {
+		return "", err
+	}
+	return strings.Join([]string{
+		"$ErrorActionPreference = 'Stop'",
+		"$name = " + PSQuote(name),
+		"$url = " + PSQuote(WindowsURL(r)),
+		"try {",
+		"  $old = Get-Printer -Name $name -ErrorAction SilentlyContinue",
+		"  if ($old) { Remove-Printer -Name $name }",
+		"  Add-Printer -Name $name -IppURL $url",
+		"  Set-Printer -Name $name -PermissionSDDL " + PSQuote(sddl),
+		"  Write-Output 'OK'",
+		"} catch {",
+		"  if ($_.Exception.HResult -eq -2147024891 -or $_.Exception.Message -match 'Access is denied|0x80070005|denied') { Write-Output 'DENIED' }",
+		"  else { Write-Output ('FAILED ' + $_.Exception.Message) }",
+		"}",
+	}, "\n"), nil
+}
+
+func windowsRemoveScript(name string) string {
+	return strings.Join([]string{
+		"$ErrorActionPreference = 'Stop'",
+		"try {",
+		"  $p = Get-Printer -Name " + PSQuote(name) + " -ErrorAction SilentlyContinue",
+		"  if ($p) { Remove-Printer -Name " + PSQuote(name) + " }",
+		"  Write-Output 'OK'",
+		"} catch {",
+		"  if ($_.Exception.Message -match 'Access is denied|0x80070005|denied') { Write-Output 'DENIED' } else { Write-Output ('FAILED ' + $_.Exception.Message) }",
+		"}",
+	}, "\n")
+}
+
+const windowsListScript = "$ErrorActionPreference = 'SilentlyContinue'\n" +
+	"Get-Printer | Where-Object { $_.Name -like 'NeoPBX Fax*' } | ForEach-Object { [pscustomobject]@{ name = $_.Name; port = $_.PortName } | ConvertTo-Json -Compress }"
+
+var psArgs = []string{"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "-"}
+
+func powershell(script string, timeout time.Duration) (string, string, int) {
+	return run(script, timeout, "powershell.exe", psArgs...)
+}
+
+type winPrinter struct{ Name, Port string }
+
+func (Windows) list() []winPrinter {
+	out, _, _ := powershell(windowsListScript, time.Minute)
+	var rows []winPrinter
+	for _, line := range strings.Split(out, "\n") {
+		var v struct {
+			Name string `json:"name"`
+			Port string `json:"port"`
+		}
+		if json.Unmarshal([]byte(strings.TrimSpace(line)), &v) == nil && v.Name != "" {
+			rows = append(rows, winPrinter{v.Name, v.Port})
+		}
+	}
+	return rows
+}
+
+func (w Windows) mine(rows []winPrinter, r Registration) *winPrinter {
+	for i := range rows {
+		if strings.Contains(rows[i].Port, fmt.Sprintf("127.0.0.1:%d/ipp/print", r.Port)) || (r.Secret != "" && strings.Contains(rows[i].Port, r.Secret)) {
+			return &rows[i]
+		}
+	}
+	return nil
+}
+
+// DisplayName is the account's printer's name, or the one it will get.
+func (w Windows) DisplayName(r Registration) string {
+	rows := w.list()
+	if p := w.mine(rows, r); p != nil {
+		return p.Name
+	}
+	for _, p := range rows {
+		if p.Name == PrinterName {
+			return fmt.Sprintf("%s (%s)", PrinterName, r.User)
+		}
+	}
+	return PrinterName
+}
+
+// State says whether the account's printer is there.
+func (w Windows) State(r Registration) (string, error) {
+	if w.mine(w.list(), r) != nil {
+		return StateReady, nil
+	}
+	return StateMissing, nil
+}
+
+func readResult(out, errOut string, _ int) error {
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	last := strings.TrimSpace(lines[len(lines)-1])
+	switch {
+	case last == "OK":
+		return nil
+	case last == "DENIED":
+		return ErrNeedsAdmin
+	case last == "CANCELLED":
+		return ErrCancelled
+	}
+	msg := strings.TrimSpace(strings.TrimPrefix(last, "FAILED "))
+	if msg == "" {
+		msg = strings.TrimSpace(errOut)
+	}
+	return fmt.Errorf("faxprinter: %s", msg)
+}
+
+// Add adds the printer with the account's rights.
+func (w Windows) Add(r Registration) error {
+	script, err := WindowsAddScript(w.DisplayName(r), r)
+	if err != nil {
+		return err
+	}
+	return readResult(powershell(script, 2*time.Minute))
+}
+
+func encodedCommand(script string) string {
+	u := utf16.Encode([]rune(script))
+	b := make([]byte, 2*len(u))
+	for i, c := range u {
+		b[2*i], b[2*i+1] = byte(c), byte(c>>8)
+	}
+	return base64.StdEncoding.EncodeToString(b)
+}
+
+// AddAsAdmin asks for elevation once and adds the printer in the elevated PowerShell.
+func (w Windows) AddAsAdmin(r Registration) error {
+	script, err := WindowsAddScript(w.DisplayName(r), r)
+	if err != nil {
+		return err
+	}
+	script = strings.Replace(script, "Write-Output 'OK'", "Write-Output 'OK'; exit 0", 1) + "\nexit 1"
+	outer := strings.Join([]string{
+		"$ErrorActionPreference = 'Stop'",
+		"try {",
+		"  $p = Start-Process -FilePath powershell.exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-NonInteractive','-ExecutionPolicy','Bypass','-EncodedCommand','" + encodedCommand(script) + "'",
+		"  if ($p.ExitCode -eq 0) { Write-Output 'OK' } else { Write-Output ('FAILED the elevated step ended with ' + $p.ExitCode) }",
+		"} catch {",
+		"  if ($_.Exception.Message -match 'canceled|cancelled|1223') { Write-Output 'CANCELLED' } else { Write-Output ('FAILED ' + $_.Exception.Message) }",
+		"}",
+	}, "\n")
+	if err := readResult(powershell(outer, 5*time.Minute)); err != nil {
+		return err
+	}
+	if st, _ := w.State(r); st != StateReady {
+		return errors.New("faxprinter: the printer did not appear")
+	}
+	return nil
+}
+
+// Remove removes the account's printer.
+func (w Windows) Remove(r Registration) error {
+	p := w.mine(w.list(), r)
+	if p == nil {
+		return nil
+	}
+	return readResult(powershell(windowsRemoveScript(p.Name), 2*time.Minute))
+}
+
+// WindowsSID is the account's security identifier, from whoami.
+func WindowsSID() string {
+	cmd := exec.Command("whoami", "/user", "/fo", "csv", "/nh")
+	hideWindow(cmd)
+	out, err := cmd.Output()
+	if err != nil {
+		return ""
+	}
+	m := regexp.MustCompile(`"(S-1-[0-9-]+)"`).FindStringSubmatch(string(out))
+	if m == nil {
+		return ""
+	}
+	return m[1]
+}

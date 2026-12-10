@@ -11,6 +11,14 @@ files:
   - dist/**
   - package.json
 asar: true
+# The printer program of print to fax (docs/desktop-fax.md), built for the
+# target by node build-fax-printer.ts, and the printer's icons
+extraResources:
+  - from: build/fax-printer/${os}-${arch}
+    to: fax-printer
+  - from: build/icons
+    to: fax-printer/icons
+    filter: ['48x48.png', '128x128.png', '512x512.png']
 # Electron's fuses: no running as plain Node.js, no NODE_OPTIONS, no
 # inspector arguments, the app only from its checked asar, cookies
 # encrypted, no extra rights for file://

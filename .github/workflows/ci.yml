@@ -1109,7 +1109,7 @@ jobs:
         id: fax
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ] ||
-            ! git diff --quiet HEAD^1 HEAD -- apps/desktop neopbx-server/fax neopbx-server/console/routes/fax .github/workflows/ci.yml; then
+            ! git diff --quiet HEAD^1 HEAD -- apps/desktop neopbx-server/faxprinter neopbx-server/cmd/neopbx-fax-printer neopbx-server/fax neopbx-server/console/routes/fax .github/workflows/ci.yml; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -1125,8 +1125,8 @@ jobs:
             apps/browser-extension/package-lock.json
             web-ui/package-lock.json
 
+      # Go builds the server and devseed on Linux, and the fax printer program on every system
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        if: runner.os == 'Linux'
         with:
           go-version-file: neopbx-server/go.mod
           cache-dependency-path: neopbx-server/go.mod
@@ -1172,16 +1172,17 @@ jobs:
 
       - name: The fax printer against ipptool's IPP Everywhere tests
         if: runner.os == 'Linux' && steps.fax.outputs.run == 'true'
-        working-directory: apps/desktop
+        working-directory: neopbx-server
         run: |
+          go build -o "$RUNNER_TEMP/neopbx-fax-printer" ./cmd/neopbx-fax-printer
           secret=$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')
-          node tools/fax-printer.ts --port=18631 --secret="$secret" > "$RUNNER_TEMP/fax-printer.log" 2>&1 &
+          "$RUNNER_TEMP/neopbx-fax-printer" serve --port=18631 --secret="$secret" > "$RUNNER_TEMP/fax-printer.log" 2>&1 &
           pid=$!
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:18631/ && break; sleep 1; done
           d=$(mktemp -d)
           cp /usr/share/cups/ipptool/*.test "$d"
           rc=0
-          (cd "$d" && sh "$GITHUB_WORKSPACE/apps/desktop/tools/ipp-samples.sh" ./*.test >/dev/null 2>&1 &&
+          (cd "$d" && sh "$GITHUB_WORKSPACE/neopbx-server/faxprinter/testdata/ipp-samples.sh" ./*.test >/dev/null 2>&1 &&
             ipptool -V 2.0 -tf color.jpg "ipp://127.0.0.1:18631/ipp/print/$secret" ipp-everywhere.test > "$RUNNER_TEMP/ipptool.txt") || rc=$?
           grep -v '\[PASS\]' "$RUNNER_TEMP/ipptool.txt" || true
           kill "$pid"
@@ -1228,6 +1229,7 @@ jobs:
         run: |
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           node build.ts
+          node build-fax-printer.ts
           if [ "$FAX_RUN" = true ]; then export FAX_E2E=cups; fi
           xvfb-run -a npx playwright test
 
@@ -1258,6 +1260,11 @@ jobs:
         working-directory: apps/desktop
         run: |
           node build.ts
+          case "$RUNNER_OS" in
+            Linux) node build-fax-printer.ts linux-x64 ;;
+            Windows) node build-fax-printer.ts win-x64 ;;
+            macOS) node build-fax-printer.ts mac-arm64 mac-x64 ;;
+          esac
           npx electron-builder --publish never -c.extraMetadata.version="$(cat ../../VERSION)"
 
       # Removing the package takes the fax printers out of CUPS
@@ -1266,7 +1273,7 @@ jobs:
         working-directory: apps/desktop
         run: |
           sudo apt-get install -y ./release/*.deb
-          node tools/fax-printer.ts --port=18632 > "$RUNNER_TEMP/fax-printer-deb.log" 2>&1 &
+          build/fax-printer/linux-x64/neopbx-fax-printer serve --port=18632 --secret="$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=')" > "$RUNNER_TEMP/fax-printer-deb.log" 2>&1 &
           pid=$!
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:18632/ && break; sleep 1; done
           lpadmin -p NeoPBX_Fax_ci -E -v ipp://127.0.0.1:18632/ipp/print -m everywhere
@@ -1331,7 +1338,8 @@ jobs:
           cd "$RUNNER_TEMP/installer"
           ls
           if [ "$RUNNER_OS" = Windows ]; then
-            ./*.exe /S
+            # Git Bash would turn /S into a path; the installer then waits for its window
+            MSYS_NO_PATHCONV=1 ./*.exe /S
             for i in $(seq 1 60); do [ -f "$LOCALAPPDATA/Programs/NeoPBX/NeoPBX.exe" ] && break; sleep 2; done
             echo "FAX_INSTALLED_APP=$LOCALAPPDATA\\Programs\\NeoPBX\\NeoPBX.exe" >> "$GITHUB_ENV"
           else

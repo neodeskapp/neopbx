@@ -1,0 +1,184 @@
+package faxprinter
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os/exec"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+)
+
+// PrinterName is the printer's name in print dialogs.
+const PrinterName = "NeoPBX Fax"
+
+// Registration is what the system needs to know of the printer.
+type Registration struct {
+	// User is the account: CUPS's user, Windows' account name.
+	User string
+	// SID is the account's security identifier on Windows.
+	SID    string
+	Port   int
+	Secret string
+}
+
+// Setup puts the printer into the system and takes it out.
+type Setup interface {
+	// DisplayName is the printer's name in the system's dialogs.
+	DisplayName(Registration) string
+	// State says whether this account's printer is there with this address.
+	State(Registration) (string, error)
+	// Add adds it with the account's own rights.
+	Add(Registration) error
+	// AddAsAdmin is the one action when those rights are not enough: the
+	// system's admin prompt, then Add.
+	AddAsAdmin(Registration) error
+	Remove(Registration) error
+}
+
+// The states of the printer in the system.
+const (
+	StateReady      = "ready"
+	StateMissing    = "missing"
+	StateNeedsAdmin = "needs-admin"
+	StateNoSpooler  = "no-spooler"
+	StateOff        = "off"
+	StateFailed     = "failed"
+	StateCancelled  = "cancelled"
+)
+
+// The errors a Setup answers with.
+var (
+	ErrNeedsAdmin = errors.New("faxprinter: the account may not add printers")
+	ErrNoSpooler  = errors.New("faxprinter: the computer has no print system")
+	ErrCancelled  = errors.New("faxprinter: the admin prompt was closed")
+)
+
+// Status is the printer's state for the app: one of the states, its name
+// when it is there, the reason when it failed.
+type Status struct {
+	State   string `json:"state"`
+	Name    string `json:"name,omitempty"`
+	Message string `json:"message,omitempty"`
+}
+
+// Control keeps the printer in the system as the app asks: in while the
+// app wants it (a person signed in who may send faxes), out otherwise.
+type Control struct {
+	Setup Setup
+	Reg   Registration
+	// Manage false only reports: the printer is never added or removed
+	// (the conformance tests and runs with a profile of their own).
+	Manage bool
+	// OnRegistered is told whether the printer is now in the system.
+	OnRegistered func(bool)
+
+	mu     sync.Mutex
+	status Status
+}
+
+// Status is the last known state.
+func (c *Control) Status() Status {
+	if c == nil {
+		return Status{State: StateOff}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.status.State == "" {
+		return Status{State: StateOff}
+	}
+	return c.status
+}
+
+func (c *Control) set(s Status) Status {
+	c.mu.Lock()
+	c.status = s
+	c.mu.Unlock()
+	return s
+}
+
+func statusOf(err error) Status {
+	switch {
+	case errors.Is(err, ErrNeedsAdmin):
+		return Status{State: StateNeedsAdmin}
+	case errors.Is(err, ErrNoSpooler):
+		return Status{State: StateNoSpooler}
+	case errors.Is(err, ErrCancelled):
+		return Status{State: StateCancelled}
+	}
+	msg := err.Error()
+	if len(msg) > 300 {
+		msg = msg[:300]
+	}
+	return Status{State: StateFailed, Message: strings.TrimPrefix(msg, "faxprinter: ")}
+}
+
+// Apply puts the printer in (want) or takes it out; admin uses the system's admin prompt.
+func (c *Control) Apply(want, admin bool) Status {
+	if c == nil {
+		return Status{State: StateOff}
+	}
+	if !c.Manage {
+		if want {
+			return c.set(Status{State: StateReady, Name: PrinterName})
+		}
+		return c.set(Status{State: StateOff})
+	}
+	if !want {
+		if err := c.Setup.Remove(c.Reg); err != nil {
+			return c.set(statusOf(err))
+		}
+		if c.OnRegistered != nil {
+			c.OnRegistered(false)
+		}
+		return c.set(Status{State: StateOff})
+	}
+	state, err := c.Setup.State(c.Reg)
+	if err != nil && !errors.Is(err, ErrNoSpooler) {
+		state = StateMissing
+	}
+	if errors.Is(err, ErrNoSpooler) {
+		return c.set(Status{State: StateNoSpooler})
+	}
+	if state != StateReady {
+		if admin {
+			err = c.Setup.AddAsAdmin(c.Reg)
+		} else {
+			err = c.Setup.Add(c.Reg)
+		}
+		if err != nil {
+			return c.set(statusOf(err))
+		}
+	}
+	if c.OnRegistered != nil {
+		c.OnRegistered(true)
+	}
+	return c.set(Status{State: StateReady, Name: c.Setup.DisplayName(c.Reg)})
+}
+
+// run starts a program with input on standard input, never in its arguments.
+func run(input string, timeout time.Duration, name string, args ...string) (string, string, int) {
+	ctx, cancel := context.WithTimeout(context.Background(), timeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, name, args...)
+	cmd.Stdin = strings.NewReader(input)
+	var out, errb bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &out, &errb
+	hideWindow(cmd)
+	err := cmd.Run()
+	code := 0
+	if err != nil {
+		code = -1
+		var ee *exec.ExitError
+		if errors.As(err, &ee) {
+			code = ee.ExitCode()
+		} else {
+			errb.WriteString(err.Error())
+		}
+	}
+	return out.String(), errb.String(), code
+}
+
+var safeName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)

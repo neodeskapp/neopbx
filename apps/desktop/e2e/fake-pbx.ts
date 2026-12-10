@@ -12,8 +12,7 @@
 
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { decodeMH, isBlack } from '../src/fax/ccitt.ts';
-import { readTiffPages } from '../src/fax/fax-page.ts';
+import { decodeMH, isBlack, readTiffPages } from './tiff-read.ts';
 
 export interface ReceivedFax {
 	id: string;

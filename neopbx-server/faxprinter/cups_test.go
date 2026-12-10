@@ -1,0 +1,203 @@
+package faxprinter
+
+import (
+	"io"
+	"net"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+// fakeCUPSD answers on a Unix socket as cupsd does: 401 with PeerCred
+// first, then the request with the account the client names. It keeps the
+// queues it was given.
+type fakeCUPSD struct {
+	mu       sync.Mutex
+	queues   map[string]map[string]string
+	admins   map[string]bool
+	auths    []string
+	everyone bool
+}
+
+func (f *fakeCUPSD) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	m, err := Decode(body)
+	if err != nil {
+		w.WriteHeader(400)
+		return
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	user := m.Find(tagOperation, "requesting-user-name").str()
+	answer := func(status uint16, groups ...Group) {
+		w.Header().Set("Content-Type", "application/ipp")
+		_, _ = w.Write(Encode(&Message{Major: 2, Code: status, RequestID: m.RequestID,
+			Groups: append([]Group{{Tag: tagOperation, Attrs: []Attr{aCharset("attributes-charset", "utf-8"), aLang("attributes-natural-language", "en")}}}, groups...)}))
+	}
+	if m.Code == cupsGetPrinters {
+		var groups []Group
+		for name, q := range f.queues {
+			// cupsd shows other accounts the address without its password
+			uri := q["device-uri"]
+			if i, j := strings.Index(uri, "//"), strings.Index(uri, "@"); i >= 0 && j > i {
+				uri = uri[:i+2] + uri[j+1:]
+			}
+			groups = append(groups, Group{Tag: tagPrinter, Attrs: []Attr{aName("printer-name", name), aText("printer-info", q["printer-info"]), aURI("device-uri", uri)}})
+		}
+		answer(statusOK, groups...)
+		return
+	}
+	auth := r.Header.Get("Authorization")
+	if auth == "" {
+		w.Header().Set("WWW-Authenticate", "PeerCred")
+		w.WriteHeader(401)
+		return
+	}
+	f.auths = append(f.auths, auth)
+	if auth != "PeerCred "+user || !f.admins[user] {
+		w.WriteHeader(403)
+		return
+	}
+	queue := strings.TrimPrefix(m.Find(tagOperation, "printer-uri").str(), "ipp://localhost/printers/")
+	switch m.Code {
+	case cupsAddModifyPrinter:
+		if m.Find(tagOperation, "ppd-name").str() != "everywhere" {
+			answer(statusBadRequest)
+			return
+		}
+		q := map[string]string{}
+		for _, a := range m.jobGroupOf(tagPrinter) {
+			q[a.Name] = a.str()
+			if b, ok := a.first().(bool); ok && !b {
+				q[a.Name] = "false"
+			}
+		}
+		f.queues[queue] = q
+		answer(statusOK)
+	case cupsDeletePrinter:
+		if _, ok := f.queues[queue]; !ok {
+			answer(statusNotFound)
+			return
+		}
+		delete(f.queues, queue)
+		answer(statusOK)
+	}
+}
+
+func (m *Message) jobGroupOf(tag byte) []Attr {
+	for _, g := range m.Groups {
+		if g.Tag == tag {
+			return g.Attrs
+		}
+	}
+	return nil
+}
+
+func startCUPSD(t *testing.T) (*fakeCUPSD, string) {
+	t.Helper()
+	sock := filepath.Join(t.TempDir(), "cups.sock")
+	ln, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Skip("no Unix sockets here:", err)
+	}
+	f := &fakeCUPSD{queues: map[string]map[string]string{}, admins: map[string]bool{"clara": true}}
+	srv := &http.Server{Handler: f}
+	go func() { _ = srv.Serve(ln) }()
+	t.Cleanup(func() { _ = srv.Close() })
+	return f, sock
+}
+
+func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnly(t *testing.T) {
+	f, sock := startCUPSD(t)
+	c := &CUPS{Socket: sock}
+	reg := Registration{User: "clara", Port: 23456, Secret: testSecret}
+	if st, _ := c.State(reg); st != StateMissing {
+		t.Fatalf("before: %s", st)
+	}
+	if err := c.Add(reg); err != nil {
+		t.Fatal(err)
+	}
+	q := f.queues["NeoPBX_Fax_clara"]
+	want := map[string]string{"device-uri": "ipp://fax:" + testSecret + "@127.0.0.1:23456/ipp/print", "printer-info": "NeoPBX Fax",
+		"requesting-user-name-allowed": "clara", "printer-is-shared": "false", "printer-error-policy": "retry-job"}
+	for k, v := range want {
+		if q[k] != v {
+			t.Errorf("%s = %q, want %q", k, q[k], v)
+		}
+	}
+	if f.auths[0] != "PeerCred clara" {
+		t.Errorf("authenticated as %q", f.auths[0])
+	}
+	if st, _ := c.State(reg); st != StateReady {
+		t.Fatalf("after: %s", st)
+	}
+	// A second account gets its own queue and its own name, and may not add one without the admin group
+	bob := Registration{User: "bob", Port: 23457, Secret: testSecret}
+	if err := c.Add(bob); err != ErrNeedsAdmin {
+		t.Fatalf("bob: %v", err)
+	}
+	f.admins["bob"] = true
+	if err := c.Add(bob); err != nil {
+		t.Fatal(err)
+	}
+	if f.queues["NeoPBX_Fax_bob"]["printer-info"] != "NeoPBX Fax (bob)" {
+		t.Errorf("bob's printer is %q", f.queues["NeoPBX_Fax_bob"]["printer-info"])
+	}
+	if err := c.Remove(reg); err != nil || f.queues["NeoPBX_Fax_clara"] != nil {
+		t.Fatalf("remove: %v", err)
+	}
+	if err := c.Remove(reg); err != nil {
+		t.Fatalf("remove again: %v", err)
+	}
+}
+
+func TestCUPSNamesAndGroups(t *testing.T) {
+	if QueueName("jonas.weber@fernhill") != "NeoPBX_Fax_jonas_weber_fernhill" {
+		t.Error(QueueName("jonas.weber@fernhill"))
+	}
+	for conf, want := range map[string]string{"SystemGroup lpadmin\n": "lpadmin", "SystemGroup sys root wheel\n": "sys", "SystemGroup root wheel\n": "lpadmin", "": "lpadmin"} {
+		if got := AdminGroup(conf, false); got != want {
+			t.Errorf("%q: %s, want %s", conf, got, want)
+		}
+	}
+	if AdminGroup("", true) != "_lpadmin" {
+		t.Error("macOS")
+	}
+}
+
+func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
+	sddl, err := PrinterSDDL("S-1-5-21-1-2-3-1001")
+	if err != nil || !strings.Contains(sddl, "(A;;SWRC;;;S-1-5-21-1-2-3-1001)") || strings.Contains(sddl, ";;;WD)") {
+		t.Fatalf("%s %v", sddl, err)
+	}
+	if _, err := PrinterSDDL("S-1-5-21; rm"); err == nil {
+		t.Error("a bad identifier")
+	}
+	script, err := WindowsAddScript("NeoPBX Fax (o'brien)", Registration{SID: "S-1-5-21-1", Port: 23456, Secret: testSecret})
+	if err != nil || !strings.Contains(script, "'NeoPBX Fax (o''brien)'") || !strings.Contains(script, "-IppURL $url") ||
+		!strings.Contains(script, "'http://127.0.0.1:23456/ipp/print/"+testSecret+"'") || !strings.Contains(script, "-PermissionSDDL") {
+		t.Fatal(script)
+	}
+}
+
+func TestTheAppDecidesWhetherThePrinterIsInTheSystem(t *testing.T) {
+	_, sock := startCUPSD(t)
+	var told []bool
+	c := &Control{Setup: &CUPS{Socket: sock}, Reg: Registration{User: "clara", Port: 23456, Secret: testSecret}, Manage: true,
+		OnRegistered: func(in bool) { told = append(told, in) }}
+	if st := c.Apply(true, false); st.State != StateReady || st.Name != PrinterName {
+		t.Fatalf("in: %+v", st)
+	}
+	if st := c.Apply(false, false); st.State != StateOff {
+		t.Fatalf("out: %+v", st)
+	}
+	if len(told) != 2 || !told[0] || told[1] {
+		t.Fatalf("told %v", told)
+	}
+	none := &Control{Setup: &CUPS{}, Manage: true}
+	if st := none.Apply(true, false); st.State != StateNoSpooler {
+		t.Fatalf("no CUPS: %+v", st)
+	}
+}
