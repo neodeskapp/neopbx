@@ -48608,6 +48608,235 @@
         }
       }
     },
+    "/api/fax/detection/lines": {
+      "get": {
+        "operationId": "listFaxLineDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "List the lines with fax detection",
+        "description": "By line name, of the lines whose departments number.view reaches all.",
+        "x-permission": "number.view",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many items, 1 to the route's maximum."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "How many to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxLineDetectionPage"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
+    "/api/fax/detection/lines/{trunk}": {
+      "put": {
+        "operationId": "setFaxLineDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Turn on fax detection for a line",
+        "description": "Calls of the line for a number that matches no DID are answered and checked for a fax machine's calling tone for the settings' detect_seconds; a fax goes to the box, everything else to the line's default destination, or is refused as before when the line has none. A DID's own detection stays the DID's. Needs number.edit in every department that may use the line (a scope of all for a line without departments), else fax_line_not_covered (403). In multi-company mode the box must be of a department of the line.",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trunk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The line's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "box_id"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "box_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success",
+                    "data"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FaxLineDetection"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFaxLineDetection",
+        "tags": [
+          "fax"
+        ],
+        "summary": "Turn off fax detection for a line",
+        "description": "Needs number.edit in every department that may use the line, else fax_line_not_covered (403).",
+        "x-permission": "number.edit",
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "trunk",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The line's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "success"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/SignInRequired"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "429": {
+            "$ref": "#/components/responses/RateLimited"
+          }
+        }
+      }
+    },
     "/api/fax/mail-to-fax": {
       "get": {
         "operationId": "getFaxMailSettings",
@@ -83183,6 +83412,60 @@
           "items": {
             "items": {
               "$ref": "#/components/schemas/FaxDetection"
+            }
+          }
+        },
+        "unevaluatedProperties": false
+      },
+      "FaxLineDetection": {
+        "type": "object",
+        "required": [
+          "trunk_id",
+          "trunk_name",
+          "department_id",
+          "box_id",
+          "box_name",
+          "updated_at"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "trunk_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "trunk_name": {
+            "type": "string"
+          },
+          "department_id": {
+            "type": "string",
+            "description": "An id: digits as text. The box's department."
+          },
+          "box_id": {
+            "type": "string",
+            "description": "An id: digits as text."
+          },
+          "box_name": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "RFC 3339 in UTC with milliseconds."
+          }
+        },
+        "description": "A line whose calls for a number no DID knows are checked for a fax machine first."
+      },
+      "FaxLineDetectionPage": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FaxLineDetection"
             }
           }
         },

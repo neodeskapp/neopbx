@@ -1,7 +1,7 @@
 // Package fax holds the routes of the fax server (docs/fax.md): fax
 // boxes, the faxes received and sent with their PDF, sending a fax from an
-// upload, retries and cancelling, fax detection on DIDs and the fax
-// settings.
+// upload, retries and cancelling, fax detection on DIDs and on lines and
+// the fax settings.
 //
 // A person reads the boxes that are theirs (their user box, the boxes of
 // their departments, the shared boxes they are a member of) without a
@@ -67,6 +67,9 @@ func Register(d *kit.Deps, a *authn.Service) {
 	r.Get("/api/fax/detection", h.listDetection, d.RequirePermission("number.view"))
 	r.Put("/api/fax/detection/{did}", h.setDetection, d.RequirePermission("number.edit"))
 	r.Delete("/api/fax/detection/{did}", h.deleteDetection, d.RequirePermission("number.edit"))
+	r.Get("/api/fax/detection/lines", h.listLineDetection, d.RequirePermission("number.view"))
+	r.Put("/api/fax/detection/lines/{trunk}", h.setLineDetection, d.RequirePermission("number.edit"))
+	r.Delete("/api/fax/detection/lines/{trunk}", h.deleteLineDetection, d.RequirePermission("number.edit"))
 
 	need := d.RequirePermission("server.config")
 	r.Get("/api/fax/settings", h.getSettings, need)
@@ -838,6 +841,119 @@ func (h *handlers) deleteDetection(w http.ResponseWriter, r *http.Request) {
 	})
 	if err != nil {
 		fail(w, r, "remove detection", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	kit.OK(w, r, nil)
+}
+
+func (h *handlers) listLineDetection(w http.ResponseWriter, r *http.Request) {
+	limit, offset, ok := kit.PageParams(w, r, 50, 500)
+	if !ok {
+		return
+	}
+	items, total, err := fax.ListLineDetection(r.Context(), h.d.Store, authn.Grants(r).Scope("number.view"), limit, offset)
+	if err != nil {
+		routeutil.Internal(w, r, "list line detection", err)
+		return
+	}
+	kit.OK(w, r, kit.Page[fax.LineDetection]{Items: items, Total: total, Limit: limit, Offset: offset})
+}
+
+// line reads a trunk for a change of its fax detection. The detection
+// takes the calls of every department that may use the trunk, so a change
+// needs number.edit in all of them (fax.LineCovered): a department admin
+// of a shared trunk cannot send the other departments' faxes into a box
+// of their own. A trunk number.view and number.edit reach in none of its
+// departments answers 404.
+func (h *handlers) line(w http.ResponseWriter, r *http.Request) (calling.Trunk, bool) {
+	id, ok := routeutil.ParseID(r.PathValue("trunk"))
+	if !ok {
+		fail(w, r, "", calling.ErrTrunkNotFound)
+		return calling.Trunk{}, false
+	}
+	t, err := calling.GetTrunk(r.Context(), h.d.Store, id)
+	if err != nil {
+		fail(w, r, "read trunk", err)
+		return t, false
+	}
+	multi, err := access.MultiCompany(r.Context(), h.d.Store)
+	if err != nil {
+		routeutil.Internal(w, r, "read trunk", err)
+		return t, false
+	}
+	g := authn.Grants(r)
+	edit := g.Scope("number.edit")
+	if !calling.TrunkVisible(t, g.Scope("number.view"), multi) && !calling.TrunkVisible(t, edit, multi) {
+		fail(w, r, "", calling.ErrTrunkNotFound)
+		return t, false
+	}
+	if !fax.LineCovered(edit, t) {
+		fail(w, r, "", fax.ErrLineNotCovered)
+		return t, false
+	}
+	return t, true
+}
+
+func (h *handlers) setLineDetection(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.line(w, r)
+	if !ok {
+		return
+	}
+	var in detectionBody
+	if !kit.Bind(w, r, &in) {
+		return
+	}
+	id, ok := routeutil.ParseID(in.BoxID)
+	if !ok {
+		fail(w, r, "", fax.ErrBoxNotFound)
+		return
+	}
+	b, ok := h.box(w, r, id)
+	if !ok {
+		return
+	}
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		if err := fax.SetLineDetection(r.Context(), tx, t, b, h.a.Now()); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_detection.set", TargetType: "trunk", TargetID: idText(t.ID), DepartmentID: b.DepartmentID,
+			Details: map[string]any{"line": t.Name, "box": b.Name}})
+	})
+	if err != nil {
+		fail(w, r, "set line detection", err)
+		return
+	}
+	h.s.Changed(r.Context())
+	x, _, err := fax.GetLineDetection(r.Context(), h.d.Store, t.ID)
+	if err != nil {
+		routeutil.Internal(w, r, "read line detection", err)
+		return
+	}
+	kit.OK(w, r, x)
+}
+
+func (h *handlers) deleteLineDetection(w http.ResponseWriter, r *http.Request) {
+	t, ok := h.line(w, r)
+	if !ok {
+		return
+	}
+	err := h.d.Store.InTx(r.Context(), func(tx *store.Tx) error {
+		x, found, err := fax.GetLineDetection(r.Context(), tx, t.ID)
+		if err != nil {
+			return err
+		}
+		if !found {
+			return calling.ErrTrunkNotFound
+		}
+		if _, err := fax.DeleteLineDetection(r.Context(), tx, t.ID); err != nil {
+			return err
+		}
+		return audit(r, tx, auditlog.Entry{Action: "fax_detection.removed", TargetType: "trunk", TargetID: idText(t.ID), DepartmentID: x.DepartmentID,
+			Details: map[string]any{"line": t.Name}})
+	})
+	if err != nil {
+		fail(w, r, "remove line detection", err)
 		return
 	}
 	h.s.Changed(r.Context())
