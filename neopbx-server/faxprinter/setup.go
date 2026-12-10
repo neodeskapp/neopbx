@@ -22,10 +22,16 @@ type Registration struct {
 	SID    string
 	Port   int
 	Secret string
+	// Queue is the printer's name in the system once it was put there:
+	// CUPS's queue, Windows' printer. Empty before the first time.
+	Queue string
 }
 
 // Setup puts the printer into the system and takes it out.
 type Setup interface {
+	// Pick chooses the printer's name in the system the first time: the
+	// plain name, or with the account's name when another account has it.
+	Pick(Registration) string
 	// DisplayName is the printer's name in the system's dialogs.
 	DisplayName(Registration) string
 	// State says whether this account's printer is there with this address.
@@ -72,8 +78,8 @@ type Control struct {
 	// Manage false only reports: the printer is never added or removed
 	// (the conformance tests and runs with a profile of their own).
 	Manage bool
-	// OnRegistered is told whether the printer is now in the system.
-	OnRegistered func(bool)
+	// OnRegistered is told whether the printer is now in the system, and its name there.
+	OnRegistered func(in bool, queue string)
 
 	mu     sync.Mutex
 	status Status
@@ -135,9 +141,12 @@ func (c *Control) Apply(want, admin bool) Status {
 			return c.set(statusOf(err))
 		}
 		if c.OnRegistered != nil {
-			c.OnRegistered(false)
+			c.OnRegistered(false, c.Reg.Queue)
 		}
 		return c.set(Status{State: StateOff})
+	}
+	if c.Reg.Queue == "" {
+		c.Reg.Queue = c.Setup.Pick(c.Reg)
 	}
 	state, err := c.Setup.State(c.Reg)
 	if err != nil && !errors.Is(err, ErrNoSpooler) {
@@ -157,7 +166,7 @@ func (c *Control) Apply(want, admin bool) Status {
 		}
 	}
 	if c.OnRegistered != nil {
-		c.OnRegistered(true)
+		c.OnRegistered(true, c.Reg.Queue)
 	}
 	return c.set(Status{State: StateReady, Name: c.Setup.DisplayName(c.Reg)})
 }

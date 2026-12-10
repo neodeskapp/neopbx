@@ -19,6 +19,8 @@ type State struct {
 	Port       int    `json:"port"`
 	UUID       string `json:"uuid"`
 	Registered bool   `json:"registered"`
+	// Queue is the printer's name in the system (CUPS's queue, Windows' printer)
+	Queue string `json:"queue,omitempty"`
 }
 
 // The ports a printer takes: above the usual services, below the systems' ephemeral range.

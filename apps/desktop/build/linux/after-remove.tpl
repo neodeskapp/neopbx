@@ -26,14 +26,14 @@ if [ -f "$APPARMOR_PROFILE_DEST" ]; then
   rm -f "$APPARMOR_PROFILE_DEST"
 fi
 # Take the fax printers out of CUPS (docs/desktop-fax.md): the queues the app
-# made for its accounts, named NeoPBX_Fax_<account> and sending to the
-# loopback address. Not on an upgrade: deb calls this with "upgrade", rpm with
+# made for its accounts, named NeoPBX_Fax or NeoPBX_Fax_<account> and sending
+# to the loopback address. Not on an upgrade: deb calls this with "upgrade", rpm with
 # the number of versions that stay (1 or more).
 case "$1" in
   upgrade|failed-upgrade|[1-9]*) ;;
   *)
     if command -v lpstat >/dev/null 2>&1 && command -v lpadmin >/dev/null 2>&1; then
-      for q in $(LC_ALL=C lpstat -v 2>/dev/null | sed -n 's|^device for \(NeoPBX_Fax_[A-Za-z0-9_]*\): ipp://127\.0\.0\.1:[0-9]*/ipp/print$|\1|p'); do
+      for q in $(LC_ALL=C lpstat -v 2>/dev/null | sed -n 's|^device for \(NeoPBX_Fax[A-Za-z0-9_]*\): ipp://127\.0\.0\.1:[0-9]*/ipp/print$|\1|p'); do
         lpadmin -x "$q" || true
       done
     fi

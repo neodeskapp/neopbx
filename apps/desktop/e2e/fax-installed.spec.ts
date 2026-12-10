@@ -27,8 +27,6 @@ test.skip(!exe || (process.platform !== 'win32' && process.platform !== 'darwin'
 test.describe.configure({ mode: 'serial', retries: 0 });
 
 const DEBUG_PORT = 9339;
-const user = os.userInfo().username;
-const queue = `NeoPBX_Fax_${user.replace(/[^A-Za-z0-9_]/g, '_')}`;
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-fax-installed-'));
 const shots = process.env.FAX_SHOTS_DIR ?? '';
 
@@ -52,7 +50,15 @@ function printers(): string {
 		return '';
 	}
 }
-const hasPrinter = () => (win ? printers().includes('NeoPBX Fax') : printers().includes(queue));
+/** The printer program's queue on macOS, from its state in the app's data. */
+function ourQueue(): string {
+	try {
+		return (JSON.parse(fs.readFileSync(path.join(userData(), 'fax-printer', 'state.json'), 'utf8')) as { queue?: string }).queue ?? '';
+	} catch {
+		return '';
+	}
+}
+const hasPrinter = () => (win ? printers().includes('NeoPBX Fax') : !!ourQueue() && printers().includes(`device for ${ourQueue()}:`));
 
 function userData(): string {
 	return win ? path.join(process.env.APPDATA!, 'NeoPBX') : path.join(os.homedir(), 'Library', 'Application Support', 'NeoPBX');
@@ -126,7 +132,7 @@ test('a print from a system program reaches the window and the fax reaches the p
 		// Notepad prints through Windows' spooler and its IPP class driver
 		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
 		spawn('notepad.exe', ['/pt', path.join(work, 'offer.txt'), name], { stdio: 'ignore' });
-	} else execFileSync('lp', ['-d', queue, '-o', 'media=A4', path.join(work, 'offer.pdf')]);
+	} else execFileSync('lp', ['-d', ourQueue(), '-o', 'media=A4', path.join(work, 'offer.pdf')]);
 	const w = await faxWindow();
 	await expect(w.locator('.fax-pages img').first()).toBeVisible();
 	if (shots) {
@@ -197,7 +203,7 @@ test("another account of the computer cannot print through this account's printe
 		fs.chmodSync(shared, 0o644);
 		let said = '';
 		try {
-			said = execFileSync('sudo', ['-u', 'faxbob', 'lp', '-d', queue, '/Users/Shared/neopbx-fax-offer.pdf'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+			said = execFileSync('sudo', ['-u', 'faxbob', 'lp', '-d', ourQueue(), '/Users/Shared/neopbx-fax-offer.pdf'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 		} catch (e) {
 			said = `refused: ${String((e as { stderr?: string }).stderr ?? e)}`;
 		}

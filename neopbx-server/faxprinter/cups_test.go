@@ -116,10 +116,17 @@ func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnl
 	if st, _ := c.State(reg); st != StateMissing {
 		t.Fatalf("before: %s", st)
 	}
-	if err := c.Add(reg); err != nil {
+	if err := c.Add(Registration{User: reg.User, Port: reg.Port, Secret: reg.Secret, Queue: c.Pick(reg)}); err != nil {
 		t.Fatal(err)
 	}
-	q := f.queues["NeoPBX_Fax_clara"]
+	reg.Queue = "NeoPBX_Fax"
+	if c.Pick(reg) != "NeoPBX_Fax_clara" {
+		t.Fatalf("a second pick: %q", c.Pick(reg))
+	}
+	if reg.Queue != "NeoPBX_Fax" {
+		t.Fatalf("the first account's queue is %q", reg.Queue)
+	}
+	q := f.queues["NeoPBX_Fax"]
 	want := map[string]string{"device-uri": "ipp://fax:" + testSecret + "@127.0.0.1:23456/ipp/print", "printer-info": "NeoPBX Fax",
 		"requesting-user-name-allowed": "clara", "printer-is-shared": "false", "printer-error-policy": "retry-job"}
 	for k, v := range want {
@@ -135,6 +142,10 @@ func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnl
 	}
 	// A second account gets its own queue and its own name, and may not add one without the admin group
 	bob := Registration{User: "bob", Port: 23457, Secret: testSecret}
+	bob.Queue = c.Pick(bob)
+	if bob.Queue != "NeoPBX_Fax_bob" {
+		t.Fatalf("bob's queue is %q", bob.Queue)
+	}
 	if err := c.Add(bob); err != ErrNeedsAdmin {
 		t.Fatalf("bob: %v", err)
 	}
@@ -145,7 +156,7 @@ func TestCUPSGetsTheQueueOverItsSocketWithTheSecretAsThePasswordForItsAccountOnl
 	if f.queues["NeoPBX_Fax_bob"]["printer-info"] != "NeoPBX Fax (bob)" {
 		t.Errorf("bob's printer is %q", f.queues["NeoPBX_Fax_bob"]["printer-info"])
 	}
-	if err := c.Remove(reg); err != nil || f.queues["NeoPBX_Fax_clara"] != nil {
+	if err := c.Remove(reg); err != nil || f.queues["NeoPBX_Fax"] != nil {
 		t.Fatalf("remove: %v", err)
 	}
 	if err := c.Remove(reg); err != nil {
@@ -186,7 +197,12 @@ func TestTheAppDecidesWhetherThePrinterIsInTheSystem(t *testing.T) {
 	_, sock := startCUPSD(t)
 	var told []bool
 	c := &Control{Setup: &CUPS{Socket: sock}, Reg: Registration{User: "clara", Port: 23456, Secret: testSecret}, Manage: true,
-		OnRegistered: func(in bool) { told = append(told, in) }}
+		OnRegistered: func(in bool, queue string) {
+			told = append(told, in)
+			if queue != "NeoPBX_Fax" {
+				t.Errorf("told the queue %q", queue)
+			}
+		}}
 	if st := c.Apply(true, false); st.State != StateReady || st.Name != PrinterName {
 		t.Fatalf("in: %+v", st)
 	}

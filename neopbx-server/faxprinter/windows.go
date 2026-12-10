@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os/exec"
+	"os/user"
 	"regexp"
 	"strings"
 	"time"
@@ -118,8 +118,21 @@ func (w Windows) mine(rows []winPrinter, r Registration) *winPrinter {
 	return nil
 }
 
+// Pick is "NeoPBX Fax", or "NeoPBX Fax (<account>)" when another account's printer has that name.
+func (w Windows) Pick(r Registration) string {
+	for _, p := range w.list() {
+		if p.Name == PrinterName && !strings.Contains(p.Port, fmt.Sprintf("127.0.0.1:%d/", r.Port)) {
+			return fmt.Sprintf("%s (%s)", PrinterName, r.User)
+		}
+	}
+	return PrinterName
+}
+
 // DisplayName is the account's printer's name, or the one it will get.
 func (w Windows) DisplayName(r Registration) string {
+	if r.Queue != "" {
+		return r.Queue
+	}
 	rows := w.list()
 	if p := w.mine(rows, r); p != nil {
 		return p.Name
@@ -210,17 +223,11 @@ func (w Windows) Remove(r Registration) error {
 	return readResult(powershell(windowsRemoveScript(p.Name), 2*time.Minute))
 }
 
-// WindowsSID is the account's security identifier, from whoami.
+// WindowsSID is the account's security identifier: on Windows Go's user id is the SID.
 func WindowsSID() string {
-	cmd := exec.Command("whoami", "/user", "/fo", "csv", "/nh")
-	hideWindow(cmd)
-	out, err := cmd.Output()
-	if err != nil {
+	u, err := user.Current()
+	if err != nil || !sidRE.MatchString(u.Uid) {
 		return ""
 	}
-	m := regexp.MustCompile(`"(S-1-[0-9-]+)"`).FindStringSubmatch(string(out))
-	if m == nil {
-		return ""
-	}
-	return m[1]
+	return u.Uid
 }

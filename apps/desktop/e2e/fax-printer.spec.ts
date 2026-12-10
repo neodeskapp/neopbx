@@ -29,13 +29,25 @@ const secrets = process.env.E2E_SECRETS_DIR ?? '';
 test.skip(!server || !secrets || process.env.FAX_E2E !== 'cups', 'needs NEOPBX_URL, E2E_SECRETS_DIR and FAX_E2E=cups (a CUPS this account may add printers to)');
 test.describe.configure({ mode: 'serial' });
 
-const user = os.userInfo().username;
-const queue = `NeoPBX_Fax_${user.replace(/[^A-Za-z0-9_]/g, '_')}`;
 const cmd = (env: string, fallback: string) => (process.env[env] ?? fallback).split(' ');
+/** The queue the printer program made: its name and port, from its state in the profile. */
+const ours = (): { queue: string; port: number } => {
+	try {
+		const st = JSON.parse(fs.readFileSync(path.join(profile, 'fax-printer', 'state.json'), 'utf8')) as { queue?: string; port?: number };
+		return { queue: st.queue ?? '', port: st.port ?? 0 };
+	} catch {
+		return { queue: '', port: 0 };
+	}
+};
 /** Prints a file on the paper a person picks in the print dialog (A4 unless said). */
 const lp = (file: string, media = 'A4') => {
 	const [bin, ...pre] = cmd('FAX_E2E_LP', 'lp');
-	return execFileSync(bin!, [...pre, '-d', queue, '-o', `media=${media}`, file], { encoding: 'utf8' });
+	return execFileSync(bin!, [...pre, '-d', ours().queue, '-o', `media=${media}`, file], { encoding: 'utf8' });
+};
+/** The line of lpstat -v of the account's queue, "" while it is not there with its address. */
+const ourLine = () => {
+	const { queue, port } = ours();
+	return (queue && lpstat().split('\n').find((l) => l.startsWith(`device for ${queue}:`) && l.includes(`127.0.0.1:${port}/`))) || '';
 };
 const lpstat = () => {
 	const [bin, ...pre] = cmd('FAX_E2E_LPSTAT', 'lpstat');
@@ -139,9 +151,9 @@ async function faxWindow(): Promise<Page> {
 }
 
 test('the printer goes into CUPS once Ben is signed in, its secret hidden', async () => {
-	await expect.poll(lpstat, { timeout: 60_000 }).toContain(queue);
-	const line = lpstat().split('\n').find((l) => l.includes(queue))!;
-	expect(line).toMatch(/ipp:\/\/127\.0\.0\.1:\d+\/ipp\/print$/);
+	await expect.poll(ourLine, { timeout: 60_000 }).not.toBe('');
+	const line = ourLine();
+	expect(line).toMatch(/^device for NeoPBX_Fax[A-Za-z0-9_]*: ipp:\/\/127\.0\.0\.1:\d+\/ipp\/print$/);
 	expect(line).not.toContain('fax:');
 });
 
@@ -261,6 +273,7 @@ test('signing out of every phone system takes the printer out of CUPS', async ()
 		const st = (await (await fetch('/api/auth/state')).json()) as { data: { csrf_token: string } };
 		await fetch('/api/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': st.data.csrf_token } });
 	});
+	const { queue } = ours();
 	await phone.reload();
-	await expect.poll(lpstat, { timeout: 60_000 }).not.toContain(queue);
+	await expect.poll(() => lpstat().includes(`device for ${queue}:`), { timeout: 60_000 }).toBe(false);
 });

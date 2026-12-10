@@ -68,7 +68,7 @@ func setup() faxprinter.Setup {
 }
 
 func registration(st faxprinter.State) faxprinter.Registration {
-	r := faxprinter.Registration{User: account(), Port: st.Port, Secret: st.Secret}
+	r := faxprinter.Registration{User: account(), Port: st.Port, Secret: st.Secret, Queue: st.Queue}
 	if runtime.GOOS == "windows" {
 		r.SID = faxprinter.WindowsSID()
 	}
@@ -131,9 +131,9 @@ func runCmd(args []string) int {
 		_ = faxprinter.SaveState(*dir, st)
 	}
 	s.Control = &faxprinter.Control{Setup: setup(), Reg: registration(st), Manage: *manage,
-		OnRegistered: func(in bool) {
-			if st.Registered != in {
-				st.Registered = in
+		OnRegistered: func(in bool, queue string) {
+			if st.Registered != in || st.Queue != queue {
+				st.Registered, st.Queue = in, queue
 				_ = faxprinter.SaveState(*dir, st)
 			}
 		}}

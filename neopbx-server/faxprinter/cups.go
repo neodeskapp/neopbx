@@ -20,7 +20,9 @@ import (
 // socket (PeerCred) and lets members of its admin group add printers
 // without a password. The queue:
 //
-//   - is named NeoPBX_Fax_<account> and shows as "NeoPBX Fax";
+//   - is named NeoPBX_Fax (Linux's print dialogs show the queue's name),
+//     NeoPBX_Fax_<account> when another account has that, and shows as
+//     "NeoPBX Fax" where dialogs show the description (macOS);
 //   - sends to ipp://fax:<secret>@127.0.0.1:<port>/ipp/print, an address
 //     CUPS shows to other accounts without the password;
 //   - takes jobs from its account only (requesting-user-name-allowed), is
@@ -63,7 +65,7 @@ func FindCUPSSocket() string {
 	return ""
 }
 
-// QueueName is an account's queue: letters, digits and underscores.
+// QueueName is the queue of an account whose plain name another account has: letters, digits and underscores.
 func QueueName(account string) string {
 	safe := regexp.MustCompile(`[^A-Za-z0-9_]`).ReplaceAllString(account, "_")
 	if len(safe) > 100 {
@@ -170,7 +172,7 @@ func (c *CUPS) Queues(user string) ([]Queue, error) {
 			}
 			return ""
 		}
-		if q := (Queue{find("printer-name"), find("printer-info"), find("device-uri")}); strings.HasPrefix(q.Name, "NeoPBX_Fax_") {
+		if q := (Queue{find("printer-name"), find("printer-info"), find("device-uri")}); q.Name == "NeoPBX_Fax" || strings.HasPrefix(q.Name, "NeoPBX_Fax_") {
 			out = append(out, q)
 		}
 	}
@@ -190,6 +192,17 @@ func (c *CUPS) refusal(a *cupsAnswer) error {
 	return fmt.Errorf("faxprinter: %s", a.message)
 }
 
+// Pick is NeoPBX_Fax, or NeoPBX_Fax_<account> when another account's queue has that name.
+func (c *CUPS) Pick(r Registration) string {
+	qs, _ := c.Queues(r.User)
+	for _, q := range qs {
+		if q.Name == "NeoPBX_Fax" {
+			return QueueName(r.User)
+		}
+	}
+	return "NeoPBX_Fax"
+}
+
 // DisplayName is "NeoPBX Fax", with the account's name when another account has one.
 func (c *CUPS) DisplayName(r Registration) string {
 	if c.Socket == "" {
@@ -197,7 +210,7 @@ func (c *CUPS) DisplayName(r Registration) string {
 	}
 	qs, _ := c.Queues(r.User)
 	for _, q := range qs {
-		if q.Name != QueueName(r.User) && q.Info == PrinterName {
+		if q.Name != r.Queue && q.Info == PrinterName {
 			return fmt.Sprintf("%s (%s)", PrinterName, r.User)
 		}
 	}
@@ -215,7 +228,7 @@ func (c *CUPS) State(r Registration) (string, error) {
 	}
 	want := fmt.Sprintf("ipp://127.0.0.1:%d/ipp/print", r.Port)
 	for _, q := range qs {
-		if q.Name == QueueName(r.User) && regexp.MustCompile(`//[^@/]*@`).ReplaceAllString(q.DeviceURI, "//") == want {
+		if q.Name == r.Queue && regexp.MustCompile(`//[^@/]*@`).ReplaceAllString(q.DeviceURI, "//") == want {
 			return StateReady, nil
 		}
 	}
@@ -223,7 +236,7 @@ func (c *CUPS) State(r Registration) (string, error) {
 }
 
 func (c *CUPS) addModify(r Registration, info string, everywhere bool) error {
-	op := []Attr{aURI("printer-uri", "ipp://localhost/printers/"+QueueName(r.User))}
+	op := []Attr{aURI("printer-uri", "ipp://localhost/printers/"+r.Queue)}
 	if everywhere {
 		op = append(op, aName("ppd-name", "everywhere"))
 	}
@@ -248,6 +261,9 @@ func (c *CUPS) Add(r Registration) error {
 	if c.Socket == "" {
 		return ErrNoSpooler
 	}
+	if r.Queue == "" {
+		r.Queue = c.Pick(r)
+	}
 	info := c.DisplayName(r)
 	err := c.addModify(r, info, true)
 	if err == nil || err == ErrNeedsAdmin || !strings.Contains(err.Error(), "PPD") {
@@ -256,7 +272,7 @@ func (c *CUPS) Add(r Registration) error {
 	// macOS's cupsd does not build a driver from the printer: lpadmin does,
 	// from the address without the secret (the printer tells anyone what it
 	// is); then the address with the secret goes in over the socket
-	out, errOut, code := run("", 2*time.Minute, "/usr/sbin/lpadmin", "-p", QueueName(r.User),
+	out, errOut, code := run("", 2*time.Minute, "/usr/sbin/lpadmin", "-p", r.Queue,
 		"-v", fmt.Sprintf("ipp://127.0.0.1:%d/ipp/print", r.Port), "-m", "everywhere")
 	if code != 0 {
 		msg := strings.TrimSpace(errOut + out)
@@ -329,10 +345,10 @@ func (c *CUPS) AddAsAdmin(r Registration) error {
 
 // Remove removes the account's queue.
 func (c *CUPS) Remove(r Registration) error {
-	if c.Socket == "" {
+	if c.Socket == "" || r.Queue == "" {
 		return nil
 	}
-	a, err := c.request("/admin/", cupsDeletePrinter, r.User, []Attr{aURI("printer-uri", "ipp://localhost/printers/"+QueueName(r.User))}, nil)
+	a, err := c.request("/admin/", cupsDeletePrinter, r.User, []Attr{aURI("printer-uri", "ipp://localhost/printers/"+r.Queue)}, nil)
 	if err != nil {
 		return err
 	}
