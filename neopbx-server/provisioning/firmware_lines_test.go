@@ -1,6 +1,7 @@
 package provisioning
 
 import (
+	"encoding/xml"
 	"errors"
 	"io/fs"
 	"os"
@@ -14,6 +15,28 @@ import (
 // form its firmware line lists them. Vendors join here when their models
 // name a firmware line.
 var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
+	"auerswald": func(t *testing.T, body []byte) []string {
+		// Element paths below the configuration, attributes as @name
+		var root xmlNode
+		if err := xml.Unmarshal(body, &root); err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		var walk func(n xmlNode, path string)
+		walk = func(n xmlNode, path string) {
+			for _, a := range n.Attrs {
+				out = append(out, path+"/@"+a.Name.Local)
+			}
+			for _, c := range n.Children {
+				walk(c, strings.TrimPrefix(path+"/"+c.XMLName.Local, "/"))
+			}
+		}
+		for _, c := range root.Children {
+			walk(c, c.XMLName.Local)
+			out = append(out, c.XMLName.Local)
+		}
+		return out
+	},
 	"fanvil": func(t *testing.T, body []byte) []string {
 		var out []string
 		for name := range fanvilParameters(t, body) {
@@ -48,6 +71,13 @@ var (
 	fanvilLineNumber       = regexp.MustCompile(`^SIP[0-9]+ `)
 	grandstreamAccountName = regexp.MustCompile(`^(account|pks\.[a-z]+)\.[0-9]+\.`)
 )
+
+// xmlNode is any XML element with its attributes and children.
+type xmlNode struct {
+	XMLName  xml.Name
+	Attrs    []xml.Attr `xml:",any,attr"`
+	Children []xmlNode  `xml:",any"`
+}
 
 // richProfile uses every part of a profile the model can take: as many
 // lines as it holds, a key on every kind, one on the last expansion
