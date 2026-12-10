@@ -38,7 +38,7 @@ apps/mobile/
     design/                the design system "Quiet": tokens.g.dart, theme, icons, layout, widgets/
     features/<name>/       one folder per feature: screens, its providers, its repository interfaces
     l10n/                  arb/ (written by tool/l10n.dart), gen/ (by flutter gen-l10n), l10n.dart
-  packages/                call_engine, telecom and car: packages of their own (their workstreams)
+  packages/                call_engine, telecom, car and sip_core (the native SIP engine, docs/sip-core.md)
   test/                    unit, widget and golden tests; test/support has the harness
   integration_test/        flows on an emulator or simulator against a real server
   tool/                    generators (tokens, API, languages) and the fake server
