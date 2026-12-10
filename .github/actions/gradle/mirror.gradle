@@ -14,7 +14,11 @@ def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
 def name = 'MavenCentralMirror'
 
 beforeSettings { settings ->
+    // The plugin portal right after it: a build that names no plugin
+    // repositories of its own (Flutter's Gradle plugin) has the portal alone
+    // by default, and an empty list would lose it
     settings.pluginManagement.repositories.maven { url = mirror; it.name = name }
+    settings.pluginManagement.repositories.gradlePluginPortal()
     settings.dependencyResolutionManagement.repositories.maven { url = mirror; it.name = name }
 }
 
