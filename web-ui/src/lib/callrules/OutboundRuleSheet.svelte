@@ -281,7 +281,7 @@
 	}
 	.name {
 		flex: 1;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.acts {
 		display: flex;

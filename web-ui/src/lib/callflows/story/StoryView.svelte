@@ -612,7 +612,7 @@
 		min-block-size: 2.75rem;
 		padding: var(--space-1) var(--space-2);
 		border: 0;
-		border-radius: var(--np-radius-s);
+		border-radius: var(--radius);
 		background: none;
 		color: var(--np-ink);
 		font: inherit;
@@ -644,7 +644,7 @@
 		align-items: center;
 		color: var(--np-ink-2);
 		font-size: var(--text-sm);
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.story-way {
 		overflow-wrap: anywhere;

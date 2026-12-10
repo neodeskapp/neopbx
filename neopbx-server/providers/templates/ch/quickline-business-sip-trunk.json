@@ -1,0 +1,116 @@
+{
+  "format": 1,
+  "id": "quickline-business-sip-trunk",
+  "country": "CH",
+  "provider": "Quickline",
+  "product": "Business direct SIP trunk",
+  "sources": [
+    {
+      "url": "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "input": "host"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        },
+        "auth_username": {
+          "input": "auth_login"
+        }
+      },
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "dtmf": "rfc4733"
+      },
+      "registration": {
+        "expiry_seconds": 300
+      },
+      "session_timers": {
+        "interval_seconds": 1760
+      },
+      "quirks": [
+        "The registrar's IP address, the user name and password and the number block come from the Aarenet SIP Trunk Config Center; the main number registers in the national form (0449980510) with a separate authentication name.",
+        "Hold goes as a=sendonly; fax as G.711 A-law. No ALG in the system or the NAT router."
+      ],
+      "fields": [
+        {
+          "id": "host",
+          "label_key": "providers.fields.account_registrar",
+          "required": true
+        },
+        {
+          "id": "auth_login",
+          "label_key": "providers.fields.separate_sip_auth_user",
+          "required": true
+        },
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/media": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/mode": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/quirks": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/registrar": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/registration": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/session_timers": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ],
+        "/transports": [
+          "https://www.quickline.ch/download/f/297662/x/fe4a622f46/ql-business_einstellungen-yeastar-direct-sip-trunk.pdf"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38"
+      ]
+    }
+  ]
+}

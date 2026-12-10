@@ -199,15 +199,15 @@
 		flex: 1 1 200px;
 		display: flex;
 		align-items: center;
-		height: 38px;
-		padding: 0 12px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 10px;
-		background: var(--np-bg);
+		height: var(--control-h);
+		padding: 0 var(--control-pad-x-sm);
+		border: var(--field-bw) solid var(--field-line);
+		border-radius: var(--field-radius);
+		background: var(--field-bg);
 	}
 	.people-search:focus-within {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 1px;
+		outline: var(--focus-ring);
+		outline-offset: var(--focus-offset);
 	}
 	.people-search input {
 		width: 100%;

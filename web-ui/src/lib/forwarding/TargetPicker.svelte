@@ -123,7 +123,7 @@
 	.target-label {
 		padding: 0;
 		margin-block-end: var(--space-1);
-		font-weight: 600;
+		font-weight: var(--strong);
 		font-size: var(--text-sm);
 	}
 	.target-controls {

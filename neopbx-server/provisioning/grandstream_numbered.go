@@ -108,6 +108,8 @@ func (c *grandstreamConfig) numbered(v *Vendor, m *Model, p *Profile, warn func(
 	switch m.Family {
 	case "DP75x", "HT81x V2":
 		c.sharedAccounts(m, p, codecs, warn)
+	case "DP755":
+		c.dp755(m, p, codecs, warn)
 	case "HT80x V2":
 		c.numberedAccounts(p, codecs, grandstreamFXS[:m.Lines], warn)
 	case "GDS372x":
@@ -283,6 +285,7 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 	}
 	c.number(22293, strings.ReplaceAll(p.Server.TLSMinVersion, ".", ""))
 	isATA := m.Family == "HT80x V2" || m.Family == "HT81x V2"
+	dp := m.Family == "DP75x" || m.Family == "DP755"
 	if p.AdminPassword != "" {
 		if isATA && (len(p.AdminPassword) < 4 || len(p.AdminPassword) > 30) {
 			warn("Grandstream HT8xx V2 admin passwords require 4 to 30 characters")
@@ -308,13 +311,17 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 	if len(p.NTPServers) > 2 || (!isATA && len(p.NTPServers) > 1) {
 		warn("Grandstream %s has fewer time server settings than requested", m.Family)
 	}
-	if p.NTPIntervalSeconds > 0 && (m.Family != "DP75x" || p.NTPIntervalSeconds < 300) {
+	if p.NTPIntervalSeconds > 0 && (!dp || p.NTPIntervalSeconds < 300) {
 		warn("Grandstream %s keeps its own NTP update interval", m.Family)
 	}
+	if dp && p.NTPIntervalSeconds >= 300 {
+		c.integer(5005, (p.NTPIntervalSeconds+59)/60)
+	}
+	if m.Family == "DP755" {
+		// Enable Manual VLAN Configuration, then P51 and P87 below
+		c.integer(22174, gsBit(p.Network.VLANID != 0))
+	}
 	if m.Family == "DP75x" {
-		if p.NTPIntervalSeconds >= 300 {
-			c.integer(5005, (p.NTPIntervalSeconds+59)/60)
-		}
 		c.integer(27004, gsBit(p.Network.VLANID != 0))
 		c.integer(5038, p.Network.VLANPriority)
 		c.integer(5042, p.Network.VLANPriority)
@@ -353,7 +360,8 @@ func (c *grandstreamConfig) numberedSystem(v *Vendor, m *Model, p *Profile, warn
 		if m.Family == "GXP16xx" || m.Family == "GXP17xx" {
 			periodicMode = 1
 		}
-		if isATA {
+		if isATA || m.Family == "DP755" {
+			// DP755 1.0.3.27: 1 checks every P193 minutes
 			periodicMode = 1
 		}
 		c.integer(mode, periodicMode)

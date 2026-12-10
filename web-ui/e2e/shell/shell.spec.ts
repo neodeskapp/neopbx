@@ -12,6 +12,7 @@
 import { test, expect, expectNoAxeViolations } from '../fixtures.ts';
 import { UI, authFile, e2ePassword } from '../roles.ts';
 import { keptSession, signInApi, uniqueName, write } from '../stack.ts';
+import { areaLinks, areaRail, entryList } from './frame.ts';
 
 test.skip(process.env.NEOPBX_FIXTURES === '1', 'needs a real server');
 // Without Asterisk the web caller's SIP socket is refused when a test visits /phone
@@ -31,19 +32,19 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		await expect(page.getByRole('heading', { level: 1, name: 'Home' })).toBeVisible();
 
 		// Far-left 76 px area rail with Phone, Supervisor, Admin
-		const rail = page.getByRole('navigation', { name: 'Areas' });
+		const rail = areaRail(page);
 		await expect(rail).toBeVisible();
-		const railAside = page.locator('aside.rail');
-		const railBox = await railAside.boundingBox();
+		const railBox = await rail.boundingBox();
 		expect(Math.round(railBox?.width ?? 0)).toBe(76);
-		await expect(rail.getByRole('link')).toHaveText(['Phone', 'Supervisor', 'Admin']);
+		// The logo leads home, then the areas
+		await expect(rail.getByRole('link').first()).toHaveAccessibleName('NeoPBX');
+		await expect(areaLinks(rail)).toHaveText(['Phone', 'Supervisor', 'Admin']);
 		await expect(rail.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'true');
 
 		// 196 px flat entry list: no collapsible groups, no chevrons, no "show more"
-		const areaNav = page.locator('aside.area-nav');
-		const navBox = await areaNav.boundingBox();
+		const navLinks = entryList(page, 'Admin');
+		const navBox = await navLinks.boundingBox();
 		expect(Math.round(navBox?.width ?? 0)).toBe(196);
-		const navLinks = page.getByRole('navigation', { name: 'Admin', exact: true });
 		await expect(navLinks.getByRole('link')).toHaveText([
 			'Home',
 			'People',
@@ -57,8 +58,8 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		await expect(page.getByText(/Show \d+ more/i)).toHaveCount(0);
 
 		// Help and Account at the bottom of the rail
-		await expect(railAside.getByRole('button', { name: 'Help' })).toBeVisible();
-		await expect(railAside.getByRole('button', { name: /Clara Fernhill/ })).toBeVisible();
+		await expect(rail.getByRole('button', { name: 'Help' })).toBeVisible();
+		await expect(rail.getByRole('button', { name: /Clara Fernhill/ })).toBeVisible();
 
 		await expectNoAxeViolations(page);
 
@@ -212,7 +213,7 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		page
 	}) => {
 		await page.goto(`${UI}/admin`);
-		const helpBtn = page.locator('aside.rail').getByRole('button', { name: 'Help' });
+		const helpBtn = areaRail(page).getByRole('button', { name: 'Help' });
 		await helpBtn.click();
 		const panel = page.getByRole('complementary', { name: 'Help' });
 		await expect(panel).toBeVisible();
@@ -255,7 +256,7 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 	}) => {
 		await page.addInitScript(() => localStorage.setItem('neopbx_caller_first_run', 'done'));
 		await page.goto(`${UI}/admin`);
-		const rail = page.getByRole('navigation', { name: 'Areas' });
+		const rail = areaRail(page);
 
 		await rail.getByRole('link', { name: 'Supervisor' }).click();
 		await expect(page).toHaveURL(/\/supervisor\/live$/);
@@ -265,7 +266,7 @@ test.describe('owner shell, tabs, Settings, search, redirects and themes', () =>
 		await rail.getByRole('link', { name: 'Phone' }).click();
 		await expect(page).toHaveURL(/\/phone$/);
 		await expect(page.locator('.np-app')).toBeVisible();
-		await expect(page.getByRole('navigation', { name: 'Areas' })).toBeVisible();
+		await expect(areaRail(page)).toBeVisible();
 
 		// Phone's More menu exposes personal pages without repeating Phone itself
 		await page.getByRole('button', { name: 'More' }).click();
@@ -291,16 +292,15 @@ test.describe('plain user (single area: Phone only)', () => {
 		await expect(page).toHaveURL(/\/phone$/);
 		await expect(page.locator('.np-app')).toBeVisible();
 		// Single-area user: far-left area rail is completely absent
-		await expect(page.locator('aside.rail')).toHaveCount(0);
-		await expect(page.getByRole('navigation', { name: 'Areas' })).toHaveCount(0);
+		await expect(areaRail(page)).toHaveCount(0);
 
 		// Legacy personal redirects land under /phone/*
 		await page.goto(`${UI}/calls`);
 		await expect(page).toHaveURL(/\/phone\/calls$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Call log' })).toBeVisible();
-		await expect(page.locator('aside.rail')).toHaveCount(0);
+		await expect(areaRail(page)).toHaveCount(0);
 		// Single-area user keeps Help and Account in the flat entry footer
-		await expect(page.locator('aside.area-nav').getByRole('button', { name: 'Help' })).toBeVisible();
+		await expect(entryList(page, 'Phone').getByRole('button', { name: 'Help' })).toBeVisible();
 
 		await page.goto(`${UI}/status`);
 		await expect(page).toHaveURL(/\/phone\/status$/);
@@ -391,8 +391,8 @@ test.describe('department supervisor (Phone + Supervisor, no Admin)', () => {
 			await expect(page.getByRole('heading', { level: 1, name: 'Live' })).toBeVisible();
 
 			// Area rail shows Phone and Supervisor only (no Admin)
-			const rail = page.getByRole('navigation', { name: 'Areas' });
-			await expect(rail.getByRole('link')).toHaveText(['Phone', 'Supervisor']);
+			const rail = areaRail(page);
+			await expect(areaLinks(rail)).toHaveText(['Phone', 'Supervisor']);
 			await expect(rail.getByRole('link', { name: 'Admin' })).toHaveCount(0);
 			await expect(rail.getByRole('link', { name: 'Supervisor' })).toHaveAttribute('aria-current', 'true');
 
@@ -433,8 +433,9 @@ test.describe('phone width (390x844)', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'People' })).toBeVisible();
 
 		// Desktop rail and side list hidden
-		await expect(page.locator('aside.rail')).toBeHidden();
-		await expect(page.locator('aside.area-nav')).toBeHidden();
+		// The one navigation named "Areas" is the bottom bar; the far-left rail and the entry list are hidden
+		await expect(areaRail(page)).toHaveCount(1);
+		await expect(entryList(page, 'Admin')).toBeHidden();
 
 		// Bottom area rail visible with >= 44px touch targets
 		const bottomRail = page.locator('nav.phone-bottom-rail');
