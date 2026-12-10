@@ -41,7 +41,9 @@ var sidRE = regexp.MustCompile(`^S-1-[0-9-]+$`)
 
 // PrinterSDDL is Windows' default security descriptor of a printer with
 // Everyone (WD) replaced by the account: only it, the system and the
-// administrators (who manage printers) may print to it.
+// administrators (who manage printers) may print to it. The account may
+// also delete it (SD), so turning the printer off, signing out and
+// uninstalling take it out without an administrator; it may not change it.
 func PrinterSDDL(sid string) (string, error) {
 	if !sidRE.MatchString(sid) {
 		return "", errors.New("faxprinter: not a security identifier")
@@ -50,7 +52,7 @@ func PrinterSDDL(sid string) (string, error) {
 		"(A;;LCSWSDRCWDWO;;;SY)(A;OIIO;RPWPSDRCWDWO;;;SY)" +
 		"(A;;LCSWSDRCWDWO;;;BA)(A;OIIO;RPWPSDRCWDWO;;;BA)" +
 		"(A;OIIO;GA;;;CO)(A;OIIO;GA;;;AC)" +
-		"(A;;SWRC;;;" + sid + ")(A;CIIO;GX;;;" + sid + ")" +
+		"(A;;SWRCSD;;;" + sid + ")(A;CIIO;GX;;;" + sid + ")" +
 		"(A;;SWRC;;;AC)(A;CIIO;GX;;;AC)", nil
 }
 
@@ -197,12 +199,8 @@ func encodedCommand(script string) string {
 	return base64.StdEncoding.EncodeToString(b)
 }
 
-// AddAsAdmin asks for elevation once and adds the printer in the elevated PowerShell.
-func (w Windows) AddAsAdmin(r Registration) error {
-	script, err := WindowsAddScript(w.DisplayName(r), w.Spool, r)
-	if err != nil {
-		return err
-	}
+// elevated runs a script that prints OK in a PowerShell that asks for elevation once.
+func elevated(script string) error {
 	script = strings.Replace(script, "Write-Output 'OK'", "Write-Output 'OK'; exit 0", 1) + "\nexit 1"
 	outer := strings.Join([]string{
 		"$ErrorActionPreference = 'Stop'",
@@ -213,7 +211,16 @@ func (w Windows) AddAsAdmin(r Registration) error {
 		"  if ($_.Exception.Message -match 'canceled|cancelled|1223') { Write-Output 'CANCELLED' } else { Write-Output ('FAILED ' + $_.Exception.Message) }",
 		"}",
 	}, "\n")
-	if err := readResult(powershell(outer, 5*time.Minute)); err != nil {
+	return readResult(powershell(outer, 5*time.Minute))
+}
+
+// AddAsAdmin asks for elevation once and adds the printer in the elevated PowerShell.
+func (w Windows) AddAsAdmin(r Registration) error {
+	script, err := WindowsAddScript(w.DisplayName(r), w.Spool, r)
+	if err != nil {
+		return err
+	}
+	if err := elevated(script); err != nil {
 		return err
 	}
 	if st, _ := w.State(r); st != StateReady {
@@ -222,13 +229,36 @@ func (w Windows) AddAsAdmin(r Registration) error {
 	return nil
 }
 
-// Remove removes the account's printer.
+// Remove deletes the account's printer with the account's right to delete
+// it (PrinterSDDL). The port stays: only an administrator may delete ports,
+// and the next set-up takes it again.
 func (w Windows) Remove(r Registration) error {
 	p := w.mine(w.list(), r)
 	if p == nil {
 		return nil
 	}
-	return readResult(powershell(windowsRemoveScript(p.Name, w.Spool), 2*time.Minute))
+	if err := deletePrinter(p.Name); err != nil {
+		return err
+	}
+	if w.mine(w.list(), r) != nil {
+		return errors.New("faxprinter: the printer is still there")
+	}
+	return nil
+}
+
+// RemoveAsAdmin asks for elevation once and removes the printer and its port.
+func (w Windows) RemoveAsAdmin(r Registration) error {
+	p := w.mine(w.list(), r)
+	if p == nil {
+		return nil
+	}
+	if err := elevated(windowsRemoveScript(p.Name, w.Spool)); err != nil {
+		return err
+	}
+	if w.mine(w.list(), r) != nil {
+		return errors.New("faxprinter: the printer is still there")
+	}
+	return nil
 }
 
 // WindowsSID is the account's security identifier: on Windows Go's user id is the SID.

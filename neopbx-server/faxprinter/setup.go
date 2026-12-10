@@ -41,7 +41,11 @@ type Setup interface {
 	// AddAsAdmin is the one action when those rights are not enough: the
 	// system's admin prompt, then Add.
 	AddAsAdmin(Registration) error
+	// Remove takes it out with the account's own rights.
 	Remove(Registration) error
+	// RemoveAsAdmin takes it out through the system's admin prompt, for
+	// when the account's rights were not enough.
+	RemoveAsAdmin(Registration) error
 }
 
 // The states of the printer in the system.
@@ -53,6 +57,9 @@ const (
 	StateOff        = "off"
 	StateFailed     = "failed"
 	StateCancelled  = "cancelled"
+	// StateStuck is a printer that should be out of the system and could
+	// not be taken out: the app says so, with the admin prompt as the action.
+	StateStuck = "stuck"
 )
 
 // The errors a Setup answers with.
@@ -144,8 +151,14 @@ func (c *Control) Apply(want, admin bool) Status {
 		return c.set(Status{State: StateOff})
 	}
 	if !want {
-		if err := c.Setup.Remove(c.Reg); err != nil {
-			return c.set(statusOf(err))
+		remove := c.Setup.Remove
+		if admin {
+			remove = c.Setup.RemoveAsAdmin
+		}
+		if err := remove(c.Reg); err != nil {
+			st := statusOf(err)
+			// Never quietly: the printer is still there and the app says so
+			return c.set(Status{State: StateStuck, Name: c.Setup.DisplayName(c.Reg), Message: st.Message})
 		}
 		if c.OnRegistered != nil {
 			c.OnRegistered(false, c.Reg.Queue)

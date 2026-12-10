@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} siap. Cetakan menunggu di antrean cetak selama NeoPBX ditutup.",
 	"desktop.fax_state_ready_open": "{name} siap. Cetak ke sana selagi NeoPBX terbuka.",
 	"desktop.fax_state_missing": "Printer belum disiapkan.",
+	"desktop.fax_state_stuck": "{name} masih ada di printer komputer ini: akunmu tidak boleh menghapusnya.",
+	"desktop.fax_remove": "Hapus printer",
 	"desktop.fax_state_needs_admin": "Akun Anda tidak boleh menambahkan printer. Administrator dapat mengizinkannya sekali.",
 	"desktop.fax_state_no_spooler": "Komputer ini tidak punya sistem cetak. Pasang CUPS untuk memakai printer faks.",
 	"desktop.fax_state_signed_out": "Printer muncul setelah Anda masuk ke sistem telepon tempat Anda boleh mengirim faks.",

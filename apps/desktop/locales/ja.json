@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} の準備ができました。NeoPBX を閉じている間、印刷は印刷キューで待ちます。",
 	"desktop.fax_state_ready_open": "{name} の準備ができました。NeoPBX を開いている間に印刷してください。",
 	"desktop.fax_state_missing": "プリンターはまだ設定されていません。",
+	"desktop.fax_state_stuck": "{name} はまだこのコンピューターのプリンターにあります。あなたのアカウントでは削除できません。",
+	"desktop.fax_remove": "プリンターを削除",
 	"desktop.fax_state_needs_admin": "このアカウントはプリンターを追加できません。管理者が一度許可できます。",
 	"desktop.fax_state_no_spooler": "このコンピューターには印刷システムがありません。ファクスプリンターを使うには CUPS をインストールしてください。",
 	"desktop.fax_state_signed_out": "ファクスを送れる電話システムにサインインすると、プリンターが表示されます。",

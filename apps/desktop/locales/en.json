@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} is ready. Printouts wait in the print queue while NeoPBX is closed.",
 	"desktop.fax_state_ready_open": "{name} is ready. Print to it while NeoPBX is open.",
 	"desktop.fax_state_missing": "The printer is not set up yet.",
+	"desktop.fax_state_stuck": "{name} is still in this computer's printers: your account may not remove it.",
+	"desktop.fax_remove": "Remove the printer",
 	"desktop.fax_state_needs_admin": "Your account may not add printers. An administrator can allow it once.",
 	"desktop.fax_state_no_spooler": "This computer has no print system. Install CUPS to use the fax printer.",
 	"desktop.fax_state_signed_out": "The printer appears once you are signed in to a phone system where you may send faxes.",

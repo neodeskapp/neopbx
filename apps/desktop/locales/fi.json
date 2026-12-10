@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} on valmis. Tulosteet odottavat tulostusjonossa, kun NeoPBX on suljettu.",
 	"desktop.fax_state_ready_open": "{name} on valmis. Tulosta siihen, kun NeoPBX on auki.",
 	"desktop.fax_state_missing": "Tulostinta ei ole vielä otettu käyttöön.",
+	"desktop.fax_state_stuck": "{name} on yhä tämän tietokoneen tulostimissa: tilisi ei saa poistaa sitä.",
+	"desktop.fax_remove": "Poista tulostin",
 	"desktop.fax_state_needs_admin": "Tilisi ei saa lisätä tulostimia. Ylläpitäjä voi sallia sen kerran.",
 	"desktop.fax_state_no_spooler": "Tässä tietokoneessa ei ole tulostusjärjestelmää. Asenna CUPS käyttääksesi faksitulostinta.",
 	"desktop.fax_state_signed_out": "Tulostin tulee näkyviin, kun olet kirjautunut puhelinjärjestelmään, josta saat lähettää fakseja.",

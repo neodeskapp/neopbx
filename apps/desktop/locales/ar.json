@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} جاهزة. تنتظر المطبوعات في قائمة انتظار الطباعة ما دام NeoPBX مغلقًا.",
 	"desktop.fax_state_ready_open": "{name} جاهز. اطبع عليه أثناء فتح NeoPBX.",
 	"desktop.fax_state_missing": "لم يتم إعداد الطابعة بعد.",
+	"desktop.fax_state_stuck": "لا يزال {name} ضمن طابعات هذا الكمبيوتر: لا يمكن لحسابك إزالته.",
+	"desktop.fax_remove": "إزالة الطابعة",
 	"desktop.fax_state_needs_admin": "لا يحق لحسابك إضافة طابعات. يمكن للمسؤول السماح بذلك مرة واحدة.",
 	"desktop.fax_state_no_spooler": "لا يوجد نظام طباعة على هذا الحاسوب. ثبّت CUPS لاستخدام طابعة الفاكس.",
 	"desktop.fax_state_signed_out": "تظهر الطابعة بمجرد تسجيل دخولك إلى نظام هاتف يحق لك إرسال الفاكسات منه.",

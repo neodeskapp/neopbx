@@ -365,6 +365,31 @@ func (c *CUPS) AddAsAdmin(r Registration) error {
 	return c.Add(r)
 }
 
+// RemoveAsAdmin removes the account's queue through the system's admin prompt.
+func (c *CUPS) RemoveAsAdmin(r Registration) error {
+	if r.Queue == "" {
+		return nil
+	}
+	if !safeName.MatchString(r.Queue) {
+		return fmt.Errorf("faxprinter: a queue name the app does not pass to the admin prompt")
+	}
+	var errOut string
+	var code int
+	if c.Darwin {
+		_, errOut, code = run("", 5*time.Minute, "/usr/bin/osascript", "-e",
+			fmt.Sprintf(`do shell script "/usr/sbin/lpadmin -x %s" with administrator privileges`, r.Queue))
+	} else {
+		_, errOut, code = run("", 5*time.Minute, "pkexec", "/usr/sbin/lpadmin", "-x", r.Queue)
+	}
+	if code == 126 || strings.Contains(errOut, "-128") || strings.Contains(strings.ToLower(errOut), "cancel") {
+		return ErrCancelled
+	}
+	if code != 0 {
+		return fmt.Errorf("faxprinter: %s", strings.TrimSpace(errOut))
+	}
+	return nil
+}
+
 // Remove removes the account's queue.
 func (c *CUPS) Remove(r Registration) error {
 	if c.Socket == "" || r.Queue == "" {

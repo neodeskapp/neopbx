@@ -191,7 +191,8 @@ func TestCUPSNamesAndGroups(t *testing.T) {
 
 func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 	sddl, err := PrinterSDDL("S-1-5-21-1-2-3-1001")
-	if err != nil || !strings.Contains(sddl, "(A;;SWRC;;;S-1-5-21-1-2-3-1001)") || strings.Contains(sddl, ";;;WD)") {
+	// The account prints and may delete its printer (SD), nothing more; nobody else prints
+	if err != nil || !strings.Contains(sddl, "(A;;SWRCSD;;;S-1-5-21-1-2-3-1001)") || strings.Contains(sddl, ";;;WD)") {
 		t.Fatalf("%s %v", sddl, err)
 	}
 	if _, err := PrinterSDDL("S-1-5-21; rm"); err == nil {
@@ -376,5 +377,46 @@ func TestTheSecretIsNewEachTimeTheQueueGoesInAndGoneWhenItIsOut(t *testing.T) {
 	}
 	if made[0] == made[1] {
 		t.Fatal("the same secret twice")
+	}
+}
+
+// fakeSetup is a system whose printer the account may add but not remove.
+type fakeSetup struct {
+	in, mayRemove bool
+	asAdmin       int
+}
+
+func (f *fakeSetup) Pick(Registration) string        { return PrinterName }
+func (f *fakeSetup) DisplayName(Registration) string { return PrinterName }
+func (f *fakeSetup) State(Registration) (string, error) {
+	if f.in {
+		return StateReady, nil
+	}
+	return StateMissing, nil
+}
+func (f *fakeSetup) Add(Registration) error        { f.in = true; return nil }
+func (f *fakeSetup) AddAsAdmin(Registration) error { f.in = true; return nil }
+func (f *fakeSetup) Remove(Registration) error {
+	if !f.mayRemove {
+		return ErrNeedsAdmin
+	}
+	f.in = false
+	return nil
+}
+func (f *fakeSetup) RemoveAsAdmin(Registration) error { f.asAdmin++; f.in = false; return nil }
+
+// A printer the account may not remove is never reported as off: the app
+// hears it is stuck, and the admin prompt takes it out.
+func TestAPrinterThatCannotBeRemovedIsSaidToBeStuck(t *testing.T) {
+	f := &fakeSetup{}
+	var told []bool
+	c := &Control{Setup: f, Manage: true, OnRegistered: func(in bool, _ string) { told = append(told, in) }}
+	c.Apply(true, false)
+	st := c.Apply(false, false)
+	if st.State != StateStuck || st.Name != PrinterName || !f.in || len(told) != 1 {
+		t.Fatalf("refused removal: %+v, in %v, told %v", st, f.in, told)
+	}
+	if st := c.Apply(false, true); st.State != StateOff || f.in || f.asAdmin != 1 || len(told) != 2 || told[1] {
+		t.Fatalf("removal as admin: %+v, in %v, told %v", st, f.in, told)
 	}
 }

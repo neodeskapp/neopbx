@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} er klar. Utskrifter venter i utskriftskøen mens NeoPBX er lukket.",
 	"desktop.fax_state_ready_open": "{name} er klar. Skriv ut til den mens NeoPBX er åpen.",
 	"desktop.fax_state_missing": "Skriveren er ikke satt opp ennå.",
+	"desktop.fax_state_stuck": "{name} er fortsatt blant datamaskinens skrivere: kontoen din kan ikke fjerne den.",
+	"desktop.fax_remove": "Fjern skriveren",
 	"desktop.fax_state_needs_admin": "Kontoen din har ikke lov til å legge til skrivere. En administrator kan tillate det én gang.",
 	"desktop.fax_state_no_spooler": "Denne datamaskinen har ikke noe utskriftssystem. Installer CUPS for å bruke faksskriveren.",
 	"desktop.fax_state_signed_out": "Skriveren dukker opp så snart du er logget inn på et telefonsystem der du kan sende fakser.",

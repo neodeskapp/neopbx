@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} hazır. NeoPBX kapalıyken çıktılar yazdırma kuyruğunda bekler.",
 	"desktop.fax_state_ready_open": "{name} hazır. NeoPBX açıkken ona yazdır.",
 	"desktop.fax_state_missing": "Yazıcı henüz kurulmadı.",
+	"desktop.fax_state_stuck": "{name} hâlâ bu bilgisayarın yazıcıları arasında: hesabın onu kaldıramaz.",
+	"desktop.fax_remove": "Yazıcıyı kaldır",
 	"desktop.fax_state_needs_admin": "Hesabın yazıcı ekleyemez. Bir yönetici buna bir kez izin verebilir.",
 	"desktop.fax_state_no_spooler": "Bu bilgisayarda yazdırma sistemi yok. Faks yazıcısını kullanmak için CUPS kur.",
 	"desktop.fax_state_signed_out": "Faks gönderebileceğin bir telefon sisteminde oturum açtığında yazıcı görünür.",

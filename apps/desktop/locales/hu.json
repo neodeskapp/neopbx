@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} kész. A nyomatok a nyomtatási sorban várnak, amíg a NeoPBX be van zárva.",
 	"desktop.fax_state_ready_open": "{name} kész. Akkor nyomtass rá, amikor a NeoPBX nyitva van.",
 	"desktop.fax_state_missing": "A nyomtató még nincs beállítva.",
+	"desktop.fax_state_stuck": "{name} még mindig a számítógép nyomtatói között van: a fiókod nem távolíthatja el.",
+	"desktop.fax_remove": "Nyomtató eltávolítása",
 	"desktop.fax_state_needs_admin": "A fiókod nem adhat hozzá nyomtatót. Egy rendszergazda egyszer engedélyezheti.",
 	"desktop.fax_state_no_spooler": "Ezen a számítógépen nincs nyomtatási rendszer. A faxnyomtatóhoz telepítsd a CUPS-ot.",
 	"desktop.fax_state_signed_out": "A nyomtató akkor jelenik meg, ha bejelentkeztél egy telefonrendszerbe, ahonnan küldhetsz faxot.",

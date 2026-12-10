@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} è pronta. Le stampe attendono nella coda di stampa mentre NeoPBX è chiuso.",
 	"desktop.fax_state_ready_open": "{name} è pronta. Stampa su di essa mentre NeoPBX è aperto.",
 	"desktop.fax_state_missing": "La stampante non è ancora configurata.",
+	"desktop.fax_state_stuck": "{name} è ancora tra le stampanti di questo computer: il tuo account non può rimuoverla.",
+	"desktop.fax_remove": "Rimuovi la stampante",
 	"desktop.fax_state_needs_admin": "Il tuo account non può aggiungere stampanti. Un amministratore può consentirlo una volta.",
 	"desktop.fax_state_no_spooler": "Questo computer non ha un sistema di stampa. Installa CUPS per usare la stampante fax.",
 	"desktop.fax_state_signed_out": "La stampante compare quando hai effettuato l'accesso a un centralino da cui puoi inviare fax.",

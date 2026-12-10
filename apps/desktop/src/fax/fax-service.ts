@@ -21,7 +21,7 @@ import path from 'node:path';
 import type { T } from '../strings.ts';
 import { FaxApiError, FaxClient, faxDone, type Fetch, type SentFax } from './fax-client.ts';
 import { checkFaxNumber, NUMBER_ERROR_KEY } from './fax-numbers.ts';
-import { PrinterLink, type PrinterEvent, type PrintoutView } from './fax-printer-link.ts';
+import { PrinterLink, type PrinterEvent, type PrinterStatus, type PrintoutView } from './fax-printer-link.ts';
 import { readSendRequest, type FaxPrinterStatus, type FaxSendResult, type FaxSystemView, type FaxWindowView } from './fax-view.ts';
 
 export type { FaxPrinterStatus };
@@ -108,6 +108,9 @@ export class FaxService {
 	private refreshTimer: NodeJS.Timeout | null = null;
 	private busy = false;
 	private toldNeedsAdmin = false;
+	private toldStuck = false;
+	/** Whether this run already looked for a printer left in the system from before */
+	private outChecked = false;
 	private last = { systemId: '', boxId: '' };
 	private readonly notes = new Set<Notification>();
 
@@ -196,7 +199,24 @@ export class FaxService {
 		const allNo = v.length === 0 || v.every((x) => x === 'no');
 		const any = v.includes('yes');
 		if (!this.d.policyAllows() || !this.d.settingOn() || (!any && allNo)) {
-			if (this.link.running) await this.link.apply(false).catch(() => undefined);
+			// A printer left in the system from an earlier run goes too
+			if (!this.link.running && !this.outChecked && (await this.link.start()) && !this.link.registered) this.link.stop();
+			this.outChecked = true;
+			if (this.link.running) {
+				const st = await this.link.apply(false, admin).catch((e: Error): PrinterStatus => ({ state: 'stuck', message: e.message }));
+				if (st.state === 'stuck') {
+					// Never quietly: the printer is still there, and Settings has the one action that removes it
+					const name = st.name ?? PRINTER_NAME;
+					this.status = { state: 'stuck', name };
+					this.d.warn('fax.printer_stuck', (st.message ?? '').slice(0, 300));
+					if (!this.toldStuck) {
+						this.toldStuck = true;
+						this.notify(this.d.tr()('desktop.fax_settings_title'), this.d.tr()('desktop.fax_state_stuck', { name }), () => this.d.openSettings());
+					}
+					return;
+				}
+			}
+			this.toldStuck = false;
 			this.link.stop();
 			this.list = [];
 			this.status = { state: !this.d.policyAllows() ? 'policy-off' : !this.d.settingOn() ? 'off' : 'signed-out' };

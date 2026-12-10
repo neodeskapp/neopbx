@@ -212,13 +212,16 @@ async function main(): Promise<void> {
 		const text =
 			st.state === 'ready'
 				? tr(faxReadyKey(navigator.platform), { name: st.name })
-				: st.state === 'failed'
-					? tr('desktop.fax_state_failed', { reason: st.message || '-' })
-					: st.state === 'off'
-						? ''
-						: tr(FAX_STATE_KEY[st.state]);
+				: st.state === 'stuck'
+					? tr('desktop.fax_state_stuck', { name: st.name })
+					: st.state === 'failed'
+						? tr('desktop.fax_state_failed', { reason: st.message || '-' })
+						: st.state === 'off'
+							? ''
+							: tr(FAX_STATE_KEY[st.state]);
 		$('fax-state').textContent = text;
-		$('fax-setup').hidden = !(st.state === 'missing' || st.state === 'needs-admin' || st.state === 'failed');
+		$('fax-setup').hidden = !(st.state === 'missing' || st.state === 'needs-admin' || st.state === 'failed' || st.state === 'stuck');
+		$('fax-setup').textContent = st.state === 'stuck' ? tr('desktop.fax_remove') : tr('desktop.fax_setup');
 	};
 
 	const loadSettings = async () => {

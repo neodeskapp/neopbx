@@ -38,13 +38,91 @@ func main() {
 		os.Exit(serveCmd(os.Args[2:]))
 	case "remove":
 		os.Exit(removeCmd(os.Args[2:]))
+	case "add":
+		os.Exit(addCmd(os.Args[2:]))
 	}
 	usage()
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: neopbx-fax-printer run --dir DIR | serve --port N --secret S | remove --dir DIR")
+	fmt.Fprintln(os.Stderr, "usage: neopbx-fax-printer run --dir DIR | add --dir DIR [--admin] [--account NAME] | remove --dir DIR [--admin] | serve --port N --secret S")
 	os.Exit(2)
+}
+
+// control keeps the printer of a folder in the system. On Linux and macOS
+// CUPS's queue carries the secret in its address: a new one each time the
+// queue goes in (served at once through serve), none kept while it is out.
+func control(dir string, st *faxprinter.State, reg faxprinter.Registration, manage bool, serve func(string)) *faxprinter.Control {
+	c := &faxprinter.Control{Setup: setup(dir), Reg: reg, Manage: manage,
+		OnRegistered: func(in bool, queue string) {
+			if st.Registered != in || st.Queue != queue {
+				st.Registered, st.Queue = in, queue
+				_ = faxprinter.SaveState(dir, *st)
+			}
+		}}
+	if runtime.GOOS == "windows" || !manage {
+		return c
+	}
+	c.Fresh = func() string {
+		st.Secret = faxprinter.NewSecret()
+		_ = faxprinter.SaveState(dir, *st)
+		serve(st.Secret)
+		return st.Secret
+	}
+	c.Forget = func() {
+		st.Secret = ""
+		_ = faxprinter.SaveState(dir, *st)
+		serve("")
+	}
+	if !st.Registered && st.Secret != "" {
+		c.Forget()
+		c.Reg.Secret = ""
+	}
+	return c
+}
+
+// addCmd puts the printer of a folder into the system, as the app does at
+// sign-in. An administrator may set it up for another Windows account
+// (--account) with that account's folder: what the admin prompt of the
+// account's own app does.
+func addCmd(args []string) int {
+	fs := flag.NewFlagSet("add", flag.ExitOnError)
+	dir := fs.String("dir", "", "the printer's folder in the app's data")
+	admin := fs.Bool("admin", false, "ask for the system's admin prompt")
+	acct := fs.String("account", "", "Windows: the account the printer is for (run as an administrator)")
+	_ = fs.Parse(args)
+	if *dir == "" {
+		usage()
+	}
+	st, err := faxprinter.LoadState(*dir)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		return 1
+	}
+	reg := registration(st)
+	if *acct != "" {
+		if runtime.GOOS != "windows" {
+			fmt.Fprintln(os.Stderr, "--account is for Windows")
+			return 2
+		}
+		sid, err := faxprinter.AccountSID(*acct)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			return 1
+		}
+		reg.User, reg.SID = *acct, sid
+	}
+	return report(control(*dir, &st, reg, true, func(string) {}).Apply(true, *admin), faxprinter.StateReady)
+}
+
+// report prints the printer's state as JSON; the exit code is 0 for the wanted state, 3 otherwise.
+func report(st faxprinter.Status, want string) int {
+	b, _ := json.Marshal(st)
+	fmt.Println(string(b))
+	if st.State != want {
+		return 3
+	}
+	return 0
 }
 
 // account is the person who runs the printer: the name without a Windows domain.
@@ -141,32 +219,7 @@ func runCmd(args []string) int {
 		_ = os.MkdirAll(filepath.Dir(sp.File), 0o700)
 		go sp.Run(stop)
 	}
-	s.Control = &faxprinter.Control{Setup: setup(*dir), Reg: registration(st), Manage: *manage,
-		OnRegistered: func(in bool, queue string) {
-			if st.Registered != in || st.Queue != queue {
-				st.Registered, st.Queue = in, queue
-				_ = faxprinter.SaveState(*dir, st)
-			}
-		}}
-	if runtime.GOOS != "windows" && *manage {
-		// CUPS's queue carries the secret in its address: a new one each time
-		// the queue goes in, none kept while it is out
-		s.Control.Fresh = func() string {
-			st.Secret = faxprinter.NewSecret()
-			_ = faxprinter.SaveState(*dir, st)
-			s.SetSecret(st.Secret)
-			return st.Secret
-		}
-		s.Control.Forget = func() {
-			st.Secret = ""
-			_ = faxprinter.SaveState(*dir, st)
-			s.SetSecret("")
-		}
-		if !st.Registered && st.Secret != "" {
-			s.Control.Forget()
-			s.Control.Reg.Secret = ""
-		}
-	}
+	s.Control = control(*dir, &st, registration(st), *manage, s.SetSecret)
 	hello, _ := json.Marshal(map[string]any{"port": port, "token": s.AppToken, "registered": st.Registered})
 	fmt.Println(string(hello))
 	// Gone with the app: its end of standard input closes
@@ -206,6 +259,7 @@ func serveCmd(args []string) int {
 func removeCmd(args []string) int {
 	fs := flag.NewFlagSet("remove", flag.ExitOnError)
 	dir := fs.String("dir", "", "the printer's folder in the app's data")
+	admin := fs.Bool("admin", false, "ask for the system's admin prompt")
 	_ = fs.Parse(args)
 	if *dir == "" {
 		usage()
@@ -219,14 +273,14 @@ func removeCmd(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	if err := setup(*dir).Remove(registration(st)); err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
+	out := control(*dir, &st, registration(st), true, func(string) {}).Apply(false, *admin)
+	if out.State != faxprinter.StateOff {
+		return report(out, faxprinter.StateOff)
 	}
 	// The printer is out: its secret and spool go too
 	if err := faxprinter.Forget(*dir); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	return 0
+	return report(out, faxprinter.StateOff)
 }

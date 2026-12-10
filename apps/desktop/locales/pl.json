@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} jest gotowa. Wydruki czekają w kolejce drukowania, gdy NeoPBX jest zamknięty.",
 	"desktop.fax_state_ready_open": "{name} jest gotowa. Drukuj na niej, gdy NeoPBX jest otwarty.",
 	"desktop.fax_state_missing": "Drukarka nie jest jeszcze skonfigurowana.",
+	"desktop.fax_state_stuck": "{name} nadal jest wśród drukarek tego komputera: twoje konto nie może jej usunąć.",
+	"desktop.fax_remove": "Usuń drukarkę",
 	"desktop.fax_state_needs_admin": "Twoje konto nie może dodawać drukarek. Administrator może raz na to zezwolić.",
 	"desktop.fax_state_no_spooler": "Ten komputer nie ma systemu drukowania. Zainstaluj CUPS, aby używać drukarki faksu.",
 	"desktop.fax_state_signed_out": "Drukarka pojawi się, gdy zalogujesz się w systemie telefonicznym, z którego możesz wysyłać faksy.",

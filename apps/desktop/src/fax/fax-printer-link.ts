@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 export interface PrinterStatus {
-	state: 'ready' | 'missing' | 'needs-admin' | 'no-spooler' | 'off' | 'failed' | 'cancelled';
+	state: 'ready' | 'missing' | 'needs-admin' | 'no-spooler' | 'off' | 'failed' | 'cancelled' | 'stuck';
 	name?: string;
 	message?: string;
 }
@@ -47,6 +47,7 @@ export class PrinterLink {
 	private base = '';
 	private token = '';
 	private stopping = false;
+	private wasRegistered = false;
 	private events: AbortController | null = null;
 
 	constructor(
@@ -59,6 +60,11 @@ export class PrinterLink {
 
 	get running(): boolean {
 		return !!this.child && !!this.base;
+	}
+
+	/** Whether the printer was in the system when the program started (its state file says so). */
+	get registered(): boolean {
+		return this.wasRegistered;
 	}
 
 	/** Starts the program and waits for its first line. */
@@ -79,7 +85,7 @@ export class PrinterLink {
 			this.base = '';
 			this.events?.abort();
 		});
-		const hello = await new Promise<{ port: number; token: string } | null>((resolve) => {
+		const hello = await new Promise<{ port: number; token: string; registered: boolean } | null>((resolve) => {
 			let buf = '';
 			const timer = setTimeout(() => resolve(null), 20_000);
 			child.stdout?.on('data', (d: Buffer) => {
@@ -88,8 +94,8 @@ export class PrinterLink {
 				if (nl < 0) return;
 				clearTimeout(timer);
 				try {
-					const v = JSON.parse(buf.slice(0, nl)) as { port?: unknown; token?: unknown };
-					resolve(typeof v.port === 'number' && typeof v.token === 'string' ? { port: v.port, token: v.token } : null);
+					const v = JSON.parse(buf.slice(0, nl)) as { port?: unknown; token?: unknown; registered?: unknown };
+					resolve(typeof v.port === 'number' && typeof v.token === 'string' ? { port: v.port, token: v.token, registered: v.registered === true } : null);
 				} catch {
 					resolve(null);
 				}
@@ -100,6 +106,7 @@ export class PrinterLink {
 			child.kill();
 			return false;
 		}
+		this.wasRegistered = hello.registered;
 		this.base = `http://127.0.0.1:${hello.port}/app`;
 		this.token = hello.token;
 		void this.listen();

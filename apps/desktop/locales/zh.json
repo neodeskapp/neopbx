@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} 已就绪。NeoPBX 关闭时，打印件会在打印队列中等待。",
 	"desktop.fax_state_ready_open": "{name} 已就绪。请在 NeoPBX 打开时打印到它。",
 	"desktop.fax_state_missing": "打印机尚未设置。",
+	"desktop.fax_state_stuck": "{name} 仍在这台电脑的打印机中：你的账户无权移除它。",
+	"desktop.fax_remove": "移除打印机",
 	"desktop.fax_state_needs_admin": "你的账户不能添加打印机。管理员可以允许一次。",
 	"desktop.fax_state_no_spooler": "这台电脑没有打印系统。请安装 CUPS 以使用传真打印机。",
 	"desktop.fax_state_signed_out": "登录到可以发送传真的电话系统后，打印机就会出现。",

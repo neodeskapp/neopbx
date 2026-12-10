@@ -66,5 +66,6 @@ export const faxReadyKey = (platform: string): 'desktop.fax_state_ready' | 'desk
 /** The printer's state, for the settings: one sentence and, where it helps, one action. */
 export type FaxPrinterStatus =
 	| { state: 'ready'; name: string }
+	| { state: 'stuck'; name: string }
 	| { state: 'missing' | 'needs-admin' | 'no-spooler' | 'signed-out' | 'off' | 'policy-off' | 'busy' }
 	| { state: 'failed'; message: string };

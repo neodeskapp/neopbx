@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} is klaar. Afdrukken wachten in de afdrukwachtrij zolang NeoPBX gesloten is.",
 	"desktop.fax_state_ready_open": "{name} is klaar. Druk erop af terwijl NeoPBX open is.",
 	"desktop.fax_state_missing": "De printer is nog niet ingesteld.",
+	"desktop.fax_state_stuck": "{name} staat nog bij de printers van deze computer: je account mag hem niet verwijderen.",
+	"desktop.fax_remove": "Printer verwijderen",
 	"desktop.fax_state_needs_admin": "Je account mag geen printers toevoegen. Een beheerder kan het één keer toestaan.",
 	"desktop.fax_state_no_spooler": "Deze computer heeft geen afdruksysteem. Installeer CUPS om de faxprinter te gebruiken.",
 	"desktop.fax_state_signed_out": "De printer verschijnt zodra je bent aangemeld bij een telefoonsysteem waarvan je faxen mag versturen.",

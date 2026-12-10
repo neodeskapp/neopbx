@@ -128,6 +128,8 @@
 	"desktop.fax_state_ready": "{name} est prête. Les impressions attendent dans la file d'impression tant que NeoPBX est fermé.",
 	"desktop.fax_state_ready_open": "{name} est prête. Imprime vers elle pendant que NeoPBX est ouvert.",
 	"desktop.fax_state_missing": "L'imprimante n'est pas encore installée.",
+	"desktop.fax_state_stuck": "{name} figure toujours parmi les imprimantes de cet ordinateur : ton compte ne peut pas la supprimer.",
+	"desktop.fax_remove": "Supprimer l'imprimante",
 	"desktop.fax_state_needs_admin": "Votre compte ne peut pas ajouter d'imprimantes. Un administrateur peut l'autoriser une fois.",
 	"desktop.fax_state_no_spooler": "Cet ordinateur n'a pas de système d'impression. Installez CUPS pour utiliser l'imprimante fax.",
 	"desktop.fax_state_signed_out": "L'imprimante apparaît dès que vous êtes connecté à un système téléphonique où vous pouvez envoyer des fax.",
