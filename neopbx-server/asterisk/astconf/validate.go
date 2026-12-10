@@ -42,6 +42,7 @@ var (
 	reExtension       = regexp.MustCompile(`^[0-9]{1,20}$`)
 	reNumber          = regexp.MustCompile(`^\+?[0-9]{1,20}$`)
 	reEmergencyNumber = regexp.MustCompile(`^[0-9]{1,15}$`)
+	reEmergencyAlias  = regexp.MustCompile(`^\+?[0-9]{1,15}$`)
 	reCountry         = regexp.MustCompile(`^[A-Z]{2}$`)
 	reModule          = regexp.MustCompile(`^[a-z0-9_]{1,64}$`)
 	reMOHName         = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,39}$`)
@@ -329,8 +330,8 @@ func Validate(cfg Config) error {
 
 	e := cfg.Emergency
 	for i, country := range e.Countries {
-		if _, ok := emergencyNumbers[country]; !ok {
-			c.add(fmt.Sprintf("emergency.countries[%d]", i), "no emergency numbers known for %q", country)
+		if emergencyPlan(country) == nil {
+			c.add(fmt.Sprintf("emergency.countries[%d]", i), "no number plan with emergency numbers for %q", country)
 		}
 	}
 	for i, n := range e.Numbers {
@@ -349,8 +350,8 @@ func Validate(cfg Config) error {
 	}
 	for _, a := range sortedKeys(e.Aliases) {
 		n := e.Aliases[a]
-		if !reEmergencyNumber.MatchString(a) || !reEmergencyNumber.MatchString(n) {
-			c.add("emergency.aliases", "%q and %q must be 1 to 15 digits", a, n)
+		if !reEmergencyAlias.MatchString(a) || !reEmergencyNumber.MatchString(n) {
+			c.add("emergency.aliases", "%q must be 1 to 15 digits with an optional leading +, %q 1 to 15 digits", a, n)
 		}
 	}
 

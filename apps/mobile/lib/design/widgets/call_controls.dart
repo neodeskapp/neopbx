@@ -17,6 +17,7 @@ class CallControl extends StatelessWidget {
     this.labelWidget,
     this.size = NeoSize.control,
     this.labelWidth,
+    this.whyOff,
   });
 
   final IconData icon;
@@ -35,14 +36,26 @@ class CallControl extends StatelessWidget {
   /// The room for the word under it: the key's column in a grid.
   final double? labelWidth;
 
+  /// Why it is off while [onPressed] is null, on hover and to a screen
+  /// reader.
+  final String? whyOff;
+
   @override
   Widget build(BuildContext context) {
+    final why = onPressed == null ? whyOff : null;
+    final control = _control(context, why);
+    // The screen reader hears the reason as the key's hint.
+    return why == null ? control : Tooltip(message: why, excludeFromSemantics: true, child: control);
+  }
+
+  Widget _control(BuildContext context, String? why) {
     final c = context.neo;
     final isOn = on ?? false;
-    final iconSize = (24 * size / NeoSize.control).clamp(20.0, 30.0);
+    final iconSize = (24 * size / NeoSize.control).clamp(20.0, 32.0);
     return NeoPressable(
       onPressed: onPressed,
       semanticLabel: label,
+      semanticHint: why,
       toggled: on,
       builder: (context, state) {
         final duration = context.reduceMotion ? Duration.zero : NeoMotion.fill;

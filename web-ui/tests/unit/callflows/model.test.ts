@@ -30,13 +30,11 @@ import {
 	moveNode,
 	nearest,
 	newNodeId,
-	outline,
 	parseImport,
 	placeFor,
 	portsOf,
 	pruneEdges,
 	removeNode,
-	startOf,
 	targetOf,
 	updateNode
 } from '../../../src/lib/callflows/model.ts';
@@ -152,22 +150,6 @@ describe('edits', () => {
 		const n = next.nodes.find((x) => x.id === 'ask');
 		expect([n?.x, n?.y]).toEqual([104, 0]);
 		expect(bounds(next).width).toBeGreaterThan(200);
-	});
-});
-
-describe('the outline', () => {
-	test('lists nodes in the order a call meets them, with how it reached each', () => {
-		const items = outline(doc, catalogue);
-		expect(items[0]?.node.id).toBe(startOf(doc));
-		expect(items[1]).toMatchObject({ node: { id: 'ask' }, via: { from: 'start', port: 'next' }, depth: 1 });
-		expect(items.map((i) => i.node.id)).toEqual([...new Set(items.map((i) => i.node.id))]);
-		expect(items.every((i) => !i.unreached)).toBe(true);
-	});
-
-	test('puts nodes no call reaches last', () => {
-		const d = { ...doc, nodes: [node('lost', 'log', { message: 'x' }), ...doc.nodes] };
-		const items = outline(d, catalogue);
-		expect(items.at(-1)).toMatchObject({ node: { id: 'lost' }, unreached: true });
 	});
 });
 

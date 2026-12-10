@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -25,5 +27,15 @@ func TestDesktopShotWithoutFolderTakesNoPicture(t *testing.T) {
 	c.desktopShot(rec, httptest.NewRequest(http.MethodPost, "/step/desktop-shot", strings.NewReader(`{"name":"desktop-call"}`)))
 	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"ok":true`) {
 		t.Fatalf("got %d %s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestDrawnPictureIsASquarePNG(t *testing.T) {
+	img, err := png.Decode(bytes.NewReader(drawnPicture()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b := img.Bounds(); b.Dx() != 256 || b.Dy() != 256 {
+		t.Fatalf("picture is %v", b)
 	}
 }
