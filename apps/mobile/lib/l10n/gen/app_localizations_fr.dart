@@ -1559,6 +1559,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get desktopSessionsThisComputer => 'Cet ordinateur';
 
   @override
+  String get desktopShortcutCallSelection => 'Appeler le numéro sélectionné';
+
+  @override
+  String get desktopShortcutCopy => 'Copiez un numéro dans n\'importe quel programme et appuyez sur le raccourci.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Ce raccourci ne fonctionne pas. Utilisez une touche de modification comme Ctrl, Alt ou Maj avec une touche, par exemple Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Aucun';
+
+  @override
+  String get desktopShortcutPress => 'Appuyez sur les touches, ou Retour arrière pour aucun';
+
+  @override
+  String get desktopShortcutSelect =>
+      'Sélectionnez un numéro dans n\'importe quel programme et appuyez sur le raccourci.';
+
+  @override
+  String get desktopShortcutTaken => 'Un autre programme utilise ce raccourci. Choisissez-en un autre.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Ce bureau ne laisse aucune app avoir de raccourcis quand un autre programme est au premier plan.';
+
+  @override
+  String get desktopShortcutsTitle => 'Clavier';
+
+  @override
   String get desktopSignOutComputer => 'Se déconnecter de cet ordinateur';
 
   @override

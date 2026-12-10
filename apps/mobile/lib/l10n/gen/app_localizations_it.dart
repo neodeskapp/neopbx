@@ -1556,6 +1556,35 @@ class AppLocalizationsIt extends AppLocalizations {
   String get desktopSessionsThisComputer => 'Questo computer';
 
   @override
+  String get desktopShortcutCallSelection => 'Chiama il numero selezionato';
+
+  @override
+  String get desktopShortcutCopy => 'Copia un numero in qualsiasi programma e premi la scorciatoia.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'Questa scorciatoia non funziona. Usa un tasto modificatore come Ctrl, Alt o Maiusc con un tasto, per esempio Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'Nessuna';
+
+  @override
+  String get desktopShortcutPress => 'Premi i tasti, o Backspace per nessuna';
+
+  @override
+  String get desktopShortcutSelect => 'Seleziona un numero in qualsiasi programma e premi la scorciatoia.';
+
+  @override
+  String get desktopShortcutTaken => 'Un altro programma usa questa scorciatoia. Scegline un\'altra.';
+
+  @override
+  String get desktopShortcutWayland =>
+      'Questo desktop non dà scorciatoie alle app mentre un altro programma è in primo piano.';
+
+  @override
+  String get desktopShortcutsTitle => 'Tastiera';
+
+  @override
   String get desktopSignOutComputer => 'Esci da questo computer';
 
   @override

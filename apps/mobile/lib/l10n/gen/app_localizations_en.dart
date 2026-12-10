@@ -1551,6 +1551,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopSessionsThisComputer => 'This computer';
 
   @override
+  String get desktopShortcutCallSelection => 'Call the selected number';
+
+  @override
+  String get desktopShortcutCopy => 'Copy a number in any program and press the shortcut.';
+
+  @override
+  String get desktopShortcutInvalid =>
+      'This shortcut does not work. Use a modifier such as Ctrl, Alt or Shift with one key, like Ctrl+Shift+D.';
+
+  @override
+  String get desktopShortcutNone => 'None';
+
+  @override
+  String get desktopShortcutPress => 'Press the keys, or Backspace for none';
+
+  @override
+  String get desktopShortcutSelect => 'Select a number in any program and press the shortcut.';
+
+  @override
+  String get desktopShortcutTaken => 'Another program uses this shortcut. Choose another one.';
+
+  @override
+  String get desktopShortcutWayland => 'This desktop lets no app have shortcuts while another program is in front.';
+
+  @override
+  String get desktopShortcutsTitle => 'Keyboard';
+
+  @override
   String get desktopSignOutComputer => 'Sign out of this computer';
 
   @override
