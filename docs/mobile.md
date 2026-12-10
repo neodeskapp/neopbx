@@ -886,7 +886,9 @@ Who else can use the install key and the session on the same computer:
   macOS a notification of the Notification Center with the same two actions
   (`CallNotificationsPlugin`); on Windows the taskbar button flashes until the person looks. The
   system's toasts on Windows need the app's id on a Start menu shortcut, which the installer
-  makes. In front, the strip shows the call and nothing else does.
+  makes. In front, the strip shows the call and nothing else does. When another call rings in
+  place of the first, the notification is replaced and names it, so Answer answers the call it
+  names; a click on a notification the call outran does nothing.
 - **Do not disturb**: while the computer's do not disturb or Focus is on, a call rings silently
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as

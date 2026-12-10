@@ -195,6 +195,35 @@ void main() {
       expect(notifier.shown, isEmpty);
     });
 
+    test('when another call rings in place of the first, the notification names it, and Answer answers it', () async {
+      calls.set(CallSamples.incoming);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      // The first caller gives up while a second rings.
+      calls.set(
+        const CallViewState(
+          party: CallParty(name: 'Lea Brandt', number: '202'),
+          phase: CallPhase.incoming,
+        ),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(notifier.shown, hasLength(2));
+      expect(notifier.shown.last, startsWith('Lea Brandt|202'));
+      notifier.act(CallNotificationAction.answer);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(calls.done, ['answer']);
+    });
+
+    test('a click on a notification the call outran does nothing', () async {
+      calls.set(CallSamples.incoming);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      calls.set(null);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      notifier.act(CallNotificationAction.answer);
+      notifier.act(CallNotificationAction.decline);
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+      expect(calls.done, isEmpty);
+    });
+
     test('Decline from the notification declines the call', () async {
       calls.set(CallSamples.incoming);
       await Future<void>.delayed(const Duration(milliseconds: 10));

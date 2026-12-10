@@ -256,21 +256,28 @@ final appInFrontProvider = Provider<bool Function()>(
 final callNotificationsProvider = Provider<void>((ref) {
   if (!isDesktopPlatform) return;
   final notifier = ref.watch(callNotifierProvider);
-  var shown = false;
+  // The ringing call the notification names, null while none shows. When
+  // another call rings in its place (the first caller gave up, a second
+  // rang meanwhile), the notification is replaced, so Answer always answers
+  // the call it names.
+  String? shownFor;
   final sub = notifier.actions.listen((action) {
-    final actions = ref.read(callStateSourceProvider).actions;
+    final source = ref.read(callStateSourceProvider);
+    // A click on a notification the call outran does nothing.
+    if (source.current?.phase != CallPhase.incoming) return;
     switch (action) {
       case CallNotificationAction.answer:
-        actions.answer();
+        source.actions.answer();
       case CallNotificationAction.decline:
-        actions.decline();
+        source.actions.decline();
     }
   });
   ref.onDispose(sub.cancel);
   ref.listen<CallViewState?>(currentCallProvider.select((c) => c.value), (prev, next) {
     final ringing = next != null && next.phase == CallPhase.incoming;
-    if (ringing && !shown && !ref.read(appInFrontProvider)()) {
-      shown = true;
+    final key = ringing ? '${next.party.number}|${next.party.name}|${next.line ?? ''}' : null;
+    if (ringing && key != shownFor && (shownFor != null || !ref.read(appInFrontProvider)())) {
+      shownFor = key;
       final l10n = pushL10n(ref.read(localeProvider).value);
       final party = next.party;
       final body = [
@@ -285,8 +292,8 @@ final callNotificationsProvider = Provider<void>((ref) {
           decline: l10n.decline,
         ),
       );
-    } else if (!ringing && shown) {
-      shown = false;
+    } else if (!ringing && shownFor != null) {
+      shownFor = null;
       unawaited(notifier.close());
     }
   });
