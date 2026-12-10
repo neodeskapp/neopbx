@@ -1496,6 +1496,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get deleteLabel => 'Xóa';
 
   @override
+  String get desktopLinkEmergency => 'Đây là số khẩn cấp. Hãy kiểm tra trước khi gọi.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Từ liên kết $scheme';
   }

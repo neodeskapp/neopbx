@@ -1493,6 +1493,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get deleteLabel => 'ลบ';
 
   @override
+  String get desktopLinkEmergency => 'นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'จากลิงก์ $scheme';
   }

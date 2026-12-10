@@ -444,6 +444,7 @@
   "dayWednesday": "Woensdag",
   "decline": "Weigeren",
   "deleteLabel": "Verwijderen",
+  "desktopLinkEmergency": "Dit is een alarmnummer. Controleer het voordat je belt.",
   "desktopLinkFrom": "Van een {scheme}-link",
   "desktopLinkNoSystem": "Voeg eerst een telefooncentrale toe en open de link daarna opnieuw.",
   "desktopLinkPrefill": "In kiestoetsen zetten",

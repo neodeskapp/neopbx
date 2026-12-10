@@ -1203,6 +1203,10 @@ class MobileCallService implements CallStateSource, CallActions, CallStarter {
   @override
   Future<void> call(String target) => _startCall(target);
 
+  /// The emergency number [number] is, by the phone systems' lists
+  /// (`GET /api/emergency`) and the country's numbers; null for any other.
+  Future<String?> emergencyNumberOf(String number) => _matchEmergency(number);
+
   /// The emergency number [target] is, by the phone systems' lists and the
   /// country's numbers; null for any other number.
   Future<String?> _matchEmergency(String target, {_SystemSlot? slot}) async {

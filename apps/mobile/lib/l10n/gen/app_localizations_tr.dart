@@ -1497,6 +1497,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get deleteLabel => 'Sil';
 
   @override
+  String get desktopLinkEmergency => 'Bu bir acil durum numarası. Aramadan önce kontrol et.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '$scheme bağlantısından';
   }

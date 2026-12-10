@@ -1501,6 +1501,9 @@ class AppLocalizationsHu extends AppLocalizations {
   String get deleteLabel => 'Törlés';
 
   @override
+  String get desktopLinkEmergency => 'Ez egy segélyhívó szám. Hívás előtt ellenőrizd.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Ebből: $scheme hivatkozás';
   }

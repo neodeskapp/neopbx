@@ -2191,6 +2191,10 @@
   "@deleteLabel": {
     "description": "Product key chat.delete"
   },
+  "desktopLinkEmergency": "This is an emergency number. Check it before you call.",
+  "@desktopLinkEmergency": {
+    "description": "Product key mobile.desktop.link_emergency"
+  },
   "desktopLinkFrom": "From a {scheme} link",
   "@desktopLinkFrom": {
     "description": "Product key mobile.desktop.link_from",

@@ -6119,6 +6119,7 @@
       "source_personal": "Henkilökohtainen puhelinluettelo"
     },
     "desktop": {
+      "link_emergency": "Tämä on hätänumero. Tarkista se ennen soittamista.",
       "link_from": "Linkistä {scheme}",
       "link_no_system": "Lisää ensin puhelinjärjestelmä ja avaa linkki sitten uudelleen.",
       "link_prefill": "Lisää numeronäppäimistöön",

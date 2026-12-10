@@ -6119,6 +6119,7 @@
       "source_personal": "Annuaire personnel"
     },
     "desktop": {
+      "link_emergency": "C'est un numéro d'urgence. Vérifiez-le avant d'appeler.",
       "link_from": "Depuis un lien {scheme}",
       "link_no_system": "Ajoutez d’abord un système téléphonique, puis rouvrez le lien.",
       "link_prefill": "Mettre dans le clavier",

@@ -6119,6 +6119,7 @@
       "source_personal": "个人通讯录"
     },
     "desktop": {
+      "link_emergency": "这是紧急号码。拨打前请核对。",
       "link_from": "来自 {scheme} 链接",
       "link_no_system": "请先添加电话系统，然后重新打开链接。",
       "link_prefill": "填入拨号盘",

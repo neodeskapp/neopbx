@@ -1495,6 +1495,9 @@ class AppLocalizationsNb extends AppLocalizations {
   String get deleteLabel => 'Slett';
 
   @override
+  String get desktopLinkEmergency => 'Dette er et nødnummer. Sjekk det før du ringer.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Fra en $scheme-lenke';
   }

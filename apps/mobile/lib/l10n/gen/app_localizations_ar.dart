@@ -1494,6 +1494,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get deleteLabel => 'حذف';
 
   @override
+  String get desktopLinkEmergency => 'هذا رقم طوارئ. تحقق منه قبل الاتصال.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'من رابط $scheme';
   }

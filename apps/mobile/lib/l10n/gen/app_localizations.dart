@@ -2803,6 +2803,12 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get deleteLabel;
 
+  /// Product key mobile.desktop.link_emergency
+  ///
+  /// In en, this message translates to:
+  /// **'This is an emergency number. Check it before you call.'**
+  String get desktopLinkEmergency;
+
   /// Product key mobile.desktop.link_from
   ///
   /// In en, this message translates to:

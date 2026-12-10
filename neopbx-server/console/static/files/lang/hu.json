@@ -6119,6 +6119,7 @@
       "source_personal": "Személyes telefonkönyv"
     },
     "desktop": {
+      "link_emergency": "Ez egy segélyhívó szám. Hívás előtt ellenőrizd.",
       "link_from": "Ebből: {scheme} hivatkozás",
       "link_no_system": "Előbb adj hozzá egy telefonrendszert, aztán nyisd meg újra a linket.",
       "link_prefill": "Beírás a tárcsázóba",

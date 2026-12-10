@@ -444,6 +444,7 @@
   "dayWednesday": "Středa",
   "decline": "Odmítnout",
   "deleteLabel": "Smazat",
+  "desktopLinkEmergency": "Toto je tísňové číslo. Před voláním ho zkontrolujte.",
   "desktopLinkFrom": "Z odkazu {scheme}",
   "desktopLinkNoSystem": "Nejdřív přidej telefonní systém a pak odkaz otevři znovu.",
   "desktopLinkPrefill": "Vložit do číselníku",

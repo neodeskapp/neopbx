@@ -1497,6 +1497,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get deleteLabel => 'हटाएँ';
 
   @override
+  String get desktopLinkEmergency => 'यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '$scheme लिंक से';
   }

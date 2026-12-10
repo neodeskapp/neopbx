@@ -6119,6 +6119,7 @@
       "source_personal": "Personlig telefonbok"
     },
     "desktop": {
+      "link_emergency": "Det här är ett nödnummer. Kontrollera det innan du ringer.",
       "link_from": "Från en {scheme}-länk",
       "link_no_system": "Lägg först till ett telefonsystem och öppna sedan länken igen.",
       "link_prefill": "Fyll i på knappsatsen",

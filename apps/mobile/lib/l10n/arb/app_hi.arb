@@ -444,6 +444,7 @@
   "dayWednesday": "बुधवार",
   "decline": "अस्वीकार करें",
   "deleteLabel": "हटाएँ",
+  "desktopLinkEmergency": "यह आपातकालीन नंबर है। कॉल करने से पहले इसे जाँच लें।",
   "desktopLinkFrom": "{scheme} लिंक से",
   "desktopLinkNoSystem": "पहले एक फ़ोन सिस्टम जोड़ें, फिर लिंक दोबारा खोलें.",
   "desktopLinkPrefill": "डायल पैड में डालें",

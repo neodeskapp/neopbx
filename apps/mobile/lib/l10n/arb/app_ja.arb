@@ -444,6 +444,7 @@
   "dayWednesday": "水曜日",
   "decline": "拒否",
   "deleteLabel": "削除",
+  "desktopLinkEmergency": "これは緊急番号です。発信する前に確認してください。",
   "desktopLinkFrom": "{scheme} リンクから",
   "desktopLinkNoSystem": "先に電話システムを追加してから、もう一度リンクを開いてください。",
   "desktopLinkPrefill": "ダイヤルパッドに入力",

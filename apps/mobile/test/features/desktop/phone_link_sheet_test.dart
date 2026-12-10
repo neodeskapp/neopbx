@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -41,6 +42,40 @@ void main() {
     await tester.pumpAndSettle();
     expect(starter.calls, ['+493023125417']);
     expect(find.byKey(const ValueKey('phone-link-sheet')), findsNothing);
+  });
+
+  testWidgets('a link to an emergency number says so, and Enter alone calls nobody (#1184)', (tester) async {
+    final starter = _Starter();
+    final container = await pumpApp(
+      tester,
+      overrides: [
+        callStarterProvider.overrideWithValue(starter),
+        emergencyNumberProvider.overrideWithValue((n) async => n == '112' ? '112' : null),
+      ],
+    );
+    final context = container.read(routerProvider).routerDelegate.navigatorKey.currentContext!;
+    unawaited(showPhoneLinkSheet(context, const PhoneLink(number: '112', scheme: 'tel')));
+    await tester.pumpAndSettle();
+    expect(find.text('This is an emergency number. Check it before you call.'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(starter.calls, isEmpty, reason: 'no button has the focus');
+    expect(find.byKey(const ValueKey('phone-link-sheet')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('phone-link-call')));
+    await tester.pumpAndSettle();
+    expect(starter.calls, ['112'], reason: 'a click on Call places it');
+  });
+
+  testWidgets('any other number shows no emergency sentence', (tester) async {
+    final container = await pumpApp(
+      tester,
+      overrides: [
+        callStarterProvider.overrideWithValue(_Starter()),
+        emergencyNumberProvider.overrideWithValue((n) async => n == '112' ? '112' : null),
+      ],
+    );
+    await open(tester, container);
+    expect(find.byKey(const ValueKey('phone-link-emergency')), findsNothing);
   });
 
   testWidgets('a second link while the first is asked does not take its place', (tester) async {

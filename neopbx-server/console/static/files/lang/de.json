@@ -6119,6 +6119,7 @@
       "source_personal": "Persönliches Telefonbuch"
     },
     "desktop": {
+      "link_emergency": "Das ist eine Notrufnummer. Prüfe sie, bevor du anrufst.",
       "link_from": "Aus einem {scheme}-Link",
       "link_no_system": "Füge zuerst eine Telefonanlage hinzu und öffne den Link dann noch einmal.",
       "link_prefill": "Ins Tastenfeld übernehmen",

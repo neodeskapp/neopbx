@@ -1502,6 +1502,9 @@ class AppLocalizationsNl extends AppLocalizations {
   String get deleteLabel => 'Verwijderen';
 
   @override
+  String get desktopLinkEmergency => 'Dit is een alarmnummer. Controleer het voordat je belt.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Van een $scheme-link';
   }

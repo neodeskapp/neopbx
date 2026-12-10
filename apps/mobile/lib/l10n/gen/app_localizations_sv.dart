@@ -1499,6 +1499,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get deleteLabel => 'Ta bort';
 
   @override
+  String get desktopLinkEmergency => 'Det här är ett nödnummer. Kontrollera det innan du ringer.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Från en $scheme-länk';
   }

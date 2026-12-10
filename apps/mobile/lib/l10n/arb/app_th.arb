@@ -444,6 +444,7 @@
   "dayWednesday": "วันพุธ",
   "decline": "ปฏิเสธ",
   "deleteLabel": "ลบ",
+  "desktopLinkEmergency": "นี่คือหมายเลขฉุกเฉิน ตรวจสอบก่อนโทร",
   "desktopLinkFrom": "จากลิงก์ {scheme}",
   "desktopLinkNoSystem": "เพิ่มระบบโทรศัพท์ก่อน แล้วเปิดลิงก์อีกครั้ง",
   "desktopLinkPrefill": "ใส่ลงในแป้นกด",

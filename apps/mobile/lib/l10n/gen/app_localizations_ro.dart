@@ -1500,6 +1500,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get deleteLabel => 'Șterge';
 
   @override
+  String get desktopLinkEmergency => 'Acesta este un număr de urgență. Verifică-l înainte să suni.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Dintr-un link $scheme';
   }

@@ -1490,6 +1490,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get deleteLabel => '삭제';
 
   @override
+  String get desktopLinkEmergency => '긴급 번호입니다. 전화하기 전에 확인하세요.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '$scheme 링크에서';
   }

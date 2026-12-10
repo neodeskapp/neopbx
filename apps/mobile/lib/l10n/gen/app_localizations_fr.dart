@@ -1504,6 +1504,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get deleteLabel => 'Supprimer';
 
   @override
+  String get desktopLinkEmergency => 'C\'est un numéro d\'urgence. Vérifiez-le avant d\'appeler.';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return 'Depuis un lien $scheme';
   }

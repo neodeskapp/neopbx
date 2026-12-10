@@ -444,6 +444,7 @@
   "dayWednesday": "Onsdag",
   "decline": "Avvisa",
   "deleteLabel": "Ta bort",
+  "desktopLinkEmergency": "Det här är ett nödnummer. Kontrollera det innan du ringer.",
   "desktopLinkFrom": "Från en {scheme}-länk",
   "desktopLinkNoSystem": "Lägg först till ett telefonsystem och öppna sedan länken igen.",
   "desktopLinkPrefill": "Fyll i på knappsatsen",

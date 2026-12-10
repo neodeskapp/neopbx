@@ -1490,6 +1490,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get deleteLabel => '削除';
 
   @override
+  String get desktopLinkEmergency => 'これは緊急番号です。発信する前に確認してください。';
+
+  @override
   String desktopLinkFrom(String scheme) {
     return '$scheme リンクから';
   }

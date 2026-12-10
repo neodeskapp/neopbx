@@ -6119,6 +6119,7 @@
       "source_personal": "Książka osobista"
     },
     "desktop": {
+      "link_emergency": "To numer alarmowy. Sprawdź go przed połączeniem.",
       "link_from": "Z linku {scheme}",
       "link_no_system": "Najpierw dodaj system telefoniczny, a potem otwórz link ponownie.",
       "link_prefill": "Wpisz na klawiaturze",

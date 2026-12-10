@@ -840,6 +840,9 @@ Who else can use the install key and the session on the same computer:
   - `tel:`, `callto:` and `sip:` open a sheet with the number, Call and Put in dial pad: a link
     comes from any page, so it never calls without a click. One link is asked at a time: a link
     that arrives while the sheet is open is dropped, so no other number slides in under the click.
+    A link to an emergency number (the phone system's list, `GET /api/emergency`, and the
+    country's numbers) says so on the sheet, and no button has the focus, so Enter alone places
+    no call (#1184).
 - **Start and links in Settings** ("Start and phone links", on a computer only): start at sign-in
   (the `Run` key on Windows, a launch agent on macOS, an XDG autostart entry on Linux, each with
   `--hidden`, which starts the window minimised) and "Open phone links with NeoPBX"
