@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "Enviar faxes de qualquer programa com a impressora NeoPBX Fax",
 	"desktop.fax_setup": "Configurar a impressora",
 	"desktop.fax_state_ready": "{name} está pronta. As impressões esperam na fila de impressão enquanto o NeoPBX está fechado.",
+	"desktop.fax_state_ready_open": "{name} está pronta. Imprime nela enquanto o NeoPBX estiver aberto.",
 	"desktop.fax_state_missing": "A impressora ainda não está configurada.",
 	"desktop.fax_state_needs_admin": "A sua conta não pode adicionar impressoras. Um administrador pode permiti-lo uma vez.",
 	"desktop.fax_state_no_spooler": "Este computador não tem sistema de impressão. Instale o CUPS para usar a impressora de fax.",

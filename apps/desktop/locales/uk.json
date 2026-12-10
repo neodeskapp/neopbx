@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "Надсилати факси з будь-якої програми принтером NeoPBX Fax",
 	"desktop.fax_setup": "Налаштувати принтер",
 	"desktop.fax_state_ready": "{name} готовий. Друк чекає в черзі друку, поки NeoPBX закрито.",
+	"desktop.fax_state_ready_open": "{name} готовий. Друкуй на нього, поки NeoPBX відкритий.",
 	"desktop.fax_state_missing": "Принтер ще не налаштовано.",
 	"desktop.fax_state_needs_admin": "Ваш обліковий запис не може додавати принтери. Адміністратор може дозволити це один раз.",
 	"desktop.fax_state_no_spooler": "На цьому комп'ютері немає системи друку. Установіть CUPS, щоб користуватися факсовим принтером.",

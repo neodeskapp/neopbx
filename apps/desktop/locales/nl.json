@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "Vanuit elk programma faxen versturen met de printer NeoPBX Fax",
 	"desktop.fax_setup": "Printer instellen",
 	"desktop.fax_state_ready": "{name} is klaar. Afdrukken wachten in de afdrukwachtrij zolang NeoPBX gesloten is.",
+	"desktop.fax_state_ready_open": "{name} is klaar. Druk erop af terwijl NeoPBX open is.",
 	"desktop.fax_state_missing": "De printer is nog niet ingesteld.",
 	"desktop.fax_state_needs_admin": "Je account mag geen printers toevoegen. Een beheerder kan het één keer toestaan.",
 	"desktop.fax_state_no_spooler": "Deze computer heeft geen afdruksysteem. Installeer CUPS om de faxprinter te gebruiken.",

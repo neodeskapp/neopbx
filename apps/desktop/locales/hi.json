@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "NeoPBX Fax प्रिंटर से किसी भी प्रोग्राम से फ़ैक्स भेजें",
 	"desktop.fax_setup": "प्रिंटर सेट अप करें",
 	"desktop.fax_state_ready": "{name} तैयार है। NeoPBX बंद होने पर प्रिंट, प्रिंट कतार में इंतज़ार करते हैं।",
+	"desktop.fax_state_ready_open": "{name} तैयार है। NeoPBX खुला रहते हुए इस पर प्रिंट करो।",
 	"desktop.fax_state_missing": "प्रिंटर अभी सेट अप नहीं हुआ है।",
 	"desktop.fax_state_needs_admin": "आपका खाता प्रिंटर नहीं जोड़ सकता। कोई व्यवस्थापक एक बार इसकी अनुमति दे सकता है।",
 	"desktop.fax_state_no_spooler": "इस कंप्यूटर में कोई प्रिंट सिस्टम नहीं है। फ़ैक्स प्रिंटर इस्तेमाल करने के लिए CUPS इंस्टॉल करें।",

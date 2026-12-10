@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "透過印表機 NeoPBX Fax 從任何程式傳送傳真",
 	"desktop.fax_setup": "設定印表機",
 	"desktop.fax_state_ready": "{name} 已就緒。NeoPBX 關閉時，列印件會在列印佇列中等待。",
+	"desktop.fax_state_ready_open": "{name} 已就緒。請在 NeoPBX 開啟時列印到它。",
 	"desktop.fax_state_missing": "印表機尚未設定。",
 	"desktop.fax_state_needs_admin": "你的帳戶不能新增印表機。管理員可以允許一次。",
 	"desktop.fax_state_no_spooler": "這台電腦沒有列印系統。請安裝 CUPS 以使用傳真印表機。",

@@ -72,7 +72,9 @@ printed in parts. Closing the window cancels the printout on screen; a waiting o
 Printing to a phone system you are signed out of keeps the pages in the window and offers **Sign
 in**, which opens that system's window at its sign-in. Printing while NeoPBX is closed leaves the
 printout in the computer's print queue, where it waits until the app runs (CUPS's queue keeps
-trying, `printer-error-policy retry-job`); the app does not start by itself for it (#1081).
+trying, `printer-error-policy retry-job`); the app does not start by itself for it (#1081). On
+Windows the printer writes every printout into the same file, so while the app is closed only the
+last one waits there, and the settings say to print while NeoPBX is open (#1115).
 
 ## What each system needs
 
@@ -82,7 +84,7 @@ trying, `printer-error-policy retry-job`); the app does not start by itself for 
 | macOS | The same CUPS queue, shown as "NeoPBX Fax". macOS's cupsd does not build the driver itself: `lpadmin -m everywhere` builds it from the printer's address without the secret, and the address with the secret goes in over the socket. | Administrators add it without a password. A standard account gets **Set up the printer**, which shows macOS's password dialog once and adds the account to `_lpadmin`. | None: a macOS app is removed by moving it to the Bin, which runs nothing. Turn the printer off in the settings first, or remove it in System Settings, Printers. |
 | Windows 10 and 11 | A printer "NeoPBX Fax" on Windows' own Microsoft Print To PDF driver, whose port is a file in the account's folder (`fax-printer\spool\printout.pdf` in the app's data). The program takes each printout from there and draws its pages with Windows' own PDF renderer (`Windows.Data.Pdf`). Its security descriptor lets only this account print to it. Windows' IPP class driver against the IPP printer was the first choice: Windows adds that printer and renders a printout, but on the GitHub runners its IPP port never sent the job (#1112). | Windows adds local printers only for administrators: the app tries with the account's rights, and when Windows refuses, **Set up the printer** asks for elevation (UAC) once. | Uninstalling runs `neopbx-fax-printer remove`, which removes this account's printer. An update keeps it. |
 
-The builds are unsigned (P60). Nothing of the printer needs a signature: Windows' IPP class driver
+The builds are unsigned (P60). Nothing of the printer needs a signature: Microsoft Print To PDF
 and CUPS's driverless printing are the systems' own. Unsigned builds still bring the warnings of
 [apps.md](apps.md#signing-notarising-and-updates) when they are installed.
 

@@ -4,7 +4,7 @@
  */
 
 import type { HotkeyAction, HotkeyError } from '../hotkey.ts';
-import type { FaxPrinterStatus } from '../fax/fax-view.ts';
+import { faxReadyKey, type FaxPrinterStatus } from '../fax/fax-view.ts';
 import { appApi, setUpTexts, type AppSettings, type CheckResult } from './app-api.ts';
 
 const $ = <E extends HTMLElement>(id: string) => document.getElementById(id) as E;
@@ -211,7 +211,7 @@ async function main(): Promise<void> {
 		if (st.state === 'policy-off') box.checked = false;
 		const text =
 			st.state === 'ready'
-				? tr('desktop.fax_state_ready', { name: st.name })
+				? tr(faxReadyKey(navigator.platform), { name: st.name })
 				: st.state === 'failed'
 					? tr('desktop.fax_state_failed', { reason: st.message || '-' })
 					: st.state === 'off'

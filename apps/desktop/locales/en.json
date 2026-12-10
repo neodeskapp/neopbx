@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "Send faxes from any program with the printer NeoPBX Fax",
 	"desktop.fax_setup": "Set up the printer",
 	"desktop.fax_state_ready": "{name} is ready. Printouts wait in the print queue while NeoPBX is closed.",
+	"desktop.fax_state_ready_open": "{name} is ready. Print to it while NeoPBX is open.",
 	"desktop.fax_state_missing": "The printer is not set up yet.",
 	"desktop.fax_state_needs_admin": "Your account may not add printers. An administrator can allow it once.",
 	"desktop.fax_state_no_spooler": "This computer has no print system. Install CUPS to use the fax printer.",

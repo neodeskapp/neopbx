@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "Lähetä fakseja mistä tahansa ohjelmasta tulostimella NeoPBX Fax",
 	"desktop.fax_setup": "Ota tulostin käyttöön",
 	"desktop.fax_state_ready": "{name} on valmis. Tulosteet odottavat tulostusjonossa, kun NeoPBX on suljettu.",
+	"desktop.fax_state_ready_open": "{name} on valmis. Tulosta siihen, kun NeoPBX on auki.",
 	"desktop.fax_state_missing": "Tulostinta ei ole vielä otettu käyttöön.",
 	"desktop.fax_state_needs_admin": "Tilisi ei saa lisätä tulostimia. Ylläpitäjä voi sallia sen kerran.",
 	"desktop.fax_state_no_spooler": "Tässä tietokoneessa ei ole tulostusjärjestelmää. Asenna CUPS käyttääksesi faksitulostinta.",

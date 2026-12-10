@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FaxApiError, FaxClient } from '../../src/fax/fax-client.ts';
 import { checkFaxNumber, normalDial, numberFromPaste } from '../../src/fax/fax-numbers.ts';
 import { programPath } from '../../src/fax/fax-printer-link.ts';
+import { faxReadyKey } from '../../src/fax/fax-view.ts';
 import { policyPath, readPolicy } from '../../src/managed-policy.ts';
 
 describe('fax numbers', () => {
@@ -112,5 +113,13 @@ describe('the printer program', () => {
 			path.join('/src/apps/desktop', 'build', 'fax-printer', 'mac-arm64', 'neopbx-fax-printer')
 		);
 		expect(programPath({ ...base, env: { NEOPBX_FAX_PRINTER: '/tmp/p' }, platform: 'linux' })).toBe('/tmp/p');
+	});
+});
+
+describe('the ready printer in the settings', () => {
+	it('promises the print queue only where the system keeps printouts', () => {
+		expect(faxReadyKey('Win32')).toBe('desktop.fax_state_ready_open');
+		expect(faxReadyKey('MacIntel')).toBe('desktop.fax_state_ready');
+		expect(faxReadyKey('Linux x86_64')).toBe('desktop.fax_state_ready');
 	});
 });

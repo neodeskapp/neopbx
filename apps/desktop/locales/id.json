@@ -121,6 +121,7 @@
 	"desktop.fax_settings_switch": "Kirim faks dari program apa pun dengan printer NeoPBX Fax",
 	"desktop.fax_setup": "Siapkan printer",
 	"desktop.fax_state_ready": "{name} siap. Cetakan menunggu di antrean cetak selama NeoPBX ditutup.",
+	"desktop.fax_state_ready_open": "{name} siap. Cetak ke sana selagi NeoPBX terbuka.",
 	"desktop.fax_state_missing": "Printer belum disiapkan.",
 	"desktop.fax_state_needs_admin": "Akun Anda tidak boleh menambahkan printer. Administrator dapat mengizinkannya sekali.",
 	"desktop.fax_state_no_spooler": "Komputer ini tidak punya sistem cetak. Pasang CUPS untuk memakai printer faks.",
