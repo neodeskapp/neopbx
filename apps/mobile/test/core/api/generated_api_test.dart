@@ -28,20 +28,10 @@ void main() {
   final source = readText(openApiPath);
   final file = readText(apiDartPath);
 
-  test('the client was made from the current openapi.json', () {
-    expect(
-      file.split('\n').first,
-      openApiHashLine(source),
-      reason: 'neopbx-server/openapi/openapi.json changed: run `dart run tool/gen_api.dart` in apps/mobile',
-    );
-  });
-
-  test('the client is exactly what the generator makes', () {
-    expect(file, generateApi(source));
-  });
-
-  test('a changed description changes the hash line', () {
-    expect(openApiHashLine('$source '), isNot(openApiHashLine(source)));
+  // hook/build.dart writes the client before every flutter test: a file that
+  // differs is one the hook did not write.
+  test('the client is exactly what the generator makes from the current openapi.json', () {
+    expect(file, generateApi(source), reason: 'run `dart run tool/gen_api.dart` in apps/mobile');
   });
 
   test('an operation reads its data into the typed class', () async {

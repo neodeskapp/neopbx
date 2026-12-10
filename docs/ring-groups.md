@@ -141,7 +141,7 @@ and their order. Every change writes an audit entry: `ring_group.created`, `ring
 (`calling.ReleaseDestination`); deleting an extension takes it out of every group.
 
 The command line has the groups `ring-groups`, `paging-groups` and `intercom`
-([cli-reference](cli-reference/index.md)):
+([command reference](https://docs.neopbx.org/command-line/reference)):
 
 ```sh
 neopbx ring-groups create --number 600 --name Support --strategy prioritised_hunt --members 7,8,9

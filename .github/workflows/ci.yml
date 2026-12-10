@@ -2182,9 +2182,9 @@ jobs:
           # The merge commit and its first parent, the base it is tested on
           fetch-depth: 2
 
-      # A pull request that changes the app must bring its generated files
-      # up to date; one that changes only what they are made from (the
-      # server's openapi.json, the language files) is tested against files
+      # A pull request that changes the app must bring its committed
+      # generated files (tokens, languages) up to date; one that changes only
+      # what they are made from (the language files) is tested against files
       # made from it now.
       - name: Did the app change?
         id: changed
@@ -2211,6 +2211,13 @@ jobs:
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
 
+      # Not in git: flutter test writes it through hook/build.dart, but the
+      # analyzer and flutter build (which compiles while hooks run) need it
+      # written first
+      - name: The API client from openapi.json
+        working-directory: apps/mobile
+        run: dart run tool/gen_api.dart
+
       - name: Formatted, and the analyzer finds nothing
         if: matrix.part == 'checks'
         working-directory: apps/mobile
@@ -2218,13 +2225,12 @@ jobs:
           sh tool/format.sh --check
           flutter analyze --fatal-infos
 
-      - name: The generated files are current (tokens, API client, languages)
+      - name: The generated files are current (tokens, languages)
         working-directory: apps/mobile
         env:
           APP_CHANGED: ${{ steps.changed.outputs.app }}
         run: |
           dart run tool/gen_tokens.dart
-          dart run tool/gen_api.dart
           dart run tool/l10n.dart
           flutter gen-l10n
           if ! git diff --quiet -- .; then
@@ -3425,6 +3431,12 @@ jobs:
       - name: Packages
         working-directory: apps/mobile
         run: flutter pub get --enforce-lockfile
+
+      # Not in git; flutter build compiles while hook/build.dart runs, so
+      # write it first
+      - name: The API client from openapi.json
+        working-directory: apps/mobile
+        run: dart run tool/gen_api.dart
 
       - name: iOS simulator build without signing
         working-directory: apps/mobile
