@@ -508,6 +508,9 @@ func (e *Engine) handle(ev asterisk.Event) {
 				return
 			}
 		}
+		if e.discordStray(ev.Channel.ID) {
+			return
+		}
 		e.newCall(ev)
 		return
 	case asterisk.BridgeDestroyed:

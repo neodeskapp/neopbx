@@ -66,6 +66,9 @@ type Fake struct {
 	reloads   []string
 	stalls    map[string]int
 	lost      map[string]int
+	// externalLate makes the next external media channel appear late
+	// (MakeExternalLate).
+	externalLate time.Duration
 	// quiet holds channels whose events no longer reach the
 	// application.
 	quiet map[asterisk.ChannelID]bool

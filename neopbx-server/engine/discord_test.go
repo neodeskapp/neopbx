@@ -952,3 +952,31 @@ func TestARoomThatClosesWhileAsteriskIsAwayLeavesNoChannelBehind(t *testing.T) {
 	w.until("the call to end", w.ended("c1"))
 	w.assertClean()
 }
+
+// Asterisk gets to the audio request only after the engine gave up on it,
+// so closing the room finds no channel to hang up; the channel that comes
+// later is hung up when it enters the application, soon after or long
+// after, and never becomes a call of its own (#1126).
+func TestAnAudioChannelAsteriskMakesLateIsHungUp(t *testing.T) {
+	for _, late := range []time.Duration{4 * time.Second, 15 * time.Second} {
+		t.Run(late.String(), func(t *testing.T) {
+			w := newDiscordWorld(t, supportChannel())
+			w.stopEngine()
+			w.cfg.CommandTimeout = 200 * time.Millisecond
+			w.startEngine()
+			w.ast.MakeExternalLate(late)
+			w.a1.Dial("850")
+			w.until("the call to end", w.ended("c1"))
+			if !strings.Contains(w.said(), "discord.unavailable") {
+				t.Fatalf("alice heard %s", w.said())
+			}
+			w.advance(max(late, discordMediaTimeout) + 2*time.Second)
+			w.settle()
+			if _, ok := w.journal.Get("c2"); ok {
+				t.Fatalf("the late audio channel became a call: %+v", w.call("c2"))
+			}
+			waitTrue(t, "the bot to leave", w.peer.link(0).isClosed)
+			w.assertClean()
+		})
+	}
+}

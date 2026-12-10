@@ -691,7 +691,7 @@ func (e *Engine) discordOpened(r *discordRoom, link DiscordLink, err error) {
 	}
 	st := e.discords()
 	st.seq++
-	r.media = asterisk.ChannelID(fmt.Sprintf("discord-media-%s-%d", r.ch.ID, st.seq))
+	r.media = asterisk.ChannelID(fmt.Sprintf("%s%s-%d", discordMediaPrefix, r.ch.ID, st.seq))
 	st.chans[r.media] = r
 	ctx, cancel := e.command()
 	_, err = e.port.ExternalMedia(ctx, asterisk.ExternalMediaRequest{ID: r.media, Host: link.Address(), Format: format,
@@ -906,6 +906,25 @@ func (e *Engine) discordReconcile() {
 			e.discordMediaUp(r)
 		}
 	}
+}
+
+// discordMediaPrefix starts the id of every room's media channel.
+const discordMediaPrefix = "discord-media-"
+
+// discordStray hangs up a room's media channel that enters the application
+// after the engine forgot it (Asterisk made it long after the request
+// failed), instead of letting it become a call. It reports whether the
+// channel was one.
+func (e *Engine) discordStray(id asterisk.ChannelID) bool {
+	if !strings.HasPrefix(string(id), discordMediaPrefix) {
+		return false
+	}
+	ctx, cancel := e.command()
+	defer cancel()
+	if err := e.port.Hangup(ctx, id, asterisk.CauseNormal); err != nil && !errors.Is(err, asterisk.ErrNotFound) {
+		e.log.Warn("could not hang up a Discord channel's media that came late", "channel", id, "err", err)
+	}
+	return true
 }
 
 // discordReason is the word for a prompt that ends a call into a
