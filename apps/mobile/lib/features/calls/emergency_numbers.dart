@@ -47,6 +47,16 @@ class EmergencyNumbers {
     'VN': {'113', '114', '115'},
   };
 
+  /// The countries a NeoPBX server can be in: its number plans in
+  /// neopbx-server/numbering/countries, whose emergency numbers [byCountry]
+  /// holds the same (emergency_forms_test.dart fails when they differ).
+  static const Set<String> serverCountries = {'DE', 'AT', 'CH'};
+
+  /// Every emergency number of [serverCountries]. A computer knows no
+  /// country of its own, and a person without route.view does not get the
+  /// server's list, so it takes all of them rather than miss one.
+  static final Set<String> serverCountryNumbers = {for (final c in serverCountries) ...byCountry[c]!};
+
   /// ITU-T E.164 country calling codes mapped to ISO 3166-1 alpha-2 countries
   /// in [byCountry] (empty list for other valid calling codes, which still
   /// match [universal] and [extraNumbers]).
@@ -181,8 +191,8 @@ class EmergencyNumbers {
 
   /// Returns the canonical emergency short code (such as `'112'` or `'911'`)
   /// when [input] represents an emergency number under any formatting, URI
-  /// wrapper, international prefix (`+49 112`, `0049 112`), outside-line `0`
-  /// prefix (`0112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
+  /// wrapper, international prefix (`+49 112`, `0049 112`, `+112`), outside-line
+  /// `0` prefix (`0112`, `00049 112`), service prefix (`#31#112`) or pause suffix (`112,1`), or
   /// `null` when [input] is not an emergency number.
   static String? match(String input, {String? countryIso, Iterable<String> extraNumbers = const <String>[]}) {
     final cleaned = normalize(input);
@@ -194,7 +204,15 @@ class EmergencyNumbers {
         if (normalize(raw).isNotEmpty) normalize(raw),
     };
     final localAllowed = _allowedForCountry(iso, extras);
+    // An outside-line '0' may come before any form, also an international
+    // one ("00049112", "000430122"), as the server takes it.
+    return _matchCleaned(cleaned, iso, extras, localAllowed) ??
+        (cleaned.startsWith('0') && cleaned.length > 1
+            ? _matchCleaned(cleaned.substring(1), iso, extras, localAllowed)
+            : null);
+  }
 
+  static String? _matchCleaned(String cleaned, String? iso, Set<String> extras, Set<String> localAllowed) {
     // 1. Direct short-code match (e.g. "112", "911", "000" in AU, "091" in ES).
     if (localAllowed.contains(cleaned)) {
       return cleaned;
@@ -217,6 +235,12 @@ class EmergencyNumbers {
       intlDigits = cleaned.substring(2);
     } else if (cleaned.startsWith('011') && cleaned.length > 3) {
       intlDigits = cleaned.substring(3);
+    }
+
+    // "+112" and "00112": no number of any country is that short, so it is
+    // the emergency number itself.
+    if (intlDigits != null && localAllowed.contains(intlDigits)) {
+      return intlDigits;
     }
 
     if (intlDigits != null && intlDigits.isNotEmpty) {
