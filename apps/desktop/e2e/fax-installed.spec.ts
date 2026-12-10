@@ -129,7 +129,55 @@ test('the installed app puts NeoPBX Fax into the system, with no driver to insta
 	if (!win) expect(list).not.toContain('fax:');
 });
 
+/** The whole screen as a PNG, for the pull request's pictures; never fails the test. */
+function screen(file: string): void {
+	try {
+		if (win)
+			ps(
+				[
+					'Add-Type -AssemblyName System.Windows.Forms, System.Drawing',
+					'$b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds',
+					'$img = New-Object System.Drawing.Bitmap $b.Width, $b.Height',
+					'$g = [System.Drawing.Graphics]::FromImage($img)',
+					'$g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)',
+					`$img.Save('${file}', [System.Drawing.Imaging.ImageFormat]::Png)`
+				].join('\n')
+			);
+		else execFileSync('screencapture', ['-x', file]);
+	} catch (e) {
+		console.log(`no screenshot: ${String(e).slice(0, 200)}`);
+	}
+}
+
+/** The printer in the system's own list of printers, light and dark where the runner lets the theme change. */
+async function printerShots(): Promise<void> {
+	if (!shots) return;
+	for (const dark of [false, true]) {
+		try {
+			if (win) {
+				const v = dark ? 0 : 1;
+				ps(`$k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; Set-ItemProperty $k AppsUseLightTheme ${v}; Set-ItemProperty $k SystemUsesLightTheme ${v}`);
+				spawn('explorer.exe', ['shell:::{A8A91A66-3A7D-4424-8D24-04E180695C7A}'], { stdio: 'ignore' });
+			} else {
+				execFileSync('osascript', ['-e', `tell application "System Events" to tell appearance preferences to set dark mode to ${dark}`], { stdio: 'ignore' });
+				execFileSync('open', ['x-apple.systempreferences:com.apple.Print-Scan-Settings.extension']);
+			}
+		} catch (e) {
+			console.log(`no theme or printer list: ${String(e).slice(0, 200)}`);
+		}
+		await new Promise((r) => setTimeout(r, 6000));
+		screen(path.join(shots, `printers-${process.platform}-${dark ? 'dark' : 'light'}.png`));
+	}
+	try {
+		if (win) ps("$k = 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize'; Set-ItemProperty $k AppsUseLightTheme 1; Set-ItemProperty $k SystemUsesLightTheme 1");
+		else execFileSync('osascript', ['-e', 'tell application "System Events" to tell appearance preferences to set dark mode to false'], { stdio: 'ignore' });
+	} catch {
+		/* the theme stays */
+	}
+}
+
 test('a print from a system program reaches the window and the fax reaches the phone system', async () => {
+	await printerShots();
 	if (win) {
 		// PowerShell's Out-Printer prints through Windows' spooler and its IPP class driver, as any program does
 		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
@@ -186,6 +234,8 @@ test("another account of the computer cannot print through this account's printe
 		ps(
 			[
 				`New-LocalUser -Name faxbob -Password (ConvertTo-SecureString '${pw}' -AsPlainText -Force) -PasswordNeverExpires | Out-Null`,
+				// A standard account still; on Windows Server only this group may run a task without being signed in
+				"Add-LocalGroupMember -Group 'Performance Log Users' -Member faxbob",
 				`schtasks /create /tn neopbx-faxbob /tr "powershell -NoProfile -ExecutionPolicy Bypass -File ${script}" /sc once /st 23:59 /ru faxbob /rp '${pw}' /f | Out-Null`,
 				'schtasks /run /tn neopbx-faxbob | Out-Null'
 			].join('\n')
