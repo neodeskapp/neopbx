@@ -84,13 +84,11 @@
 		<div class="var-row">
 			<Input
 				aria-label={t('callflows.var_name_of', { n: String(i + 1) })}
-				small
 				bind:value={v.name}
 				disabled={readonly}
 			/>
 			<Select
 				aria-label={t('callflows.var_type_of', { n: String(i + 1) })}
-				small
 				options={typeOptions}
 				bind:value={v.type}
 				disabled={readonly}
@@ -98,7 +96,6 @@
 			<Input
 				aria-label={t('callflows.var_default_of', { n: String(i + 1) })}
 				placeholder={t('callflows.var_default')}
-				small
 				bind:value={v.default}
 				disabled={readonly}
 			/>

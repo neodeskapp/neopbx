@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../team/pictures.dart';
@@ -36,6 +37,7 @@ class CallLayout {
     required this.top,
     required this.gap,
     required this.bottom,
+    this.picture = true,
   });
 
   /// [keyCount] is the number of round keys, [headerHeight] the height of the
@@ -48,12 +50,66 @@ class CallLayout {
     double textScale = 1,
     double headerHeight = 120,
     double otherHeight = 0,
+    double pictureHeight = 0,
+    bool desktop = false,
   }) {
     final w = width.isFinite ? math.max(240.0, width) : 390.0;
     final h = height.isFinite ? math.max(200.0, height) : 780.0;
-    final landscape = w > h && h < 500 && w >= 480;
+    final landscape = !desktop && w > h && h < 500 && w >= 480;
     final short = h < 640;
     final labelHeight = NeoType.line1 * textScale * 2 + NeoSpace.s2;
+
+    if (desktop) {
+      // A computer's column: no thumb to reach, so the name, the keys and
+      // Hang up are one group, and the keys fill what the column has across
+      // and down. When the column is short or the text large, the group
+      // gives way in steps until it fits without scrolling: the picture
+      // above the name goes, then the gaps narrow, then more keys go to a
+      // row. [headerHeight] includes [pictureHeight].
+      final contentWidth = math.min(w, 520.0);
+      final side = w < 380 ? NeoSpace.s4 : NeoSpace.s5;
+      final inner = contentWidth - side * 2;
+      final natural = (keyCount <= 9 && inner < 440) || keyCount % 3 == 0 ? 3 : 4;
+      final roomy = ((h - 560) / 10).clamp(NeoSpace.s4, NeoSpace.s6).toDouble();
+      final steps = <(bool, bool, int, double)>[
+        (true, false, natural, 64),
+        (false, false, natural, 64),
+        (false, true, natural, 52),
+        for (var c = natural + 1; c <= 5; c++) (false, true, c, c == 5 ? 0 : NeoSize.touch),
+      ];
+      late CallLayout result;
+      for (final (picture, tight, columns, enough) in steps) {
+        final gap = tight || short ? NeoSpace.s3 : NeoSpace.s5;
+        final rowGap = tight || short ? NeoSpace.s2 : NeoSpace.s4;
+        final hangUpHeight = tight || short ? 48.0 : NeoSize.callButton;
+        final top = tight ? NeoSpace.s2 : roomy;
+        final bottom = tight ? NeoSpace.s3 : NeoSpace.s4;
+        final rows = math.max(1, (keyCount / columns).ceil());
+        final colWidth = inner / columns;
+        final header = headerHeight - (picture ? 0 : pictureHeight);
+        // Above and under the keys, and above the foot of the frame.
+        final gridSpace = h - otherHeight - top - header - gap * 3 - hangUpHeight - bottom;
+        final byHeight = (gridSpace - rows * labelHeight - (rows - 1) * rowGap) / rows;
+        result = CallLayout._(
+          landscape: false,
+          contentWidth: contentWidth,
+          side: side,
+          columns: columns,
+          keySize: _clampKey(math.min(colWidth - NeoSpace.s3, byHeight), colWidth, max: 112),
+          columnWidth: colWidth,
+          rowGap: rowGap,
+          answerSize: math.min((inner - NeoSpace.s5) / 2 * 0.75, h * 0.14).clamp(64.0, 112.0).toDouble(),
+          hangUpHeight: hangUpHeight,
+          nameSize: short ? NeoType.size4 : NeoType.size5,
+          top: top,
+          gap: gap,
+          bottom: bottom,
+          picture: picture,
+        );
+        if (keyCount == 0 || byHeight >= enough) break;
+      }
+      return result;
+    }
 
     if (landscape) {
       final contentWidth = math.min(w, 860.0);
@@ -152,6 +208,10 @@ class CallLayout {
   final double top;
   final double gap;
   final double bottom;
+
+  /// Whether the picture or the initials show above the name; a short
+  /// computer column leaves them out for the keys.
+  final bool picture;
 }
 
 /// "01:38", "1:02:05".
@@ -263,7 +323,14 @@ class _Who extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (number.isNotEmpty)
-          PersonAvatar(name: name, number: number, size: AvatarSize.call, pictureOnly: true, gapBelow: NeoSpace.s3),
+          // A phone shows only a profile picture; a computer the initials too.
+          PersonAvatar(
+            name: name,
+            number: number,
+            size: AvatarSize.call,
+            pictureOnly: !isDesktopPlatform,
+            gapBelow: NeoSpace.s3,
+          ),
         Semantics(
           header: true,
           child: Text(
@@ -313,6 +380,7 @@ class IncomingCallScreen extends StatelessWidget {
           height: box.maxHeight,
           keyCount: 0,
           textScale: MediaQuery.textScalerOf(context).scale(1),
+          desktop: isDesktopPlatform,
         );
         final who = Column(
           mainAxisSize: MainAxisSize.min,
@@ -349,6 +417,7 @@ class IncomingCallScreen extends StatelessWidget {
                   label: l10n.decline,
                   tone: CallTone.red,
                   size: layout.answerSize,
+                  keyHint: isDesktopPlatform ? 'Esc' : null,
                   onPressed: actions.decline,
                 ),
               ),
@@ -359,6 +428,7 @@ class IncomingCallScreen extends StatelessWidget {
                   label: l10n.answer,
                   tone: CallTone.lime,
                   size: layout.answerSize,
+                  keyHint: isDesktopPlatform ? 'Enter' : null,
                   onPressed: actions.answer,
                 ),
               ),
@@ -400,6 +470,25 @@ class IncomingCallScreen extends StatelessWidget {
           );
         }
 
+        if (isDesktopPlatform) {
+          // A computer has no thumb to reach: one group in the middle, the
+          // answer under the name, as concept C draws it.
+          return _Frame(
+            layout: layout,
+            label: l10n.callIncomingFrom(party.name),
+            bottom: const SizedBox.shrink(),
+            body: [
+              const Spacer(),
+              who,
+              SizedBox(height: layout.gap),
+              decide,
+              SizedBox(height: layout.gap),
+              words,
+              const Spacer(flex: 2),
+            ],
+          );
+        }
+
         return _Frame(
           layout: layout,
           label: l10n.callIncomingFrom(party.name),
@@ -427,6 +516,7 @@ class _Key {
     required this.onPressed,
     this.on,
     this.labelWidget,
+    this.whyOff,
   });
 
   final IconData icon;
@@ -435,6 +525,10 @@ class _Key {
 
   /// False draws it dimmed in its place: it works again in a moment.
   final bool enabled;
+
+  /// While it is dimmed: why, and when it works again, on hover and to a
+  /// screen reader.
+  final String? whyOff;
 
   /// Gets the key's own context, for a sheet that opens beside it.
   final void Function(BuildContext anchor) onPressed;
@@ -485,12 +579,26 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
     final two = state.onHoldCall != null;
     final route = audioKeyFor(l10n, state);
     final otherDevices = state.devices.any((d) => !d.current);
+    // A computer plays the call where the system plays sound: with one
+    // output there is nothing to switch, and the key is left out.
+    final routeCount = math.max(state.audioRouteItems.length, state.audioRoutes.length);
+    final audioKey = !isDesktopPlatform || routeCount >= 2;
+    // Why a key is dimmed now. [needsTalking] keys wait while the call is
+    // on hold too.
+    String? why({bool needsTalking = false}) => switch (phase) {
+      CallPhase.outgoing => l10n.callKeyOffUntilAnswered,
+      CallPhase.reconnecting => l10n.callKeyOffReconnecting,
+      CallPhase.held when needsTalking => l10n.callKeyOffOnHold,
+      _ => null,
+    };
+    final whyTalking = why(needsTalking: true);
     return [
       _Key(
         icon: state.muted ? NeoIcons.micOff : NeoIcons.mic,
         label: l10n.mute,
         on: state.muted,
         enabled: talking,
+        whyOff: whyTalking,
         onPressed: (_) => actions.setMuted(!state.muted),
       ),
       _Key(
@@ -498,28 +606,32 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         label: l10n.hold,
         on: phase == CallPhase.held,
         enabled: answered,
+        whyOff: why(),
         onPressed: (_) => actions.setHeld(phase != CallPhase.held),
       ),
       _Key(
         icon: NeoIcons.dialPad,
         label: l10n.keypad,
         enabled: talking,
+        whyOff: whyTalking,
         onPressed: (anchor) => showKeypadSheet(context, actions: actions, anchor: anchor),
       ),
-      _Key(
-        icon: route.icon,
-        label: route.label,
-        on: route.on,
-        enabled: !reconnecting && (state.audioRouteItems.isNotEmpty || state.audioRoutes.isNotEmpty),
-        onPressed: (anchor) {
-          final toggle = speakerToggleTarget(state);
-          if (toggle != null) {
-            actions.setAudioRoute(toggle);
-          } else {
-            showAudioSheet(context, live: _live, actions: actions, anchor: anchor);
-          }
-        },
-      ),
+      if (audioKey)
+        _Key(
+          icon: route.icon,
+          label: route.label,
+          on: route.on,
+          enabled: !reconnecting && (state.audioRouteItems.isNotEmpty || state.audioRoutes.isNotEmpty),
+          whyOff: reconnecting ? l10n.callKeyOffReconnecting : l10n.callKeyOffUntilAnswered,
+          onPressed: (anchor) {
+            final toggle = speakerToggleTarget(state);
+            if (toggle != null) {
+              actions.setAudioRoute(toggle);
+            } else {
+              showAudioSheet(context, live: _live, actions: actions, anchor: anchor);
+            }
+          },
+        ),
       // After Ask first the same key hands the held call over: one Transfer,
       // in its place, rather than a second one on the other call's row. As
       // in the web caller, also while the colleague's phone still rings.
@@ -527,6 +639,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         icon: NeoIcons.transfer,
         label: l10n.callTransfer,
         enabled: state.consulting ? !reconnecting : answered && state.transferAllowed && !two,
+        whyOff: two && !state.consulting ? l10n.callKeyOffTwoCalls : (why() ?? l10n.callKeyOffUntilAnswered),
         onPressed: (anchor) => state.consulting
             ? actions.completeTransfer()
             : showTransferSheet(context, name: state.party.name, actions: actions, anchor: anchor),
@@ -535,6 +648,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         icon: NeoIcons.addPerson,
         label: l10n.callAddPerson,
         enabled: answered && !two,
+        whyOff: two ? l10n.callKeyOffTwoCalls : why(),
         onPressed: (anchor) => showAddPersonSheet(context, actions: actions, anchor: anchor),
       ),
       if (state.recordAllowed)
@@ -544,6 +658,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           on: state.recording,
           labelWidget: state.recording ? RecordingLabel(time: formatClock(state.recordingFor)) : null,
           enabled: talking,
+          whyOff: whyTalking,
           onPressed: (_) => actions.setRecording(!state.recording),
         ),
       if (state.moveAllowed && otherDevices)
@@ -551,6 +666,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           icon: NeoIcons.move,
           label: l10n.callMove,
           enabled: answered,
+          whyOff: why(),
           onPressed: (anchor) => showMoveSheet(context, state: state, actions: actions, anchor: anchor),
         ),
       _Key(
@@ -558,6 +674,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
         label: l10n.callNoise,
         on: state.noiseSuppression,
         enabled: !reconnecting,
+        whyOff: l10n.callKeyOffReconnecting,
         onPressed: (_) => actions.setNoiseSuppression(!state.noiseSuppression),
       ),
       if (state.videoAllowed)
@@ -566,6 +683,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           label: l10n.callVideo,
           on: state.video,
           enabled: talking,
+          whyOff: whyTalking,
           onPressed: (_) => actions.setVideo(!state.video),
         ),
     ];
@@ -607,11 +725,21 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
     return LayoutBuilder(
       builder: (context, box) {
         final scale = MediaQuery.textScalerOf(context).scale(1);
-        final probe = CallLayout.compute(width: box.maxWidth, height: box.maxHeight, keyCount: keys.length);
+        final desktop = isDesktopPlatform;
+        final probe = CallLayout.compute(
+          width: box.maxWidth,
+          height: box.maxHeight,
+          keyCount: keys.length,
+          desktop: desktop,
+        );
         final textWidth = probe.landscape
             ? (probe.contentWidth - probe.side * 2 - NeoSpace.s5) / 2
             : probe.contentWidth - probe.side * 2;
         double lines(String t, TextStyle s) => _textHeight(context, t, s, textWidth);
+        // A computer shows the picture or the initials above the name.
+        final pictureHeight = desktop && state.others.length < 2 && party.number.isNotEmpty
+            ? NeoSize.avatarCall + NeoSpace.s3
+            : 0.0;
         final headerHeight =
             lines(name, _nameStyle(probe.nameSize)) +
             (meta.isEmpty ? 0 : NeoSpace.s1 + lines(meta, NeoText.body)) +
@@ -619,7 +747,8 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
             lines(timeText, NeoText.timer) +
             notes.fold<double>(0, (sum, n) => sum + NeoSpace.s1 + lines(n.$1, NeoText.body)) +
             (held && !moved ? NeoSpace.s4 + 48 : 0) +
-            (moved ? 120 : 0);
+            (moved ? 120 : 0) +
+            pictureHeight;
         final wide = probe.landscape;
         final others = [
           if (state.waiting != null) _OtherCall.waiting(state: state, actions: actions, wide: wide),
@@ -635,6 +764,8 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           textScale: scale,
           headerHeight: headerHeight,
           otherHeight: otherHeight,
+          pictureHeight: pictureHeight,
+          desktop: desktop,
         );
 
         final timeLine = Row(
@@ -658,7 +789,7 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
               meta: meta,
               nameSize: layout.nameSize,
               dim: held,
-              number: state.others.length >= 2 ? '' : party.number,
+              number: state.others.length >= 2 || !layout.picture ? '' : party.number,
             ),
             const SizedBox(height: NeoSpace.s3),
             Semantics(liveRegion: reconnecting, child: timeLine),
@@ -744,6 +875,27 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           );
         }
 
+        if (desktop) {
+          // A computer: the keys right under the name and the time, Hang up
+          // under them, the group a little above the middle.
+          return _Frame(
+            layout: layout,
+            label: l10n.callWith(party.name),
+            top: others,
+            bottom: const SizedBox.shrink(),
+            body: [
+              SizedBox(height: layout.top),
+              const Spacer(),
+              header,
+              SizedBox(height: layout.gap),
+              grid,
+              SizedBox(height: layout.gap),
+              hangUp,
+              const Spacer(flex: 2),
+            ],
+          );
+        }
+
         return _Frame(
           layout: layout,
           label: l10n.callWith(party.name),
@@ -751,8 +903,8 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           bottom: hangUp,
           body: [
             SizedBox(height: layout.top),
-            // On a tall phone the name sits a third of the way into the free
-            // space and the keys stay low, within reach of the thumb.
+            // On a tall phone the name sits a third of the way into the
+            // free space and the keys stay low, within reach of the thumb.
             const Spacer(),
             header,
             const Spacer(flex: 3),
@@ -855,6 +1007,7 @@ class _Keys extends StatelessWidget {
                                   on: k.on,
                                   labelWidget: k.labelWidget,
                                   onPressed: k.enabled ? () => k.onPressed(anchor) : null,
+                                  whyOff: k.enabled ? null : k.whyOff,
                                 ),
                               );
                             },

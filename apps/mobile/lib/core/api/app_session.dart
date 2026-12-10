@@ -541,6 +541,7 @@ class AppSessionManager {
     this.graceWindow = const Duration(seconds: 20),
     this.storeWait = const Duration(seconds: 5),
     this.storeRetry = const Duration(seconds: 30),
+    this.storeUnlocked,
   }) : _session = initialSession,
        _lock = lock ?? MemorySessionRefreshLock(),
        _clock = clock ?? DateTime.now,
@@ -567,6 +568,13 @@ class AppSessionManager {
   /// The first wait before storing a refused pair again; it doubles up to
   /// ten minutes.
   final Duration storeRetry;
+
+  /// Whether the store takes a write without asking the person (an unlocked
+  /// keyring). The retry on [storeRetry]'s timer writes only then, so a
+  /// dismissed unlock prompt does not come up again and again (#1190); the
+  /// next refresh, which needs the pair anyway, asks once more. Null: the
+  /// store never asks.
+  final Future<bool> Function()? storeUnlocked;
   final DpopProofBuilder _proofBuilder;
 
   AppSessionCredentials _session;
@@ -950,8 +958,27 @@ class AppSessionManager {
     const longest = Duration(minutes: 10);
     _storeTimer = Timer(wait > longest ? longest : wait, () {
       _storeTimer = null;
-      if (!_disposed) unawaited(_store());
+      if (!_disposed) unawaited(_retryStore());
     });
+  }
+
+  /// The timer's retry: a write only when it asks the person nothing.
+  Future<void> _retryStore() async {
+    final unlocked = storeUnlocked;
+    if (unlocked != null) {
+      bool open;
+      try {
+        open = await unlocked();
+      } on Object {
+        open = false;
+      }
+      if (_disposed || _revoked || _unsaved == null) return;
+      if (!open) {
+        _storeLater();
+        return;
+      }
+    }
+    await _store();
   }
 
   Future<void> _triggerRevoked(AppSignOutReason reason, ApiException? error) async {

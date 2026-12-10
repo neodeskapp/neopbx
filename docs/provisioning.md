@@ -32,9 +32,9 @@ phone ── HTTPS ──> GET /provisioning/<phone id>/<token>/<file>   (its ow
 1. **Profile** (`profile.go`) is what a phone should do, without any vendor's names: its lines (SIP
    user, password, display name, voicemail number, auto answer), the server (host, port, transport,
    SRTP, lowest TLS version, registration time), codecs in order, time zone and time servers,
-   language, the country for the tones, the phone's admin password, the programmable keys, the
-   remote phone book, firmware, syslog, VLAN and LLDP, multicast paging, the phone's own URL and the
-   resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
+   language, the country for the tones (the server's country unless an admin picks another), the
+   phone's admin password, the programmable keys, the remote phone book, firmware, syslog, VLAN and
+   LLDP, multicast paging, the phone's own URL and the resync interval. `Profile.Validate` checks every field; every value that reaches a file passes
    through it.
 2. **Build** (`Service.Profile` in `service.go`) makes a profile from a phone, its device and the
    settings: the phone's own settings first, then the user's language, then the server's. The
@@ -375,6 +375,37 @@ works on both, because both trust ISRG Root X1. With a self-signed certificate o
 company CA, upload that CA into the phone's trusted certificates in its own web interface before
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
+
+### AudioCodes
+
+The 425HD, 445HD and C450HD take one file per phone, `<mac>.cfg`, of `name=value` lines without
+spaces around `=` ("File Syntax", 400HD Series IP Phones Administrator's Manual Ver. 3.5.1, Generic
+SIP). NeoPBX writes `system/type`; the SIP server for every line (`voip/signalling/sip/proxy_address`,
+`proxy_port`, `use_proxy_ip_port_for_registrar` 1, `transport_protocol` UDP, TCP or TLS,
+`proxy_timeout` the registration expiry); `voip/media/srtp/mode` (DoNotSupportEncryption,
+SupportEncryption, RequireEncryption); up to five codecs in `voip/codec/codec_info/n/enabled` and
+`name` (G722, PCMA, PCMU, G729); per line (`voip/line/n/`, from 0; 30 lines on the 445HD and C450HD,
+8 on the 425HD) `enabled`, `id` and `auth_name` (the device's SIP login), `auth_password`,
+`description` and `line_mode` PRIVATE; the voicemail number (one for all lines); the function keys
+`personal_settings/functional_key/n/type`, `line`, `key_label` and `speed_dial_number` with
+`SIP_ACCOUNT` and `SPEED_DIAL` (the 445HD numbers its keys 1-12 as 0-11 and 13-33 as 18-38, the
+C450HD's module keys follow its own from 8); `system/ntp/*` with the zone's offset as `gmt_offset`;
+`personal_settings/language`; the VLAN; and `provisioning/method` Static with
+`provisioning/configuration/url`, the URL of the phone's own file.
+
+| | AudioCodes |
+|---|---|
+| Models | [audiocodes.md](provisioning/audiocodes.md) |
+| Files | `<mac>.cfg`; the phone's URL names that file |
+| MAC path | `<mac>.cfg`, which Yealink spells alike: the phone's own vendor answers. The file sets `provisioning/method` Static and the phone's own URL, over HTTPS only |
+| By hand | the phone's own URL as the static provisioning URL, with the provisioning method Static |
+| Resync | no NOTIFY event is documented |
+| Device certificate | none documented |
+| Left on the phone | the admin password (the phone takes it only encrypted by AudioCodes' tool), daylight saving dates, tones, BLF, DTMF, intercom, voicemail and park keys (no key type), polling, phone book, paging, syslog, firmware, Opus (the manual does not say which models have it) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names
+AudioCodes and a 400HD model); the TLS versions; the exact value `Static` of `provisioning/method`
+(the manual writes "Static URL"); that the phone moves to the static URL at first contact.
 
 ### Alcatel-Lucent Enterprise
 

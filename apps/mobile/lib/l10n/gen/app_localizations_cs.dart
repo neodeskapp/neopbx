@@ -191,6 +191,18 @@ class AppLocalizationsCs extends AppLocalizations {
   String get callJoin => 'Spojit';
 
   @override
+  String get callKeyOffOnHold => 'Funguje, jakmile hovor obnovíte';
+
+  @override
+  String get callKeyOffReconnecting => 'Bude fungovat, až se hovor obnoví';
+
+  @override
+  String get callKeyOffTwoCalls => 'Funguje s jedním hovorem: nejprve druhý spojte nebo ukončete';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Funguje, jakmile je hovor přijat';
+
+  @override
   String get callMicOpen => 'Otevřít nastavení telefonu';
 
   @override
@@ -1494,10 +1506,50 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopOpenLinks => 'Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Odebrat z tohoto počítače';
+
+  @override
+  String get desktopSameAsComputer => 'Podle počítače';
+
+  @override
   String get desktopStartAtSignIn => 'Spouštět NeoPBX po přihlášení k tomuto počítači';
 
   @override
   String get desktopStartTitle => 'Spuštění a telefonní odkazy';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Před voláním z lišty se zeptat';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Zavolat $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Okraj obrazovky';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vlevo';
+
+  @override
+  String get desktopStripEdgeRight => 'Vpravo';
+
+  @override
+  String get desktopStripFold => 'Sbalit';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS aplikacím nenechává volný okraj obrazovky, takže jiná okna můžou být pod NeoPBX.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Tahle plocha aplikacím nedovolí mít místo u okraje obrazovky, proto se NeoPBX otevře jako běžné okno.';
+
+  @override
+  String get desktopStripOpen => 'Otevřít';
+
+  @override
+  String get desktopStripSearch => 'Jméno nebo číslo';
 
   @override
   String dialCallAgain(String name, String number) {

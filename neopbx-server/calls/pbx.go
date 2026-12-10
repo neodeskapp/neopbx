@@ -116,6 +116,9 @@ type Setup struct {
 	// with two trunks: "addr" (address-based, the emergency trunk) and
 	// "reg" (registration). Nil means no trunks.
 	Carrier *carriersim.Options
+	// Country is the server's country, whose emergency numbers Asterisk
+	// and the simulator's sink know; empty means "DE".
+	Country string
 	// EmergencyCallerID is the server's emergency caller ID, in the
 	// format the emergency trunk expects; empty means
 	// DefaultEmergencyCallerID. It needs Carrier.
@@ -268,6 +271,14 @@ func secret() string {
 // Start starts the phone system the setup describes. Phones of devices that
 // are not Offline are registered when it returns, and the engine is
 // connected to Asterisk unless the setup says NoEngine.
+// country is the setup's country, "DE" when it names none.
+func (p *PBX) country() string {
+	if p.setup.Country != "" {
+		return p.setup.Country
+	}
+	return "DE"
+}
+
 func Start(t *testing.T, s Setup) *PBX {
 	t.Helper()
 	if s.RingTimeout == 0 {
@@ -291,7 +302,11 @@ func Start(t *testing.T, s Setup) *PBX {
 	defer cancel()
 
 	if s.Carrier != nil {
-		p.Carrier = carriersim.Start(t, *s.Carrier)
+		opts := *s.Carrier
+		if len(opts.EmergencyNumbers) == 0 {
+			opts.EmergencyNumbers = astconf.EmergencyNumbersFor(p.country())
+		}
+		p.Carrier = carriersim.Start(t, opts)
 	}
 	ip, err := p.Sandbox.NewIP(ctx)
 	if err != nil {
@@ -641,7 +656,7 @@ func (p *PBX) config(ctx context.Context) (astconf.Config, error) {
 		ecid = DefaultEmergencyCallerID
 	}
 	p.emergencyCallerID = ecid
-	cfg.Emergency = astconf.Emergency{Countries: []string{"DE"}, Route: []astconf.EmergencyHop{{TrunkID: TrunkAddress, CallerID: ecid}}}
+	cfg.Emergency = astconf.Emergency{Countries: []string{p.country()}, Route: []astconf.EmergencyHop{{TrunkID: TrunkAddress, CallerID: ecid}}}
 	cfg.InboundFallback = astconf.InboundFallback{DeviceIDs: s.Fallback, RingSeconds: 30}
 	if s.Configure != nil {
 		if err := s.Configure(p, &cfg); err != nil {
@@ -1234,7 +1249,7 @@ func (p *PBX) Devices() []string {
 // extensions dids names (by DID number). The emergency caller ID is the
 // setup's.
 func SimRouting(p *PBX, dids map[string]string) *engine.Routing {
-	plan, err := numbering.Get("DE")
+	plan, err := numbering.Get(p.country())
 	if err != nil {
 		p.t.Fatal(err)
 	}

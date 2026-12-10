@@ -188,8 +188,8 @@ the step reads in the story.
 - **Start from "what should happen?"** Adding a flow asks what it is for, in plain words, with
   ready flows to pick and change: closed hours, menu, queue with callback, holiday, customer
   lookup, order status, survey after the call (once the engine has it). A ready flow takes the
-  department's office hours and the person's own mail address where it needs them, so it works
-  as it is.
+  department's office hours where it checks them, and leaves only what nobody else can know (where
+  the calls go, a mail address) to choose, named at the step.
 - **Defaults everywhere.** A step works the moment it is added: a menu has keys 1 and 2, a
   question waits 5 seconds and asks twice, a recording has a beep and stops on silence. The
   variables a step keeps something in are made when the step is added, with a name that says

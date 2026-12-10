@@ -31,6 +31,9 @@ class _FakeSecretService {
   bool silentPrompts = false;
   int dismissed = 0;
 
+  /// Unlock prompts the person was shown.
+  int prompts = 0;
+
   /// The keyring locks between the search and the read: the search still
   /// names the item unlocked.
   bool lockedAfterSearch = false;
@@ -167,6 +170,7 @@ class _PromptObject extends DBusObject {
       return DBusMethodSuccessResponse();
     }
     if (call.name != 'Prompt') return DBusMethodErrorResponse.unknownMethod();
+    fake.prompts++;
     if (fake.silentPrompts) return DBusMethodSuccessResponse();
     Future<void>.delayed(const Duration(milliseconds: 10), () async {
       if (!fake.dismissPrompts) fake.lockedItems = false;
@@ -347,6 +351,54 @@ void main() {
       expect(server.reuse, isFalse);
       expect(manager.hasUnsavedSession, isFalse);
       expect(AppSessionCredentials.decode(await store.read('session.sys-1'))!.refreshToken, server.current);
+    });
+
+    test('after a dismissed prompt the retries on the timer ask nothing; the pair is stored once the keyring opens (#1190)', () async {
+      final keys = MemoryInstallKeyStore();
+      await keys.ensureKey('key-1');
+      final first = server.pair();
+      await store.write('session.sys-3', first.encode());
+      final quiet = AppSessionManager(
+        systemId: 'sys-3',
+        address: ServerAddress.stored('https://pbx.example.com')!,
+        initialSession: first,
+        keyStore: keys,
+        readStored: () async => AppSessionCredentials.decode(await store.read('session.sys-3')),
+        writeStored: (next) => store.write('session.sys-3', next.encode()),
+        storeUnlocked: store.isUnlocked,
+        onRevoked: (_, _) async {},
+        sendRaw: server.send,
+        clock: () => now,
+        storeWait: const Duration(milliseconds: 300),
+        storeRetry: const Duration(milliseconds: 20),
+      );
+      addTearDown(quiet.dispose);
+
+      now = now.add(const Duration(minutes: 11));
+      server.onRefresh = () => fake
+        ..lockedItems = true
+        ..dismissPrompts = true;
+      await quiet.refresh();
+      expect(quiet.hasUnsavedSession, isTrue);
+      final shown = fake.prompts;
+      expect(shown, greaterThan(0), reason: 'the refresh asked once');
+
+      // Three retries on the timer (20, 40, 80 ms): no prompt comes up.
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      expect(fake.prompts, shown, reason: 'the timer brought the unlock prompt up again');
+      expect(quiet.hasUnsavedSession, isTrue);
+
+      // The person unlocks the keyring elsewhere: the next retry stores it.
+      server.onRefresh = null;
+      fake
+        ..lockedItems = false
+        ..dismissPrompts = false;
+      for (var i = 0; i < 40 && quiet.hasUnsavedSession; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+      expect(quiet.hasUnsavedSession, isFalse);
+      expect(fake.prompts, shown);
+      expect(AppSessionCredentials.decode(await store.read('session.sys-3'))!.refreshToken, server.current);
     });
 
     test('a prompt nobody answers holds the refresh no longer than the store wait', () async {

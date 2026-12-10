@@ -139,6 +139,17 @@ func (f *DialCodes) Lookup(ctx context.Context, dialled string) (FeatureCall, Fe
 	return best, bestH, found
 }
 
+// emergencyNumber reports whether a dialled number is an emergency number
+// of the server's country in any of its forms. No dial code takes one.
+func (e *Engine) emergencyNumber(ctx context.Context, number string) bool {
+	r, err := e.routing(ctx)
+	if err != nil || r == nil || r.Plan == nil {
+		return false
+	}
+	_, ok := r.Plan.Emergency(number)
+	return ok
+}
+
 // featureCall runs a dialled feature code. It reports false when the
 // number is no feature code: an emergency number or a number with the
 // anonymous prefix never is.
@@ -148,10 +159,10 @@ func (e *Engine) featureCall(c *Call, dev Device, from Extension, number string)
 	}
 	ctx, cancel := e.command()
 	defer cancel()
+	if e.emergencyNumber(ctx, number) {
+		return false
+	}
 	if r, err := e.routing(ctx); err == nil && r != nil && r.Plan != nil {
-		if _, ok := r.Plan.Emergency(number); ok {
-			return false
-		}
 		if _, ok := r.Plan.StripAnonymous(number); ok {
 			return false
 		}

@@ -4,12 +4,39 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-// anyNumber matches every dialled string that starts with a digit, "*", "#"
-// or "+". It does not match the special extensions (h, i, s, t), which a
-// pattern such as "_." would.
-const anyNumber = "_[0-9*#+]!"
+// anyNumber matches every dialled string that starts with a digit, "*", "#",
+// "+" or an opening bracket ("(0049) 112", as a contact or a tel: link may
+// carry a number). It does not match the special extensions (h, i, s, t),
+// which a pattern such as "_." would.
+const anyNumber = "_[0-9*#+(]!"
+
+// dialledVar holds a dialled string without the characters people write
+// numbers with, in the failsafe.
+const dialledVar = "NPBX_DIALLED"
+
+// safeExten is the dialled string for a Goto's argument: GotoIf and Goto
+// split their arguments at commas and colons, so "112,1" would go to 112.
+// Both become an x, which no emergency form has and the failsafe refuses,
+// as the engine refuses a number with a comma.
+const safeExten = `${REPLACE(EXTEN,\,:,x)}`
+
+// failsafeVar holds the dialled string in the failsafe, with safeExten's
+// replacements, so no comma splits a function's arguments.
+const failsafeVar = "NPBX_FAILSAFE_EXTEN"
+
+// filterChars writes bytes for FILTER's list of allowed characters, each
+// as \xHH, so none reads as a range ("-"), a separator (",") or a bracket.
+func filterChars(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		fmt.Fprintf(&b, `\x%02X`, s[i])
+	}
+	return b.String()
+}
 
 // renderExtensions writes the dialplan. It is small on purpose: the call
 // engine decides what happens to every call. The dialplan only hands calls
@@ -38,7 +65,7 @@ func renderExtensions(cfg Config) *confWriter {
 			w.dialplan(" same => n,Hangup()")
 		}
 	}
-	entry(DeviceContext, "device", FailsafeDeviceContext, "${EXTEN}", anyNumber)
+	entry(DeviceContext, "device", FailsafeDeviceContext, safeExten, anyNumber)
 	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", append([]string{anyNumber, "s"}, contactExtensions(cfg)...)...)
 	faxDetectEntry(w, cfg)
 
@@ -159,11 +186,25 @@ func renderFailsafe(w *confWriter, cfg Config) {
 		}
 		// The other forms people dial (an outside-line 0 before 112) go
 		// out as the number itself.
-		for _, a := range sortedAliases(e, numbers) {
-			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,%s,1)", a, FailsafeEmergencyContext, e.Aliases[a]))
+		aliases := emergencyAliases(e)
+		for _, a := range sortedAliases(aliases, numbers) {
+			w.dialplan(fmt.Sprintf("exten => %s,1,Goto(%s,%s,1)", a, FailsafeEmergencyContext, aliases[a]))
 		}
 	}
-	w.dialplan(fmt.Sprintf("exten => %s,1,Hangup(34)", anyNumber))
+	// A number written with spaces, brackets or dots ("+49 (0) 112")
+	// matches nothing above: it is tried once more without them, exactly
+	// as the engine reads it (numbering.EmergencyKey). A number with any
+	// other character ("112,1", "11x2") is refused, as the engine refuses
+	// it. The lengths are compared, so the dialled string never goes into
+	// an expression.
+	digits := filterChars(numbering.EmergencyDigits)
+	w.dialplan(fmt.Sprintf("exten => %s,1,Set(%s=%s)", anyNumber, failsafeVar, safeExten))
+	w.dialplan(fmt.Sprintf(" same => n,Set(%s=${FILTER(%s,${%s})})", dialledVar, digits, failsafeVar))
+	w.dialplan(fmt.Sprintf(" same => n,GotoIf($[${LEN(${FILTER(%s,${%s})})} != ${LEN(${%s})}]?refuse)",
+		digits+filterChars(numbering.EmergencySeparators), failsafeVar, failsafeVar))
+	w.dialplan(fmt.Sprintf(" same => n,GotoIf($[${LEN(${%s})} = 0 | ${LEN(${%s})} = ${LEN(${%s})}]?refuse)", dialledVar, dialledVar, failsafeVar))
+	w.dialplan(fmt.Sprintf(" same => n,Goto(%s,${%s},1)", FailsafeDeviceContext, dialledVar))
+	w.dialplan(" same => n(refuse),Hangup(34)")
 
 	if emergency {
 		w.section(FailsafeEmergencyContext,
@@ -226,13 +267,13 @@ func sortedEndpoints(ids []string) []string {
 
 // sortedAliases lists the aliases of the emergency numbers that are no
 // emergency number themselves and lead to one, sorted.
-func sortedAliases(e Emergency, numbers []string) []string {
+func sortedAliases(aliases map[string]string, numbers []string) []string {
 	is := map[string]bool{}
 	for _, n := range numbers {
 		is[n] = true
 	}
 	var out []string
-	for a, n := range e.Aliases {
+	for a, n := range aliases {
 		if is[n] && !is[a] {
 			out = append(out, a)
 		}

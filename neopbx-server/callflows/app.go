@@ -522,6 +522,7 @@ func (a *app) afterPrompt(c *engine.Call) {
 	case *MenuConfig:
 		a.st = stWaiting
 		c.After("input", seconds(cfg.TimeoutSeconds, 5))
+		a.waiting(c)
 	case *InputConfig:
 		a.st = stWaiting
 		if a.digits == "" {
@@ -529,6 +530,7 @@ func (a *app) afterPrompt(c *engine.Call) {
 		} else {
 			c.After("digit", seconds(cfg.DigitTimeoutSeconds, 3))
 		}
+		a.waiting(c)
 	case *RecordConfig:
 		terminate := "none"
 		if cfg.StopKey != "" {
@@ -579,6 +581,9 @@ func (a *app) startRecording(c *engine.Call, req asterisk.RecordRequest) {
 	}
 	a.recording, a.st, a.recordStart = req.Name, stRecording, c.Now()
 	a.waited()
+	if _, ok := a.node.Config.(*RecordConfig); ok {
+		a.waiting(c)
+	}
 }
 
 func safeName(s string) string {
@@ -1441,6 +1446,13 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 	}
 }
 
+// waiting tells the runtime's Waiting that the call waits for the caller.
+func (a *app) waiting(c *engine.Call) {
+	if a.r.Waiting != nil && a.node != nil {
+		a.r.Waiting(c.ID, a.node.ID, a.node.Type)
+	}
+}
+
 // heardResult is how long a recording has sound, or why it could not be
 // read.
 type heardResult struct {
@@ -1450,23 +1462,38 @@ type heardResult struct {
 
 // heardIn reads a finished recording from Asterisk and measures how long
 // it is louder than quiet dBFS (audio.Heard).
+//
+// After a hang-up the recording was just stopped and Asterisk may still be
+// closing the file: a file that does not read yet is fetched again, for up
+// to two seconds.
 func (a *app) heardIn(ctx context.Context, c *engine.Call, name string, d time.Duration, quiet float64) heardResult {
-	var buf bytes.Buffer
-	err := c.Do("read recording", func(_ context.Context, p asterisk.Port) error {
-		rec, ok := a.r.storedRecordings(p)
-		if !ok {
-			return errors.New("the port hands over no recordings")
+	var last error
+	for try := 0; try < 6; try++ {
+		if try > 0 {
+			select {
+			case <-ctx.Done():
+				return heardResult{err: ctx.Err()}
+			case <-time.After(400 * time.Millisecond):
+			}
 		}
-		return rec.StoredRecording(ctx, name, &buf)
-	})
-	if err != nil {
-		return heardResult{err: err}
+		var buf bytes.Buffer
+		err := c.Do("read recording", func(_ context.Context, p asterisk.Port) error {
+			rec, ok := a.r.storedRecordings(p)
+			if !ok {
+				return errors.New("the port hands over no recordings")
+			}
+			return rec.StoredRecording(ctx, name, &buf)
+		})
+		if err != nil {
+			return heardResult{err: err}
+		}
+		sig, err := audio.Read(buf.Bytes(), d+time.Minute)
+		if err == nil {
+			return heardResult{heard: audio.Heard(sig, quiet)}
+		}
+		last = err
 	}
-	sig, err := audio.Read(buf.Bytes(), d+time.Minute)
-	if err != nil {
-		return heardResult{err: err}
-	}
-	return heardResult{heard: audio.Heard(sig, quiet)}
+	return heardResult{err: last}
 }
 
 // needsCaller reports whether a step talks to the caller, sends them on

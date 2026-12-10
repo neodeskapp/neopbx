@@ -95,7 +95,33 @@ once it reserves numbers.
 The server's country (its number plan reads every number and names the emergency numbers), the
 area code local numbers get, how many days the call journal keeps calls, and the extension the
 failsafe rings while the server is down. `GET /api/calling/countries` lists the countries with a
-number plan.
+number plan: Germany, Austria and Switzerland. The country also sets the tones the server and the
+phones play, the public holidays new office hours start with and the provider templates the picker
+shows first.
+
+| Country | Emergency numbers | Source |
+|---|---|---|
+| Germany | 110, 112 | Bundesnetzagentur |
+| Austria | 112, 122, 128, 133, 140, 141, 142, 144, 147 | KEM-V 2009, § 18 |
+| Switzerland | 112, 117, 118, 142, 143, 144, 145, 147, 1414, 1415 | AEFV Art. 28, 28a and 29 (BAKOM) |
+
+Each country's number plan is a file in `neopbx-server/numbering/countries/` with its sources; the
+emergency numbers are in it, and the engine and Asterisk's failsafe both take them from there, in
+every form the plan gives (see [calling.md](calling.md)): "0133", "+43 133" and "0043 (0) 133"
+reach 133 like the bare number, while a longer number that starts with one ("1330") is an ordinary
+call. The list holds every number a line must
+reach directly, not only the emergency services in the narrow sense: Austria's help lines of § 18
+(141, 142, 147) and Switzerland's help lines (142 victim support, 143, 145 poison, 147) and air
+rescue (1414 Rega, 1415 Air-Glaciers). A call limit, a lock or barring never stops them.
+
+The country is the server's: every company, department and site of one server takes its number
+plan and its emergency numbers. A site in another country needs a server of its own.
+
+A new country is refused with `country_numbers_taken` (409) while an internal number (an
+extension, a ring group, a queue, anything in the number space) is one of its emergency numbers:
+the engine sends an emergency number to the emergency services before it looks for an extension,
+so a colleague at 144 would become a call for an ambulance. Give those numbers others first.
+Asterisk takes the new country at once; phones take its tones at their next fetch of their file.
 
 ## Command line and audit
 

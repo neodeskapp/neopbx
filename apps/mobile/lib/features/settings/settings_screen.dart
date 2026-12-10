@@ -30,7 +30,11 @@ import 'settings_providers.dart';
 /// language, status and forwarding, calls, notifications, security and about.
 /// Two balanced columns on a tablet.
 class SettingsScreen extends ConsumerStatefulWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({super.key, this.onClose});
+
+  /// Closes the page where it is not a route of its own (the desktop's
+  /// column); null pops the route.
+  final VoidCallback? onClose;
 
   @override
   ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
@@ -182,7 +186,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               children: [
                 const Hairline(),
                 OptionRow(
-                  title: l10n.settingsSameAsPhone,
+                  title: isDesktopPlatform ? l10n.desktopSameAsComputer : l10n.settingsSameAsPhone,
                   selected: locale == null,
                   onPressed: () => unawaited(ref.read(localeProvider.notifier).set(null)),
                 ),
@@ -361,7 +365,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       GroupLabel(l10n.settingsAppearance),
       const Hairline(),
       for (final (m, label) in [
-        (ThemeMode.system, l10n.settingsSameAsPhone),
+        (ThemeMode.system, (isDesktopPlatform ? l10n.desktopSameAsComputer : l10n.settingsSameAsPhone)),
         (ThemeMode.light, l10n.themeLight),
         (ThemeMode.dark, l10n.themeDark),
       ])
@@ -370,7 +374,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         builder: (anchor) => NeoRow(
           leading: const Icon(NeoIcons.language),
           title: l10n.settingsLanguage,
-          subtitle: locale == null ? l10n.settingsSameAsPhone : (localeNames[localeTag(locale)] ?? localeTag(locale)),
+          subtitle: locale == null
+              ? (isDesktopPlatform ? l10n.desktopSameAsComputer : l10n.settingsSameAsPhone)
+              : (localeNames[localeTag(locale)] ?? localeTag(locale)),
           trailing: const Icon(NeoIcons.next),
           onPressed: () => _pickLanguage(anchor),
         ),
@@ -411,23 +417,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onPressed: () => _pickRingTone(anchor, callSettings),
         ),
       ),
-      LineRow(
-        icon: NeoIcons.mobile,
-        label: l10n.settingsVibration,
-        switchValue: callSettings.vibration,
-        onPressed: () => unawaited(
-          ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(vibration: !s.vibration)),
+      // A computer neither vibrates nor has an earpiece.
+      if (!isDesktopPlatform)
+        LineRow(
+          icon: NeoIcons.mobile,
+          label: l10n.settingsVibration,
+          switchValue: callSettings.vibration,
+          onPressed: () => unawaited(
+            ref.read(callSettingsProvider.notifier).updateSettings((s) => s.copyWith(vibration: !s.vibration)),
+          ),
         ),
-      ),
-      Builder(
-        builder: (anchor) => NeoRow(
-          leading: const Icon(NeoIcons.audio),
-          title: l10n.settingsDefaultRoute,
-          subtitle: _routeLabel(l10n, callSettings.defaultRoute),
-          trailing: const Icon(NeoIcons.next),
-          onPressed: () => _pickDefaultRoute(anchor, callSettings),
+      if (!isDesktopPlatform)
+        Builder(
+          builder: (anchor) => NeoRow(
+            leading: const Icon(NeoIcons.audio),
+            title: l10n.settingsDefaultRoute,
+            subtitle: _routeLabel(l10n, callSettings.defaultRoute),
+            trailing: const Icon(NeoIcons.next),
+            onPressed: () => _pickDefaultRoute(anchor, callSettings),
+          ),
         ),
-      ),
       LineRow(
         icon: NeoIcons.call,
         label: l10n.settingsCallWaiting,
@@ -649,7 +658,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             child: ListView(
               padding: const EdgeInsetsDirectional.fromSTEB(NeoSpace.s5, 0, NeoSpace.s5, NeoSpace.s7),
               children: [
-                PageBar(backLabel: l10n.settingsClose, onBack: () => context.pop()),
+                PageBar(backLabel: l10n.settingsClose, onBack: widget.onClose ?? () => context.pop()),
                 PageTitle(l10n.settingsTitle),
                 if (isTablet)
                   Row(
@@ -746,7 +755,7 @@ class _SystemRow extends ConsumerWidget {
               if (total > 1 && index < total - 1)
                 NeoTextButton(label: l10n.settingsMoveDown, onPressed: () => controller.reorder(index, index + 1)),
               NeoButton(
-                label: l10n.settingsRemove,
+                label: isDesktopPlatform ? l10n.desktopRemoveFromComputer : l10n.settingsRemove,
                 icon: NeoIcons.remove,
                 onPressed: () => _confirmRemove(context, ref),
               ),
@@ -779,7 +788,7 @@ class _SystemRow extends ConsumerWidget {
         actions: [
           NeoButton(label: l10n.cancel, height: bottom ? 48 : 44, onPressed: () => Navigator.of(context).pop(false)),
           NeoButton(
-            label: l10n.settingsRemove,
+            label: isDesktopPlatform ? l10n.desktopRemoveFromComputer : l10n.settingsRemove,
             kind: NeoButtonKind.primary,
             height: bottom ? 48 : 44,
             onPressed: () => Navigator.of(context).pop(true),
