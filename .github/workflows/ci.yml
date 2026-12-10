@@ -3866,9 +3866,8 @@ jobs:
       # Built for the booted simulator's architecture only (arm64)
       - name: The example app's call in the simulator
         working-directory: apps/mobile/packages/sip_core/example
-        run: |
-          ../../../../../.github/emulator/bounded.sh 900 \
-            flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
+        timeout-minutes: 15
+        run: flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
 
       # The command line tool of the hook's simulator build, run inside the
       # simulator; without the echo variants (see the macOS job).
