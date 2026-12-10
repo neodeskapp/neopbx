@@ -103,6 +103,10 @@ type Plan struct {
 		// number goes out without them.
 		DialledPrefixes []string `json:"dialled_prefixes"`
 	} `json:"emergency"`
+	// HelpLines are the country's help lines (decision P86): calls to them
+	// are placed like any other, but the number is stored and shown
+	// nowhere (HelpLine).
+	HelpLines []HelpLineEntry `json:"help_lines"`
 	// AnonymousPrefixes hide the caller's number for one call when dialled
 	// before the number ("#31#03023125000").
 	AnonymousPrefixes []string `json:"anonymous_prefixes"`
@@ -113,6 +117,15 @@ type Plan struct {
 	// treat them as data: the real-network test refuses shared-cost and
 	// personal numbers (#411).
 	Classes []ClassRange `json:"classes"`
+}
+
+// HelpLineEntry is one help line of a country file: the number as it is
+// dialled in the country, a short code ("116123", "147") or a national
+// number with the national prefix ("08001110111"), and the regulator's or
+// the service's document that names it.
+type HelpLineEntry struct {
+	Number string `json:"number"`
+	Note   string `json:"note"`
 }
 
 // Class returns the class of the longest range that holds an E.164
@@ -213,6 +226,13 @@ func Parse(b []byte) (*Plan, error) {
 		if !reDigits.MatchString(n) {
 			return nil, fmt.Errorf("emergency prefix %q must be digits", n)
 		}
+	}
+	seenHelp := map[string]bool{}
+	for _, h := range p.HelpLines {
+		if !reDigits.MatchString(h.Number) || len(h.Number) < 3 || len(h.Number) > 15 || h.Note == "" || seenHelp[h.Number] {
+			return nil, fmt.Errorf("help line %q needs 3 to 15 digits, a note and to be listed once", h.Number)
+		}
+		seenHelp[h.Number] = true
 	}
 	for _, n := range p.AnonymousPrefixes {
 		if !reAnon.MatchString(n) {
@@ -396,6 +416,93 @@ func (p *Plan) EmergencyForms() map[string]string {
 	return out
 }
 
+// HelpLine reports whether a dialled string, or an E.164 number, is one of
+// the plan's help lines in any form HelpLineForms lists, written with or
+// without separators, and returns it in E.164 ("+49116123" for 116 123,
+// "+498001110111" for 0800 111 0 111). A call to one keeps its place in
+// the call journal, but its number is stored and shown nowhere (decision
+// P86).
+func (p *Plan) HelpLine(dialled string) (string, bool) {
+	key, ok := EmergencyKey(dialled)
+	if !ok || len(p.HelpLines) == 0 {
+		return "", false
+	}
+	e, ok := p.HelpLineForms()[key]
+	return e, ok
+}
+
+// HelpLineForms maps every form in which a phone, an app, a link or a
+// redial can carry a help line of the plan to the help line in E.164. It
+// is the twin of EmergencyForms. For a short code S (Germany: 116123) the
+// forms are S, S after the national prefix, S after "+" or the
+// international prefix and the country code, also with the national prefix
+// kept by mistake ("+49116123", "+490116123", "0049116123"), the national
+// and the 00 forms after a dialled prefix such as an outside-line 0, and
+// each of these after a code that hides or shows the caller's number. A
+// national number (08001110111) takes the same forms without the bare
+// short code. As for emergency numbers, E.164 without its plus is no form:
+// with an area code that is a local number.
+func (p *Plan) HelpLineForms() map[string]string {
+	base := map[string]string{}
+	for _, h := range p.HelpLines {
+		n := h.Number
+		var nsn string
+		national := []string{}
+		if p.NationalPrefix != "" && strings.HasPrefix(n, p.NationalPrefix) {
+			nsn = strings.TrimPrefix(n, p.NationalPrefix)
+			national = append(national, n)
+		} else {
+			nsn = n
+			national = append(national, n)
+			if p.NationalPrefix != "" {
+				national = append(national, p.NationalPrefix+n)
+			}
+		}
+		e := "+" + p.CountryCode + nsn
+		intl := []string{nsn}
+		if p.NationalPrefix != "" {
+			intl = append(intl, p.NationalPrefix+nsn)
+		}
+		for _, f := range intl {
+			base["+"+p.CountryCode+f] = e
+			base[p.InternationalPrefix+p.CountryCode+f] = e
+			for _, pre := range p.EmergencyPlan.DialledPrefixes {
+				base[pre+p.InternationalPrefix+p.CountryCode+f] = e
+			}
+		}
+		for _, f := range national {
+			base[f] = e
+			for _, pre := range p.EmergencyPlan.DialledPrefixes {
+				base[pre+f] = e
+			}
+		}
+	}
+	out := maps.Clone(base)
+	for _, pre := range slices.Concat(clirCodes, p.AnonymousPrefixes) {
+		for f, e := range base {
+			if _, own := out[pre+f]; !own {
+				out[pre+f] = e
+			}
+		}
+	}
+	return out
+}
+
+// helpLineShortCode returns the short code of a help line in E.164
+// ("116123" for "+49116123"), which is dialled without the national
+// prefix; false for any other number.
+func (p *Plan) helpLineShortCode(e164 string) (string, bool) {
+	for _, h := range p.HelpLines {
+		if p.NationalPrefix != "" && strings.HasPrefix(h.Number, p.NationalPrefix) {
+			continue
+		}
+		if e164 == "+"+p.CountryCode+h.Number {
+			return h.Number, true
+		}
+	}
+	return "", false
+}
+
 // EmergencyAliases maps every form of an emergency number that is no
 // emergency number itself to the number ("0110" to "110", "+49112" to
 // "112"), for the failsafe dialplan.
@@ -428,6 +535,11 @@ var ErrNotANumber = errors.New("numbering: not a phone number")
 // ("23125000") is completed with it; without one it is refused. Internal
 // numbers must be looked up before this.
 func (p *Plan) Dialled(s, areaCode string) (string, error) {
+	// A help line that is a short code (116 123) is no local number: it
+	// goes out as it is, never after the area code.
+	if e, ok := p.HelpLine(s); ok {
+		return e, nil
+	}
 	d := clean(s)
 	var e string
 	switch {
@@ -516,6 +628,9 @@ func (p *Plan) Format(e164 string, f Format) string {
 	case FormatInternational00:
 		return p.InternationalPrefix + digits
 	case FormatNational:
+		if code, ok := p.helpLineShortCode(e164); ok {
+			return code
+		}
 		if p.Domestic(e164) {
 			return p.NationalPrefix + digits[len(p.CountryCode):]
 		}

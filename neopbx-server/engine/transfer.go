@@ -261,7 +261,7 @@ func (t *plannedTransfer) carryOut(phone bool) error {
 	if f.TransferRingBack {
 		c.afterGiveUp = func(Outcome) Application { return c.ringBack(u, r) }
 	}
-	c.Logger().Info("blind transfer", "from", x.Channel, "party", r.Channel, "number", number, "kind", d.Kind)
+	c.Logger().Info("blind transfer", "from", x.Channel, "party", r.Channel, "number", c.e.loggable(number), "kind", d.Kind)
 	c.publish(LiveCallChanged)
 	c.Enter(app)
 	return nil

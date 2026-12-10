@@ -79,6 +79,10 @@ type Decision struct {
 	// RuleID is the outbound rule that took the number.
 	RuleID    string
 	Anonymous bool
+	// HelpLine is set when the number is a help line of the country
+	// (numbering.Plan.HelpLine): the call that goes there keeps the
+	// number nowhere (helpline.go).
+	HelpLine bool
 	// Trunks are tried in order, skipping those with a reason.
 	Trunks []TrunkChoice
 }
@@ -96,6 +100,7 @@ func Decide(ctx context.Context, dir Directory, r *Routing, u Extension, dev Dev
 		if rest, ok := r.Plan.StripAnonymous(dialled); ok {
 			d.Dialled, d.Anonymous = rest, true
 		}
+		_, d.HelpLine = r.Plan.HelpLine(dialled)
 		// Emergency numbers come first: from any device, in any state,
 		// past every rule, block and barring. The forms include those
 		// after an anonymous prefix; the whole dialled string is matched,

@@ -12,6 +12,16 @@
     "numbers": ["112", "122", "128", "133", "140", "141", "142", "144", "147"],
     "dialled_prefixes": ["0"]
   },
+  "help_lines": [
+    {"number": "142", "note": "Telefonseelsorge (KEM-V 2009 section 18 no. 7)"},
+    {"number": "147", "note": "Helpline for children and young people (KEM-V 2009 section 18 no. 9)"},
+    {"number": "116000", "note": "Hotline for missing children (KEM-V 2009 section 31 no. 1)"},
+    {"number": "116111", "note": "Helpline for children (KEM-V 2009 section 31 no. 2)"},
+    {"number": "116123", "note": "Emotional support helpline (KEM-V 2009 section 31 no. 3)"},
+    {"number": "116006", "note": "Helpline for victims of crime (KEM-V 2009 section 31 no. 4)"},
+    {"number": "116117", "note": "On-call medical service (KEM-V 2009 section 31 no. 5)"},
+    {"number": "116016", "note": "Helpline for women affected by violence (KEM-V 2009 section 31 no. 6)"}
+  ],
   "anonymous_prefixes": [],
   "refused_by_default": [
     {"prefix": "+43900", "note": "Value-added services (0900)"},
@@ -31,6 +41,8 @@
     {"prefix": "+43780", "class": "national", "note": "Numbers for convergent services (0780)"}
   ],
   "sources": [
-    {"url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20006383", "read_date": "2026-12-10"}
+    {"url": "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20006383", "read_date": "2026-12-10"},
+    {"url": "https://ris.bka.gv.at/eli/bgbl/ii/2009/212/P18/NOR40108221", "read_date": "2026-12-10"},
+    {"url": "https://ris.bka.gv.at/eli/bgbl/ii/2009/212/P31/NOR40255703", "read_date": "2026-12-10"}
   ]
 }
