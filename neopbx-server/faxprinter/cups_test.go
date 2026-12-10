@@ -316,6 +316,7 @@ func TestTheAdminPromptReadsCUPSsGroupAsRoot(t *testing.T) {
 		"# Fedora and RHEL\nSystemGroup sys root wheel\n": "-aG sys alice",
 		"SystemGroup root lpadmin\n":                      "-aG lpadmin alice",
 		"  SystemGroup wheel admin\n":                     "-aG lpadmin alice",
+		"SystemGroup sys lpadmin root\n":                  "-aG lpadmin alice",
 	} {
 		f := filepath.Join(dir, "cups-files.conf")
 		if err := os.WriteFile(f, []byte(conf), 0o600); err != nil {
@@ -435,7 +436,10 @@ type fakeSpooler struct {
 	// linger keeps a written job in the queue, paused again, until Done
 	// takes it out, as Windows keeps a restarted job a while
 	linger bool
-	done   map[uint32]bool
+	// stays keeps a job in the queue also after Done, as a job Windows is
+	// slow to delete
+	stays bool
+	done  map[uint32]bool
 	// slow writes a job in two parts, as a restarted job is written
 	slow    bool
 	printed map[uint32]bool
@@ -455,6 +459,9 @@ func (f *fakeSpooler) Done(id uint32) error {
 	}
 	f.done[id] = true
 	for i, j := range f.jobs {
+		if f.stays {
+			break
+		}
 		if j == id {
 			f.jobs = append(f.jobs[:i:i], f.jobs[i+1:]...)
 		}
@@ -507,7 +514,7 @@ func (f *fakeSpooler) Release(id uint32) error {
 			f.printed = map[uint32]bool{}
 		}
 		f.printed[id] = true
-		if f.linger && !f.done[id] {
+		if f.linger && (!f.done[id] || f.stays) {
 			f.jobs = append(f.jobs, id)
 			return
 		}
@@ -651,7 +658,7 @@ func TestAPrintoutIsTakenOnceEvenIfTheSpoolerKeepsItsJob(t *testing.T) {
 	var drawn []string
 	jobs := NewJobs()
 	file := filepath.Join(dir, "spool", "printout.pdf")
-	q := &fakeSpooler{file: file, jobs: []uint32{1, 2}, content: map[uint32]string{1: "%PDF one", 2: "%PDF two"}, linger: true, slow: true}
+	q := &fakeSpooler{file: file, jobs: []uint32{1, 2}, content: map[uint32]string{1: "%PDF one", 2: "%PDF two"}, linger: true, stays: true, slow: true}
 	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
 		Render: func(pdf, out string) ([]string, error) {
 			b, _ := os.ReadFile(pdf)
