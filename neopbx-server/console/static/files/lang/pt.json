@@ -5960,6 +5960,8 @@
       "link_prefill": "Colocar no teclado",
       "link_title": "Ligar a partir de link telefónico",
       "open_links": "Abrir links de telefone (tel:, callto: e sip:) com o NeoPBX",
+      "remove_from_computer": "Remover deste computador",
+      "same_as_computer": "Igual ao computador",
       "strip_ask_before_call": "Perguntar antes de ligar a partir da barra",
       "strip_call_person": "Ligar a {name}?",
       "strip_edge": "Margem do ecrã",

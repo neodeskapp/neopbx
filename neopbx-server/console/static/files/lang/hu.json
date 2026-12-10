@@ -5960,6 +5960,8 @@
       "link_prefill": "Beírás a tárcsázóba",
       "link_title": "Hívás telefonhivatkozásból",
       "open_links": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
+      "remove_from_computer": "Eltávolítás erről a számítógépről",
+      "same_as_computer": "Mint a számítógép",
       "strip_ask_before_call": "Kérdezzen, mielőtt a sávból hív",
       "strip_call_person": "Felhívod: {name}?",
       "strip_edge": "Képernyő széle",

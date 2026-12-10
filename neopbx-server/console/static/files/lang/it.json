@@ -5960,6 +5960,8 @@
       "link_prefill": "Inserisci nel tastierino",
       "link_title": "Chiama da link telefonico",
       "open_links": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX",
+      "remove_from_computer": "Rimuovi da questo computer",
+      "same_as_computer": "Come il computer",
       "strip_ask_before_call": "Chiedi prima di chiamare dalla barra",
       "strip_call_person": "Chiamare {name}?",
       "strip_edge": "Bordo dello schermo",

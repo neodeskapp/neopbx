@@ -1495,6 +1495,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get desktopOpenLinks => 'Open phone links (tel:, callto: and sip:) with NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Remove from this computer';
+
+  @override
+  String get desktopSameAsComputer => 'Same as the computer';
+
+  @override
   String get desktopStartAtSignIn => 'Start NeoPBX when you sign in to this computer';
 
   @override

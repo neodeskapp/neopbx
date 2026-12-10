@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Вставити на клавіатуру",
   "desktopLinkTitle": "Виклик за телефонним посиланням",
   "desktopOpenLinks": "Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX",
+  "desktopRemoveFromComputer": "Вилучити з цього комп'ютера",
+  "desktopSameAsComputer": "Як на комп'ютері",
   "desktopStartAtSignIn": "Запускати NeoPBX під час входу на цей комп'ютер",
   "desktopStartTitle": "Запуск і телефонні посилання",
   "desktopStripAskBeforeCall": "Питати перед дзвінком зі смуги",

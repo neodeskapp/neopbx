@@ -1489,6 +1489,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
 
   @override
+  String get desktopRemoveFromComputer => '从此电脑移除';
+
+  @override
+  String get desktopSameAsComputer => '跟随电脑';
+
+  @override
   String get desktopStartAtSignIn => '登录这台电脑时启动 NeoPBX';
 
   @override
@@ -4862,6 +4868,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopRemoveFromComputer => '從這台電腦移除';
+
+  @override
+  String get desktopSameAsComputer => '跟隨電腦';
 
   @override
   String get desktopStartAtSignIn => '登入這台電腦時啟動 NeoPBX';

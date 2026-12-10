@@ -1500,6 +1500,12 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
 
   @override
+  String get desktopRemoveFromComputer => 'Eltávolítás erről a számítógépről';
+
+  @override
+  String get desktopSameAsComputer => 'Mint a számítógép';
+
+  @override
   String get desktopStartAtSignIn => 'A NeoPBX indítása, amikor bejelentkezel erre a számítógépre';
 
   @override

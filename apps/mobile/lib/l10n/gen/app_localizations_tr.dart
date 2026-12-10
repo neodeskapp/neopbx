@@ -1496,6 +1496,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get desktopOpenLinks => 'Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç';
 
   @override
+  String get desktopRemoveFromComputer => 'Bu bilgisayardan kaldır';
+
+  @override
+  String get desktopSameAsComputer => 'Bilgisayarla aynı';
+
+  @override
   String get desktopStartAtSignIn => 'Bu bilgisayarda oturum açtığında NeoPBX\'i başlat';
 
   @override

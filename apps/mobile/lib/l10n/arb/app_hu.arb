@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Beírás a tárcsázóba",
   "desktopLinkTitle": "Hívás telefonhivatkozásból",
   "desktopOpenLinks": "Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel",
+  "desktopRemoveFromComputer": "Eltávolítás erről a számítógépről",
+  "desktopSameAsComputer": "Mint a számítógép",
   "desktopStartAtSignIn": "A NeoPBX indítása, amikor bejelentkezel erre a számítógépre",
   "desktopStartTitle": "Indítás és telefonos linkek",
   "desktopStripAskBeforeCall": "Kérdezzen, mielőtt a sávból hív",

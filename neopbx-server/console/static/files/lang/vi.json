@@ -5960,6 +5960,8 @@
       "link_prefill": "Đưa vào bàn phím số",
       "link_title": "Gọi từ liên kết điện thoại",
       "open_links": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
+      "remove_from_computer": "Xóa khỏi máy tính này",
+      "same_as_computer": "Giống máy tính",
       "strip_ask_before_call": "Hỏi trước khi gọi từ dải",
       "strip_call_person": "Gọi cho {name}?",
       "strip_edge": "Cạnh màn hình",

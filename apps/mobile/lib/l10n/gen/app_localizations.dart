@@ -2797,6 +2797,18 @@ abstract class AppLocalizations {
   /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
   String get desktopOpenLinks;
 
+  /// Product key mobile.desktop.remove_from_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from this computer'**
+  String get desktopRemoveFromComputer;
+
+  /// Product key mobile.desktop.same_as_computer
+  ///
+  /// In en, this message translates to:
+  /// **'Same as the computer'**
+  String get desktopSameAsComputer;
+
   /// Product key desktop.settings_launch
   ///
   /// In en, this message translates to:

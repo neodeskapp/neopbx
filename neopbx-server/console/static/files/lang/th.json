@@ -5960,6 +5960,8 @@
       "link_prefill": "ใส่ลงในแป้นกด",
       "link_title": "โทรจากลิงก์โทรศัพท์",
       "open_links": "เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX",
+      "remove_from_computer": "นำออกจากคอมพิวเตอร์เครื่องนี้",
+      "same_as_computer": "เหมือนคอมพิวเตอร์",
       "strip_ask_before_call": "ถามก่อนโทรจากแถบ",
       "strip_call_person": "โทรหา {name} ไหม",
       "strip_edge": "ขอบหน้าจอ",

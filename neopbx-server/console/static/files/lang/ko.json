@@ -5960,6 +5960,8 @@
       "link_prefill": "키패드에 입력",
       "link_title": "전화 링크에서 발신",
       "open_links": "NeoPBX로 전화 링크(tel:, callto:, sip:) 열기",
+      "remove_from_computer": "이 컴퓨터에서 제거",
+      "same_as_computer": "컴퓨터와 동일",
       "strip_ask_before_call": "바에서 전화하기 전에 묻기",
       "strip_call_person": "{name}에게 전화할까요?",
       "strip_edge": "화면 가장자리",

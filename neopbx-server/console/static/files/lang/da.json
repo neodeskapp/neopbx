@@ -5960,6 +5960,8 @@
       "link_prefill": "Sæt ind i tastaturet",
       "link_title": "Ring op fra telefonlink",
       "open_links": "Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX",
+      "remove_from_computer": "Fjern fra denne computer",
+      "same_as_computer": "Som computeren",
       "strip_ask_before_call": "Spørg før opkald fra bjælken",
       "strip_call_person": "Ring til {name}?",
       "strip_edge": "Skærmkant",

@@ -1499,6 +1499,12 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Elimină de pe acest computer';
+
+  @override
+  String get desktopSameAsComputer => 'La fel ca computerul';
+
+  @override
   String get desktopStartAtSignIn => 'Pornește NeoPBX când te conectezi la acest calculator';
 
   @override

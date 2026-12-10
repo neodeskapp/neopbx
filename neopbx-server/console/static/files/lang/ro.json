@@ -5960,6 +5960,8 @@
       "link_prefill": "Pune în tastatură",
       "link_title": "Apelează dintr-un link de telefon",
       "open_links": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
+      "remove_from_computer": "Elimină de pe acest computer",
+      "same_as_computer": "La fel ca computerul",
       "strip_ask_before_call": "Întreabă înainte de a suna din bară",
       "strip_call_person": "Suni pe {name}?",
       "strip_edge": "Marginea ecranului",

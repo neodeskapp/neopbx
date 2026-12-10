@@ -2192,6 +2192,14 @@
   "@desktopOpenLinks": {
     "description": "Product key mobile.desktop.open_links"
   },
+  "desktopRemoveFromComputer": "Remove from this computer",
+  "@desktopRemoveFromComputer": {
+    "description": "Product key mobile.desktop.remove_from_computer"
+  },
+  "desktopSameAsComputer": "Same as the computer",
+  "@desktopSameAsComputer": {
+    "description": "Product key mobile.desktop.same_as_computer"
+  },
   "desktopStartAtSignIn": "Start NeoPBX when you sign in to this computer",
   "@desktopStartAtSignIn": {
     "description": "Product key desktop.settings_launch"

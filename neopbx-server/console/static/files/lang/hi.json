@@ -5960,6 +5960,8 @@
       "link_prefill": "डायल पैड में डालें",
       "link_title": "फ़ोन लिंक से कॉल करें",
       "open_links": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
+      "remove_from_computer": "इस कंप्यूटर से हटाएँ",
+      "same_as_computer": "कंप्यूटर के समान",
       "strip_ask_before_call": "स्ट्रिप से कॉल करने से पहले पूछें",
       "strip_call_person": "{name} को कॉल करें?",
       "strip_edge": "स्क्रीन का किनारा",

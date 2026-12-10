@@ -141,6 +141,12 @@ void main() {
       await wait(control.post('/step/wait-b-answered'));
       strip.show(StripSection.call);
       await shot('call');
+      // The transfer sheet works on one call.
+      await tester.tap(find.text('Transfer').first);
+      await pumpFor(const Duration(milliseconds: 800));
+      await shot('transfer');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await pumpFor(const Duration(milliseconds: 400));
       strip.fold();
       await shot('call-folded');
       strip.show(StripSection.call);
@@ -150,10 +156,6 @@ void main() {
       calls.holdAndAnswer();
       await until(() => calls.current?.onHoldCall != null && calls.current?.waiting == null, 'two calls');
       await shot('two');
-      await tester.tap(find.text('Transfer').first);
-      await pumpFor(const Duration(milliseconds: 800));
-      await shot('transfer');
-      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await control.post('/step/hangup-c');
       await until(() => calls.current?.onHoldCall == null, 'C hung up', seconds: 20);
       calls.hangUp();
@@ -179,6 +181,8 @@ void main() {
       // Made wider: a list and its detail side by side.
       await wait(c.read(desktopSettingsProvider.notifier).setColumnWidth(700));
       strip.show(StripSection.recent);
+      // The chosen call's detail loads beside the list.
+      await pumpFor(const Duration(seconds: 3));
       await shot('wide');
       await wait(c.read(desktopSettingsProvider.notifier).setColumnWidth(StripSize.column));
 

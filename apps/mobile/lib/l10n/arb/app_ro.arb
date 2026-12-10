@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Pune în tastatură",
   "desktopLinkTitle": "Apelează dintr-un link de telefon",
   "desktopOpenLinks": "Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX",
+  "desktopRemoveFromComputer": "Elimină de pe acest computer",
+  "desktopSameAsComputer": "La fel ca computerul",
   "desktopStartAtSignIn": "Pornește NeoPBX când te conectezi la acest calculator",
   "desktopStartTitle": "Pornire și linkuri de telefon",
   "desktopStripAskBeforeCall": "Întreabă înainte de a suna din bară",

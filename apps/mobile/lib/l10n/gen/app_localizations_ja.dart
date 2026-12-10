@@ -1489,6 +1489,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopOpenLinks => '電話リンク (tel:、callto:、sip:) を NeoPBX で開く';
 
   @override
+  String get desktopRemoveFromComputer => 'このコンピューターから削除';
+
+  @override
+  String get desktopSameAsComputer => 'コンピューターの設定に合わせる';
+
+  @override
   String get desktopStartAtSignIn => 'このコンピューターにサインインしたら NeoPBX を起動する';
 
   @override

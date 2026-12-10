@@ -1493,6 +1493,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'إزالة من هذا الكمبيوتر';
+
+  @override
+  String get desktopSameAsComputer => 'مثل الكمبيوتر';
+
+  @override
   String get desktopStartAtSignIn => 'شغّل NeoPBX عند تسجيل دخولك إلى هذا الحاسوب';
 
   @override

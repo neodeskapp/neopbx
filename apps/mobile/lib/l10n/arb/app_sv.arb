@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Fyll i på knappsatsen",
   "desktopLinkTitle": "Ring från telefonlänk",
   "desktopOpenLinks": "Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX",
+  "desktopRemoveFromComputer": "Ta bort från den här datorn",
+  "desktopSameAsComputer": "Som datorn",
   "desktopStartAtSignIn": "Starta NeoPBX när du loggar in på den här datorn",
   "desktopStartTitle": "Start och telefonlänkar",
   "desktopStripAskBeforeCall": "Fråga innan samtal från listen",

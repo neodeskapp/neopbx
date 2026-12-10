@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "डायल पैड में डालें",
   "desktopLinkTitle": "फ़ोन लिंक से कॉल करें",
   "desktopOpenLinks": "फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें",
+  "desktopRemoveFromComputer": "इस कंप्यूटर से हटाएँ",
+  "desktopSameAsComputer": "कंप्यूटर के समान",
   "desktopStartAtSignIn": "इस कंप्यूटर में साइन इन करने पर NeoPBX शुरू करें",
   "desktopStartTitle": "शुरुआत और फ़ोन लिंक",
   "desktopStripAskBeforeCall": "स्ट्रिप से कॉल करने से पहले पूछें",

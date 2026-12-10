@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "In kiestoetsen zetten",
   "desktopLinkTitle": "Bellen via telefoonlink",
   "desktopOpenLinks": "Open telefoonlinks (tel:, callto: en sip:) met NeoPBX",
+  "desktopRemoveFromComputer": "Van deze computer verwijderen",
+  "desktopSameAsComputer": "Zoals de computer",
   "desktopStartAtSignIn": "NeoPBX starten als je je op deze computer aanmeldt",
   "desktopStartTitle": "Starten en telefoonlinks",
   "desktopStripAskBeforeCall": "Vragen voor bellen vanuit de balk",

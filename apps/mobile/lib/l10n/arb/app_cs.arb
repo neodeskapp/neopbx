@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Vložit do číselníku",
   "desktopLinkTitle": "Volat z telefonního odkazu",
   "desktopOpenLinks": "Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX",
+  "desktopRemoveFromComputer": "Odebrat z tohoto počítače",
+  "desktopSameAsComputer": "Podle počítače",
   "desktopStartAtSignIn": "Spouštět NeoPBX po přihlášení k tomuto počítači",
   "desktopStartTitle": "Spuštění a telefonní odkazy",
   "desktopStripAskBeforeCall": "Před voláním z lišty se zeptat",

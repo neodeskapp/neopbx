@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "وضع في لوحة الأرقام",
   "desktopLinkTitle": "الاتصال من رابط هاتف",
   "desktopOpenLinks": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX",
+  "desktopRemoveFromComputer": "إزالة من هذا الكمبيوتر",
+  "desktopSameAsComputer": "مثل الكمبيوتر",
   "desktopStartAtSignIn": "شغّل NeoPBX عند تسجيل دخولك إلى هذا الحاسوب",
   "desktopStartTitle": "التشغيل وروابط الهاتف",
   "desktopStripAskBeforeCall": "اسأل قبل الاتصال من الشريط",

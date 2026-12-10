@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Đưa vào bàn phím số",
   "desktopLinkTitle": "Gọi từ liên kết điện thoại",
   "desktopOpenLinks": "Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX",
+  "desktopRemoveFromComputer": "Xóa khỏi máy tính này",
+  "desktopSameAsComputer": "Giống máy tính",
   "desktopStartAtSignIn": "Khởi động NeoPBX khi bạn đăng nhập vào máy tính này",
   "desktopStartTitle": "Khởi động và liên kết điện thoại",
   "desktopStripAskBeforeCall": "Hỏi trước khi gọi từ dải",

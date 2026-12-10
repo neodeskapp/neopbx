@@ -442,6 +442,8 @@
   "desktopLinkPrefill": "mobile.desktop.link_prefill",
   "desktopLinkTitle": "mobile.desktop.link_title",
   "desktopOpenLinks": "mobile.desktop.open_links",
+  "desktopRemoveFromComputer": "mobile.desktop.remove_from_computer",
+  "desktopSameAsComputer": "mobile.desktop.same_as_computer",
   "desktopStartAtSignIn": "desktop.settings_launch",
   "desktopStartTitle": "desktop.settings_start_title",
   "desktopStripAskBeforeCall": "mobile.desktop.strip_ask_before_call",

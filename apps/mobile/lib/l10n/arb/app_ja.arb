@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "ダイヤルパッドに入力",
   "desktopLinkTitle": "電話リンクから発信",
   "desktopOpenLinks": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く",
+  "desktopRemoveFromComputer": "このコンピューターから削除",
+  "desktopSameAsComputer": "コンピューターの設定に合わせる",
   "desktopStartAtSignIn": "このコンピューターにサインインしたら NeoPBX を起動する",
   "desktopStartTitle": "起動と電話リンク",
   "desktopStripAskBeforeCall": "バーから発信する前に確認する",

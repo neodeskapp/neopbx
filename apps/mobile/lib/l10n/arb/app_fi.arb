@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Lisää numeronäppäimistöön",
   "desktopLinkTitle": "Soita puhelinlinkistä",
   "desktopOpenLinks": "Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä",
+  "desktopRemoveFromComputer": "Poista tältä tietokoneelta",
+  "desktopSameAsComputer": "Kuten tietokone",
   "desktopStartAtSignIn": "Käynnistä NeoPBX, kun kirjaudut tähän tietokoneeseen",
   "desktopStartTitle": "Käynnistys ja puhelinlinkit",
   "desktopStripAskBeforeCall": "Kysy ennen soittamista palkista",

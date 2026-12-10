@@ -5960,6 +5960,8 @@
       "link_prefill": "Masukkan ke papan tombol",
       "link_title": "Telepon dari tautan telepon",
       "open_links": "Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX",
+      "remove_from_computer": "Hapus dari komputer ini",
+      "same_as_computer": "Sama seperti komputer",
       "strip_ask_before_call": "Tanya sebelum menelepon dari bilah",
       "strip_call_person": "Telepon {name}?",
       "strip_edge": "Tepi layar",

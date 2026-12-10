@@ -1495,6 +1495,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Xóa khỏi máy tính này';
+
+  @override
+  String get desktopSameAsComputer => 'Giống máy tính';
+
+  @override
   String get desktopStartAtSignIn => 'Khởi động NeoPBX khi bạn đăng nhập vào máy tính này';
 
   @override

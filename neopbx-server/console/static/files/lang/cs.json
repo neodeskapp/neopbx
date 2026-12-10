@@ -5960,6 +5960,8 @@
       "link_prefill": "Vložit do číselníku",
       "link_title": "Volat z telefonního odkazu",
       "open_links": "Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX",
+      "remove_from_computer": "Odebrat z tohoto počítače",
+      "same_as_computer": "Podle počítače",
       "strip_ask_before_call": "Před voláním z lišty se zeptat",
       "strip_call_person": "Zavolat {name}?",
       "strip_edge": "Okraj obrazovky",

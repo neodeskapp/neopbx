@@ -1498,6 +1498,12 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopOpenLinks => 'Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Hapus dari komputer ini';
+
+  @override
+  String get desktopSameAsComputer => 'Sama seperti komputer';
+
+  @override
   String get desktopStartAtSignIn => 'Jalankan NeoPBX saat Anda masuk ke komputer ini';
 
   @override

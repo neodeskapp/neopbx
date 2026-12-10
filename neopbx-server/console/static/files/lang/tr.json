@@ -5960,6 +5960,8 @@
       "link_prefill": "Tuş takımına yerleştir",
       "link_title": "Telefon bağlantısından ara",
       "open_links": "Telefon bağlantılarını (tel:, callto: ve sip:) NeoPBX ile aç",
+      "remove_from_computer": "Bu bilgisayardan kaldır",
+      "same_as_computer": "Bilgisayarla aynı",
       "strip_ask_before_call": "Şeritten aramadan önce sor",
       "strip_call_person": "{name} aransın mı?",
       "strip_edge": "Ekran kenarı",

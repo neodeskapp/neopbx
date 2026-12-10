@@ -5960,6 +5960,8 @@
       "link_prefill": "Fyll i på knappsatsen",
       "link_title": "Ring från telefonlänk",
       "open_links": "Öppna telefonlänkar (tel:, callto: och sip:) med NeoPBX",
+      "remove_from_computer": "Ta bort från den här datorn",
+      "same_as_computer": "Som datorn",
       "strip_ask_before_call": "Fråga innan samtal från listen",
       "strip_call_person": "Ringa {name}?",
       "strip_edge": "Skärmkant",

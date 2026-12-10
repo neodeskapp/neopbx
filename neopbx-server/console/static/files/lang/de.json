@@ -5960,6 +5960,8 @@
       "link_prefill": "Ins Tastenfeld übernehmen",
       "link_title": "Über Telefonlink anrufen",
       "open_links": "Telefonlinks (tel:, callto: und sip:) mit NeoPBX öffnen",
+      "remove_from_computer": "Von diesem Computer entfernen",
+      "same_as_computer": "Wie der Computer",
       "strip_ask_before_call": "Vor dem Anrufen aus der Leiste fragen",
       "strip_call_person": "{name} anrufen?",
       "strip_edge": "Bildschirmrand",

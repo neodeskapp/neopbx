@@ -5960,6 +5960,8 @@
       "link_prefill": "ダイヤルパッドに入力",
       "link_title": "電話リンクから発信",
       "open_links": "電話リンク (tel:、callto:、sip:) を NeoPBX で開く",
+      "remove_from_computer": "このコンピューターから削除",
+      "same_as_computer": "コンピューターの設定に合わせる",
       "strip_ask_before_call": "バーから発信する前に確認する",
       "strip_call_person": "{name} に発信しますか?",
       "strip_edge": "画面の端",

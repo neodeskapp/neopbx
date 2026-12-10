@@ -1494,6 +1494,12 @@ class AppLocalizationsNb extends AppLocalizations {
   String get desktopOpenLinks => 'Åpne telefonlenker (tel:, callto: og sip:) med NeoPBX';
 
   @override
+  String get desktopRemoveFromComputer => 'Fjern fra denne datamaskinen';
+
+  @override
+  String get desktopSameAsComputer => 'Som datamaskinen';
+
+  @override
   String get desktopStartAtSignIn => 'Start NeoPBX når du logger på denne datamaskinen';
 
   @override

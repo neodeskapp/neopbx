@@ -5960,6 +5960,8 @@
       "link_prefill": "وضع في لوحة الأرقام",
       "link_title": "الاتصال من رابط هاتف",
       "open_links": "افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX",
+      "remove_from_computer": "إزالة من هذا الكمبيوتر",
+      "same_as_computer": "مثل الكمبيوتر",
       "strip_ask_before_call": "اسأل قبل الاتصال من الشريط",
       "strip_call_person": "الاتصال بـ {name}؟",
       "strip_edge": "حافة الشاشة",

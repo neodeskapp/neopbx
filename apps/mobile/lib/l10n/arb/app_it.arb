@@ -443,6 +443,8 @@
   "desktopLinkPrefill": "Inserisci nel tastierino",
   "desktopLinkTitle": "Chiama da link telefonico",
   "desktopOpenLinks": "Apri i link telefonici (tel:, callto: e sip:) con NeoPBX",
+  "desktopRemoveFromComputer": "Rimuovi da questo computer",
+  "desktopSameAsComputer": "Come il computer",
   "desktopStartAtSignIn": "Avvia NeoPBX quando accedi a questo computer",
   "desktopStartTitle": "Avvio e link telefonici",
   "desktopStripAskBeforeCall": "Chiedi prima di chiamare dalla barra",
