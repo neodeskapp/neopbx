@@ -267,3 +267,11 @@ test('a cancelled step-up is StepUpCancelled', async () => {
 	stepUpRequest.finish(false);
 	await expect(result).rejects.toBeInstanceOf(StepUpCancelled);
 });
+
+test('a provider account is not told it needs its password', async () => {
+	server.reply('GET /api/me', providerMe);
+	render(StepUpHost);
+	void stepUpRequest.ask();
+	await screen.findByRole('button', { name: 'Continue' });
+	expect(screen.queryByText('This change needs your password again.')).toBeNull();
+});
