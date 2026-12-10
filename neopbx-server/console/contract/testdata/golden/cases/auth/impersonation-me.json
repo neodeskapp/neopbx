@@ -30,6 +30,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "",
       "created_at": "<time>",
       "disabled_at": null,

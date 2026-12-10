@@ -36,6 +36,11 @@ type Person struct {
 	Email         string
 	EmailVerified bool
 	DisplayName   string
+	// Picture is the provider's picture claim (an https or data:
+	// address); Photo the directory entry's photo. Both are taken beside
+	// the sign-in (console/pictures).
+	Picture string
+	Photo   []byte
 	// Matches reports whether a group map entry names one of the person's
 	// groups.
 	Matches func(group string) bool

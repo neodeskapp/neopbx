@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
@@ -23,9 +25,18 @@ enum AvatarSize {
 }
 
 /// Initials in a hairline circle. No tinted avatars: the design keeps colour
-/// for what it means.
+/// for what it means. With [picture] (the server's copy of a person's profile
+/// picture) the picture covers the initials once it is decoded, so nothing
+/// flashes; one that does not decode leaves the initials.
 class Avatar extends StatelessWidget {
-  const Avatar({required this.name, super.key, this.size = AvatarSize.row, this.diameter, this.ringing = false});
+  const Avatar({
+    required this.name,
+    super.key,
+    this.size = AvatarSize.row,
+    this.diameter,
+    this.ringing = false,
+    this.picture,
+  });
 
   final String name;
   final AvatarSize size;
@@ -35,6 +46,9 @@ class Avatar extends StatelessWidget {
 
   /// Pulses while a call rings; still with reduced motion.
   final bool ringing;
+
+  /// The person's picture as the server sends it (JPEG or PNG), or null.
+  final Uint8List? picture;
 
   /// Up to two initials of the words that start with a capital letter.
   static String initialsOf(String name) {
@@ -74,7 +88,29 @@ class Avatar extends StatelessWidget {
         ),
       ),
     );
-    final child = ExcludeSemantics(child: circle);
+    final bytes = picture;
+    final drawn = bytes == null
+        ? circle
+        : Stack(
+            children: [
+              circle,
+              Positioned.fill(
+                child: ClipOval(
+                  child: Image.memory(
+                    bytes,
+                    fit: BoxFit.cover,
+                    gaplessPlayback: true,
+                    cacheWidth: (effectiveDiameter * MediaQuery.devicePixelRatioOf(context)).ceil(),
+                    // The initials stay until the picture is decoded
+                    frameBuilder: (context, child, frame, sync) =>
+                        frame == null && !sync ? const SizedBox.shrink() : child,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ],
+          );
+    final child = ExcludeSemantics(child: drawn);
     if (!ringing || context.reduceMotion) return child;
     return _Ring(color: c.lineStrong, diameter: effectiveDiameter, child: child);
   }

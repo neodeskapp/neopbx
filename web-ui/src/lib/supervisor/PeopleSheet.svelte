@@ -20,6 +20,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from '#lib/util/display.ts';
 
 	interface Props {
@@ -154,7 +155,7 @@
 					{#each shown as r (r.extension_id)}
 						<li class="people-row">
 							<span class="rail-avatar" aria-hidden="true">
-								{initials(r.name, i18n.lang)}
+								{initials(r.name, i18n.lang)}<AvatarPicture number={r.number} />
 								<span class={`pm pm-${dot(r)}`}></span>
 							</span>
 							<div class="people-info">

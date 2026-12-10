@@ -39,6 +39,7 @@
       "login_max_failures": 10,
       "multi_company": false,
       "passkey_sign_in": true,
+      "pictures_from_sign_in": true,
       "public_url": "<base>",
       "remember_me_seconds": 2592000,
       "require_second_factor": false,

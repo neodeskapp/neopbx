@@ -9,13 +9,25 @@
   Send again and Cancel change. An address nobody confirmed (from before,
   or typed without a link) gets a warning row with Send a confirmation
   link: only a confirmed address links the account to single sign-on.
+  The profile picture sits above the facts (PictureEdit): it is saved at
+  once, outside the form.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { cancelEmailChange, sendEmailConfirmation, updateMe, type Me } from '#lib/api/me.ts';
+	import {
+		cancelEmailChange,
+		removeMyAvatar,
+		sendEmailConfirmation,
+		setMyAvatar,
+		updateMe,
+		type Me
+	} from '#lib/api/me.ts';
+	import type { AvatarState } from '#lib/api/users.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { membershipLine } from '#lib/people/people.ts';
+	import PictureEdit from '#lib/people/PictureEdit.svelte';
+	import { session } from '#lib/state/session.svelte.ts';
 	import AttentionRow from '#lib/ui/AttentionRow.svelte';
 	import Button from '#lib/ui/Button.svelte';
 	import Facts from '#lib/ui/Facts.svelte';
@@ -76,6 +88,12 @@
 		}
 	}
 
+	/** The new picture goes to the page and to the account menu */
+	function pictureChanged(s: AvatarState) {
+		onchange({ ...me, ...s });
+		if (session.user) session.user = { ...session.user, avatar_version: s.avatar_version };
+	}
+
 	const facts = $derived([
 		{ label: t('users.username'), value: me.username },
 		{ label: t('users.system_role'), value: me.system_role_label, empty: t('users.system_role_none') },
@@ -85,6 +103,15 @@
 
 <section class="section account-part" id="profile" aria-labelledby="profile-title">
 	<h2 id="profile-title">{t('account.profile')}</h2>
+	<PictureEdit
+		id={me.id}
+		username={me.username}
+		name={me.display_name}
+		version={me.avatar_version}
+		save={setMyAvatar}
+		remove={removeMyAvatar}
+		onchange={pictureChanged}
+	/>
 	<Facts items={facts} />
 	<form id={form.id} class="part-form" onsubmit={form.onsubmit} novalidate>
 		<Field id="profile-first-name" label={t('users.first_name')}>

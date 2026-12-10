@@ -56,7 +56,7 @@
 		selected={viewport.layout === 'wide' && selectedId === c.extension_id}
 		onclick={() => (ui.selected = { kind: 'person', extensionId: c.extension_id })}
 	>
-		{#snippet start()}<Avatar name={c.name} />{/snippet}
+		{#snippet start()}<Avatar name={c.name} number={c.number} />{/snippet}
 		{#snippet end()}<PresenceMark mark={p.mark} label={t(p.key)} />{/snippet}
 	</Row>
 {/snippet}
