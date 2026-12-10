@@ -110,15 +110,24 @@ class _StripShellState extends ConsumerState<StripShell> {
         child: Scaffold(
           backgroundColor: context.neo.bg,
           body: Shortcuts(
-            shortcuts: const {SingleActivator(LogicalKeyboardKey.escape): _FoldIntent()},
+            shortcuts: const {
+              SingleActivator(LogicalKeyboardKey.escape): _FoldIntent(),
+              SingleActivator(LogicalKeyboardKey.enter): _AnswerIntent(),
+            },
             child: Actions(
               actions: {
+                // While a call rings, Esc declines it and Enter answers.
                 _FoldIntent: CallbackAction<_FoldIntent>(
                   onInvoke: (_) {
-                    ref.read(stripProvider.notifier).fold();
+                    if (ref.read(currentCallProvider).value?.phase == CallPhase.incoming) {
+                      ref.read(callStateSourceProvider).actions.decline();
+                    } else {
+                      ref.read(stripProvider.notifier).fold();
+                    }
                     return null;
                   },
                 ),
+                _AnswerIntent: _AnswerAction(ref),
               },
               // Esc reaches the shell also when nothing in it has the
               // keyboard (the call screen).
@@ -140,6 +149,29 @@ class _StripShellState extends ConsumerState<StripShell> {
 
 class _FoldIntent extends Intent {
   const _FoldIntent();
+}
+
+class _AnswerIntent extends Intent {
+  const _AnswerIntent();
+}
+
+/// Enter answers a ringing call; otherwise it is the field's or a button's.
+class _AnswerAction extends Action<_AnswerIntent> {
+  _AnswerAction(this.ref);
+
+  final WidgetRef ref;
+
+  @override
+  bool isEnabled(_AnswerIntent intent) => ref.read(currentCallProvider).value?.phase == CallPhase.incoming;
+
+  @override
+  bool consumesKey(_AnswerIntent intent) => isEnabled(intent);
+
+  @override
+  Object? invoke(_AnswerIntent intent) {
+    ref.read(callStateSourceProvider).actions.answer();
+    return null;
+  }
 }
 
 /// The strip: 76 px, the full height of the screen.
@@ -540,7 +572,15 @@ class _Column extends ConsumerWidget {
           body = SettingsScreen(onClose: () => ref.read(stripProvider.notifier).fold());
         } else if (!wide) {
           if (callView != null && strip.section == StripSection.call && strip.query.isEmpty) {
-            body = callView;
+            // The call's own ground: the tint and the lime line the strip
+            // shows it with.
+            body = DecoratedBox(
+              decoration: BoxDecoration(
+                color: context.neo.tint,
+                border: Border(top: BorderSide(color: context.neo.lime, width: 2)),
+              ),
+              child: callView,
+            );
           } else {
             body = Column(
               children: [
@@ -701,23 +741,50 @@ class _Results extends ConsumerWidget {
     final l10n = context.l10n;
     final matches = ref.watch(stripMatchesProvider(query)).value ?? const <DialContact>[];
     final number = extractPastedPhoneNumber(query);
+    Widget row(String name, String sub, String call, {required bool first, PresenceKind? presence}) => NeoRow(
+      key: first ? const ValueKey('strip-result-first') : null,
+      title: name,
+      subtitle: sub,
+      // Enter calls the first one.
+      selected: first,
+      onPressed: () => unawaited(ref.read(callStarterProvider).call(call)),
+      // In line with the field above.
+      leading: Padding(
+        padding: const EdgeInsetsDirectional.only(start: NeoSpace.s3),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Avatar(name: name, diameter: 40),
+            if (presence != null) PositionedDirectional(bottom: 0, end: 0, child: PresenceMark(kind: presence)),
+          ],
+        ),
+      ),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (first) ...[const KeyCap('Enter'), const SizedBox(width: NeoSpace.s2)],
+          NeoIconButton(
+            icon: NeoIcons.call,
+            label: '${l10n.call} $name',
+            disc: true,
+            onPressed: () => unawaited(ref.read(callStarterProvider).call(call)),
+          ),
+        ],
+      ),
+    );
+    final typed = number != null && !matches.any((m) => sameNumber(m.number, number));
     return ListView(
       key: const ValueKey('strip-results'),
       children: [
-        for (final m in matches)
-          LineRow(
-            icon: NeoIcons.person,
-            label: m.extension == null ? '${m.name}, ${formatNumber(m.number)}' : '${m.name}, ${m.extension}',
-            opens: false,
-            onPressed: () => unawaited(ref.read(callStarterProvider).call(m.number)),
+        for (final (i, m) in matches.indexed)
+          row(
+            m.name,
+            [?m.presenceLabel, m.extension ?? formatNumber(m.number)].join(', '),
+            m.number,
+            first: i == 0,
+            presence: m.presence,
           ),
-        if (number != null && !matches.any((m) => sameNumber(m.number, number)))
-          LineRow(
-            icon: NeoIcons.call,
-            label: '${l10n.call} ${formatNumber(number)}',
-            opens: false,
-            onPressed: () => unawaited(ref.read(callStarterProvider).call(number)),
-          ),
+        if (typed) row(formatNumber(number), l10n.call, number, first: matches.isEmpty),
       ],
     );
   }

@@ -123,7 +123,8 @@ void main() {
       await shot('idle');
       strip.dial();
       await pumpFor(const Duration(milliseconds: 600));
-      await tester.enterText(find.byKey(const ValueKey('strip-field')), '20');
+      strip.type('20');
+      await pumpFor(const Duration(milliseconds: 400));
       await shot('dial');
       strip.fold();
 

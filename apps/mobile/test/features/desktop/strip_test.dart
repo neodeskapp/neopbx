@@ -33,11 +33,29 @@ class _Calls implements CallStateSource {
   @override
   Stream<CallViewState?> get changes => _changes.stream;
 
+  final done = <String>[];
+
   @override
-  CallActions get actions => CallActions.none;
+  CallActions get actions => _Recorded(done);
 
   @override
   bool get microphoneAllowed => true;
+}
+
+/// Records Answer and Decline; the rest does nothing.
+class _Recorded implements CallActions {
+  _Recorded(this.done);
+
+  final List<String> done;
+
+  @override
+  void answer() => done.add('answer');
+
+  @override
+  void decline() => done.add('decline');
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => null;
 }
 
 /// A ringing call pulses for ever: pump a while instead of settling.
@@ -55,9 +73,10 @@ Future<(ProviderContainer, FixedDesktopWindow)> _pump(
   CallViewState? call,
   bool dark = false,
   List<Override> overrides = const [],
+  _Calls? callSource,
 }) async {
   final window = FixedDesktopWindow(DockCapabilities(mode));
-  final calls = _Calls();
+  final calls = callSource ?? _Calls();
   final container = await pumpApp(
     tester,
     size: const Size(416, 720),
@@ -125,11 +144,19 @@ void main() {
     expect(container.read(stripProvider).expanded, isFalse);
   }, variant: _desktop);
 
-  testWidgets('a ringing call opens the column; folded, the strip shows Answer and Decline', (tester) async {
-    final (container, _) = await _pump(tester, call: CallSamples.incoming);
+  testWidgets('a ringing call opens the column; Enter answers, Esc declines; folded, the strip shows both', (
+    tester,
+  ) async {
+    final calls = _Calls();
+    final (container, _) = await _pump(tester, call: CallSamples.incoming, callSource: calls);
     expect(find.text('Answer'), findsWidgets);
+    expect(find.text('Enter'), findsOneWidget, reason: 'the key beside Answer');
     expect(container.read(stripProvider), const StripState(expanded: true, section: StripSection.call));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(calls.done, ['answer', 'decline']);
+    container.read(stripProvider.notifier).toggle();
     await _settle(tester);
     expect(container.read(stripProvider).expanded, isFalse, reason: 'a call that only rings can be folded');
     await _resize(tester, const Size(76, 720));

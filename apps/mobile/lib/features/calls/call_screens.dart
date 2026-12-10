@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../team/pictures.dart';
@@ -263,7 +264,14 @@ class _Who extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (number.isNotEmpty)
-          PersonAvatar(name: name, number: number, size: AvatarSize.call, pictureOnly: true, gapBelow: NeoSpace.s3),
+          // A phone shows only a profile picture; a computer the initials too.
+          PersonAvatar(
+            name: name,
+            number: number,
+            size: AvatarSize.call,
+            pictureOnly: !isDesktopPlatform,
+            gapBelow: NeoSpace.s3,
+          ),
         Semantics(
           header: true,
           child: Text(
@@ -349,6 +357,7 @@ class IncomingCallScreen extends StatelessWidget {
                   label: l10n.decline,
                   tone: CallTone.red,
                   size: layout.answerSize,
+                  keyHint: isDesktopPlatform ? 'Esc' : null,
                   onPressed: actions.decline,
                 ),
               ),
@@ -359,6 +368,7 @@ class IncomingCallScreen extends StatelessWidget {
                   label: l10n.answer,
                   tone: CallTone.lime,
                   size: layout.answerSize,
+                  keyHint: isDesktopPlatform ? 'Enter' : null,
                   onPressed: actions.answer,
                 ),
               ),
@@ -397,6 +407,25 @@ class IncomingCallScreen extends StatelessWidget {
                 ),
               ),
             ),
+          );
+        }
+
+        if (isDesktopPlatform) {
+          // A computer has no thumb to reach: one group in the middle, the
+          // answer under the name, as concept C draws it.
+          return _Frame(
+            layout: layout,
+            label: l10n.callIncomingFrom(party.name),
+            bottom: const SizedBox.shrink(),
+            body: [
+              const Spacer(),
+              who,
+              SizedBox(height: layout.gap),
+              decide,
+              SizedBox(height: layout.gap),
+              words,
+              const Spacer(flex: 2),
+            ],
           );
         }
 
@@ -749,16 +778,19 @@ class _ActiveCallScreenState extends State<ActiveCallScreen> {
           label: l10n.callWith(party.name),
           top: others,
           bottom: hangUp,
-          body: [
-            SizedBox(height: layout.top),
-            // On a tall phone the name sits a third of the way into the free
-            // space and the keys stay low, within reach of the thumb.
-            const Spacer(),
-            header,
-            const Spacer(flex: 3),
-            SizedBox(height: layout.gap),
-            grid,
-          ],
+          body: isDesktopPlatform
+              // A computer: the keys right under the name and the time.
+              ? [SizedBox(height: layout.top), header, SizedBox(height: layout.gap * 1.5), grid, const Spacer()]
+              : [
+                  SizedBox(height: layout.top),
+                  // On a tall phone the name sits a third of the way into the
+                  // free space and the keys stay low, within reach of the thumb.
+                  const Spacer(),
+                  header,
+                  const Spacer(flex: 3),
+                  SizedBox(height: layout.gap),
+                  grid,
+                ],
         );
       },
     );
