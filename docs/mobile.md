@@ -995,6 +995,11 @@ Who else can use the install key and the session on the same computer:
   when you close the window" (Settings, on by default, P87); after that the setting decides
   without asking. A start at sign-in goes straight to the tray. Where there is no tray (GNOME
   without the extension) the window closes and starts as usual, and the setting is not shown.
+- **The badge** (`badgeProvider`, `lib/features/desktop/badge.dart`): the tray's count on the
+  app's icon. Windows: an overlay icon on the taskbar button the app draws
+  (`ITaskbarList3::SetOverlayIcon`); macOS: the dock icon's badge; Linux: the
+  `com.canonical.Unity.LauncherEntry` signal, which KDE Plasma, Ubuntu's dock and Dash to Dock
+  show.
 - **Shortcuts outside the window** (`shortcutsProvider`, `lib/features/desktop/shortcuts/`): Show
   NeoPBX (Ctrl+Shift+Space, the column opens with the field ready), call the selected number
   (Ctrl+Shift+D: the selection on Linux, else the clipboard; without a number the field opens),
