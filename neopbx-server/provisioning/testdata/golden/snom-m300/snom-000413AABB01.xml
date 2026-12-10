@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX writes this file for the Snom M300 00:04:13:aa:bb:01 alone. It holds the SIP
+     passwords of the base's handsets and is sent only over HTTPS. Settings named after Snom's
+     Provisioning Guide M900, M700, M300 (firmware 4.50 and higher). -->
+<settings>
+  <global>
+    <!-- Provisioning: the base's own URL; check-sync reboots only when it says so -->
+    <setting_server>https://pbx.example.com/provisioning/7/TOKEN/snom-{mac}.xml</setting_server>
+    <sip_check_sync_always_reboot>off</sip_check_sync_always_reboot>
+    <!-- The base's web interface -->
+    <http_user>admin</http_user>
+    <http_pass>phone-admin-pw</http_pass>
+    <!-- Language, time and tones -->
+    <language>Deutsch</language>
+    <web_language>Deutsch</web_language>
+    <timezone>GER+1</timezone>
+    <timezone_by_country_region>off</timezone_by_country_region>
+    <tone_scheme>GER</tone_scheme>
+    <ntp_server>ntp1.example.com</ntp_server>
+    <ntp_refresh_timer>3600</ntp_refresh_timer>
+    <!-- Network: VLAN -->
+    <vlan_id>20</vlan_id>
+    <vlan_qos>5</vlan_qos>
+    <syslog_server>log.example.com</syslog_server>
+    <syslog_server_port>514</syslog_server_port>
+    <syslog_tls>0</syslog_tls>
+  </global>
+  <server>
+    <!-- One SIP server for every handset: user_outbound carries the port -->
+    <srv_sip_server_alias idx="1">NeoPBX</srv_sip_server_alias>
+    <user_host idx="1">pbx.example.com</user_host>
+    <user_outbound idx="1">pbx.example.com:5061</user_outbound>
+    <srv_sip_transport idx="1">tls</srv_sip_transport>
+    <user_expiry idx="1">600</user_expiry>
+    <user_srtp idx="1">on</user_srtp>
+    <srv_srtp_auth idx="1">on</srv_srtp_auth>
+    <codec_priority_list idx="1">g722,pcma,pcmu</codec_priority_list>
+    <user_dtmf_info idx="1">off</user_dtmf_info>
+  </server>
+  <extension>
+    <!-- Every account's forwarding, dial-out PIN, preferred identity and shared line are written:
+         set by hand on the base, they would carry over to whoever gets the handset next -->
+    <!-- Handset 1: account 1 on server 1 -->
+    <subscr_sip_hs_idx idx="1">1</subscr_sip_hs_idx>
+    <subscr_sip_ua_data_server_id idx="1">1</subscr_sip_ua_data_server_id>
+    <subscr_sip_ua_subscribed_hs idx="1">1</subscr_sip_ua_subscribed_hs>
+    <subscr_sip_line_name idx="1">201</subscr_sip_line_name>
+    <user_active idx="1">on</user_active>
+    <user_name idx="1">dev-17</user_name>
+    <user_pname idx="1">dev-17</user_pname>
+    <user_pass idx="1">sip-pass-17</user_pass>
+    <user_realname idx="1">Anna Fischer</user_realname>
+    <user_mailnumber idx="1">*97</user_mailnumber>
+    <fwd_all_enabled idx="1">off</fwd_all_enabled><fwd_busy_enabled idx="1">off</fwd_busy_enabled><fwd_time_enabled idx="1">off</fwd_time_enabled><fwd_all_target idx="1"/><fwd_busy_target idx="1"/><fwd_time_target idx="1"/><subscr_sip_pincode_dialout idx="1"/><subscr_sip_ua_pref_outg_sip_id idx="1"/><user_shared_line idx="1">0</user_shared_line>
+    <!-- Handset 2: account 2 on server 1 -->
+    <subscr_sip_hs_idx idx="2">2</subscr_sip_hs_idx>
+    <subscr_sip_ua_data_server_id idx="2">1</subscr_sip_ua_data_server_id>
+    <subscr_sip_ua_subscribed_hs idx="2">2</subscr_sip_ua_subscribed_hs>
+    <subscr_sip_line_name idx="2">Door</subscr_sip_line_name>
+    <user_active idx="2">on</user_active>
+    <user_name idx="2">dev-18</user_name>
+    <user_pname idx="2">dev-18</user_pname>
+    <user_pass idx="2">sip-pass-18</user_pass>
+    <user_realname idx="2">Door 1</user_realname>
+    <user_mailnumber idx="2"></user_mailnumber>
+    <fwd_all_enabled idx="2">off</fwd_all_enabled><fwd_busy_enabled idx="2">off</fwd_busy_enabled><fwd_time_enabled idx="2">off</fwd_time_enabled><fwd_all_target idx="2"/><fwd_busy_target idx="2"/><fwd_time_target idx="2"/><subscr_sip_pincode_dialout idx="2"/><subscr_sip_ua_pref_outg_sip_id idx="2"/><user_shared_line idx="2">0</user_shared_line>
+    <!-- Handsets without an extension, one per line: no account, no login left on the base -->
+    <subscr_sip_hs_idx idx="3"/><subscr_sip_ua_subscribed_hs idx="3"/><user_active idx="3">off</user_active><user_name idx="3"/><user_pname idx="3"/><user_pass idx="3"/><user_realname idx="3"/><subscr_sip_line_name idx="3"/><user_mailnumber idx="3"/><fwd_all_enabled idx="3">off</fwd_all_enabled><fwd_busy_enabled idx="3">off</fwd_busy_enabled><fwd_time_enabled idx="3">off</fwd_time_enabled><fwd_all_target idx="3"/><fwd_busy_target idx="3"/><fwd_time_target idx="3"/><subscr_sip_pincode_dialout idx="3"/><subscr_sip_ua_pref_outg_sip_id idx="3"/><user_shared_line idx="3">0</user_shared_line>
+    <subscr_sip_hs_idx idx="4"/><subscr_sip_ua_subscribed_hs idx="4"/><user_active idx="4">off</user_active><user_name idx="4"/><user_pname idx="4"/><user_pass idx="4"/><user_realname idx="4"/><subscr_sip_line_name idx="4"/><user_mailnumber idx="4"/><fwd_all_enabled idx="4">off</fwd_all_enabled><fwd_busy_enabled idx="4">off</fwd_busy_enabled><fwd_time_enabled idx="4">off</fwd_time_enabled><fwd_all_target idx="4"/><fwd_busy_target idx="4"/><fwd_time_target idx="4"/><subscr_sip_pincode_dialout idx="4"/><subscr_sip_ua_pref_outg_sip_id idx="4"/><user_shared_line idx="4">0</user_shared_line>
+    <subscr_sip_hs_idx idx="5"/><subscr_sip_ua_subscribed_hs idx="5"/><user_active idx="5">off</user_active><user_name idx="5"/><user_pname idx="5"/><user_pass idx="5"/><user_realname idx="5"/><subscr_sip_line_name idx="5"/><user_mailnumber idx="5"/><fwd_all_enabled idx="5">off</fwd_all_enabled><fwd_busy_enabled idx="5">off</fwd_busy_enabled><fwd_time_enabled idx="5">off</fwd_time_enabled><fwd_all_target idx="5"/><fwd_busy_target idx="5"/><fwd_time_target idx="5"/><subscr_sip_pincode_dialout idx="5"/><subscr_sip_ua_pref_outg_sip_id idx="5"/><user_shared_line idx="5">0</user_shared_line>
+    <subscr_sip_hs_idx idx="6"/><subscr_sip_ua_subscribed_hs idx="6"/><user_active idx="6">off</user_active><user_name idx="6"/><user_pname idx="6"/><user_pass idx="6"/><user_realname idx="6"/><subscr_sip_line_name idx="6"/><user_mailnumber idx="6"/><fwd_all_enabled idx="6">off</fwd_all_enabled><fwd_busy_enabled idx="6">off</fwd_busy_enabled><fwd_time_enabled idx="6">off</fwd_time_enabled><fwd_all_target idx="6"/><fwd_busy_target idx="6"/><fwd_time_target idx="6"/><subscr_sip_pincode_dialout idx="6"/><subscr_sip_ua_pref_outg_sip_id idx="6"/><user_shared_line idx="6">0</user_shared_line>
+    <subscr_sip_hs_idx idx="7"/><subscr_sip_ua_subscribed_hs idx="7"/><user_active idx="7">off</user_active><user_name idx="7"/><user_pname idx="7"/><user_pass idx="7"/><user_realname idx="7"/><subscr_sip_line_name idx="7"/><user_mailnumber idx="7"/><fwd_all_enabled idx="7">off</fwd_all_enabled><fwd_busy_enabled idx="7">off</fwd_busy_enabled><fwd_time_enabled idx="7">off</fwd_time_enabled><fwd_all_target idx="7"/><fwd_busy_target idx="7"/><fwd_time_target idx="7"/><subscr_sip_pincode_dialout idx="7"/><subscr_sip_ua_pref_outg_sip_id idx="7"/><user_shared_line idx="7">0</user_shared_line>
+    <subscr_sip_hs_idx idx="8"/><subscr_sip_ua_subscribed_hs idx="8"/><user_active idx="8">off</user_active><user_name idx="8"/><user_pname idx="8"/><user_pass idx="8"/><user_realname idx="8"/><subscr_sip_line_name idx="8"/><user_mailnumber idx="8"/><fwd_all_enabled idx="8">off</fwd_all_enabled><fwd_busy_enabled idx="8">off</fwd_busy_enabled><fwd_time_enabled idx="8">off</fwd_time_enabled><fwd_all_target idx="8"/><fwd_busy_target idx="8"/><fwd_time_target idx="8"/><subscr_sip_pincode_dialout idx="8"/><subscr_sip_ua_pref_outg_sip_id idx="8"/><user_shared_line idx="8">0</user_shared_line>
+    <subscr_sip_hs_idx idx="9"/><subscr_sip_ua_subscribed_hs idx="9"/><user_active idx="9">off</user_active><user_name idx="9"/><user_pname idx="9"/><user_pass idx="9"/><user_realname idx="9"/><subscr_sip_line_name idx="9"/><user_mailnumber idx="9"/><fwd_all_enabled idx="9">off</fwd_all_enabled><fwd_busy_enabled idx="9">off</fwd_busy_enabled><fwd_time_enabled idx="9">off</fwd_time_enabled><fwd_all_target idx="9"/><fwd_busy_target idx="9"/><fwd_time_target idx="9"/><subscr_sip_pincode_dialout idx="9"/><subscr_sip_ua_pref_outg_sip_id idx="9"/><user_shared_line idx="9">0</user_shared_line>
+    <subscr_sip_hs_idx idx="10"/><subscr_sip_ua_subscribed_hs idx="10"/><user_active idx="10">off</user_active><user_name idx="10"/><user_pname idx="10"/><user_pass idx="10"/><user_realname idx="10"/><subscr_sip_line_name idx="10"/><user_mailnumber idx="10"/><fwd_all_enabled idx="10">off</fwd_all_enabled><fwd_busy_enabled idx="10">off</fwd_busy_enabled><fwd_time_enabled idx="10">off</fwd_time_enabled><fwd_all_target idx="10"/><fwd_busy_target idx="10"/><fwd_time_target idx="10"/><subscr_sip_pincode_dialout idx="10"/><subscr_sip_ua_pref_outg_sip_id idx="10"/><user_shared_line idx="10">0</user_shared_line>
+    <subscr_sip_hs_idx idx="11"/><subscr_sip_ua_subscribed_hs idx="11"/><user_active idx="11">off</user_active><user_name idx="11"/><user_pname idx="11"/><user_pass idx="11"/><user_realname idx="11"/><subscr_sip_line_name idx="11"/><user_mailnumber idx="11"/><fwd_all_enabled idx="11">off</fwd_all_enabled><fwd_busy_enabled idx="11">off</fwd_busy_enabled><fwd_time_enabled idx="11">off</fwd_time_enabled><fwd_all_target idx="11"/><fwd_busy_target idx="11"/><fwd_time_target idx="11"/><subscr_sip_pincode_dialout idx="11"/><subscr_sip_ua_pref_outg_sip_id idx="11"/><user_shared_line idx="11">0</user_shared_line>
+    <subscr_sip_hs_idx idx="12"/><subscr_sip_ua_subscribed_hs idx="12"/><user_active idx="12">off</user_active><user_name idx="12"/><user_pname idx="12"/><user_pass idx="12"/><user_realname idx="12"/><subscr_sip_line_name idx="12"/><user_mailnumber idx="12"/><fwd_all_enabled idx="12">off</fwd_all_enabled><fwd_busy_enabled idx="12">off</fwd_busy_enabled><fwd_time_enabled idx="12">off</fwd_time_enabled><fwd_all_target idx="12"/><fwd_busy_target idx="12"/><fwd_time_target idx="12"/><subscr_sip_pincode_dialout idx="12"/><subscr_sip_ua_pref_outg_sip_id idx="12"/><user_shared_line idx="12">0</user_shared_line>
+    <subscr_sip_hs_idx idx="13"/><subscr_sip_ua_subscribed_hs idx="13"/><user_active idx="13">off</user_active><user_name idx="13"/><user_pname idx="13"/><user_pass idx="13"/><user_realname idx="13"/><subscr_sip_line_name idx="13"/><user_mailnumber idx="13"/><fwd_all_enabled idx="13">off</fwd_all_enabled><fwd_busy_enabled idx="13">off</fwd_busy_enabled><fwd_time_enabled idx="13">off</fwd_time_enabled><fwd_all_target idx="13"/><fwd_busy_target idx="13"/><fwd_time_target idx="13"/><subscr_sip_pincode_dialout idx="13"/><subscr_sip_ua_pref_outg_sip_id idx="13"/><user_shared_line idx="13">0</user_shared_line>
+    <subscr_sip_hs_idx idx="14"/><subscr_sip_ua_subscribed_hs idx="14"/><user_active idx="14">off</user_active><user_name idx="14"/><user_pname idx="14"/><user_pass idx="14"/><user_realname idx="14"/><subscr_sip_line_name idx="14"/><user_mailnumber idx="14"/><fwd_all_enabled idx="14">off</fwd_all_enabled><fwd_busy_enabled idx="14">off</fwd_busy_enabled><fwd_time_enabled idx="14">off</fwd_time_enabled><fwd_all_target idx="14"/><fwd_busy_target idx="14"/><fwd_time_target idx="14"/><subscr_sip_pincode_dialout idx="14"/><subscr_sip_ua_pref_outg_sip_id idx="14"/><user_shared_line idx="14">0</user_shared_line>
+    <subscr_sip_hs_idx idx="15"/><subscr_sip_ua_subscribed_hs idx="15"/><user_active idx="15">off</user_active><user_name idx="15"/><user_pname idx="15"/><user_pass idx="15"/><user_realname idx="15"/><subscr_sip_line_name idx="15"/><user_mailnumber idx="15"/><fwd_all_enabled idx="15">off</fwd_all_enabled><fwd_busy_enabled idx="15">off</fwd_busy_enabled><fwd_time_enabled idx="15">off</fwd_time_enabled><fwd_all_target idx="15"/><fwd_busy_target idx="15"/><fwd_time_target idx="15"/><subscr_sip_pincode_dialout idx="15"/><subscr_sip_ua_pref_outg_sip_id idx="15"/><user_shared_line idx="15">0</user_shared_line>
+    <subscr_sip_hs_idx idx="16"/><subscr_sip_ua_subscribed_hs idx="16"/><user_active idx="16">off</user_active><user_name idx="16"/><user_pname idx="16"/><user_pass idx="16"/><user_realname idx="16"/><subscr_sip_line_name idx="16"/><user_mailnumber idx="16"/><fwd_all_enabled idx="16">off</fwd_all_enabled><fwd_busy_enabled idx="16">off</fwd_busy_enabled><fwd_time_enabled idx="16">off</fwd_time_enabled><fwd_all_target idx="16"/><fwd_busy_target idx="16"/><fwd_time_target idx="16"/><subscr_sip_pincode_dialout idx="16"/><subscr_sip_ua_pref_outg_sip_id idx="16"/><user_shared_line idx="16">0</user_shared_line>
+    <subscr_sip_hs_idx idx="17"/><subscr_sip_ua_subscribed_hs idx="17"/><user_active idx="17">off</user_active><user_name idx="17"/><user_pname idx="17"/><user_pass idx="17"/><user_realname idx="17"/><subscr_sip_line_name idx="17"/><user_mailnumber idx="17"/><fwd_all_enabled idx="17">off</fwd_all_enabled><fwd_busy_enabled idx="17">off</fwd_busy_enabled><fwd_time_enabled idx="17">off</fwd_time_enabled><fwd_all_target idx="17"/><fwd_busy_target idx="17"/><fwd_time_target idx="17"/><subscr_sip_pincode_dialout idx="17"/><subscr_sip_ua_pref_outg_sip_id idx="17"/><user_shared_line idx="17">0</user_shared_line>
+    <subscr_sip_hs_idx idx="18"/><subscr_sip_ua_subscribed_hs idx="18"/><user_active idx="18">off</user_active><user_name idx="18"/><user_pname idx="18"/><user_pass idx="18"/><user_realname idx="18"/><subscr_sip_line_name idx="18"/><user_mailnumber idx="18"/><fwd_all_enabled idx="18">off</fwd_all_enabled><fwd_busy_enabled idx="18">off</fwd_busy_enabled><fwd_time_enabled idx="18">off</fwd_time_enabled><fwd_all_target idx="18"/><fwd_busy_target idx="18"/><fwd_time_target idx="18"/><subscr_sip_pincode_dialout idx="18"/><subscr_sip_ua_pref_outg_sip_id idx="18"/><user_shared_line idx="18">0</user_shared_line>
+    <subscr_sip_hs_idx idx="19"/><subscr_sip_ua_subscribed_hs idx="19"/><user_active idx="19">off</user_active><user_name idx="19"/><user_pname idx="19"/><user_pass idx="19"/><user_realname idx="19"/><subscr_sip_line_name idx="19"/><user_mailnumber idx="19"/><fwd_all_enabled idx="19">off</fwd_all_enabled><fwd_busy_enabled idx="19">off</fwd_busy_enabled><fwd_time_enabled idx="19">off</fwd_time_enabled><fwd_all_target idx="19"/><fwd_busy_target idx="19"/><fwd_time_target idx="19"/><subscr_sip_pincode_dialout idx="19"/><subscr_sip_ua_pref_outg_sip_id idx="19"/><user_shared_line idx="19">0</user_shared_line>
+    <subscr_sip_hs_idx idx="20"/><subscr_sip_ua_subscribed_hs idx="20"/><user_active idx="20">off</user_active><user_name idx="20"/><user_pname idx="20"/><user_pass idx="20"/><user_realname idx="20"/><subscr_sip_line_name idx="20"/><user_mailnumber idx="20"/><fwd_all_enabled idx="20">off</fwd_all_enabled><fwd_busy_enabled idx="20">off</fwd_busy_enabled><fwd_time_enabled idx="20">off</fwd_time_enabled><fwd_all_target idx="20"/><fwd_busy_target idx="20"/><fwd_time_target idx="20"/><subscr_sip_pincode_dialout idx="20"/><subscr_sip_ua_pref_outg_sip_id idx="20"/><user_shared_line idx="20">0</user_shared_line>
+  </extension>
+</settings>

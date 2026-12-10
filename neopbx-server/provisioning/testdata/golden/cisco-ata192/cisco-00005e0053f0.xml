@@ -27,6 +27,9 @@
   <Use_Pref_Codec_Only_1_ ua="na">No</Use_Pref_Codec_Only_1_>
   <Secure_Call_Setting_1_ ua="na">No</Secure_Call_Setting_1_>
   <DTMF_Tx_Method_1_ ua="na">AVT</DTMF_Tx_Method_1_>
+  <FAX_Enable_T38_1_ ua="na">Yes</FAX_Enable_T38_1_>
+  <FAX_Passthru_Method_1_ ua="na">ReINVITE</FAX_Passthru_Method_1_>
+  <FAX_Passthru_Codec_1_ ua="na">G711a</FAX_Passthru_Codec_1_>
   <!-- Port 2 -->
   <Line_Enable_2_ ua="na">Yes</Line_Enable_2_>
   <Proxy_2_ ua="na">pbx.example.com:5061</Proxy_2_>
@@ -43,6 +46,9 @@
   <Use_Pref_Codec_Only_2_ ua="na">No</Use_Pref_Codec_Only_2_>
   <Secure_Call_Setting_2_ ua="na">No</Secure_Call_Setting_2_>
   <DTMF_Tx_Method_2_ ua="na">AVT</DTMF_Tx_Method_2_>
+  <FAX_Enable_T38_2_ ua="na">Yes</FAX_Enable_T38_2_>
+  <FAX_Passthru_Method_2_ ua="na">ReINVITE</FAX_Passthru_Method_2_>
+  <FAX_Passthru_Codec_2_ ua="na">G711a</FAX_Passthru_Codec_2_>
   <router-configuration>
     <Time_Setup>
       <Time_Zone>+01 2 2</Time_Zone>

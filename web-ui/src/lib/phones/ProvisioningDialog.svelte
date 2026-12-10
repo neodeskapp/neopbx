@@ -2,7 +2,8 @@
   How a phone finds its files, after a step-up (GET
   /api/phones/{id}/provisioning, written to the audit log): the phone's
   own URL with Copy and as a QR code, the MAC path for DHCP option 66,
-  the phone's admin login, and what a phone set up by hand needs. The URL
+  the phone's admin login, and what a phone set up by hand needs, with
+  the logins of a DECT base's handsets (#1121). The URL
   opens the phone's files, so the dialog says so and shows nothing until
   it is asked for.
 -->
@@ -66,6 +67,22 @@
 			{ label: t('phones.manual_password'), value: sipPassword }
 		]}
 	/>
+	{#each data.manual.handsets as h (h.slot)}
+		{#snippet handsetPassword()}<ValueCopy
+				value={h.password}
+				mono
+				label={t('phones.manual_password')}
+			/>{/snippet}
+		<h4 class="manual-title">{t('phones.handset_line', { slot: String(h.slot) })}</h4>
+		<Facts
+			label={t('phones.handset_line', { slot: String(h.slot) })}
+			items={[
+				{ label: t('phones.manual_extension'), value: h.extension_number },
+				{ label: t('phones.manual_user'), value: h.user },
+				{ label: t('phones.manual_password'), value: handsetPassword }
+			]}
+		/>
+	{/each}
 	{#if data.redirect_error}
 		<p class="secret-note">{t('phones.redirect_out_of_step')}</p>
 	{/if}

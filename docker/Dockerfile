@@ -18,7 +18,7 @@
 # when the two differ; move the digest with the version.
 ARG NODE_VERSION=22.23.5
 ARG NODE_IMAGE=node:${NODE_VERSION}-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
-ARG GO_IMAGE=golang:1.26.11-alpine3.24@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab
+ARG GO_IMAGE=golang:1.26.12-alpine3.24@sha256:f473c015711368d851c672cbbffac9492ca04923772cac4ca142e41a1c18f183
 ARG RUN_BASE=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 
 # ---- The web app ----
@@ -112,7 +112,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.213"
+	org.opencontainers.image.version="0.0.221"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

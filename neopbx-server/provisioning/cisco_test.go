@@ -109,6 +109,9 @@ func TestCiscoATAProfile(t *testing.T) {
 		"WAN_VLAN_Enable":           "1",
 		"WAN_VLAN_ID":               "20",
 		"Web_Login_Admin_Password":  "phone-admin-pw",
+		"FAX_Enable_T38_1_":         "Yes",
+		"FAX_Passthru_Method_1_":    "ReINVITE",
+		"FAX_Passthru_Codec_1_":     "G711a",
 	} {
 		if got := s[name]; len(got) != 1 || got[0] != want {
 			t.Errorf("%s = %q, want %q", name, got, want)

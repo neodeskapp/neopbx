@@ -1,48 +1,60 @@
-// Maven Central through Google's mirror of it, asked before every other
-// repository of the build and of the builds it includes (Flutter's Gradle
-// plugin): repo.maven.apache.org answers the runners' shared addresses with
-// 429 Too Many Requests for half an hour at a time, and Gradle's own retries
-// end long before that. What the mirror lacks (Google's and the plugin
-// portal's own artifacts) is asked of the next repository as before.
+// Maven Central through Google's mirror of it, in Maven Central's place in
+// every build (the app, the examples and the builds they include, such as
+// Flutter's Gradle plugin): repo.maven.apache.org answers the runners'
+// shared addresses with 429 Too Many Requests for half an hour at a time.
+// Gradle asks each repository in turn for what it needs, and a 429 ends the
+// search where a 404 would go on, so Maven Central must not be asked at all:
+// not even for what it does not hold, such as Flutter's engine (io.flutter).
 //
-// A build whose settings own the repositories (repositoriesMode
-// PREFER_SETTINGS or FAIL_ON_PROJECT_REPOS) gets it there only: a project
-// repository would fail or be ignored in it.
-import org.gradle.api.initialization.resolve.RepositoriesMode
-
+// - Every repository at repo.maven.apache.org or repo1.maven.org gets the
+//   mirror's address instead, where the build put it.
+// - Settings that name no plugin repositories (Flutter's Gradle plugin)
+//   have the plugin portal alone by default: they get the mirror in front
+//   of it.
+// - The mirror and the plugin portal (which sends what it does not hold to
+//   Maven Central) are not asked for the groups of Google's repository and
+//   of Flutter's: those are the repositories that hold them.
 def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
-def name = 'MavenCentralMirror'
+def central = ~/^https?:\/\/(repo\.maven\.apache\.org|repo1\.maven\.org)\/maven2\/?$/
+def portal = ~/^https?:\/\/plugins\.gradle\.org\/m2\/?$/
 
-beforeSettings { settings ->
-    // The plugin repositories: the mirror goes in front of the first one the
-    // settings name, so their order stays as it is behind it (Google before
-    // the plugin portal, which sends what it does not hold to Maven Central)
-    def plugins = settings.pluginManagement.repositories
-    plugins.whenObjectAdded { repo ->
-        if (repo.name != name && plugins.findByName(name) == null) {
-            def m = plugins.maven { url = mirror; it.name = name }
-            plugins.remove(m)
-            plugins.addFirst(m)
+def elsewhere = { repo ->
+    repo.content {
+        excludeGroupByRegex 'io\\.flutter(\\..*)?'
+        excludeGroupByRegex 'androidx(\\..*)?'
+        excludeGroupByRegex 'com\\.android(\\..*)?'
+    }
+}
+
+def redirect = { repos ->
+    repos.all { repo ->
+        if (!(repo instanceof MavenArtifactRepository)) {
+            return
+        }
+        def url = repo.url.toString()
+        if (url ==~ central) {
+            repo.url = mirror
+            elsewhere(repo)
+        } else if (url ==~ portal) {
+            elsewhere(repo)
         }
     }
-    settings.dependencyResolutionManagement.repositories.maven { url = mirror; it.name = name }
+}
+
+beforeSettings { settings ->
+    redirect(settings.pluginManagement.repositories)
+    redirect(settings.dependencyResolutionManagement.repositories)
 }
 
 settingsEvaluated { settings ->
-    // Settings that name no plugin repositories (Flutter's Gradle plugin)
-    // have the plugin portal alone by default: the mirror, then the portal
     def plugins = settings.pluginManagement.repositories
     if (plugins.isEmpty()) {
-        plugins.maven { url = mirror; it.name = name }
+        plugins.maven { url = mirror; name = 'MavenCentralMirror' }
         plugins.gradlePluginPortal()
     }
-    def mode = settings.dependencyResolutionManagement.repositoriesMode.get()
-    settings.gradle.ext.mavenCentralMirrorInProjects = mode == RepositoriesMode.PREFER_PROJECT
 }
 
 allprojects { project ->
-    if (project.gradle.ext.has('mavenCentralMirrorInProjects') && project.gradle.ext.mavenCentralMirrorInProjects) {
-        project.buildscript.repositories.maven { url = mirror; it.name = name }
-        project.repositories.maven { url = mirror; it.name = name }
-    }
+    redirect(project.buildscript.repositories)
+    redirect(project.repositories)
 }

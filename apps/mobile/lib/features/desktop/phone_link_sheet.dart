@@ -17,7 +17,8 @@ import 'strip/strip_state.dart';
 /// Asks what to do with a phone link from another program. A link comes
 /// from any web page or document, so it never calls without the person's
 /// click: Call, or Put in dial pad to look at it first. Emergency numbers go
-/// the way a typed one goes (the call service's own check).
+/// the way a typed one goes (the call service's own check); the sheet says
+/// that the number is one, and no button has the focus.
 ///
 /// One link is asked at a time: a link that arrives while the person is
 /// asked about another is dropped, so no new number slides in under a
@@ -42,10 +43,21 @@ bool _opening = false;
 /// went elsewhere) is no longer mounted and asks nothing.
 BuildContext? _asking;
 
-Future<void> _showPhoneLinkSheet(BuildContext context, PhoneLink link) {
+Future<void> _showPhoneLinkSheet(BuildContext context, PhoneLink link) async {
   final l10n = context.l10n;
   final ref = ProviderScope.containerOf(context, listen: false);
   final signedIn = ref.read(activeSystemProvider)?.signedIn ?? false;
+  // An emergency number is said as such (#1184), and no button has the
+  // focus, so Enter alone places no call.
+  String? emergency;
+  if (signedIn) {
+    try {
+      emergency = await ref.read(emergencyNumberProvider)(link.number).timeout(const Duration(seconds: 2));
+    } on Object {
+      emergency = null;
+    }
+  }
+  if (!context.mounted) return;
   return showNeoSheet<void>(
     context: context,
     builder: (sheetContext, bottom) {
@@ -76,6 +88,14 @@ Future<void> _showPhoneLinkSheet(BuildContext context, PhoneLink link) {
             ),
             const SizedBox(height: NeoSpace.s1),
             Text(l10n.desktopLinkFrom('${link.scheme}:'), style: NeoText.caption.copyWith(color: c.ink2)),
+            if (emergency != null) ...[
+              const SizedBox(height: NeoSpace.s3),
+              Text(
+                l10n.desktopLinkEmergency,
+                key: const ValueKey('phone-link-emergency'),
+                style: NeoText.body.copyWith(color: c.ink, fontWeight: FontWeight.w600),
+              ),
+            ],
           ],
         ),
         actions: [

@@ -4,6 +4,7 @@
   (PUT /api/phones/{id}/handsets/{slot}). Only extensions of the base's
   department are offered; the server refuses the others. The device's SIP
   password goes into the base's files, so a browser session steps up.
+  With pick, the handset's number is a field that takes any free one.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -20,6 +21,7 @@
 	import Button from '#lib/ui/Button.svelte';
 	import ChoiceList from '#lib/ui/ChoiceList.svelte';
 	import Field from '#lib/ui/Field.svelte';
+	import Input from '#lib/ui/Input.svelte';
 	import Select from '#lib/ui/Select.svelte';
 	import Sheet from '#lib/ui/Sheet.svelte';
 	import { createForm } from '#lib/ui/form.svelte.ts';
@@ -28,11 +30,13 @@
 	interface Props {
 		phone: Phone;
 		slot: number;
+		// A base with many slots: the number is a field, slot its default
+		pick?: { max: number; taken: Set<number> };
 		onclose: () => void;
 		onsaved: (phone: Phone) => void;
 	}
 
-	let { phone, slot, onclose, onsaved }: Props = $props();
+	let { phone, slot, pick, onclose, onsaved }: Props = $props();
 
 	let extensions = $state.raw<Extension[]>([]);
 	let devices = $state.raw<Device[]>([]);
@@ -47,13 +51,25 @@
 		return () => ctrl.abort();
 	});
 
+	const freeSlot = (n: number) =>
+		!pick || (Number.isInteger(n) && n >= 2 && n <= pick.max && !pick.taken.has(n));
+
 	const form = createForm({
-		initial: { extension: '', device_choice: 'existing' as 'existing' | 'new', device: '' },
+		initial: {
+			slot: untrack(() => String(slot)),
+			extension: '',
+			device_choice: 'existing' as 'existing' | 'new',
+			device: ''
+		},
 		validate: (v) => ({
+			slot: freeSlot(Number(v.slot))
+				? undefined
+				: t('phones.handset_number_invalid', { max: String(pick?.max ?? 0) }),
 			extension: v.extension ? undefined : t('phones.extension_required'),
 			device: v.device_choice === 'existing' && !v.device ? t('phones.device_required') : undefined
 		}),
 		submit: async (v) => {
+			const slot = Number(v.slot);
 			const input =
 				v.device_choice === 'new'
 					? {
@@ -74,6 +90,7 @@
 			toast.success(
 				t('phones.handset_saved_done', { slot: String(slot), number: h?.extension_number ?? '' })
 			);
+			if (saved.resync_error) toast.info(t('phones.handset_next_fetch'));
 			onsaved(saved);
 			onclose();
 		}
@@ -121,7 +138,7 @@
 
 <Sheet
 	class="handset-sheet"
-	title={t('phones.handset_line', { slot: String(slot) })}
+	title={pick ? t('phones.handset_number') : t('phones.handset_line', { slot: String(slot) })}
 	status={form.status.message}
 	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
 	{onclose}
@@ -129,6 +146,16 @@
 	<form id={form.id} novalidate onsubmit={form.onsubmit}>
 		{#if extensionsError}
 			<p class="note">{t('phones.extensions_failed')}</p>
+		{/if}
+		{#if pick}
+			<Field label={t('phones.handset_number')} error={form.errors.slot} required width="short">
+				{#snippet children(f)}<Input
+						{...f}
+						class="handset-number"
+						inputmode="numeric"
+						bind:value={form.values.slot}
+					/>{/snippet}
+			</Field>
 		{/if}
 		<Field label={t('phones.extension')} error={form.errors.extension} required>
 			{#snippet children(f)}<Select
