@@ -1,0 +1,226 @@
+/**
+ * Print to fax with the installed app on Windows and macOS, as a customer
+ * gets it: the unsigned installer's app with the fake phone system of
+ * fake-pbx.ts (no test stack runs there), the printer put into the system,
+ * a real print from a system program (Notepad on Windows, lp on macOS), the
+ * window driven over Chromium's remote debugging port (the packaged app's
+ * fuses keep Node's inspector off, so Playwright's Electron launcher
+ * cannot attach), and the fax checked where the fake system received it.
+ * Then a second account of the computer tries to print through the first
+ * one's printer, signing out takes the printer away, and on Windows
+ * uninstalling does too.
+ *
+ *   FAX_INSTALLED_APP=<the app's executable> npx playwright test e2e/fax-installed.spec.ts
+ */
+import { chromium, expect, test, type Browser, type Page } from '@playwright/test';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { startFakePbx } from './fake-pbx.ts';
+import { testPdf } from './fax-docs.ts';
+
+const exe = process.env.FAX_INSTALLED_APP ?? '';
+const win = process.platform === 'win32';
+test.skip(!exe || (process.platform !== 'win32' && process.platform !== 'darwin'), 'needs FAX_INSTALLED_APP on Windows or macOS');
+test.describe.configure({ mode: 'serial' });
+
+const DEBUG_PORT = 9339;
+const user = os.userInfo().username;
+const queue = `NeoPBX_Fax_${user.replace(/[^A-Za-z0-9_]/g, '_')}`;
+const work = fs.mkdtempSync(path.join(os.tmpdir(), 'neopbx-fax-installed-'));
+const shots = process.env.FAX_SHOTS_DIR ?? '';
+
+let child: ChildProcess;
+let browser: Browser;
+let fake: Awaited<ReturnType<typeof startFakePbx>>;
+
+const ps = (script: string) =>
+	execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '-'], {
+		input: script,
+		encoding: 'utf8'
+	});
+
+/** The NeoPBX fax printers the system has: names on Windows, CUPS's device lines on macOS. */
+function printers(): string {
+	try {
+		return win
+			? ps("Get-Printer | Where-Object { $_.Name -like 'NeoPBX Fax*' } | ForEach-Object { $_.Name + ' | ' + $_.PortName }")
+			: execFileSync('lpstat', ['-v'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+	} catch {
+		return '';
+	}
+}
+const hasPrinter = () => (win ? printers().includes('NeoPBX Fax') : printers().includes(queue));
+
+function userData(): string {
+	return win ? path.join(process.env.APPDATA!, 'NeoPBX') : path.join(os.homedir(), 'Library', 'Application Support', 'NeoPBX');
+}
+
+async function launch(): Promise<void> {
+	child = spawn(exe, [`--remote-debugging-port=${DEBUG_PORT}`, '--lang=en-US'], { stdio: 'ignore', detached: false, env: { ...process.env, LANG: 'en_US.UTF-8' } });
+	await expect
+		.poll(async () => fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`).then((r) => r.ok).catch(() => false), { timeout: 60_000 })
+		.toBe(true);
+	browser = await chromium.connectOverCDP(`http://127.0.0.1:${DEBUG_PORT}`);
+}
+
+const pages = (): Page[] => browser.contexts().flatMap((c) => c.pages());
+
+async function faxWindow(): Promise<Page> {
+	const find = () => pages().filter((p) => !p.isClosed() && p.url().endsWith('/fax.html')).pop();
+	await expect.poll(() => !!find(), { timeout: 120_000 }).toBe(true);
+	const w = find()!;
+	await expect(w.getByRole('heading', { level: 1, name: 'Send as fax' })).toBeVisible();
+	return w;
+}
+
+/** Reloads the fake system's window: the app looks again whether the person may send faxes. */
+async function reloadSystem(): Promise<void> {
+	const p = pages().find((x) => x.url().startsWith(fake.url));
+	await p?.reload();
+}
+
+test.beforeAll(async () => {
+	fake = await startFakePbx();
+	fs.mkdirSync(userData(), { recursive: true });
+	fs.writeFileSync(
+		path.join(userData(), 'settings.json'),
+		JSON.stringify({
+			version: 2,
+			sealed: false,
+			systems: [{ id: 'sys-fake', name: 'Fernhill IT', origin: fake.url, partition: 'persist:neopbx-system-sys-fake' }],
+			activeSystemId: 'sys-fake',
+			defaultLinkSystemId: '',
+			launchAtLogin: false,
+			protocols: false,
+			confirmLinks: true,
+			hotkeys: { dial: '', answer: '', hangup: '' },
+			callPage: '',
+			callPageTrigger: 'ringing',
+			windowBounds: {}
+		})
+	);
+	fs.writeFileSync(path.join(work, 'offer.pdf'), testPdf(2));
+	fs.writeFileSync(path.join(work, 'offer.txt'), ['Fernhill IT', '', 'Offer for Hotel am See', '', ...Array.from({ length: 40 }, (_, i) => `Line ${i + 1}`)].join('\r\n'));
+	await launch();
+});
+
+test.afterAll(async () => {
+	await browser?.close().catch(() => undefined);
+	child?.kill();
+	fake?.server.close();
+});
+
+test('the installed app puts NeoPBX Fax into the system, with no driver to install', async () => {
+	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
+	const list = printers();
+	console.log(list);
+	// The secret is not on show: Windows keeps it in the port of an account-only printer, CUPS hides the password
+	if (!win) expect(list).not.toContain('fax:');
+});
+
+test('a print from a system program reaches the window and the fax reaches the phone system', async () => {
+	if (win) {
+		// Notepad prints through Windows' spooler and its IPP class driver
+		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
+		spawn('notepad.exe', ['/pt', path.join(work, 'offer.txt'), name], { stdio: 'ignore' });
+	} else execFileSync('lp', ['-d', queue, '-o', 'media=A4', path.join(work, 'offer.pdf')]);
+	const w = await faxWindow();
+	await expect(w.locator('.fax-pages img').first()).toBeVisible();
+	if (shots) {
+		await w.getByLabel('Fax number').fill('+49 30 23125 941');
+		for (const scheme of ['light', 'dark'] as const) {
+			await w.emulateMedia({ colorScheme: scheme });
+			await w.screenshot({ path: path.join(shots, `window-${process.platform}-${scheme}.png`) });
+		}
+		await w.emulateMedia({ colorScheme: null });
+	}
+	await w.getByLabel('Fax number').fill('+49 30 23125 941');
+	await w.getByRole('button', { name: 'Send fax' }).click();
+	await expect.poll(() => fake.faxes.length, { timeout: 60_000 }).toBe(1);
+	const fax = fake.faxes[0]!;
+	expect(fax.number).toBe('+493023125941');
+	expect(fax.pages.length).toBeGreaterThan(0);
+	for (const p of fax.pages) {
+		expect(p.width).toBe(1728);
+		expect(p.xres).toBe(204);
+		expect(p.yres).toBe(196);
+		// A page of a printed document: as tall as A4 or Letter at 196 lines an inch
+		expect(p.height).toBeGreaterThan(2050);
+		expect(p.height).toBeLessThan(2300);
+	}
+	if (!win) {
+		// The PDF's bars came through: 30 and 60 mm, give or take the printable area's scale
+		expect(fax.pages).toHaveLength(2);
+		expect(Math.max(...fax.pages[0]!.bars)).toBeGreaterThan(150);
+	}
+});
+
+test("another account of the computer cannot print through this account's printer", async () => {
+	const before = fake.faxes.length;
+	if (win) {
+		const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a!`;
+		const out = path.join('C:\\Users\\Public', 'neopbx-faxbob.txt');
+		fs.rmSync(out, { force: true });
+		const script = path.join('C:\\Users\\Public', 'neopbx-faxbob.ps1');
+		const name = printers().split('\n').find((l) => l.startsWith('NeoPBX Fax'))!.split(' | ')[0]!.trim();
+		fs.writeFileSync(
+			script,
+			[
+				`$out = '${out}'`,
+				"'whoami: ' + (whoami) | Out-File $out",
+				`try { 'Fernhill test page' | Out-Printer -Name '${name}' -ErrorAction Stop; 'print: done' | Out-File $out -Append } catch { 'print: refused ' + $_.Exception.Message | Out-File $out -Append }`,
+				`try { (Get-Printer -Name '${name}' -ErrorAction Stop).PortName | ForEach-Object { 'port: ' + $_ } | Out-File $out -Append } catch { 'port: hidden ' + $_.Exception.Message | Out-File $out -Append }`
+			].join('\r\n')
+		);
+		ps(
+			[
+				`net user faxbob '${pw}' /add | Out-Null`,
+				`schtasks /create /tn neopbx-faxbob /tr "powershell -NoProfile -ExecutionPolicy Bypass -File ${script}" /sc once /st 23:59 /ru faxbob /rp '${pw}' /f | Out-Null`,
+				'schtasks /run /tn neopbx-faxbob | Out-Null'
+			].join('\n')
+		);
+		await expect.poll(() => (fs.existsSync(out) ? fs.readFileSync(out, 'utf16le') : ''), { timeout: 120_000 }).toMatch(/print: /);
+		const said = fs.readFileSync(out, 'utf16le');
+		console.log(said);
+		expect(said).toMatch(/whoami: .*faxbob/i);
+		expect(said).toMatch(/print: refused/);
+		ps('schtasks /delete /tn neopbx-faxbob /f | Out-Null; net user faxbob /delete | Out-Null');
+	} else {
+		const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a`;
+		execFileSync('sudo', ['sysadminctl', '-addUser', 'faxbob', '-password', pw], { stdio: 'ignore' });
+		let said = '';
+		try {
+			said = execFileSync('sudo', ['-u', 'faxbob', 'lp', '-d', queue, path.join(work, 'offer.pdf')], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+		} catch (e) {
+			said = `refused: ${String((e as { stderr?: string }).stderr ?? e)}`;
+		}
+		console.log(said);
+		expect(said).toMatch(/refused: .*(Not allowed|Forbidden|not authorized)/i);
+		execFileSync('sudo', ['sysadminctl', '-deleteUser', 'faxbob'], { stdio: 'ignore' });
+	}
+	// Nothing came through: no window and no fax
+	await new Promise((r) => setTimeout(r, 15_000));
+	expect(pages().some((p) => !p.isClosed() && p.url().endsWith('/fax.html'))).toBe(false);
+	expect(fake.faxes.length).toBe(before);
+});
+
+test('signing out of the phone system takes the printer away, signing in brings it back', async () => {
+	fake.state.signedIn = false;
+	await reloadSystem();
+	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(false);
+	fake.state.signedIn = true;
+	await reloadSystem();
+	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(true);
+});
+
+test('uninstalling removes the printer', async () => {
+	test.skip(!win, 'a macOS app is removed by dragging it to the Bin, with no step of its own (docs/desktop-fax.md)');
+	await browser.close().catch(() => undefined);
+	child.kill();
+	await new Promise((r) => setTimeout(r, 3000));
+	const uninstaller = path.join(path.dirname(exe), 'Uninstall NeoPBX.exe');
+	execFileSync(uninstaller, ['/S'], { stdio: 'ignore' });
+	await expect.poll(hasPrinter, { timeout: 120_000 }).toBe(false);
+});
