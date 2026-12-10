@@ -29,6 +29,7 @@ import '../../team/team_models.dart';
 import '../../team/team_providers.dart';
 import '../../voicemail/voicemail_providers.dart';
 import '../desktop_providers.dart';
+import '../window/window_place.dart';
 import 'strip_state.dart';
 
 /// The desktop app's frame, concept C "Strip": a 76 px strip on a screen
@@ -117,6 +118,10 @@ class _StripShellState extends ConsumerState<StripShell> {
     // screen before it (the sign-in) would otherwise be drawn 76 px wide
     // while it slides out.
     if (_arrived) ref.watch(stripWindowProvider);
+    // Docking turned off undocks and gives the window its place back, also
+    // where the app was not started through main (tests, the integration
+    // tests' host).
+    ref.watch(windowKeeperProvider);
     // A window by default (P87): the strip and the content side by side,
     // nothing folds. Docked to a screen edge only when the person says so.
     final docked = ref.watch(stripDockedProvider);

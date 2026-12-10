@@ -255,6 +255,27 @@ void main() {
       expect(window.docks, isEmpty);
     }, variant: _desktop);
 
+    testWidgets('docking turned off undocks the window and gives it its place back, from the strip itself', (
+      tester,
+    ) async {
+      final window = FixedDesktopWindow(
+        const DockCapabilities(DockMode.appBar),
+        owner,
+        const Rect.fromLTWH(200, 100, 520, 900),
+      );
+      final (container, _) = await _pump(tester, docked: false, window: window);
+      await container
+          .read(desktopSettingsProvider.notifier)
+          .setDock(true, edge: DockEdge.left, screen: owner.first.bounds);
+      await _settle(tester);
+      expect(window.docks, isNotEmpty, reason: 'docked');
+      window.frames.clear();
+      await container.read(desktopSettingsProvider.notifier).setDock(false);
+      await _settle(tester);
+      expect(window.undocks, greaterThan(0), reason: 'the strip shell undocks, whoever started the app');
+      expect(window.frames.last, const Rect.fromLTWH(200, 100, 520, 900), reason: 'the window is back where it was');
+    }, variant: _desktop);
+
     testWidgets('just undocked, a window still as narrow as the strip shows the strip alone until it has its width', (
       tester,
     ) async {
