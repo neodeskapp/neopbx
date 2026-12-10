@@ -24,6 +24,7 @@ import '../../dialpad/real_dial_contacts.dart';
 import '../../recent/recent_providers.dart';
 import '../../settings/settings_screen.dart';
 import '../../shell/home_shell.dart';
+import '../../team/pictures.dart';
 import '../../team/team_models.dart';
 import '../../team/team_providers.dart';
 import '../../voicemail/voicemail_providers.dart';
@@ -73,6 +74,7 @@ class _StripShellState extends ConsumerState<StripShell> {
   void _onRoute(AnimationStatus status) {
     if (status == AnimationStatus.completed && !_arrived && mounted) setState(() => _arrived = true);
   }
+
   final _field = TextEditingController();
 
   @override
@@ -365,10 +367,12 @@ class _StripButton extends StatelessWidget {
                 alignment: Alignment.center,
                 children: [
                   Icon(icon, size: 22, color: color),
+                  // The count clear of the icon's corner, raised above it,
+                  // as concept C sets it: the icon ends at 35.
                   if (count > 0)
                     PositionedDirectional(
-                      top: -2,
-                      start: 34,
+                      top: -6,
+                      start: 38,
                       child: Text(
                         count > 99 ? '99+' : '$count',
                         style: NeoText.caption.copyWith(color: c.ink, fontWeight: FontWeight.w600),
@@ -422,7 +426,7 @@ class _Favourite extends ConsumerWidget {
               height: 40,
               child: Stack(
                 children: [
-                  Avatar(name: name, diameter: 38),
+                  PersonAvatar(name: name, number: number, diameter: 38),
                   PositionedDirectional(bottom: 0, end: 0, child: PresenceMark(kind: presence)),
                 ],
               ),
@@ -502,7 +506,7 @@ class _LiveCall extends StatelessWidget {
               semanticLabel: '${call.party.name}, $word',
               builder: (context, state) => Column(
                 children: [
-                  Avatar(name: call.party.name, diameter: 38, ringing: ringing),
+                  PersonAvatar(name: call.party.name, number: call.party.number, diameter: 38, ringing: ringing),
                   const SizedBox(height: 4),
                   Text(
                     word,
@@ -784,7 +788,7 @@ class _Results extends ConsumerWidget {
           ? Stack(
               clipBehavior: Clip.none,
               children: [
-                Avatar(name: name, diameter: NeoSize.avatarRow),
+                PersonAvatar(name: name, number: call, diameter: NeoSize.avatarRow),
                 if (presence != null) PositionedDirectional(bottom: 0, end: 0, child: PresenceMark(kind: presence)),
               ],
             )
