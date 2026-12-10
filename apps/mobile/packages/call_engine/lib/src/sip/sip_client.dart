@@ -57,6 +57,9 @@ class SipClient implements SipUserAgent {
   bool _started = false;
   bool _stopped = false;
   bool _connecting = false;
+  // A reconnect asked for while a socket was still opening: that socket is
+  // closed as soon as it opens, and then the next one opens (#1061).
+  bool _reconnectWhenOpen = false;
   bool _registered = false;
   int _reconnectAttempt = 0;
   int _registerRetryAttempt = 0;
@@ -120,6 +123,7 @@ class SipClient implements SipUserAgent {
     }
     _stopped = true;
     _started = false;
+    _reconnectWhenOpen = false;
     _connectGeneration++;
     _cancelTimers();
 
@@ -184,7 +188,12 @@ class SipClient implements SipUserAgent {
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
     _reconnectAttempt = 0;
-    _connecting = false;
+    if (_connecting) {
+      // Never two sockets at once: the server keeps only the device's newest
+      // one and closes the other as replaced, which ends the registration.
+      _reconnectWhenOpen = true;
+      return;
+    }
     _connectGeneration++;
     unawaited(_reconnectSequence(_connectGeneration));
   }
@@ -250,6 +259,16 @@ class SipClient implements SipUserAgent {
         await socket.close(1000, 'superseded');
         return;
       }
+      if (_reconnectWhenOpen) {
+        _reconnectWhenOpen = false;
+        await socket.close(1000, 'network changed');
+        _connecting = false;
+        if (_stopped || generation != _connectGeneration) {
+          return;
+        }
+        await _openSocket();
+        return;
+      }
       _socket = socket;
       _connecting = false;
       _reconnectAttempt = 0;
@@ -268,6 +287,7 @@ class SipClient implements SipUserAgent {
     } on SipSocketConnectException catch (e) {
       if (generation == _connectGeneration) {
         _connecting = false;
+        _reconnectWhenOpen = false;
       }
       if (_stopped || generation != _connectGeneration) {
         return;
@@ -279,6 +299,7 @@ class SipClient implements SipUserAgent {
     } catch (e) {
       if (generation == _connectGeneration) {
         _connecting = false;
+        _reconnectWhenOpen = false;
       }
       if (_stopped || generation != _connectGeneration) {
         return;

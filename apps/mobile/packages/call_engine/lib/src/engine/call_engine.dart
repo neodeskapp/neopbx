@@ -403,11 +403,12 @@ class CallEngine {
       if (!call.isEnded) {
         await _finishCall(call, CallEndReason.failed, sipStatusCode: 500);
         unawaited(call.session.hangup(rejectStatusCode: 500));
-      } else {
-        await call.closePeerConnection();
-        await _releaseAudioIfIdle();
+        rethrow;
       }
-      rethrow;
+      // The call ended while it was being answered (cancelled, answered
+      // elsewhere): its peer connection is closed, which is why this failed.
+      await call.closePeerConnection();
+      await _releaseAudioIfIdle();
     }
   }
 
@@ -1044,6 +1045,11 @@ class CallEngine {
         _credentialRetryTimer = null;
         await _connect();
       }
+      return;
+    }
+    if (_registration == RegistrationState.connecting) {
+      // The first socket of this start is still opening: it is new already,
+      // and a second one would only delay the registration (#1061).
       return;
     }
     if (_liveCalls().isNotEmpty) {
