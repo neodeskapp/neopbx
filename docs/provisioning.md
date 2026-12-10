@@ -91,7 +91,7 @@ every parameter that is not obvious:
 | Model and binary probes | The phone can request a common file before its MAC file. A missing common file returns 404. Set the static file name to `$mac.cfg` to select the per-device file directly | Several releases start with binary `cfg<mac>`, then XML by MAC. Some release guides put the MAC XML first. The model and global fallbacks are `cfg<model>.xml` and `cfg.xml` where applicable. These probes receive 404 |
 | MAC path | Enter the phone's own HTTPS folder and `$mac.cfg` in its web UI | `cfg<mac>.xml` switches the device to its own HTTPS folder. The bootstrap includes no SIP or web password |
 | HTTP and HTTPS | Static provisioning supports both. NeoPBX sends the device file over HTTPS | The devices support both. NeoPBX sends the bootstrap and device file over HTTPS |
-| User-Agent | The parser accepts a model and software version, with optional Fanvil prefix and MAC | The parser accepts a model and software version, with optional Grandstream prefix and MAC |
+| User-Agent | The parser accepts a model and software version, with optional Fanvil prefix and MAC. Name variants such as X3U Pro, V62 Pro and X5U-R are read without spaces and hyphens (X3UPRO, V62PRO, X5UR) | The parser accepts a model and software version, with optional Grandstream prefix and MAC |
 | Resync and reboot | Use Autoprovision Now or reboot on the phone | The engine sends `check-sync;reboot=false` or `check-sync;reboot=true`. Whether the phone accepts the NOTIFY also depends on its authentication settings |
 | Device certificate | No CA is shipped | No CA is shipped |
 | Redirect service | FDPS requires partner API documentation | GAPS is offered through certified partners. The public GDMS API guide covers device enrollment, which has different inputs and behavior |
@@ -268,17 +268,57 @@ the vendor's documents alone (`tested_firmware` in `vendor.json`, `tested_firmwa
 
 | Model | Family | Firmware | Lines | Keys | Expansion modules | Codecs | TLS | SRTP | Tested |
 |---|---|---|---|---|---|---|---|---|---|
-| X303 | X300 |  | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| X303P | X300 |  | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| X4U-V2 | XU |  | 12 | 33 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| X6U-V2 | XU |  | 20 | 65 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V62G | V |  | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V64 | V |  | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| V65 | V |  | 20 | 45 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
-| i16S | i |  | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| i16SV | i |  | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
-| i63 | i |  | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | no | no |
-| H5W | H |  | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X1S | X | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X1SG | X | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X1SP | X | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X305 | X | 2.4 and later | 2 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X306 | X | 2.4 and later | 2 | 4 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| X3SG | X | 2.4 and later | 4 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X5S | X | 2.4 and later | 16 | 40 |  | g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X6 | X | 2.4 and later | 20 | 60 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X301 | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X301G | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X301P | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X301W | X300 | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X303 | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| X303G | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X303P | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| X303W | X300 | 2.4 and later | 4 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X3U Pro | XU | 2.4 and later | 6 | 3 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X4U-V2 | XU | 2.4 and later | 12 | 33 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X5U-R-V2 | XU | 2.4 and later | 16 | 34 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X5U-V2 | XU | 2.4 and later | 16 | 34 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| X6U-V2 | XU | 2.4 and later | 20 | 65 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V50G | V | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V50P | V | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V60G | V | 2.4 and later | 4 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V60P | V | 2.4 and later | 4 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V60W | V | 2.4 and later | 4 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V61G | V | 2.4 and later | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V61W | V | 2.4 and later | 4 | 12 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| V62 Pro | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V62G | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V62W | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| V63 | V | 2.4 and later | 6 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V64 | V | 2.4 and later | 12 | 21 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V65 | V | 2.4 and later | 20 | 45 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| V66 | V | 2.4 and later | 20 | 116 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| V66 Pro | V | 2.4 and later | 20 | 116 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H1 | H | 2.4 and later | 2 | 8 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H2U-V2 | H | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | yes | no |
+| H3W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H4 | H | 2.4 and later | 2 | 5 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H4W | H | 2.4 and later | 2 | 5 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H5W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H601 | H | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H601W | H | 2.4 and later | 2 | 2 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H602 | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H602W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H603W | H | 2.4 and later | 2 | 6 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| H6W | H | 2.4 and later | 2 | 5 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i16S | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i16SV | i | 2.4 and later | 2 | 1 |  | opus, g722, pcma, pcmu, g729 | 1.2 | yes | no |
+| i63 | i | 2.4 and later | 2 | 0 |  | opus, g722, pcma, pcmu, g729 | 1.2, 1.3 | no | no |
 
 ### Grandstream
 

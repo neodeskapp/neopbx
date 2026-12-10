@@ -24,12 +24,15 @@ the recommended transport is offered and whether a citation names a source.
 | `format` | Schema version. Use `1`. |
 | `id`, `country` | A stable, globally unique product ID and the country where the provider sells this setup. IDs use lowercase letters, digits and hyphens. |
 | `provider`, `product` | The provider and product names an administrator sees. |
+| `aliases` | Other names people know the provider or the product by ("Telekom", "QSC", "Unitymedia", "MagentaZuhause"). The console's search finds the template by them. An alias names one provider of its country and is no other provider's name; the templates of one provider may share it. |
 | `sources` | Public provider documentation. Each entry has a `url` and the `read_date` in YYYY-MM-DD format. |
 | `variants` | Connection choices for this product. The first is the default. Each variant has its own `id`, settings and citations. |
 
 | Variant field | Meaning |
 |---|---|
+| `label_key` | The variant in plain words for the console's choice, a key of `providers.variants.*` (encrypted, unencrypted, fixed address, ...). Variants of the same mode need one, each a different one. |
 | `mode` | `register` uses SIP registration. `address` uses a known peer. |
+| `login_per_number` | Every number of the account registers by itself (consumer and small-office lines, AGFEO's "MSN" accounts). A line then carries one number; see [Accounts with one login per number](#accounts-with-one-login-per-number). |
 | `registrar`, `peer` | Service address for the matching mode. Set a published `host` or name the administrator's `input` field. `dns` values are `address` for direct address records, `srv`, `naptr_srv` for NAPTR then SRV, and `via_proxy` when the service name is a SIP domain reached through the outbound proxy. |
 | `outbound_proxy` | A separate signaling destination, using the same address fields. |
 | `match` | Additional inbound peers. Each entry is a hostname, IP address or CIDR range. |
@@ -42,14 +45,14 @@ the recommended transport is offered and whether a citation names a source.
 | `inbound` | Where the provider delivers the called number. Set `source` to `request_uri`, `to` or `header`. Set `header` to the SIP header name when using that source. `format` describes its number format. |
 | `dial_formats` | Accepted number formats for regular outbound destinations. List emergency or service short codes separately. |
 | `emergency` | Published `numbers`, whether location or registration is required, and `notes` about location, callback identity or dialing. |
-| `media` | Asterisk-style `codecs` in the provider's order. `codec_order` is `preferred` for an explicit preference or `listed` for a published list without a stated preference. `g722`, `opus` and `t38` are capabilities. `dtmf` is the PJSIP mode. RFC 2833 and RFC 4733 RTP telephone events use `rfc4733`. |
+| `media` | Asterisk-style `codecs` in the provider's order. `codec_order` is `preferred` for an explicit preference or `listed` for a published list without a stated preference. A provider that publishes no codecs leaves both out and lists `/media/codecs` in `unknown`; the line then offers A-law and µ-law, as a generic trunk does. `g722`, `opus` and `t38` are capabilities. `dtmf` is the PJSIP mode. RFC 2833 and RFC 4733 RTP telephone events use `rfc4733`. |
 | `registration` | REGISTER method (`rfc3261` or `rfc6140`), requested `expiry_seconds`, and documented `min_seconds` and `max_seconds`. |
 | `keep_alive` | `method` is `options` for SIP OPTIONS, `crlf`, `stun` or `none`. Use `seconds` for a stated interval and `min_seconds` for a lower bound. |
 | `session_timers` | Asterisk's SIP session timer `mode`, minimum `min_seconds` and requested `interval_seconds`. |
 | `limits` | `multiple_registrations` and `multiple_channels` say whether the account can have more than one. `max_registrations` and `max_channels` hold published caps. Use `notes` for plan-dependent limits and exceptions. |
 | `nat` | `force_rport`, `rewrite_contact`, `symmetric_rtp` and plain-language `notes`. |
 | `quirks` | Short sentences about settings that need more context. |
-| `fields` | The account inputs. Each entry has a field `id`, a translation `label_key` and a `required` flag. The IDs are `login`, `auth_login`, `password`, `numbers`, `domain`, `host` and `proxy`. |
+| `fields` | The account inputs. Each entry has a field `id`, a translation `label_key` and a `required` flag. The IDs are `login`, `auth_login`, `password`, `numbers`, `domain`, `host` and `proxy`. `per_number` marks a value the provider hands out for each number (each number's own password), only in a variant with `login_per_number`. |
 | `citations` | Maps variant-relative JSON paths to one or more URLs from `sources`. A path can cover a whole group when its sources support every value in that group. Use individual paths when different values come from different sources. The variant ID, field definitions, citations and unknown list are catalog metadata. |
 | `unknown` | Variant-relative paths for omitted settings that the sources did not establish. For example, `/media/opus` means the sources did not establish Opus support. An explicit `false` records a documented negative. |
 
@@ -72,27 +75,73 @@ and `subscriber` (local number without the area code).
    in `unknown`. Keep credentials and assigned phone numbers out of the file.
 3. Save the file in the corresponding country directory. Set stable product
    and variant IDs and label keys for the required account inputs.
-4. From `neopbx-server`, run `go test ./providers` and `go vet ./providers`.
-   Every embedded file goes through the schema and the catalog checks. The
-   conversion tests use example values and check each variant and transport
-   with `astconf.Validate`.
+4. From `neopbx-server`, run `go run ./cmd/repotool provider-docs --write`,
+   then `go test ./providers` and `go vet ./providers`. Every embedded file
+   goes through the schema and the catalog checks. The conversion tests use
+   example values and check each variant and transport with
+   `astconf.Validate`.
+5. A product whose public material does not give at least the address to
+   register at or to peer with, the authentication mapping and the transport
+   gets no template: add a row under [Products without a
+   template](#products-without-a-template) that says what the material
+   establishes and what is missing. A wrong template is worse than none.
 
-## German products in the catalog
+### What the checks hold
 
-Each file in [the German catalog](../neopbx-server/providers/templates/de)
-contains its technical sources and the date they were read.
+The loader refuses a catalogue where:
 
-| Provider | Products in the catalog |
-|---|---|
-| Plusnet | IPfonie Basic, IPfonie Extended and IPfonie Extended Connect. Basic and Extended register at `sip.ipfonie.de`, and each Extended number block has its own login. Extended Connect has separate SRV-only registration hosts and a fixed-IP variant. |
-| Deutsche Telekom | CompanyFlex SIP-Trunk, DeutschlandLAN SIP-Trunk and IP-based fixed lines with email-based digest authentication. DeutschlandLAN has separate RFC 3261, RFC 6140 and fixed-IP variants. It registers the registration number shown in the Telefoniecenter, which the administrator enters separately from the DIDs. |
-| Vodafone | Anlagen-Anschluss Plus and IP Anlagen-Anschluss. IP Anlagen-Anschluss covers registration and fixed-IP peering. |
-| 1&1 Versatel | 1&1 Voice SIP. |
-| sipgate | sipgate trunking and the cloud phone system's individual SIP device accounts. |
-| easybell | SIP-Trunk with the same or separate authentication user. |
-| Placetel | SIP-Trunking. |
-| fonial | SIP-Trunking. |
-| M-net | SIP-Trunk Basic and SIP-Trunk Premium, using the documented single-account registration configuration. |
+- two templates of a country are the same provider and product (compared
+  without case, accents and extra spaces);
+- an alias names two providers of a country, is another provider's name, or
+  repeats its own provider's name;
+- a published host does not have the shape of one: a public IP address, or a
+  DNS name of at least two labels whose last is letters, with no placeholder
+  such as `xxxx.` where the provider hands out a host per account (that is a
+  field), and no `.invalid`, `.local` or `.localhost` name;
+- variants of the same mode have no plain words (`label_key`) to tell them
+  apart.
+
+The scheduled workflow "Provider sources" (`.github/workflows/provider-sources.yml`,
+weekly and by hand) runs `go run ./cmd/repotool provider-sources`: it fetches
+every source a template cites and fails, and opens an issue, when one is gone
+(404 or 410, also after redirects, or a permanent redirect to a site's home
+page). A page that moved for good and answers at its new address, and one that
+refuses the check, is listed in the run's summary without failing it. A pull
+request does not run it: the providers' web servers are not the change's.
+
+## Products in the catalog
+
+Each template file contains its technical sources and the date they were read. This list is
+generated from the templates (`go run ./cmd/repotool provider-docs --write` in `neopbx-server`);
+the providers package's tests fail when it is not what the templates say.
+
+<!-- catalogue: generated by `go run ./cmd/repotool provider-docs --write`, do not edit -->
+
+### Germany
+
+17 products of 10 providers.
+
+| Provider | Product | Template | How it connects | Also found as |
+|---|---|---|---|---|
+| 1&1 | DSL and Glasfaser telephony | [`1und1-dsl`](../neopbx-server/providers/templates/de/1und1-dsl.json) | `registration` registers over TLS with SRTP, UDP, one login per number | 1und1, Einsundeins, 1&1 Telecom, 1&1 HomeServer |
+| 1&1 Versatel | 1&1 Voice SIP | [`1und1-versatel-voice-sip`](../neopbx-server/providers/templates/de/1und1-versatel-voice-sip.json) | `registration` registers over UDP, TCP, TLS with SRTP | Versatel, 1und1 Versatel |
+| Deutsche Telekom | CompanyFlex SIP-Trunk | [`telekom-companyflex`](../neopbx-server/providers/templates/de/telekom-companyflex.json) | `registration` registers over TLS with SRTP, TCP | Telekom, T-Online |
+| Deutsche Telekom | DeutschlandLAN SIP-Trunk | [`telekom-deutschlandlan`](../neopbx-server/providers/templates/de/telekom-deutschlandlan.json) | `registration` registers over TLS with SRTP, TCP; `bulk-registration` registers over TLS with SRTP, TCP; `fixed-ip` by address over TLS with SRTP, TCP | Telekom, T-Online |
+| Deutsche Telekom | IP-based fixed line (MagentaZuhause) | [`telekom-ip-line`](../neopbx-server/providers/templates/de/telekom-ip-line.json) | `digest` registers over UDP, TCP, TLS with SRTP, one login per number | Telekom, T-Online, MagentaZuhause, Festnetz |
+| easybell | SIP-Trunk | [`easybell-sip-trunk`](../neopbx-server/providers/templates/de/easybell-sip-trunk.json) | `registration` registers over UDP, TCP, TLS with SRTP; `separate-auth` registers over UDP, TCP, TLS with SRTP |  |
+| fonial | SIP-Trunking | [`fonial-trunking`](../neopbx-server/providers/templates/de/fonial-trunking.json) | `registration` registers over UDP |  |
+| M-net | SIP-Trunk Basic | [`mnet-sip-trunk-basic`](../neopbx-server/providers/templates/de/mnet-sip-trunk-basic.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
+| M-net | SIP-Trunk Premium | [`mnet-sip-trunk-premium`](../neopbx-server/providers/templates/de/mnet-sip-trunk-premium.json) | `registration` registers over UDP, TCP, TLS with SRTP |  |
+| Placetel | SIP-Trunking | [`placetel-sip-trunking`](../neopbx-server/providers/templates/de/placetel-sip-trunking.json) | `registration` registers over UDP | finocom |
+| Plusnet | IPfonie Basic | [`plusnet-ipfonie-basic`](../neopbx-server/providers/templates/de/plusnet-ipfonie-basic.json) | `registration` registers over UDP | QSC |
+| Plusnet | IPfonie Extended | [`plusnet-ipfonie-extended`](../neopbx-server/providers/templates/de/plusnet-ipfonie-extended.json) | `ipfonie-domain` registers over UDP | QSC |
+| Plusnet | IPfonie Extended Connect | [`plusnet-ipfonie-extended-connect`](../neopbx-server/providers/templates/de/plusnet-ipfonie-extended-connect.json) | `registration` registers over UDP, TCP; `registration-tls` registers over TLS with SRTP; `fixed-ip` by address over TCP | QSC |
+| sipgate | Cloud phone system SIP device | [`sipgate-cloud-phone`](../neopbx-server/providers/templates/de/sipgate-cloud-phone.json) | `sip-device` registers over TLS with SRTP, TCP, UDP | sipgate team |
+| sipgate | trunking | [`sipgate-trunking`](../neopbx-server/providers/templates/de/sipgate-trunking.json) | `tls` registers over TLS with SRTP; `udp` registers over UDP |  |
+| Vodafone | Anlagen-Anschluss Plus | [`vodafone-anlagen-anschluss-plus`](../neopbx-server/providers/templates/de/vodafone-anlagen-anschluss-plus.json) | `registration` registers over TCP, UDP | Arcor |
+| Vodafone | IP Anlagen-Anschluss | [`vodafone-ip-anlagen-anschluss`](../neopbx-server/providers/templates/de/vodafone-ip-anlagen-anschluss.json) | `registration` registers over TCP, UDP, TLS with SRTP; `fixed-ip` by address over TCP, UDP, TLS with SRTP | Arcor |
+
+<!-- catalogue: end -->
 
 ## Products without a template
 
@@ -110,6 +159,28 @@ contains its technical sources and the date they were read.
 | NetCologne | The public interface specification covers residential access. The business materials reviewed did not establish the authentication and endpoint settings for a PBX trunk. [Interface description](https://www.netcologne.de/privatkunden/schnittstellenbeschreibung/), [Business site](https://www.netcologne.de/geschaeftskunden/) |
 | M-net Static Mode and Teams | The provider gives fixed peers and describes separate redundancy and project setup for Static Mode. The Teams profile assumes a Microsoft SBC deployment. [Technical instructions](https://www.m-net.de/fileadmin/0_Allgemein/9_Hilfe_Service/Dokumente/Aktuell/SIP-Trunk_Technische_Hinweise.pdf) |
 | EWE business | The business site describes the telecom service. The material reviewed did not supply the trunk registrar or peer, authentication mapping or codec profile. [EWE business](https://business.ewe.de/) |
+| Vodafone cable (GigaZuhause Kabel, former Unitymedia and Kabel Deutschland lines) | Vodafone's guide for an own cable router says every value (SIP user, password, registrar and proxy) comes from the welcome letter or MeinVodafone, one set per number. It names no registrar, transport or user name format. [Own cable router](https://www.vodafone.de/downloadarea/Eigener-Kabelrouter-Telefon-Anschluss-einrichten-05-2026.pdf) |
+| O2 and Telefónica consumer lines (o2 my Home, DSL, cable, fibre) | Telefónica's SIP interface description gives the codecs (G.711 A-law, G.722 recommended), RFC 4733 DTMF, digest authentication and one registration per number, but no P-CSCF domain or user name format; the access data is only in the customer portal. The interface description also says softphones are not in scope. [SIP Interfaces v2.1](https://www.telefonica.de/file/public/1158/SIP-Interfaces-v2-1.pdf?attachment=1) |
+
+## Accounts with one login per number
+
+Consumer and small-office lines (MagentaZuhause, 1&1 DSL, the city carriers'
+single-number accounts) sign every number in by itself: each number is its own
+SIP user, often with its own password. A NeoPBX line is one registration, so
+such an account becomes one line per number. A template marks this with
+`login_per_number`, and **Add provider** then takes the numbers one per row,
+each with the values the provider gives per number (`per_number`, such as
+1&1's telephony password per number), the values for the whole account once
+(Telekom's login e-mail and its password), and adds one line per number,
+named after it. When one of them fails, the lines added so far stay, the sheet
+says which number failed and why, and keeps the rest for another try.
+
+Incoming calls reach each number's line. An outgoing call goes over the first
+line its outgoing rule names and shows that line's number (or the
+extension's own caller ID when it is one of that line's numbers). To call out
+with another number, give the extensions of that number an outgoing rule that
+names its line: a rule can match the calling extensions (`200-209`) or a
+department ([calling.md](calling.md)).
 
 ## Setting up a provider that has no template
 
