@@ -853,8 +853,9 @@ Who else can use the install key and the session on the same computer:
   because libsecret's wrapper in `flutter_secure_storage` ends the process on such an error.
 - A keyring that locks while a token refresh is on its way: the server has already spent the old
   refresh token, so the new pair stays in memory and the session goes on with it
-  (`AppSessionManager`); it is stored again before the next refresh, and on a timer from 30
-  seconds up to ten minutes. A refresh waits at most five seconds for the store, and an unlock
+  (`AppSessionManager`), and the sign-out and a new connection read it from memory as well
+  (`PhoneSystemsRepository`); it is stored again before the next refresh, and on a timer from 30
+  seconds up to ten minutes. A refresh waits at most five seconds for the store in all, and an unlock
   prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
   opens, the next start has only the spent token, and the person signs in again.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
