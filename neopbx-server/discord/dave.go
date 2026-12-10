@@ -1,6 +1,7 @@
 package discord
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -118,7 +119,7 @@ func (d *dave) session() *davesession.Session { return d.sess.Load() }
 // one is closed; its callbacks send nothing any more.
 func (d *dave) fresh() *davesession.Session {
 	gen := d.gen.Add(1)
-	s := davesession.New(godave.UserID(d.v.p.UserID), daveCallbacks{d: d, gen: gen}, davesession.WithLogger(d.log))
+	s := davesession.New(godave.UserID(d.v.p.UserID), daveCallbacks{d: d, gen: gen}, davesession.WithLogger(slog.New(noDebug{d.log.Handler()})))
 	if id, err := parseSnowflake(d.v.p.ChannelID); err == nil {
 		s.SetChannelID(godave.ChannelID(id))
 	}
@@ -443,6 +444,25 @@ func (d *dave) resync(tid, version uint16) {
 	}
 	d.reset(version)
 }
+
+// noDebug keeps dave-go's debug lines out of the log, whatever
+// NEOPBX_LOG_LEVEL says: they carry prefixes of the sender keys and whole
+// MLS messages.
+type noDebug struct{ slog.Handler }
+
+func (h noDebug) Enabled(ctx context.Context, l slog.Level) bool {
+	return l > slog.LevelDebug && h.Handler.Enabled(ctx, l)
+}
+
+func (h noDebug) Handle(ctx context.Context, r slog.Record) error {
+	if r.Level <= slog.LevelDebug {
+		return nil
+	}
+	return h.Handler.Handle(ctx, r)
+}
+
+func (h noDebug) WithAttrs(a []slog.Attr) slog.Handler { return noDebug{h.Handler.WithAttrs(a)} }
+func (h noDebug) WithGroup(n string) slog.Handler      { return noDebug{h.Handler.WithGroup(n)} }
 
 // daveCallbacks sends what the DAVE session asks for; a replaced
 // session's callbacks send nothing.

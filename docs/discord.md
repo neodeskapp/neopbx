@@ -81,7 +81,8 @@ phone ── Asterisk mixing bridge ── externalMedia (AudioSocket, 16 kHz) �
 - The server logs one warning per room in which the encryption fell out of step: how often, what
   happened each time (the transition, the resyncs, a rejoin) and whether it came back, with the
   counts of commits and welcomes that failed and frames that could not be decrypted. It holds no
-  key, no group secret and no audio.
+  key, no group secret and no audio, also with `NEOPBX_LOG_LEVEL=debug`: the DAVE library's debug
+  lines, which show parts of keys and whole MLS messages, never reach the log.
 - The bot is connected to the gateway as long as its token is saved. It joins a voice channel
   only for calls, follows Discord when the voice server moves, resumes dropped gateway and voice
   connections, and ends the calls when it is removed from the server or the channel.

@@ -1,6 +1,7 @@
 package discord_test
 
 import (
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
@@ -176,5 +177,35 @@ func TestTheChannelStaysAudibleWhileTheGroupIsRecreated(t *testing.T) {
 	}
 	if log := logged(t); strings.Contains(log, "fell out of step") {
 		t.Errorf("the bot saw its encryption out of step: %s", log)
+	}
+}
+
+// The server may log at debug level (NEOPBX_LOG_LEVEL): dave-go's debug
+// lines, which carry prefixes of the sender keys and whole MLS messages,
+// still stay out of the log.
+func TestNoKeyMaterialInADebugLog(t *testing.T) {
+	t.Parallel()
+	f := startFake(t, discordfake.Options{})
+	alice := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000001", 700)
+	defer alice.Leave()
+	buf := &logBuffer{}
+	m := discord.NewManager(discord.Options{API: f.API(), Gateway: f.Gateway(), Version: "test",
+		Log: slog.New(slog.NewTextHandler(buf, &slog.HandlerOptions{Level: slog.LevelDebug}))})
+	m.SetBots([]discord.BotConfig{{ID: 1, Token: discordfake.Token}})
+	t.Cleanup(m.Close)
+	l := open(t, m, discordfake.ChannelSupport)
+	p := newPhone(t, l, 1100)
+	if _, err := bothWays(p, []*discordfake.Speaker{alice}, 10*time.Second, time.Second); err != nil {
+		t.Fatal(err)
+	}
+	l.Close()
+	log := buf.String()
+	if !strings.Contains(log, "mls group created") {
+		t.Fatalf("dave-go's lines do not reach this log, so the test shows nothing: %s", log)
+	}
+	for _, w := range []string{"secret", "key_prefix", "commit_hex", "wire_hex"} {
+		if strings.Contains(log, w) {
+			t.Errorf("the log has %q", w)
+		}
 	}
 }
