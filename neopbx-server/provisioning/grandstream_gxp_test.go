@@ -1,6 +1,7 @@
 package provisioning
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -72,3 +73,16 @@ func TestGXPPhonesFetchThroughTheGuard(t *testing.T) {
 		})
 	}
 }
+
+var _ = readsFirmwareSettings("grandstream", func(t *testing.T, body []byte) []string {
+	// The XML alias templates list an account's settings once, for
+	// account 1; the line names them account.N.
+	_, params := grandstreamParameters(t, body)
+	var out []string
+	for _, name := range sortedKeys(params) {
+		out = append(out, grandstreamAccountName.ReplaceAllString(name, "$1.N."))
+	}
+	return out
+})
+
+var grandstreamAccountName = regexp.MustCompile(`^(account|pks\.[a-z]+)\.[0-9]+\.`)

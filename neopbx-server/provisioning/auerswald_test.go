@@ -81,3 +81,26 @@ func TestAuerswaldUserAgents(t *testing.T) {
 		}
 	}
 }
+
+var _ = readsFirmwareSettings("auerswald", func(t *testing.T, body []byte) []string {
+	// Element paths below the configuration, attributes as @name
+	var root xmlNode
+	if err := xml.Unmarshal(body, &root); err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	var walk func(n xmlNode, path string)
+	walk = func(n xmlNode, path string) {
+		for _, a := range n.Attrs {
+			out = append(out, path+"/@"+a.Name.Local)
+		}
+		for _, c := range n.Children {
+			walk(c, strings.TrimPrefix(path+"/"+c.XMLName.Local, "/"))
+		}
+	}
+	for _, c := range root.Children {
+		walk(c, c.XMLName.Local)
+		out = append(out, c.XMLName.Local)
+	}
+	return out
+})
