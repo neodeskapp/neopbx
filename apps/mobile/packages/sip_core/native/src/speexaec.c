@@ -4,7 +4,7 @@
  *
  * The receive side writes every decoded frame into a ring of the far end's
  * audio, counted in samples; the send side reads the reference for each
- * microphone frame from that ring a fixed 40 ms behind the newest sample,
+ * microphone frame from that ring 40 ms behind the newest sample,
  * cancels the echo (speex_echo_cancellation) and runs the preprocessor,
  * which removes the residual echo and, when noise suppression is on, the
  * noise. Counting samples instead of frames keeps the alignment when the
@@ -18,6 +18,7 @@
  * (speexaec_set). The phones' drivers (aaudio, audiounit) use the system's
  * voice processing instead, so the filter leaves their calls alone.
  */
+#include <stdlib.h>
 #include <string.h>
 #include <re.h>
 #include <re_atomic.h>
@@ -43,6 +44,8 @@ struct shared {
 	uint64_t ref_written;   /* samples written so far */
 	uint64_t ref_read;      /* the next sample the microphone takes */
 	bool ref_synced;
+	unsigned starved;       /* frames that lacked reference, for debug */
+	uint64_t debug_at;
 	SpeexEchoState *echo;
 	SpeexPreprocessState *pre;
 	uint32_t srate;
@@ -230,16 +233,18 @@ static int decode_update(struct aufilt_dec_st **stp, void **ctx,
 
 
 /* The reference for the next microphone frame, REF_LAG_FRAMES behind the
- * newest far end sample; silence for what the ring does not hold yet. */
+ * newest far end sample; silence for what the ring does not hold yet.
+ * SIPCORE_AEC_DEBUG set prints the alignment every second. */
 static void take_reference(struct shared *s, int16_t *far)
 {
 	uint64_t lag = (uint64_t)s->frame * REF_LAG_FRAMES;
+	bool short_frame = false;
 	size_t k;
 
 	/* Set the reading point anew when it has none yet or the two sides
 	 * drifted half the ring apart. When the far end stalls, the reading
 	 * goes on in time and takes silence for what has not come yet, so a
-	 * burst afterwards does not move the alignment. Until 40 ms are
+	 * burst afterwards does not move the alignment. Until the lag is
 	 * there, the reference is silence. */
 	if (!s->ref_synced ||
 	    s->ref_written > s->ref_read + s->ref_size / 2 ||
@@ -254,10 +259,21 @@ static void take_reference(struct shared *s, int16_t *far)
 	}
 	for (k = 0; k < s->frame; k++) {
 		uint64_t i = s->ref_read + k;
-		far[k] = (i < s->ref_written && i + s->ref_size > s->ref_written) ?
-			s->ref[i % s->ref_size] : 0;
+		bool have = i < s->ref_written && i + s->ref_size > s->ref_written;
+		far[k] = have ? s->ref[i % s->ref_size] : 0;
+		if (!have)
+			short_frame = true;
 	}
 	s->ref_read += s->frame;
+	if (short_frame)
+		s->starved++;
+	if (getenv("SIPCORE_AEC_DEBUG") && tmr_jiffies() >= s->debug_at) {
+		s->debug_at = tmr_jiffies() + 1000;
+		re_fprintf(stderr, "speexaec: %u Hz, reference %lld samples "
+			   "ahead, %u frames lacked it\n", s->srate,
+			   (long long)(s->ref_written - s->ref_read),
+			   s->starved);
+	}
 }
 
 

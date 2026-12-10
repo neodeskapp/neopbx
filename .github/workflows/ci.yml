@@ -3485,6 +3485,9 @@ jobs:
           dart test --reporter expanded
 
       - name: Self-test, with the command line tool of that build
+        env:
+          # The echo canceller's alignment, shown when a test fails
+          SIPCORE_AEC_DEBUG: '1'
         run: |
           cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-macos-*/prefix/bin/sipcore-cli' | head -1)
           $NATIVE/selftest.sh "$cli"
@@ -3532,6 +3535,9 @@ jobs:
           dart test --reporter expanded
 
       - name: Self-test, with the command line tool of that build
+        env:
+          # The echo canceller's alignment, shown when a test fails
+          SIPCORE_AEC_DEBUG: '1'
         run: |
           cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-windows-*/prefix/bin/sipcore-cli.exe' | head -1)
           $NATIVE/selftest.sh "$cli"
