@@ -181,6 +181,31 @@ func TestBridgePrefixAndNumbersStayApart(t *testing.T) {
 	})
 }
 
+// In a country without a national prefix (Italy, Luxembourg) a bridge
+// still takes a prefix of its own; prefixes that start with 0 and the
+// start of an emergency number stay refused.
+func TestBridgePrefixInACountryWithoutANationalPrefix(t *testing.T) {
+	for _, country := range []string{"IT", "LU"} {
+		t.Run(country, func(t *testing.T) {
+			storetest.Each(t, func(t *testing.T, db *store.DB) {
+				f := newFixture(t, db)
+				if err := f.db.InTx(f.ctx, func(tx *store.Tx) error {
+					return f.s.SetServerEmergency(f.ctx, tx, country, "", "", "")
+				}); err != nil {
+					t.Fatal(err)
+				}
+				f.mustCreate(berlin(), "")
+				for _, p := range []string{"0", "00", "06", "1", "11"} {
+					other := Bridge{Name: "Other " + p, Mode: ModeAddress, Host: "198.51.100.20", Prefix: p}
+					if _, err := f.create(other, ""); err == nil {
+						t.Fatalf("prefix %s was taken", p)
+					}
+				}
+			})
+		})
+	}
+}
+
 func TestBridgeFieldsAreChecked(t *testing.T) {
 	f := newFixture(t, storetest.SQLite(t))
 	for name, tc := range map[string]struct {

@@ -209,7 +209,7 @@ func TestANationalLoginIsWrittenWithTheNationalPrefix(t *testing.T) {
 	if trunk.Username != "03023125100" {
 		t.Fatalf("username %q, want 03023125100", trunk.Username)
 	}
-	checkError(t, strings.Replace(reg, `"country": "DE"`, `"country": "FR"`, 1), "needs the number plan of FR")
+	checkError(t, strings.Replace(reg, `"country": "DE"`, `"country": "ES"`, 1), "needs the number plan of ES")
 }
 
 // A provider that names an IPv6 address (#1134) gets a template; the trunk
