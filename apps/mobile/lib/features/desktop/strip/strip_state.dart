@@ -1,0 +1,155 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/platform/desktop_window.dart';
+import '../../calls/call_providers.dart';
+import '../../calls/call_state.dart';
+import '../desktop_providers.dart';
+
+/// The sizes of concept C (lead/neopbx desktop concept "Strip").
+abstract final class StripSize {
+  /// The strip on the screen edge.
+  static const strip = 76;
+
+  /// The open column beside it.
+  static const column = 340;
+
+  /// Wider than this, the column splits into a list and a detail.
+  static const split = 640;
+}
+
+/// The narrowest the column is drawn; a window narrower than the strip and
+/// this is still growing.
+const stripColumnMinimum = 240;
+
+/// What the open column shows.
+enum StripSection { recent, team, contacts, chat, voicemail, settings, call }
+
+@immutable
+class StripState {
+  const StripState({this.expanded = false, this.section = StripSection.recent, this.query = ''});
+
+  /// The column is open beside the strip.
+  final bool expanded;
+  final StripSection section;
+
+  /// What the person types in the column's field.
+  final String query;
+
+  StripState copyWith({bool? expanded, StripSection? section, String? query}) =>
+      StripState(expanded: expanded ?? this.expanded, section: section ?? this.section, query: query ?? this.query);
+
+  @override
+  bool operator ==(Object other) =>
+      other is StripState && other.expanded == expanded && other.section == section && other.query == query;
+
+  @override
+  int get hashCode => Object.hash(expanded, section, query);
+}
+
+/// How long the column stays open after the last call ended.
+const stripFoldAfter = Duration(milliseconds: 2500);
+
+final stripProvider = NotifierProvider<StripController, StripState>(StripController.new);
+
+/// Opens the column on a call, when the person types or picks a section,
+/// and folds it after the call and on Esc.
+class StripController extends Notifier<StripState> {
+  Timer? _fold;
+
+  @override
+  StripState build() {
+    ref.onDispose(() => _fold?.cancel());
+    ref.listen<CallViewState?>(currentCallProvider.select((c) => c.value), (prev, next) {
+      if (next != null && prev == null) {
+        _fold?.cancel();
+        state = state.copyWith(expanded: true, section: StripSection.call, query: '');
+      } else if (next == null && prev != null) {
+        state = state.copyWith(section: StripSection.recent);
+        _fold?.cancel();
+        _fold = Timer(stripFoldAfter, () {
+          if (ref.read(currentCallProvider).value == null && state.query.isEmpty) {
+            state = state.copyWith(expanded: false);
+          }
+        });
+      }
+    });
+    return const StripState();
+  }
+
+  bool get _inCall => ref.read(currentCallProvider).value != null;
+
+  /// A call that runs (not one that only rings).
+  bool get _inLiveCall {
+    final call = ref.read(currentCallProvider).value;
+    return call != null && call.phase != CallPhase.incoming;
+  }
+
+  /// The mark at the top of the strip: open or fold, also during a call
+  /// (the strip then shows it with Hang up).
+  void toggle() {
+    if (state.expanded) {
+      _fold?.cancel();
+      state = state.copyWith(expanded: false, query: '');
+    } else {
+      state = state.copyWith(expanded: true, query: '', section: _inCall ? StripSection.call : state.section);
+    }
+  }
+
+  /// A section of the strip: open it, or fold when it is open already.
+  void show(StripSection section) {
+    _fold?.cancel();
+    if (state.expanded && state.section == section && section != StripSection.call && state.query.isEmpty) {
+      fold();
+      return;
+    }
+    state = StripState(expanded: true, section: section);
+  }
+
+  /// Call (search and dial): the column opens with the field ready.
+  void dial() {
+    _fold?.cancel();
+    state = StripState(expanded: true, section: _inCall ? StripSection.call : StripSection.recent);
+  }
+
+  /// Typing opens the column and searches.
+  void type(String query) {
+    _fold?.cancel();
+    final section = state.section == StripSection.settings ? StripSection.recent : state.section;
+    state = state.copyWith(expanded: true, query: query, section: section);
+  }
+
+  /// Esc and the fold button: back to the strip, unless a call runs.
+  void fold() {
+    if (_inLiveCall) {
+      state = state.copyWith(query: '');
+      return;
+    }
+    state = state.copyWith(expanded: false, query: '');
+  }
+}
+
+/// What the system lets the window do; a normal window until the runner
+/// answers.
+final dockCapabilitiesProvider = FutureProvider<DockCapabilities>(
+  (ref) => ref.watch(desktopWindowProvider).capabilities(),
+);
+
+final desktopWindowProvider = Provider<DesktopWindow>((ref) => const PlatformDesktopWindow());
+
+/// Keeps the window at its edge as wide as the strip says. Started by the
+/// strip shell; a normal window (no docking) is left to the person.
+final stripWindowProvider = Provider<void>((ref) {
+  final caps = ref.watch(dockCapabilitiesProvider).value;
+  if (caps == null || !caps.docks) return;
+  final strip = ref.watch(stripProvider);
+  final settings = ref.watch(desktopSettingsProvider).value ?? const DesktopSettings();
+  final width = strip.expanded ? StripSize.strip + settings.columnWidth : StripSize.strip;
+  unawaited(
+    ref
+        .read(desktopWindowProvider)
+        .dock(edge: settings.edge, width: width, reserve: StripSize.strip, focus: strip.expanded),
+  );
+});

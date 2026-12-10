@@ -5,12 +5,14 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
+import '../../core/platform/desktop_platform.dart';
 import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../dialpad/dial_controller.dart';
 import '../dialpad/number_format.dart';
 import 'desktop_link.dart';
+import 'strip/strip_state.dart';
 
 /// Asks what to do with a phone link from another program. A link comes
 /// from any web page or document, so it never calls without the person's
@@ -85,7 +87,12 @@ Future<void> _showPhoneLinkSheet(BuildContext context, PhoneLink link) {
               ref.read(dialProvider.notifier)
                 ..clear()
                 ..type(link.number);
-              GoRouter.of(context).go('/dial');
+              if (isDesktopPlatform) {
+                // The desktop's field is the strip's.
+                ref.read(stripProvider.notifier).type(link.number);
+              } else {
+                GoRouter.of(context).go('/dial');
+              }
             },
           ),
           NeoButton(

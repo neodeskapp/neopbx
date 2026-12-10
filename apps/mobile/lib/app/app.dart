@@ -9,6 +9,7 @@ import '../design/design.dart';
 import '../features/desktop/desktop_link.dart';
 import '../features/desktop/desktop_providers.dart';
 import '../features/desktop/phone_link_sheet.dart';
+import '../features/desktop/strip/strip_state.dart';
 import '../features/settings/app_lock_gate.dart';
 import '../features/settings/settings_providers.dart';
 import '../l10n/l10n.dart';
@@ -56,6 +57,14 @@ class _NeoPbxAppState extends ConsumerState<NeoPbxApp> {
         // The phone systems load first, so a link that started the app
         // finds the one that is signed in.
         await ref.read(phoneSystemsProvider.future);
+        // A folded strip opens its column first: the sheet needs the room.
+        if (isDesktopPlatform && !ref.read(stripProvider).expanded) {
+          ref.read(stripProvider.notifier).dial();
+          final view = WidgetsBinding.instance.platformDispatcher.views.first;
+          for (var i = 0; i < 20 && view.physicalSize.width / view.devicePixelRatio < 300; i++) {
+            await Future<void>.delayed(const Duration(milliseconds: 100));
+          }
+        }
         final context = ref.read(routerProvider).routerDelegate.navigatorKey.currentContext;
         if (!mounted || context == null || !context.mounted) return;
         await showPhoneLinkSheet(context, link);

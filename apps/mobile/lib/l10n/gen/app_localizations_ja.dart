@@ -190,6 +190,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get callJoin => '統合';
 
   @override
+  String get callKeyOffOnHold => '保留を解除すると使えます';
+
+  @override
+  String get callKeyOffReconnecting => '通話が復帰すると再び使えます';
+
+  @override
+  String get callKeyOffTwoCalls => '通話が1件のときに使えます。先にもう一方を統合するか終了してください';
+
+  @override
+  String get callKeyOffUntilAnswered => '通話がつながると使えます';
+
+  @override
   String get callMicOpen => '電話の設定を開く';
 
   @override
@@ -1489,10 +1501,48 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopOpenLinks => '電話リンク (tel:、callto:、sip:) を NeoPBX で開く';
 
   @override
+  String get desktopRemoveFromComputer => 'このコンピューターから削除';
+
+  @override
+  String get desktopSameAsComputer => 'コンピューターの設定に合わせる';
+
+  @override
   String get desktopStartAtSignIn => 'このコンピューターにサインインしたら NeoPBX を起動する';
 
   @override
   String get desktopStartTitle => '起動と電話リンク';
+
+  @override
+  String get desktopStripAskBeforeCall => 'バーから発信する前に確認する';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name に発信しますか?';
+  }
+
+  @override
+  String get desktopStripEdge => '画面の端';
+
+  @override
+  String get desktopStripEdgeLeft => '左';
+
+  @override
+  String get desktopStripEdgeRight => '右';
+
+  @override
+  String get desktopStripFold => 'たたむ';
+
+  @override
+  String get desktopStripMacCovers => 'macOS はアプリのために画面の端を空けないため、ほかのウィンドウが NeoPBX の下に入ることがあります。';
+
+  @override
+  String get desktopStripNoDock => 'このデスクトップではアプリが画面の端に場所を確保できないため、NeoPBX は通常のウィンドウで開きます。';
+
+  @override
+  String get desktopStripOpen => '開く';
+
+  @override
+  String get desktopStripSearch => '名前または番号';
 
   @override
   String dialCallAgain(String name, String number) {
