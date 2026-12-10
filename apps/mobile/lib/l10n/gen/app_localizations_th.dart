@@ -2131,6 +2131,9 @@ class AppLocalizationsTh extends AppLocalizations {
   String get recentFactWhen => 'เมื่อไร';
 
   @override
+  String get recentHelpLine => 'สายด่วนช่วยเหลือ';
+
+  @override
   String get recentHiddenNumber => 'หมายเลขที่ซ่อน';
 
   @override

@@ -643,6 +643,7 @@
   "recentFactQuality": "Kualitas",
   "recentFactQueue": "Antrean",
   "recentFactWhen": "Kapan",
+  "recentHelpLine": "Saluran bantuan",
   "recentHiddenNumber": "Nomor tersembunyi",
   "recentIncoming": "Masuk",
   "recentKindIncoming": "Masuk, {number}",

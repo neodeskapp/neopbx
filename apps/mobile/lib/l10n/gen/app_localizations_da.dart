@@ -2142,6 +2142,9 @@ class AppLocalizationsDa extends AppLocalizations {
   String get recentFactWhen => 'Hvornår';
 
   @override
+  String get recentHelpLine => 'Hjælpelinje';
+
+  @override
   String get recentHiddenNumber => 'Skjult nummer';
 
   @override

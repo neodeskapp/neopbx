@@ -643,6 +643,7 @@
   "recentFactQuality": "품질",
   "recentFactQueue": "대기열",
   "recentFactWhen": "일시",
+  "recentHelpLine": "상담 전화",
   "recentHiddenNumber": "발신자 번호 숨김",
   "recentIncoming": "수신",
   "recentKindIncoming": "수신, {number}",

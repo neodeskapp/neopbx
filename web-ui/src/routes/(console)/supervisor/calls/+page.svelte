@@ -671,7 +671,7 @@
 
 				<div class="list-rows" bind:this={listEl} tabindex="-1">
 					{#each rows as c (c.id)}
-						{@const primary = callPrimaryParty(c, t('calls.anonymous'))}
+						{@const primary = callPrimaryParty(c, t('calls.anonymous'), t('calls.help_line'))}
 						{@const missed = isMissedCall(c)}
 						{@const subParts = callRowSummaryParts(c, names, t)}
 						{@const durSec = callDurationSeconds(c)}

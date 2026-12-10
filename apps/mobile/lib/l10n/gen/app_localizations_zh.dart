@@ -2121,6 +2121,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get recentFactWhen => '时间';
 
   @override
+  String get recentHelpLine => '求助热线';
+
+  @override
   String get recentHiddenNumber => '隐藏号码';
 
   @override
@@ -5512,6 +5515,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get recentFactWhen => '時間';
+
+  @override
+  String get recentHelpLine => '求助專線';
 
   @override
   String get recentHiddenNumber => '隱藏號碼';

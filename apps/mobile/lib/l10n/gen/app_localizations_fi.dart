@@ -2146,6 +2146,9 @@ class AppLocalizationsFi extends AppLocalizations {
   String get recentFactWhen => 'Milloin';
 
   @override
+  String get recentHelpLine => 'Auttava puhelin';
+
+  @override
   String get recentHiddenNumber => 'Salainen numero';
 
   @override

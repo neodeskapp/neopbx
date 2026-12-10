@@ -87,6 +87,7 @@ function sampleCall(overrides: Partial<Call> = {}): Call {
 		caller_id_presented: '',
 		anonymous: false,
 		emergency: false,
+		help_line: false,
 		started_at: '2026-12-07T11:14:02.000Z',
 		answered_at: '2026-12-07T11:14:29.000Z',
 		ended_at: '2026-12-07T11:19:42.000Z',
@@ -188,6 +189,20 @@ describe('call presentation helpers', () => {
 		const anon = sampleCall({ anonymous: true, from_name: '', from_number: '' });
 		expect(callPrimaryParty(anon, 'Anonymous')).toEqual({ name: 'Anonymous', number: '' });
 		expect(callBackNumber(anon)).toBe('');
+	});
+
+	test('shows a call to a help line as one, with no number and no call back', () => {
+		const help = sampleCall({
+			direction: 'outbound',
+			from_extension_id: '11',
+			from_name: 'Tobias Lang',
+			from_number: '400',
+			to_name: '',
+			to_number: '',
+			help_line: true
+		});
+		expect(callPrimaryParty(help, 'Anonymous', 'Help line')).toEqual({ name: 'Help line', number: '' });
+		expect(callBackNumber(help)).toBe('');
 	});
 
 	test('detects missed calls accurately', () => {

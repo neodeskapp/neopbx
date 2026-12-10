@@ -251,6 +251,9 @@ func deptID(s string) int64 {
 
 // writeCall replaces a call's rows with the record.
 func writeCall(ctx context.Context, tx *store.Tx, r engine.CallRecord) error {
+	if !r.HelpLine && dialsHelpLine(ctx, tx, r) {
+		r.HelpLine = true
+	}
 	if r.HelpLine {
 		// The engine keeps a help line's number out of the record; the
 		// store makes sure of it (decision P86).
@@ -356,6 +359,37 @@ type Call struct {
 	MenuName        string        `json:"menu_name,omitempty"`
 	Legs            []CallLeg     `json:"legs,omitempty"`
 	Segments        []CallSegment `json:"segments,omitempty"`
+}
+
+// dialsHelpLine reports whether a record names a help line of the
+// server's country as the number it dialled: the store's own check, so a
+// path of the engine that missed one still stores no number.
+func dialsHelpLine(ctx context.Context, q store.Querier, r engine.CallRecord) bool {
+	var numbers []string
+	if r.To.ExtensionID == "" && r.To.Number != "" {
+		numbers = append(numbers, r.To.Number)
+	}
+	if r.OutsideNumber != "" {
+		numbers = append(numbers, r.OutsideNumber)
+	}
+	for i, l := range r.Legs {
+		if i > 0 && l.ExtensionID == "" && l.Number != "" {
+			numbers = append(numbers, l.Number)
+		}
+	}
+	if len(numbers) == 0 {
+		return false
+	}
+	plan, err := Plan(ctx, q)
+	if err != nil || plan == nil {
+		return false
+	}
+	for _, n := range numbers {
+		if _, ok := plan.HelpLine(n); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // withoutHelpLineNumber is r without any number of the help line it went

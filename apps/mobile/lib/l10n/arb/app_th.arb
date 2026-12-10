@@ -643,6 +643,7 @@
   "recentFactQuality": "คุณภาพ",
   "recentFactQueue": "คิว",
   "recentFactWhen": "เมื่อไร",
+  "recentHelpLine": "สายด่วนช่วยเหลือ",
   "recentHiddenNumber": "หมายเลขที่ซ่อน",
   "recentIncoming": "สายเข้า",
   "recentKindIncoming": "สายเข้า, {number}",

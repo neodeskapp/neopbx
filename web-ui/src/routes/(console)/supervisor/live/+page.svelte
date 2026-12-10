@@ -338,9 +338,15 @@
 		!!board && (board.sections.queues || board.sections.ring_groups || board.sections.agents)
 	);
 
+	/** The other side's name; a help line is shown as such, the server keeps no number of it */
+	function counterpartyLabel(c: SupervisorLiveCall): string {
+		if (c.help_line) return t('calls.help_line');
+		return partyLabel(callCounterparty(c)) || t('switchboard.anonymous');
+	}
+
 	function callTitle(c: SupervisorLiveCall): string {
 		const from = partyLabel(c.from) || t('switchboard.anonymous');
-		const to = partyLabel(callCounterparty(c)) || t('switchboard.anonymous');
+		const to = counterpartyLabel(c);
 		if (c.state === 'talking') return t('supervisor.live_call_with', { from, to });
 		return t('supervisor.live_call_calling', { from, to });
 	}
@@ -387,7 +393,9 @@
 	}
 
 	function callLineOf(activeCall: SupervisorLivePerson['calls'][number]): string {
-		const peer = activeCall.peer.name || formatPhone(activeCall.peer.number) || t('switchboard.anonymous');
+		const peer = activeCall.help_line
+			? t('calls.help_line')
+			: activeCall.peer.name || formatPhone(activeCall.peer.number) || t('switchboard.anonymous');
 		const dur = formatTimer(secondsSince(activeCall.since, now));
 		const key = activeCall.on_hold
 			? 'switchboard.call_held'
@@ -530,7 +538,7 @@
 
 	async function onEndCall(c: SupervisorLiveCall) {
 		const from = partyLabel(c.from) || t('switchboard.anonymous');
-		const to = partyLabel(callCounterparty(c)) || t('switchboard.anonymous');
+		const to = counterpartyLabel(c);
 		const ok = await confirm({
 			title: t('live_calls.end_title'),
 			message: t('live_calls.end_message', { from, to }),

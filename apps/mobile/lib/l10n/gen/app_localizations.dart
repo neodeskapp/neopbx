@@ -3997,6 +3997,12 @@ abstract class AppLocalizations {
   /// **'When'**
   String get recentFactWhen;
 
+  /// Product key calls.help_line
+  ///
+  /// In en, this message translates to:
+  /// **'Help line'**
+  String get recentHelpLine;
+
   /// Product key webcaller.history.hidden_number
   ///
   /// In en, this message translates to:

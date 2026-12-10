@@ -643,6 +643,7 @@
   "recentFactQuality": "Laatu",
   "recentFactQueue": "Jono",
   "recentFactWhen": "Milloin",
+  "recentHelpLine": "Auttava puhelin",
   "recentHiddenNumber": "Salainen numero",
   "recentIncoming": "Saapuva",
   "recentKindIncoming": "Saapunut, {number}",

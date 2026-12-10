@@ -3087,6 +3087,10 @@
   "@recentFactWhen": {
     "description": "Product key meetings.field_when"
   },
+  "recentHelpLine": "Help line",
+  "@recentHelpLine": {
+    "description": "Product key calls.help_line"
+  },
   "recentHiddenNumber": "Hidden number",
   "@recentHiddenNumber": {
     "description": "Product key webcaller.history.hidden_number"

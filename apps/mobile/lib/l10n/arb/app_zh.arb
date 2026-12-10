@@ -643,6 +643,7 @@
   "recentFactQuality": "质量",
   "recentFactQueue": "队列",
   "recentFactWhen": "时间",
+  "recentHelpLine": "求助热线",
   "recentHiddenNumber": "隐藏号码",
   "recentIncoming": "来电",
   "recentKindIncoming": "来电，{number}",

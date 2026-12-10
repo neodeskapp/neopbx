@@ -514,6 +514,8 @@ func moveFailed(w http.ResponseWriter, r *http.Request, err error) {
 		routeutil.Fail(w, r, http.StatusNotFound, "api_errors.call_not_found", "call_not_found")
 	case errors.Is(err, engine.ErrNotOnDevice):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.move_not_on_device", "call_not_on_device")
+	case errors.Is(err, engine.ErrNotPossibleForThisCall):
+		routeutil.Fail(w, r, http.StatusConflict, "api_errors.not_possible_for_this_call", "not_possible_for_this_call")
 	case errors.Is(err, engine.ErrNotAnswered):
 		routeutil.Fail(w, r, http.StatusConflict, "api_errors.move_not_answered", "call_not_answered")
 	case errors.Is(err, engine.ErrCallNotRinging):

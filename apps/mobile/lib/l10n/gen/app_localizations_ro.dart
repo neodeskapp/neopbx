@@ -2151,6 +2151,9 @@ class AppLocalizationsRo extends AppLocalizations {
   String get recentFactWhen => 'Când';
 
   @override
+  String get recentHelpLine => 'Linie de ajutor';
+
+  @override
   String get recentHiddenNumber => 'Număr ascuns';
 
   @override

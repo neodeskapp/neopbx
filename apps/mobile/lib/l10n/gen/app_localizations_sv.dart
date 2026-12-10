@@ -2145,6 +2145,9 @@ class AppLocalizationsSv extends AppLocalizations {
   String get recentFactWhen => 'När';
 
   @override
+  String get recentHelpLine => 'Stödlinje';
+
+  @override
   String get recentHiddenNumber => 'Dolt nummer';
 
   @override

@@ -2152,6 +2152,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get recentFactWhen => 'Quando';
 
   @override
+  String get recentHelpLine => 'Linha de apoio';
+
+  @override
   String get recentHiddenNumber => 'Número oculto';
 
   @override

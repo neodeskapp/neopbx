@@ -643,6 +643,7 @@
   "recentFactQuality": "Якість",
   "recentFactQueue": "Черга",
   "recentFactWhen": "Коли",
+  "recentHelpLine": "Лінія допомоги",
   "recentHiddenNumber": "Прихований номер",
   "recentIncoming": "Вхідний",
   "recentKindIncoming": "Вхідний, {number}",

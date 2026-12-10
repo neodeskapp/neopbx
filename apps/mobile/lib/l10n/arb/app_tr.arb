@@ -643,6 +643,7 @@
   "recentFactQuality": "Kalite",
   "recentFactQueue": "Kuyruk",
   "recentFactWhen": "Ne zaman",
+  "recentHelpLine": "Yardım hattı",
   "recentHiddenNumber": "Gizli numara",
   "recentIncoming": "Gelen",
   "recentKindIncoming": "Gelen, {number}",
