@@ -72,7 +72,14 @@ elseif(UNIX)
 	set_target_properties(sipcore-cli PROPERTIES INSTALL_RPATH "$ORIGIN")
 endif()
 
-install(TARGETS sipcore sipcore-cli
+# The tests of native/patches, against baresip and libre themselves.
+add_executable(sipcore-patches-test test/patches_test.c src/testaudio.c)
+target_include_directories(sipcore-patches-test PRIVATE include
+	${BARESIP_INCLUDE} ${RE_INCLUDE} ${RE_INCLUDE}/../rem)
+target_compile_definitions(sipcore-patches-test PRIVATE ${defs})
+target_link_libraries(sipcore-patches-test PRIVATE ${libs})
+
+install(TARGETS sipcore sipcore-cli sipcore-patches-test
 	RUNTIME DESTINATION bin LIBRARY DESTINATION bin ARCHIVE DESTINATION lib)
 install(FILES include/sipcore.h DESTINATION include)
 if(WIN32)
