@@ -39,6 +39,7 @@
 	import StepUpHost from '#lib/people/StepUpHost.svelte';
 	import { failureText, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import FetchLog from '#lib/phones/FetchLog.svelte';
+	import HandsetList from '#lib/phones/HandsetList.svelte';
 	import PhoneSheet from '#lib/phones/PhoneSheet.svelte';
 	import ProvisioningDialog from '#lib/phones/ProvisioningDialog.svelte';
 	import { modelName, phoneState } from '#lib/phones/phones.ts';
@@ -79,6 +80,8 @@
 	const FACT_ACTIONS = ['reboot', 'window', 'rotate', 'redirect'];
 	let lineAt = $state<'head' | 'facts'>('head');
 	let logKey = $state(0);
+	/** The phone's model when it is a DECT base, whose handsets the page lists */
+	const dectModel = $derived(models.find((m) => m.id === phone?.model && m.dect_handsets > 0) ?? null);
 
 	async function load() {
 		try {
@@ -353,6 +356,10 @@
 				{#if lineAt === 'facts'}<FormStatus message={line.message} tone={line.tone} />{/if}
 			{/if}
 		</section>
+
+		{#if dectModel}
+			<HandsetList {phone} model={dectModel} {canEdit} onchanged={(p) => (phone = p)} />
+		{/if}
 
 		<section class="section" aria-labelledby="phone-keys-title">
 			<h2 id="phone-keys-title">{t('phones.keys_title')}</h2>

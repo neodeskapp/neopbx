@@ -50,12 +50,15 @@ type modelView struct {
 	// TestedFirmware is the firmware a real phone of the model ran when
 	// NeoPBX set it up, "" for a model built from documents alone.
 	TestedFirmware string `json:"tested_firmware"`
+	// DECTHandsets is how many handsets a DECT base pairs, 0 for any
+	// other phone.
+	DECTHandsets int `json:"dect_handsets"`
 }
 
 func modelViewOf(m *prov.Model, d prov.Driver) modelView {
 	v := modelView{ID: m.ID, Vendor: m.VendorID, Name: m.Name, Family: m.Family, Lines: m.Lines, LineKeys: m.LineKeys,
 		Expansion: m.Expansion, KeyCapacity: m.KeyCapacity(), Codecs: m.Codecs, TLSVersions: m.TLSVersions, SRTP: m.SRTP,
-		Files: []string{}, TestedFirmware: m.TestedFirmware}
+		Files: []string{}, TestedFirmware: m.TestedFirmware, DECTHandsets: m.DECTHandsets}
 	if m.MinFirmware != "" {
 		fw := m.MinFirmware
 		v.MinFirmware = &fw

@@ -1,0 +1,172 @@
+<!--
+  Gives one handset of a DECT base an extension: one of the extension's
+  desk phone devices, or a new desk phone device made for the handset
+  (PUT /api/phones/{id}/handsets/{slot}). Only extensions of the base's
+  department are offered; the server refuses the others. The device's SIP
+  password goes into the base's files, so a browser session steps up.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import {
+		listDevices,
+		listExtensions,
+		setHandset,
+		type Device,
+		type Extension,
+		type Phone
+	} from '#lib/api/phones.ts';
+	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
+	import Button from '#lib/ui/Button.svelte';
+	import ChoiceList from '#lib/ui/ChoiceList.svelte';
+	import Field from '#lib/ui/Field.svelte';
+	import Select from '#lib/ui/Select.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import { createForm } from '#lib/ui/form.svelte.ts';
+	import { toast } from '#lib/ui/toasts.svelte.ts';
+
+	interface Props {
+		phone: Phone;
+		slot: number;
+		onclose: () => void;
+		onsaved: (phone: Phone) => void;
+	}
+
+	let { phone, slot, onclose, onsaved }: Props = $props();
+
+	let extensions = $state.raw<Extension[]>([]);
+	let devices = $state.raw<Device[]>([]);
+	let extensionsError = $state(false);
+
+	$effect(() => {
+		const ctrl = new AbortController();
+		listExtensions(ctrl.signal).then(
+			(list) => (extensions = list.filter((e) => e.department_id === phone.department_id)),
+			() => (extensionsError = true)
+		);
+		return () => ctrl.abort();
+	});
+
+	const form = createForm({
+		initial: { extension: '', device_choice: 'existing' as 'existing' | 'new', device: '' },
+		validate: (v) => ({
+			extension: v.extension ? undefined : t('phones.extension_required'),
+			device: v.device_choice === 'existing' && !v.device ? t('phones.device_required') : undefined
+		}),
+		submit: async (v) => {
+			const input =
+				v.device_choice === 'new'
+					? {
+							new_device: {
+								extension_id: v.extension,
+								name: t('phones.handset_line', { slot: String(slot) })
+							}
+						}
+					: { device_id: v.device };
+			let saved: Phone;
+			try {
+				saved = await withStepUp(() => setHandset(phone.id, slot, input));
+			} catch (err) {
+				if (err instanceof StepUpCancelled) return;
+				throw err;
+			}
+			const h = saved.handsets.find((x) => x.slot === slot);
+			toast.success(
+				t('phones.handset_saved_done', { slot: String(slot), number: h?.extension_number ?? '' })
+			);
+			onsaved(saved);
+			onclose();
+		}
+	});
+
+	// The extension's devices a handset may use: not the web caller's or
+	// the apps', and none another phone or handset has (the server says so)
+	$effect(() => {
+		const ext = form.values.extension;
+		if (!ext) {
+			devices = [];
+			return;
+		}
+		const ctrl = new AbortController();
+		listDevices(ext, ctrl.signal).then(
+			(list) => {
+				devices = list.filter((d) => d.kind === 'desk_phone' || d.kind === 'adapter' || d.kind === 'sip');
+				untrack(() => {
+					if (!devices.some((d) => d.id === form.values.device)) form.values.device = devices[0]?.id ?? '';
+					if (!devices.length) form.values.device_choice = 'new';
+				});
+			},
+			() => (devices = [])
+		);
+		return () => ctrl.abort();
+	});
+
+	const extensionOptions = $derived([
+		{ value: '', label: t('phones.extension_pick') },
+		...extensions.map((e) => ({
+			value: e.id,
+			label: t('phones.extension_line', { number: e.number, name: e.name })
+		}))
+	]);
+	const deviceOptions = $derived(devices.map((d) => ({ value: d.id, label: d.name })));
+	const deviceChoices = $derived([
+		{
+			value: 'existing' as const,
+			title: t('phones.device_existing'),
+			description: t('phones.device_existing_hint')
+		},
+		{ value: 'new' as const, title: t('phones.device_new'), description: t('phones.device_new_hint') }
+	]);
+</script>
+
+<Sheet
+	class="handset-sheet"
+	title={t('phones.handset_line', { slot: String(slot) })}
+	status={form.status.message}
+	statusTone={form.status.state === 'error' ? 'error' : 'neutral'}
+	{onclose}
+>
+	<form id={form.id} novalidate onsubmit={form.onsubmit}>
+		{#if extensionsError}
+			<p class="note">{t('phones.extensions_failed')}</p>
+		{/if}
+		<Field label={t('phones.extension')} error={form.errors.extension} required>
+			{#snippet children(f)}<Select
+					{...f}
+					options={extensionOptions}
+					bind:value={form.values.extension}
+				/>{/snippet}
+		</Field>
+		{#if form.values.extension}
+			<ChoiceList
+				type="radio"
+				label={t('phones.section_device')}
+				name="handset-device-choice"
+				choices={deviceChoices}
+				bind:value={form.values.device_choice}
+			/>
+		{/if}
+		{#if form.values.extension && form.values.device_choice === 'existing' && deviceOptions.length}
+			<Field label={t('phones.device')} error={form.errors.device}>
+				{#snippet children(f)}<Select
+						{...f}
+						options={deviceOptions}
+						bind:value={form.values.device}
+					/>{/snippet}
+			</Field>
+		{/if}
+	</form>
+	{#snippet footer()}
+		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>
+		<Button variant="primary" type="submit" form={form.id} busy={form.busy}>{t('phones.handset_save')}</Button
+		>
+	{/snippet}
+</Sheet>
+
+<style>
+	.note {
+		margin: 0;
+		color: var(--text-muted);
+		font-size: var(--text-sm);
+	}
+</style>

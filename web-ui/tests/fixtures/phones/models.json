@@ -17,6 +17,7 @@
 				"files": ["{mac}.cfg"],
 				"firmware": "",
 				"tested_firmware": "",
+				"dect_handsets": 0,
 				"min_firmware": null
 			},
 			{
@@ -34,6 +35,7 @@
 				"files": ["{mac}.cfg"],
 				"firmware": "",
 				"tested_firmware": "",
+				"dect_handsets": 0,
 				"min_firmware": null
 			},
 			{
@@ -51,6 +53,7 @@
 				"files": ["{mac}.cfg"],
 				"firmware": "",
 				"tested_firmware": "",
+				"dect_handsets": 0,
 				"min_firmware": null
 			},
 			{
@@ -68,6 +71,7 @@
 				"files": ["{mac}.cfg"],
 				"firmware": "",
 				"tested_firmware": "",
+				"dect_handsets": 0,
 				"min_firmware": null
 			},
 			{
@@ -85,6 +89,7 @@
 				"files": ["{mac}.cfg"],
 				"firmware": "",
 				"tested_firmware": "",
+				"dect_handsets": 0,
 				"min_firmware": null
 			},
 			{
@@ -102,6 +107,7 @@
 				"files": ["{mac}.cfg"],
 				"firmware": "",
 				"tested_firmware": "",
+				"dect_handsets": 0,
 				"min_firmware": null
 			}
 		],

@@ -12,6 +12,7 @@
 //     from the in-call keypad, hang up
 //   - Incoming call from phone B: rings in the app, answered, two-way audio,
 //     hang up
+//   - 112 goes to the phone system, journalled as an emergency call (#1098)
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -23,11 +24,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:neopbx/app/app.dart';
 import 'package:neopbx/app/providers.dart';
+import 'package:neopbx/core/api/generated/neopbx_api.g.dart' as api;
 import 'package:neopbx/core/storage/stores.dart';
 import 'package:neopbx/features/calls/call_providers.dart';
 import 'package:neopbx/features/calls/call_screens.dart';
 import 'package:neopbx/features/calls/call_sheets.dart';
 import 'package:neopbx/features/calls/call_state.dart';
+import 'package:neopbx/features/dialpad/dial_controller.dart';
 import 'package:neopbx/features/dialpad/dial_screen.dart';
 
 const _serverUrl = String.fromEnvironment('NEOPBX_TEST_URL');
@@ -222,5 +225,42 @@ void main() {
     await tester.tap(find.text('Hang up'));
     await waitUntil(tester, () => callService.current == null, label: 'incoming call ended');
     await pumpWhileWaiting(tester, control.post('/step/verify-b-ended'));
+
+    // 9. On a computer an emergency number goes through the phone system, as
+    // in the web caller (#1098), and no phone dialer is offered. The test
+    // stack's trunks are off, so the call ends at the phone system, which
+    // journals it as an emergency call: nothing leaves the test stack.
+    await waitForFinder(tester, find.byType(DialScreen));
+    container.read(dialProvider.notifier)
+      ..clear()
+      ..type('112');
+    await tester.pump(const Duration(milliseconds: 300));
+    final before = DateTime.now().toUtc();
+    await tester.tap(find.text('Call'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Open phone dialer'), findsNothing);
+    await waitUntil(
+      tester,
+      () => callService.current == null,
+      label: 'the emergency call ended at the phone system',
+      timeout: const Duration(seconds: 60),
+    );
+    // The phone system writes the journal when the call has ended.
+    Iterable<api.Call> emergency = const [];
+    var seen = '';
+    for (var i = 0; i < 20 && emergency.isEmpty; i++) {
+      final journal = await pumpWhileWaiting(tester, conn.api.listCalls(number: '112', limit: 10));
+      seen = journal.items.map((c) => '${c.direction} ${c.toNumber} ${c.emergency} ${c.outcome}').join('; ');
+      emergency = journal.items.where(
+        (c) => c.emergency && DateTime.parse(c.startedAt).isAfter(before.subtract(const Duration(minutes: 1))),
+      );
+      if (emergency.isEmpty) await tester.pump(const Duration(seconds: 1));
+    }
+    expect(
+      emergency,
+      isNotEmpty,
+      reason: 'the phone system journals the desktop app\'s 112 as an emergency call; seen: $seen',
+    );
+    expect(emergency.first.fromDeviceId, deviceId);
   });
 }

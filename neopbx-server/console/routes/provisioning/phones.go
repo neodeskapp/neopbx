@@ -28,14 +28,16 @@ type phoneView struct {
 	DepartmentID *string `json:"department_id"`
 	// DeviceName, ExtensionNumber and ExtensionName describe the device;
 	// empty without one.
-	DeviceName      string             `json:"device_name"`
-	ExtensionNumber string             `json:"extension_number"`
-	ExtensionName   string             `json:"extension_name"`
-	Keys            []prov.Key         `json:"keys"`
-	Settings        prov.PhoneSettings `json:"settings"`
-	Redirect        string             `json:"redirect"`
-	WindowUntil     *httpx.Time        `json:"window_until"`
-	LastFetch       *lastFetchView     `json:"last_fetch"`
+	DeviceName      string `json:"device_name"`
+	ExtensionNumber string `json:"extension_number"`
+	ExtensionName   string `json:"extension_name"`
+	// Handsets are a DECT base's handsets past the first, by slot.
+	Handsets    []handsetView      `json:"handsets"`
+	Keys        []prov.Key         `json:"keys"`
+	Settings    prov.PhoneSettings `json:"settings"`
+	Redirect    string             `json:"redirect"`
+	WindowUntil *httpx.Time        `json:"window_until"`
+	LastFetch   *lastFetchView     `json:"last_fetch"`
 	// WindowAddress is the address a short window is bound to, null for
 	// a window open to any address or none.
 	WindowAddress *string `json:"window_address"`
@@ -60,7 +62,7 @@ type lastFetchView struct {
 func (h *handlers) viewOf(ph prov.Phone) phoneView {
 	v := phoneView{ID: ph.ID, MAC: prov.FormatMAC(ph.MAC), Model: ph.Model, Keys: ph.Keys, Settings: ph.Settings,
 		DeviceName: ph.DeviceName, ExtensionNumber: ph.ExtensionNumber, ExtensionName: ph.ExtensionName,
-		Redirect: ph.Redirect, WindowUntil: routeutil.TimeOrNil(ph.WindowUntil),
+		Redirect: ph.Redirect, WindowUntil: routeutil.TimeOrNil(ph.WindowUntil), Handsets: handsetViews(ph),
 		CreatedAt: httpx.TimeOf(ph.CreatedAt), UpdatedAt: httpx.TimeOf(ph.UpdatedAt)}
 	if m := h.svc.Catalog.Model(ph.Model); m != nil {
 		v.Vendor = m.VendorID
@@ -351,6 +353,17 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	before := ph
 	if !h.apply(w, r, in, &ph) {
 		return
+	}
+	// A DECT base's handsets share its department: the base cannot move
+	// to a device of another department, or to none, while it has any. A
+	// handset whose own extension moved away does not stop other changes
+	if ph.DepartmentID != before.DepartmentID {
+		for _, hs := range ph.Handsets {
+			if hs.DepartmentID != ph.DepartmentID {
+				fail(w, r, http.StatusBadRequest, "api_errors.phone_handset_department", "handset_department", nil)
+				return
+			}
+		}
 	}
 	ph.UpdatedAt = h.now().UTC()
 	// A phone that moves to another device gets a new URL: the old one
