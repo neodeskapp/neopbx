@@ -195,6 +195,18 @@ class AppLocalizationsDe extends AppLocalizations {
   String get callJoin => 'Zusammenlegen';
 
   @override
+  String get callKeyOffOnHold => 'Geht, sobald du den Anruf fortsetzt';
+
+  @override
+  String get callKeyOffReconnecting => 'Geht wieder, sobald der Anruf zurück ist';
+
+  @override
+  String get callKeyOffTwoCalls => 'Geht mit einem Anruf: verbinde oder beende zuerst den anderen';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Geht, sobald der Anruf angenommen ist';
+
+  @override
   String get callMicOpen => 'Einstellungen des Telefons öffnen';
 
   @override
@@ -1503,10 +1515,50 @@ class AppLocalizationsDe extends AppLocalizations {
   String get desktopOpenLinks => 'Telefonlinks (tel:, callto: und sip:) mit NeoPBX öffnen';
 
   @override
+  String get desktopRemoveFromComputer => 'Von diesem Computer entfernen';
+
+  @override
+  String get desktopSameAsComputer => 'Wie der Computer';
+
+  @override
   String get desktopStartAtSignIn => 'NeoPBX starten, wenn du dich an diesem Computer anmeldest';
 
   @override
   String get desktopStartTitle => 'Start und Telefonlinks';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Vor dem Anrufen aus der Leiste fragen';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return '$name anrufen?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Bildschirmrand';
+
+  @override
+  String get desktopStripEdgeLeft => 'Links';
+
+  @override
+  String get desktopStripEdgeRight => 'Rechts';
+
+  @override
+  String get desktopStripFold => 'Einklappen';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS hält Apps keinen Bildschirmrand frei, darum können andere Fenster unter NeoPBX liegen.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Dieser Desktop lässt Apps keinen Platz am Bildschirmrand, darum öffnet sich NeoPBX als normales Fenster.';
+
+  @override
+  String get desktopStripOpen => 'Öffnen';
+
+  @override
+  String get desktopStripSearch => 'Name oder Nummer';
 
   @override
   String dialCallAgain(String name, String number) {

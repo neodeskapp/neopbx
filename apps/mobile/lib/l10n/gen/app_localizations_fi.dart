@@ -193,6 +193,18 @@ class AppLocalizationsFi extends AppLocalizations {
   String get callJoin => 'Yhdistä';
 
   @override
+  String get callKeyOffOnHold => 'Toimii, kun jatkat puhelua';
+
+  @override
+  String get callKeyOffReconnecting => 'Toimii taas, kun puhelu palaa';
+
+  @override
+  String get callKeyOffTwoCalls => 'Toimii yhdellä puhelulla: yhdistä tai lopeta toinen ensin';
+
+  @override
+  String get callKeyOffUntilAnswered => 'Toimii, kun puheluun on vastattu';
+
+  @override
   String get callMicOpen => 'Avaa puhelimen asetukset';
 
   @override
@@ -1497,10 +1509,50 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
 
   @override
+  String get desktopRemoveFromComputer => 'Poista tältä tietokoneelta';
+
+  @override
+  String get desktopSameAsComputer => 'Kuten tietokone';
+
+  @override
   String get desktopStartAtSignIn => 'Käynnistä NeoPBX, kun kirjaudut tähän tietokoneeseen';
 
   @override
   String get desktopStartTitle => 'Käynnistys ja puhelinlinkit';
+
+  @override
+  String get desktopStripAskBeforeCall => 'Kysy ennen soittamista palkista';
+
+  @override
+  String desktopStripCallPerson(String name) {
+    return 'Soitetaanko: $name?';
+  }
+
+  @override
+  String get desktopStripEdge => 'Näytön reuna';
+
+  @override
+  String get desktopStripEdgeLeft => 'Vasen';
+
+  @override
+  String get desktopStripEdgeRight => 'Oikea';
+
+  @override
+  String get desktopStripFold => 'Pienennä';
+
+  @override
+  String get desktopStripMacCovers =>
+      'macOS ei pidä näytön reunaa vapaana sovelluksille, joten muut ikkunat voivat jäädä NeoPBX:n alle.';
+
+  @override
+  String get desktopStripNoDock =>
+      'Tämä työpöytä ei anna sovellusten pitää paikkaa näytön reunassa, joten NeoPBX avautuu tavallisena ikkunana.';
+
+  @override
+  String get desktopStripOpen => 'Avaa';
+
+  @override
+  String get desktopStripSearch => 'Nimi tai numero';
 
   @override
   String dialCallAgain(String name, String number) {

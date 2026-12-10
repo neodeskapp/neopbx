@@ -3,6 +3,7 @@
 #include <optional>
 
 #include "flutter/generated_plugin_registrant.h"
+#include "desktop_window.h"
 #include "install_key.h"
 #include "single_instance.h"
 
@@ -29,6 +30,7 @@ bool FlutterWindow::OnCreate() {
   RegisterPlugins(flutter_controller_->engine());
   RegisterInstallKeyChannel(flutter_controller_->engine()->messenger());
   RegisterDesktopLinksChannel(flutter_controller_->engine()->messenger());
+  RegisterDesktopWindowChannel(flutter_controller_->engine()->messenger(), GetHandle());
   SetChildContent(flutter_controller_->view()->GetNativeWindow());
 
   flutter_controller_->engine()->SetNextFrameCallback([&]() {
@@ -68,6 +70,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     if (result) {
       return *result;
     }
+  }
+
+  if (auto handled = HandleDesktopWindowMessage(hwnd, message, wparam, lparam)) {
+    return *handled;
   }
 
   switch (message) {
