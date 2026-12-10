@@ -205,7 +205,8 @@
 	const USE_KEY: Record<ScheduleUse['kind'], string> = {
 		did: 'officehours.use_did',
 		inbound_rule: 'officehours.use_rule',
-		ivr_menu: 'officehours.use_menu'
+		ivr_menu: 'officehours.use_menu',
+		live_chat_widget: 'officehours.use_widget'
 	};
 
 	async function removeSchedule() {
@@ -317,7 +318,9 @@
 			href={link(`/admin/incoming-calls/menus/${encodeURIComponent(u.id)}`)}>{u.name}</a
 		>{:else if u.kind === 'did'}{#if can('number.view')}<a
 				href={link(`/admin/incoming-calls/numbers/${encodeURIComponent(u.id)}`)}>{formatPhone(u.name)}</a
-			>{:else}{formatPhone(u.name)}{/if}{:else}{u.name}{/if}{/snippet}
+			>{:else}{formatPhone(u.name)}{/if}{:else if u.kind === 'live_chat_widget' && can('chat.edit')}<a
+			href={link('/admin/messaging/live-chat')}>{u.name}</a
+		>{:else}{u.name}{/if}{/snippet}
 
 {#if !allowed}
 	<NoAccess />

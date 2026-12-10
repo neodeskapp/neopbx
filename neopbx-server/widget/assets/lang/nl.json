@@ -1,5 +1,6 @@
 {
   "agent": "Medewerker",
+  "busy": "Er schrijven ons nu veel mensen. Probeer het over een paar minuten opnieuw.",
   "call": "Bel ons",
   "call_connected": "Verbonden",
   "call_ended": "Het gesprek is beëindigd.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Schrijf een bericht",
   "messages": "Berichten",
   "mic_denied": "De browser stond de microfoon niet toe.",
+  "missed": "Niemand kon op tijd antwoorden. Laat een bericht achter, dan nemen we contact op.",
   "mute": "Dempen",
   "name": "Naam",
   "new_chat": "Nieuwe chat beginnen",

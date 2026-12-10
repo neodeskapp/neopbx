@@ -73,7 +73,7 @@ func TestTheWidgetTextsAreInEveryLanguage(t *testing.T) {
 	for _, r := range []string{"good", "bad"} {
 		used["rate_"+r] = true
 	}
-	for _, code := range []string{CodeEndedByVisitor, CodeEndedByAgent, CodeCallStarted} {
+	for _, code := range []string{CodeEndedByVisitor, CodeEndedByAgent, CodeCallStarted, CodeMissed} {
 		used[code] = true
 	}
 	for k := range used {

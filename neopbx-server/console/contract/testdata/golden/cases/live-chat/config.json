@@ -38,11 +38,12 @@
     "kind": "json",
     "json": {
      "data": {
+      "busy": false,
       "call_online": false,
       "challenge": "off",
       "language": "de",
       "look": {
-       "agent_display": "real",
+       "agent_display": "first",
        "agent_name": "",
        "color": "#1f5fbf",
        "position": "end",

@@ -1,5 +1,6 @@
 {
   "agent": "Temsilci",
+  "busy": "Şu anda bize çok kişi yazıyor. Lütfen birkaç dakika sonra yeniden deneyin.",
   "call": "Bizi arayın",
   "call_connected": "Bağlandı",
   "call_ended": "Arama sona erdi.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Bir mesaj yazın",
   "messages": "Mesajlar",
   "mic_denied": "Tarayıcı mikrofona izin vermedi.",
+  "missed": "Kimse zamanında yanıt veremedi. Bize bir mesaj bırakın, size dönelim.",
   "mute": "Sesi kapat",
   "name": "Ad",
   "new_chat": "Yeni sohbet başlat",

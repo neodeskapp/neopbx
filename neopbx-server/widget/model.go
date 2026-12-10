@@ -181,7 +181,9 @@ type Look struct {
 	Theme string `json:"theme"`
 	// ShowOnMobile shows the widget on narrow screens.
 	ShowOnMobile bool `json:"show_on_mobile"`
-	// AgentDisplay is real (the agent's name) or default (AgentName).
+	// AgentDisplay is what visitors see of the agent who answers: first
+	// (the first name, what new widgets show), real (the full name) or
+	// default (AgentName for everyone).
 	AgentDisplay string `json:"agent_display"`
 	// AgentName is the name visitors see with AgentDisplay default.
 	AgentName string `json:"agent_name"`
@@ -217,6 +219,12 @@ type Limits struct {
 	CallsAtOnce int `json:"calls_at_once"`
 	// MaxCallSeconds ends a visitor's call after this long.
 	MaxCallSeconds int `json:"max_call_seconds"`
+	// WaitingChats is how many chats nobody answered yet the widget holds
+	// at once, offline messages included; over it a new chat is refused as
+	// busy. It also sizes the burst of new chats a minute (see Service).
+	WaitingChats int `json:"waiting_chats"`
+	// AnswerMinutes ends a chat nobody answered after this long.
+	AnswerMinutes int `json:"answer_minutes"`
 }
 
 // The bounds of the limits.
@@ -226,6 +234,8 @@ const (
 	MaxCallsPerHour      = 30
 	MaxCallsAtOnce       = 50
 	MaxCallSecondsLimit  = 4 * 3600
+	MaxWaitingChats      = 500
+	MaxAnswerMinutes     = 24 * 60
 	MaxOrigins           = 20
 	MaxTextRunes         = 500
 	MaxMessageRunes      = 2000
@@ -234,12 +244,44 @@ const (
 
 // DefaultLimits are the limits of a new widget.
 func DefaultLimits() Limits {
-	return Limits{SessionsPerHour: 10, MessagesPerMinute: 20, CallsPerHour: 3, CallsAtOnce: 5, MaxCallSeconds: 1800}
+	return Limits{SessionsPerHour: 10, MessagesPerMinute: 20, CallsPerHour: 3, CallsAtOnce: 5, MaxCallSeconds: 1800,
+		WaitingChats: DefaultWaitingChats, AnswerMinutes: DefaultAnswerMinutes}
 }
+
+// The defaults of the limits that keep a flood of chats from the agents.
+const (
+	DefaultWaitingChats  = 20
+	DefaultAnswerMinutes = 30
+)
 
 // DefaultLook is the look of a new widget.
 func DefaultLook() Look {
-	return Look{Color: "#1f5fbf", Position: "end", Style: "bubble", Theme: "auto", ShowOnMobile: true, AgentDisplay: "real"}
+	return Look{Color: "#1f5fbf", Position: "end", Style: "bubble", Theme: "auto", ShowOnMobile: true, AgentDisplay: AgentFirstName}
+}
+
+// The ways a widget shows the agent who answers.
+const (
+	AgentFirstName = "first"
+	AgentFullName  = "real"
+	AgentOneName   = "default"
+)
+
+// AgentShown is the name a visitor sees of an agent whose full name and
+// first name are full and first.
+func (l Look) AgentShown(full, first string) string {
+	switch l.AgentDisplay {
+	case AgentOneName:
+		return l.AgentName
+	case AgentFullName:
+		return full
+	}
+	if first != "" {
+		return first
+	}
+	if f := strings.Fields(full); len(f) > 0 {
+		return f[0]
+	}
+	return full
 }
 
 // New returns a widget with the defaults of a new one.
@@ -307,12 +349,12 @@ func (w *Widget) Check() error {
 	l := &w.Look
 	if !colorPattern.MatchString(l.Color) || !slices.Contains([]string{"end", "start"}, l.Position) ||
 		!slices.Contains([]string{"bubble", "bar"}, l.Style) || !slices.Contains([]string{"light", "dark", "auto"}, l.Theme) ||
-		!slices.Contains([]string{"real", "default"}, l.AgentDisplay) {
+		!slices.Contains([]string{AgentFirstName, AgentFullName, AgentOneName}, l.AgentDisplay) {
 		return ErrLookInvalid
 	}
 	l.Color = strings.ToLower(l.Color)
 	l.AgentName = oneLine(l.AgentName)
-	if runes(l.AgentName) > MaxNameRunes || (l.AgentDisplay == "default" && l.AgentName == "") {
+	if runes(l.AgentName) > MaxNameRunes || (l.AgentDisplay == AgentOneName && l.AgentName == "") {
 		return ErrLookInvalid
 	}
 	if w.Texts == nil {
@@ -345,7 +387,17 @@ func (w *Widget) Check() error {
 	if w.Challenge != ChallengeOff && w.Challenge != ChallengeProofOfWork {
 		return ErrChallengeInvalid
 	}
+	// A change that leaves the newer limits out keeps their defaults.
+	if w.Limits.WaitingChats == 0 {
+		w.Limits.WaitingChats = DefaultWaitingChats
+	}
+	if w.Limits.AnswerMinutes == 0 {
+		w.Limits.AnswerMinutes = DefaultAnswerMinutes
+	}
 	m := w.Limits
+	if m.WaitingChats < 1 || m.WaitingChats > MaxWaitingChats || m.AnswerMinutes < 1 || m.AnswerMinutes > MaxAnswerMinutes {
+		return ErrLimitsInvalid
+	}
 	if m.SessionsPerHour < 1 || m.SessionsPerHour > MaxSessionsPerHour || m.MessagesPerMinute < 1 || m.MessagesPerMinute > MaxMessagesPerMinute ||
 		m.CallsPerHour < 1 || m.CallsPerHour > MaxCallsPerHour || m.CallsAtOnce < 1 || m.CallsAtOnce > MaxCallsAtOnce ||
 		m.MaxCallSeconds < 60 || m.MaxCallSeconds > MaxCallSecondsLimit {

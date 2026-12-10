@@ -1,5 +1,6 @@
 {
   "agent": "Agen",
+  "busy": "Banyak orang sedang menulis kepada kami. Coba lagi dalam beberapa menit.",
   "call": "Telepon kami",
   "call_connected": "Terhubung",
   "call_ended": "Panggilan berakhir.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Tulis pesan",
   "messages": "Pesan",
   "mic_denied": "Browser tidak mengizinkan mikrofon.",
+  "missed": "Tidak ada yang sempat menjawab tepat waktu. Tinggalkan pesan dan kami akan menghubungi Anda.",
   "mute": "Bisukan",
   "name": "Nama",
   "new_chat": "Mulai chat baru",

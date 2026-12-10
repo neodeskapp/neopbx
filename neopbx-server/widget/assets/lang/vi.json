@@ -1,5 +1,6 @@
 {
   "agent": "Nhân viên",
+  "busy": "Hiện có rất nhiều người đang nhắn cho chúng tôi. Vui lòng thử lại sau vài phút.",
   "call": "Gọi cho chúng tôi",
   "call_connected": "Đã kết nối",
   "call_ended": "Cuộc gọi đã kết thúc.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Viết tin nhắn",
   "messages": "Tin nhắn",
   "mic_denied": "Trình duyệt không cho phép micrô.",
+  "missed": "Không ai kịp trả lời. Hãy để lại tin nhắn, chúng tôi sẽ liên hệ lại.",
   "mute": "Tắt tiếng",
   "name": "Tên",
   "new_chat": "Bắt đầu trò chuyện mới",
