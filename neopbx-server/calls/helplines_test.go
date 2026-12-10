@@ -5,6 +5,7 @@ package calls_test
 import (
 	"encoding/json"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/calls"
@@ -68,6 +69,10 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 				Routing: func(p *calls.PBX) *engine.Routing {
 					r := calls.SimRouting(p, map[string]string{})
 					r.MultiCompany = true
+					for id, t := range r.Trunks {
+						t.Departments = map[string]int{"d1": 0, "d2": 0}
+						r.Trunks[id] = t
+					}
 					return r
 				},
 			}
@@ -98,7 +103,9 @@ func TestCallsToHelpLinesKeepTheirNumberNowhere(t *testing.T) {
 				must(t, out.Hangup(ctx))
 				recs, err := pbx.Carrier.Records(ctx)
 				must(t, err)
-				if r := recs[len(recs)-1]; r.Number != c.sim && r.Number != c.dialled {
+				// The simulator records the number as the trunk sent it: the
+				// national form, or the short code.
+				if r := recs[len(recs)-1]; r.Number != c.sim && r.Number != strings.ReplaceAll(c.dialled, "-", "") {
 					t.Errorf("%s: the carrier saw %q, want %s", c.dialled, r.Number, c.sim)
 				}
 			}
