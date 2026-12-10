@@ -12,20 +12,26 @@ import (
 	"unicode/utf16"
 )
 
-// Windows puts the printer on Windows' own IPP class driver
-// (Add-Printer -IppURL), with no driver to download, and lets only the
-// account print to it (its security descriptor). Windows adds local
-// printers only for administrators: the one action asks for elevation
-// (UAC) once. PowerShell gets its scripts as an encoded command: Windows
-// shows a process's command line to its own account and to administrators
-// only, so other accounts do not see the secret in it. (PowerShell reading
-// a script from standard input runs it line by line and leaves blocks of
-// several lines unfinished.)
-type Windows struct{}
-
-// WindowsURL is the address Windows keeps: the secret in the path.
-func WindowsURL(r Registration) string {
-	return fmt.Sprintf("ipp://127.0.0.1:%d/ipp/print/%s", r.Port, r.Secret)
+// Windows puts the printer on Windows' own "Microsoft Print To PDF"
+// driver, with no driver to download, writing each printout as a PDF into
+// a file in the account's own folder (a local port named by that file),
+// and lets only the account print to it (its security descriptor). The
+// program takes the file and has Windows' own PDF renderer draw the pages
+// (spool_windows.go).
+//
+// Windows' IPP class driver (Add-Printer -IppURL against the IPP printer
+// of this program) was the first choice: Windows adds the printer and
+// renders a printout, but its IPP port reads the printer's attributes and
+// never sends the job, with nothing in the print logs (tried on the
+// GitHub Windows runners, see docs/desktop-fax.md).
+//
+// Windows adds local printers only for administrators: the one action
+// asks for elevation (UAC) once. PowerShell gets its scripts as an encoded
+// command (reading a script from standard input it runs it line by line
+// and leaves blocks of several lines unfinished).
+type Windows struct {
+	// Spool is the file the printer writes printouts to.
+	Spool string
 }
 
 // PSQuote quotes a string for PowerShell.
@@ -49,7 +55,7 @@ func PrinterSDDL(sid string) (string, error) {
 }
 
 // WindowsAddScript is the PowerShell that adds the printer; it prints OK, DENIED or FAILED and the reason.
-func WindowsAddScript(name string, r Registration) (string, error) {
+func WindowsAddScript(name, spool string, r Registration) (string, error) {
 	sddl, err := PrinterSDDL(r.SID)
 	if err != nil {
 		return "", err
@@ -57,11 +63,12 @@ func WindowsAddScript(name string, r Registration) (string, error) {
 	return strings.Join([]string{
 		"$ErrorActionPreference = 'Stop'",
 		"$name = " + PSQuote(name),
-		"$url = " + PSQuote(WindowsURL(r)),
+		"$port = " + PSQuote(spool),
 		"try {",
 		"  $old = Get-Printer -Name $name -ErrorAction SilentlyContinue",
 		"  if ($old) { Remove-Printer -Name $name }",
-		"  Add-Printer -Name $name -IppURL $url",
+		"  if (-not (Get-PrinterPort -Name $port -ErrorAction SilentlyContinue)) { Add-PrinterPort -Name $port }",
+		"  Add-Printer -Name $name -DriverName 'Microsoft Print To PDF' -PortName $port",
 		"  Set-Printer -Name $name -PermissionSDDL " + PSQuote(sddl),
 		"  Write-Output 'OK'",
 		"} catch {",
@@ -71,12 +78,13 @@ func WindowsAddScript(name string, r Registration) (string, error) {
 	}, "\n"), nil
 }
 
-func windowsRemoveScript(name string) string {
+func windowsRemoveScript(name, spool string) string {
 	return strings.Join([]string{
 		"$ErrorActionPreference = 'Stop'",
 		"try {",
 		"  $p = Get-Printer -Name " + PSQuote(name) + " -ErrorAction SilentlyContinue",
 		"  if ($p) { Remove-Printer -Name " + PSQuote(name) + " }",
+		"  if (Get-PrinterPort -Name " + PSQuote(spool) + " -ErrorAction SilentlyContinue) { Remove-PrinterPort -Name " + PSQuote(spool) + " }",
 		"  Write-Output 'OK'",
 		"} catch {",
 		"  if ($_.Exception.Message -match 'Access is denied|0x80070005|denied') { Write-Output 'DENIED' } else { Write-Output ('FAILED ' + $_.Exception.Message) }",
@@ -108,17 +116,10 @@ func (Windows) list() []winPrinter {
 	return rows
 }
 
-// mine finds the account's printer: by the name the program gave it
-// (Windows gives a printer added by its IPP address a WSD port, not the
-// address), or by its address where the port shows it.
-func (w Windows) mine(rows []winPrinter, r Registration) *winPrinter {
+// mine finds the account's printer: the one whose port is the account's spool file.
+func (w Windows) mine(rows []winPrinter, _ Registration) *winPrinter {
 	for i := range rows {
-		if r.Queue != "" && rows[i].Name == r.Queue {
-			return &rows[i]
-		}
-	}
-	for i := range rows {
-		if strings.Contains(rows[i].Port, fmt.Sprintf("127.0.0.1:%d/ipp/print", r.Port)) || (r.Secret != "" && strings.Contains(rows[i].Port, r.Secret)) {
+		if strings.EqualFold(rows[i].Port, w.Spool) {
 			return &rows[i]
 		}
 	}
@@ -128,7 +129,7 @@ func (w Windows) mine(rows []winPrinter, r Registration) *winPrinter {
 // Pick is "NeoPBX Fax", or "NeoPBX Fax (<account>)" when another account's printer has that name.
 func (w Windows) Pick(r Registration) string {
 	for _, p := range w.list() {
-		if p.Name == PrinterName && !strings.Contains(p.Port, fmt.Sprintf("127.0.0.1:%d/", r.Port)) {
+		if p.Name == PrinterName && !strings.EqualFold(p.Port, w.Spool) {
 			return fmt.Sprintf("%s (%s)", PrinterName, r.User)
 		}
 	}
@@ -180,7 +181,7 @@ func readResult(out, errOut string, _ int) error {
 
 // Add adds the printer with the account's rights.
 func (w Windows) Add(r Registration) error {
-	script, err := WindowsAddScript(w.DisplayName(r), r)
+	script, err := WindowsAddScript(w.DisplayName(r), w.Spool, r)
 	if err != nil {
 		return err
 	}
@@ -198,7 +199,7 @@ func encodedCommand(script string) string {
 
 // AddAsAdmin asks for elevation once and adds the printer in the elevated PowerShell.
 func (w Windows) AddAsAdmin(r Registration) error {
-	script, err := WindowsAddScript(w.DisplayName(r), r)
+	script, err := WindowsAddScript(w.DisplayName(r), w.Spool, r)
 	if err != nil {
 		return err
 	}
@@ -227,7 +228,7 @@ func (w Windows) Remove(r Registration) error {
 	if p == nil {
 		return nil
 	}
-	return readResult(powershell(windowsRemoveScript(p.Name), 2*time.Minute))
+	return readResult(powershell(windowsRemoveScript(p.Name, w.Spool), 2*time.Minute))
 }
 
 // WindowsSID is the account's security identifier: on Windows Go's user id is the SID.

@@ -80,8 +80,19 @@ func (j *Jobs) convertLoop() {
 
 // Convert turns a document into a printout of fax pages and previews.
 func Convert(d Document) (*Printout, error) {
-	p := &Printout{ID: newID(), Name: d.Name, Received: time.Now()}
-	_, err := ReadDocument(d.Format, d.Data, MaxPages, func(g GrayPage) error {
+	return printoutOf(d.Name, func(each func(GrayPage) error) error {
+		_, err := ReadDocument(d.Format, d.Data, MaxPages, each)
+		return err
+	})
+}
+
+// printoutOf makes a printout of the pages a reader hands on.
+func printoutOf(name string, read func(each func(GrayPage) error) error) (*Printout, error) {
+	p := &Printout{ID: newID(), Name: name, Received: time.Now()}
+	err := read(func(g GrayPage) error {
+		if len(p.Pages) >= MaxPages {
+			return ErrTooManyPages
+		}
 		page := FaxPage(g)
 		p.Pages = append(p.Pages, page)
 		p.Previews = append(p.Previews, Preview(page, 420))

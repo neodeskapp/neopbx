@@ -60,9 +60,9 @@ func account() string {
 	return name
 }
 
-func setup() faxprinter.Setup {
+func setup(dir string) faxprinter.Setup {
 	if runtime.GOOS == "windows" {
-		return faxprinter.Windows{}
+		return faxprinter.Windows{Spool: faxprinter.SpoolFile(dir)}
 	}
 	return &faxprinter.CUPS{Socket: faxprinter.FindCUPSSocket(), Darwin: runtime.GOOS == "darwin"}
 }
@@ -131,7 +131,16 @@ func runCmd(args []string) int {
 		st.Port = faxprinter.RandomPort()
 		_ = faxprinter.SaveState(*dir, st)
 	}
-	s.Control = &faxprinter.Control{Setup: setup(), Reg: registration(st), Manage: *manage,
+	if runtime.GOOS == "windows" {
+		// Windows' printer writes PDFs into the account's folder (faxprinter.Spool)
+		stop := make(chan struct{})
+		defer close(stop)
+		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "spool", "taken"), Jobs: jobs,
+			Render: faxprinter.RenderWithWindows, Log: func(line string) { fmt.Fprintln(os.Stderr, line) }}
+		_ = os.MkdirAll(filepath.Dir(sp.File), 0o700)
+		go sp.Run(stop)
+	}
+	s.Control = &faxprinter.Control{Setup: setup(*dir), Reg: registration(st), Manage: *manage,
 		OnRegistered: func(in bool, queue string) {
 			if st.Registered != in || st.Queue != queue {
 				st.Registered, st.Queue = in, queue
@@ -186,7 +195,7 @@ func removeCmd(args []string) int {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}
-	if err := setup().Remove(registration(st)); err != nil {
+	if err := setup(*dir).Remove(registration(st)); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return 1
 	}

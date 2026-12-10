@@ -1,7 +1,14 @@
 package faxprinter
 
 import (
+	"bytes"
+	"image"
+	"image/png"
 	"io"
+	"os"
+	"time"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/fax/document"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -186,9 +193,9 @@ func TestOnlyTheAccountMayPrintToItsWindowsPrinter(t *testing.T) {
 	if _, err := PrinterSDDL("S-1-5-21; rm"); err == nil {
 		t.Error("a bad identifier")
 	}
-	script, err := WindowsAddScript("NeoPBX Fax (o'brien)", Registration{SID: "S-1-5-21-1", Port: 23456, Secret: testSecret})
-	if err != nil || !strings.Contains(script, "'NeoPBX Fax (o''brien)'") || !strings.Contains(script, "-IppURL $url") ||
-		!strings.Contains(script, "'ipp://127.0.0.1:23456/ipp/print/"+testSecret+"'") || !strings.Contains(script, "-PermissionSDDL") {
+	script, err := WindowsAddScript("NeoPBX Fax (o'brien)", `C:\Users\clara\AppData\Roaming\NeoPBX\fax-printer\spool\printout.pdf`, Registration{SID: "S-1-5-21-1", Port: 23456, Secret: testSecret})
+	if err != nil || !strings.Contains(script, "'NeoPBX Fax (o''brien)'") || !strings.Contains(script, "-DriverName 'Microsoft Print To PDF' -PortName $port") ||
+		!strings.Contains(script, `'C:\Users\clara\AppData\Roaming\NeoPBX\fax-printer\spool\printout.pdf'`) || !strings.Contains(script, "-PermissionSDDL") {
 		t.Fatal(script)
 	}
 }
@@ -223,4 +230,54 @@ func TestPowerShellGetsItsScriptAsUTF16Base64(t *testing.T) {
 	if got := encodedCommand("$a"); got != "JABhAA==" {
 		t.Fatal(got)
 	}
+}
+
+func TestASpooledPDFBecomesAPrintoutAndLeavesNothingBehind(t *testing.T) {
+	dir := t.TempDir()
+	jobs := NewJobs()
+	ev, done := jobs.Subscribe()
+	defer done()
+	page := pngPage(t, framedPage(8.27, 11.69, SpoolDPI, 1))
+	sp := &Spool{File: filepath.Join(dir, "printout.pdf"), Dir: filepath.Join(dir, "taken"), Jobs: jobs,
+		Render: func(pdf, out string) ([]string, error) {
+			f := filepath.Join(out, "page-0000.png")
+			return []string{f}, os.WriteFile(f, page, 0o600)
+		}}
+	stop := make(chan struct{})
+	defer close(stop)
+	go sp.Run(stop)
+	if err := os.WriteFile(sp.File, []byte("%PDF-1.4 the spooler's printout"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case e := <-ev:
+		if e.Type != "printouts" {
+			t.Fatalf("event %+v", e)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("no printout")
+	}
+	list := jobs.List()
+	if len(list) != 1 || len(list[0].Pages) != 1 || list[0].Pages[0].Width != document.FaxWidth {
+		t.Fatalf("%d printouts", len(list))
+	}
+	left, _ := filepath.Glob(filepath.Join(dir, "*", "*"))
+	if _, err := os.Stat(sp.File); !os.IsNotExist(err) || len(left) != 0 {
+		t.Fatalf("left behind: %v %v", err, left)
+	}
+}
+
+func pngPage(t *testing.T, p testPage) []byte {
+	t.Helper()
+	img := image.NewGray(image.Rect(0, 0, p.width, p.height))
+	for y := 0; y < p.height; y++ {
+		for x := 0; x < p.width; x++ {
+			img.Pix[y*img.Stride+x] = p.at(x, y)
+		}
+	}
+	var b bytes.Buffer
+	if err := png.Encode(&b, img); err != nil {
+		t.Fatal(err)
+	}
+	return b.Bytes()
 }
