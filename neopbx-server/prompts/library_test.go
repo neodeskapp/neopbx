@@ -124,3 +124,24 @@ func TestMediaResolvesInOneLanguageWithCustomRecordingsFirst(t *testing.T) {
 		t.Errorf("check: %v", problems)
 	}
 }
+
+// A sound plays as long as its pack's manifest says; anything else is no
+// sound of a pack (item 5 of the #941/#947 review).
+func TestALengthIsTheSoundsInItsPack(t *testing.T) {
+	c := MustLoad()
+	dir := t.TempDir()
+	lib := NewLibrary(c)
+	lib.SetPacks([]*pack.Installed{installPack(t, c, dir, "en")})
+	media, _, err := lib.Media(Request{Items: []Item{Say("general.goodbye", nil)}, Languages: []string{"en"}})
+	if err != nil || len(media) == 0 {
+		t.Fatal(media, err)
+	}
+	if d, ok := lib.Length(media[0]); !ok || d != 100*time.Millisecond {
+		t.Errorf("length %v %v", d, ok)
+	}
+	for _, m := range []string{"tone:1000", "sound:/elsewhere/x", "recording:callflows/1-c1-1"} {
+		if _, ok := lib.Length(m); ok {
+			t.Errorf("%s has a length", m)
+		}
+	}
+}

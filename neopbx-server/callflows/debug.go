@@ -140,6 +140,13 @@ type Debugger struct {
 	Hours func(ctx context.Context, id string, at time.Time) (engine.HoursState, error)
 	// Kinds are the destination kinds a run ends at; nil is a fixed list.
 	Kinds []string
+	// Speaker says the prompts as calls hear them; nil names each prompt
+	// and plays it for two seconds.
+	Speaker Speaker
+	// Length says how long a media reference plays, as on a real call (a
+	// sound pack's lengths), so call.seconds and time-outs come out as
+	// on a call; nil or zero plays two seconds.
+	Length func(media string) time.Duration
 }
 
 // debugKinds are the destination kinds a test run ends at: the run
@@ -302,7 +309,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 		start, _ = time.Parse(time.RFC3339, s.StartAt)
 	}
 	clk := clock.NewManual(start)
-	ast := fake.New(clk, fake.Options{MediaLength: 2 * time.Second, SilentRecordings: s.SilentCaller})
+	ast := fake.New(clk, fake.Options{MediaLength: 2 * time.Second, MediaLengthOf: dbg.Length, SilentRecordings: s.SilentCaller})
 	id := strconv.FormatInt(flow.ID, 10)
 	if flow.ID == 0 {
 		id = "1"
@@ -326,7 +333,7 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	}
 	rt := &Runtime{
 		Flows:    staticFlows{id: running.Flow.ID, run: running},
-		Speaker:  namedSpeaker{},
+		Speaker:  speakerOr(dbg.Speaker),
 		Requests: reqs,
 		Lookups: map[string]LookupProvider{"phonebook": &scriptLookups{list: append([]ScriptLookup(nil), s.Lookups...),
 			node: func() string { mu.Lock(); defer mu.Unlock(); return current }}},
@@ -534,4 +541,24 @@ func (s staticFlows) Running(_ context.Context, id int64) (*Running, error) {
 		return nil, ErrNotFound
 	}
 	return s.run, nil
+}
+
+// speakerOr is the try's speaker: the server's, so prompts play as long
+// as on a call, and the prompt's name for what the server has no sound
+// of, so the try still says what the caller would hear.
+func speakerOr(sp Speaker) Speaker {
+	if sp == nil {
+		return namedSpeaker{}
+	}
+	return fallbackSpeaker{sp}
+}
+
+type fallbackSpeaker struct{ real Speaker }
+
+func (f fallbackSpeaker) Media(languages []string, items []SayItem, now time.Time) ([]string, error) {
+	media, err := f.real.Media(languages, items, now)
+	if err != nil || len(media) == 0 {
+		return namedSpeaker{}.Media(languages, items, now)
+	}
+	return media, nil
 }

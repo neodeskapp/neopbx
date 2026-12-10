@@ -95,7 +95,17 @@ func (a *app) Enter(c *engine.Call) {
 	a.segment = c.SegmentIndex()
 	if visits > MaxVisits {
 		c.CloseSegmentWith(ResultLoopLimit, "")
-		c.End(engine.OutcomeNoRoute, engine.EndedBySystem, asterisk.CauseNormal)
+		// Flows that send the call round end at the fallback (#1013), once
+		// per call and never in a call flow: two flows whose fallbacks are
+		// each other would send the call between them without end
+		if a.run != nil && a.run.Program != nil && c.StringValue(valueLimitFallback) == "" {
+			if fb := a.run.Program.Doc.Fallback; fb != nil && fb.Kind != Kind {
+				c.SetValue(valueLimitFallback, "1")
+				c.SendTo(engine.Ref{Kind: engine.DestinationKind(fb.Kind), ID: fb.ID})
+				return
+			}
+		}
+		a.notAvailable(c)
 		return
 	}
 	if err := c.Answer(); err != nil {
@@ -166,6 +176,12 @@ func (e env) Lookup(name string) (expr.Value, bool) {
 			return expr.Str(e.a.languages[0]), true
 		}
 		return expr.Str(""), true
+	case "call.seconds":
+		// How long the call has been going, waiting included
+		if rec.StartedAt.IsZero() {
+			return expr.Num(0), true
+		}
+		return expr.Num(float64(int(e.c.Now().Sub(rec.StartedAt) / time.Second))), true
 	case "flow.id":
 		return expr.Str(e.a.ref.ID), true
 	case "flow.version":
@@ -223,6 +239,18 @@ func (a *app) goTo(c *engine.Call, id string) {
 	}
 	a.steps++
 	a.quick++
+	total, _ := strconv.Atoi(c.StringValue(valueCallSteps))
+	c.SetValue(valueCallSteps, strconv.Itoa(total+1))
+	if total+1 > maxCallSteps {
+		// The call's own budget over all its flows: no fallback, which
+		// could be another flow
+		c.Logger().Warn("call flow reached a limit", "flow", a.ref.ID, "limit", "call_steps")
+		a.st = stDone
+		a.trace(c, "end", "", ResultLimit+": call_steps")
+		a.closeSegment(c, ResultLimit)
+		a.sayThenEnd(c, "flow.not_available")
+		return
+	}
 	if a.steps > a.p.Limits.MaxSteps {
 		a.limit(c, "max_steps")
 		return
@@ -334,6 +362,12 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.email(c, cfg)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
+	case *SetLanguageConfig:
+		// The call speaks this language from here: this flow's prompts, and
+		// the menus and queues it goes on to.
+		c.SetValue(engine.ValueLanguage, cfg.Language)
+		a.languages = a.chooseLanguages(c)
+		a.leave(c, "next", cfg.Language)
 	case *ExtensionStatusConfig:
 		state := ""
 		if a.r.ExtensionState != nil {
@@ -911,6 +945,17 @@ func (a *app) stop(c *engine.Call, result, detail string) {
 	}
 	if f := a.p.Doc.Fallback; f != nil {
 		c.SendTo(engine.Ref{Kind: engine.DestinationKind(f.Kind), ID: f.ID})
+		return
+	}
+	a.sayThenEnd(c, "flow.not_available")
+}
+
+// notAvailable answers a call the flow does not run and tells the caller
+// the service is not available.
+func (a *app) notAvailable(c *engine.Call) {
+	a.st = stDone
+	if err := c.Answer(); err != nil {
+		c.End(engine.OutcomeFailed, engine.EndedBySystem, asterisk.CauseFailure)
 		return
 	}
 	a.sayThenEnd(c, "flow.not_available")

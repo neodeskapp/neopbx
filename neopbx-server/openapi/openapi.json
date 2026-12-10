@@ -77389,6 +77389,18 @@
         "required": [],
         "type": "object"
       },
+      "CallFlowConfigSetLanguage": {
+        "additionalProperties": false,
+        "description": "The settings of a set language component.",
+        "properties": {
+          "language": {
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
       "CallFlowConfigSpeechInput": {
         "additionalProperties": false,
         "description": "The settings of a speech input component.",
@@ -77863,6 +77875,9 @@
                 "$ref": "#/components/schemas/CallFlowConfigDisconnect"
               },
               {
+                "$ref": "#/components/schemas/CallFlowConfigSetLanguage"
+              },
+              {
                 "$ref": "#/components/schemas/CallFlowConfigSpeechInput"
               },
               {
@@ -77918,6 +77933,7 @@
               "record",
               "transfer",
               "disconnect",
+              "set_language",
               "speech_input",
               "condition",
               "date_time",
