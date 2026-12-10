@@ -18713,7 +18713,7 @@
           "presence"
         ],
         "summary": "List a device's keys",
-        "description": "In order. The device's own person reads them without a permission; others need device.view in its department.",
+        "description": "In order. The device's own person reads them without a permission; others need device.view in its department. A key whose extension the reader may not see keeps its `extension_id` but has no `number` and `name`.",
         "security": [
           {
             "session": []
