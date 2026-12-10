@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -9,6 +10,9 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
 )
 
 // The desktop app's steps (apps/mobile/tool/ci_desktop_calling.sh): the app
@@ -18,6 +22,54 @@ var shotName = regexp.MustCompile(`^[a-z0-9-]{1,64}$`)
 
 func (c *controlServer) addDesktopSteps(mux *http.ServeMux) {
 	mux.HandleFunc("POST /step/desktop-shot", c.desktopShot)
+	mux.HandleFunc("POST /step/call-from-c", c.callFromC)
+	mux.HandleFunc("POST /step/hangup-c", c.hangupC)
+}
+
+// Phone C's call to the app: a second call while one runs (a call that
+// waits, two calls).
+var (
+	callCMu sync.Mutex
+	callC   *phonefarm.Call
+)
+
+// callFromC makes phone C call the target (200 by default) and answers at
+// once; the call goes on in the background until hangup-c.
+func (c *controlServer) callFromC(w http.ResponseWriter, r *http.Request) {
+	var in struct {
+		Target string `json:"target"`
+	}
+	_ = json.NewDecoder(r.Body).Decode(&in)
+	if in.Target == "" {
+		in.Target = "200"
+	}
+	go func() {
+		ctx, cancel := context.WithTimeout(c.runCtx, stepTimeout)
+		defer cancel()
+		call, err := c.phoneC.Dial(ctx, in.Target)
+		if err != nil {
+			fmt.Printf("asterisk_test: phone C dial: %v\n", err)
+			return
+		}
+		callCMu.Lock()
+		callC = call
+		callCMu.Unlock()
+	}()
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
+// hangupC ends phone C's call, if it has one.
+func (c *controlServer) hangupC(w http.ResponseWriter, r *http.Request) {
+	callCMu.Lock()
+	call := callC
+	callC = nil
+	callCMu.Unlock()
+	if call != nil {
+		ctx, cancel := context.WithTimeout(r.Context(), stepTimeout)
+		defer cancel()
+		_ = call.Hangup(ctx)
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // desktopShot saves the app's window as CALL_ENGINE_SHOT_DIR/<name>.png. It
