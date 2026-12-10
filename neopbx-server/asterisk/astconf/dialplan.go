@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 // anyNumber matches every dialled string that starts with a digit, "*", "#",
@@ -15,6 +17,26 @@ const anyNumber = "_[0-9*#+(]!"
 // dialledVar holds a dialled string without the characters people write
 // numbers with, in the failsafe.
 const dialledVar = "NPBX_DIALLED"
+
+// safeExten is the dialled string for a Goto's argument: GotoIf and Goto
+// split their arguments at commas and colons, so "112,1" would go to 112.
+// Both become an x, which no emergency form has and the failsafe refuses,
+// as the engine refuses a number with a comma.
+const safeExten = `${REPLACE(EXTEN,\,:,x)}`
+
+// failsafeVar holds the dialled string in the failsafe, with safeExten's
+// replacements, so no comma splits a function's arguments.
+const failsafeVar = "NPBX_FAILSAFE_EXTEN"
+
+// filterChars writes bytes for FILTER's list of allowed characters, each
+// as \xHH, so none reads as a range ("-"), a separator (",") or a bracket.
+func filterChars(s string) string {
+	var b strings.Builder
+	for i := 0; i < len(s); i++ {
+		fmt.Fprintf(&b, `\x%02X`, s[i])
+	}
+	return b.String()
+}
 
 // renderExtensions writes the dialplan. It is small on purpose: the call
 // engine decides what happens to every call. The dialplan only hands calls
@@ -43,7 +65,7 @@ func renderExtensions(cfg Config) *confWriter {
 			w.dialplan(" same => n,Hangup()")
 		}
 	}
-	entry(DeviceContext, "device", FailsafeDeviceContext, "${EXTEN}", anyNumber)
+	entry(DeviceContext, "device", FailsafeDeviceContext, safeExten, anyNumber)
 	entry(TrunkContext, "trunk", FailsafeInboundContext, "s", append([]string{anyNumber, "s"}, contactExtensions(cfg)...)...)
 	faxDetectEntry(w, cfg)
 
@@ -170,11 +192,19 @@ func renderFailsafe(w *confWriter, cfg Config) {
 		}
 	}
 	// A number written with spaces, brackets or dots ("+49 (0) 112")
-	// matches nothing above: it is tried once more without them, as the
-	// engine reads numbers (numbering's clean).
-	w.dialplan(fmt.Sprintf("exten => %s,1,Set(%s=${FILTER(0123456789*#+,${EXTEN})})", anyNumber, dialledVar))
-	w.dialplan(fmt.Sprintf(` same => n,GotoIf($["${%s}" != "" & "${%s}" != "${EXTEN}"]?%s,${%s},1)`, dialledVar, dialledVar, FailsafeDeviceContext, dialledVar))
-	w.dialplan(" same => n,Hangup(34)")
+	// matches nothing above: it is tried once more without them, exactly
+	// as the engine reads it (numbering.EmergencyKey). A number with any
+	// other character ("112,1", "11x2") is refused, as the engine refuses
+	// it. The lengths are compared, so the dialled string never goes into
+	// an expression.
+	digits := filterChars(numbering.EmergencyDigits)
+	w.dialplan(fmt.Sprintf("exten => %s,1,Set(%s=%s)", anyNumber, failsafeVar, safeExten))
+	w.dialplan(fmt.Sprintf(" same => n,Set(%s=${FILTER(%s,${%s})})", dialledVar, digits, failsafeVar))
+	w.dialplan(fmt.Sprintf(" same => n,GotoIf($[${LEN(${FILTER(%s,${%s})})} != ${LEN(${%s})}]?refuse)",
+		digits+filterChars(numbering.EmergencySeparators), failsafeVar, failsafeVar))
+	w.dialplan(fmt.Sprintf(" same => n,GotoIf($[${LEN(${%s})} = 0 | ${LEN(${%s})} = ${LEN(${%s})}]?refuse)", dialledVar, dialledVar, failsafeVar))
+	w.dialplan(fmt.Sprintf(" same => n,Goto(%s,${%s},1)", FailsafeDeviceContext, dialledVar))
+	w.dialplan(" same => n(refuse),Hangup(34)")
 
 	if emergency {
 		w.section(FailsafeEmergencyContext,

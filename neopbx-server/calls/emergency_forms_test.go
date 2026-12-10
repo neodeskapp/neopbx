@@ -104,8 +104,8 @@ func TestNumbersThatOnlyLookLikeAnEmergencyNumberAreNotOne(t *testing.T) {
 	lookalikes := []string{"1120", "112112", "+491120", "+4930112", "049112", "+43112", "0043112", "+1112",
 		// E.164 without its plus is a local number with an area code.
 		"49112", "490110",
-		// Two codes before 112.
-		"#31#*31#112"}
+		// Something that is no separator, and two codes before 112.
+		"11x2", "112,1", "#31#*31#112"}
 	for _, mode := range []string{"engine", "failsafe"} {
 		t.Run(mode, func(t *testing.T) {
 			t.Parallel()

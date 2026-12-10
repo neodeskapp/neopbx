@@ -1,8 +1,14 @@
 package astconf
 
 import (
+	"maps"
+	"regexp"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
 func extensionsOf(t *testing.T, cfg Config) string {
@@ -27,7 +33,7 @@ func TestFailsafeWithoutEmergencyRouteRefusesEverything(t *testing.T) {
 	if strings.Contains(got, "exten => 112,") {
 		t.Error("112 has a route without an emergency route")
 	}
-	if !strings.Contains(got, "exten => "+anyNumber+",1,Set("+dialledVar) || !strings.Contains(got, " same => n,Hangup(34)") {
+	if !strings.Contains(got, "exten => "+anyNumber+",1,Set("+failsafeVar) || !strings.Contains(got, " same => n(refuse),Hangup(34)") {
 		t.Error("the failsafe does not refuse other numbers")
 	}
 }
@@ -72,6 +78,136 @@ func TestFailsafeEmergencyNumbersComeFromTheCountries(t *testing.T) {
 	}
 	if strings.Contains(got, "exten => 49112,") {
 		t.Error("49112, a local number with an area code, reaches the emergency context")
+	}
+}
+
+// failsafeDevices reads the failsafe's device context of a rendered
+// dialplan: the literal extensions with the number each goes out as, and
+// every other line.
+func failsafeDevices(t *testing.T, conf string) (map[string]string, []string) {
+	t.Helper()
+	i := strings.Index(conf, "["+FailsafeDeviceContext+"]")
+	if i < 0 {
+		t.Fatal("no failsafe device context")
+	}
+	sec := conf[i+len(FailsafeDeviceContext)+2:]
+	if j := strings.Index(sec, "\n["); j >= 0 {
+		sec = sec[:j]
+	}
+	lit := map[string]string{}
+	var rest []string
+	for _, l := range strings.Split(sec, "\n") {
+		ext, action, ok := strings.Cut(strings.TrimPrefix(l, "exten => "), ",1,Goto("+FailsafeEmergencyContext+",")
+		if !ok || !strings.HasPrefix(l, "exten => ") {
+			if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, ";") {
+				rest = append(rest, l)
+			}
+			continue
+		}
+		n := strings.TrimSuffix(action, ",1)")
+		if n == "${EXTEN}" {
+			n = ext
+		}
+		if _, dup := lit[ext]; dup {
+			t.Errorf("%s twice", ext)
+		}
+		lit[ext] = n
+	}
+	return lit, rest
+}
+
+// decodeFilter reads FILTER's list of allowed characters as filterChars
+// writes it.
+func decodeFilter(t *testing.T, s string) string {
+	t.Helper()
+	var b strings.Builder
+	for s != "" {
+		if len(s) < 4 || s[:2] != `\x` {
+			t.Fatalf("FILTER list %q is not \\xHH only", s)
+		}
+		v, err := strconv.ParseUint(s[2:4], 16, 8)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.WriteByte(byte(v))
+		s = s[4:]
+	}
+	return b.String()
+}
+
+// The failsafe takes exactly the strings the engine takes for an
+// emergency number, for every country with a number plan. Not by samples:
+// its literal extensions are the plan's forms, each to the same number,
+// and its second try drops exactly the bytes numbering.EmergencyKey drops
+// and refuses every string with a byte EmergencyKey refuses. Asterisk
+// prefers a literal extension to a pattern, and the only pattern is the
+// refusing one, so no ordinary pattern can win over a form.
+func TestFailsafeTakesExactlyTheEnginesEmergencyNumbers(t *testing.T) {
+	for _, country := range numbering.Countries() {
+		plan, err := numbering.Get(country)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg := sampleConfig()
+		cfg.Emergency.Countries = []string{country}
+		cfg.Emergency.Numbers, cfg.Emergency.Aliases = nil, nil
+		lit, rest := failsafeDevices(t, extensionsOf(t, cfg))
+		if want := plan.EmergencyForms(); !maps.Equal(lit, want) {
+			for f, n := range want {
+				if lit[f] != n {
+					t.Errorf("%s: the engine sends %q as %s, the failsafe as %q", country, f, n, lit[f])
+				}
+			}
+			for f, n := range lit {
+				if _, ok := want[f]; !ok {
+					t.Errorf("%s: the failsafe takes %q (as %s), the engine does not", country, f, n)
+				}
+			}
+		}
+		for f := range lit {
+			if !regexp.MustCompile(`^[0-9*#+]`).MatchString(f) {
+				t.Errorf("%s: %q does not reach the device context's pattern %s", country, f, anyNumber)
+			}
+		}
+		digits := filterChars(numbering.EmergencyDigits)
+		seps := filterChars(numbering.EmergencySeparators)
+		raw := "${" + failsafeVar + "}"
+		want := []string{
+			"exten => " + anyNumber + ",1,Set(" + failsafeVar + "=${REPLACE(EXTEN,\\,:,x)})",
+			"same => n,Set(" + dialledVar + "=${FILTER(" + digits + "," + raw + ")})",
+			"same => n,GotoIf($[${LEN(${FILTER(" + digits + seps + "," + raw + ")})} != ${LEN(" + raw + ")}]?refuse)",
+			"same => n,GotoIf($[${LEN(${" + dialledVar + "})} = 0 | ${LEN(${" + dialledVar + "})} = ${LEN(" + raw + ")}]?refuse)",
+			"same => n,Goto(" + FailsafeDeviceContext + ",${" + dialledVar + "},1)",
+			"same => n(refuse),Hangup(34)",
+		}
+		if !slices.Equal(rest, want) {
+			t.Errorf("%s: the failsafe's second try is\n%s\nwant\n%s", country, strings.Join(rest, "\n"), strings.Join(want, "\n"))
+		}
+		// A comma or colon would split Goto's arguments ("112,1" to 112):
+		// both become an x, which the failsafe refuses.
+		if strings.ContainsAny(numbering.EmergencyDigits+numbering.EmergencySeparators, "x,:") ||
+			!strings.Contains(extensionsOf(t, cfg), "?"+FailsafeDeviceContext+",${REPLACE(EXTEN,\\,:,x)},1)") {
+			t.Errorf("%s: the device context hands a dialled string with a comma to the failsafe as it is", country)
+		}
+		if decodeFilter(t, digits) != numbering.EmergencyDigits || decodeFilter(t, seps) != numbering.EmergencySeparators {
+			t.Errorf("%s: FILTER keeps other bytes than numbering", country)
+		}
+		// What the second try does, byte by byte, is what EmergencyKey
+		// does.
+		for c := 0; c < 256; c++ {
+			b := byte(c)
+			kept := strings.IndexByte(numbering.EmergencyDigits, b) >= 0
+			dropped := strings.IndexByte(numbering.EmergencySeparators, b) >= 0
+			key, ok := numbering.EmergencyKey("1" + string([]byte{b}) + "2")
+			switch {
+			case kept && (!ok || key != "1"+string([]byte{b})+"2"):
+				t.Errorf("byte %#x is kept by FILTER, not by EmergencyKey", b)
+			case dropped && (!ok || key != "12"):
+				t.Errorf("byte %#x is dropped by the failsafe, not by EmergencyKey", b)
+			case !kept && !dropped && ok:
+				t.Errorf("byte %#x is refused by the failsafe, not by EmergencyKey", b)
+			}
+		}
 	}
 }
 
