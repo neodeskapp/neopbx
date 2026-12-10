@@ -176,3 +176,59 @@ func TestAWokenAgentThatPressedAnswerHoldsTheMaximumWait(t *testing.T) {
 		})
 	}
 }
+
+// Agent 1's offer is over and waits for the app agent 1 pressed Answer on.
+// Agent 2's offer started later and still runs: agent 2's woken app may
+// still answer it.
+func TestAnotherAgentStillAnswersWhileAnOfferWaits(t *testing.T) {
+	h := newHarness(t, func(c *engine.Config) {
+		c.Wakeable = func(id string) bool { return id == "da1-app" || id == "da2-app" }
+	})
+	ag := h.agents(2, fake.Behaviour{})
+	app1 := agentApp(h)
+	h.dir.AddDevice(engine.Device{ID: "da2-app", ExtensionID: "a2"})
+	app2 := h.ast.AddPhone(engine.EndpointPrefix+"da2-app", asterisk.Party{Number: "202", Name: "Ext 202"}, fake.Behaviour{})
+	app2.SetOnline(false)
+	k := h.callers(2)
+	h.load(h.queue("q1", "801", RingAll, 2, func(q *Queue) { q.Ring = 20 * time.Second }))
+
+	// Agent 2 is in another call for the first 10 s.
+	ag[1].Dial("3002")
+	h.settle()
+	k[1].Answer()
+	h.settle()
+	k[0].Dial("801")
+	h.settle()
+	if !ag[0].Ringing() || ag[1].Ringing() {
+		t.Fatalf("ringing %v", h.ringing())
+	}
+	h.advance(10 * time.Second)
+	k[1].HangUp()
+	h.settle()
+	if !ag[1].Ringing() {
+		t.Fatalf("10 s: agent 2 is not offered the caller: %v", h.ringing())
+	}
+	h.advance(8 * time.Second)
+	app1.SetOnline(true)
+	if _, err := h.eng.AnswerPending(context.Background(), engine.AnswerPendingRequest{CallID: "c2", ExtensionID: "a1", DeviceID: "da1-app"}); err != nil {
+		t.Fatalf("18 s: agent 1's AnswerPending: %v", err)
+	}
+	h.settle()
+	h.advance(7 * time.Second)
+	// 25 s: agent 1's offer ended at 20 s and waits; agent 2's runs to 30 s.
+	app2.SetOnline(true)
+	if _, err := h.eng.AnswerPending(context.Background(), engine.AnswerPendingRequest{CallID: "c2", ExtensionID: "a2", DeviceID: "da2-app"}); err != nil {
+		t.Fatalf("25 s: agent 2 pressed Answer within the offer and got %v", err)
+	}
+	h.settle()
+	if !app2.Answer() {
+		t.Fatal("agent 2's app could not answer")
+	}
+	h.settle()
+	if !k[0].TalksTo(app2) {
+		t.Fatal("the caller does not talk to agent 2's app")
+	}
+	k[0].HangUp()
+	h.settle()
+	h.assertClean()
+}

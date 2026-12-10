@@ -109,9 +109,11 @@ func (c *Call) startPendingAnswer(req AnswerPendingRequest) (AnswerPendingState,
 	if c.state == CallEnded || c.app == nil {
 		return AnswerPendingState{}, ErrCallNotFound
 	}
-	if len(c.noAnswerWaits) > 0 {
+	if c.waitsFor(req.ExtensionID) {
 		// The ring time is over and the call waits only for the phones
 		// that pressed Answer in time; a later one would keep it ringing.
+		// A wait for another person (a queue's offer to another agent)
+		// leaves this person's own ring time alone.
 		return AnswerPendingState{}, ErrCallNotRinging
 	}
 
@@ -242,7 +244,8 @@ func (c *Call) pendingAnswerEvent(pa *pendingAnswer, _ asterisk.Event) {
 //
 // Nothing rings without end: a wait lasts while legs that AnswerPending
 // dialed before it still ring, each for its own ring time at most, and
-// while any wait is set AnswerPending refuses further phones.
+// while a wait is set AnswerPending refuses further phones of the person
+// it waits for (of everyone for a wait of the whole call).
 
 // noAnswerWait is a step of the application held by AwaitPendingAnswer.
 type noAnswerWait struct {
@@ -292,6 +295,14 @@ func (c *Call) releaseWaits() {
 		c.noAnswerWaits = slices.Delete(c.noAnswerWaits, i, i+1)
 		w.then()
 	}
+}
+
+// waitsFor reports whether a held step waits at the ring time of
+// extensionID: one held for that extension or for any.
+func (c *Call) waitsFor(extensionID string) bool {
+	return slices.ContainsFunc(c.noAnswerWaits, func(w *noAnswerWait) bool {
+		return w.extensionID == "" || w.extensionID == extensionID
+	})
 }
 
 // dropWaits forgets the held steps: the call was answered, moved on or
