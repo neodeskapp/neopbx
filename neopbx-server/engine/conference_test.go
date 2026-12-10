@@ -552,6 +552,16 @@ func TestARoomAnnouncesNamesItRecorded(t *testing.T) {
 	if !w.ast.Did("record neopbx-conference/r1-") {
 		t.Fatalf("no name recorded: %v", w.ast.Actions())
 	}
+	// The beep before it is the catalogue's: Asterisk's own is not in
+	// NeoPBX's image (#1021)
+	if !strings.Contains(w.said(), "tone.beep") {
+		t.Errorf("no beep said before the name: %q", w.said())
+	}
+	for _, act := range w.ast.Actions() {
+		if strings.HasPrefix(act, "record ") && strings.Contains(act, "beep") {
+			t.Errorf("the recording asks Asterisk for its beep: %s", act)
+		}
+	}
 	w.b1.Dial("800")
 	w.advance(10 * time.Second)
 	if !strings.Contains(w.said(), "conference.person_joined") {
