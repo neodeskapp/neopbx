@@ -225,7 +225,7 @@ func runCmd(args []string) int {
 				name.Store(queue)
 			}
 		}
-		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "spool", "taken"), Jobs: jobs,
+		sp := &faxprinter.Spool{File: faxprinter.SpoolFile(*dir), Dir: filepath.Join(*dir, "taken"), Jobs: jobs,
 			Render: faxprinter.RenderWithWindows, Log: func(line string) { fmt.Fprintln(os.Stderr, line) },
 			Queue: faxprinter.WindowsQueue(func() string { return name.Load().(string) })}
 		stop, done := make(chan struct{}), make(chan struct{})

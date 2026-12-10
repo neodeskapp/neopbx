@@ -24,8 +24,9 @@ import (
 // Windows writes every job into the same file. So the account's jobs are
 // held in the spooler (Queue), and the spool lets one print at a time: the
 // next only once the file of the last one is taken. The spool folder is
-// there only while the spool runs: a job printed while the app is closed
-// cannot be written, and waits in the spooler until it runs again.
+// there only while that one job is written: any other job, also one
+// printed while the app is closed, cannot be written and waits in the
+// spooler until the spool releases it.
 type Spool struct {
 	// File is where the printer writes; Dir holds the files while they are drawn.
 	File, Dir string
@@ -65,21 +66,29 @@ var ErrSpoolTooManyPages = errors.New("faxprinter: too many pages")
 // spoolGiveUp is how long a released job may take to land in the file.
 const spoolGiveUp = 5 * time.Minute
 
-// Run looks for printouts until stop closes, and takes the spool folder
-// away when it ends.
+// Run looks for printouts until stop closes.
 func (s *Spool) Run(stop <-chan struct{}) {
+	// With a queue the spool folder is there only while a released job is
+	// written: whatever is printed meanwhile, also while the program is not
+	// running or after it crashed, finds no folder and waits in the spooler
+	gate := s.Queue != nil
+	folder := filepath.Dir(s.File)
 	// What a program that ended while drawing left behind goes at start
 	_ = os.RemoveAll(s.Dir)
-	if s.Queue != nil {
+	if gate {
 		if err := s.Queue.HoldAll(); err != nil {
 			s.log("spool: %v", err)
 		} else if w, _ := s.Queue.Waiting(); len(w) > 0 {
 			s.log("spool: %d jobs waited while the app was closed", len(w))
 		}
+		if _, err := os.Stat(s.File); err != nil {
+			_ = os.RemoveAll(folder)
+		}
+	} else {
+		_ = os.MkdirAll(folder, 0o700)
 	}
 	_ = os.MkdirAll(s.Dir, 0o700)
-	_ = os.MkdirAll(filepath.Dir(s.File), 0o700)
-	defer s.close()
+	defer os.RemoveAll(s.Dir)
 	// One printout is drawn at a time, in the order they were printed
 	taken := make(chan string, 64)
 	go func() {
@@ -99,6 +108,12 @@ func (s *Spool) Run(stop <-chan struct{}) {
 	var released uint32
 	var releasedAt, goneAt time.Time
 	var lastErr string
+	done := func() {
+		released, goneAt = 0, time.Time{}
+		if gate {
+			_ = os.Remove(folder)
+		}
+	}
 	for {
 		select {
 		case <-stop:
@@ -116,14 +131,14 @@ func (s *Spool) Run(stop <-chan struct{}) {
 			if released != 0 {
 				s.log("spool: took the printout of job %d", released)
 			}
-			released, goneAt = 0, time.Time{}
+			done()
 			continue
 		}
-		if s.Queue == nil {
+		if !gate {
 			continue
 		}
 		if err := s.Queue.Hold(released); err != nil {
-			// The printer may be out of the system: said once, not twice a second
+			// The printer may be out of the system: said once, not ten times a second
 			if msg := err.Error(); msg != lastErr {
 				lastErr = msg
 				s.log("spool: %v", err)
@@ -140,10 +155,10 @@ func (s *Spool) Run(stop <-chan struct{}) {
 				goneAt = time.Now()
 			case !still && time.Since(goneAt) > 3*time.Second:
 				s.log("spool: job %d left the queue without a printout", released)
-				released, goneAt = 0, time.Time{}
+				done()
 			case time.Since(releasedAt) > spoolGiveUp:
 				s.log("spool: job %d did not print in %v", released, spoolGiveUp)
-				released, goneAt = 0, time.Time{}
+				done()
 			}
 			continue
 		}
@@ -151,24 +166,15 @@ func (s *Spool) Run(stop <-chan struct{}) {
 		if err != nil || len(waiting) == 0 {
 			continue
 		}
+		_ = os.MkdirAll(folder, 0o700)
 		if err := s.Queue.Release(waiting[0]); err != nil {
 			s.log("spool: job %d: %v", waiting[0], err)
+			_ = os.Remove(folder)
 			continue
 		}
 		released, releasedAt = waiting[0], time.Now()
 		s.log("spool: released job %d of %d waiting", released, len(waiting))
 	}
-}
-
-// close takes the spool folder away while nobody takes what lands there:
-// the spooler keeps the account's jobs until the spool runs again. A
-// printout that came at the last moment stays for the next start.
-func (s *Spool) close() {
-	if _, err := os.Stat(s.File); err == nil {
-		return
-	}
-	_ = os.RemoveAll(s.Dir)
-	_ = os.Remove(filepath.Dir(s.File))
 }
 
 func (s *Spool) log(format string, a ...any) {

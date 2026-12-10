@@ -89,8 +89,10 @@ func Forget(dir string) error {
 			return fmt.Errorf("faxprinter: %w", err)
 		}
 	}
-	if err := os.RemoveAll(filepath.Join(dir, "spool")); err != nil {
-		return fmt.Errorf("faxprinter: %w", err)
+	for _, name := range []string{"spool", "taken"} {
+		if err := os.RemoveAll(filepath.Join(dir, name)); err != nil {
+			return fmt.Errorf("faxprinter: %w", err)
+		}
 	}
 	return nil
 }

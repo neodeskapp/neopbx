@@ -227,7 +227,8 @@ func (q *winQueue) HoldAll() error {
 	return nil
 }
 
-// Hold pauses every job that came since, but the one released.
+// Hold pauses every job that came since, but the one released and one
+// that is being written.
 func (q *winQueue) Hold(except uint32) error {
 	p, jobs, err := q.jobs()
 	if err != nil {
@@ -235,7 +236,9 @@ func (q *winQueue) Hold(except uint32) error {
 	}
 	defer p.Close()
 	for _, j := range jobs {
-		if j.ID == except || j.Status&(jobStatusPaused|jobStatusPrinting|jobDone) != 0 {
+		// A job that found no spool folder shows as printing with an error: it writes nothing, and is held too
+		writing := j.Status&jobStatusPrinting != 0 && j.Status&jobStatusError == 0
+		if j.ID == except || writing || j.Status&(jobStatusPaused|jobDone) != 0 {
 			continue
 		}
 		if err := p.ControlJob(j.ID, jobControlPause); err != nil {

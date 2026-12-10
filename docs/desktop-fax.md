@@ -94,9 +94,10 @@ printout in the computer's print queue, where it waits until the app runs (CUPS'
 trying, `printer-error-policy retry-job`); the app does not start by itself for it (#1081).
 Windows writes every printout into the same file, so the program lets the spooler print the
 account's jobs one at a time: it pauses each job as it comes (an account may pause and resume its
-own jobs) and resumes the next once it has taken the last one's file. While the program is not
-running its spool folder is gone, so the spooler cannot write a job and keeps it with an error
-until the program runs again and restarts it.
+own jobs) and resumes the next once it has taken the last one's file. The spool folder exists only
+while that one job is written, so any other job, also one printed while the app is closed or after
+it crashed, cannot be written: the spooler keeps it with an error until the program releases and
+restarts it.
 
 ## What each system needs
 

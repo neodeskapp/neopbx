@@ -476,7 +476,7 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 	defer done()
 	file := filepath.Join(dir, "spool", "printout.pdf")
 	q := &fakeSpooler{file: file, jobs: []uint32{7, 8, 9}, content: map[uint32]string{7: "%PDF first", 8: "%PDF second", 9: "%PDF third"}}
-	sp := &Spool{File: file, Dir: filepath.Join(dir, "spool", "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
+	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
 		Render: func(pdf, out string) ([]string, error) {
 			b, _ := os.ReadFile(pdf)
 			mu.Lock()
@@ -499,7 +499,11 @@ func TestThreePrintoutsInARowAreThreePrintouts(t *testing.T) {
 	if len(jobs.List()) != 3 || strings.Join(drawn, ",") != "%PDF first,%PDF second,%PDF third" {
 		t.Fatalf("%d printouts, drawn %q", len(jobs.List()), drawn)
 	}
-	// Without the spool the spooler finds no folder to write into, and keeps the jobs
+	// Between jobs the spooler finds no folder to write into and keeps what
+	// is printed, even if the program is gone without a word (a crash)
+	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
+		t.Fatalf("the spool folder is there while no job is released: %v", err)
+	}
 	close(stop)
 	<-ended
 	if _, err := os.Stat(filepath.Dir(file)); !os.IsNotExist(err) {
@@ -555,7 +559,7 @@ func TestJobsPrintedWhileTheAppWasClosedComeOutOneByOne(t *testing.T) {
 	stop := make(chan struct{})
 	defer close(stop)
 	go q.retry(stop)
-	sp := &Spool{File: file, Dir: filepath.Join(dir, "spool", "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
+	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
 		Render: func(pdf, out string) ([]string, error) {
 			f := filepath.Join(out, "page-0000.png")
 			return []string{f}, os.WriteFile(f, page, 0o600)
