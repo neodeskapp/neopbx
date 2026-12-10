@@ -28,8 +28,8 @@ object TelecomAudioRoutes {
      * (its routes would stand for the call's after the call ended).
      */
     internal class RouteTracker<K>(
-        private val priorityOf: (K) -> Int,
         private val isGone: (K) -> Boolean = { false },
+        private val priorityOf: (K) -> Int,
     ) {
         private class Entry(
             var routes: List<Endpoint> = emptyList(),
@@ -105,9 +105,10 @@ object TelecomAudioRoutes {
     }
 
     private val lock = Any()
-    private val tracker = RouteTracker<TelecomCallConnection>(::connectionPriority) {
-        it.state == android.telecom.Connection.STATE_DISCONNECTED
-    }
+    private val tracker = RouteTracker<TelecomCallConnection>(
+        isGone = { it.state == android.telecom.Connection.STATE_DISCONNECTED },
+        priorityOf = ::connectionPriority,
+    )
 
     private fun connectionPriority(connection: TelecomCallConnection): Int {
         return when (connection.state) {

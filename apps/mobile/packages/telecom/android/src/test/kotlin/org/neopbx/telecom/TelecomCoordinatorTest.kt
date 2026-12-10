@@ -1202,7 +1202,7 @@ class TelecomCoordinatorTest {
     @Test
     fun routeTrackerIgnoresALateRouteCallbackOfAnEndedConnection() {
         val ended = mutableSetOf<String>()
-        val tracker = TelecomAudioRoutes.RouteTracker<String>({ 4 }, { it in ended })
+        val tracker = TelecomAudioRoutes.RouteTracker<String>(isGone = { it in ended }) { 4 }
         val ep1 = TelecomAudioRoutes.Endpoint("ep:ear", WireAudioRouteType.EARPIECE, "Earpiece")
         val ep2 = TelecomAudioRoutes.Endpoint("ep:spk", WireAudioRouteType.SPEAKER, "Speaker")
         tracker.update("c1", listOf(ep1, ep2), "ep:spk")
