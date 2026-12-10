@@ -14,6 +14,8 @@ export interface CallView {
 	name: string;
 	/** The number under the name when a name is known, '' when the name is the number */
 	meta: string;
+	/** The other side's number as dialled, '' when hidden: it finds a colleague's picture */
+	number?: string;
 	/** Talking time in seconds, null before the answer */
 	seconds: number | null;
 	/** A word for a call that is not talking yet ("Calling", "Ringing"), '' once it talks */
@@ -50,6 +52,8 @@ export interface RingingView {
 	detail: string;
 	/** Which line or number was called ("Incoming on the Support line"), '' when not known */
 	line: string;
+	/** The caller's number as it came, '' when hidden: it finds a colleague's picture */
+	number?: string;
 }
 
 /** What the call screen offers, from what the server can do */

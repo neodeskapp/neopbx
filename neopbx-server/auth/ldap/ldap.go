@@ -118,7 +118,14 @@ type Person struct {
 	// name attribute of the groups a group search found.
 	Groups     []string
 	GroupNames []string
+	// Photo is the entry's thumbnailPhoto, else its jpegPhoto; nil when
+	// it has neither.
+	Photo []byte
 }
+
+// photoAttributes are the attributes of a person's photo, the first one
+// set wins: Active Directory's small thumbnailPhoto, then jpegPhoto.
+var photoAttributes = []string{"thumbnailPhoto", "jpegPhoto"}
 
 // The refusals.
 var (
@@ -290,11 +297,17 @@ func find(conn *ldapv3.Conn, c Config, username string) (*ldapv3.Entry, error) {
 
 // personAttrs are the attributes read of a person's entry.
 func (c Config) personAttrs() []string {
-	return append([]string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, c.idAttrs()...)
+	return append(append([]string{c.AttrUsername, c.AttrEmail, c.AttrName, "memberOf"}, c.idAttrs()...), photoAttributes...)
 }
 
 func fill(p *Person, e *ldapv3.Entry, c Config, typed string) {
 	p.EntryID = c.EntryID(e)
+	for _, a := range photoAttributes {
+		if v := e.GetEqualFoldRawAttributeValue(a); len(v) > 0 {
+			p.Photo = v
+			break
+		}
+	}
 	p.Username = accountName(e.GetEqualFoldAttributeValue(c.AttrUsername), typed)
 	p.Email = strings.TrimSpace(e.GetEqualFoldAttributeValue(c.AttrEmail))
 	p.DisplayName = strings.TrimSpace(e.GetEqualFoldAttributeValue(c.AttrName))

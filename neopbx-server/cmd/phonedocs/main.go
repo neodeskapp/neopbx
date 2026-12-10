@@ -1,42 +1,62 @@
-// Command phonedocs writes the table of supported phone models in
-// docs/provisioning.md from the catalog (provisioning/vendors):
+// Command phonedocs writes the tables of supported phone models, one file
+// per vendor in docs/provisioning/<vendor>.md, from the catalog
+// (provisioning/vendors):
 //
 //	go run ./cmd/phonedocs
 //
-// It replaces what stands between the table's two marker lines and leaves
-// the rest of the file as it is. A test in package provisioning fails when
-// the file holds another table.
+// It removes a generated file whose vendor is gone and leaves every other
+// file alone. A test in package provisioning fails when a file is not what
+// the catalog says.
 package main
 
 import (
 	"flag"
 	"fmt"
 	"os"
+	"path/filepath"
+	"strings"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/provisioning"
 )
 
 func main() {
-	file := flag.String("file", "../docs/provisioning.md", "the page that holds the table")
+	dir := flag.String("dir", filepath.Join("..", provisioning.ModelsDocDir), "the folder of the tables")
 	flag.Parse()
-	if err := write(*file); err != nil {
+	if err := write(*dir); err != nil {
 		fmt.Fprintln(os.Stderr, "phonedocs:", err)
 		os.Exit(1)
 	}
 }
 
-func write(file string) error {
+func write(dir string) error {
 	c, err := provisioning.LoadCatalog()
 	if err != nil {
 		return err
 	}
-	doc, err := os.ReadFile(file)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	files := provisioning.ModelsDocs(c)
+	old, err := os.ReadDir(dir)
 	if err != nil {
 		return err
 	}
-	out, err := provisioning.ReplaceModelsDoc(string(doc), provisioning.ModelsMarkdown(c))
-	if err != nil {
-		return fmt.Errorf("%s: %w", file, err)
+	for _, e := range old {
+		if _, keep := files[e.Name()]; keep || e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
+			continue
+		}
+		path := filepath.Join(dir, e.Name())
+		raw, err := os.ReadFile(path)
+		if err == nil && strings.HasPrefix(string(raw), provisioning.ModelsDocMarker) {
+			if err := os.Remove(path); err != nil {
+				return err
+			}
+		}
 	}
-	return os.WriteFile(file, []byte(out), 0o644)
+	for name, body := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }

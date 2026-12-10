@@ -133,6 +133,7 @@ type ringGroupApp struct {
 	busy    int // members left out or rung that were busy
 	tried   int
 	leaving string // the segment result of members that still ring when the app leaves
+	step    int    // counts the members a hunt rang, so a held timer of an earlier one does nothing
 }
 
 func (a *ringGroupApp) Name() string { return "ring_group" }
@@ -249,6 +250,7 @@ func (a *ringGroupApp) advance(c *engine.Call) {
 		id := a.order[a.next]
 		a.next++
 		if a.ring(c, id, a.ringTime()) {
+			a.step++
 			ringCaller(c)
 			c.SetRinging("")
 			c.After("member", a.ringTime())
@@ -316,24 +318,37 @@ func (a *ringGroupApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event)
 		if m.alive() || m.closed {
 			return
 		}
-		a.finish(c, m, m.result())
-		if a.g.Strategy == StrategyRingAll {
-			for _, other := range a.rings {
-				if other.alive() {
-					a.live(c, "ringing")
-					return
-				}
-			}
-			a.noAnswer(c)
-			return
-		}
-		c.Cancel("member")
-		a.advance(c)
+		a.memberDone(c, m)
 		return
 	}
 	if _, ok := ev.(asterisk.ChannelStateChange); ok && leg.State == engine.LegRinging {
 		c.SetRinging("")
 	}
+}
+
+// memberDone goes on once no device of a member rings any more: the next
+// member of a hunt, or the group's no answer after the last one of ring
+// all. A woken phone of the member whose person pressed Answer holds it.
+func (a *ringGroupApp) memberDone(c *engine.Call, m *memberRing) {
+	if c.AwaitPendingAnswer(m.id, func() { a.memberDone(c, m) }) {
+		return
+	}
+	if m.closed {
+		return
+	}
+	a.finish(c, m, m.result())
+	if a.g.Strategy == StrategyRingAll {
+		for _, other := range a.rings {
+			if other.alive() {
+				a.live(c, "ringing")
+				return
+			}
+		}
+		a.noAnswer(c)
+		return
+	}
+	c.Cancel("member")
+	a.advance(c)
 }
 
 // stop hangs up every leg that still rings, the other devices of the
@@ -350,6 +365,16 @@ func (a *ringGroupApp) stop(c *engine.Call, result string, legResult engine.LegR
 }
 
 func (a *ringGroupApp) Timer(c *engine.Call, name string) {
+	step := a.step
+	if c.AwaitPendingAnswer("", func() {
+		if a.step == step {
+			a.Timer(c, name)
+		}
+	}) {
+		// The ring time is over, but a woken phone whose person pressed
+		// Answer still connects: the members' records stay open.
+		return
+	}
 	switch name {
 	case "ring":
 		a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)
@@ -366,7 +391,7 @@ func (a *ringGroupApp) Timer(c *engine.Call, name string) {
 // noAnswer sends the call to the group's no-answer destination, or gives
 // up.
 func (a *ringGroupApp) noAnswer(c *engine.Call) {
-	if c.Ended() {
+	if c.Ended() || c.AwaitPendingAnswer("", func() { a.noAnswer(c) }) {
 		return
 	}
 	a.stop(c, resultNoAnswer, engine.LegNoAnswer, asterisk.CauseNormal)

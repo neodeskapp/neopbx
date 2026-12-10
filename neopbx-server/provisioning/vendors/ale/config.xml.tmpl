@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!-- NeoPBX writes this file for the Alcatel-Lucent Enterprise {{.ModelName}} {{.MACColons}} alone. It holds
+     the SIP passwords and is sent only over HTTPS. Settings after the SIP configuration file template
+     of the Cloud Edition and Myriad Series SIP Phones Deployment Guide (2020 July V1). -->
+<settings>
+{{- range .Accounts}}
+  <setting id="SipUserPhoneEnable{{.N}}" value="{{.Active}}" override="true"/>
+  <setting id="SIPGroup{{.N}}DeviceUri" value="{{x .User}}" override="true"/>
+  <setting id="SIPGroup{{.N}}AuthenticationName" value="{{x .User}}" override="true"/>
+  <setting id="SIPGroup{{.N}}AuthenticationPassword" value="{{x .Password}}" override="true"/>
+{{- if .Active}}
+  <setting id="SIPGroup{{.N}}DisplayName" value="{{x .DisplayName}}" override="true"/>
+  <setting id="SIPGroup{{.N}}LabelName" value="{{x .Label}}" override="true"/>
+  <setting id="SIPGroup{{.N}}DomainName" value="{{x .Host}}" override="true"/>
+  <setting id="SIPGroup{{.N}}DtmfMode" value="2" override="true"/>
+  <setting id="SIPGroup{{.N}}TransportMode" value="{{.Transport}}" override="true"/>
+  <setting id="SIPGroup{{.N}}SrtpWorkingMode" value="{{.SRTP}}" override="true"/>
+  <setting id="SIPGroup{{.N}}SIPsURIUsage" value="false" override="true"/>
+  <setting id="SIPServer{{.N}}Address" value="{{x .Host}}" override="true"/>
+  <setting id="SIPServer{{.N}}Port" value="{{.Port}}" override="true"/>
+  <setting id="SIPServer{{.N}}GroupNumber" value="1" override="true"/>
+  <setting id="SIPServer{{.N}}RegisterExpire" value="{{.Expires}}" override="true"/>
+  <setting id="SIPPreferredVocoder{{.N}}" value="{{x .Codecs}}" override="true"/>
+  <setting id="TelephonyVmNumber{{.N}}" value="{{x .Voicemail}}" override="true"/>
+  <setting id="TelephonyInterphonyStatus{{.N}}" value="{{.AutoAnswer}}" override="true"/>
+{{- end}}
+{{- end}}
+{{- range .Keys}}
+  <setting id="PhoneProgKey{{.Position}}Type" value="{{.Type}}" override="true"/>
+  <setting id="PhoneProgKey{{.Position}}Account" value="{{.Account}}" override="true"/>
+  <setting id="PhoneProgKey{{.Position}}Label" value="{{x .Label}}" override="true"/>
+  <setting id="PhoneProgKey{{.Position}}Number" value="{{x .Number}}" override="true"/>
+  <setting id="PhoneProgKey{{.Position}}Extension" value="" override="true"/>
+{{- end}}
+{{- if .AdminPassword}}
+  <setting id="DmAdminPasswd" value="{{x .AdminPassword}}" override="true"/>
+{{- end}}
+{{- if .NTP}}
+  <setting id="DmEnetcfgSntp" value="{{x .NTP}}" override="true"/>
+{{- end}}
+{{- if .NTPSeconds}}
+  <setting id="DmEnetcfgSntpRefreshPeriod" value="{{.NTPSeconds}}" override="true"/>
+{{- end}}
+{{- if .UTCOffset}}
+  <setting id="DmAdmcfgTimeZoneUtoffset" value="{{x .UTCOffset}}" override="true"/>
+  <setting id="DmAdmcfgTimeZoneLocation" value="{{x .Location}}" override="true"/>
+  <setting id="DmAdmcfgDstEnable" value="2" override="true"/>
+{{- end}}
+</settings>

@@ -48,7 +48,7 @@
 
 <li class="person-row">
 	<a class="row" {href}>
-		<PersonMark name={person.user.display_name} {mark} />
+		<PersonMark name={person.user.display_name} {mark} id={person.user.id} />
 		<span class="main">
 			<span class="title-line">
 				<span class="name">{person.user.display_name}</span>

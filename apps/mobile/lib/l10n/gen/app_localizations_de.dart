@@ -1486,6 +1486,29 @@ class AppLocalizationsDe extends AppLocalizations {
   String get deleteLabel => 'Löschen';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return 'Aus einem $scheme-Link';
+  }
+
+  @override
+  String get desktopLinkNoSystem => 'Füge zuerst eine Telefonanlage hinzu und öffne den Link dann noch einmal.';
+
+  @override
+  String get desktopLinkPrefill => 'Ins Tastenfeld übernehmen';
+
+  @override
+  String get desktopLinkTitle => 'Über Telefonlink anrufen';
+
+  @override
+  String get desktopOpenLinks => 'Telefonlinks (tel:, callto: und sip:) mit NeoPBX öffnen';
+
+  @override
+  String get desktopStartAtSignIn => 'NeoPBX starten, wenn du dich an diesem Computer anmeldest';
+
+  @override
+  String get desktopStartTitle => 'Start und Telefonlinks';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '$name noch einmal anrufen, $number';
   }
@@ -2649,6 +2672,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get signInMustEnrol =>
       'Deine Telefonanlage verlangt zuerst einen zweiten Faktor. Richte ihn in der Webkonsole ein und melde dich dann hier an.';
+
+  @override
+  String get signInNoKeyring =>
+      'Dieser Computer hat keinen Schlüsselbund, der deine Anmeldung sicher aufbewahrt. Richte GNOME Keyring oder KWallet ein und versuche es noch einmal.';
 
   @override
   String get signInNoMethods => 'Diese Telefonanlage bietet keine Anmeldeart für diese App an.';

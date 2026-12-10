@@ -365,6 +365,39 @@ func TestAttendedTransfer(t *testing.T) {
 	must(t, ca.HearsOnly(ctx, alice.Tone()))
 }
 
+// The way desk phones, baresip and Linphone do it: Refer-To names the
+// target itself and carries Replaces. The transferee's INVITE goes there
+// with Replaces, and the target swaps the calls.
+func TestAttendedTransferNamingTheTarget(t *testing.T) {
+	t.Parallel()
+	f := phonefarm.New(t)
+	ctx := f.Context()
+	alice, bob, carol := f.Phone("alice"), f.Phone("bob"), f.Phone("carol")
+	ab, ba := connect(t, ctx, alice, bob)
+	must(t, ba.Hold(ctx))
+	bc, cb := connect(t, ctx, bob, carol)
+
+	must(t, ba.AttendedTransferTo(ctx, bc, carol.URI()))
+	ca, err := carol.WaitCall(ctx)
+	must(t, err)
+	if ca.Replaces() != cb {
+		t.Fatal("carol's new call does not replace her call with bob")
+	}
+	if r := ca.Remote(); r.User != "alice" {
+		t.Errorf("carol sees the call from %+v, want alice", r)
+	}
+	ac, err := ab.WaitReferredCall(ctx)
+	must(t, err)
+	must(t, ac.WaitAnswered(ctx))
+	if code, err := ba.WaitTransferResult(ctx); err != nil || code != 200 {
+		t.Fatalf("transfer result %d, %v", code, err)
+	}
+	must(t, cb.WaitEnded(ctx))
+	must(t, ba.WaitEnded(ctx))
+	must(t, ac.HearsOnly(ctx, carol.Tone()))
+	must(t, ca.HearsOnly(ctx, alice.Tone()))
+}
+
 func TestTransferRefused(t *testing.T) {
 	t.Parallel()
 	f := phonefarm.New(t)
