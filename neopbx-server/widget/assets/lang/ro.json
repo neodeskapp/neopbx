@@ -1,5 +1,6 @@
 {
   "agent": "Agent",
+  "busy": "Ne scriu multe persoane chiar acum. Încearcă din nou în câteva minute.",
   "call": "Sunați-ne",
   "call_connected": "Conectat",
   "call_ended": "Apelul s-a încheiat.",
@@ -26,6 +27,7 @@
   "message_placeholder": "Scrieți un mesaj",
   "messages": "Mesaje",
   "mic_denied": "Browserul nu a permis microfonul.",
+  "missed": "Nimeni nu a putut răspunde la timp. Lasă-ne un mesaj și revenim noi.",
   "mute": "Dezactivați sunetul",
   "name": "Nume",
   "new_chat": "Începeți un chat nou",
