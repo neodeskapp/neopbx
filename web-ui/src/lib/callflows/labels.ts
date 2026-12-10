@@ -199,6 +199,7 @@ export const CHOICE_KEY: Readonly<Record<string, string>> = {
 	now: 'callflows.choice.now',
 	after_call: 'callflows.choice.after_call',
 	phonebook: 'callflows.choice.phonebook',
+	providers: 'callflows.choice.providers',
 	yes: 'callflows.choice.yes',
 	no: 'callflows.choice.no'
 };

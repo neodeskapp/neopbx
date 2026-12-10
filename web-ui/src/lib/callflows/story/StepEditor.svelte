@@ -91,7 +91,7 @@
 		loop: ['count'],
 		log: ['message'],
 		http_request: ['method', 'url', 'extract'],
-		lookup: ['number', 'name_variable'],
+		lookup: ['provider', 'number', 'name_variable'],
 		email: ['to', 'subject', 'body'],
 		make_call: ['extension_id', 'number', 'when'],
 		extension_status: ['extension_id', 'variable'],

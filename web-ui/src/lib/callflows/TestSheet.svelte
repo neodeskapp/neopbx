@@ -70,6 +70,9 @@
 	// The made-up caller says something when the flow records, unless set silent
 	let silent = $state(false);
 	const queueNodes = $derived(doc.nodes.filter((n) => n.type === 'queue_status'));
+	const lookupNodes = $derived(doc.nodes.filter((n) => n.type === 'lookup'));
+	/** Whether each lookup finds the caller in the try, by node */
+	let lookupFinds = $state<Record<string, 'found' | 'not_found'>>({});
 	/** How each checked queue looks in the try, by node: an agent free, all busy, nobody logged in */
 	let queueStates = $state<Record<string, 'free' | 'busy' | 'nobody'>>({});
 	const QUEUE_LOOK = {
@@ -111,6 +114,7 @@
 						const a = answers.find((x) => x.id === n.id) ?? { status: '200', body: '{}', fail: false };
 						return { node_id: n.id, status: Number(a.status) || 200, body: a.body, fail: a.fail };
 					}),
+			lookups: lookupNodes.map((n) => ({ node_id: n.id, found: (lookupFinds[n.id] ?? 'found') === 'found' })),
 			queues: Object.fromEntries(
 				queueNodes.map((n) => [
 					String((n.config as { queue_id?: string }).queue_id ?? ''),
@@ -247,6 +251,19 @@
 			bind:checked={silent}
 		/>
 	{/if}
+	{#each lookupNodes as n (n.id)}
+		<Field label={name(n.id)} width="medium">
+			{#snippet children(f)}<Select
+					{...f}
+					options={[
+						{ value: 'found', label: t('callflows.story.try_lookup_found') },
+						{ value: 'not_found', label: t('callflows.story.try_lookup_not_found') }
+					]}
+					value={lookupFinds[n.id] ?? 'found'}
+					onchange={(e) => (lookupFinds[n.id] = e.currentTarget.value as 'found' | 'not_found')}
+				/>{/snippet}
+		</Field>
+	{/each}
 	{#each queueNodes as n (n.id)}
 		<Field
 			label={t('callflows.story.try_queue_of', {

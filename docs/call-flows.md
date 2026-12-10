@@ -78,7 +78,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `loop` | logic | `repeat`, `done` | Goes round a number of times, then takes `done` |
 | `log` | logic | `next` | Writes a line into the server's log and the test trace |
 | `http_request` | tools | `ok`, `error` | Asks another system over HTTP and keeps values from its JSON answer |
-| `lookup` | tools | `found`, `not_found` | Finds the caller's name and company in the company phonebook |
+| `lookup` | tools | `found`, `not_found` | Finds the caller's name and company: `phonebook` in the company phonebook, `providers` with the server's lookup providers of the flow's department ([lookup.md](lookup.md)), the first in their order that knows the number, each with its own address guard and cache |
 | `email` | tools | `sent`, `failed` | Sends a mail through the mail queue ([mail.md](mail.md)) |
 | `make_call` | phone system | `next` | Rings an extension and calls a number from it, now or after the caller hung up |
 | `record_call` | phone system | `next` | Says what the caller agreed to about recording (`engine.ValueRecording`): `yes` records the call once someone answers, reason `call_flow`; `no` records nothing on it, whatever the recording rules say |
@@ -307,7 +307,9 @@ lead to the same step head one branch together.
   Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out; and a survey
   after the call: the caller talks with Bob, Bob hangs up, the caller hears the survey, presses 3 and
   hears goodbye, with two flow segments in the journal; and recording by the caller's answer: with
-  "yes" and no rule the call is recorded, with "no" under a rule that records always nothing is.
+  "yes" and no rule the call is recorded, with "no" under a rule that records always nothing is;
+  and the lookup providers: the real lookup part asks a fake NeoDesk, a known number goes to Bob, an
+  unknown one takes "not found".
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

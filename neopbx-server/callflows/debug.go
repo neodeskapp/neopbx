@@ -349,13 +349,15 @@ func (dbg *Debugger) Test(ctx context.Context, flow Flow, prog *Program, secrets
 	if running.Flow.PublishedVersion == 0 {
 		running.Flow.PublishedVersion = 1
 	}
+	// Every lookup provider answers from the script, by node
+	scripted := &scriptLookups{list: append([]ScriptLookup(nil), s.Lookups...),
+		node: func() string { mu.Lock(); defer mu.Unlock(); return current }}
 	rt := &Runtime{
 		Flows:    staticFlows{id: running.Flow.ID, run: running},
 		Speaker:  speakerOr(dbg.Speaker),
 		Requests: reqs,
-		Lookups: map[string]LookupProvider{"phonebook": &scriptLookups{list: append([]ScriptLookup(nil), s.Lookups...),
-			node: func() string { mu.Lock(); defer mu.Unlock(); return current }}},
-		Mailer: mailer,
+		Lookups:  map[string]LookupProvider{"phonebook": scripted, ProvidersName: scripted},
+		Mailer:   mailer,
 		ExtensionState: func(x string) string {
 			if st, ok := s.ExtensionStates[x]; ok {
 				return st
