@@ -60,10 +60,10 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 			}
 			f.ProposeEarly(tc.early)
 			if tc.early {
-				// The bot's ready for the first join is not heard, so that
-				// transition stays announced for two seconds and the
-				// second join is proposed meanwhile.
-				f.IgnoreFromBot(23, 1)
+				// Both joins wait for each other; then the first is
+				// proposed, and the second while the first's transition
+				// is announced but not executed.
+				f.HoldProposals(true)
 			}
 			if tc.act != nil {
 				tc.act(f)
@@ -76,6 +76,8 @@ func TestDAVEFallsBackIntoStep(t *testing.T) {
 				s := f.AddSpeaker(discordfake.GuildID, discordfake.ChannelSupport, "1600000000000000003", 1300)
 				defer s.Leave()
 				speakers = append(speakers, s)
+				waitFor(t, "both key packages", 20*time.Second, func() bool { return f.Waiting(discordfake.GuildID) == 2 })
+				f.HoldProposals(false)
 			}
 			took, err := bothWays(p, speakers, 8*time.Second, 3*time.Second)
 			toPhone, toDiscord := l.Stats()

@@ -301,6 +301,9 @@ func (c *call) keyPackage(u string, kp []byte) {
 // removals first, then the next member to add.
 func (c *call) process() {
 	c.dbg("process", "queue", c.queue, "removals", c.removals, "pending", c.pending != nil, "in_group", c.inGroup, "epoch", c.epoch)
+	if c.v.f.held.Load() {
+		return
+	}
 	if cur := c.pending; cur != nil {
 		if !c.v.f.early.Load() || !cur.committed || c.ahead != nil || len(c.staying()) < 2 {
 			return

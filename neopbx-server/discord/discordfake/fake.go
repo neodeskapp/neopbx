@@ -98,6 +98,57 @@ type Fake struct {
 	// early sends the next epoch's proposals before the announced
 	// transition is executed (ProposeEarly).
 	early atomic.Bool
+	// held holds the proposals back (HoldProposals).
+	held atomic.Bool
+}
+
+// HoldProposals holds the voice gateway's proposals (on) until it is
+// called with false, which sends what waited; key packages that come
+// meanwhile queue up. Waiting counts them.
+func (f *Fake) HoldProposals(on bool) {
+	f.held.Store(on)
+	if on {
+		return
+	}
+	for _, v := range f.voices {
+		v.mu.Lock()
+		calls := make([]*call, 0, len(v.calls))
+		for _, c := range v.calls {
+			calls = append(calls, c)
+		}
+		v.mu.Unlock()
+		for _, c := range calls {
+			c.post(c.process)
+		}
+	}
+}
+
+// Waiting counts the members of a server's call whose key packages wait
+// to be proposed.
+func (f *Fake) Waiting(guild string) int {
+	f.mu.Lock()
+	idx := f.voiceOf[guild]
+	f.mu.Unlock()
+	c := f.voices[idx].call(guild)
+	if c == nil {
+		return 0
+	}
+	done := make(chan int, 1)
+	c.post(func() {
+		n := 0
+		for _, u := range c.queue {
+			if c.kps[u] != nil {
+				n++
+			}
+		}
+		done <- n
+	})
+	select {
+	case n := <-done:
+		return n
+	case <-time.After(time.Second):
+		return 0
+	}
 }
 
 // ProposeEarly makes the voice gateway send the proposals for the next
