@@ -31,6 +31,9 @@ describe('the sign-in address', () => {
 	test('the reason of an ended session picks its sentence', () => {
 		expect(readLoginQuery('?expired=1&reason=session_idle').endedKey).toBe('auth.ended_idle');
 		expect(readLoginQuery('?expired=1&reason=session_signed_out').endedKey).toBe('auth.ended_signed_out');
+		expect(readLoginQuery('?expired=1&reason=session_provider_sign_in').endedKey).toBe(
+			'auth.ended_provider_sign_in'
+		);
 		expect(readLoginQuery('?expired=1').endedKey).toBe('auth.ended_expired');
 		expect(readLoginQuery('?expired=1&reason=something_else').endedKey).toBe('auth.ended_expired');
 	});
