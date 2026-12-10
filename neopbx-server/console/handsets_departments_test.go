@@ -72,6 +72,68 @@ func TestAHandsetThatLeavesItsBaseGetsANewPassword(t *testing.T) {
 	})
 }
 
+// TestAPhoneThatLetsGoOfALoginEndsIt (#1246): a desk phone moved to
+// another device and a deleted DECT base still hold the SIP passwords
+// they had, so the devices they let go of get new ones at the change.
+func TestAPhoneThatLetsGoOfALoginEndsIt(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, nil)
+		owner := s.setup()
+		head := defaultDepartment(t, owner)
+		password := func(dev string) string {
+			t.Helper()
+			return owner.do("POST", "/api/devices/"+dev+"/password/reveal", nil).want(t, 200, "reveal "+dev).data()["sip_password"].(string)
+		}
+		audits := func(reason string) int {
+			t.Helper()
+			var n int
+			if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM audit_log WHERE action = 'device.password_regenerated' AND details LIKE ?`,
+				"%"+reason+"%").Scan(&n); err != nil {
+				t.Fatal(err)
+			}
+			return n
+		}
+
+		// A desk phone moves to another device: the old one gets a new
+		// password, the new one keeps its own
+		d1, pass1 := storeDevice(t, owner, head, "201")
+		d2, pass2 := storeDevice(t, owner, head, "202")
+		owner.stepUp(ownerPassword)
+		desk := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005304", "model": "grandstream-grp2602", "device_id": d1}).want(t, 201, "desk phone").data()["id"].(string)
+		owner.do("PATCH", "/api/phones/"+desk, map[string]any{"device_id": d2}).want(t, 200, "desk phone to another device")
+		if password(d1) == pass1 || password(d2) != pass2 {
+			t.Errorf("after the move: the old device's password changed %v, the new one's %v", password(d1) != pass1, password(d2) != pass2)
+		}
+		if n := audits("phone_device_changed"); n != 1 {
+			t.Errorf("%d audit lines for the old device, want 1", n)
+		}
+		// A change that keeps the device keeps its password
+		pass2 = password(d2)
+		owner.do("PATCH", "/api/phones/"+desk, map[string]any{"mac": "00005e005305"}).want(t, 200, "new MAC")
+		if password(d2) != pass2 {
+			t.Error("a change of the MAC gave the phone's device a new password")
+		}
+
+		// A DECT base is deleted: its own device and each handset's get
+		// new passwords, a device on another phone keeps its own
+		baseDev, passBase := storeDevice(t, owner, head, "203")
+		h2, passH2 := storeDevice(t, owner, head, "204")
+		owner.stepUp(ownerPassword)
+		base := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005302", "model": "grandstream-dp752", "device_id": baseDev}).want(t, 201, "base").data()["id"].(string)
+		owner.do("PUT", "/api/phones/"+base+"/handsets/2", map[string]any{"device_id": h2}).want(t, 200, "handset 2")
+		owner.do("DELETE", "/api/phones/"+base, nil).want(t, 200, "delete the base")
+		if password(baseDev) == passBase || password(h2) == passH2 {
+			t.Errorf("after the deletion: the base's password changed %v, handset 2's %v", password(baseDev) != passBase, password(h2) != passH2)
+		}
+		if password(d2) != pass2 {
+			t.Error("the desk phone's device got a new password when the base was deleted")
+		}
+		if n := audits("phone_deleted"); n != 2 {
+			t.Errorf("%d audit lines for the deleted base, want 2", n)
+		}
+	})
+}
+
 // TestAHandsetsExtensionMovesToAnotherDepartment (#1118, #1121): two
 // departments, and the same as two companies. The extension of handset 2
 // moves from Sales to Support: the base's manager no longer sees it or
@@ -113,6 +175,18 @@ func TestAHandsetsExtensionMovesToAnotherDepartment(t *testing.T) {
 
 				ext := owner.do("GET", "/api/devices/"+h2, nil).want(t, 200, "device 2").data()["extension_id"].(string)
 				owner.do("PATCH", "/api/extensions/"+ext, map[string]any{"department_id": support, "number": "302"}).want(t, 200, "move 202 to Support")
+				// The base still holds the moved device's password: it gets a
+				// new one at the move (#1246)
+				if p := owner.do("POST", "/api/devices/"+h2+"/password/reveal", nil).want(t, 200, "reveal 202").data()["sip_password"]; p == pass2 {
+					t.Error("the moved device keeps the password the Sales base holds")
+				}
+				var audits int
+				if err := db.QueryRow(t.Context(), `SELECT COUNT(*) FROM audit_log WHERE action = 'device.password_regenerated' AND target_id = ? AND details LIKE '%extension_moved%'`, h2).Scan(&audits); err != nil {
+					t.Fatal(err)
+				}
+				if audits != 1 {
+					t.Errorf("%d audit lines for the moved device, want 1", audits)
+				}
 
 				got := mia.do("GET", "/api/phones/"+base, nil).want(t, 200, "the base after the move")
 				hs := got.data()["handsets"].([]any)

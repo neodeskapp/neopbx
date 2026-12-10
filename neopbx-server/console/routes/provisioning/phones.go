@@ -385,6 +385,10 @@ func (h *handlers) update(w http.ResponseWriter, r *http.Request) {
 	}
 	h.audit(r, "phone.updated", updated, map[string]any{"mac": prov.FormatMAC(updated.MAC), "model": updated.Model,
 		"device_id": updated.DeviceID, "model_before": before.Model, "device_id_before": before.DeviceID})
+	// The phone still holds the old device's password (#1246)
+	if before.DeviceID != "" && before.DeviceID != updated.DeviceID {
+		h.endLogin(r, before, before.DeviceID, "phone_device_changed", nil)
+	}
 	code := h.syncRedirect(r, before, updated)
 	if again, err := h.svc.Store.Phone(r.Context(), ph.ID); err == nil {
 		updated = again
@@ -419,6 +423,15 @@ func (h *handlers) remove(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.audit(r, "phone.deleted", ph, map[string]any{"mac": prov.FormatMAC(ph.MAC), "model": ph.Model, "redirect_kept": kept})
+	// A deleted phone can no longer fetch a file without its logins, and
+	// keeps working with them: its own device and each handset's get new
+	// passwords (#1246)
+	if ph.DeviceID != "" {
+		h.endLogin(r, ph, ph.DeviceID, "phone_deleted", nil)
+	}
+	for _, hs := range ph.Handsets {
+		h.endLogin(r, ph, hs.DeviceID, "phone_deleted", map[string]any{"slot": hs.Slot})
+	}
 	kit.OK(w, r, nil)
 }
 
