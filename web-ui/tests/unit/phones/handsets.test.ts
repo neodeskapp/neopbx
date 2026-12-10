@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import en from '../../../../neopbx-server/console/static/files/lang/en.json';
 import { setCsrfToken } from '../../../src/lib/api/client.ts';
 import type { Phone, PhoneModel } from '../../../src/lib/api/phones.ts';
-import { setStrings } from '../../../src/lib/i18n/i18n.svelte.ts';
+import { setStrings } from '#lib/i18n/i18n.svelte.ts';
 import HandsetList from '../../../src/lib/phones/HandsetList.svelte';
 import models from '../../fixtures/phones/models.json';
 import phoneFixture from '../../fixtures/phones/phone.json';
