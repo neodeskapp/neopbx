@@ -242,6 +242,11 @@ func yealinkView(v *Vendor, spec FileSpec, in RenderInput, warn func(string, ...
 		if n > m.Lines {
 			return nil, invalid("lines", "the %s holds %d lines", m.Name, m.Lines)
 		}
+		if used[n] {
+			// Two lines on one account would leave the second login in the
+			// first one's account block
+			return nil, invalid("lines", "the %s has two lines on account %d", m.Name, n)
+		}
 		used[n] = true
 		a := yealinkAccount{N: n, Line: l, Port: p.Server.Port, Transport: transport, SRTP: srtp, Expires: p.Server.RegisterSeconds}
 		if a.Label == "" {

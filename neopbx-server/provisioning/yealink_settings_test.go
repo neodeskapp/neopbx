@@ -119,8 +119,6 @@ var _ = readsFirmwareSettings("yealink", func(t *testing.T, body []byte) []strin
 	return out
 })
 
-// ylAllowed reports whether the model's firmware knows the parameter,
-// with the numbers in it inside the model's ranges.
 // ylDECT are the DECT bases: handset settings (Number Assignment), no
 // lang.gui and no account.X.auto_answer (DECT guide V85.30).
 var ylDECT = map[string]bool{"W70B": true, "W73P": true, "W76P": true, "W79P": true}
@@ -145,6 +143,8 @@ func ylAllowedFor(model string, g yealinkGuideModel, param string) error {
 	return ylAllowed(g, param)
 }
 
+// ylAllowed reports whether the model's firmware knows the parameter,
+// with the numbers in it inside the model's ranges.
 func ylAllowed(g yealinkGuideModel, param string) error {
 	nums := []int{}
 	for _, m := range regexp.MustCompile(`\.([0-9]+)`).FindAllStringSubmatch(param, -1) {
@@ -356,5 +356,28 @@ func TestAW70BHandsetRingsOnItsOwnAccountOnly(t *testing.T) {
 	}
 	if _, ok := lines["lang.gui"]; ok {
 		t.Error("the base has no lang.gui")
+	}
+}
+
+// TestAW70BRefusesTwoLinesOnOneAccount: a line without a handset takes
+// the account of its place, and a handset line naming the same account
+// is refused rather than written into the same account block.
+func TestAW70BRefusesTwoLinesOnOneAccount(t *testing.T) {
+	c, drivers := testDrivers(t)
+	m := c.Model("yealink-w70b")
+	p := sampleProfile(m.ID, "001565aabb70", 1)
+	p.Keys = nil
+	p.Lines = []Line{
+		{Label: "Anna", DisplayName: "Anna Fischer", User: "dev-17", Password: "pw-17", Extension: "201"},
+		{Label: "Lager", DisplayName: "Lager", User: "dev-31", Password: "pw-31", Extension: "231", Handset: 1},
+	}
+	d := drivers["yealink"]
+	for _, spec := range d.Files(m, "001565aabb70") {
+		if spec.Kind != FileConfig || !spec.Secret {
+			continue
+		}
+		if r, err := d.Render(spec, RenderInput{Profile: &p, Model: m, MAC: "001565aabb70"}); err == nil {
+			t.Errorf("%s written with two logins on account 1:\n%s", spec.Name, r.Body)
+		}
 	}
 }
