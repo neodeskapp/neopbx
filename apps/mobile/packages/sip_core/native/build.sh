@@ -86,8 +86,10 @@ macos-arm64)
 	modules="$modules;coreaudio"
 	;;
 windows-x64)
-	cmake_args+=(-A x64 -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+	cmake_args+=(-A x64)
 	openssl_root=${OPENSSL_ROOT_DIR:-"C:/Program Files/OpenSSL"}
+	# The system's OpenSSL DLLs go next to sipcore.dll.
+	openssl_dynamic=1
 	modules="$modules;wasapi"
 	;;
 android-*)
@@ -151,7 +153,8 @@ android-*|ios-*)
 	;;
 esac
 if [ -n "$openssl_root" ]; then
-	cmake_args+=(-DOPENSSL_ROOT_DIR="$(p "$openssl_root")" -DOPENSSL_USE_STATIC_LIBS=TRUE)
+	cmake_args+=(-DOPENSSL_ROOT_DIR="$(p "$openssl_root")")
+	[ "${openssl_dynamic:-0}" = 1 ] || cmake_args+=(-DOPENSSL_USE_STATIC_LIBS=TRUE)
 fi
 
 build() { # name source-dir extra-args...
