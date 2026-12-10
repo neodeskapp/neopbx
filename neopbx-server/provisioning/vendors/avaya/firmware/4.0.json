@@ -1,0 +1,46 @@
+{
+  "name": "4.0 (Open SIP guide, Release 4.0.11)",
+  "sources": [
+    {
+      "title": "Installing and Administering Avaya J100 Series SIP IP Phones in Open SIP (J100Supgrade.txt, 46xxsettings.txt, $MACADDR.txt, settings file syntax, parameter list, PHONEKEY values, models, codecs)",
+      "version": "Release 4.0.11, Issue 1, February 2022",
+      "url": "https://support.avaya.com/css/public/documents/101053965"
+    }
+  ],
+  "settings": [
+    "3PCC_SERVER_MODE",
+    "ADMIN_PASSWORD",
+    "CODEC_PRIORITY",
+    "DAYLIGHT_SAVING_SETTING_MODE",
+    "DSTOFFSET",
+    "DSTSTART",
+    "DSTSTOP",
+    "ENABLE_3PCC_ENVIRONMENT",
+    "FORCE_SIP_EXTENSION",
+    "FORCE_SIP_PASSWORD",
+    "FORCE_SIP_USERNAME",
+    "GET",
+    "GMTOFFSET",
+    "HTTPDIR",
+    "HTTPPORT",
+    "HTTPSRVR",
+    "L2Q",
+    "L2QVLAN",
+    "LANGUAGES",
+    "LLDP_ENABLED",
+    "LOGSRVR",
+    "MEDIAENCRYPTION",
+    "PHONEKEY",
+    "PSTN_VM_NUM",
+    "REGISTERWAIT",
+    "SIPDOMAIN",
+    "SIPREGPROXYPOLICY",
+    "SIP_CONTROLLER_LIST",
+    "SNTPSRVR",
+    "SYSTEM_LANGUAGE",
+    "TLSDIR",
+    "TLSPORT",
+    "TLSSRVR",
+    "TLS_VERSION"
+  ]
+}

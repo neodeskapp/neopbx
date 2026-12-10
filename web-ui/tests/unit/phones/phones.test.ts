@@ -7,6 +7,8 @@ import { FETCH_REASONS } from '../../../src/lib/api/phones.ts';
 import {
 	phoneState,
 	phonesViewFromParams,
+	registrationState,
+	deskPhonePath,
 	phonesViewSearch,
 	readMAC,
 	REASON_KEY,
@@ -97,15 +99,31 @@ describe('the words of the fetch log and of the catalogue', () => {
 	});
 });
 
+describe('a desk phone in the list', () => {
+	test('says whether it is registered', () => {
+		expect(registrationState({ registration: 'online' })).toEqual({ key: 'phones.registered', tone: 'good' });
+		expect(registrationState({ registration: 'offline' }).key).toBe('phones.not_registered');
+		expect(registrationState({ registration: 'unknown' }).key).toBe('phones.registration_unknown');
+	});
+	test('opens a provisioned phone page, else the by-hand values of its device', () => {
+		expect(deskPhonePath({ phone_id: '4', device_id: '9' })).toBe('/admin/devices/phones/4');
+		expect(deskPhonePath({ phone_id: null, device_id: '9' })).toBe('/admin/devices/phones/by-hand/9');
+		expect(deskPhonePath({ phone_id: null, device_id: null })).toBeNull();
+	});
+});
+
 describe('the view in the address', () => {
 	test('reads tab, search, vendor and page and writes them back', () => {
 		const v = phonesViewFromParams(new URLSearchParams('tab=log&q=0004&vendor=snom&page=3'));
-		expect(v).toEqual({ tab: 'log', search: '0004', vendor: 'snom', page: 3 });
+		expect(v).toEqual({ tab: 'log', search: '0004', setup: '', vendor: 'snom', page: 3 });
 		expect(phonesViewSearch(v)).toBe('?tab=log&q=0004&vendor=snom&page=3');
+		const hand = phonesViewFromParams(new URLSearchParams('setup=manual'));
+		expect(hand.setup).toBe('manual');
+		expect(phonesViewSearch(hand)).toBe('?setup=manual');
 	});
 	test('an unknown tab, a bad vendor and page 1 fall back', () => {
-		const v = phonesViewFromParams(new URLSearchParams('tab=admin&vendor=../x&page=-2'));
-		expect(v).toEqual({ tab: 'phones', search: '', vendor: '', page: 1 });
+		const v = phonesViewFromParams(new URLSearchParams('tab=admin&setup=both&vendor=../x&page=-2'));
+		expect(v).toEqual({ tab: 'phones', search: '', setup: '', vendor: '', page: 1 });
 		expect(phonesViewSearch(v)).toBe('');
 	});
 });

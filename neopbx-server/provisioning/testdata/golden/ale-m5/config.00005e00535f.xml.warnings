@@ -1,0 +1,6 @@
+ALE phones take one time server
+set the ALE VLAN and LLDP on the phone
+set the ALE phone book, paging, syslog and firmware on the phone
+set the ALE phone's configuration file polling on the phone
+the ALE guide lists no codes for the call progress tones; set them on the phone
+the ALE guide lists no codes for the display language; set it on the phone

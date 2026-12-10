@@ -15,6 +15,7 @@
  */
 
 import type { Snapshot } from '#lib/softphone/types.ts';
+import { pictureUrl } from '#lib/state/avatars.svelte.ts';
 
 export const USER_STATUSES = ['available', 'away', 'dnd', 'custom_1', 'custom_2'] as const;
 export type UserStatus = (typeof USER_STATUSES)[number];
@@ -38,6 +39,8 @@ export interface RingingCall {
 	call_id: string;
 	number: string;
 	name: string;
+	/** A colleague's profile picture on this server (/api/users/<id>/avatar?v=...): the app shows it on its notification */
+	picture?: string;
 }
 
 export interface RecentNumber {
@@ -203,11 +206,15 @@ export function desktopState(
 	const ringing = s.calls
 		.filter((c) => c.state === 'ringing_in')
 		.slice(-10)
-		.map((c) => ({
-			call_id: safeCallId(c.id),
-			number: plain(c.remote.number, 64),
-			name: plain(nameOf(c.remote.number, c.remote.name), 80)
-		}));
+		.map((c) => {
+			const picture = pictureUrl({ number: c.remote.number });
+			return {
+				call_id: safeCallId(c.id),
+				number: plain(c.remote.number, 64),
+				name: plain(nameOf(c.remote.number, c.remote.name), 80),
+				...(picture ? { picture } : {})
+			};
+		});
 	const in_call = s.calls.some((c) => c.state !== 'ringing_in' && c.state !== 'ended');
 	const active_calls = s.calls
 		.filter((c) => ANSWERED_CALL_STATES.has(c.state))

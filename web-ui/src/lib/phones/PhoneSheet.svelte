@@ -11,6 +11,10 @@
   A phone with a device and a move to another device open the window that
   hands out the SIP password, so a browser session proves the password
   first (withStepUp, StepUpHost on the page; #579).
+  Another phone (any model NeoPBX does not provision) needs only the
+  extension and a name: the sheet makes a desk phone device
+  (POST /api/devices, a step-up first as on a person's page) and hands its
+  SIP login to onbyhand, whose page shows what to type into the phone.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -25,6 +29,7 @@
 		type PhoneModel,
 		type PhoneVendor
 	} from '#lib/api/phones.ts';
+	import { createDevice, type DeviceSecret } from '#lib/api/extensions.ts';
 	import { StepUpCancelled, withStepUp } from '#lib/people/step-up.svelte.ts';
 	import { formatNumber, timeZones } from '#lib/i18n/format.ts';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
@@ -48,9 +53,13 @@
 		vendors: readonly PhoneVendor[];
 		onclose: () => void;
 		onsaved: (phone: Phone) => void;
+		/** Another phone was added, to be set up by hand: its device with the SIP login */
+		onbyhand?: (secret: DeviceSecret) => void;
 	}
 
-	let { phone, models, vendors, onclose, onsaved }: Props = $props();
+	let { phone, models, vendors, onclose, onsaved, onbyhand }: Props = $props();
+	/** The vendor choice of a phone NeoPBX does not provision */
+	const OTHER = 'other';
 	const adding = untrack(() => phone === null);
 
 	let extensions = $state.raw<Extension[]>([]);
@@ -72,6 +81,7 @@
 			model: phone?.model ?? '',
 			mac: phone?.mac ?? '',
 			extension: '',
+			name: '',
 			device_choice: 'existing' as 'existing' | 'new',
 			device: phone?.device_id ?? '',
 			language: phone?.settings.language ?? '',
@@ -79,16 +89,35 @@
 			vlan_id: phone ? String(phone.settings.vlan_id || '') : ''
 		})),
 		validate: (v) => ({
-			model: v.model ? undefined : t('phones.model_required'),
-			mac: readMAC(v.mac) ? undefined : t('phones.mac_invalid'),
+			model: v.vendor === OTHER || v.model ? undefined : t('phones.model_required'),
+			mac: v.vendor === OTHER || readMAC(v.mac) ? undefined : t('phones.mac_invalid'),
+			name: v.vendor === OTHER && !v.name.trim() ? t('phones.name_required') : undefined,
 			extension: adding && !v.extension ? t('phones.extension_required') : undefined,
-			device: adding && v.device_choice === 'existing' && !v.device ? t('phones.device_required') : undefined,
+			device:
+				adding && v.vendor !== OTHER && v.device_choice === 'existing' && !v.device
+					? t('phones.device_required')
+					: undefined,
 			vlan_id:
 				v.vlan_id && !(/^\d{1,4}$/.test(v.vlan_id) && Number(v.vlan_id) <= 4094)
 					? t('phones.vlan_invalid')
 					: undefined
 		}),
 		submit: async (v) => {
+			if (adding && v.vendor === OTHER) {
+				let made: DeviceSecret;
+				try {
+					made = await withStepUp(() =>
+						createDevice({ extension_id: v.extension, name: v.name.trim(), kind: 'desk_phone' })
+					);
+				} catch (err) {
+					if (err instanceof StepUpCancelled) return;
+					throw err;
+				}
+				toast.success(t('phones.byhand_added_done', { name: made.name }));
+				onbyhand?.(made);
+				onclose();
+				return;
+			}
 			const mac = readMAC(v.mac) ?? '';
 			const settings = {
 				...(phone?.settings ?? {}),
@@ -161,7 +190,11 @@
 		return () => ctrl.abort();
 	});
 
-	const vendorOptions = $derived(vendors.map((v) => ({ value: v.id, label: v.name })));
+	const vendorOptions = $derived([
+		...vendors.map((v) => ({ value: v.id, label: v.name })),
+		...(adding ? [{ value: OTHER, label: t('phones.vendor_other') }] : [])
+	]);
+	const other = $derived(adding && form.values.vendor === OTHER);
 	const modelOptions = $derived([
 		{ value: '', label: t('phones.model_pick') },
 		...models.filter((m) => m.vendor === form.values.vendor).map((m) => ({ value: m.id, label: m.name }))
@@ -242,40 +275,46 @@
 						onchange={() => (form.values.model = '')}
 					/>{/snippet}
 			</Field>
-			<Field label={t('phones.model')} error={form.errors.model} width="medium" required>
-				{#snippet children(f)}<Select
-						{...f}
-						options={modelOptions}
-						bind:value={form.values.model}
-					/>{/snippet}
-			</Field>
-			{#if selectedModel}
-				<div class="capabilities">
-					<Facts items={capabilities} label={t('phones.capabilities', { model: selectedModel.name })} />
-				</div>
+			{#if other}
+				<p class="mac-read">{t('phones.byhand_hint')}</p>
+			{:else}
+				<Field label={t('phones.model')} error={form.errors.model} width="medium" required>
+					{#snippet children(f)}<Select
+							{...f}
+							options={modelOptions}
+							bind:value={form.values.model}
+						/>{/snippet}
+				</Field>
+				{#if selectedModel}
+					<div class="capabilities">
+						<Facts items={capabilities} label={t('phones.capabilities', { model: selectedModel.name })} />
+					</div>
+				{/if}
 			{/if}
 		</FormSection>
-		<FormSection title={t('phones.section_mac')}>
-			<Field
-				label={t('phones.mac')}
-				hint={t('phones.mac_hint')}
-				error={form.errors.mac}
-				width="medium"
-				required
-			>
-				{#snippet children(f)}<Input
-						{...f}
-						class="mono"
-						autocomplete="off"
-						spellcheck="false"
-						data-autofocus
-						bind:value={form.values.mac}
-					/>{/snippet}
-			</Field>
-			{#if macPreview && macPreview !== form.values.mac.trim().toLowerCase()}
-				<p class="mac-read">{t('phones.mac_read', { mac: macPreview })}</p>
-			{/if}
-		</FormSection>
+		{#if !other}
+			<FormSection title={t('phones.section_mac')}>
+				<Field
+					label={t('phones.mac')}
+					hint={t('phones.mac_hint')}
+					error={form.errors.mac}
+					width="medium"
+					required
+				>
+					{#snippet children(f)}<Input
+							{...f}
+							class="mono"
+							autocomplete="off"
+							spellcheck="false"
+							data-autofocus
+							bind:value={form.values.mac}
+						/>{/snippet}
+				</Field>
+				{#if macPreview && macPreview !== form.values.mac.trim().toLowerCase()}
+					<p class="mac-read">{t('phones.mac_read', { mac: macPreview })}</p>
+				{/if}
+			</FormSection>
+		{/if}
 		<FormSection title={t('phones.section_device')}>
 			{#if extensionsError}
 				<p class="mac-read">{t('phones.extensions_failed')}</p>
@@ -287,7 +326,16 @@
 						bind:value={form.values.extension}
 					/>{/snippet}
 			</Field>
-			{#if adding && form.values.extension}
+			{#if other}
+				<Field label={t('phones.byhand_name')} error={form.errors.name} width="medium" required>
+					{#snippet children(f)}<Input
+							{...f}
+							autocomplete="off"
+							placeholder={t('phones.byhand_name_placeholder')}
+							bind:value={form.values.name}
+						/>{/snippet}
+				</Field>
+			{:else if adding && form.values.extension}
 				<ChoiceList
 					type="radio"
 					label={t('phones.section_device')}
@@ -296,7 +344,7 @@
 					bind:value={form.values.device_choice}
 				/>
 			{/if}
-			{#if form.values.extension && form.values.device_choice === 'existing' && deviceOptions.length}
+			{#if !other && form.values.extension && form.values.device_choice === 'existing' && deviceOptions.length}
 				<Field label={t('phones.device')} error={form.errors.device}>
 					{#snippet children(f)}<Select
 							{...f}
@@ -314,25 +362,36 @@
 				</p>
 			{/if}
 		</FormSection>
-		<FormSection title={t('phones.section_own')}>
-			<Field label={t('phones.language')} width="medium">
-				{#snippet children(f)}<Select
-						{...f}
-						options={languageOptions}
-						bind:value={form.values.language}
-					/>{/snippet}
-			</Field>
-			<Field label={t('phones.time_zone')} width="host">
-				{#snippet children(f)}<Select
-						{...f}
-						options={zoneOptions}
-						bind:value={form.values.time_zone}
-					/>{/snippet}
-			</Field>
-			<Field label={t('phones.vlan')} hint={t('phones.vlan_hint')} error={form.errors.vlan_id} width="short">
-				{#snippet children(f)}<Input {...f} inputmode="numeric" bind:value={form.values.vlan_id} />{/snippet}
-			</Field>
-		</FormSection>
+		{#if !other}
+			<FormSection title={t('phones.section_own')}>
+				<Field label={t('phones.language')} width="medium">
+					{#snippet children(f)}<Select
+							{...f}
+							options={languageOptions}
+							bind:value={form.values.language}
+						/>{/snippet}
+				</Field>
+				<Field label={t('phones.time_zone')} width="host">
+					{#snippet children(f)}<Select
+							{...f}
+							options={zoneOptions}
+							bind:value={form.values.time_zone}
+						/>{/snippet}
+				</Field>
+				<Field
+					label={t('phones.vlan')}
+					hint={t('phones.vlan_hint')}
+					error={form.errors.vlan_id}
+					width="short"
+				>
+					{#snippet children(f)}<Input
+							{...f}
+							inputmode="numeric"
+							bind:value={form.values.vlan_id}
+						/>{/snippet}
+				</Field>
+			</FormSection>
+		{/if}
 	</form>
 	{#snippet footer()}
 		<Button class="sheet-footer-start" onclick={onclose}>{t('common.cancel')}</Button>

@@ -19,8 +19,15 @@ describe('Settings › Sign-in values', () => {
 			address_max_failures: 30,
 			require_second_factor: false,
 			passkey_sign_in: true,
+			pictures_from_sign_in: true,
 			console_allow_from: []
 		});
+	});
+
+	test('the pictures switch goes back only when it changed', () => {
+		const values = { ...toValues(saved), pictures_from_sign_in: false };
+		expect(toSettings(values, ['pictures_from_sign_in'])).toEqual({ pictures_from_sign_in: false });
+		expect(toSettings(values, ['passkey_sign_in'])).not.toHaveProperty('pictures_from_sign_in');
 	});
 
 	test('the passkey sign-in goes back only when it changed', () => {

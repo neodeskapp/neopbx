@@ -10,6 +10,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { t } from '#lib/i18n/i18n.svelte.ts';
+	import Avatar from './Avatar.svelte';
 	import Pill from './Pill.svelte';
 	import RoundAction from './RoundAction.svelte';
 	import type { RingingView } from './types.ts';
@@ -48,6 +49,7 @@
 	aria-label={t('webcaller.incoming.announce', { name: call.name })}
 >
 	<div class="party">
+		<Avatar name={call.name} number={call.number} size="l" ring pictureOnly />
 		<h2 class="name">{call.name}</h2>
 		{#if call.detail}<p class="meta">{call.detail}</p>{/if}
 		{#if call.line}<p class="line">{call.line}</p>{/if}
@@ -122,6 +124,9 @@
 		margin: auto 0;
 		text-align: center;
 	}
+	.party > :global(.np-avatar) {
+		margin: 0 auto var(--np-space-4);
+	}
 	.name {
 		margin: 0;
 		font: 500 var(--np-size-5) / var(--np-line-5) var(--np-font-display);
@@ -186,6 +191,11 @@
 	.panel .party {
 		margin: 0;
 		text-align: start;
+	}
+	.panel .party > :global(.np-avatar) {
+		width: 48px;
+		height: 48px;
+		margin: 0 0 var(--np-space-3);
 	}
 	.panel .name {
 		font-size: var(--np-size-4);

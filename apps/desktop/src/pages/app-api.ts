@@ -71,6 +71,10 @@ export interface IncomingAlertItem {
 	name: string;
 	multi_system: boolean;
 	other_call_active: boolean;
+	/** The caller's profile picture as a data address, when it has loaded */
+	picture?: string;
+	/** The picture is still loading (main process only) */
+	picture_pending?: string;
 }
 
 export interface LinkPromptPayload {

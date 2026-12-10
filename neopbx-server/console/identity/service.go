@@ -29,6 +29,8 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/housekeeping"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/jobs"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/lifecycle"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/ssrfguard"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 	"github.com/neodeskapp/neopbx/neopbx-server/logging"
 )
@@ -50,6 +52,34 @@ type Service struct {
 	// linked tells an account that a provider's person took it over
 	// (Rules.Linked); set by the routes, which have the mail
 	linked func(ctx context.Context, tx *store.Tx, a authn.Account, provider string, ended lifecycle.Ended) error
+
+	// pictures takes the picture of a sign-in beside it
+	pictures *pictures.Service
+}
+
+// SetPictures sets what takes the provider's and the directory's
+// pictures; nil takes none.
+func (s *Service) SetPictures(p *pictures.Service) { s.pictures = p }
+
+// takePicture takes the person's picture beside the sign-in: the
+// provider's claim through ssrfguard with the provider's allowed
+// networks, or the directory's photo.
+func (s *Service) takePicture(a authn.Account, p Person, networks []string) {
+	if s.pictures == nil || a.ID == 0 {
+		return
+	}
+	switch {
+	case p.Source == authn.SourceOIDC && p.Picture != "":
+		nets, _ := ssrfguard.ParseNetworks(networks)
+		f := pictures.Fetcher{Policy: ssrfguard.Policy{Allowed: nets}}
+		claim := p.Picture
+		s.pictures.Take(a.ID, pictures.SourceProvider, pictures.Ref(pictures.SourceProvider, []byte(claim)),
+			func(ctx context.Context) ([]byte, error) { return f.Fetch(ctx, claim) })
+	case p.Source == authn.SourceLDAP && len(p.Photo) > 0:
+		photo := p.Photo
+		s.pictures.Take(a.ID, pictures.SourceDirectory, pictures.Ref(pictures.SourceDirectory, photo),
+			func(context.Context) ([]byte, error) { return photo, nil })
+	}
 }
 
 // SetLinked sets what tells an account that a provider's person took it

@@ -189,6 +189,25 @@ export function updateUser(id: string, body: UserChange, version?: string): Prom
 	});
 }
 
+/** A person's picture after a change: its version (null without one) and where it came from */
+export const AvatarState = v.object({
+	avatar_version: v.nullable(v.string()),
+	avatar_source: v.picklist(['', 'upload', 'admin', 'provider', 'directory'])
+});
+export type AvatarState = v.InferOutput<typeof AvatarState>;
+
+/** Sets a person's profile picture (account.edit); it counts as their own */
+export function setUserAvatar(id: string, file: Blob): Promise<AvatarState> {
+	return api(wrapped(AvatarState), `/api/users/${encodeURIComponent(id)}/avatar`, {
+		method: 'PUT',
+		body: file
+	});
+}
+
+export function removeUserAvatar(id: string): Promise<AvatarState> {
+	return api(wrapped(AvatarState), `/api/users/${encodeURIComponent(id)}/avatar`, { method: 'DELETE' });
+}
+
 export function deleteUser(id: string): Promise<unknown> {
 	return api(Ok, `/api/users/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

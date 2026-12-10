@@ -95,6 +95,7 @@ import { decideLinkAction } from './links.ts';
 import { hasExternalNetwork, networkFingerprint } from './network.ts';
 import { actionFromNotificationIndex, buildIncomingNotification } from './notifications.ts';
 import { formatDisplayNumber, linkInArgs, numberInText } from './numbers.ts';
+import { fetchPicture, PICTURE_WAIT_MS, pictureDataUrl } from './pictures.ts';
 import type {
 	HidPickerPayload,
 	IncomingAlertItem,
@@ -157,7 +158,7 @@ app.enableSandbox();
 
 const PAGES = path.join(__dirname, 'pages');
 const CSP =
-	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+	"default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 const TYPES: Record<string, string> = {
 	html: 'text/html; charset=utf-8',
 	js: 'text/javascript',
@@ -1583,6 +1584,38 @@ function updateAppMenu(): void {
 	Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
 
+/**
+ * Callers' profile pictures by system and address: the bytes, null when
+ * there is none or it did not load, absent while it loads. An address names
+ * the picture's version, so an entry never goes stale.
+ */
+const pictures = new Map<string, Uint8Array | null>();
+/** When a picture began to load, so a notification waits for it only briefly */
+const pictureSince = new Map<string, number>();
+
+function pictureKey(systemId: string, path: string): string {
+	return `${systemId} ${path}`;
+}
+
+/** The picture of a ringing call: its bytes, null without one, undefined while it loads (and starts loading it). */
+function ringingPicture(h: SystemHost, path: string | undefined): Uint8Array | null | undefined {
+	if (!path) return null;
+	const key = pictureKey(h.system.id, path);
+	if (pictures.has(key)) return pictures.get(key);
+	if (!pictureSince.has(key)) {
+		pictureSince.set(key, Date.now());
+		void fetchPicture((url) => h.session.fetch(url), h.system.origin, path).then((bytes) => {
+			if (pictures.size > 200) pictures.clear();
+			pictures.set(key, bytes);
+			pictureSince.delete(key);
+			syncIncomingNotifications();
+			updateIncomingWindow();
+		});
+		setTimeout(syncIncomingNotifications, PICTURE_WAIT_MS + 50);
+	}
+	return undefined;
+}
+
 function collectRingingAlerts(): IncomingAlertItem[] {
 	const multi = settings.systems.length > 1;
 	const anyInCall = [...hosts.values()].some((h) => !h.offline && h.state?.in_call);
@@ -1591,6 +1624,7 @@ function collectRingingAlerts(): IncomingAlertItem[] {
 		const h = hosts.get(sys.id);
 		if (!h || h.offline || !h.state) continue;
 		for (const r of h.state.ringing) {
+			const picture = ringingPicture(h, r.picture);
 			items.push({
 				system_id: sys.id,
 				system_name: sys.name,
@@ -1598,7 +1632,9 @@ function collectRingingAlerts(): IncomingAlertItem[] {
 				number: r.number,
 				name: r.name,
 				multi_system: multi,
-				other_call_active: anyInCall
+				other_call_active: anyInCall,
+				...(picture ? { picture: pictureDataUrl(picture) } : {}),
+				...(picture === undefined && r.picture ? { picture_pending: pictureKey(sys.id, r.picture) } : {})
 			});
 		}
 	}
@@ -1615,6 +1651,9 @@ function syncIncomingNotifications(): void {
 		currentKeys.add(key);
 		if (activeNotifications.has(key)) continue;
 		if (!Notification.isSupported() || !shouldShowIncomingCall(dndActive)) continue;
+		// A colleague's picture that is still loading: wait for it briefly
+		const since = item.picture_pending ? pictureSince.get(item.picture_pending) : undefined;
+		if (since !== undefined && Date.now() - since < PICTURE_WAIT_MS) continue;
 
 		const payload = buildIncomingNotification({
 			systemId: item.system_id,
@@ -1640,7 +1679,7 @@ function syncIncomingNotifications(): void {
 				timeoutType: payload.timeoutType,
 				closeButtonText: payload.closeButtonText,
 				actions: payload.actions,
-				icon: icon(64)
+				icon: item.picture ? nativeImage.createFromDataURL(item.picture) : icon(64)
 			});
 			notif.on('action', (ev, idx) => {
 				const resolved = typeof ev?.actionIndex === 'number' ? ev.actionIndex : idx;

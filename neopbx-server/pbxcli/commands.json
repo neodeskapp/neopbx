@@ -2521,7 +2521,7 @@
     },
     {
       "name": "users avatars",
-      "summary": "List which accounts have a profile picture.",
+      "summary": "List the accounts with a profile picture whose name you see, with their extension numbers.",
       "route": "GET /api/users/avatars",
       "examples": [
         "neopbx users avatars"
@@ -2529,7 +2529,7 @@
     },
     {
       "name": "users avatar",
-      "summary": "Download an account's profile picture (use --output).",
+      "summary": "Download an account's profile picture, a JPEG or PNG square (use --output).",
       "route": "GET /api/users/{id}/avatar",
       "args": [
         {
@@ -2537,8 +2537,55 @@
           "help": "the account's id, from neopbx users list"
         }
       ],
+      "flags": [
+        {
+          "name": "size",
+          "in": "query",
+          "type": "string",
+          "help": "small (96 pixels) or large (up to 512, the default)",
+          "enum": [
+            "small",
+            "large"
+          ]
+        }
+      ],
       "examples": [
-        "neopbx users avatar 15 --output anna.webp"
+        "neopbx users avatar 15 --output anna.jpg",
+        "neopbx users avatar 15 --size small --output anna-small.jpg"
+      ]
+    },
+    {
+      "name": "users set-avatar",
+      "summary": "Set an account's profile picture from a JPEG, PNG, WebP or GIF file of up to 8 MiB.",
+      "description": "The server cuts the middle square and keeps its own copy without the file's metadata. It wins over the picture from the sign-in provider or the directory until it is removed.",
+      "route": "PUT /api/users/{id}/avatar",
+      "permission": "account.edit",
+      "upload": "*",
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users set-avatar 15 --file anna.jpg"
+      ]
+    },
+    {
+      "name": "users remove-avatar",
+      "summary": "Remove an account's profile picture; the initials show again.",
+      "description": "A picture from the sign-in provider or the directory is not taken again until it changes there.",
+      "route": "DELETE /api/users/{id}/avatar",
+      "permission": "account.edit",
+      "destructive": true,
+      "args": [
+        {
+          "name": "id",
+          "help": "the account's id, from neopbx users list"
+        }
+      ],
+      "examples": [
+        "neopbx users remove-avatar 15 --yes"
       ]
     },
     {
@@ -4068,40 +4115,64 @@
     },
     {
       "name": "phones list",
-      "summary": "List the desk phones.",
-      "route": "GET /api/phones",
+      "summary": "List every desk phone, set up automatically or by hand.",
+      "description": "A phone set up by hand is a desk phone or adapter device of an extension that no provisioned phone uses; neopbx devices create --kind desk_phone adds one, neopbx phones create one NeoPBX provisions. neopbx phones get shows a provisioned one by its phone_id, neopbx phones sip one set up by hand by its device_id.",
+      "route": "GET /api/desk-phones",
       "permission": "device.view",
       "list": true,
       "columns": [
-        "id",
-        "mac",
+        "setup",
+        "extension_number",
+        "device_name",
         "model",
-        "device_id",
-        "redirect"
+        "mac",
+        "registration",
+        "phone_id",
+        "device_id"
       ],
       "flags": [
+        {
+          "name": "setup",
+          "in": "query",
+          "type": "string",
+          "help": "only phones set up this way",
+          "enum": [
+            "automatic",
+            "manual"
+          ]
+        },
         {
           "name": "vendor",
           "in": "query",
           "type": "string",
-          "help": "only this vendor's phones"
-        },
-        {
-          "name": "model",
-          "in": "query",
-          "type": "string",
-          "help": "only this model"
+          "help": "only this vendor's provisioned phones"
         },
         {
           "name": "search",
           "in": "query",
           "type": "string",
-          "help": "only MAC addresses that hold this"
+          "help": "only phones whose MAC address, extension, device or model holds this"
         }
       ],
       "examples": [
         "neopbx phones list",
-        "neopbx phones list --vendor snom --all --value mac"
+        "neopbx phones list --setup manual --all --value device_id"
+      ]
+    },
+    {
+      "name": "phones sip",
+      "summary": "Show what to type into a phone set up by hand, without the password.",
+      "route": "GET /api/devices/{id}/sip",
+      "permission": "device.view",
+      "args": [
+        {
+          "name": "id",
+          "help": "the device's id, from neopbx phones list"
+        }
+      ],
+      "examples": [
+        "neopbx phones sip 9",
+        "neopbx devices password 9 --value sip_password"
       ]
     },
     {
@@ -21817,6 +21888,10 @@
   ],
   "excluded": [
     {
+      "route": "GET /api/phones",
+      "reason": "neopbx phones list lists every desk phone through GET /api/desk-phones; neopbx phones get shows a provisioned one in full."
+    },
+    {
       "route": "POST /api/app/invitation",
       "reason": "The native app calls it with an invitation; neopbx users app-invite makes one."
     },
@@ -22367,6 +22442,14 @@
     {
       "route": "GET /api/voicemail/forward-targets",
       "reason": "Lists enabled voicemail boxes a user without voicemail.view can forward messages to in the caller apps; admins list boxes with neopbx voicemail boxes."
+    },
+    {
+      "route": "PUT /api/me/avatar",
+      "reason": "A person sets their own picture on their profile page in a browser session; with a token, neopbx users set-avatar sets it."
+    },
+    {
+      "route": "DELETE /api/me/avatar",
+      "reason": "A person removes their own picture on their profile page in a browser session; with a token, neopbx users remove-avatar removes it."
     }
   ]
 }

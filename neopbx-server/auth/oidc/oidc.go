@@ -43,8 +43,11 @@ var SigningAlgorithms = []jose.SignatureAlgorithm{
 // Leeway is the clock difference allowed for exp and iat.
 const Leeway = time.Minute
 
-// maxBody is the largest answer read from a provider.
-const maxBody = 1 << 20
+// maxBody is the largest answer read from a provider. A provider may send
+// a person's picture inline in the ID token and the userinfo answer (a
+// data: address of up to about 1.5 MB each), so an answer with one must
+// still fit.
+const maxBody = 4 << 20
 
 // The refusals of a sign-in. Each error of Exchange and Verify wraps one,
 // so the caller can say what went wrong without the details.
