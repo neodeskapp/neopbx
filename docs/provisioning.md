@@ -449,7 +449,9 @@ without a line gets no account and cannot call with somebody else's login. Pairi
 on the base. The DP755 (1.0.3.27) binds the other way round: each account's Account Assignment names
 the handsets it rings on. Account N's Ringing Mode (`P27080` onwards) is its handset's number, and of
 its HS 1 to HS 10 switches (`P31700` onwards, handset blocks 20 numbers apart) only that handset's is
-on. An account without a line is off and rings on no handset.
+on. An account without a line is off and rings on no handset. Every handset gets its name
+(`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
+the template's own `HS N`, so it shows nobody's name from before.
 
 | Rule | Where |
 |---|---|

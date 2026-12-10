@@ -1,6 +1,9 @@
 package provisioning
 
-import "strings"
+import (
+	"strconv"
+	"strings"
+)
 
 // The DP755 (firmware 1.0.3.27) takes 20 accounts and 10 handsets. Unlike
 // the DP750 and DP752, each account has its own SIP settings, and the
@@ -98,18 +101,27 @@ func (c *grandstreamConfig) dp755(m *Model, p *Profile, codecs []string, warn fu
 			c.integer(dp755Assigned+20*(h-1)+a, gsBit(h == hs))
 		}
 	}
+	// Every handset gets a name, so a handset without a line or with a
+	// name too long no longer shows the name of whoever had it before:
+	// the template's own HS N then
+	names := map[int]string{}
 	for _, l := range lines {
 		if l.Handset < 1 || l.Handset > m.DECTHandsets {
 			continue
 		}
 		label := firstString(l.Label, l.Extension)
 		if len(label) > 10 || strings.TrimSpace(label) != label {
-			warn("handset %d's name does not fit the 10 characters the base takes; the base keeps its own", l.Handset)
+			warn("handset %d's name does not fit the 10 characters the base takes; it shows HS %d", l.Handset, l.Handset)
 			continue
 		}
-		if label != "" {
-			c.number(dp755HandsetName+l.Handset-1, label)
+		names[l.Handset] = label
+	}
+	for h := 1; h <= m.DECTHandsets; h++ {
+		name := names[h]
+		if name == "" {
+			name = "HS" + strconv.Itoa(h)
 		}
+		c.number(dp755HandsetName+h-1, name)
 	}
 	warn("pair the handsets on the base; NeoPBX gives each paired handset its account")
 }

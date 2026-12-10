@@ -61,11 +61,71 @@ func TestADP755BindsEachAccountToItsHandset(t *testing.T) {
 			}
 		}
 	}
-	if len(params["P27021"]) != 0 {
-		t.Error("a handset without a line got a name")
+	// A handset without a line shows the template's own name, not the
+	// name of whoever had it before
+	for k, v := range map[string]string{"P27021": "HS2", "P27022": "HS3", "P27028": "HS9"} {
+		if got := one(t, params, k); got != v {
+			t.Errorf("%s = %q, want %q", k, got, v)
+		}
 	}
 	if len(params["P4300"]) != 0 || len(params["P4060"]) != 0 {
 		t.Error("the DP755 got the DP750's handset or shared account settings")
+	}
+}
+
+// TestADP755FileHoldsOnlyTheHandsetsOnTheBase: the file the base fetches
+// carries the login of every handset on the base and of nobody else; after
+// a handset leaves, its login is gone from the next file, the accounts
+// move up and the account left over is off without a password.
+func TestADP755FileHoldsOnlyTheHandsetsOnTheBase(t *testing.T) {
+	e := newTestEnv(t)
+	e.store.AddDevice(Device{ID: "20", DepartmentID: 1, Username: "dev-20", Password: "sip-pass-20", Name: "Carla Weber", Extension: "220", Enabled: true})
+	e.store.AddDevice(Device{ID: "21", DepartmentID: 1, Username: "dev-21", Password: "sip-pass-21", Name: "Dana Roth", Extension: "221", Enabled: true})
+	e.store.AddDevice(Device{ID: "22", DepartmentID: 1, Username: "dev-22", Password: "sip-pass-22", Name: "Ella Berg", Extension: "222", Enabled: true})
+	ph := e.phone("00005e005355", "grandstream-dp755", "17")
+	ph.Handsets = []Handset{{Slot: 4, DeviceID: "20"}, {Slot: 10, DeviceID: "21"}}
+	if err := e.store.UpdatePhone(context.Background(), ph); err != nil {
+		t.Fatal(err)
+	}
+	ph = e.reload(ph.ID)
+	file := "cfg00005e005355.xml"
+	ua := "Grandstream DP755 1.0.3.27 00:00:5E:00:53:55"
+	fetch := func() map[string][]string {
+		t.Helper()
+		got := e.get(e.own(ph, file, ua))
+		if got.status != 200 {
+			t.Fatalf("own file: %d (%s)", got.status, e.lastFetch().Reason)
+		}
+		if strings.Contains(got.body, "sip-pass-22") {
+			t.Error("the file holds the login of a device on no handset")
+		}
+		_, params := grandstreamParameters(t, []byte(got.body))
+		return params
+	}
+	params := fetch()
+	for k, v := range map[string]string{"P406": "sip-pass-20", "P506": "sip-pass-21", "P27081": "4", "P27082": "10"} {
+		if got := one(t, params, k); got != v {
+			t.Errorf("before: %s = %q, want %q", k, got, v)
+		}
+	}
+	ph.Handsets = []Handset{{Slot: 10, DeviceID: "21"}}
+	if err := e.store.UpdatePhone(context.Background(), ph); err != nil {
+		t.Fatal(err)
+	}
+	ph = e.reload(ph.ID)
+	params = fetch()
+	for k, v := range map[string]string{"P404": "dev-21", "P406": "sip-pass-21", "P27081": "10", "P31760": "0", "P31881": "1",
+		"P501": "0", "P506": "", "P27082": "103", "P27023": "HS4"} {
+		if got := one(t, params, k); got != v {
+			t.Errorf("after handset 4 left: %s = %q, want %q", k, got, v)
+		}
+	}
+	for k, vs := range params {
+		for _, v := range vs {
+			if v == "sip-pass-20" {
+				t.Errorf("handset 4's login is still in the file at %s", k)
+			}
+		}
 	}
 }
 
