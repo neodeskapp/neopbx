@@ -1,6 +1,7 @@
 package callflows
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/prompts"
@@ -16,14 +17,47 @@ func catalogueEnv(t *testing.T) Env {
 	return Env{Prompt: PromptsOf(cat), Providers: []string{"phonebook"}}
 }
 
-func TestReadyMadeFlowsCheckCleanButForTheirSecret(t *testing.T) {
+// leftToChoose is what each ready-made flow leaves to the person: the
+// check names these at the step and nothing else.
+var leftToChoose = map[string][]string{
+	"closed_hours":    {"hours schedule_id", "team destination", "mail to"},
+	"holiday":         {"hours schedule_id", "team destination"},
+	"queue_callback":  {"call_back extension_id", "queue destination"},
+	"customer_lookup": {"known destination", "front_desk destination"},
+}
+
+func TestReadyMadeFlowsCheckCleanButForWhatThePersonChooses(t *testing.T) {
 	env := catalogueEnv(t)
 	for _, tpl := range Templates() {
 		_, fs := Check(tpl.Document, env)
+		var left []string
 		for _, f := range fs {
-			if f.Code != FindSecret {
+			switch {
+			case f.Code == FindSecret:
+			case f.Code == FindRequired && f.Severity == SeverityError:
+				left = append(left, f.NodeID+" "+f.Field)
+			default:
 				t.Errorf("%s: %s", tpl.ID, show([]Finding{f}))
 			}
+		}
+		if want := leftToChoose[tpl.ID]; strings.Join(left, ", ") != strings.Join(want, ", ") {
+			t.Errorf("%s leaves %q to choose, want %q", tpl.ID, left, want)
+		}
+	}
+}
+
+// Every ready-made flow and every flow of the sample company reads back
+// as the same document: the designer opens them as they are and saves
+// them unchanged.
+func TestReadyMadeFlowsReadBackUnchanged(t *testing.T) {
+	for _, tpl := range Templates() {
+		raw := tpl.Document.JSON()
+		back, err := ParseDocument(raw)
+		if err != nil {
+			t.Fatalf("%s: %v", tpl.ID, err)
+		}
+		if got := back.JSON(); string(got) != string(raw) {
+			t.Errorf("%s changes when read back:\n%s\n%s", tpl.ID, raw, got)
 		}
 	}
 }

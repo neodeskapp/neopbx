@@ -1,9 +1,8 @@
 /**
  * The call flow designer's logic without DOM: a node's output ports, new
  * nodes with their component's defaults, edits that return a new document
- * (so the editor can undo them), the outline in the order a call meets
- * the nodes, the keyboard's way between nodes on the canvas, and import
- * and export. The rules mirror the server's (callflows.PortsOf); the
+ * (so the editor can undo them), the keyboard's way between nodes on the
+ * canvas, and import and export. The rules mirror the server's (callflows.PortsOf); the
  * server's check decides what is valid.
  */
 
@@ -164,40 +163,6 @@ export function targetOf(doc: FlowDocument, from: string, port: string): string 
 /** The start node's id, or '' */
 export function startOf(doc: FlowDocument): string {
 	return doc.nodes.find((n) => n.type === 'start')?.id ?? '';
-}
-
-export interface OutlineItem {
-	node: FlowNode;
-	/** How deep the node sits in the tree of first visits */
-	depth: number;
-	/** The node and port the outline reached it through; null for the start and unreached nodes */
-	via: { from: string; port: string } | null;
-	/** No call reaches the node */
-	unreached: boolean;
-}
-
-/**
- * The nodes in the order a call meets them: depth first from the start,
- * the ports in their order, each node once; nodes no call reaches last.
- */
-export function outline(doc: FlowDocument, cat: Catalogue | null): OutlineItem[] {
-	const byId = new Map(doc.nodes.map((n) => [n.id, n]));
-	const seen = new Set<string>();
-	const out: OutlineItem[] = [];
-	const visit = (id: string, depth: number, via: OutlineItem['via']) => {
-		const n = byId.get(id);
-		if (!n || seen.has(id)) return;
-		seen.add(id);
-		out.push({ node: n, depth, via, unreached: false });
-		for (const p of portsOf(n, cat)) {
-			const to = targetOf(doc, id, p);
-			if (to) visit(to, depth + 1, { from: id, port: p });
-		}
-	};
-	const start = startOf(doc);
-	if (start) visit(start, 0, null);
-	for (const n of doc.nodes) if (!seen.has(n.id)) out.push({ node: n, depth: 0, via: null, unreached: true });
-	return out;
 }
 
 export type Direction = 'up' | 'down' | 'left' | 'right';

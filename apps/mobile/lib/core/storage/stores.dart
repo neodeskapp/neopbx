@@ -15,6 +15,12 @@ abstract interface class SecretStore {
   Future<void> delete(String key);
 }
 
+/// A [SecretStore] that can say, without asking the person anything,
+/// whether a write would go through now (a keyring that is unlocked).
+abstract interface class SecretStoreLock implements SecretStore {
+  Future<bool> isUnlocked();
+}
+
 /// The system's [SecretStore]: on Linux the Secret Service over D-Bus
 /// ([LinuxSecretStore]), elsewhere [PlatformSecretStore].
 SecretStore platformSecretStore() =>

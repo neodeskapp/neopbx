@@ -1,0 +1,1032 @@
+{
+	"success": true,
+	"data": {
+		"items": [
+			{
+				"id": "closed_hours",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "",
+					"language": "",
+					"variables": [
+						{
+							"name": "message",
+							"type": "string",
+							"default": ""
+						}
+					],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "hours",
+							"type": "office_hours",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"schedule_id": ""
+							}
+						},
+						{
+							"id": "team",
+							"type": "transfer",
+							"label": "",
+							"x": 40,
+							"y": 340,
+							"config": {
+								"target": "destination",
+								"destination": null,
+								"number": ""
+							}
+						},
+						{
+							"id": "closed",
+							"type": "play",
+							"label": "",
+							"x": 320,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "hours.closed"
+									}
+								],
+								"interruptible": false
+							}
+						},
+						{
+							"id": "record",
+							"type": "record",
+							"label": "",
+							"x": 320,
+							"y": 480,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "flow.record_after_tone"
+									}
+								],
+								"variable": "message",
+								"max_seconds": 120,
+								"silence_seconds": 5,
+								"beep": true,
+								"stop_key": "#"
+							}
+						},
+						{
+							"id": "mail",
+							"type": "email",
+							"label": "",
+							"x": 320,
+							"y": 640,
+							"config": {
+								"to": "",
+								"subject": "Message from {{caller.number}}",
+								"body": "{{caller.name}} ({{caller.number}}) left a message: {{message}}"
+							}
+						},
+						{
+							"id": "thanks",
+							"type": "disconnect",
+							"label": "",
+							"x": 320,
+							"y": 800,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "flow.recorded"
+									},
+									{
+										"prompt": "general.goodbye"
+									}
+								]
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "hours"
+						},
+						{
+							"from": "hours",
+							"port": "open",
+							"to": "team"
+						},
+						{
+							"from": "hours",
+							"port": "closed",
+							"to": "closed"
+						},
+						{
+							"from": "hours",
+							"port": "break",
+							"to": "closed"
+						},
+						{
+							"from": "hours",
+							"port": "holiday",
+							"to": "closed"
+						},
+						{
+							"from": "closed",
+							"port": "next",
+							"to": "record"
+						},
+						{
+							"from": "record",
+							"port": "recorded",
+							"to": "mail"
+						},
+						{
+							"from": "record",
+							"port": "empty",
+							"to": "thanks"
+						},
+						{
+							"from": "mail",
+							"port": "sent",
+							"to": "thanks"
+						},
+						{
+							"from": "mail",
+							"port": "failed",
+							"to": "thanks"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			},
+			{
+				"id": "menu",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "",
+					"language": "",
+					"variables": [],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "menu",
+							"type": "menu",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "ivr.welcome"
+									},
+									{
+										"prompt": "ivr.option_sales",
+										"vars": {
+											"key": "'1'"
+										}
+									},
+									{
+										"prompt": "ivr.option_support",
+										"vars": {
+											"key": "'2'"
+										}
+									}
+								],
+								"options": ["1", "2"],
+								"timeout_seconds": 5,
+								"repeats": 2,
+								"max_invalid": 3,
+								"variable": ""
+							}
+						},
+						{
+							"id": "sales",
+							"type": "transfer",
+							"label": "",
+							"x": 40,
+							"y": 360,
+							"config": {
+								"target": "number",
+								"destination": null,
+								"number": "200"
+							}
+						},
+						{
+							"id": "support",
+							"type": "transfer",
+							"label": "",
+							"x": 280,
+							"y": 360,
+							"config": {
+								"target": "number",
+								"destination": null,
+								"number": "201"
+							}
+						},
+						{
+							"id": "goodbye",
+							"type": "disconnect",
+							"label": "",
+							"x": 520,
+							"y": 360,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "general.goodbye"
+									}
+								]
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "menu"
+						},
+						{
+							"from": "menu",
+							"port": "1",
+							"to": "sales"
+						},
+						{
+							"from": "menu",
+							"port": "2",
+							"to": "support"
+						},
+						{
+							"from": "menu",
+							"port": "timeout",
+							"to": "goodbye"
+						},
+						{
+							"from": "menu",
+							"port": "invalid",
+							"to": "goodbye"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			},
+			{
+				"id": "queue_callback",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "",
+					"language": "",
+					"variables": [],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "offer",
+							"type": "menu",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "general.thank_you_for_calling"
+									},
+									{
+										"prompt": "queue.callback_offer",
+										"vars": {
+											"key": "'1'"
+										}
+									}
+								],
+								"options": ["1"],
+								"timeout_seconds": 5,
+								"repeats": 0,
+								"max_invalid": 1,
+								"variable": ""
+							}
+						},
+						{
+							"id": "booked",
+							"type": "play",
+							"label": "",
+							"x": 40,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "queue.callback_registered"
+									}
+								],
+								"interruptible": false
+							}
+						},
+						{
+							"id": "call_back",
+							"type": "make_call",
+							"label": "",
+							"x": 40,
+							"y": 480,
+							"config": {
+								"extension_id": "",
+								"number": "{{caller.number}}",
+								"when": "after_call"
+							}
+						},
+						{
+							"id": "goodbye",
+							"type": "disconnect",
+							"label": "",
+							"x": 40,
+							"y": 620,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "general.goodbye"
+									}
+								]
+							}
+						},
+						{
+							"id": "queue",
+							"type": "transfer",
+							"label": "",
+							"x": 320,
+							"y": 340,
+							"config": {
+								"target": "destination",
+								"destination": null,
+								"number": ""
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "offer"
+						},
+						{
+							"from": "offer",
+							"port": "1",
+							"to": "booked"
+						},
+						{
+							"from": "offer",
+							"port": "timeout",
+							"to": "queue"
+						},
+						{
+							"from": "offer",
+							"port": "invalid",
+							"to": "queue"
+						},
+						{
+							"from": "booked",
+							"port": "next",
+							"to": "call_back"
+						},
+						{
+							"from": "call_back",
+							"port": "next",
+							"to": "goodbye"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			},
+			{
+				"id": "customer_lookup",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "",
+					"language": "",
+					"variables": [
+						{
+							"name": "name",
+							"type": "string",
+							"default": ""
+						},
+						{
+							"name": "company",
+							"type": "string",
+							"default": ""
+						}
+					],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "lookup",
+							"type": "lookup",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"provider": "phonebook",
+								"number": "caller.number",
+								"name_variable": "name",
+								"company_variable": "company"
+							}
+						},
+						{
+							"id": "known",
+							"type": "transfer",
+							"label": "",
+							"x": 40,
+							"y": 340,
+							"config": {
+								"target": "destination",
+								"destination": null,
+								"number": ""
+							}
+						},
+						{
+							"id": "welcome",
+							"type": "play",
+							"label": "",
+							"x": 320,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "general.thank_you_for_calling"
+									}
+								],
+								"interruptible": false
+							}
+						},
+						{
+							"id": "front_desk",
+							"type": "transfer",
+							"label": "",
+							"x": 320,
+							"y": 480,
+							"config": {
+								"target": "destination",
+								"destination": null,
+								"number": ""
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "lookup"
+						},
+						{
+							"from": "lookup",
+							"port": "found",
+							"to": "known"
+						},
+						{
+							"from": "lookup",
+							"port": "not_found",
+							"to": "welcome"
+						},
+						{
+							"from": "welcome",
+							"port": "next",
+							"to": "front_desk"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			},
+			{
+				"id": "holiday",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "",
+					"language": "",
+					"variables": [],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "hours",
+							"type": "office_hours",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"schedule_id": ""
+							}
+						},
+						{
+							"id": "team",
+							"type": "transfer",
+							"label": "",
+							"x": 40,
+							"y": 340,
+							"config": {
+								"target": "destination",
+								"destination": null,
+								"number": ""
+							}
+						},
+						{
+							"id": "holiday",
+							"type": "disconnect",
+							"label": "",
+							"x": 320,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "hours.holiday"
+									},
+									{
+										"prompt": "hours.call_again"
+									}
+								]
+							}
+						},
+						{
+							"id": "closed",
+							"type": "disconnect",
+							"label": "",
+							"x": 600,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "hours.closed"
+									},
+									{
+										"prompt": "hours.call_again"
+									}
+								]
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "hours"
+						},
+						{
+							"from": "hours",
+							"port": "open",
+							"to": "team"
+						},
+						{
+							"from": "hours",
+							"port": "holiday",
+							"to": "holiday"
+						},
+						{
+							"from": "hours",
+							"port": "closed",
+							"to": "closed"
+						},
+						{
+							"from": "hours",
+							"port": "break",
+							"to": "closed"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			},
+			{
+				"id": "order_status",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "",
+					"language": "",
+					"variables": [
+						{
+							"name": "order",
+							"type": "string",
+							"default": ""
+						},
+						{
+							"name": "status",
+							"type": "number",
+							"default": "0"
+						},
+						{
+							"name": "state",
+							"type": "string",
+							"default": ""
+						}
+					],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "ask",
+							"type": "input",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "flow.enter_digits"
+									}
+								],
+								"variable": "order",
+								"min_digits": 4,
+								"max_digits": 10,
+								"stop_key": "#",
+								"timeout_seconds": 5,
+								"digit_timeout_seconds": 3,
+								"repeats": 2,
+								"valid": ""
+							}
+						},
+						{
+							"id": "wait",
+							"type": "play",
+							"label": "",
+							"x": 40,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "flow.please_wait"
+									}
+								],
+								"interruptible": false
+							}
+						},
+						{
+							"id": "shop",
+							"type": "http_request",
+							"label": "",
+							"x": 40,
+							"y": 480,
+							"config": {
+								"method": "GET",
+								"url": "https://shop.example/api/orders/{{order}}",
+								"headers": [
+									{
+										"name": "Authorization",
+										"value": "Bearer {{secret.api_key}}"
+									}
+								],
+								"body": "",
+								"content_type": "",
+								"timeout_ms": 3000,
+								"max_bytes": 65536,
+								"status_variable": "status",
+								"body_variable": "",
+								"extract": [
+									{
+										"variable": "state",
+										"path": "state"
+									}
+								]
+							}
+						},
+						{
+							"id": "shipped",
+							"type": "condition",
+							"label": "",
+							"x": 40,
+							"y": 640,
+							"config": {
+								"branches": [
+									{
+										"id": "shipped",
+										"label": "",
+										"when": "state == 'shipped'"
+									}
+								]
+							}
+						},
+						{
+							"id": "on_its_way",
+							"type": "disconnect",
+							"label": "",
+							"x": 40,
+							"y": 800,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "flow.order_shipped"
+									}
+								]
+							}
+						},
+						{
+							"id": "agent",
+							"type": "transfer",
+							"label": "",
+							"x": 560,
+							"y": 640,
+							"config": {
+								"target": "number",
+								"destination": null,
+								"number": "200"
+							}
+						},
+						{
+							"id": "goodbye",
+							"type": "disconnect",
+							"label": "",
+							"x": 560,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "general.goodbye"
+									}
+								]
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "ask"
+						},
+						{
+							"from": "ask",
+							"port": "valid",
+							"to": "wait"
+						},
+						{
+							"from": "ask",
+							"port": "invalid",
+							"to": "agent"
+						},
+						{
+							"from": "ask",
+							"port": "timeout",
+							"to": "goodbye"
+						},
+						{
+							"from": "wait",
+							"port": "next",
+							"to": "shop"
+						},
+						{
+							"from": "shop",
+							"port": "ok",
+							"to": "shipped"
+						},
+						{
+							"from": "shop",
+							"port": "error",
+							"to": "agent"
+						},
+						{
+							"from": "shipped",
+							"port": "shipped",
+							"to": "on_its_way"
+						},
+						{
+							"from": "shipped",
+							"port": "else",
+							"to": "agent"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			},
+			{
+				"id": "after_hours",
+				"document": {
+					"format": "neopbx.call_flow",
+					"version": 1,
+					"time_zone": "Europe/Berlin",
+					"language": "",
+					"variables": [
+						{
+							"name": "message",
+							"type": "string",
+							"default": ""
+						}
+					],
+					"nodes": [
+						{
+							"id": "start",
+							"type": "start",
+							"label": "",
+							"x": 40,
+							"y": 40,
+							"config": {}
+						},
+						{
+							"id": "open",
+							"type": "date_time",
+							"label": "",
+							"x": 40,
+							"y": 180,
+							"config": {
+								"times": [
+									{
+										"days": [1, 2, 3, 4, 5],
+										"from": "08:00",
+										"to": "18:00"
+									}
+								],
+								"dates": [],
+								"dids": []
+							}
+						},
+						{
+							"id": "office",
+							"type": "transfer",
+							"label": "",
+							"x": 40,
+							"y": 340,
+							"config": {
+								"target": "number",
+								"destination": null,
+								"number": "200"
+							}
+						},
+						{
+							"id": "record",
+							"type": "record",
+							"label": "",
+							"x": 320,
+							"y": 340,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "hours.closed"
+									},
+									{
+										"prompt": "flow.record_after_tone"
+									}
+								],
+								"variable": "message",
+								"max_seconds": 120,
+								"silence_seconds": 5,
+								"beep": true,
+								"stop_key": "#"
+							}
+						},
+						{
+							"id": "mail",
+							"type": "email",
+							"label": "",
+							"x": 320,
+							"y": 500,
+							"config": {
+								"to": "office@example.com",
+								"subject": "Message from {{caller.number}}",
+								"body": "{{caller.name}} ({{caller.number}}) left a message: {{message}}"
+							}
+						},
+						{
+							"id": "thanks",
+							"type": "disconnect",
+							"label": "",
+							"x": 320,
+							"y": 660,
+							"config": {
+								"prompts": [
+									{
+										"prompt": "flow.recorded"
+									},
+									{
+										"prompt": "general.goodbye"
+									}
+								]
+							}
+						}
+					],
+					"edges": [
+						{
+							"from": "start",
+							"port": "next",
+							"to": "open"
+						},
+						{
+							"from": "open",
+							"port": "match",
+							"to": "office"
+						},
+						{
+							"from": "open",
+							"port": "no_match",
+							"to": "record"
+						},
+						{
+							"from": "record",
+							"port": "recorded",
+							"to": "mail"
+						},
+						{
+							"from": "record",
+							"port": "empty",
+							"to": "thanks"
+						},
+						{
+							"from": "mail",
+							"port": "sent",
+							"to": "thanks"
+						},
+						{
+							"from": "mail",
+							"port": "failed",
+							"to": "thanks"
+						}
+					],
+					"limits": {
+						"max_steps": 200,
+						"max_seconds": 3600,
+						"max_requests": 10,
+						"max_mails": 3,
+						"max_calls": 2
+					},
+					"fallback": null
+				}
+			}
+		],
+		"total": 7,
+		"limit": 7,
+		"offset": 0
+	}
+}

@@ -433,6 +433,7 @@ class PhoneSystemsController extends AsyncNotifier<PhoneSystems> {
           keyStore: ref.read(installKeyStoreProvider),
           readStored: () => _repo.appSession(system),
           writeStored: (next) => _repo.saveAppSession(system, next),
+          storeUnlocked: _repo.secretsUnlocked,
           onRevoked: (_, _) async {},
           lock: ref.read(sessionRefreshLockProvider),
         );
@@ -586,6 +587,7 @@ final connectionProvider = FutureProvider.family<ServerConnection?, String>((ref
     keyStore: ref.read(installKeyStoreProvider),
     readStored: () => repo.appSession(system),
     writeStored: (next) => repo.saveAppSession(system, next),
+    storeUnlocked: repo.secretsUnlocked,
     onRevoked: (reason, _) async {
       if (!ref.mounted) return;
       await ref.read(phoneSystemsProvider.notifier).markSignedOut(id, reason: reason);

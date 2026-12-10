@@ -1,63 +1,33 @@
 package astconf
 
 import (
-	_ "embed"
-	"encoding/json"
-	"fmt"
 	"sort"
+
+	"github.com/neodeskapp/neopbx/neopbx-server/numbering"
 )
 
-// emergencyNumbersJSON maps a country (ISO 3166-1 alpha-2) to the numbers
-// that reach its emergency services. Adding a country is a data change.
-//
-//go:embed emergency_numbers.json
-var emergencyNumbersJSON []byte
+// The emergency numbers of a country, and every form people and phones
+// dial them in, come from its number plan (package numbering): the plan is
+// the one list of them, for the engine and for the failsafe.
 
-var emergencyNumbers = mustParseEmergencyNumbers(emergencyNumbersJSON)
-
-func mustParseEmergencyNumbers(b []byte) map[string][]string {
-	m, err := parseEmergencyNumbers(b)
+// emergencyPlan returns the number plan of a country, or nil when there is
+// none.
+func emergencyPlan(country string) *numbering.Plan {
+	p, err := numbering.Get(country)
 	if err != nil {
-		panic(err)
+		return nil
 	}
-	return m
-}
-
-func parseEmergencyNumbers(b []byte) (map[string][]string, error) {
-	var m map[string][]string
-	if err := json.Unmarshal(b, &m); err != nil {
-		return nil, fmt.Errorf("emergency numbers: %w", err)
-	}
-	for country, numbers := range m {
-		if !reCountry.MatchString(country) {
-			return nil, fmt.Errorf("emergency numbers: %q is not a country code", country)
-		}
-		if len(numbers) == 0 {
-			return nil, fmt.Errorf("emergency numbers: %s has no numbers", country)
-		}
-		for _, n := range numbers {
-			if !reEmergencyNumber.MatchString(n) {
-				return nil, fmt.Errorf("emergency numbers: %s: %q is not a number", country, n)
-			}
-		}
-	}
-	return m, nil
-}
-
-// EmergencyCountries returns the countries whose emergency numbers are known.
-func EmergencyCountries() []string {
-	out := make([]string, 0, len(emergencyNumbers))
-	for c := range emergencyNumbers {
-		out = append(out, c)
-	}
-	sort.Strings(out)
-	return out
+	return p
 }
 
 // EmergencyNumbersFor returns the emergency numbers of a country, or nil when
-// the country is not known.
+// the country has no number plan.
 func EmergencyNumbersFor(country string) []string {
-	return append([]string(nil), emergencyNumbers[country]...)
+	p := emergencyPlan(country)
+	if p == nil {
+		return nil
+	}
+	return append([]string(nil), p.EmergencyPlan.Numbers...)
 }
 
 // emergencyNumberSet returns every emergency number of the config: the lists
@@ -72,7 +42,7 @@ func emergencyNumberSet(e Emergency) []string {
 		}
 	}
 	for _, c := range e.Countries {
-		for _, n := range emergencyNumbers[c] {
+		for _, n := range EmergencyNumbersFor(c) {
 			add(n)
 		}
 	}
@@ -80,5 +50,23 @@ func emergencyNumberSet(e Emergency) []string {
 		add(n)
 	}
 	sort.Strings(out)
+	return out
+}
+
+// emergencyAliases returns the other forms of the emergency numbers that
+// the failsafe takes: those of its countries' number plans ("0112",
+// "+49112", "0049112", ...) and the config's own Aliases, which win.
+func emergencyAliases(e Emergency) map[string]string {
+	out := map[string]string{}
+	for _, c := range e.Countries {
+		if p := emergencyPlan(c); p != nil {
+			for a, n := range p.EmergencyAliases() {
+				out[a] = n
+			}
+		}
+	}
+	for a, n := range e.Aliases {
+		out[a] = n
+	}
 	return out
 }

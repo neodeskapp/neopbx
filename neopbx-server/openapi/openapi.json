@@ -78107,7 +78107,7 @@
                 "holiday"
               ]
             },
-            "description": "The state of office hours by schedule id."
+            "description": "The state of office hours by schedule id; a schedule not listed takes its own state at start_at."
           },
           "speech": {
             "type": "string",
