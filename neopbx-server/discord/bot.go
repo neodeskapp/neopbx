@@ -120,8 +120,9 @@ type Bot struct {
 	// leftVoice is closed when Discord confirms that the bot left the
 	// guild's voice channel.
 	leftVoice map[string]chan struct{}
-	// lateLeaves counts, per guild, leaves Discord did not confirm in
-	// time. Discord answers voice state requests in order, so their
+	// lateLeaves counts, per guild, leaves the bot asked for whose
+	// confirmation was not waited for: one Discord did not confirm in
+	// time, or the leave after a join that failed. Discord answers voice state requests in order, so their
 	// confirmation can only come before the bot's next voice state with a
 	// channel: until then, a voice state without a channel is that
 	// confirmation and not a removal of a link that joined since.
@@ -573,7 +574,7 @@ func (b *Bot) joinVoice(ctx context.Context, guild, channel string, rep *daveRep
 	select {
 	case <-j.done:
 	case <-wait.Done():
-		_ = b.gw.voiceState(context.Background(), guild, "")
+		b.leaveUnwatched(guild)
 		return nil, ErrJoinTimeout
 	}
 	b.mu.Lock()
@@ -581,10 +582,21 @@ func (b *Bot) joinVoice(ctx context.Context, guild, channel string, rep *daveRep
 	b.mu.Unlock()
 	vc, err := dialVoice(ctx, p, b.log.With("guild", guild), rep)
 	if err != nil {
-		_ = b.gw.voiceState(context.Background(), guild, "")
+		b.leaveUnwatched(guild)
 		return nil, err
 	}
 	return vc, nil
+}
+
+// leaveUnwatched asks Discord to take the bot out of the guild's voice
+// channel without waiting: its confirmation then counts as the bot's own
+// leave and not as a removal of the guild's link (a link that tried to
+// join again ends as lost, not as removed).
+func (b *Bot) leaveUnwatched(guild string) {
+	b.mu.Lock()
+	b.lateLeaves[guild]++
+	b.mu.Unlock()
+	_ = b.gw.voiceState(context.Background(), guild, "")
 }
 
 // leaveVoice takes the bot out of the server's voice channel and waits
