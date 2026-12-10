@@ -196,7 +196,7 @@ func (v Variant) check() error {
 		(len(v.Media.Codecs) == 0) != slices.Contains(v.Unknown, "/media/codecs") {
 		return fmt.Errorf("media needs codecs with their codec_order, or /media/codecs in unknown")
 	}
-		if (isFalse(v.Media.G722) && slices.Contains(v.Media.Codecs, "g722")) ||
+	if (isFalse(v.Media.G722) && slices.Contains(v.Media.Codecs, "g722")) ||
 		(isFalse(v.Media.Opus) && slices.Contains(v.Media.Codecs, "opus")) {
 		return fmt.Errorf("codec list conflicts with a media capability")
 	}
