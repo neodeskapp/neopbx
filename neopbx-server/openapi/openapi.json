@@ -6612,6 +6612,34 @@
         }
       }
     },
+    "/api/health/alpha": {
+      "get": {
+        "operationId": "getHealthAlpha",
+        "tags": ["system"],
+        "summary": "Answer the name alpha",
+        "description": "A scratch route of the generated-files proof. Needs no sign-in.",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "The name.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/HealthAlpha" }
+                  }
+                }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/openapi.json": {
       "get": {
         "operationId": "getOpenAPI",
@@ -64155,6 +64183,14 @@
             "description": "What went wrong, for people, in the request language."
           },
           "code": { "type": "string", "description": "A stable word in lower case with underscores." }
+        }
+      },
+      "HealthAlpha": {
+        "type": "object",
+        "required": ["name"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "description": "Always alpha." }
         }
       },
       "Health": {

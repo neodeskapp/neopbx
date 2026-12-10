@@ -29,6 +29,7 @@ type handlers struct {
 func Register(d *kit.Deps) {
 	h := &handlers{d: d}
 	d.Router.Get("/api/health", h.health)
+	d.Router.Get("/api/health/alpha", h.alpha)
 	d.Router.Get("/api/openapi.json", h.openAPI)
 	if d.Metrics != nil {
 		d.Router.Get(MetricsPath, h.metrics, h.metricsGate, d.RequirePermission("metrics.view"))
