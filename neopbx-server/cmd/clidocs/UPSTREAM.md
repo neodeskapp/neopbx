@@ -4,8 +4,8 @@ cmd/clidocs is copied from neodeskapp/neodesk `neodesk-server/cmd/clidocs` at co
 
 ## What changed
 
-- It reads pbxcli instead of ndcli; the pages come from pbxcli's Table.Reference, which a test
-  also compares with the copy in docs/cli-reference.
+- It reads pbxcli instead of ndcli; the pages come from pbxcli's Table.Reference. The repository
+  keeps no copy of them; a test runs clidocs into a temporary folder.
 - -out is required, and the .md and .json files in the folder that are no longer part of the
   reference are removed.
 - The output format is NeoDesk's, so the website's cli-reference.ts (a copy of NeoDesk's) reads
