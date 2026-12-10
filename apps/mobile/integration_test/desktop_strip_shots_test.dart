@@ -210,6 +210,9 @@ void main() {
       await until(() => find.byKey(const ValueKey('phone-link-emergency')).evaluate().isNotEmpty, 'link sheet');
       await shot('link-emergency');
       Navigator.of(tester.element(find.byKey(const ValueKey('phone-link-sheet')))).pop();
+      // Folded only once the sheet has slid out, as Esc closes it first.
+      await until(() => find.byKey(const ValueKey('phone-link-sheet')).evaluate().isEmpty, 'sheet closed');
+      await pumpFor(const Duration(milliseconds: 500));
       strip.fold();
     }
   });
