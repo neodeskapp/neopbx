@@ -432,6 +432,25 @@ type fakeSpooler struct {
 	file    string
 	jobs    []uint32
 	content map[uint32]string
+	// linger keeps a written job in the queue, paused again, until Done
+	// takes it out, as Windows keeps a restarted job a while
+	linger bool
+	done   map[uint32]bool
+}
+
+func (f *fakeSpooler) Done(id uint32) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.done == nil {
+		f.done = map[uint32]bool{}
+	}
+	f.done[id] = true
+	for i, j := range f.jobs {
+		if j == id {
+			f.jobs = append(f.jobs[:i:i], f.jobs[i+1:]...)
+		}
+	}
+	return nil
 }
 
 func (f *fakeSpooler) Hold(uint32) error { return nil }
@@ -463,6 +482,10 @@ func (f *fakeSpooler) Release(id uint32) error {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		_ = os.WriteFile(f.file, []byte(f.content[id]), 0o600)
+		if f.linger && !f.done[id] {
+			f.jobs = append(f.jobs, id)
+			return
+		}
 		delete(f.content, id)
 	}()
 	return nil
@@ -591,5 +614,40 @@ func TestJobsPrintedWhileTheAppWasClosedComeOutOneByOne(t *testing.T) {
 		case <-time.After(5 * time.Second):
 			t.Fatalf("%d printouts of 2", len(jobs.List()))
 		}
+	}
+}
+
+// The spooler may keep a job a while after its printout was written: the
+// spool takes it out of the queue and never lets it print twice.
+func TestAPrintoutIsTakenOnceEvenIfTheSpoolerKeepsItsJob(t *testing.T) {
+	dir := t.TempDir()
+	page := pngPage(t, framedPage(8.27, 11.69, SpoolDPI, 1))
+	var mu sync.Mutex
+	var drawn []string
+	jobs := NewJobs()
+	file := filepath.Join(dir, "spool", "printout.pdf")
+	q := &fakeSpooler{file: file, jobs: []uint32{1, 2}, content: map[uint32]string{1: "%PDF one", 2: "%PDF two"}, linger: true}
+	sp := &Spool{File: file, Dir: filepath.Join(dir, "taken"), Jobs: jobs, Queue: q, Tick: 5 * time.Millisecond,
+		Render: func(pdf, out string) ([]string, error) {
+			b, _ := os.ReadFile(pdf)
+			mu.Lock()
+			drawn = append(drawn, string(b))
+			mu.Unlock()
+			f := filepath.Join(out, "page-0000.png")
+			return []string{f}, os.WriteFile(f, page, 0o600)
+		}}
+	stop := make(chan struct{})
+	defer close(stop)
+	go sp.Run(stop)
+	count := func() int { mu.Lock(); defer mu.Unlock(); return len(drawn) }
+	for deadline := time.Now().Add(20 * time.Second); count() < 2 && time.Now().Before(deadline); {
+		time.Sleep(10 * time.Millisecond)
+	}
+	// Time for a second release of a kept job to show
+	time.Sleep(time.Second)
+	mu.Lock()
+	defer mu.Unlock()
+	if strings.Join(drawn, ",") != "%PDF one,%PDF two" {
+		t.Fatalf("drawn %q", drawn)
 	}
 }

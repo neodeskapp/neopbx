@@ -62,6 +62,8 @@ type SpoolQueue interface {
 	Release(id uint32) error
 	// Has reports whether a job is still in the queue.
 	Has(id uint32) (bool, error)
+	// Done takes a job whose printout was taken out of the queue.
+	Done(id uint32) error
 }
 
 // SpoolDPI is the resolution the pages are drawn at: enough for the fax's 204 dpi.
@@ -115,6 +117,9 @@ func (s *Spool) Run(stop <-chan struct{}) {
 	var released uint32
 	var releasedAt, goneAt time.Time
 	var lastErr string
+	// Jobs whose printout was taken: never released again, even while the
+	// spooler still shows them
+	finished := map[uint32]bool{}
 	done := func() {
 		released, goneAt = 0, time.Time{}
 		if gate {
@@ -137,6 +142,12 @@ func (s *Spool) Run(stop <-chan struct{}) {
 			taken <- to
 			if released != 0 {
 				s.log("spool: took the printout of job %d", released)
+				finished[released] = true
+				if gate {
+					if err := s.Queue.Done(released); err != nil {
+						s.log("spool: job %d: %v", released, err)
+					}
+				}
 			}
 			done()
 			continue
@@ -173,8 +184,17 @@ func (s *Spool) Run(stop <-chan struct{}) {
 			}
 			continue
 		}
-		waiting, err := s.Queue.Waiting()
-		if err != nil || len(waiting) == 0 {
+		all, err := s.Queue.Waiting()
+		if err != nil {
+			continue
+		}
+		var waiting []uint32
+		for _, id := range all {
+			if !finished[id] {
+				waiting = append(waiting, id)
+			}
+		}
+		if len(waiting) == 0 {
 			continue
 		}
 		_ = os.MkdirAll(folder, 0o700)

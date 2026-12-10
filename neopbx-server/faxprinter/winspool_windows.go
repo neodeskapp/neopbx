@@ -36,6 +36,7 @@ const (
 	jobControlPause   = 1
 	jobControlResume  = 2
 	jobControlRestart = 4
+	jobControlDelete  = 5
 )
 
 // The job states the queue needs.
@@ -287,6 +288,20 @@ func (q *winQueue) Release(id uint32) error {
 		if j.ID == id && j.Status&jobStatusError != 0 {
 			return p.ControlJob(id, jobControlRestart)
 		}
+	}
+	return nil
+}
+
+// Done deletes a job whose printout the spool took: the spooler may keep a
+// restarted job a while, and it must not print again.
+func (q *winQueue) Done(id uint32) error {
+	p, err := openSpoolPrinter(q.printer(), printerAccessUse)
+	if err != nil {
+		return err
+	}
+	defer p.Close()
+	if err := p.ControlJob(id, jobControlDelete); err != nil && !errors.Is(err, windows.ERROR_INVALID_PARAMETER) {
+		return err
 	}
 	return nil
 }

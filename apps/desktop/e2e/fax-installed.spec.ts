@@ -352,7 +352,10 @@ test('a standard account gets its printer from an administrator once, prints, an
 	test.setTimeout(600_000);
 	test.skip(!win, 'Windows: on macOS a standard account sets the printer up through the system password dialog');
 	const pw = `Fx-${Math.random().toString(36).slice(2, 10)}-9a!`;
-	const program = path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe');
+	// Each account installs the app in its own profile; the runner's install is in an administrator's profile, which a
+	// standard account cannot read, so the account gets the same program where it can
+	const program = path.join('C:\\Users\\Public', 'neopbx-fax-printer.exe');
+	fs.copyFileSync(path.join(path.dirname(exe), 'resources', 'fax-printer', 'neopbx-fax-printer.exe'), program);
 	ps(
 		[
 			`New-LocalUser -Name faxstd -Password (ConvertTo-SecureString '${pw}' -AsPlainText -Force) -PasswordNeverExpires | Out-Null`,
