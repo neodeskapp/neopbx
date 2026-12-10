@@ -14,7 +14,8 @@
 				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
 				"tls_versions": ["1.2", "1.3"],
 				"srtp": true,
-				"files": ["{mac}.cfg"]
+				"files": ["{mac}.cfg"],
+				"min_firmware": null
 			},
 			{
 				"id": "fanvil-x303p",
@@ -28,7 +29,8 @@
 				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
 				"tls_versions": ["1.2", "1.3"],
 				"srtp": true,
-				"files": ["{mac}.cfg"]
+				"files": ["{mac}.cfg"],
+				"min_firmware": null
 			},
 			{
 				"id": "fanvil-x4uv2",
@@ -42,7 +44,8 @@
 				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
 				"tls_versions": ["1.2"],
 				"srtp": true,
-				"files": ["{mac}.cfg"]
+				"files": ["{mac}.cfg"],
+				"min_firmware": null
 			},
 			{
 				"id": "fanvil-x6uv2",
@@ -56,7 +59,8 @@
 				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
 				"tls_versions": ["1.2"],
 				"srtp": true,
-				"files": ["{mac}.cfg"]
+				"files": ["{mac}.cfg"],
+				"min_firmware": null
 			},
 			{
 				"id": "fanvil-v62g",
@@ -70,7 +74,8 @@
 				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
 				"tls_versions": ["1.2"],
 				"srtp": true,
-				"files": ["{mac}.cfg"]
+				"files": ["{mac}.cfg"],
+				"min_firmware": null
 			},
 			{
 				"id": "fanvil-v64",
@@ -84,7 +89,8 @@
 				"codecs": ["opus", "g722", "pcma", "pcmu", "g729"],
 				"tls_versions": ["1.2"],
 				"srtp": true,
-				"files": ["{mac}.cfg"]
+				"files": ["{mac}.cfg"],
+				"min_firmware": null
 			}
 		],
 		"total": 6,

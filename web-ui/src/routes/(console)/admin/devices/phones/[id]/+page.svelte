@@ -451,7 +451,7 @@
 		color: var(--np-amber);
 		font-weight: 500;
 	}
-	.keys-link { 
+	.keys-link {
 		display: inline-flex;
 		align-items: center;
 		min-height: 44px;
