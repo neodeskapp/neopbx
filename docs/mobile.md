@@ -875,6 +875,9 @@ Who else can use the install key and the session on the same computer:
   (`MobileCallService.emergencyToPhoneDialer`, off on a computer, #1098). The phone system routes
   them by its emergency rules ([calling.md](calling.md#emergency-calls)). A phone keeps handing
   them to its own dialer.
+- A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
+  app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
+  hidden, and chat stays in front while the window is visible.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: libwebrtc plays and records the call itself. The tones the phones play through the
