@@ -99,3 +99,31 @@ func TestAHandsetsLoginLeavesTheBasesFile(t *testing.T) {
 		}
 	})
 }
+
+// TestAHandsetsDeviceIsPartOfItsBase: the device of a DECT handset is no
+// desk phone set up by hand in the list of desk phones, and its SIP page
+// names the base it is on.
+func TestAHandsetsDeviceIsPartOfItsBase(t *testing.T) {
+	eachDB(t, func(t *testing.T, db *store.DB) {
+		s := newServerWith(t, db, nil, nil)
+		owner := s.setup()
+		head := defaultDepartment(t, owner)
+		owner.stepUp(ownerPassword)
+		baseDevice := deskDevice(t, owner, head, "201", "Anna Fischer", "desk_phone")
+		handset := deskDevice(t, owner, head, "202", "Carla Weber", "desk_phone")
+		base := owner.do("POST", "/api/phones", map[string]any{"mac": "00005e005302", "model": "grandstream-dp752", "device_id": baseDevice}).
+			want(t, 201, "base").data()["id"].(string)
+		owner.do("PUT", "/api/phones/"+base+"/handsets/2", map[string]any{"device_id": handset}).want(t, 200, "handset 2")
+
+		items, total := deskItems(t, owner, "")
+		if total != 1 || len(items) != 1 || items[0]["phone_id"] != base {
+			t.Errorf("the desk phones with a DECT base: %v", items)
+		}
+		if manual, _ := deskItems(t, owner, "?setup=manual"); len(manual) != 0 {
+			t.Errorf("a handset's device is set up by hand: %v", manual)
+		}
+		if d := owner.do("GET", "/api/devices/"+handset+"/sip", nil).want(t, 200, "the handset's SIP page").data(); d["phone_id"] != base {
+			t.Errorf("the handset's device does not name its base: %v", d)
+		}
+	})
+}
