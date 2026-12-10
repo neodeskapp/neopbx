@@ -1521,6 +1521,27 @@ class AppLocalizationsCs extends AppLocalizations {
   String get desktopCallPageTitle => 'Stránka pro příchozí hovory';
 
   @override
+  String get desktopDock => 'Ukotvit';
+
+  @override
+  String get desktopDockMainScreen => 'Hlavní obrazovka';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Obrazovka $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ukotvit k okraji obrazovky';
+
+  @override
+  String get desktopDockWhere => 'Kde se má NeoPBX ukotvit?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Na obou stranách této obrazovky začínají další monitory. Vyberte obrazovku a okraj.';
+
+  @override
   String get desktopIncomingTitle => 'Příchozí hovor';
 
   @override
@@ -1548,6 +1569,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Otevírat telefonní odkazy (tel:, callto: a sip:) v NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Otevřít složku s protokoly';
 
   @override
   String get desktopOpenSystemSettings => 'Otevřít nastavení systému';

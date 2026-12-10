@@ -887,6 +887,9 @@ Who else can use the install key and the session on the same computer:
   Switzerland), in every form the server takes (`+43 133`, `00112`, `00049 112`).
   `emergency_forms_test.dart` builds those forms from the server's number plans and fails when the
   app misses one.
+- A window without the keyboard focus is on screen: on a computer `inactive` is not leaving the
+  app (`appOnScreen`). There is no app switcher cover, App lock counts only from minimised or
+  hidden, and chat stays in front while the window is visible.
 - CallKit, the telecom framework, push and the car have no desktop part: the call service runs
   without them, and a computer stays registered while the app runs.
 - Sound: the call engine plays and records the call itself. The app's own tones (ring-back, the
@@ -899,8 +902,8 @@ Who else can use the install key and the session on the same computer:
 - **The incoming-call window** (`incomingPopupProvider`, `IncomingPopup`): while the app is in the
   tray, a ringing call turns the window into concept C's small window, 360 by 104, at the lower
   corner on the strip's side, on top of other programs and without taking the keyboard: who
-  calls, their number, the line, Decline and Answer. Answer brings the strip back with the call;
-  Decline, or the call ending, puts the app back in the tray. The runners place it (`popup` on
+  calls, their number, the line, Decline and Answer. Answer brings the window back with the call, in its place, or the
+  strip when it docks; Decline, or the call ending, puts the app back in the tray. The runners place it (`popup` on
   `org.neopbx.app/desktop_window`); GNOME on Wayland places windows itself, so there it opens where
   GNOME puts it.
 - **A ringing call while the window is on the screen but not in front** (`callNotificationsProvider`,
@@ -985,29 +988,45 @@ Who else can use the install key and the session on the same computer:
   and still shows (`SystemDoNotDisturb`, `MobileCallService.mayRing`). Windows: notifications or
   their sounds off. macOS: an active Focus, readable only with Full Disk Access, else taken as
   off. Linux: GNOME's banners off, or KDE Plasma's do not disturb until a time still to come.
-- **The window is the strip** (the owner's concept C): on a computer the router's tabs live in
-  `StripShell` (`lib/features/desktop/strip/`) instead of `HomeShell`. A 76 px strip on a screen
-  edge holds the mark, Call, the favourites with their busy lamps (a click calls, or asks first
-  with "Ask before calling from the strip"), Team, Recent, Voicemail and Chat with their counts,
-  one mark per phone system and Settings. The column beside it (340 px, wider by dragging its
-  outer edge, a list and a detail side by side from 640 px) opens on a call, when the person
-  types or picks a section, and folds 2.5 s after the last call and on Esc; a running call keeps
-  it open, the mark folds it anyway and the strip then shows the call with Hang up. Typing a name
-  or number and Enter calls the first match (`StripController`, `stripMatchesProvider`). Before
-  sign-in the window is a normal 400 by 760 window.
-- **The edge, per system** (`DesktopWindow`, channel `org.neopbx.app/desktop_window`):
+- **A window with the strip** (the owner's concept C, a window by default since P87): on a
+  computer the router's tabs live in `StripShell` (`lib/features/desktop/strip/`) instead of
+  `HomeShell`. The app is a normal window of the system (title bar, taskbar, movable,
+  resizable; first 416 by 720, at least 416 by 480) with a 76 px strip at its side: the mark,
+  Call, the favourites with their busy lamps, Team, Recent, Voicemail and Chat with their counts,
+  one mark per phone system and Settings. The content is always beside it and nothing folds; from
+  716 px wide a section shows its list and the chosen item side by side. Typing a name or number
+  and Enter calls the first match (`StripController`, `stripMatchesProvider`).
+- **Where the window opens** (`lib/features/desktop/window/`): the first time on the screen the
+  pointer is on, fully inside its work area; after that where it was, kept per screen layout
+  (`layoutKey`), brought back on screen when a monitor is gone (`bringOnScreen`). The rules are
+  plain functions with unit tests over monitor layouts, among them the owner's three monitors.
+  The runner reports its screens, the pointer and the frame (`screens`, `pointer`, `frame`,
+  `setFrame` on `org.neopbx.app/desktop_window`); on Wayland it reports none and the system
+  places the window.
+- **The log** (`lib/core/logging/app_log.dart`): `logs/neopbx.log` in the app's folder (Windows
+  `%LOCALAPPDATA%\NeoPBX`, macOS `~/Library/Application Support/org.neopbx.app`, Linux
+  `$XDG_STATE_HOME/neopbx`), rotated at 1 MB with three older files kept: the start with the
+  version, the system and the screens with their bounds and scaling, the window's place, docking,
+  lifecycle changes, how many phone systems are signed in, and uncaught errors. Values under keys
+  that sound like a token, password, secret, number, name, address or mail are dropped, and what
+  still looks like a token, a phone number or a mail address is replaced. Settings, About, "Open
+  log folder" shows the folder.
+- **Docked to a screen edge** (Settings, "Dock to the screen edge", off by default): the strip
+  alone at the edge, which opens into the column on a call, when the person types or picks a
+  section, and folds 2.5 s after the last call and on Esc. Turned on, it docks at an outer edge
+  of the window's screen (`outerEdge`); where another monitor begins at both sides, it asks for
+  the screen and the edge first and docks nowhere before. Turned off, the window comes back
+  where it was. Per system:
 
-  | System | What the window does | The edge kept free |
+  | System | Docked | The edge kept free |
   |---|---|---|
   | Windows | No frame, on top, an app bar (`SHAppBarMessage`, `windows/runner/desktop_window.cpp`); a full-screen app goes over it | Yes, the strip's width |
   | macOS | A borderless window at the `.floating` level on every Space (`DesktopWindowPlugin`) | No: macOS has no way; Settings says other windows can go under it |
-  | Linux, X11 | Folded a dock window with `_NET_WM_STRUT_PARTIAL`, open a normal window without frame on top (some window managers give a dock no keyboard) (`linux/runner/desktop_window.cc`) | Yes, while folded |
-  | Linux, Wayland with layer-shell (KDE Plasma, wlroots) | A layer surface on the edge; `libgtk-layer-shell.so.0` is used when it is installed | Yes, its exclusive zone |
-  | Linux, Wayland on GNOME | A normal narrow window with the strip and the column, always open; Settings says why | No |
+  | Linux, X11 | Folded a dock window with `_NET_WM_STRUT_PARTIAL`, open a normal window without frame on top (`linux/runner/desktop_window.cc`) | Yes, while folded |
+  | Linux, Wayland | Not offered: a layer surface cannot turn back into a window | - |
 
-  `NEOPBX_DOCK=off` in the environment makes it a normal window on any Linux desktop. The edge
-  (left or right) is in Settings, "Screen edge".
-- Settings, "Start and phone links" and "Screen edge", show on a computer only.
+  `NEOPBX_DOCK=off` in the environment turns docking off on any Linux desktop.
+- Settings, "Start and phone links" and "Screen edge", show on a computer only; the dock option only where the system can dock.
 - macOS runs without the App Sandbox and with the microphone entitlement, as the Electron app;
   the builds are unsigned (decision P60).
 

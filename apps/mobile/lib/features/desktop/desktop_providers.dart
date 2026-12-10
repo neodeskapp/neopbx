@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/painting.dart' show Rect;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/providers.dart';
+import '../../core/logging/app_log.dart';
 import '../../core/platform/desktop_links.dart';
 import '../../core/platform/desktop_platform.dart';
 import '../../core/platform/desktop_window.dart';
@@ -18,6 +20,7 @@ import 'shortcuts/global_shortcuts.dart';
 import 'strip/strip_state.dart';
 import 'tray/tray_providers.dart';
 import 'updates/update_providers.dart';
+import 'window/window_place.dart';
 
 /// Starting with the computer and taking links, per system.
 final desktopIntegrationProvider = Provider<DesktopIntegration>((ref) => DesktopIntegration());
@@ -43,6 +46,8 @@ class DesktopSettings {
     this.edge = DockEdge.right,
     this.askBeforeStripCall = false,
     this.columnWidth = StripSize.column,
+    this.dockToEdge = false,
+    this.dockScreen,
   });
 
   /// tel:, callto: and sip: links from other programs come to NeoPBX.
@@ -60,18 +65,29 @@ class DesktopSettings {
   /// The open column's width; wider than [StripSize.split] it splits.
   final int columnWidth;
 
+  /// The strip docks to a screen edge instead of being a window (P87: off
+  /// by default).
+  final bool dockToEdge;
+
+  /// The screen it docks on, by its bounds; null: the window's screen.
+  final Rect? dockScreen;
+
   DesktopSettings copyWith({
     bool? openPhoneLinks,
     bool? startAtSignIn,
     DockEdge? edge,
     bool? askBeforeStripCall,
     int? columnWidth,
+    bool? dockToEdge,
+    Rect? dockScreen,
   }) => DesktopSettings(
     openPhoneLinks: openPhoneLinks ?? this.openPhoneLinks,
     startAtSignIn: startAtSignIn ?? this.startAtSignIn,
     edge: edge ?? this.edge,
     askBeforeStripCall: askBeforeStripCall ?? this.askBeforeStripCall,
     columnWidth: columnWidth ?? this.columnWidth,
+    dockToEdge: dockToEdge ?? this.dockToEdge,
+    dockScreen: dockScreen ?? this.dockScreen,
   );
 }
 
@@ -79,6 +95,16 @@ const _openLinksKey = 'desktop.open_phone_links';
 const _edgeKey = 'desktop.strip_edge';
 const _askKey = 'desktop.strip_ask_before_call';
 const _widthKey = 'desktop.column_width';
+const _dockKey = 'desktop.dock';
+const _dockScreenKey = 'desktop.dock_screen';
+
+String _rectText(Rect r) => '${r.left.round()},${r.top.round()},${r.right.round()},${r.bottom.round()}';
+
+Rect? _rectFrom(String? text) {
+  final v = text?.split(',').map(double.tryParse).toList();
+  if (v == null || v.length != 4 || v.contains(null)) return null;
+  return Rect.fromLTRB(v[0]!, v[1]!, v[2]!, v[3]!);
+}
 
 final desktopSettingsProvider = AsyncNotifierProvider<DesktopSettingsController, DesktopSettings>(
   DesktopSettingsController.new,
@@ -92,6 +118,8 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
     final open = await prefs.getString(_openLinksKey) != 'false';
     final edge = await prefs.getString(_edgeKey) == 'left' ? DockEdge.left : DockEdge.right;
     final ask = await prefs.getString(_askKey) == 'true';
+    final dock = await prefs.getString(_dockKey) == 'true';
+    final dockScreen = _rectFrom(await prefs.getString(_dockScreenKey));
     final width = (int.tryParse(await prefs.getString(_widthKey) ?? '') ?? StripSize.column).clamp(
       StripSize.column,
       1600,
@@ -119,6 +147,33 @@ class DesktopSettingsController extends AsyncNotifier<DesktopSettings> {
       edge: edge,
       askBeforeStripCall: ask,
       columnWidth: width,
+      dockToEdge: dock,
+      dockScreen: dockScreen,
+    );
+  }
+
+  /// Docks the strip to [edge] of [screen] (bounds), or gives the window
+  /// back where it was.
+  Future<void> setDock(bool on, {DockEdge? edge, Rect? screen}) async {
+    final current = await future;
+    final prefs = ref.read(preferencesProvider);
+    if (on && !current.dockToEdge) {
+      // The window's place to come back to, before the strip moves it.
+      final window = ref.read(desktopWindowProvider);
+      final frame = await window.frame();
+      final screens = await window.screens();
+      if (frame != null && screens.isNotEmpty) await prefs.setString(windowPlaceKey(screens), rectText(frame));
+    }
+    await prefs.setString(_dockKey, on ? 'true' : 'false');
+    if (edge != null) await prefs.setString(_edgeKey, edge.name);
+    if (screen != null) await prefs.setString(_dockScreenKey, _rectText(screen));
+    state = AsyncData(current.copyWith(dockToEdge: on, edge: edge, dockScreen: screen));
+    unawaited(
+      appLog?.log('dock', {
+        'on': on,
+        'edge': (edge ?? current.edge).name,
+        'screen': screen == null ? '-' : rectText(screen),
+      }),
     );
   }
 
@@ -187,6 +242,8 @@ void startDesktopIntegration(ProviderContainer container) {
   container.listen(updatesProvider, (_, _) {});
   container.listen(callPageProvider, (_, _) {});
   container.listen(keepAwakeWhileCallingProvider, (_, _) {});
+  // Listened, not read: the window's place is kept while the app runs.
+  container.listen(windowKeeperProvider, (_, _) {});
   if (!kReleaseMode) return;
   unawaited(container.read(desktopSettingsProvider.notifier).registerLinks().catchError((Object _) {}));
 }

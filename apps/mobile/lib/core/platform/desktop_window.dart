@@ -56,6 +56,50 @@ class DockCapabilities {
 
 enum DockEdge { left, right }
 
+/// One screen as the runner sees it, in the runner's units (Windows: the
+/// virtual screen's pixels; macOS and Linux: points), [scale] runner units
+/// per logical pixel of the app.
+@immutable
+class ScreenInfo {
+  const ScreenInfo({required this.bounds, required this.work, this.scale = 1, this.primary = false});
+
+  factory ScreenInfo.fromMap(Map<Object?, Object?> raw) {
+    Rect rect(Object? v) {
+      final l = (v as List<Object?>).cast<num>();
+      return Rect.fromLTRB(l[0].toDouble(), l[1].toDouble(), l[2].toDouble(), l[3].toDouble());
+    }
+
+    return ScreenInfo(
+      bounds: rect(raw['bounds']),
+      work: rect(raw['work']),
+      scale: (raw['scale'] as num?)?.toDouble() ?? 1,
+      primary: raw['primary'] == true,
+    );
+  }
+
+  /// The whole screen.
+  final Rect bounds;
+
+  /// The screen less the taskbar, the dock and the menu bar.
+  final Rect work;
+  final double scale;
+  final bool primary;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ScreenInfo &&
+      other.bounds == bounds &&
+      other.work == work &&
+      other.scale == scale &&
+      other.primary == primary;
+
+  @override
+  int get hashCode => Object.hash(bounds, work, scale, primary);
+
+  @override
+  String toString() => 'ScreenInfo($bounds, work $work, x$scale${primary ? ', primary' : ''})';
+}
+
 /// The desktop window at a screen edge: [dock] places it, [undock] gives it
 /// back its frame.
 abstract interface class DesktopWindow {
@@ -90,6 +134,17 @@ abstract interface class DesktopWindow {
 
   /// Whether the window is on the screen (not hidden in the tray).
   Future<bool> visible();
+  /// The screens, in the runner's units; empty where the system does not
+  /// say where windows are (Wayland).
+  Future<List<ScreenInfo>> screens();
+
+  /// Where the pointer is, in the same units; null where unknown.
+  Future<Offset?> pointer();
+
+  /// The window's frame, in the same units.
+  Future<Rect?> frame();
+
+  Future<void> setFrame(Rect frame);
 }
 
 /// [DesktopWindow] over `org.neopbx.app/desktop_window`, in the runners
@@ -160,15 +215,88 @@ class PlatformDesktopWindow implements DesktopWindow {
       // A host without the runner's channel: the window stays as it is.
     }
   }
+
+  @override
+  Future<List<ScreenInfo>> screens() async {
+    try {
+      final raw = await _channel.invokeMethod<List<Object?>>('screens') ?? const [];
+      return [for (final s in raw) ScreenInfo.fromMap(s! as Map<Object?, Object?>)];
+    } on MissingPluginException {
+      return const [];
+    } on PlatformException {
+      return const [];
+    }
+  }
+
+  @override
+  Future<Offset?> pointer() async {
+    try {
+      final p = (await _channel.invokeMethod<List<Object?>>('pointer'))?.cast<num>();
+      return p == null || p.length < 2 ? null : Offset(p[0].toDouble(), p[1].toDouble());
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<Rect?> frame() async {
+    try {
+      final r = (await _channel.invokeMethod<List<Object?>>('frame'))?.cast<num>();
+      return r == null || r.length < 4
+          ? null
+          : Rect.fromLTRB(r[0].toDouble(), r[1].toDouble(), r[2].toDouble(), r[3].toDouble());
+    } on MissingPluginException {
+      return null;
+    } on PlatformException {
+      return null;
+    }
+  }
+
+  @override
+  Future<void> setFrame(Rect frame) async {
+    try {
+      await _channel.invokeMethod<void>('setFrame', {
+        'left': frame.left.round(),
+        'top': frame.top.round(),
+        'right': frame.right.round(),
+        'bottom': frame.bottom.round(),
+      });
+    } on MissingPluginException {
+      // As above.
+    }
+  }
 }
 
 /// A window that stays where it is: phones and tests.
 class FixedDesktopWindow implements DesktopWindow {
-  FixedDesktopWindow([this.caps = const DockCapabilities(DockMode.window)]);
+  FixedDesktopWindow([this.caps = const DockCapabilities(DockMode.window), this.screenList = const [], this.at]);
 
   final DockCapabilities caps;
+  final List<ScreenInfo> screenList;
   final docks = <({DockEdge edge, int width, int reserve, bool focus})>[];
   int undocks = 0;
+
+  /// The window's frame; every [setFrame] lands here.
+  Rect? at;
+  final frames = <Rect>[];
+  Offset? pointerAt;
+
+  @override
+  Future<List<ScreenInfo>> screens() async => screenList;
+
+  @override
+  Future<Offset?> pointer() async => pointerAt;
+
+  @override
+  Future<Rect?> frame() async => at;
+
+  @override
+  Future<void> setFrame(Rect frame) async {
+    at = frame;
+    frames.add(frame);
+  }
 
   @override
   Future<DockCapabilities> capabilities() async => caps;

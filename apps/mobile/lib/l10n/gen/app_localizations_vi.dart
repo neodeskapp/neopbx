@@ -1522,6 +1522,26 @@ class AppLocalizationsVi extends AppLocalizations {
   String get desktopCallPageTitle => 'Trang cho cuộc gọi đến';
 
   @override
+  String get desktopDock => 'Gắn';
+
+  @override
+  String get desktopDockMainScreen => 'Màn hình chính';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Màn hình $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Gắn vào cạnh màn hình';
+
+  @override
+  String get desktopDockWhere => 'Gắn NeoPBX ở đâu?';
+
+  @override
+  String get desktopDockWhereText => 'Hai bên màn hình này đều có màn hình khác. Hãy chọn màn hình và cạnh.';
+
+  @override
   String get desktopIncomingTitle => 'Cuộc gọi đến';
 
   @override
@@ -1549,6 +1569,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Mở liên kết điện thoại (tel:, callto: và sip:) bằng NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Mở thư mục nhật ký';
 
   @override
   String get desktopOpenSystemSettings => 'Mở cài đặt hệ thống';

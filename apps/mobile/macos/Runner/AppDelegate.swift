@@ -301,6 +301,8 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
   /// The power assertion that keeps the Mac awake during a call.
   private var awake: IOPMAssertionID = 0
   private var saved: (style: NSWindow.StyleMask, level: NSWindow.Level, behavior: NSWindow.CollectionBehavior)?
+  /// The window is the incoming-call window.
+  private var popped = false
 
   static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "org.neopbx.app/desktop_window", binaryMessenger: registrar.messenger)
@@ -314,6 +316,7 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
   private func popup(width: CGFloat, height: CGFloat) {
     guard let w = Self.window, let screen = w.screen ?? NSScreen.main else { return }
     if saved == nil { saved = (w.styleMask, w.level, w.collectionBehavior) }
+    popped = true
     if w.isMiniaturized { w.deminiaturize(nil) }
     w.styleMask = [.borderless]
     w.level = .floating
@@ -327,11 +330,15 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
   private func dock(right: Bool, width: CGFloat, focus: Bool) {
     guard let w = Self.window, let screen = w.screen ?? NSScreen.main else { return }
     self.right = right
-    if saved == nil { saved = (w.styleMask, w.level, w.collectionBehavior) }
-    w.styleMask = [.borderless, .resizable]
-    w.level = .floating
-    w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
-    w.hasShadow = false
+    if saved == nil || popped {
+      if saved == nil { saved = (w.styleMask, w.level, w.collectionBehavior) }
+      popped = false
+      w.styleMask = [.borderless, .resizable]
+      w.contentMinSize = NSSize(width: 1, height: 1)
+      w.level = .floating
+      w.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+      w.hasShadow = false
+    }
     let area = screen.visibleFrame
     let x = right ? area.maxX - width : area.minX
     w.setFrame(NSRect(x: x, y: area.minY, width: width, height: area.height), display: true)
@@ -349,7 +356,26 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
     w.level = s.level
     w.collectionBehavior = s.behavior
     w.hasShadow = true
+    w.contentMinSize = Self.minimum
     saved = nil
+    popped = false
+  }
+
+  /// The smallest the window may be made while it is a window.
+  static let minimum = NSSize(width: 416, height: 480)
+
+  /// macOS counts from the bottom of the menu bar screen; the app's frames
+  /// are [left, top, right, bottom] from its top.
+  private static var top: CGFloat { NSScreen.screens.first?.frame.maxY ?? 0 }
+
+  private static func rect(_ r: NSRect) -> [Double] {
+    [Double(r.minX), Double(top - r.maxY), Double(r.maxX), Double(top - r.minY)]
+  }
+
+  private static func screens() -> [[String: Any]] {
+    NSScreen.screens.enumerated().map { i, s in
+      ["bounds": rect(s.frame), "work": rect(s.visibleFrame), "scale": 1.0, "primary": i == 0]
+    }
   }
 
   func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -412,6 +438,21 @@ final class DesktopWindowPlugin: NSObject, FlutterPlugin {
       Self.closeToTray = false
       result(nil)
       DispatchQueue.main.async { NSApp.terminate(nil) }
+    case "screens":
+      result(Self.screens())
+    case "pointer":
+      let p = NSEvent.mouseLocation
+      result([Double(p.x), Double(Self.top - p.y)])
+    case "frame":
+      guard let w = Self.window else { result(nil); return }
+      result(Self.rect(w.frame))
+    case "setFrame":
+      guard let w = Self.window else { result(nil); return }
+      let args = call.arguments as? [String: Any] ?? [:]
+      func v(_ k: String) -> CGFloat { CGFloat((args[k] as? NSNumber)?.doubleValue ?? 0) }
+      let l = v("left"), t = v("top"), r = v("right"), b = v("bottom")
+      w.setFrame(NSRect(x: l, y: Self.top - b, width: r - l, height: b - t), display: true)
+      result(nil)
     default:
       result(FlutterMethodNotImplemented)
     }

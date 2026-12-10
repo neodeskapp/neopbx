@@ -13,9 +13,10 @@ import 'policy.dart';
 import 'shortcuts/shortcut_settings.dart';
 import 'strip/strip_state.dart';
 import 'updates/update_providers.dart';
+import 'window/window_layout.dart';
 
-/// Settings of the computer: start at sign-in and phone links. Shown on
-/// Windows, macOS and Linux only.
+/// Settings of the computer: start at sign-in, docking to a screen edge and
+/// phone links. Shown on Windows, macOS and Linux only.
 class DesktopSettingsSection extends ConsumerWidget {
   const DesktopSettingsSection({super.key});
 
@@ -35,6 +36,8 @@ class DesktopSettingsSection extends ConsumerWidget {
       DockMode.floating => l10n.desktopStripMacCovers,
       _ => null,
     };
+    final docks = ref.watch(dockCapabilitiesProvider).value?.docks ?? false;
+    final docked = settings.dockToEdge && docks;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -64,28 +67,40 @@ class DesktopSettingsSection extends ConsumerWidget {
               ? null
               : () => unawaited(controller.setStartAtSignIn(!settings.startAtSignIn)),
         ),
-        GroupLabel(l10n.desktopStripEdge),
-        const Hairline(),
-        for (final edge in DockEdge.values)
-          OptionRow(
-            key: ValueKey('desktop-edge-${edge.name}'),
-            title: edge == DockEdge.left ? l10n.desktopStripEdgeLeft : l10n.desktopStripEdgeRight,
-            selected: settings.edge == edge,
-            onPressed: () => unawaited(controller.setEdge(edge)),
+        // Docking only where the system can do it right (P87: off by default).
+        if (docks) ...[
+          GroupLabel(l10n.desktopStripEdge),
+          const Hairline(),
+          LineRow(
+            key: const ValueKey('desktop-dock'),
+            icon: NeoIcons.desktop,
+            label: l10n.desktopDockToEdge,
+            switchValue: docked,
+            onPressed: () => unawaited(docked ? controller.setDock(false) : turnOnDocking(context, ref)),
           ),
-        LineRow(
-          key: const ValueKey('desktop-ask-before-call'),
-          icon: NeoIcons.call,
-          label: l10n.desktopStripAskBeforeCall,
-          switchValue: settings.askBeforeStripCall,
-          onPressed: () => unawaited(controller.setAskBeforeStripCall(!settings.askBeforeStripCall)),
-        ),
-        if (note != null)
-          Padding(
-            key: const ValueKey('desktop-dock-note'),
-            padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
-            child: Text(note, style: NeoText.caption.copyWith(color: context.neo.ink2)),
-          ),
+          if (docked) ...[
+            for (final edge in DockEdge.values)
+              OptionRow(
+                key: ValueKey('desktop-edge-${edge.name}'),
+                title: edge == DockEdge.left ? l10n.desktopStripEdgeLeft : l10n.desktopStripEdgeRight,
+                selected: settings.edge == edge,
+                onPressed: () => unawaited(controller.setEdge(edge)),
+              ),
+            LineRow(
+              key: const ValueKey('desktop-ask-before-call'),
+              icon: NeoIcons.call,
+              label: l10n.desktopStripAskBeforeCall,
+              switchValue: settings.askBeforeStripCall,
+              onPressed: () => unawaited(controller.setAskBeforeStripCall(!settings.askBeforeStripCall)),
+            ),
+            if (note != null)
+              Padding(
+                key: const ValueKey('desktop-dock-note'),
+                padding: const EdgeInsets.symmetric(vertical: NeoSpace.s2),
+                child: Text(note, style: NeoText.caption.copyWith(color: context.neo.ink2)),
+              ),
+          ],
+        ],
         const ShortcutSettings(),
         const CallPageSettingsView(),
         LineRow(
@@ -100,4 +115,81 @@ class DesktopSettingsSection extends ConsumerWidget {
       ],
     );
   }
+}
+
+/// Turns docking on: at an outer edge of the window's screen by itself, or,
+/// where another monitor begins at both sides, after the person picked a
+/// screen and an edge. Nothing docks before.
+Future<void> turnOnDocking(BuildContext context, WidgetRef ref) async {
+  final window = ref.read(desktopWindowProvider);
+  final controller = ref.read(desktopSettingsProvider.notifier);
+  final screens = await window.screens();
+  final frame = await window.frame();
+  if (screens.isEmpty) {
+    await controller.setDock(true);
+    return;
+  }
+  final here = screenAt(screens, frame?.center ?? screens.first.work.center);
+  final edge = outerEdge(screens, here);
+  if (edge != null) {
+    await controller.setDock(true, edge: edge, screen: here.bounds);
+    return;
+  }
+  if (!context.mounted) return;
+  final pick = await pickDockPlace(context, screens, here);
+  if (pick != null) await controller.setDock(true, edge: pick.edge, screen: pick.screen.bounds);
+}
+
+/// Asks for the screen and the edge to dock at.
+Future<({ScreenInfo screen, DockEdge edge})?> pickDockPlace(
+  BuildContext context,
+  List<ScreenInfo> screens,
+  ScreenInfo here,
+) {
+  final l10n = context.l10n;
+  final ordered = [...screens]..sort((a, b) => a.bounds.left.compareTo(b.bounds.left));
+  var screen = here;
+  var edge = outerEdge(screens, here) ?? DockEdge.right;
+  return showNeoSheet<({ScreenInfo screen, DockEdge edge})>(
+    context: context,
+    builder: (sheetContext, bottom) => StatefulBuilder(
+      builder: (context, setState) => NeoSheet(
+        key: const ValueKey('desktop-dock-pick'),
+        title: l10n.desktopDockWhere,
+        bottom: bottom,
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(l10n.desktopDockWhereText, style: NeoText.body.copyWith(color: context.neo.ink2)),
+            const SizedBox(height: NeoSpace.s3),
+            for (final (i, s) in ordered.indexed)
+              OptionRow(
+                key: ValueKey('desktop-dock-screen-$i'),
+                title: s.primary ? l10n.desktopDockMainScreen : l10n.desktopDockScreen('${i + 1}'),
+                subtitle: '${(s.bounds.width / s.scale).round()} × ${(s.bounds.height / s.scale).round()}',
+                selected: s == screen,
+                onPressed: () => setState(() => screen = s),
+              ),
+            const SizedBox(height: NeoSpace.s3),
+            for (final e in DockEdge.values)
+              OptionRow(
+                key: ValueKey('desktop-dock-edge-${e.name}'),
+                title: e == DockEdge.left ? l10n.desktopStripEdgeLeft : l10n.desktopStripEdgeRight,
+                selected: e == edge,
+                onPressed: () => setState(() => edge = e),
+              ),
+          ],
+        ),
+        actions: [
+          NeoButton(
+            key: const ValueKey('desktop-dock-confirm'),
+            label: l10n.desktopDock,
+            kind: NeoButtonKind.lime,
+            onPressed: () => Navigator.of(sheetContext).pop((screen: screen, edge: edge)),
+          ),
+        ],
+      ),
+    ),
+  );
 }

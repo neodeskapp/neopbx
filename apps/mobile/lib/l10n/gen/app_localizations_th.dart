@@ -1519,6 +1519,26 @@ class AppLocalizationsTh extends AppLocalizations {
   String get desktopCallPageTitle => 'หน้าสำหรับสายเรียกเข้า';
 
   @override
+  String get desktopDock => 'ยึด';
+
+  @override
+  String get desktopDockMainScreen => 'จอหลัก';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'จอ $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'ยึดไว้ที่ขอบจอ';
+
+  @override
+  String get desktopDockWhere => 'จะให้ NeoPBX ยึดไว้ที่ใด';
+
+  @override
+  String get desktopDockWhereText => 'มีจอภาพอื่นอยู่ทั้งสองข้างของจอนี้ เลือกจอและขอบ';
+
+  @override
   String get desktopIncomingTitle => 'สายเรียกเข้า';
 
   @override
@@ -1546,6 +1566,9 @@ class AppLocalizationsTh extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'เปิดลิงก์โทรศัพท์ (tel:, callto: และ sip:) ด้วย NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'เปิดโฟลเดอร์บันทึก';
 
   @override
   String get desktopOpenSystemSettings => 'เปิดการตั้งค่าระบบ';

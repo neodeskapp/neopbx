@@ -1520,6 +1520,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get desktopCallPageTitle => 'صفحة للمكالمات الواردة';
 
   @override
+  String get desktopDock => 'إرساء';
+
+  @override
+  String get desktopDockMainScreen => 'الشاشة الرئيسية';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'الشاشة $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'الإرساء على حافة الشاشة';
+
+  @override
+  String get desktopDockWhere => 'أين يُرسى NeoPBX؟';
+
+  @override
+  String get desktopDockWhereText => 'تبدأ شاشات أخرى على جانبي هذه الشاشة. اختر شاشة وحافة.';
+
+  @override
   String get desktopIncomingTitle => 'مكالمة واردة';
 
   @override
@@ -1547,6 +1567,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'افتح روابط الهاتف (tel: و callto: و sip:) باستخدام NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'فتح مجلد السجل';
 
   @override
   String get desktopOpenSystemSettings => 'فتح إعدادات النظام';

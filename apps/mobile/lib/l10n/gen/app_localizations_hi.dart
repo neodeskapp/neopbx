@@ -1523,6 +1523,27 @@ class AppLocalizationsHi extends AppLocalizations {
   String get desktopCallPageTitle => 'आने वाली कॉल के लिए पेज';
 
   @override
+  String get desktopDock => 'डॉक करें';
+
+  @override
+  String get desktopDockMainScreen => 'मुख्य स्क्रीन';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'स्क्रीन $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'स्क्रीन के किनारे पर डॉक करें';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX कहाँ डॉक हो?';
+
+  @override
+  String get desktopDockWhereText =>
+      'इस स्क्रीन के दोनों ओर दूसरे मॉनिटर शुरू होते हैं। एक स्क्रीन और एक किनारा चुनें।';
+
+  @override
   String get desktopIncomingTitle => 'आने वाली कॉल';
 
   @override
@@ -1550,6 +1571,9 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'फ़ोन लिंक (tel:, callto: और sip:) को NeoPBX से खोलें';
+
+  @override
+  String get desktopOpenLogFolder => 'लॉग फ़ोल्डर खोलें';
 
   @override
   String get desktopOpenSystemSettings => 'सिस्टम सेटिंग खोलें';

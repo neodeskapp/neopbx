@@ -1524,6 +1524,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get desktopCallPageTitle => 'Сторінка для вхідних дзвінків';
 
   @override
+  String get desktopDock => 'Закріпити';
+
+  @override
+  String get desktopDockMainScreen => 'Головний екран';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Екран $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Закріпити біля краю екрана';
+
+  @override
+  String get desktopDockWhere => 'Де закріпити NeoPBX?';
+
+  @override
+  String get desktopDockWhereText => 'По обидва боки цього екрана починаються інші монітори. Виберіть екран і край.';
+
+  @override
   String get desktopIncomingTitle => 'Вхідний дзвінок';
 
   @override
@@ -1551,6 +1571,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Відкривати телефонні посилання (tel:, callto: та sip:) у NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Відкрити теку журналу';
 
   @override
   String get desktopOpenSystemSettings => 'Відкрити налаштування системи';

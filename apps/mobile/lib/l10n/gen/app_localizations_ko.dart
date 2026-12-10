@@ -1515,6 +1515,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get desktopCallPageTitle => '수신 전화용 페이지';
 
   @override
+  String get desktopDock => '고정';
+
+  @override
+  String get desktopDockMainScreen => '주 화면';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '화면 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '화면 가장자리에 고정';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX를 어디에 고정할까요?';
+
+  @override
+  String get desktopDockWhereText => '이 화면의 양쪽에 다른 모니터가 있습니다. 화면과 가장자리를 선택하세요.';
+
+  @override
   String get desktopIncomingTitle => '수신 전화';
 
   @override
@@ -1542,6 +1562,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'NeoPBX로 전화 링크(tel:, callto:, sip:) 열기';
+
+  @override
+  String get desktopOpenLogFolder => '로그 폴더 열기';
 
   @override
   String get desktopOpenSystemSettings => '시스템 설정 열기';

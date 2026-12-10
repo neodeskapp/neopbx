@@ -1526,6 +1526,27 @@ class AppLocalizationsRo extends AppLocalizations {
   String get desktopCallPageTitle => 'Pagină pentru apelurile primite';
 
   @override
+  String get desktopDock => 'Ancorează';
+
+  @override
+  String get desktopDockMainScreen => 'Ecranul principal';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ecranul $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ancorează la marginea ecranului';
+
+  @override
+  String get desktopDockWhere => 'Unde să se ancoreze NeoPBX?';
+
+  @override
+  String get desktopDockWhereText =>
+      'De ambele părți ale acestui ecran încep alte monitoare. Alege un ecran și o margine.';
+
+  @override
   String get desktopIncomingTitle => 'Apel primit';
 
   @override
@@ -1553,6 +1574,9 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Deschide linkurile de telefon (tel:, callto: și sip:) cu NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Deschide folderul de jurnale';
 
   @override
   String get desktopOpenSystemSettings => 'Deschide setările sistemului';

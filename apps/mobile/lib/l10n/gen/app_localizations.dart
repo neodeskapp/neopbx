@@ -2845,6 +2845,42 @@ abstract class AppLocalizations {
   /// **'Page for incoming calls'**
   String get desktopCallPageTitle;
 
+  /// Product key mobile.desktop.dock
+  ///
+  /// In en, this message translates to:
+  /// **'Dock'**
+  String get desktopDock;
+
+  /// Product key mobile.desktop.dock_main_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Main screen'**
+  String get desktopDockMainScreen;
+
+  /// Product key mobile.desktop.dock_screen
+  ///
+  /// In en, this message translates to:
+  /// **'Screen {number}'**
+  String desktopDockScreen(String number);
+
+  /// Product key mobile.desktop.dock_to_edge
+  ///
+  /// In en, this message translates to:
+  /// **'Dock to the screen edge'**
+  String get desktopDockToEdge;
+
+  /// Product key mobile.desktop.dock_where
+  ///
+  /// In en, this message translates to:
+  /// **'Where should NeoPBX dock?'**
+  String get desktopDockWhere;
+
+  /// Product key mobile.desktop.dock_where_text
+  ///
+  /// In en, this message translates to:
+  /// **'Other monitors begin at both sides of this screen. Pick a screen and an edge.'**
+  String get desktopDockWhereText;
+
   /// Product key desktop.incoming_title
   ///
   /// In en, this message translates to:
@@ -2898,6 +2934,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open phone links (tel:, callto: and sip:) with NeoPBX'**
   String get desktopOpenLinks;
+
+  /// Product key mobile.desktop.open_log_folder
+  ///
+  /// In en, this message translates to:
+  /// **'Open log folder'**
+  String get desktopOpenLogFolder;
 
   /// Product key mobile.desktop.open_system_settings
   ///

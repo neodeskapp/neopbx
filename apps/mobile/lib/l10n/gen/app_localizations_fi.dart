@@ -1524,6 +1524,26 @@ class AppLocalizationsFi extends AppLocalizations {
   String get desktopCallPageTitle => 'Sivu saapuville puheluille';
 
   @override
+  String get desktopDock => 'Telakoi';
+
+  @override
+  String get desktopDockMainScreen => 'Päänäyttö';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Näyttö $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Telakoi näytön reunaan';
+
+  @override
+  String get desktopDockWhere => 'Mihin NeoPBX telakoidaan?';
+
+  @override
+  String get desktopDockWhereText => 'Tämän näytön molemmin puolin alkaa toinen näyttö. Valitse näyttö ja reuna.';
+
+  @override
   String get desktopIncomingTitle => 'Saapuva puhelu';
 
   @override
@@ -1551,6 +1571,9 @@ class AppLocalizationsFi extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Avaa puhelinlinkit (tel:, callto: ja sip:) NeoPBX:llä';
+
+  @override
+  String get desktopOpenLogFolder => 'Avaa lokikansio';
 
   @override
   String get desktopOpenSystemSettings => 'Avaa järjestelmäasetukset';

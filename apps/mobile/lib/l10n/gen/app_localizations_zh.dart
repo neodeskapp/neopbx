@@ -1515,6 +1515,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get desktopCallPageTitle => '来电页面';
 
   @override
+  String get desktopDock => '停靠';
+
+  @override
+  String get desktopDockMainScreen => '主屏幕';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '屏幕 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '停靠在屏幕边缘';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX 停靠在哪里？';
+
+  @override
+  String get desktopDockWhereText => '此屏幕两侧都连着其他显示器。请选择屏幕和边缘。';
+
+  @override
   String get desktopIncomingTitle => '来电';
 
   @override
@@ -1542,6 +1562,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopOpenLogFolder => '打开日志文件夹';
 
   @override
   String get desktopOpenSystemSettings => '打开系统设置';
@@ -5042,6 +5065,26 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get desktopCallPageTitle => '來電頁面';
 
   @override
+  String get desktopDock => '停靠';
+
+  @override
+  String get desktopDockMainScreen => '主螢幕';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '螢幕 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '停靠在螢幕邊緣';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX 要停靠在哪裡？';
+
+  @override
+  String get desktopDockWhereText => '此螢幕兩側都連著其他顯示器。請選擇螢幕和邊緣。';
+
+  @override
   String get desktopIncomingTitle => '來電';
 
   @override
@@ -5069,6 +5112,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopOpenLogFolder => '開啟記錄檔資料夾';
 
   @override
   String get desktopOpenSystemSettings => '開啟系統設定';

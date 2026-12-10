@@ -1525,6 +1525,26 @@ class AppLocalizationsId extends AppLocalizations {
   String get desktopCallPageTitle => 'Halaman untuk panggilan masuk';
 
   @override
+  String get desktopDock => 'Tambatkan';
+
+  @override
+  String get desktopDockMainScreen => 'Layar utama';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Layar $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Tambatkan ke tepi layar';
+
+  @override
+  String get desktopDockWhere => 'Di mana NeoPBX ditambatkan?';
+
+  @override
+  String get desktopDockWhereText => 'Monitor lain dimulai di kedua sisi layar ini. Pilih layar dan tepi.';
+
+  @override
   String get desktopIncomingTitle => 'Panggilan masuk';
 
   @override
@@ -1552,6 +1572,9 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Buka tautan telepon (tel:, callto:, dan sip:) dengan NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Buka folder log';
 
   @override
   String get desktopOpenSystemSettings => 'Buka pengaturan sistem';

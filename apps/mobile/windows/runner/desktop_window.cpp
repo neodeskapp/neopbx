@@ -2,6 +2,7 @@
 
 #include <flutter/method_channel.h>
 #include <flutter/standard_method_codec.h>
+#include <flutter_windows.h>
 #include <shellapi.h>
 #include <shobjidl.h>
 
@@ -180,10 +181,63 @@ void Popup(int width, int height) {
                SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
 }
 
+// The smallest the window may be made while it is a window (logical).
+constexpr int kMinWidth = 416;
+constexpr int kMinHeight = 480;
+
+EncodableValue RectList(const RECT& r) {
+  return EncodableValue(flutter::EncodableList{EncodableValue(static_cast<int32_t>(r.left)),
+                                               EncodableValue(static_cast<int32_t>(r.top)),
+                                               EncodableValue(static_cast<int32_t>(r.right)),
+                                               EncodableValue(static_cast<int32_t>(r.bottom))});
+}
+
+BOOL CALLBACK AddScreen(HMONITOR monitor, HDC, LPRECT, LPARAM data) {
+  auto* list = reinterpret_cast<flutter::EncodableList*>(data);
+  MONITORINFO info{};
+  info.cbSize = sizeof(info);
+  if (!GetMonitorInfo(monitor, &info)) return TRUE;
+  UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
+  list->push_back(EncodableValue(EncodableMap{
+      {EncodableValue("bounds"), RectList(info.rcMonitor)},
+      {EncodableValue("work"), RectList(info.rcWork)},
+      {EncodableValue("scale"), EncodableValue((dpi == 0 ? 96 : dpi) / 96.0)},
+      {EncodableValue("primary"), EncodableValue((info.dwFlags & MONITORINFOF_PRIMARY) != 0)},
+  }));
+  return TRUE;
+}
+
+// The screens in the virtual screen's pixels, with their scaling.
+EncodableValue Screens() {
+  flutter::EncodableList list;
+  EnumDisplayMonitors(nullptr, nullptr, AddScreen, reinterpret_cast<LPARAM>(&list));
+  return EncodableValue(list);
+}
+
+int IntArg(const EncodableMap* args, const char* name, int fallback);
+
+// Moves the window onto the target's screen first and sizes it after, so a
+// change of scaling between screens (WM_DPICHANGED) does not scale the size
+// that was already worked out for the new screen.
+void SetFrame(int left, int top, int right, int bottom) {
+  HWND hwnd = g_state.window;
+  SetWindowPos(hwnd, nullptr, left, top, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+  SetWindowPos(hwnd, nullptr, left, top, right - left, bottom - top, SWP_NOZORDER | SWP_NOACTIVATE);
+}
+
 const EncodableValue* Arg(const EncodableMap* args, const char* name) {
   if (args == nullptr) return nullptr;
   auto it = args->find(EncodableValue(name));
   return it == args->end() ? nullptr : &it->second;
+}
+
+int IntArg(const EncodableMap* args, const char* name, int fallback) {
+  const auto* v = Arg(args, name);
+  if (v == nullptr) return fallback;
+  if (std::holds_alternative<int32_t>(*v)) return std::get<int32_t>(*v);
+  if (std::holds_alternative<int64_t>(*v)) return static_cast<int>(std::get<int64_t>(*v));
+  if (std::holds_alternative<double>(*v)) return static_cast<int>(std::get<double>(*v));
+  return fallback;
 }
 
 }  // namespace
@@ -286,6 +340,22 @@ void RegisterDesktopWindowChannel(flutter::BinaryMessenger* messenger, HWND wind
       info.dwFlags = method == "flash" ? (FLASHW_ALL | FLASHW_TIMERNOFG) : FLASHW_STOP;
       FlashWindowEx(&info);
       result->Success();
+    } else if (method == "screens") {
+      result->Success(Screens());
+    } else if (method == "pointer") {
+      POINT p{};
+      GetCursorPos(&p);
+      result->Success(EncodableValue(flutter::EncodableList{EncodableValue(static_cast<int32_t>(p.x)),
+                                                            EncodableValue(static_cast<int32_t>(p.y))}));
+    } else if (method == "frame") {
+      RECT rect{};
+      GetWindowRect(g_state.window, &rect);
+      result->Success(RectList(rect));
+    } else if (method == "setFrame") {
+      int left = IntArg(args, "left", 0), top = IntArg(args, "top", 0);
+      SetFrame(left, top, IntArg(args, "right", left + Scale(kMinWidth)),
+               IntArg(args, "bottom", top + Scale(kMinHeight)));
+      result->Success();
     } else {
       result->NotImplemented();
     }
@@ -336,6 +406,14 @@ std::optional<LRESULT> HandleDesktopWindowMessage(HWND window, UINT message, WPA
   if (message == WM_ACTIVATE && g_state.registered) {
     APPBARDATA abd = Data();
     SHAppBarMessage(ABM_ACTIVATE, &abd);
+  }
+  if (message == WM_GETMINMAXINFO && !g_state.registered && g_state.window != nullptr) {
+    // A window keeps room for the strip and its content; docked, the strip
+    // alone is the window.
+    auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+    info->ptMinTrackSize.x = Scale(kMinWidth);
+    info->ptMinTrackSize.y = Scale(kMinHeight);
+    return 0;
   }
   if (message == WM_WINDOWPOSCHANGED && g_state.registered) {
     APPBARDATA abd = Data();

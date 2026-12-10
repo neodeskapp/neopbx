@@ -1527,6 +1527,26 @@ class AppLocalizationsPt extends AppLocalizations {
   String get desktopCallPageTitle => 'Página para chamadas recebidas';
 
   @override
+  String get desktopDock => 'Ancorar';
+
+  @override
+  String get desktopDockMainScreen => 'Ecrã principal';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Ecrã $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Ancorar na margem do ecrã';
+
+  @override
+  String get desktopDockWhere => 'Onde ancorar o NeoPBX?';
+
+  @override
+  String get desktopDockWhereText => 'Há outros monitores dos dois lados deste ecrã. Escolha um ecrã e uma margem.';
+
+  @override
   String get desktopIncomingTitle => 'Chamada recebida';
 
   @override
@@ -1554,6 +1574,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Abrir links de telefone (tel:, callto: e sip:) com o NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Abrir pasta de registos';
 
   @override
   String get desktopOpenSystemSettings => 'Abrir definições do sistema';

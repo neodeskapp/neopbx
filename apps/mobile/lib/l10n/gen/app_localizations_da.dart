@@ -1522,6 +1522,27 @@ class AppLocalizationsDa extends AppLocalizations {
   String get desktopCallPageTitle => 'Side for indgående opkald';
 
   @override
+  String get desktopDock => 'Dok';
+
+  @override
+  String get desktopDockMainScreen => 'Hovedskærm';
+
+  @override
+  String desktopDockScreen(String number) {
+    return 'Skærm $number';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Dok ved skærmkanten';
+
+  @override
+  String get desktopDockWhere => 'Hvor skal NeoPBX dokkes?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Der begynder andre skærme på begge sider af denne skærm. Vælg en skærm og en kant.';
+
+  @override
   String get desktopIncomingTitle => 'Indgående opkald';
 
   @override
@@ -1549,6 +1570,9 @@ class AppLocalizationsDa extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Åbn telefonlinks (tel:, callto: og sip:) med NeoPBX';
+
+  @override
+  String get desktopOpenLogFolder => 'Åbn logmappe';
 
   @override
   String get desktopOpenSystemSettings => 'Åbn systemindstillinger';

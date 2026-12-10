@@ -1515,6 +1515,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get desktopCallPageTitle => '着信用のページ';
 
   @override
+  String get desktopDock => 'ドッキング';
+
+  @override
+  String get desktopDockMainScreen => 'メイン画面';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '画面 $number';
+  }
+
+  @override
+  String get desktopDockToEdge => '画面の端にドッキング';
+
+  @override
+  String get desktopDockWhere => 'NeoPBX をどこにドッキングしますか？';
+
+  @override
+  String get desktopDockWhereText => 'この画面の両側に別のモニターがあります。画面と端を選んでください。';
+
+  @override
   String get desktopIncomingTitle => '着信';
 
   @override
@@ -1542,6 +1562,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => '電話リンク (tel:、callto:、sip:) を NeoPBX で開く';
+
+  @override
+  String get desktopOpenLogFolder => 'ログフォルダーを開く';
 
   @override
   String get desktopOpenSystemSettings => 'システム設定を開く';

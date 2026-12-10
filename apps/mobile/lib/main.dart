@@ -1,19 +1,60 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app/app.dart';
 import 'app/providers.dart';
+import 'core/api/http_api_caller.dart' show appVersion;
 import 'core/licences.dart';
+import 'core/logging/app_log.dart';
+import 'core/platform/desktop_platform.dart';
 import 'core/storage/stores.dart';
 import 'features/car/car_wiring.dart';
 import 'features/desktop/desktop_providers.dart';
+import 'features/desktop/strip/strip_state.dart';
+import 'features/desktop/window/window_place.dart';
 import 'features/push/push_providers.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerFontLicences();
   final container = createAppContainer();
+  // On a computer the window opens in its place before its first frame, so
+  // it does not jump (P87).
+  if (isDesktopPlatform) {
+    startAppLog(desktopAppDirectory());
+    final window = container.read(desktopWindowProvider);
+    final screens = await window.screens();
+    unawaited(
+      appLog?.log('start', {
+        'version': appVersion,
+        'system': '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+        'screens': [
+          for (final s in screens)
+            '${s.bounds.left.round()},${s.bounds.top.round()},${s.bounds.width.round()}x${s.bounds.height.round()}'
+                '@${s.scale}${s.primary ? '*' : ''}',
+        ].join(' '),
+      }),
+    );
+    await placeWindowAtStart(window, container.read(preferencesProvider));
+    // Window or docked strip is known before the first frame: no switch.
+    await Future.wait<Object?>([
+      container.read(dockCapabilitiesProvider.future),
+      container.read(desktopSettingsProvider.future),
+    ]).timeout(const Duration(seconds: 3)).catchError((Object _) => <Object?>[]);
+  }
   runApp(UncontrolledProviderScope(container: container, child: const NeoPbxApp()));
+  if (isDesktopPlatform) {
+    AppLifecycleListener(onStateChange: (state) => unawaited(appLog?.log('lifecycle', {'state': state.name})));
+    container.listen(phoneSystemsProvider, (_, next) {
+      final systems = next.value?.systems ?? const [];
+      unawaited(
+        appLog?.log('phone systems', {'count': systems.length, 'signed_in': systems.where((s) => s.signedIn).length}),
+      );
+    });
+  }
 }
 
 /// The app's providers with the platform's stores. A push may start the app

@@ -1527,6 +1527,27 @@ class AppLocalizationsHu extends AppLocalizations {
   String get desktopCallPageTitle => 'Oldal a bejövő hívásokhoz';
 
   @override
+  String get desktopDock => 'Rögzítés';
+
+  @override
+  String get desktopDockMainScreen => 'Fő képernyő';
+
+  @override
+  String desktopDockScreen(String number) {
+    return '$number. képernyő';
+  }
+
+  @override
+  String get desktopDockToEdge => 'Rögzítés a képernyő széléhez';
+
+  @override
+  String get desktopDockWhere => 'Hova rögzüljön a NeoPBX?';
+
+  @override
+  String get desktopDockWhereText =>
+      'Ennek a képernyőnek mindkét oldalán másik monitor kezdődik. Válassz képernyőt és szélt.';
+
+  @override
   String get desktopIncomingTitle => 'Bejövő hívás';
 
   @override
@@ -1554,6 +1575,9 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get desktopOpenLinks => 'Telefonhivatkozások (tel:, callto: és sip:) megnyitása a NeoPBX-szel';
+
+  @override
+  String get desktopOpenLogFolder => 'Naplómappa megnyitása';
 
   @override
   String get desktopOpenSystemSettings => 'Rendszerbeállítások megnyitása';

@@ -1,14 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart' show Size;
+import 'package:flutter/painting.dart' show Rect, Size;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart';
 import '../../../core/platform/desktop_platform.dart';
 import '../../../core/platform/desktop_window.dart';
 import '../../calls/call_providers.dart';
 import '../../calls/call_state.dart';
 import '../desktop_providers.dart';
+import '../window/window_place.dart';
 
 /// The sizes of concept C (lead/neopbx desktop concept "Strip").
 abstract final class StripSize {
@@ -157,21 +159,38 @@ final dockCapabilitiesProvider = FutureProvider<DockCapabilities>(
 
 final desktopWindowProvider = Provider<DesktopWindow>((ref) => const PlatformDesktopWindow());
 
-/// Keeps the window at its edge as wide as the strip says. Started by the
-/// strip shell; a normal window (no docking) is left to the person.
-final stripWindowProvider = Provider<void>((ref) {
+/// The strip docks to a screen edge: the system can, and the person turned
+/// it on (P87: a window by default).
+final stripDockedProvider = Provider<bool>((ref) {
   final caps = ref.watch(dockCapabilitiesProvider).value;
-  if (caps == null || !caps.docks) return;
+  final settings = ref.watch(desktopSettingsProvider).value;
+  return (caps?.docks ?? false) && (settings?.dockToEdge ?? false);
+});
+
+/// Keeps the docked window at its edge as wide as the strip says, on the
+/// screen the person picked. A window that does not dock is left to the
+/// person.
+final stripWindowProvider = Provider<void>((ref) {
+  if (!ref.watch(stripDockedProvider)) return;
   final strip = ref.watch(stripProvider);
   // The incoming-call window places itself (incomingPopupProvider).
   if (strip.popup) return;
   final settings = ref.watch(desktopSettingsProvider).value ?? const DesktopSettings();
+  final window = ref.read(desktopWindowProvider);
   final width = strip.expanded ? StripSize.strip + settings.columnWidth : StripSize.strip;
-  unawaited(
-    ref
-        .read(desktopWindowProvider)
-        .dock(edge: settings.edge, width: width, reserve: StripSize.strip, focus: strip.expanded),
-  );
+  unawaited(() async {
+    final target = settings.dockScreen;
+    if (target != null) {
+      // The runner docks on the window's screen: move it there first.
+      final screens = await window.screens();
+      final frame = await window.frame();
+      final on = screens.where((s) => s.bounds == target).firstOrNull;
+      if (on != null && frame != null && !on.bounds.contains(frame.center)) {
+        await window.setFrame(Rect.fromCenter(center: on.work.center, width: frame.width, height: frame.height));
+      }
+    }
+    await window.dock(edge: settings.edge, width: width, reserve: StripSize.strip, focus: strip.expanded);
+  }());
 });
 
 /// The incoming-call window's size, as concept C draws it.
@@ -199,6 +218,13 @@ Future<void> _followCall(Ref ref, CallViewState? prev, CallViewState? next) asyn
     await window.popup(width: popupSize.width.round(), height: popupSize.height.round());
   } else if (!ringing && popped) {
     strip.setPopup(false);
+    // A window that does not dock gets its frame and place back; a docked
+    // one takes its edge again when it shows.
+    if (!ref.read(stripDockedProvider)) {
+      await window.undock();
+      final place = await windowPlace(window, ref.read(preferencesProvider));
+      if (place != null) await window.setFrame(place);
+    }
     if (next != null) {
       await window.show();
       strip.show(StripSection.call);
