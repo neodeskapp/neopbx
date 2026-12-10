@@ -16,6 +16,7 @@
  *   app -> page   onSystemEvent(fn)       suspend, resume, lock, unlock, network, dnd
  */
 
+import { isPicturePath } from './pictures.ts';
 import { SYSTEM_ID_RE, type SystemsSnapshot, type SystemSummary } from './systems.ts';
 import type { TrayStatus } from './tray-model.ts';
 
@@ -69,6 +70,8 @@ export interface RingingCall {
 	call_id: string;
 	number: string;
 	name: string;
+	/** The caller's profile picture on the system's server, when a colleague calls (pictures.ts) */
+	picture?: string;
 }
 
 export interface RecentNumber {
@@ -135,10 +138,11 @@ function readCallList(v: unknown): RingingCall[] | null {
 			typeof r.call_id !== 'string' ||
 			!ID.test(r.call_id) ||
 			!text(r.number, 64) ||
-			!text(r.name, 80)
+			!text(r.name, 80) ||
+			(r.picture !== undefined && !isPicturePath(r.picture))
 		)
 			return null;
-		out.push({ call_id: r.call_id, number: r.number, name: r.name });
+		out.push({ call_id: r.call_id, number: r.number, name: r.name, ...(r.picture ? { picture: r.picture } : {}) });
 	}
 	return out;
 }

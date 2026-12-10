@@ -69,7 +69,7 @@
 			unavailable={p.mark === 'dnd'}
 			onpick={() => onpick({ number: c.number, name: c.name })}
 		>
-			{#snippet start()}<Avatar name={c.name} size="s" />{/snippet}
+			{#snippet start()}<Avatar name={c.name} number={c.number} size="s" />{/snippet}
 			{#snippet sub()}<PresenceMark mark={p.mark} label={t(p.key)} />{/snippet}
 			{#snippet end()}{c.number}{/snippet}
 		</Option>

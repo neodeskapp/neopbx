@@ -1,15 +1,24 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'linux_secret_store.dart';
 
 /// Secrets: the session cookies of each phone system. On iOS the keychain
 /// (this device only, after the first unlock, so an incoming call can read
 /// it on a locked phone); on Android values encrypted with a key in the
-/// Android keystore.
+/// Android keystore. On a computer: the login keychain on macOS, the
+/// Credential Manager's DPAPI on Windows, the secret service on Linux.
 abstract interface class SecretStore {
   Future<String?> read(String key);
   Future<void> write(String key, String value);
   Future<void> delete(String key);
 }
+
+/// The system's [SecretStore]: on Linux the Secret Service over D-Bus
+/// ([LinuxSecretStore]), elsewhere [PlatformSecretStore].
+SecretStore platformSecretStore() =>
+    defaultTargetPlatform == TargetPlatform.linux ? LinuxSecretStore() : PlatformSecretStore();
 
 /// [SecretStore] in the system's secure storage.
 class PlatformSecretStore implements SecretStore {
@@ -17,6 +26,9 @@ class PlatformSecretStore implements SecretStore {
     : _storage = const FlutterSecureStorage(
         iOptions: IOSOptions(accessibility: KeychainAccessibility.first_unlock_this_device),
         aOptions: AndroidOptions(),
+        // The data protection keychain needs a signed app with a team
+        // (P60: the desktop app is unsigned); the login keychain does not.
+        mOptions: MacOsOptions(usesDataProtectionKeychain: false),
       );
 
   final FlutterSecureStorage _storage;

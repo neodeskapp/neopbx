@@ -24,6 +24,8 @@ export const AccountSettings = v.object({
 	your_address: v.string(),
 	/** A passkey may sign in without a username or password */
 	passkey_sign_in: v.boolean(),
+	/** People's pictures come from the sign-in provider and the directory */
+	pictures_from_sign_in: v.boolean(),
 	/** The console's address as people reach it; '' uses each request's address */
 	public_url: v.string()
 });

@@ -1472,6 +1472,29 @@ class AppLocalizationsZh extends AppLocalizations {
   String get deleteLabel => '删除';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '来自 $scheme 链接';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '请先添加电话系统，然后重新打开链接。';
+
+  @override
+  String get desktopLinkPrefill => '填入拨号盘';
+
+  @override
+  String get desktopLinkTitle => '通过电话链接拨号';
+
+  @override
+  String get desktopOpenLinks => '使用 NeoPBX 打开电话链接（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopStartAtSignIn => '登录这台电脑时启动 NeoPBX';
+
+  @override
+  String get desktopStartTitle => '启动和电话链接';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '再次呼叫 $name，$number';
   }
@@ -2601,6 +2624,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get signInMustEnrol => '你的电话系统要求先设置第二因素。请在网页控制台中设置，然后在这里登录。';
+
+  @override
+  String get signInNoKeyring => '这台电脑没有可安全保存登录信息的密钥环。请设置 GNOME Keyring 或 KWallet 后重试。';
 
   @override
   String get signInNoMethods => '此电话系统未提供适用于此应用的登录方式。';
@@ -4789,6 +4815,29 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get deleteLabel => '刪除';
 
   @override
+  String desktopLinkFrom(String scheme) {
+    return '來自 $scheme 連結';
+  }
+
+  @override
+  String get desktopLinkNoSystem => '請先新增電話系統，再重新開啟連結。';
+
+  @override
+  String get desktopLinkPrefill => '填入撥號盤';
+
+  @override
+  String get desktopLinkTitle => '透過電話連結撥號';
+
+  @override
+  String get desktopOpenLinks => '使用 NeoPBX 開啟電話連結（tel:、callto: 和 sip:）';
+
+  @override
+  String get desktopStartAtSignIn => '登入這台電腦時啟動 NeoPBX';
+
+  @override
+  String get desktopStartTitle => '啟動和電話連結';
+
+  @override
   String dialCallAgain(String name, String number) {
     return '再次撥打給 $name，$number';
   }
@@ -5918,6 +5967,9 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get signInMustEnrol => '你的電話系統要求先設定第二因素。請在網頁主控台設定，然後在這裡登入。';
+
+  @override
+  String get signInNoKeyring => '這台電腦沒有可安全保存登入資訊的鑰匙圈。請設定 GNOME Keyring 或 KWallet 後再試一次。';
 
   @override
   String get signInNoMethods => '這個電話系統未提供適用於此 App 的登入方式。';

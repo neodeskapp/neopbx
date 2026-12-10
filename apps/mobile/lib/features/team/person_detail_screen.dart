@@ -11,6 +11,7 @@ import '../../l10n/l10n.dart';
 import '../calls/call_providers.dart';
 import '../dialpad/number_format.dart';
 import '../shell/home_shell.dart';
+import 'pictures.dart';
 import 'team_models.dart';
 import 'team_providers.dart';
 
@@ -235,7 +236,7 @@ class _PersonDetailBodyState extends ConsumerState<PersonDetailBody> {
         if (widget.showTitle)
           Row(
             children: [
-              Avatar(name: person.name, size: AvatarSize.medium, ringing: person.ringing),
+              PersonAvatar(name: person.name, number: person.number, size: AvatarSize.medium, ringing: person.ringing),
               const SizedBox(width: NeoSpace.s3),
               Expanded(
                 child: PageTitle(
@@ -250,7 +251,7 @@ class _PersonDetailBodyState extends ConsumerState<PersonDetailBody> {
             padding: const EdgeInsets.only(bottom: NeoSpace.s2),
             child: Row(
               children: [
-                Avatar(name: person.name, size: AvatarSize.small, ringing: person.ringing),
+                PersonAvatar(name: person.name, number: person.number, size: AvatarSize.small, ringing: person.ringing),
                 const SizedBox(width: NeoSpace.s3),
                 Expanded(
                   child: PresenceLabel(kind: person.presenceKind, label: presenceText),

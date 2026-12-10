@@ -15,6 +15,10 @@ from anywhere at run time.
 
 ## The desktop app
 
+The native desktop app is being built in `apps/mobile` with Flutter (docs/mobile.md, "The
+desktop app"). This Electron app stays the shipped desktop app until the native one does
+everything it does.
+
 Electron 45, because WebRTC must behave the same on every system. The app hosts one or more
 NeoPBX servers' web callers (`/phone`, [web-caller.md](web-caller.md)) in coordinated desktop
 windows while calls, media, contacts and history stay in the web caller.

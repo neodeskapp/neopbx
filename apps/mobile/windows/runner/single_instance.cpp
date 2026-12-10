@@ -1,0 +1,157 @@
+#include "single_instance.h"
+
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
+#include <memory>
+#include <optional>
+
+namespace {
+
+using flutter::EncodableList;
+using flutter::EncodableMap;
+using flutter::EncodableValue;
+
+// "NP": marks the WM_COPYDATA of a second NeoPBX start.
+constexpr ULONG_PTR kCopyDataTag = 0x4E50;
+constexpr wchar_t kMutexName[] = L"Local\\org.neopbx.app";
+constexpr wchar_t kWindowClass[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
+constexpr wchar_t kWindowTitle[] = L"NeoPBX";
+
+std::vector<std::string> g_start_arguments;
+std::unique_ptr<flutter::MethodChannel<EncodableValue>> g_channel;
+// Links that came before Dart asked for the start's ("start"): Dart listens
+// from then on.
+std::vector<std::string> g_pending;
+bool g_dart_listens = false;
+HANDLE g_mutex = nullptr;
+
+EncodableList Links(const std::vector<std::string>& arguments) {
+  EncodableList out;
+  for (const auto& a : arguments) {
+    // Switches (--hidden, the tool's flags) are no links.
+    if (a.rfind("--", 0) == 0 || a.empty()) continue;
+    out.push_back(EncodableValue(a));
+  }
+  return out;
+}
+
+std::string Utf8(const std::wstring& wide) {
+  if (wide.empty()) return std::string();
+  int size = WideCharToMultiByte(CP_UTF8, 0, wide.data(),
+                                 static_cast<int>(wide.size()), nullptr, 0,
+                                 nullptr, nullptr);
+  std::string out(size, '\0');
+  WideCharToMultiByte(CP_UTF8, 0, wide.data(), static_cast<int>(wide.size()),
+                      out.data(), size, nullptr, nullptr);
+  return out;
+}
+
+std::wstring Wide(const std::string& utf8) {
+  if (utf8.empty()) return std::wstring();
+  int size = MultiByteToWideChar(CP_UTF8, 0, utf8.data(),
+                                 static_cast<int>(utf8.size()), nullptr, 0);
+  std::wstring out(size, L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, utf8.data(), static_cast<int>(utf8.size()),
+                      out.data(), size);
+  return out;
+}
+
+void Deliver(const std::vector<std::string>& arguments) {
+  EncodableList links = Links(arguments);
+  if (links.empty()) return;
+  if (!g_channel || !g_dart_listens) {
+    for (const auto& l : links) g_pending.push_back(std::get<std::string>(l));
+    return;
+  }
+  g_channel->InvokeMethod("onLinks",
+                          std::make_unique<EncodableValue>(std::move(links)));
+}
+
+}  // namespace
+
+bool ForwardToRunningInstance(const std::vector<std::string>& arguments) {
+  g_mutex = CreateMutexW(nullptr, FALSE, kMutexName);
+  if (GetLastError() != ERROR_ALREADY_EXISTS) return false;
+  // The first start may still be making its window: wait for it a moment.
+  HWND running = nullptr;
+  for (int i = 0; i < 50 && !running; i++) {
+    running = FindWindowW(kWindowClass, kWindowTitle);
+    if (!running) Sleep(100);
+  }
+  if (!running) return false;
+  // Arguments as UTF-16, each ended by a NUL.
+  std::wstring payload;
+  for (const auto& a : arguments) {
+    payload += Wide(a);
+    payload.push_back(L'\0');
+  }
+  COPYDATASTRUCT data{};
+  data.dwData = kCopyDataTag;
+  data.cbData = static_cast<DWORD>(payload.size() * sizeof(wchar_t));
+  data.lpData = payload.data();
+  DWORD pid = 0;
+  GetWindowThreadProcessId(running, &pid);
+  // The running app may come to the front: this start is what the person
+  // just did.
+  AllowSetForegroundWindow(pid);
+  SendMessageTimeoutW(running, WM_COPYDATA, 0, reinterpret_cast<LPARAM>(&data),
+                      SMTO_ABORTIFHUNG, 5000, nullptr);
+  return true;
+}
+
+void SetStartArguments(const std::vector<std::string>& arguments) {
+  g_start_arguments = arguments;
+}
+
+bool StartedHidden() {
+  for (const auto& a : g_start_arguments) {
+    if (a == "--hidden") return true;
+  }
+  return false;
+}
+
+void RegisterDesktopLinksChannel(flutter::BinaryMessenger* messenger) {
+  g_channel = std::make_unique<flutter::MethodChannel<EncodableValue>>(
+      messenger, "org.neopbx.app/desktop_links",
+      &flutter::StandardMethodCodec::GetInstance());
+  g_channel->SetMethodCallHandler(
+      [](const flutter::MethodCall<EncodableValue>& call,
+         std::unique_ptr<flutter::MethodResult<EncodableValue>> result) {
+        if (call.method_name() == "start") {
+          EncodableList links = Links(g_start_arguments);
+          for (const auto& l : g_pending) links.push_back(EncodableValue(l));
+          g_pending.clear();
+          g_dart_listens = true;
+          result->Success(EncodableValue(EncodableMap{
+              {EncodableValue("links"), EncodableValue(std::move(links))},
+              {EncodableValue("hidden"), EncodableValue(StartedHidden())},
+          }));
+          return;
+        }
+        result->NotImplemented();
+      });
+}
+
+bool HandleSecondStart(HWND window, LPARAM lparam) {
+  auto* data = reinterpret_cast<COPYDATASTRUCT*>(lparam);
+  if (!data || data->dwData != kCopyDataTag) return false;
+  const wchar_t* text = static_cast<const wchar_t*>(data->lpData);
+  size_t count = data->cbData / sizeof(wchar_t);
+  std::vector<std::string> arguments;
+  std::wstring current;
+  for (size_t i = 0; i < count; i++) {
+    if (text[i] == L'\0') {
+      arguments.push_back(Utf8(current));
+      current.clear();
+    } else {
+      current.push_back(text[i]);
+    }
+  }
+  // The person started the app again: show it.
+  if (IsIconic(window)) ShowWindow(window, SW_RESTORE);
+  ShowWindow(window, SW_SHOW);
+  SetForegroundWindow(window);
+  Deliver(arguments);
+  return true;
+}

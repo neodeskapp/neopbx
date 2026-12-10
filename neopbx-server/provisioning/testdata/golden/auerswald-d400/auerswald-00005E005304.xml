@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- NeoPBX writes this file for the Auerswald COMfortel D-400 00:00:5e:00:53:04 alone. It holds the SIP
+     passwords and is sent only over HTTPS. Sections and elements after the commented file
+     structures of the Auerswald DokuWiki, settings version 1.34.0. -->
+<configuration>
+  <identities version="1.34.0" patch="true">
+    <identity>
+      <active>true</active>
+      <username>dev-17</username>
+      <authenticationUsername>dev-17</authenticationUsername>
+      <password>sip-pass-17</password>
+      <displayname>Anna Fischer</displayname>
+      <registrar>pbx.example.com</registrar>
+      <registrarPort>5061</registrarPort>
+      <registrarPortOffsetForSecureConnections>0</registrarPortOffsetForSecureConnections>
+      <registerInterval>10</registerInterval>
+      <protocolType>tcp</protocolType>
+      <secureConnection>true</secureConnection>
+      <srtp>optional</srtp>
+      <dtmfMethod>rtpPayload</dtmfMethod>
+      <vmb>*97</vmb>
+      <audiocodecs>
+        <audiocodec>G.722</audiocodec>
+        <audiocodec>G.711</audiocodec>
+      </audiocodecs>
+    </identity>
+    <identity>
+      <active>true</active>
+      <username>dev-18</username>
+      <authenticationUsername>dev-18</authenticationUsername>
+      <password>sip-pass-18</password>
+      <displayname>Door 1</displayname>
+      <registrar>pbx.example.com</registrar>
+      <registrarPort>5061</registrarPort>
+      <registrarPortOffsetForSecureConnections>0</registrarPortOffsetForSecureConnections>
+      <registerInterval>10</registerInterval>
+      <protocolType>tcp</protocolType>
+      <secureConnection>true</secureConnection>
+      <srtp>optional</srtp>
+      <dtmfMethod>rtpPayload</dtmfMethod>
+      <vmb></vmb>
+      <audiocodecs>
+        <audiocodec>G.722</audiocodec>
+        <audiocodec>G.711</audiocodec>
+      </audiocodecs>
+    </identity>
+    <identity>
+      <active>false</active>
+      <password></password>
+    </identity>
+    <identity>
+      <active>false</active>
+      <password></password>
+    </identity>
+    <identity>
+      <active>false</active>
+      <password></password>
+    </identity>
+    <identity>
+      <active>false</active>
+      <password></password>
+    </identity>
+  </identities>
+  <provisioning version="1.34.0" patch="true">
+    <active>true</active>
+    <dhcp>false</dhcp>
+    <redirect>false</redirect>
+    <pbx>false</pbx>
+    <url>https://pbx.example.com/provisioning/7/TOKEN/</url>
+    <sip>
+      <active>true</active>
+      <allowlist>
+        <allowlistEntry>pbx.example.com</allowlistEntry>
+      </allowlist>
+    </sip>
+  </provisioning>
+  <timeAndDate version="1.34.0" patch="true">
+    <ntpServer>ntp1.example.com</ntpServer>
+    <timezone>Europe/Berlin</timezone>
+  </timeAndDate>
+  <locales version="1.34.0" patch="true">
+    <deviceLanguage>de_DE</deviceLanguage>
+    <webserverLanguage>de_DE</webserverLanguage>
+    <deviceLocation>de_DE</deviceLocation>
+  </locales>
+</configuration>

@@ -1,53 +1,32 @@
 package provisioning
 
 import (
+	"encoding/xml"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 )
 
 // firmwareSettings reads the setting names out of a vendor's file, in the
-// form its firmware line lists them. Vendors join here when their models
-// name a firmware line.
-var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{
-	"fanvil": func(t *testing.T, body []byte) []string {
-		var out []string
-		for name := range fanvilParameters(t, body) {
-			out = append(out, fanvilLineNumber.ReplaceAllString(name, "SIPN "))
-		}
-		return out
-	},
-	"grandstream": func(t *testing.T, body []byte) []string {
-		// The XML alias templates list an account's settings once, for
-		// account 1; the line names them account.N.
-		_, params := grandstreamParameters(t, body)
-		var out []string
-		for _, name := range sortedKeys(params) {
-			out = append(out, grandstreamAccountName.ReplaceAllString(name, "$1.N."))
-		}
-		return out
-	},
-	"snom": func(t *testing.T, body []byte) []string {
-		s := parseSnom(t, body)
-		var out []string
-		for _, it := range s.Settings.Items {
-			out = append(out, it.XMLName.Local)
-		}
-		if len(s.Keys) > 0 {
-			out = append(out, "fkey")
-		}
-		return out
-	},
+// form its firmware line lists them. Each vendor registers its reader in
+// its own test file (readsFirmwareSettings), so a new vendor touches no
+// shared list.
+var firmwareSettings = map[string]func(t *testing.T, body []byte) []string{}
+
+func readsFirmwareSettings(vendor string, read func(t *testing.T, body []byte) []string) bool {
+	firmwareSettings[vendor] = read
+	return true
 }
 
-var (
-	fanvilLineNumber       = regexp.MustCompile(`^SIP[0-9]+ `)
-	grandstreamAccountName = regexp.MustCompile(`^(account|pks\.[a-z]+)\.[0-9]+\.`)
-)
+// xmlNode is any XML element with its attributes and children.
+type xmlNode struct {
+	XMLName  xml.Name
+	Attrs    []xml.Attr `xml:",any,attr"`
+	Children []xmlNode  `xml:",any"`
+}
 
 // richProfile uses every part of a profile the model can take: as many
 // lines as it holds, a key on every kind, one on the last expansion
@@ -106,29 +85,36 @@ func TestFilesUseOnlyTheirFirmwaresSettings(t *testing.T) {
 	}
 }
 
-// TestTheDocsListEveryModel compares the models table in
-// docs/provisioning.md with the catalog.
+// TestTheDocsListEveryModel compares docs/provisioning/<vendor>.md with
+// the catalog: one file per vendor, nothing stale, no generated file left
+// for a vendor that is gone.
 func TestTheDocsListEveryModel(t *testing.T) {
 	c, _ := testDrivers(t)
-	path := filepath.Join("..", "..", "docs", "provisioning.md")
-	doc, err := os.ReadFile(path)
+	dir := filepath.Join("..", "..", ModelsDocDir)
+	entries, err := os.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		// The call sandbox mounts neopbx-server alone; the go job runs it
-		t.Skip("docs/provisioning.md is not beside neopbx-server here")
+		t.Skip("docs/provisioning is not beside neopbx-server here")
 	}
 	if err != nil {
 		t.Fatal(err)
 	}
-	want, err := ReplaceModelsDoc(string(doc), ModelsMarkdown(c))
-	if err != nil {
-		t.Fatal(err)
+	want := ModelsDocs(c)
+	for name, body := range want {
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil || string(got) != body {
+			t.Errorf("%s/%s is not the catalog's:\n%s\nrun in neopbx-server: go run ./cmd/phonedocs", ModelsDocDir, name, lineDiff(body, string(got)))
+		}
 	}
-	if want != string(doc) {
-		t.Errorf("the models table in docs/provisioning.md is not the catalog's:\n%s\nrun in neopbx-server: go run ./cmd/phonedocs", lineDiff(want, string(doc)))
+	for _, e := range entries {
+		raw, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if _, ok := want[e.Name()]; !ok && err == nil && strings.HasPrefix(string(raw), ModelsDocMarker) {
+			t.Errorf("%s/%s is a table of a vendor the catalog does not have", ModelsDocDir, e.Name())
+		}
 	}
 	for _, v := range c.Vendors() {
 		for _, m := range v.Models {
-			if !strings.Contains(string(doc), "| "+m.Name+" | "+m.Family+" |") {
+			if !strings.Contains(want[v.ID+".md"], "| "+m.Name+" | "+m.Family+" |") {
 				t.Errorf("the table has no row for %s", m.ID)
 			}
 		}

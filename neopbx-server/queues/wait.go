@@ -250,10 +250,25 @@ func (a *waitApp) Event(c *engine.Call, leg *engine.Leg, ev asterisk.Event) {
 		case engine.RingAnswered:
 			m.answered(cl, ext, won)
 		case engine.RingFailed:
-			m.offerEnded(cl, ext, result)
+			a.offerFailed(c, ext, r, result)
 		}
 		return
 	}
+}
+
+// offerFailed ends an offer none of whose devices rings any more. One that
+// was not answered waits while the agent's woken phone, whose person
+// pressed Answer, still connects.
+func (a *waitApp) offerFailed(c *engine.Call, ext string, r *engine.Ringer, result engine.LegResult) {
+	cl := a.cl
+	if result == engine.LegNoAnswer && c.AwaitPendingAnswer(ext, func() {
+		if cl.ringers[ext] == r {
+			a.offerFailed(c, ext, r, result)
+		}
+	}) {
+		return
+	}
+	a.m.offerEnded(cl, ext, result)
 }
 
 // playbackDone goes on after the prompt that played: the call ends after
@@ -330,6 +345,15 @@ func (a *waitApp) Timer(c *engine.Call, name string) {
 		if r == nil {
 			return
 		}
+		if c.AwaitPendingAnswer(ext, func() {
+			if cl.ringers[ext] == r {
+				a.Timer(c, name)
+			}
+		}) {
+			// The agent pressed Answer on a woken phone in time: the
+			// offer is no missed call yet.
+			return
+		}
 		r.Stop(c, nil, asterisk.CauseNormal, engine.LegNoAnswer)
 		m.offerEnded(cl, ext, engine.LegNoAnswer)
 		return
@@ -338,6 +362,11 @@ func (a *waitApp) Timer(c *engine.Call, name string) {
 	case timerPrompt:
 		stopPrompt(c, a.playback)
 	case timerMaxWait:
+		if c.AwaitPendingAnswer("", func() { a.Timer(c, name) }) {
+			// An agent pressed Answer on a woken phone in time: the
+			// caller is no timeout yet.
+			return
+		}
 		if q.cfg.CallbackOnTimeout && cl.number != "" {
 			q.stats.TimedOut++
 			a.book(c)

@@ -10,11 +10,14 @@
 	</head>
 	<body>
 		<section class="call" role="alertdialog" aria-labelledby="who" aria-describedby="what">
-			<div>
-				<p id="what" class="what" data-t="desktop.incoming_title"></p>
-				<p id="who" class="who"></p>
-				<p id="number" class="number"></p>
-				<p id="second-note" class="second-note" hidden data-t="desktop.incoming_second_call"></p>
+			<div class="head">
+				<img id="picture" class="picture" alt="" hidden />
+				<div class="copy">
+					<p id="what" class="what" data-t="desktop.incoming_title"></p>
+					<p id="who" class="who"></p>
+					<p id="number" class="number"></p>
+					<p id="second-note" class="second-note" hidden data-t="desktop.incoming_second_call"></p>
+				</div>
 			</div>
 			<div class="actions">
 				<button type="button" class="red" id="decline" data-t="desktop.incoming_decline"></button>

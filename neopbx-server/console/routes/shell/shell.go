@@ -19,6 +19,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/console/httpx"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/i18n"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/kit"
+	"github.com/neodeskapp/neopbx/neopbx-server/console/pictures"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/routeutil"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/routes/signin"
 	"github.com/neodeskapp/neopbx/neopbx-server/console/serversettings"
@@ -252,6 +253,13 @@ func (h *handlers) bootstrap(w http.ResponseWriter, r *http.Request) {
 	}
 	if a.Accessibility != "" && json.Valid([]byte(a.Accessibility)) {
 		user.Accessibility = json.RawMessage(a.Accessibility)
+	}
+	if row, _, err := pictures.Get(ctx, h.d.Store, a.ID); err != nil {
+		routeutil.Internal(w, r, "picture", err)
+		return
+	} else if row.Version != "" {
+		v := row.Version
+		user.AvatarVersion = &v
 	}
 	lang := kit.Lang(r)
 	available := []language{}
@@ -583,21 +591,6 @@ func (h *handlers) search(w http.ResponseWriter, r *http.Request) {
 		page.Items = all[offset:end]
 	}
 	kit.OK(w, r, page)
-}
-
-// avatars lists the accounts with a profile picture: none yet, pictures
-// come with the profile page.
-func (h *handlers) avatars(w http.ResponseWriter, r *http.Request) {
-	type avatar struct {
-		ID            string `json:"id"`
-		Username      string `json:"username"`
-		AvatarVersion string `json:"avatar_version"`
-	}
-	kit.OK(w, r, kit.Page[avatar]{Items: []avatar{}, Limit: 0, Offset: 0})
-}
-
-func (h *handlers) avatar(w http.ResponseWriter, r *http.Request) {
-	routeutil.Fail(w, r, http.StatusNotFound, "api_errors.avatar_not_found", "avatar_not_found")
 }
 
 // builtPages leaves out navigation tabs and entries whose page the web

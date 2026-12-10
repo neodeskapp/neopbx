@@ -10,6 +10,7 @@ import '../../l10n/l10n.dart';
 import '../dialpad/number_format.dart';
 import '../recent/recent_screen.dart';
 import 'person_detail_screen.dart';
+import 'pictures.dart';
 import 'team_models.dart';
 import 'team_providers.dart';
 
@@ -229,7 +230,7 @@ class _TeamRow extends StatelessWidget {
 
     return Builder(
       builder: (rowContext) => NeoRow(
-        leading: Avatar(name: person.name, ringing: person.ringing),
+        leading: PersonAvatar(name: person.name, number: person.number, ringing: person.ringing),
         title: person.name,
         subtitle: subtitle,
         trailing: PresenceLabel(kind: person.presenceKind, label: presenceText),

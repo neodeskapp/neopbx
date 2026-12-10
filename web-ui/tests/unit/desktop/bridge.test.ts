@@ -13,6 +13,7 @@ import {
 	type SystemsSnapshot,
 	type UserStatus
 } from '#lib/desktop/bridge.ts';
+import { avatarDirectory, resetAvatarDirectory, setDirectoryVersion } from '#lib/state/avatars.svelte.ts';
 import type { CallSnapshot, Snapshot } from '#lib/softphone/types.ts';
 
 function call(id: string, state: CallSnapshot['state'], number = '+493023125000', name = ''): CallSnapshot {
@@ -158,6 +159,26 @@ describe('the desktop bridge', () => {
 		const dialing = desktopState(snap([call('d', 'ringing_out', '202', 'Jonas Weber')]), (_n, f) => f);
 		expect(dialing.in_call).toBe(true);
 		expect(dialing.active_calls).toEqual([]);
+	});
+
+	it("reports a ringing colleague's profile picture by its number, and none for others", () => {
+		setDirectoryVersion('9', '0a1b2c3d4e5f6a7b', 'ben');
+		avatarDirectory.numbers.set('202', '9');
+		try {
+			const s = desktopState(
+				snap([call('a', 'ringing_in', '202', 'Ben Schulz'), call('b', 'ringing_in')]),
+				(_n, f) => f
+			);
+			expect(s.ringing[0]).toEqual({
+				call_id: 'a',
+				number: '202',
+				name: 'Ben Schulz',
+				picture: '/api/users/9/avatar?v=0a1b2c3d4e5f6a7b&size=small'
+			});
+			expect(s.ringing[1]).not.toHaveProperty('picture');
+		} finally {
+			resetAvatarDirectory();
+		}
 	});
 
 	it('encodes RFC 3261 SIP Call-IDs with @ into desktop-valid ids and maps actions back', () => {

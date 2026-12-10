@@ -2,17 +2,26 @@
   A person's initials in a ring with a mark on the corner for what a
   caller meets now: good (lime, available), live (ink, on a call), away
   (a grey ring), warn (amber, cannot be reached), warn-ring (an amber ring,
-  no device), off (a faint ring). Hidden from screen readers: the state
-  is written next to it.
+  no device), off (a faint ring). With the account's `id` its profile
+  picture covers the initials once it has loaded. Hidden from screen
+  readers: the state is written next to it.
 -->
 <script lang="ts">
+	import AvatarPicture from '#lib/people/AvatarPicture.svelte';
 	import { initials } from '#lib/util/display.ts';
 	import type { Mark } from './reach.ts';
-	let { name, mark, size = 'md' }: { name: string; mark: Mark; size?: 'md' | 'lg' } = $props();
+	let {
+		name,
+		mark,
+		size = 'md',
+		id
+	}: { name: string; mark: Mark; size?: 'md' | 'lg'; id?: string } = $props();
 </script>
 
 <span class={['person-mark', `is-${size}`]} aria-hidden="true"
-	>{initials(name)}<span class={['dot', `is-${mark}`]}></span></span
+	>{initials(name)}{#if id}<AvatarPicture {id} small={size !== 'lg'} />{/if}<span
+		class={['dot', `is-${mark}`]}
+	></span></span
 >
 
 <style>

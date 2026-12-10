@@ -1,6 +1,7 @@
 package provisioning
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -52,3 +53,13 @@ func TestEveryFanvilFamilyFetchesThroughTheGuard(t *testing.T) {
 		})
 	}
 }
+
+var _ = readsFirmwareSettings("fanvil", func(t *testing.T, body []byte) []string {
+	var out []string
+	for name := range fanvilParameters(t, body) {
+		out = append(out, fanvilLineNumber.ReplaceAllString(name, "SIPN "))
+	}
+	return out
+})
+
+var fanvilLineNumber = regexp.MustCompile(`^SIP[0-9]+ `)
