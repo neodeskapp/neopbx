@@ -163,6 +163,18 @@ build() { # name source-dir extra-args...
 	say "building $name"
 	cmake -S "$(p "$dir")" -B "$(p "$out/build/$name")" "${cmake_args[@]}" "$@" > "$out/build-$name.log" 2>&1 ||
 		{ tail -40 "$out/build-$name.log"; exit 1; }
+	if [ "$name" = baresip ]; then
+		# Only the library: baresip's own tests and program are not needed
+		# (and its tests do not build against Android's headers).
+		cmake --build "$(p "$out/build/$name")" --config Release --parallel "$jobs" --target baresip \
+			>> "$out/build-$name.log" 2>&1 || { tail -60 "$out/build-$name.log"; exit 1; }
+		mkdir -p "$prefix/lib" "$prefix/include"
+		cp "$dir/include/baresip.h" "$prefix/include/"
+		find "$out/build/$name" -maxdepth 2 \( -name libbaresip.a -o -name baresip.lib \) \
+			-exec cp {} "$prefix/lib/" \;
+		ls "$prefix/lib" | grep -q baresip || { say "no libbaresip after the build"; exit 1; }
+		return
+	fi
 	cmake --build "$(p "$out/build/$name")" --config Release --parallel "$jobs" >> "$out/build-$name.log" 2>&1 ||
 		{ tail -60 "$out/build-$name.log"; exit 1; }
 	cmake --install "$(p "$out/build/$name")" --config Release >> "$out/build-$name.log" 2>&1 ||
@@ -170,7 +182,7 @@ build() { # name source-dir extra-args...
 }
 
 build opus "$src/opus" -DOPUS_BUILD_PROGRAMS=OFF -DOPUS_BUILD_TESTING=OFF -DOPUS_INSTALL_CMAKE_CONFIG_MODULE=ON
-build libg722 "$src/libg722"
+build libg722 "$here/libg722" -DG722_SRC="$(p "$src/libg722")"
 build re "$src/re" -DLIBRE_BUILD_SHARED=OFF -DLIBRE_BUILD_STATIC=ON -DUSE_OPENSSL=ON -DUSE_ZLIB=OFF
 # baresip finds re next to itself or through the prefix; its modules go
 # into libbaresip itself (STATIC).
@@ -186,5 +198,5 @@ for m in g711 libg722 opus srtp dtls_srtp ice; do
 done
 
 build sipcore "$here" -DSIPCORE_TARGET="$target" -DSIPCORE_MODULES="$modules" \
-	-Dre_DIR="$(p "$prefix/lib/cmake/re")" -DLIBG722_LIBRARY="$(p "$prefix/lib/libg722.a")"
+	-Dre_DIR="$(p "$prefix/lib/cmake/re")"
 say "done: $out/prefix"

@@ -114,8 +114,8 @@ jobs:
           docker run --rm --network none --user "$(id -u):$(id -g)" -e HOME=/tmp \
             -e PUB_CACHE="$PUB_CACHE" -e SIPCORE_LIB="$RUNNER_TEMP/trixie/prefix/bin/libsipcore.so" \
             -v "$PUB_CACHE:$PUB_CACHE:ro" -v "$FLUTTER_ROOT:$FLUTTER_ROOT:ro" -v "$PWD:$PWD" \
-            -v "$RUNNER_TEMP/trixie:$RUNNER_TEMP/trixie:ro" -w "$PWD" neopbx-asterisk:dev \
-            "$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" test --reporter expanded
+            -v "$RUNNER_TEMP/trixie:$RUNNER_TEMP/trixie:ro" -w "$PWD" \
+            --entrypoint "$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart" neopbx-asterisk:dev test --reporter expanded
 
       # The build a Linux desktop app ships: with ALSA and PulseAudio.
       - name: Build for Ubuntu with the system's audio drivers
