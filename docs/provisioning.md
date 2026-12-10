@@ -63,10 +63,10 @@ are lines, and empty after that, so a key removed in NeoPBX is removed on the ph
 |---|---|---|
 | Models | [yealink.md](provisioning/yealink.md) | [snom.md](provisioning/snom.md) |
 | Files | `y0000000000XX.cfg` (XX from the hardware, per model), then `<mac>.cfg` | `snom-<MAC>.xml` (the URL ends in `snom-{mac}.xml`) |
-| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>` |
-| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty) |
+| Format | `parameter = value` lines, `#!version:1.0.0.1` first | XML: `<settings>` with `<phone-settings>` and `<functionKeys>`; the M300, M400, M700 and M900 DECT bases `<settings>` with `<global>`, `<server>` and `<extension>` |
+| MAC path names | `<mac>.cfg` (moves the phone), `y0000000000XX.cfg` (empty) | `snom<type>-<MAC>.htm` and `snom-<MAC>.xml` (move the phone), `snom<type>.htm` (empty); `snomM900-<MAC>.htm` and `snomM900.htm` for a base |
 | Moving a phone to its own URL | `static.auto_provision.server.url` and a one-time `reboot_force` | a `<setting-files>` list naming its own file, which sets `setting_server` |
-| User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)` |
+| User-Agent | `Yealink SIP-T54W 96.86.0.100`, MAC added with `user_agent_mac.enable` | `Mozilla/4.0 (compatible; snomD385-SIP 10.1... <MAC> ...)`; a base `Mozilla/69.0 (compatible; Snom M900 4.50.0005 <MAC>)` |
 | Resync, reboot | NOTIFY `check-sync;reboot=false`, `check-sync;reboot=true` (with `sip.notify_reboot_enable = 0`) | the same events |
 | Device certificate | per phone, from Yealink's CA, but Yealink publishes no CA file: not checked | per phone with its MAC, from Snom's CA: checked (`vendors/snom/ca/SOURCE.md`) |
 | Redirect service | RPS through the Management Cloud Service API: built | SRAPS: API reference only inside the portal, not built |
@@ -82,7 +82,10 @@ every parameter that is not obvious:
   guide version 38.10.0.2.
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
-  comparison list, TLS Support and SIP Plug & Play.
+  comparison list, TLS Support and SIP Plug & Play. For the DECT bases: the Provisioning Guide M900,
+  M700, M300 v1.06 (firmware 4.50 and higher), the Service Hub page DECT M-Series Provisioning and
+  the datasheets; the M400 datasheet says it shares the M900's architecture, and its manual points to
+  the same guide.
 
 ### Older Yealink phones
 
@@ -350,6 +353,15 @@ owner's acceptance run):
   checked (Go refuses SHA-1 chains); Snom upgrades them to SHA-2 through SRAPS.
 - Yealink RPS: the signing is tested against the guide's printed examples; the answers of a real
   account (the error codes for a MAC that another account holds) are not.
+- Snom M300, M400, M700, M900: no document names the M400's User-Agent; it is taken to follow the
+  guide's "Snom M900 4.50.0005" form. The guide names no timer to fetch the settings again, no LLDP
+  setting and no way to require SRTP (`user_srtp` and `srv_srtp_auth` go on together for optional
+  and required alike, with a warning). That an empty setting (`<user_pass idx="3"/>`) clears the
+  stored value, as the Service Hub's example for removing an account does. That a slot without
+  `subscr_dect_ipui` in the file keeps the handset paired to it: the file never writes the IPUI, so
+  pairing stays on the base. TLS versions: the documents name none, the catalog says 1.2. Whether
+  the bases carry a device certificate from Snom's CA: with `client_certificates = require` a base
+  without one is refused.
 - SIP PnP: the answer follows Snom's message flow. Whether Asterisk, which listens on port 5060
   too, also answers the multicast SUBSCRIBE and confuses the phone, is not tested. PnP is off by
   default.
@@ -594,14 +606,30 @@ on. An account without a line is off and rings on no handset. Every handset gets
 (`P27020` onwards): a handset without a line, or with a name past the base's 10 characters, gets
 the template's own `HS N`, so it shows nobody's name from before.
 
+The Snom M300, M400, M700 and M900 hold one account per handset: account N on handset N
+(`subscr_sip_hs_idx`), all on one SIP server, and the M300 also gets handset N's bit in
+`subscr_sip_ua_subscribed_hs`. Every account without a handset is written off with its login,
+name and password emptied, because a base keeps any setting a file leaves out. Every account's
+forwarding, dial-out PIN, preferred outgoing identity and shared-line flag go back to the guide's
+defaults at each fetch: set by hand on the base, they would carry over to whoever gets the handset
+next. Forwarding is set in NeoPBX instead. The file never sets a handset's IPUI,
+so a slot takes the next handset paired on the base. The M300 and M400 pair 20 handsets. The M700
+and M900 are multicell systems with up to 1000 handsets in the guide's settings (the M900 datasheet
+names 4,000 with a later firmware, #1225): register the primary base, whose file carries every handset's
+login. Secondary bases and repeaters stay set up on the bases (#1224).
+
 | Rule | Where |
 |---|---|
 | A handset's device is in the base's department, of a kind a phone may use, and on no other phone or handset (409 `device_taken`) | the route; the store checks both tables in one transaction and holds the device row (`FOR UPDATE` on PostgreSQL); a unique index holds it among handsets |
 | Putting a device on a handset needs `device.edit` there and a step-up from a browser session, because its SIP password goes into the base's file (#579) | `PUT /api/phones/{id}/handsets/{slot}` |
 | Another device in place of a handset's old one gives the base a new URL | the route |
 | The base cannot move to a device of another department, or to none, while it has handsets (400 `handset_department`) | `PATCH /api/phones/{id}` |
-| A handset whose device is turned off, deleted or now in another department (its extension moved) gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| A handset whose device is turned off, deleted or now in another department gets no line | `Service.Profile`; a deleted device takes its handset row with it |
+| An extension that moves to another department takes its handsets off the bases of the department it left, and a base whose extension moves leaves the handsets that stay, in the move's transaction; the device is free in its new department at once (#1118). Rows an older move left behind go with migration 0056, and the base's page offers Remove on a handset whose extension is in another department | `calling.RegisterMoveHook` in the phone store |
 | A handset slot the model lacks, or handsets on a phone that is no base, are refused (404 `handset_not_found`, 400 `phone_invalid`) | the route, `CheckPhone` |
+| A change of a phone made on a copy read before another change landed is refused (412 `changed_meanwhile`), so an edit of the base cannot write back a handset removed in the meantime or an older URL (#1119) | `UpdatePhone` compares the phone's `updated_at` with the copy's (`Phone.Version`) and holds the row (`FOR UPDATE` on PostgreSQL); every write moves `updated_at` |
+| A base set up by hand shows its handsets' logins: `GET /api/phones/{id}/provisioning` answers `manual.handsets` (slot, extension number, SIP user and password) for every handset the base's file carries, after the same step-up; the audit line `phone.secrets_viewed` names the slots, and the console's provisioning dialog lists them (#1121) | the provisioning route |
+| The device that leaves a handset (removed, or replaced by another device) gets a new SIP password at the moment of the change, so a base that keeps its old file cannot go on registering or calling with it; the audit line is `device.password_regenerated` with the reason `handset_left`. The base is then told to fetch its file again (the check-sync NOTIFY, as `POST /api/phones/{id}/resync`). When the base cannot be told (no Asterisk, not registered), the change stands, the answer has `resync_error` and the console says the base takes it at its next fetch (#1120) | the handset routes |
 
 `PUT` takes an existing device (`device_id`) or makes a new desk phone device on an extension
 (`new_device`), like `POST /api/phones`; a refused handset takes the new device with it. `DELETE`
@@ -609,7 +637,9 @@ takes a handset off its extension. The audit log has `phone.handset_set` and
 `phone.handset_removed`; the command line `neopbx phones handset` and `neopbx phones handset-remove`.
 On the base's page in the console, the Handsets section lists every handset the model pairs: handset
 1 with the base's extension, the others with theirs or none. "Give an extension" opens a sheet that
-offers the extensions of the base's department, then one of their desk phone devices or a new one.
+offers the extensions of the base's department, then one of their desk phone devices or a new one. A
+base that pairs more than 30 handsets lists only the handsets with an extension and the next free
+one; that one's sheet has a Handset field that takes any free number up to the model's last.
 
 ## How a phone finds its URL
 
