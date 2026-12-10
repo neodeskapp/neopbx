@@ -134,6 +134,21 @@ ios-arm64|ios-sim-arm64|ios-sim-x64)
 	;;
 esac
 
+# Apple's SDK and compiler named outright: inside Xcode's build (Flutter's
+# build hooks) the compiler on PATH may know no SDK.
+case $target in
+macos-*|ios-*)
+	case $target in
+	macos-*) apple_sdk=macosx ;;
+	ios-sim-*) apple_sdk=iphonesimulator ;;
+	*) apple_sdk=iphoneos ;;
+	esac
+	apple_sysroot=$(xcrun --sdk "$apple_sdk" --show-sdk-path)
+	apple_cc=$(xcrun --sdk "$apple_sdk" -f clang)
+	cmake_args+=(-DCMAKE_OSX_SYSROOT="$apple_sysroot" -DCMAKE_C_COMPILER="$apple_cc")
+	;;
+esac
+
 # OpenSSL for the phones and macOS: built here, static, no programs, so
 # nothing of the build machine's ends up in the app.
 case $target in
@@ -164,6 +179,9 @@ android-*|ios-*|macos-*)
 				export PATH=$ndk/toolchains/llvm/prebuilt/$host/bin:$PATH
 				./Configure "$ossl" -D__ANDROID_API__="$android_api" no-shared no-tests \
 					no-apps no-docs --prefix="$prefix" --libdir=lib > /dev/null
+			elif [ "${target%%-*}" = macos ]; then
+				CC=$apple_cc ./Configure "$ossl" -isysroot "$apple_sysroot" "$minver" \
+					no-shared no-tests no-apps no-docs --prefix="$prefix" --libdir=lib > /dev/null
 			else
 				./Configure "$ossl" "$minver" no-shared no-tests no-apps no-docs \
 					--prefix="$prefix" --libdir=lib > /dev/null

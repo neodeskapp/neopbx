@@ -3793,9 +3793,13 @@ jobs:
           flutter build ios --debug --no-codesign
           find build/ios -maxdepth 6 -name 'sipcore*' | head
 
+      # A fresh build folder: Xcode's simulator link failed on the device
+      # build's leftovers. The hook's builds stay in .dart_tool.
       - name: Build the example app for the simulator
         working-directory: apps/mobile/packages/sip_core/example
-        run: flutter build ios --simulator --debug --no-codesign
+        run: |
+          rm -rf build
+          flutter build ios --simulator --debug --no-codesign
 
       - name: The simulator
         id: sim
@@ -3829,8 +3833,7 @@ jobs:
         working-directory: apps/mobile/packages/sip_core/example
         run: |
           ../../../../../.github/emulator/bounded.sh 900 \
-            flutter drive --driver=test_driver/integration_test.dart \
-            --target=integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
+            flutter test integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
 
   passed:
     needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]
