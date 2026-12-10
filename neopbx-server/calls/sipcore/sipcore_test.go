@@ -594,7 +594,9 @@ func TestEngineOverTLSWithSRTP(t *testing.T) {
 	s.mu.Lock()
 	log := s.stderr.String()
 	s.mu.Unlock()
-	for _, want := range []string{"SIP/2.0/TLS", "RTP/SAVP", "a=crypto:"} {
+	// The attended transfer named carol's number in Refer-To, as baresip
+	// does by itself, and the server joined the calls all the same (#1091).
+	for _, want := range []string{"SIP/2.0/TLS", "RTP/SAVP", "a=crypto:", "Refer-To: <sip:203@"} {
 		if !strings.Contains(log, want) {
 			t.Errorf("the engine's SIP trace lacks %q", want)
 		}

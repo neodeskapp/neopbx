@@ -3154,7 +3154,6 @@ jobs:
           run() { docker run --rm --network none --entrypoint "/b/$1" -v "$RUNNER_TEMP/trixie/prefix/bin:/b:ro" neopbx-asterisk:dev "${@:2}"; }
           $NATIVE/selftest.sh run sipcore-cli
           run sipcore-patches-test mwi
-          run sipcore-patches-test refer
 
       - name: Calls through Asterisk with the phone farm
         working-directory: neopbx-server

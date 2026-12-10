@@ -214,7 +214,7 @@ its OpenSSL DLLs next to the library, Android and iOS link OpenSSL statically.
 
 | Component | Licence | Used for |
 |---|---|---|
-| baresip 4.14.0 | BSD-3-Clause | SIP user agent: accounts, calls, hold, transfers, audio pipeline, SRTP, ICE and the message lamp; `native/patches` changes the Refer-To of an attended transfer |
+| baresip 4.14.0 | BSD-3-Clause | SIP user agent: accounts, calls, hold, transfers, audio pipeline, SRTP, ICE and the message lamp; `native/patches` fixes the message lamp's subscription timer |
 | libre 4.14.0 | BSD-3-Clause | SIP stack, SDP, RTP, STUN, TURN, ICE, TLS, DTLS and SRTP underneath baresip |
 | Opus 1.6.1 | BSD-3-Clause | The Opus codec |
 | libg722 1.2.0 | Public domain (CMU, Steve Underwood) and BSD-2-Clause (Sippy Software) | The G.722 codec |

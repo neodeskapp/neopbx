@@ -12,7 +12,7 @@ at any ordinary SIP server, over UDP, TCP or TLS, with RTP or SRTP.
 | `native/src/speexaec.c` | Echo cancellation and noise suppression for the desktops (speexdsp) |
 | `native/src/testaudio.c` | The test audio driver `sctest`: tones, noise, a simulated echo, and players that measure what they hear |
 | `native/build.sh`, `native/versions.env` | The build of every target from pinned sources |
-| `native/patches` | Our changes to baresip, each with its test in `native/test/patches_test.c` |
+| `native/patches` | Our change to baresip (the message lamp's timer), with its test in `native/test/patches_test.c` |
 | `native/cli` | `sipcore-cli`: the engine on standard input and output, its self-test and device list |
 | `hook/build.dart` | The build hook Flutter and Dart run; it bundles `libsipcore` with the app |
 | `lib/sip_core.dart` | The Dart interface (`SipCore.instance`) |
@@ -79,7 +79,7 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
   audio checked by frequency both ways (the phone farm's tones and checks): UDP with G.711, TLS
   with SRTP and G.722, UDP with SRTP and Opus, TCP; and echo cancellation (the echo of a simulated
   speaker must drop by 20 dB) and noise suppression (by 10 dB) at 8 and 48 kHz.
-- `native/test/patches_test.c`: each baresip patch, failing without it.
+- `native/test/patches_test.c`: the baresip patch, failing without it.
 - `neopbx-server/calls/sipcore`: the engine as an ordinary SIP device of NeoPBX's Asterisk, with
   phones of the farm at the other end: registration over UDP and over TLS, the busy lamp and the
   message lamp, calls both ways with Opus and with G.722 over SRTP, hold both ways, keys both
