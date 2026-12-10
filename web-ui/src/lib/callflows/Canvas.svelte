@@ -11,7 +11,7 @@
   Enter opens the node's properties, Delete asks to delete it, Ctrl+Z and
   Ctrl+Y undo and redo. Connections are made in the properties panel,
   whose outputs are selects. The edges are drawn for the eye only; the
-  outline view says the same in an ordered list for screen readers.
+  story view says the same in order, for screen readers too.
 -->
 <script lang="ts">
 	import type { Catalogue, Finding, FlowNode } from '#lib/api/callflows.ts';

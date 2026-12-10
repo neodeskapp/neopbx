@@ -76,11 +76,48 @@ The sources, with versions, are in each `vendor.json` and in the comments of the
 every parameter that is not obvious:
 
 - Yealink: Administrator's Guide for SIP-T2, T3, T4, T5, CP92X and CP935W IP Phones, version 86.60
-  (November 2022, the current guide of the V86 firmware line); Auto Provisioning Guide 1.3; API for
-  Yealink Management Cloud Service, guide version 38.10.0.2.
+  (November 2022, the current guide of the V86 firmware line); Administrator Guide V83.10 for the
+  firmware 83 line and the T54S and T52S; Auto Provisioning Guides 1.3 and V83.13 for the common
+  file names; Release Notes of Version 81 for TLS 1.2; API for Yealink Management Cloud Service,
+  guide version 38.10.0.2.
 - Snom: the Service Hub pages for Auto Provisioning, the configuration file tags, every setting
   used, the function key index ranges and types, the codecs of firmware 10.1.226.13, the deskphone
   comparison list, TLS Support and SIP Plug & Play.
+
+### Older Yealink phones
+
+The T4G (T48G, T46G, T42G, T41P), T4S, T40, T2 (T29G, T27G, T23P/G, T21P E2, T19P E2) and T5S (T54S,
+T52S) phones take the same files as the current models. What differs comes from the guides and is in
+the model's data, its firmware line (`firmware`: `vendors/yealink/firmware/<line>.json` lists the
+parameter names the guides document for it, every number written as X) and the driver's setting
+set of that line (`yealinkSettingSets`):
+
+| Firmware line | Models | Language parameter | Languages left out | Codecs |
+|---|---|---|---|---|
+| 83 | T48G, T46G, T42G, T41P, T29G | `static.lang.gui`, `static.lang.wui` (V83.10) | Arabic, Czech | no Opus |
+| 84 | T40P, T40G, T23P, T23G, T21P E2, T19P E2 | `lang.gui`, `lang.wui` | Arabic, Czech | Opus, no G.723 |
+| 86 | the T4S, T5S, T27G, T3 and the current models | `lang.gui`, `lang.wui` | none | all |
+
+`TestFilesUseOnlyTheirFirmwaresSettings` checks every Yealink file against its line's list.
+`TestYealinkFilesUseOnlyTheModelsSettings` also holds its own copy of the guides' tables (accounts, line
+keys, module keys, codecs, the language parameter) and fails when a file of any Yealink model
+writes a parameter that model's firmware does not list. The T19P E2, T30P and T30 have no line keys,
+the T42G, T41P, T40P/G, T42S, T41S and the T2 models other than the T29G and T27G take no expansion
+module, and the T29G and T27G use module keys 1 to 20 (the guide skips key 21).
+
+The phones' listener speaks TLS 1.2 and 1.3 with ECDHE cipher suites only (`certs.ServerTLSConfig`).
+TLS 1.2 came with firmware x.81.0.70 (Release Notes of Version 81). The T29G, T46G and T48G before
+x.83.0.136 and the T41P and T42G before x.83.0.145 offer only DHE suites, which Go does not speak
+(3CX's page on these releases): they reach NeoPBX only with that firmware. The model's
+`min_firmware` names it; a phone whose newest request names older firmware (over plain HTTP the
+request still arrives and is refused) gets `firmware_needed` in its answer, and its page says in one
+sentence which version to install. A phone that only tries HTTPS on such firmware fails in the TLS
+handshake and leaves no line in the fetch log. The T27P got no such firmware and is not in the
+catalog: set it up by hand.
+
+`go test -tags calls ./provisioning/` runs a fake T46G on 28.83.0.136 through the listener as the
+server sets it up (TLS 1.2 at most, an ECDSA certificate): it fetches, registers and calls. The same
+phone with only the older suites gets no handshake.
 
 ### Fanvil and Grandstream
 
@@ -273,6 +310,12 @@ owner's acceptance run):
   parameter takes the last value (NeoPBX writes each parameter once, so only the user password is
   left out). The phone's default trust list holds ISRG Root X1, so Let's Encrypt certificates work;
   a self-signed server certificate needs the phone to trust it first, which NeoPBX does not do yet.
+- Older Yealink phones (nobody here has one; the list a person with a T46G checks is in the pull
+  request that added them): that firmware 83 takes `static.lang.gui` (V83.10) and the 84 line
+  `lang.gui`; that 28.83.0.136 completes TLS 1.2 with an ECDSA certificate and AES-GCM (the guide
+  lists only older suites and "ECDHE"); that the T46G's trust list holds ISRG Root X1 or the
+  company CA uploaded to it; that `reboot_force` and `user_agent_mac` behave on these firmware lines
+  as on 86.
 - Yealink device certificates: the guide says each phone has a unique certificate from the Yealink
   CA, but no document names or links the CA file, so `client_ca` is empty and Yealink phones are
   never checked by certificate.
@@ -332,6 +375,37 @@ works on both, because both trust ISRG Root X1. With a self-signed certificate o
 company CA, upload that CA into the phone's trusted certificates in its own web interface before
 its first HTTPS fetch. NeoPBX does not hand the CA out over plain HTTP: a phone that took a CA from
 an unauthenticated answer would trust whatever a machine on the path sends it (#225).
+
+### AudioCodes
+
+The 425HD, 445HD and C450HD take one file per phone, `<mac>.cfg`, of `name=value` lines without
+spaces around `=` ("File Syntax", 400HD Series IP Phones Administrator's Manual Ver. 3.5.1, Generic
+SIP). NeoPBX writes `system/type`; the SIP server for every line (`voip/signalling/sip/proxy_address`,
+`proxy_port`, `use_proxy_ip_port_for_registrar` 1, `transport_protocol` UDP, TCP or TLS,
+`proxy_timeout` the registration expiry); `voip/media/srtp/mode` (DoNotSupportEncryption,
+SupportEncryption, RequireEncryption); up to five codecs in `voip/codec/codec_info/n/enabled` and
+`name` (G722, PCMA, PCMU, G729); per line (`voip/line/n/`, from 0; 30 lines on the 445HD and C450HD,
+8 on the 425HD) `enabled`, `id` and `auth_name` (the device's SIP login), `auth_password`,
+`description` and `line_mode` PRIVATE; the voicemail number (one for all lines); the function keys
+`personal_settings/functional_key/n/type`, `line`, `key_label` and `speed_dial_number` with
+`SIP_ACCOUNT` and `SPEED_DIAL` (the 445HD numbers its keys 1-12 as 0-11 and 13-33 as 18-38, the
+C450HD's module keys follow its own from 8); `system/ntp/*` with the zone's offset as `gmt_offset`;
+`personal_settings/language`; the VLAN; and `provisioning/method` Static with
+`provisioning/configuration/url`, the URL of the phone's own file.
+
+| | AudioCodes |
+|---|---|
+| Models | [audiocodes.md](provisioning/audiocodes.md) |
+| Files | `<mac>.cfg`; the phone's URL names that file |
+| MAC path | `<mac>.cfg`, which Yealink spells alike: the phone's own vendor answers. The file sets `provisioning/method` Static and the phone's own URL, over HTTPS only |
+| By hand | the phone's own URL as the static provisioning URL, with the provisioning method Static |
+| Resync | no NOTIFY event is documented |
+| Device certificate | none documented |
+| Left on the phone | the admin password (the phone takes it only encrypted by AudioCodes' tool), daylight saving dates, tones, BLF, DTMF, intercom, voicemail and park keys (no key type), polling, phone book, paging, syslog, firmware, Opus (the manual does not say which models have it) |
+
+Not confirmed: the HTTP User-Agent (no document names it; the parser takes a header that names
+AudioCodes and a 400HD model); the TLS versions; the exact value `Static` of `provisioning/method`
+(the manual writes "Static URL"); that the phone moves to the static URL at first contact.
 
 ### Alcatel-Lucent Enterprise
 

@@ -38,6 +38,7 @@ ENV GOTOOLCHAIN=local CGO_ENABLED=0
 WORKDIR /src/neopbx-server
 COPY neopbx-server/go.mod neopbx-server/go.sum ./
 COPY relay/go.mod /src/relay/go.mod
+COPY neopbx-server/third_party/dave-go/go.mod ./third_party/dave-go/go.mod
 COPY relay/protocol/ /src/relay/protocol/
 # proxy.golang.org breaks a download stream now and then (#773): up to three
 # tries. A missing module or one that does not match go.sum fails all three.
@@ -111,7 +112,7 @@ LABEL org.opencontainers.image.title="neopbx" \
 	org.opencontainers.image.description="The NeoPBX server: call engine, API, command line and web console" \
 	org.opencontainers.image.source="https://github.com/neodeskapp/neopbx" \
 	org.opencontainers.image.licenses="AGPL-3.0-or-later" \
-	org.opencontainers.image.version="0.0.200"
+	org.opencontainers.image.version="0.0.203"
 
 # In a container the server listens on every address of its network; with
 # the compose file that is the host's network. The data folder is a volume.

@@ -855,7 +855,9 @@ Who else can use the install key and the session on the same computer:
   refresh token, so the new pair stays in memory and the session goes on with it
   (`AppSessionManager`), and the sign-out and a new connection read it from memory as well
   (`PhoneSystemsRepository`); it is stored again before the next refresh, and on a timer from 30
-  seconds up to ten minutes. A refresh waits at most five seconds for the store in all, and an unlock
+  seconds up to ten minutes. The timer writes only while the keyring is unlocked (its `Locked`
+  property, `SecretStoreLock`), so a dismissed unlock prompt comes up again only with the next
+  refresh, not on the timer (#1190). A refresh waits at most five seconds for the store in all, and an unlock
   prompt nobody answers is dismissed after two minutes. If the app quits before the keyring
   opens, the next start has only the spent token, and the person signs in again.
 - **Emergency numbers** go through the phone system on a computer, as in the web caller: a computer
