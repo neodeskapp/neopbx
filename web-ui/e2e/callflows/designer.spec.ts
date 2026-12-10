@@ -304,6 +304,40 @@ test.describe('call flows as the owner', () => {
 		await saveDraft(page);
 		await expect(page.getByText('The output Invalid leads nowhere.')).toHaveCount(0);
 	});
+
+	test('a queue check is added, one of its ways sent elsewhere, and tried with all agents busy', async ({
+		page
+	}) => {
+		await open(page, '/admin/incoming-calls/call-flows', /^(Incoming calls|Call flows)$/);
+		await page.getByRole('button', { name: 'Add call flow' }).click();
+		const sheet = dialog(page, 'Add a call flow');
+		await sheet.getByRole('textbox', { name: 'Name' }).fill('E2E queue');
+		await sheet.getByRole('textbox', { name: 'Number' }).fill('877');
+		await sheet.getByRole('radio', { name: /^A short welcome/ }).check();
+		await sheet.getByRole('button', { name: 'Add call flow' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'E2E queue' })).toBeVisible();
+		await addStep(page, 'Add step after When someone calls', 'Check a queue');
+		await page.getByRole('combobox', { name: 'Queue' }).selectOption({ index: 1 });
+		await expect(step(page, /^Check the queue /)).toBeVisible();
+		// Every way goes on to what came after it, so the flow works at once
+		const nobody = page.getByRole('combobox', { name: 'If no agent is logged in' });
+		await expect(nobody).toHaveValue('welcome');
+		await nobody.selectOption({ label: 'Hang up' });
+		await expect(step(page, /^If no agent is logged in \(after: /)).toBeVisible();
+		await page.getByRole('button', { name: 'Try it' }).click();
+		const tryIt = dialog(page, 'Try it');
+		await tryIt.getByRole('combobox', { name: /^Queue / }).selectOption('nobody');
+		const req = nextRequest(page, 'POST', /\/api\/call-flows\/\d+\/test$/);
+		await tryIt.getByRole('button', { name: 'Run', exact: true }).click();
+		const body = bodyOf(await req);
+		expect(Object.values((body.script as { queues: Record<string, unknown> }).queues)).toEqual([
+			{ free: 0, logged_in: 0 }
+		]);
+		await expect(tryIt.getByText(/^Hears “Goodbye\.”/)).toBeVisible();
+		await tryIt.getByRole('button', { name: 'Close' }).first().click();
+		await more(page, 'Delete call flow…');
+		await confirm(page, 'Delete E2E queue?', 'Delete');
+	});
 });
 
 test.describe('call flows as a user', () => {

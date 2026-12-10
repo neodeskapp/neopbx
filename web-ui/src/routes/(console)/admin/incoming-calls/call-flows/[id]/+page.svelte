@@ -217,6 +217,11 @@
 	const errors = $derived(findings.filter((f) => f.severity === 'error'));
 	const names = $derived(makeNames({ prompts, destinations, schedules, extensions }));
 	const promptOptions = $derived(prompts.map((p) => ({ value: p.key, label: promptText(p) })));
+	const queueOptions = $derived(
+		destinations
+			.filter((d) => d.kind === 'queue')
+			.map((d) => ({ value: d.id, label: d.name ? `${d.name} (${d.number})` : d.number }))
+	);
 	const wholeFindings = $derived(findings.filter((f) => !f.node_id));
 	const unpublished = $derived(publishedDoc ? changes(publishedDoc, editor.doc) : []);
 	/** The saved draft is the published version: there is nothing to publish (#1018) */
@@ -617,6 +622,7 @@
 				{extensions}
 				{schedules}
 				{promptOptions}
+				queues={queueOptions}
 				departmentId={flow.department_id}
 				{defaultSchedule}
 				flowId={flow.id}
@@ -683,6 +689,7 @@
 						{findings}
 						{extensions}
 						{schedules}
+						queues={queueOptions}
 						departmentId={flow.department_id}
 						readonly={!canEdit}
 						ondelete={(nodeId) => void removeNodeAsk(nodeId)}

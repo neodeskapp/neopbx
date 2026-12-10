@@ -87,6 +87,7 @@ const (
 	FindNoTTS           = "text_to_speech_not_available"
 	FindDigits          = "digits_range_invalid"
 	FindMethodBody      = "body_not_allowed"
+	FindQueue           = "queue_invalid"
 )
 
 // FindingCodes lists every code, so a test can check each has its
@@ -96,7 +97,7 @@ var FindingCodes = []string{FindFormat, FindNoStart, FindManyStarts, FindTooMany
 	FindVariableType, FindTooManyVars, FindEdgeFrom, FindEdgeTo, FindEdgePort, FindEdgeTwice, FindPortOpen,
 	FindUnreachable, FindLoop, FindQuickLoop, FindLimits, FindTimeZone, FindLanguage, FindLanguageSounds, FindSelfTransfer, FindFlowRound, FindPrompt, FindPromptVar, FindItem,
 	FindDestination, FindSchedule, FindExtension, FindProvider, FindSecret, FindKey, FindBranch, FindTime, FindDate,
-	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody}
+	FindNumber, FindHeader, FindPath, FindNoSpeech, FindNoTTS, FindDigits, FindMethodBody, FindQueue}
 
 // Env is what the check asks the server: whether the prompts,
 // destinations, schedules, extensions and secrets a document names
@@ -114,6 +115,9 @@ type Env struct {
 	// Extension reports whether an extension with this id exists for the
 	// flow.
 	Extension func(id string) bool
+	// Queue reports whether a queue with this id exists and is in the
+	// flow's reach.
+	Queue func(id string) bool
 	// Self is the flow's own id: a transfer or a fallback to it starts the
 	// flow again from the top, which is warned about (#1013).
 	Self string

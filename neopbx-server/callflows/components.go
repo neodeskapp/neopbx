@@ -30,6 +30,7 @@ const (
 	TypeSpeechInput  = "speech_input"
 	TypeExtensionGet = "extension_status"
 	TypeSetLanguage  = "set_language"
+	TypeQueueStatus  = "queue_status"
 )
 
 // Item is one thing a component says: a prompt of the catalogue with its
@@ -226,6 +227,15 @@ type (
 		Language string `json:"language"`
 	}
 
+	QueueStatusConfig struct {
+		// QueueID is the queue to check.
+		QueueID string `json:"queue_id"`
+		// WaitingVariable takes how many callers wait; LongestVariable how
+		// many seconds the one waiting longest has waited. Both optional.
+		WaitingVariable string `json:"waiting_variable"`
+		LongestVariable string `json:"longest_variable"`
+	}
+
 	ExtensionStatusConfig struct {
 		ExtensionID string `json:"extension_id"`
 		// Variable takes the status: offline, idle, ringing, on_call,
@@ -271,6 +281,7 @@ const (
 	FieldSchedule    = "schedule"
 	FieldExtension   = "extension"
 	FieldLanguage    = "language" // a language code, such as de or en-GB
+	FieldQueue       = "queue"    // the id of a queue
 )
 
 // Port is an output of a component.
@@ -388,6 +399,10 @@ var Components = []Component{
 	{Type: TypeMakeCall, Category: "phone_system", Ports: ports("next"), config: func() any { return &MakeCallConfig{} },
 		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "number", Kind: FieldTemplate, Required: true},
 			{Name: "when", Kind: FieldChoice, Required: true, Options: []string{"now", "after_call"}, Default: "after_call"}}},
+	{Type: TypeQueueStatus, Category: "phone_system", Ports: ports("available", "busy", "nobody", "error"), Waits: true,
+		config: func() any { return &QueueStatusConfig{} },
+		Fields: []Field{{Name: "queue_id", Kind: FieldQueue, Required: true},
+			{Name: "waiting_variable", Kind: FieldVariable}, {Name: "longest_variable", Kind: FieldVariable}}},
 	{Type: TypeExtensionGet, Category: "phone_system", Ports: ports("next"), config: func() any { return &ExtensionStatusConfig{} },
 		Fields: []Field{{Name: "extension_id", Kind: FieldExtension, Required: true}, {Name: "variable", Kind: FieldVariable, Required: true}}},
 }

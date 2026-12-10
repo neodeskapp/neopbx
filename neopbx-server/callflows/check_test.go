@@ -412,6 +412,28 @@ func TestSetLanguageNeedsALanguageCode(t *testing.T) {
 	}
 }
 
+func TestQueueCheckNeedsAQueueInReach(t *testing.T) {
+	doc := func(id string) Document {
+		return newFlow().node("start", TypeStart, StartConfig{}).
+			node("q", TypeQueueStatus, QueueStatusConfig{QueueID: id}).node("bye", TypeDisconnect, bye()).
+			edge("start", "next", "q").edge("q", "available", "bye").edge("q", "busy", "bye").edge("q", "nobody", "bye").
+			edge("q", "error", "bye").Document
+	}
+	env := Env{Queue: func(id string) bool { return id == "7" }}
+	for id, want := range map[string]string{"7": "", "": FindRequired, "8": FindQueue} {
+		_, fs := Check(doc(id), env)
+		got := ""
+		for _, f := range fs {
+			if f.NodeID == "q" && f.Severity == SeverityError {
+				got = f.Code
+			}
+		}
+		if got != want {
+			t.Errorf("queue %q: finding %q, want %q", id, got, want)
+		}
+	}
+}
+
 // The language step refuses a language the server has no sounds for: the
 // call would go on in English without a word (#1020).
 func TestTheLanguageStepNeedsSoundsInItsLanguage(t *testing.T) {

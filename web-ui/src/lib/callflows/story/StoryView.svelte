@@ -24,7 +24,7 @@
 	import { toast } from '#lib/ui/toasts.svelte.ts';
 	import { ICONS } from '#lib/util/display.ts';
 	import type { FlowEditor } from '../editor.svelte.ts';
-	import { componentOf, defaultsOf } from '../model.ts';
+	import { componentOf, connect, defaultsOf, portsOf, targetOf } from '../model.ts';
 	import { fieldLabel } from '../labels.ts';
 	import { saysLine, sentence, wayText, type Names } from '../sentence.ts';
 	import {
@@ -65,6 +65,7 @@
 		extensions: readonly Option[];
 		schedules: readonly Option[];
 		promptOptions: Option[];
+		queues?: Option[];
 		departmentId: string;
 		/** The flow's id: steps cut from it paste back with their ways */
 		flowId?: string;
@@ -85,6 +86,7 @@
 		extensions,
 		schedules,
 		promptOptions,
+		queues = [],
 		departmentId,
 		flowId = '',
 		defaultSchedule = '',
@@ -542,8 +544,17 @@
 							{extensions}
 							{schedules}
 							{promptOptions}
+							{queues}
 							{departmentId}
 							{readonly}
+							ways={portsOf(r.node, catalogue).map((port) => ({
+								port,
+								label: wayText(r.node, [port], t, names),
+								to: targetOf(editor.doc, r.node.id, port)
+							}))}
+							targets={targets.filter((x) => x.value !== r.node.id)}
+							onaddat={(port) => (addAt = { from: r.node.id, port })}
+							onsend={(port, to) => editor.apply(connect(editor.doc, r.node.id, port, to))}
 							canAddAfter={!!wayAfter(editor.doc, catalogue, r.node)}
 							onaddafter={() => (addAt = wayAfter(editor.doc, catalogue, r.node))}
 							oncopy={() => void copy(r.node.id)}

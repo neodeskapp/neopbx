@@ -1,6 +1,8 @@
 package callflows
 
 import (
+	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -932,6 +934,83 @@ func TestCallSecondsCountsTheCallsTime(t *testing.T) {
 	}
 	if h.ports() != "start.next long.else hello.next long.long" {
 		t.Errorf("ports %s", h.ports())
+	}
+	h.trunk.HangUp()
+	h.settle()
+	h.clean()
+}
+
+func queueFlow() Document {
+	return newFlow().variable("waiting", "number", "0").variable("longest", "number", "0").
+		node("start", TypeStart, StartConfig{}).
+		node("queue", TypeQueueStatus, QueueStatusConfig{QueueID: "7", WaitingVariable: "waiting", LongestVariable: "longest"}).
+		node("sales", TypeTransfer, TransferConfig{Target: "destination", Destination: toBob()}).
+		node("busy", TypeDisconnect, DisconnectConfig{Prompts: prompt("ivr.welcome")}).
+		node("nobody", TypeDisconnect, DisconnectConfig{Prompts: prompt("flow.not_available")}).
+		node("failed", TypeDisconnect, bye()).
+		edge("start", "next", "queue").edge("queue", "available", "sales").edge("queue", "busy", "busy").
+		edge("queue", "nobody", "nobody").edge("queue", "error", "failed").Document
+}
+
+// The queue check goes on by the queue's live numbers and keeps the
+// callers waiting and the longest wait; a queue it cannot ask takes error.
+func TestQueueCheckGoesOnByTheQueuesNumbers(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		st    QueueState
+		err   error
+		port  string
+		plays []string
+	}{
+		{"an agent free", QueueState{Free: 1, LoggedIn: 2, Waiting: 0}, nil, "queue.available", nil},
+		{"all busy", QueueState{Free: 0, LoggedIn: 2, Waiting: 3, Longest: 95 * time.Second}, nil, "queue.busy", []string{"1000"}},
+		{"nobody logged in", QueueState{}, nil, "queue.nobody", []string{"1400"}},
+		{"cannot ask", QueueState{}, errors.New("queue gone"), "queue.error", []string{"1100"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t, queueFlow())
+			asked := ""
+			h.rt.QueueState = func(_ context.Context, id string) (QueueState, error) {
+				asked = id
+				return tc.st, tc.err
+			}
+			h.callIn()
+			if asked != "7" {
+				t.Fatalf("asked queue %q", asked)
+			}
+			if h.ports() != "start.next "+tc.port {
+				t.Fatalf("ports %s", h.ports())
+			}
+			if tc.port == "queue.available" {
+				if !h.bob.Ringing() {
+					t.Fatal("bob does not ring")
+				}
+			} else if got := h.plays(); !slices.Equal(got, tc.plays) {
+				t.Fatalf("plays %v", got)
+			}
+			if tc.port == "queue.busy" {
+				found := 0
+				for _, ev := range h.traces {
+					if ev.Event == "set" && (ev.Detail == "waiting = 3" || ev.Detail == "longest = 95") {
+						found++
+					}
+				}
+				if found != 2 {
+					t.Errorf("the numbers did not go into the variables: %+v", h.traces)
+				}
+			}
+			h.trunk.HangUp()
+			h.settle()
+			h.clean()
+		})
+	}
+}
+
+func TestQueueCheckWithoutQueuesTakesError(t *testing.T) {
+	h := newHarness(t, queueFlow())
+	h.callIn()
+	if h.ports() != "start.next queue.error" {
+		t.Fatalf("ports %s", h.ports())
 	}
 	h.trunk.HangUp()
 	h.settle()

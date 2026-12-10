@@ -234,15 +234,10 @@ export function onlyFrom(doc: FlowDocument, id: string): Set<string> {
 	return out;
 }
 
-/** The first port of a node: where what came after a new step goes on */
-function firstPort(node: FlowNode, cat: Catalogue | null): string {
-	return portsOf(node, cat)[0] ?? '';
-}
-
 /**
- * Adds a step where a way leads. What the way led to before follows the
- * new step's first way on, so nothing after it is lost. Returns the new
- * document and the new node's id.
+ * Adds a step where a way leads. What the way led to before follows each
+ * of the new step's ways on, so nothing after it is lost and the flow
+ * works at once. Returns the new document and the new node's id.
  */
 export function insertStep(
 	doc: FlowDocument,
@@ -256,9 +251,10 @@ export function insertStep(
 	let next = added.doc;
 	if (config) next = { ...next, nodes: next.nodes.map((n) => (n.id === added.id ? { ...n, config } : n)) };
 	next = connect(next, at.from, at.port, added.id);
+	// Every way of the new step goes on to what came after it, so the flow
+	// works as it did until a way is sent elsewhere
 	const node = next.nodes.find((n) => n.id === added.id);
-	const port = node ? firstPort(node, cat) : '';
-	if (before && port) next = connect(next, added.id, port, before);
+	if (before && node) for (const port of portsOf(node, cat)) next = connect(next, added.id, port, before);
 	return { doc: next, id: added.id };
 }
 

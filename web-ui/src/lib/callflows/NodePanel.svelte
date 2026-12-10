@@ -29,6 +29,7 @@
 		findings: readonly Finding[];
 		extensions: readonly Option[];
 		schedules: readonly Option[];
+		queues?: Option[];
 		departmentId: string;
 		readonly?: boolean;
 		ondelete: (id: string) => void;
@@ -41,6 +42,7 @@
 		findings,
 		extensions,
 		schedules,
+		queues = [],
 		departmentId,
 		readonly = false,
 		ondelete,
@@ -123,6 +125,7 @@
 					providers={catalogue?.providers ?? []}
 					{extensions}
 					{schedules}
+					{queues}
 					{findings}
 					{departmentId}
 					disabled={readonly}

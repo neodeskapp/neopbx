@@ -219,6 +219,12 @@ export function sentence(node: FlowNode, names: Names, t: Translate): string {
 				? t('callflows.story.make_call_now', { number, extension: ext })
 				: t('callflows.story.make_call_after', { number, extension: ext });
 		}
+		case 'queue_status': {
+			const id = str(c.queue_id);
+			return id
+				? t('callflows.story.queue_status', { name: names.destination('queue', id) ?? id })
+				: t('callflows.story.queue_status_none');
+		}
 		case 'set_language':
 			return t('callflows.story.set_language', { language: names.language(str(c.language)) });
 		case 'extension_status':
@@ -261,7 +267,10 @@ export const WAY_KEY: Readonly<Record<string, string>> = {
 	found: 'callflows.story.way.found',
 	not_found: 'callflows.story.way.not_found',
 	sent: 'callflows.story.way.sent',
-	failed: 'callflows.story.way.failed'
+	failed: 'callflows.story.way.failed',
+	available: 'callflows.story.way.available',
+	busy: 'callflows.story.way.busy',
+	nobody: 'callflows.story.way.nobody'
 };
 
 /** The words of one port: a menu's key, a condition's branch, or the fixed port's words */

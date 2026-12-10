@@ -157,6 +157,9 @@ func (h *handlers) env(ctx context.Context, flowID, dept int64) (callflows.Env, 
 			x, err := calling.GetExtension(ctx, q, n)
 			return err == nil && (!multi || x.DepartmentID == dept)
 		},
+		Queue: func(id string) bool {
+			return calling.CheckDestination(ctx, q, &calling.Destination{Kind: "queue", ID: id}, dept) == nil
+		},
 		Self: func() string {
 			if flowID == 0 {
 				return ""

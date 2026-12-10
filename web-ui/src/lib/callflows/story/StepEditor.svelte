@@ -12,6 +12,7 @@
 	import Disclosure from '#lib/ui/Disclosure.svelte';
 	import Field from '#lib/ui/Field.svelte';
 	import Input from '#lib/ui/Input.svelte';
+	import Select from '#lib/ui/Select.svelte';
 	import { ICONS } from '#lib/util/display.ts';
 	import type { FlowEditor } from '../editor.svelte.ts';
 	import FieldEditor from '../FieldEditor.svelte';
@@ -31,6 +32,11 @@
 		extensions: readonly Option[];
 		schedules: readonly Option[];
 		promptOptions: Option[];
+		queues?: Option[];
+		/** The step's ways on, when it has several: each with its words and where it leads */
+		ways?: { port: string; label: string; to: string }[];
+		/** Steps a way can go on at */
+		targets?: Option[];
 		departmentId: string;
 		readonly?: boolean;
 		/** The step has one way on, so a step can be added after it */
@@ -40,6 +46,10 @@
 		oncut: () => void;
 		onremove: () => void;
 		onclose: () => void;
+		/** Adds a step where a way leads */
+		onaddat?: (port: string) => void;
+		/** Sends a way on at another step; '' leads it nowhere */
+		onsend?: (port: string, to: string) => void;
 	}
 
 	let {
@@ -50,6 +60,9 @@
 		extensions,
 		schedules,
 		promptOptions,
+		queues = [],
+		ways = [],
+		targets = [],
 		departmentId,
 		readonly = false,
 		canAddAfter,
@@ -57,7 +70,9 @@
 		oncopy,
 		oncut,
 		onremove,
-		onclose
+		onclose,
+		onaddat,
+		onsend
 	}: Props = $props();
 
 	/** The settings each step needs to work; the rest are under More settings */
@@ -80,7 +95,8 @@
 		email: ['to', 'subject', 'body'],
 		make_call: ['extension_id', 'number', 'when'],
 		extension_status: ['extension_id', 'variable'],
-		set_language: ['language']
+		set_language: ['language'],
+		queue_status: ['queue_id']
 	};
 
 	const comp = $derived(componentOf(catalogue, node.type));
@@ -94,7 +110,12 @@
 		(comp?.fields ?? []).filter((f) => !(NEEDED[node.type] ?? []).includes(f.name) && shown(f))
 	);
 	const moreHasProblem = $derived(more.some((f) => findingsOfField(findings, node.id, f.name).length > 0));
-	const variableType = (name: string) => (node.type === 'loop' && name === 'variable' ? 'number' : 'string');
+	const NUMBER_VARIABLES = new Set([
+		'loop:variable',
+		'queue_status:waiting_variable',
+		'queue_status:longest_variable'
+	]);
+	const variableType = (name: string) => (NUMBER_VARIABLES.has(`${node.type}:${name}`) ? 'number' : 'string');
 
 	function setField(field: CatalogueField, value: unknown) {
 		let next = updateNode(editor.doc, node.id, { config: { ...node.config, [field.name]: value } });
@@ -123,6 +144,7 @@
 		{findings}
 		{departmentId}
 		{promptOptions}
+		{queues}
 		newVariables
 		disabled={readonly}
 		onchange={(v) => setField(field, v)}
@@ -131,6 +153,27 @@
 
 <div class="step-editor">
 	{#each needed as field (field.name)}{@render fieldOf(field)}{/each}
+	{#if ways.length > 1}
+		<h4 class="ways-title">{t('callflows.story.ways')}</h4>
+		{#each ways as w (w.port)}
+			<div class="way-row">
+				<Field label={w.label} width="host">
+					{#snippet children(f)}<Select
+							{...f}
+							options={[{ value: '', label: t('callflows.story.nothing_yet') }, ...targets]}
+							value={w.to}
+							disabled={readonly}
+							onchange={(e) => onsend?.(w.port, e.currentTarget.value)}
+						/>{/snippet}
+				</Field>
+				{#if !readonly}
+					<Button size="sm" icon={ICONS.add} onclick={() => onaddat?.(w.port)}
+						>{t('callflows.story.add_here')}</Button
+					>
+				{/if}
+			</div>
+		{/each}
+	{/if}
 	{#if more.length || node.type !== 'start'}
 		<Disclosure title={t('callflows.story.more_settings')} level={4} open={moreHasProblem}>
 			<Field label={t('callflows.label')} hint={t('callflows.story.label_hint')}>
@@ -172,6 +215,16 @@
 		gap: var(--space-3);
 		padding-block: var(--space-3) var(--space-4);
 		max-inline-size: 40rem;
+	}
+	.ways-title {
+		margin: var(--space-2) 0 0;
+		font-size: var(--text-md);
+	}
+	.way-row {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--space-2) var(--space-3);
+		align-items: flex-end;
 	}
 	.step-actions {
 		display: flex;

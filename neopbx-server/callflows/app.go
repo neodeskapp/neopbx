@@ -362,6 +362,8 @@ func (a *app) goTo(c *engine.Call, id string) {
 		a.email(c, cfg)
 	case *MakeCallConfig:
 		a.makeCall(c, cfg)
+	case *QueueStatusConfig:
+		a.queueStatus(c, cfg)
 	case *SetLanguageConfig:
 		// The call speaks this language from here: this flow's prompts, and
 		// the menus and queues it goes on to.
@@ -1114,6 +1116,8 @@ func (a *app) asyncFailed(c *engine.Call, why string) {
 		a.leave(c, "failed", why)
 	case *SpeechInputConfig:
 		a.leave(c, "error", why)
+	case *QueueStatusConfig:
+		a.leave(c, "error", why)
 	default:
 		// A synthesis that never came: play without it.
 		if a.next != nil {
@@ -1489,6 +1493,49 @@ func (a *app) recordingDone(c *engine.Call, name string, d time.Duration) {
 			}
 		})
 	}
+}
+
+// queueStatus asks a queue's live numbers outside the engine's loop and
+// goes on by them: an agent free, all logged-in agents busy, or nobody
+// logged in. A queue that cannot be asked takes "error".
+func (a *app) queueStatus(c *engine.Call, cfg *QueueStatusConfig) {
+	if a.r.QueueState == nil {
+		a.leave(c, "error", "no queues")
+		return
+	}
+	ask := a.r.QueueState
+	type answer struct {
+		st  QueueState
+		err error
+	}
+	a.async2(c, 5*time.Second, func(ctx context.Context) any {
+		st, err := ask(ctx, cfg.QueueID)
+		return answer{st, err}
+	}, func(c *engine.Call, res any) {
+		r := res.(answer)
+		if r.err != nil {
+			a.leave(c, "error", errorText(r.err))
+			return
+		}
+		for _, v := range []struct {
+			name string
+			n    float64
+		}{{cfg.WaitingVariable, float64(r.st.Waiting)}, {cfg.LongestVariable, float64(int(r.st.Longest / time.Second))}} {
+			if err := a.set(c, v.name, expr.Num(v.n)); err != nil {
+				a.fail(c, err)
+				return
+			}
+		}
+		detail := fmt.Sprintf("free %d, logged in %d, waiting %d", r.st.Free, r.st.LoggedIn, r.st.Waiting)
+		switch {
+		case r.st.Free > 0:
+			a.leave(c, "available", detail)
+		case r.st.LoggedIn > 0:
+			a.leave(c, "busy", detail)
+		default:
+			a.leave(c, "nobody", detail)
+		}
+	})
 }
 
 // waiting tells the runtime's Waiting that the call waits for the caller.

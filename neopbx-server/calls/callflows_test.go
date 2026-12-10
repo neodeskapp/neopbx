@@ -20,6 +20,7 @@ import (
 	"github.com/neodeskapp/neopbx/neopbx-server/carriersim"
 	"github.com/neodeskapp/neopbx/neopbx-server/engine"
 	"github.com/neodeskapp/neopbx/neopbx-server/phonefarm"
+	"github.com/neodeskapp/neopbx/neopbx-server/queues"
 )
 
 // A call flow through the real Asterisk: a caller from the simulator hears
@@ -298,5 +299,126 @@ func TestCallFlowSpeaksGermanAfterTheLanguageStepAndGoesOnByTheCallsTime(t *test
 	seg := flowSegment(t, rec)
 	if seg.Result != callflows.ResultTransfer || seg.Detail != "start,waited,english,german,again,waited,bob" {
 		t.Errorf("segment %+v", seg)
+	}
+}
+
+// The queue check through the real Asterisk and the real queue Manager:
+// with Bob logged in and free the flow puts the caller through to him;
+// with Bob logged in but on a call with Alice the caller hears the "busy"
+// way's prompt; with Bob logged out the "nobody" way's prompt.
+var (
+	flowQueueBusyTone   = phonefarm.Tones[6]
+	flowQueueNobodyTone = phonefarm.Tones[5]
+)
+
+func TestCallFlowChecksTheQueueAndGoesOnByItsAgents(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		loggedIn  bool
+		bobOnCall bool
+		way       string
+	}{
+		{"an agent free", true, false, "available"},
+		{"all agents busy", true, true, "busy"},
+		{"nobody logged in", false, false, "nobody"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			cfg := func(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
+			d := callflows.Document{Format: callflows.Format, Version: callflows.FormatVersion,
+				Variables: []callflows.Variable{{Name: "waiting", Type: "number"}},
+				Nodes: []callflows.Node{
+					{ID: "start", Type: callflows.TypeStart, Config: cfg(callflows.StartConfig{})},
+					{ID: "queue", Type: callflows.TypeQueueStatus, Config: cfg(callflows.QueueStatusConfig{QueueID: "q1", WaitingVariable: "waiting"})},
+					{ID: "bob", Type: callflows.TypeTransfer, Config: cfg(callflows.TransferConfig{Target: "destination",
+						Destination: &calling.Destination{Kind: calling.KindExtension, ID: "bob"}})},
+					{ID: "busy", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "ivr.welcome"}}})},
+					{ID: "nobody", Type: callflows.TypeDisconnect, Config: cfg(callflows.DisconnectConfig{Prompts: []callflows.Item{{Prompt: "flow.not_available"}}})},
+				},
+				Edges: []callflows.Edge{
+					{From: "start", Port: "next", To: "queue"}, {From: "queue", Port: "available", To: "bob"},
+					{From: "queue", Port: "busy", To: "busy"}, {From: "queue", Port: "nobody", To: "nobody"},
+					{From: "queue", Port: "error", To: "nobody"},
+				}}
+			prog, fs := callflows.Check(d, callflows.Env{})
+			if callflows.HasErrors(fs) {
+				t.Fatalf("the flow has problems: %+v", fs)
+			}
+			m := queues.New(queues.Options{RetryPause: time.Second})
+			q := queues.Queue{ID: "q1", Number: "801", Name: "Support", Strategy: queues.Hunt, Ring: 15 * time.Second,
+				StatsReset: queues.ResetNever, Agents: []queues.Agent{{ExtensionID: "bob", Skill: 1, LoggedIn: tc.loggedIn}}}
+			speaker := callflows.ToneSpeaker{Dir: flowToneDir, Tones: map[string]float64{"ivr.welcome": flowQueueBusyTone,
+				"flow.not_available": flowQueueNobodyTone}}
+			rt := &callflows.Runtime{Flows: flowStore{1: {Flow: callflows.Flow{ID: 1, Number: "700", DepartmentID: 1, PublishedVersion: 1},
+				Program: prog}}, Speaker: speaker, QueueState: callflows.QueueStateOf(m)}
+			s := outsideSetup(func(r *engine.Routing) {
+				d := r.DIDs[carriersim.RegistrationDID(1)]
+				d.Destination = engine.Ref{Kind: callflows.Kind, ID: "1"}
+				r.DIDs[d.Number] = d
+			})
+			s.RunInEngine = func(cfg *engine.Config) func(*engine.Engine) {
+				dests := engine.NewDestinations(20 * time.Second)
+				m.Register(dests)
+				dests.Register(callflows.Kind, rt)
+				cfg.Destinations = dests
+				cfg.Directory = m.Directory(cfg.Directory)
+				return func(eng *engine.Engine) {
+					ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+					defer cancel()
+					if err := m.Attach(ctx, eng); err != nil {
+						t.Fatal(err)
+					}
+					if err := m.Load(ctx, queues.Snapshot{Queues: []queues.Queue{q}}); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			pbx := calls.Start(t, s)
+			t.Cleanup(rt.Wait)
+			files := map[string][]byte{}
+			for _, hz := range speaker.Frequencies() {
+				files[fmt.Sprintf("neopbx/flow-test/%d.wav", int(hz))] = sandbox.ToneWAV([]float64{hz}, 4*time.Second)
+			}
+			ctx := pbx.Context()
+			must(t, pbx.Asterisk.Put(ctx, sandbox.Upload{Dir: "/var/lib", Files: files}))
+			pbx.WaitRegistered()
+			if tc.bobOnCall {
+				inside, err := pbx.Phone("a1").Dial(ctx, "202")
+				must(t, err)
+				bobIn, err := pbx.Phone("b1").WaitCall(ctx)
+				must(t, err)
+				must(t, bobIn.Answer(ctx))
+				must(t, inside.WaitAnswered(ctx))
+			}
+			outside, err := pbx.Carrier.RegisterPhone(ctx, pbx.Farm, "outside")
+			must(t, err)
+			out, err := outside.Dial(ctx, carriersim.RegistrationDID(1))
+			must(t, err)
+			must(t, out.WaitAnswered(ctx))
+			switch tc.way {
+			case "available":
+				in, err := pbx.Phone("b1").WaitCall(ctx)
+				must(t, err)
+				must(t, in.Answer(ctx))
+				must(t, out.HearsOnly(ctx, pbx.Phone("b1").Tone()))
+				must(t, in.HearsOnly(ctx, outside.Tone()))
+			case "busy":
+				must(t, out.Hears(ctx, flowQueueBusyTone))
+			case "nobody":
+				must(t, out.Hears(ctx, flowQueueNobodyTone))
+			}
+			id := "c1"
+			if tc.bobOnCall {
+				id = "c2"
+			}
+			must(t, out.Hangup(ctx))
+			rec, err := pbx.WaitEnded(ctx, id)
+			must(t, err)
+			seg := flowSegment(t, rec)
+			want := "start,queue," + map[string]string{"available": "bob", "busy": "busy", "nobody": "nobody"}[tc.way]
+			if seg.Detail != want {
+				t.Errorf("path %q, want %q", seg.Detail, want)
+			}
+		})
 	}
 }

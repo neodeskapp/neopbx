@@ -31,7 +31,10 @@
 			types: ['play', 'menu', 'input', 'speech_input', 'record', 'set_language']
 		},
 		{ key: 'callflows.story.group.send', types: ['transfer', 'disconnect', 'make_call'] },
-		{ key: 'callflows.story.group.decide', types: ['office_hours', 'date_time', 'condition', 'loop'] },
+		{
+			key: 'callflows.story.group.decide',
+			types: ['office_hours', 'queue_status', 'date_time', 'condition', 'loop']
+		},
 		{ key: 'callflows.story.group.systems', types: ['http_request', 'lookup', 'email'] },
 		{ key: 'callflows.story.group.keep', types: ['set', 'extension_status', 'log'] }
 	];

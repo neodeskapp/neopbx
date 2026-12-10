@@ -166,6 +166,8 @@ func fieldSchema(f Field, r func(string) map[string]any, nullable func(map[strin
 		return map[string]any{"type": "array", "items": r("CallFlowDateRange")}
 	case FieldNumbers:
 		return map[string]any{"type": "array", "items": map[string]any{"type": "string", "pattern": `^\+[1-9][0-9]{4,14}$`}}
+	case FieldQueue:
+		return map[string]any{"type": "string"}
 	case FieldLanguage:
 		return map[string]any{"type": "string", "pattern": `^[a-z]{2}(-[A-Z]{2})?$`}
 	}

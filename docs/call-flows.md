@@ -81,6 +81,7 @@ waits for the caller. Ports are the outputs a node has; edges connect them.
 | `lookup` | tools | `found`, `not_found` | Finds the caller's name and company in the company phonebook |
 | `email` | tools | `sent`, `failed` | Sends a mail through the mail queue ([mail.md](mail.md)) |
 | `make_call` | phone system | `next` | Rings an extension and calls a number from it, now or after the caller hung up |
+| `queue_status` | phone system | `available`, `busy`, `nobody`, `error` | Goes on by a queue's agents: one free, all logged-in ones busy, or nobody logged in; keeps the callers waiting and the longest wait in seconds |
 | `extension_status` | phone system | `next` | Keeps what an extension is doing in a variable |
 
 Prompts come from the catalogue group `flow` (`flow.say_number`, `flow.say_digits`,
@@ -201,8 +202,9 @@ use, on its own clock. Nothing reaches a phone, a provider or a mail server.
 
 The script names the caller's number and name, the number dialled, the start time, the keys the
 caller presses (one entry each time the flow waits), answers for each HTTP node, lookup results,
-office hours states, speech results and extension states. Office hours the script names no state
-for take their own state at the start time. With `live_requests` the HTTP nodes send
+office hours states, speech results, extension states and how each queue looks (agents free, logged
+in, callers waiting, the longest wait; a queue not named has nobody logged in). Office hours the
+script names no state for take their own state at the start time. With `live_requests` the HTTP nodes send
 real requests through the same guard as calls. A run takes the saved draft or the published
 version.
 
@@ -257,7 +259,9 @@ lead to the same step head one branch together.
   step that keeps something (a recording, digits, speech) gets its variable at once.
 - Add step (the + of a row, or Insert) asks "What should happen?" with the steps in plain words, a
   search, "Go on at another step" and the copied steps. A new step takes the place where it was
-  added, and what came after it follows its first way on. Removing a step with one way on joins
+  added, and each of its ways goes on to what came after it, so the flow works at once. A step
+  with several ways lists them in its settings under "Where it goes on": each way can go on at
+  another step or get a step of its own. Removing a step with one way on joins
   the ways around it; removing one with branches removes what follows only from it too, after a
   question.
 - Copy, cut and paste take a step with everything that follows only from it. The copy is kept in
@@ -296,7 +300,8 @@ lead to the same step head one branch together.
   for every route.
 - `calls`: calls through the real Asterisk ([call-tests.md](call-tests.md)): the order line, and a
   flow that speaks English, switches to German (heard by its own tone; the test speaker plays
-  `language:prompt` tones) and goes on by `call.seconds`.
+  `language:prompt` tones) and goes on by `call.seconds`; and the queue check against the real queue
+  Manager, one call for each way: Bob free, Bob on a call with Alice, Bob logged out.
 - `web-ui`: unit tests of the model, the story (rows, folding, every edit, copy and paste, changes)
   and the canvas keyboard; Playwright tests of the story, the map, a try, ready flows and the seeded
   flows saved back unchanged against the seeded stack.

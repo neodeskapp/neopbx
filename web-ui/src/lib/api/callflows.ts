@@ -198,6 +198,7 @@ export interface Script {
 	hours?: Record<string, 'open' | 'closed' | 'break' | 'holiday'>;
 	speech?: string;
 	extension_states?: Record<string, string>;
+	queues?: Record<string, { free?: number; logged_in?: number; waiting?: number; longest_seconds?: number }>;
 	max_seconds?: number;
 }
 

@@ -110,6 +110,9 @@ type Runtime struct {
 	// ringing, on_call, on_hold), from memory; nil derives on_call and
 	// idle from the engine.
 	ExtensionState func(extensionID string) string
+	// QueueState answers a queue's live numbers; nil makes every queue
+	// check take "error". It is called outside the engine's loop.
+	QueueState func(ctx context.Context, queueID string) (QueueState, error)
 	// DefaultLanguage is a department's language; "" is English.
 	DefaultLanguage func(departmentID int64) string
 	// Trace gets each step of a call in a flow, for the debugger. It is
@@ -154,6 +157,13 @@ func (r *Runtime) storedRecordings(p asterisk.Port) (asterisk.Recordings, bool) 
 	}
 	rec, ok := p.(asterisk.Recordings)
 	return rec, ok
+}
+
+// QueueState is what a queue check sees: agents free to take a call,
+// agents logged in, callers waiting and how long the first has waited.
+type QueueState struct {
+	Free, LoggedIn, Waiting int
+	Longest                 time.Duration
 }
 
 // SetMailer sets the mailer once the mail service exists.
