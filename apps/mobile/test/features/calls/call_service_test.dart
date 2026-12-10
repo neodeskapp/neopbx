@@ -679,6 +679,12 @@ void main() {
       expect(EmergencyNumbers.match('+1 911', countryIso: 'DE'), '911');
       expect(EmergencyNumbers.isEmergency('999', countryIso: 'DE'), isFalse);
       expect(EmergencyNumbers.match('144', countryIso: 'CH'), '144');
+      for (final n in ['128', '140', '141', '147']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'AT'), n);
+      }
+      for (final n in ['142', '143', '147']) {
+        expect(EmergencyNumbers.match(n, countryIso: 'CH'), n);
+      }
       expect(EmergencyNumbers.match('000', countryIso: 'AU'), '000');
       expect(EmergencyNumbers.match('tel:112'), '112');
       expect(EmergencyNumbers.match('tel:112;phone-context=+49'), '112');
