@@ -127,7 +127,7 @@
     "kind": "json",
     "json": {
      "code": "email_confirmed_elsewhere",
-     "error": "Another account has this address as a confirmed one. An address is confirmed on one account only, else single sign-on links neither.",
+     "error": "This address is confirmed on another account of this server. An address is confirmed on one account only, else single sign-on links neither.",
      "success": false
     }
    }

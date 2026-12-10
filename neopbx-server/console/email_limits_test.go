@@ -3,6 +3,7 @@ package console
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/store"
 )
@@ -41,15 +42,26 @@ func TestConfirmationMailsAreLimitedPerAddressAndPerSource(t *testing.T) {
 		if got := mails(); len(got) != 3 {
 			t.Fatalf("%d mails went out, want 3", len(got))
 		}
-		// The address in another letter case is the same address, also
-		// through the mail that confirms an address the account has
+		// The address in another letter case is the same address
+		if a := asker("to8", "198.51.100.29").do("PATCH", "/api/me", map[string]any{"email": "SOMEONE@example.org"}); a.status != 429 {
+			t.Fatalf("the address in another case: %d %s", a.status, a.raw)
+		}
+		// The account that has the address stored still gets its link:
+		// the others spent nothing of it (#1038), and it has three an hour
 		c := asker("to9", "198.51.100.30")
 		setEmail(t, db, "to9", "someone@example.ORG")
 		if _, err := db.Exec(t.Context(), `UPDATE accounts SET email_confirmed = 0 WHERE username = 'to9'`); err != nil {
 			t.Fatal(err)
 		}
-		if a := c.do("POST", "/api/me/email-confirmation", nil); a.status != 429 || a.code() != "email_confirmation_recent" {
-			t.Fatalf("the address in another case: %d %s", a.status, a.raw)
+		for i := range 4 {
+			a := c.do("POST", "/api/me/email-confirmation", nil)
+			if i < 3 && a.status != 200 {
+				t.Fatalf("link %d to the account's own address: %d %s", i+1, a.status, a.raw)
+			}
+			if i == 3 && a.status != 429 {
+				t.Fatalf("a fourth link to the own address in the hour: %d %s", a.status, a.raw)
+			}
+			s.clock.Add(time.Minute)
 		}
 
 		// One source mails ten addresses in the hour, not eleven
@@ -63,7 +75,17 @@ func TestConfirmationMailsAreLimitedPerAddressAndPerSource(t *testing.T) {
 				t.Fatalf("an eleventh mail from one source: %d %s", a.status, a.raw)
 			}
 		}
-		// Another source is not held up by it
-		asker("other", "203.0.113.90").do("PATCH", "/api/me", map[string]any{"email": "other@example.org"}).want(t, 200, "another source")
+		// What the source limit refused spent nothing of the address's
+		// mails: three from other sources still go out (#1038)
+		for i := range 3 {
+			a := asker(fmt.Sprintf("late%d", i), "203.0.113.50").do("PATCH", "/api/me", map[string]any{"email": "victim@example.org"})
+			if a.status != 429 {
+				t.Fatalf("mail %d over the source's limit: %d %s", i+1, a.status, a.raw)
+			}
+		}
+		for i := range 3 {
+			asker(fmt.Sprintf("other%d", i), fmt.Sprintf("203.0.113.%d", 90+i)).do("PATCH", "/api/me", map[string]any{"email": "victim@example.org"}).
+				want(t, 200, "another source")
+		}
 	})
 }
