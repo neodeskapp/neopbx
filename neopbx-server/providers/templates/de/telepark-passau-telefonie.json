@@ -1,0 +1,88 @@
+{
+  "format": 1,
+  "id": "telepark-passau-telefonie",
+  "country": "DE",
+  "provider": "Telepark Passau",
+  "product": "Telefonie (contracts from April 2026)",
+  "aliases": [
+    "TPP"
+  ],
+  "sources": [
+    {
+      "url": "https://www.telepark-passau.de/privatkunden/service/modernisierung-zugangsplattform",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "ngn.telepark-passau.de"
+      },
+      "transports": [
+        {
+          "protocol": "udp"
+        }
+      ],
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "national"
+        }
+      },
+      "media": {},
+      "quirks": [
+        "The first number of the commissioning letter, with area code, is user name and authentication name; the SIP password is in the letter and the customer portal. Further numbers register through the first.",
+        "Telepark names no transport; ngn.telepark-passau.de publishes no NAPTR or SRV records (DNS, 2026-12-10), so SIP goes over UDP (RFC 3263).",
+        "Telepark names a voice packet size of 20 ms."
+      ],
+      "fields": [
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://www.telepark-passau.de/privatkunden/service/modernisierung-zugangsplattform"
+        ],
+        "/mode": [
+          "https://www.telepark-passau.de/privatkunden/service/modernisierung-zugangsplattform"
+        ],
+        "/quirks": [
+          "https://www.telepark-passau.de/privatkunden/service/modernisierung-zugangsplattform"
+        ],
+        "/registrar": [
+          "https://www.telepark-passau.de/privatkunden/service/modernisierung-zugangsplattform"
+        ],
+        "/transports": [
+          "https://www.telepark-passau.de/privatkunden/service/modernisierung-zugangsplattform"
+        ]
+      },
+      "unknown": [
+        "/caller_id",
+        "/clir",
+        "/dial_formats",
+        "/emergency",
+        "/inbound",
+        "/keep_alive",
+        "/media/codecs",
+        "/media/dtmf",
+        "/media/g722",
+        "/media/opus",
+        "/media/t38",
+        "/registrar/dns",
+        "/registration",
+        "/session_timers",
+        "/transports/0/srtp"
+      ]
+    }
+  ]
+}
