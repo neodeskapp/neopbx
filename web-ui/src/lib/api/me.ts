@@ -28,7 +28,11 @@ export const Me = v.object({
 	/** A new address that becomes the account's once the link mailed to it is opened; '' when none waits */
 	email_pending: v.string(),
 	/** When that link ends */
-	email_pending_until: v.nullable(v.string())
+	email_pending_until: v.nullable(v.string()),
+	/** Names the profile picture; null without one */
+	avatar_version: v.nullable(v.string()),
+	/** Where the picture came from; '' without one */
+	avatar_source: v.picklist(['', 'upload', 'admin', 'provider', 'directory'])
 });
 export type Me = v.InferOutput<typeof Me>;
 

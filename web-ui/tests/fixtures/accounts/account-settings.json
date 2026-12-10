@@ -13,6 +13,7 @@
 		"console_allow_from": [],
 		"your_address": "127.0.0.1",
 		"passkey_sign_in": true,
+		"pictures_from_sign_in": true,
 		"public_url": ""
 	}
 }

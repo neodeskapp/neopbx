@@ -10,7 +10,12 @@ import * as v from 'valibot';
 import { SvelteMap } from 'svelte/reactivity';
 import { api, wrapped } from '#lib/api/client.ts';
 
-export const AvatarEntry = v.object({ id: v.string(), username: v.string(), avatar_version: v.string() });
+export const AvatarEntry = v.object({
+	id: v.string(),
+	username: v.string(),
+	avatar_version: v.string(),
+	extension_numbers: v.array(v.string())
+});
 
 const AvatarList = v.object({ items: v.array(AvatarEntry), total: v.number() });
 

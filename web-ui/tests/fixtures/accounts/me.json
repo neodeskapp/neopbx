@@ -40,6 +40,8 @@
 		"passkeys_available": false,
 		"passkey_rp_id": "",
 		"email_pending": "",
-		"email_pending_until": null
+		"email_pending_until": null,
+		"avatar_version": null,
+		"avatar_source": ""
 	}
 }
