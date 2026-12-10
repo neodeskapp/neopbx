@@ -22,7 +22,15 @@ object TelecomAudioRoutes {
     /** One route as the connection callbacks report it, free of Android types for tests. */
     data class Endpoint(val id: String, val type: WireAudioRouteType, val name: String)
 
-    internal class RouteTracker<K>(private val priorityOf: (K) -> Int) {
+    /**
+     * The routes of each connection. [isGone] names a connection that has ended: Telecom may
+     * still deliver a route callback for it after it was cleared, which must not bring it back
+     * (its routes would stand for the call's after the call ended).
+     */
+    internal class RouteTracker<K>(
+        private val priorityOf: (K) -> Int,
+        private val isGone: (K) -> Boolean = { false },
+    ) {
         private class Entry(
             var routes: List<Endpoint> = emptyList(),
             var currentId: String? = null,
@@ -58,6 +66,7 @@ object TelecomAudioRoutes {
             currentNative: Any? = null,
         ): Pair<List<WireAudioRoute>, WireAudioRoute?>? {
             val entry = entries.remove(key) ?: Entry()
+            if (isGone(key)) return snapshot()
             if (newRoutes != null) entry.routes = newRoutes
             if (nativeEndpoints != null) entry.endpoints = LinkedHashMap(nativeEndpoints)
             if (newCurrentId != null) entry.currentId = newCurrentId
@@ -96,7 +105,9 @@ object TelecomAudioRoutes {
     }
 
     private val lock = Any()
-    private val tracker = RouteTracker<TelecomCallConnection>(::connectionPriority)
+    private val tracker = RouteTracker<TelecomCallConnection>(::connectionPriority) {
+        it.state == android.telecom.Connection.STATE_DISCONNECTED
+    }
 
     private fun connectionPriority(connection: TelecomCallConnection): Int {
         return when (connection.state) {

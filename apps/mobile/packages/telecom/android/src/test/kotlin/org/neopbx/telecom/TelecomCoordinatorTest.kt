@@ -1200,6 +1200,23 @@ class TelecomCoordinatorTest {
     }
 
     @Test
+    fun routeTrackerIgnoresALateRouteCallbackOfAnEndedConnection() {
+        val ended = mutableSetOf<String>()
+        val tracker = TelecomAudioRoutes.RouteTracker<String>({ 4 }, { it in ended })
+        val ep1 = TelecomAudioRoutes.Endpoint("ep:ear", WireAudioRouteType.EARPIECE, "Earpiece")
+        val ep2 = TelecomAudioRoutes.Endpoint("ep:spk", WireAudioRouteType.SPEAKER, "Speaker")
+        tracker.update("c1", listOf(ep1, ep2), "ep:spk")
+
+        // The call ends and its connection is cleared; Telecom then still reports its endpoints.
+        ended += "c1"
+        assertNull(tracker.clear("c1"))
+        assertNull(tracker.update("c1", listOf(ep1, ep2), null))
+        assertNull(tracker.update("c1", null, "ep:ear"))
+        assertFalse(tracker.hasActiveRoutes())
+        assertNull(tracker.activeTarget("speaker"))
+    }
+
+    @Test
     fun unconnectedCallsTimeOutStoppingRingerTonesAndReleasingLocks() {
         val scheduled = mutableListOf<Pair<Long, () -> Unit>>()
         val scheduler = object : CallTimeoutScheduler {
