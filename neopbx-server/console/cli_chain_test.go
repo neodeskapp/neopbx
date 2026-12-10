@@ -2,7 +2,9 @@ package console
 
 import (
 	"bytes"
+	"image/color"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -86,6 +88,27 @@ func TestTheCommandLineWorksAgainstTheServer(t *testing.T) {
 		if len(entries) != 1 || entries[0].(map[string]any)["actor_name"] != "mia" || entries[0].(map[string]any)["via"] != "token" {
 			t.Errorf("audit entries: %v", entries)
 		}
+		// A picture from a file, read back and removed
+		pic := filepath.Join(t.TempDir(), "ulf.png")
+		if err := os.WriteFile(pic, colourField(t, color.NRGBA{R: 30, G: 150, B: 90, A: 255}, 48), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if code, out, errOut := cli("", "users", "set-avatar", ulf, "--file", pic); code != 0 || !strings.Contains(out, "avatar_source: admin") {
+			t.Errorf("users set-avatar: %d %s %s", code, out, errOut)
+		}
+		got := filepath.Join(t.TempDir(), "got.jpg")
+		if code, _, errOut := cli("", "users", "avatar", ulf, "--size", "small", "--output", got); code != 0 {
+			t.Errorf("users avatar: %d %s", code, errOut)
+		} else if b, _ := os.ReadFile(got); len(b) < 3 || b[0] != 0xff || b[1] != 0xd8 {
+			t.Errorf("the downloaded picture is no JPEG: % x", b[:min(len(b), 8)])
+		}
+		if code, _, errOut := cli("", "users", "remove-avatar", ulf, "--yes"); code != 0 {
+			t.Errorf("users remove-avatar: %d %s", code, errOut)
+		}
+		if a := owner.do("GET", "/api/users/"+ulf+"/avatar", nil); a.status != 404 {
+			t.Errorf("after remove-avatar: %d", a.status)
+		}
+
 		// A refusal comes back with the server's sentence and its status
 		if code, _, errOut := cli("", "departments", "delete", dept, "--yes"); code != pbxcli.ExitForbidden || !strings.Contains(errOut, "(HTTP 403, permission_denied)") {
 			t.Errorf("departments delete as a manager: %d %s", code, errOut)

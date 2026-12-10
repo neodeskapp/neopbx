@@ -178,7 +178,7 @@
 							checked={kind === 'direct' ? pickedId === p.id : groupIds.includes(p.id)}
 							onpick={() => (kind === 'direct' ? (pickedId = p.id) : toggleMember(p.id))}
 						>
-							{#snippet start()}<Avatar name={p.name} />{/snippet}
+							{#snippet start()}<Avatar name={p.name} id={p.id} />{/snippet}
 						</Option>
 					{/each}
 				</Rows>

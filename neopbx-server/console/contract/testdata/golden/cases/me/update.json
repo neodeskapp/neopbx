@@ -65,6 +65,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "24h",
       "created_at": "<time>",
       "disabled_at": null,
@@ -135,6 +137,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "24h",
       "created_at": "<time>",
       "disabled_at": null,
@@ -205,6 +209,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "24h",
       "created_at": "<time>",
       "disabled_at": null,
@@ -275,6 +281,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "24h",
       "created_at": "<time>",
       "disabled_at": null,
@@ -345,6 +353,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "24h",
       "created_at": "<time>",
       "disabled_at": null,
@@ -415,6 +425,8 @@
     "kind": "json",
     "json": {
      "data": {
+      "avatar_source": "",
+      "avatar_version": null,
       "clock": "24h",
       "created_at": "<time>",
       "disabled_at": null,

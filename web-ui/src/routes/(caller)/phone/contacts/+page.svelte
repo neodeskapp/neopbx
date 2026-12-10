@@ -305,7 +305,7 @@
 					{@const p = presenceOf(c)}
 					{@const fav = caller.isFavourite(c.extension_id)}
 					<li class="row">
-						<Avatar name={c.name} />
+						<Avatar name={c.name} number={c.number} />
 						<div class="copy">
 							<strong>{c.name}</strong>
 							<span class="sub">

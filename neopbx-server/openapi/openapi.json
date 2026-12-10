@@ -8108,6 +8108,72 @@
         }
       }
     },
+    "/api/me/avatar": {
+      "put": {
+        "operationId": "setOwnAvatar",
+        "tags": ["me"],
+        "summary": "Set your profile picture",
+        "description": "Send a JPEG, PNG, WebP or GIF (its first frame) of at most 8 MiB as the body; SVG is refused. The server decodes it, cuts the middle square and stores its own copy without the file's metadata. Your picture wins over the sign-in provider's and the directory's until you remove it.",
+        "security": [{ "session": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "*/*": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Your picture.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AvatarState" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "removeOwnAvatar",
+        "tags": ["me"],
+        "summary": "Remove your profile picture",
+        "description": "A picture from the sign-in provider or the directory is not taken again until it changes there.",
+        "security": [{ "session": [] }],
+        "responses": {
+          "200": {
+            "description": "Done: no picture.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AvatarState" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    },
     "/api/me/email-confirmation": {
       "post": {
         "operationId": "sendEmailConfirmation",
@@ -10210,6 +10276,10 @@
                     "items": { "type": "string" }
                   },
                   "passkey_sign_in": { "type": "boolean" },
+                  "pictures_from_sign_in": {
+                    "type": "boolean",
+                    "description": "Off removes the pictures taken from the provider and the directory."
+                  },
                   "public_url": {
                     "type": "string",
                     "description": "http:// or https:// with a host and no path; empty uses each request's address."
@@ -11008,7 +11078,7 @@
         "operationId": "listAvatars",
         "tags": ["console"],
         "summary": "Everyone with a profile picture",
-        "description": "Pictures come with the profile page; the list is empty for now.",
+        "description": "The people whose name you see in a directory (your departments, the published ones outside multi-company mode, presence and account.view) and who have a picture.",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -11206,7 +11276,103 @@
         "operationId": "getAvatar",
         "tags": ["console"],
         "summary": "A profile picture",
-        "description": "404 `avatar_not_found` while pictures do not exist yet.",
+        "description": "The server's own copy, a square. Served to people who see the person's name in a directory (GET /api/users/avatars); anyone else gets 404 `avatar_not_found`, as for a person without a picture. With `v` naming the current version the answer may be kept for a year.",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "schema": { "enum": ["small", "large"] },
+            "description": "small is 96 pixels, large (the default) up to 512."
+          },
+          {
+            "name": "v",
+            "in": "query",
+            "schema": { "type": "string" },
+            "description": "The picture's version (avatar_version)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The picture: JPEG, or PNG when it has transparent parts.",
+            "content": {
+              "image/jpeg": { "schema": { "type": "string", "format": "binary" } },
+              "image/png": { "schema": { "type": "string", "format": "binary" } }
+            }
+          },
+          "304": { "description": "The picture did not change (If-None-Match)." },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "put": {
+        "operationId": "setUserAvatar",
+        "tags": ["users"],
+        "summary": "Set a person's profile picture",
+        "description": "Send a JPEG, PNG, WebP or GIF (its first frame) of at most 8 MiB as the body; SVG is refused. The server decodes it, cuts the middle square and stores its own copy without the file's metadata. It counts as the person's own picture: it wins over the sign-in provider's until it is removed.",
+        "x-permission": "account.edit",
+        "security": [
+          { "session": [] },
+          { "apiToken": [] }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string" },
+            "description": "The account's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "*/*": { "schema": { "type": "string", "format": "binary" } }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The picture.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AvatarState" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/Error" },
+          "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/Error" },
+          "413": { "$ref": "#/components/responses/PayloadTooLarge" },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      },
+      "delete": {
+        "operationId": "removeUserAvatar",
+        "tags": ["users"],
+        "summary": "Remove a person's profile picture",
+        "description": "A picture from the sign-in provider or the directory is not taken again until it changes there.",
+        "x-permission": "account.edit",
         "security": [
           { "session": [] },
           { "apiToken": [] }
@@ -11222,14 +11388,23 @@
         ],
         "responses": {
           "200": {
-            "description": "The picture.",
+            "description": "Done: no picture.",
             "content": {
-              "image/webp": {
-                "schema": { "type": "string", "format": "binary" }
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["success", "data"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "success": { "const": true },
+                    "data": { "$ref": "#/components/schemas/AvatarState" }
+                  }
+                }
               }
             }
           },
           "401": { "$ref": "#/components/responses/SignInRequired" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
           "404": { "$ref": "#/components/responses/Error" },
           "429": { "$ref": "#/components/responses/RateLimited" }
         }
@@ -64629,7 +64804,9 @@
           "passkeys_available",
           "passkey_rp_id",
           "email_pending",
-          "email_pending_until"
+          "email_pending_until",
+          "avatar_version",
+          "avatar_source"
         ],
         "properties": {
           "recovery_codes_left": { "type": "integer" },
@@ -64659,6 +64836,14 @@
             "type": ["string", "null"],
             "format": "date-time",
             "description": "When the link of the waiting change ends; null when none waits."
+          },
+          "avatar_version": {
+            "type": ["string", "null"],
+            "description": "Names the profile picture; null without one. GET /api/users/{id}/avatar?v= serves it."
+          },
+          "avatar_source": {
+            "enum": ["", "upload", "admin", "provider", "directory"],
+            "description": "Where the picture came from; empty without one."
           }
         },
         "unevaluatedProperties": false
@@ -65309,6 +65494,7 @@
           "console_allow_from",
           "your_address",
           "passkey_sign_in",
+          "pictures_from_sign_in",
           "public_url"
         ],
         "additionalProperties": false,
@@ -65330,6 +65516,10 @@
           "passkey_sign_in": {
             "type": "boolean",
             "description": "A passkey may sign in without a username or password."
+          },
+          "pictures_from_sign_in": {
+            "type": "boolean",
+            "description": "People's pictures come from the sign-in provider's picture claim and the directory's photo (on by default)."
           },
           "public_url": {
             "type": "string",
@@ -65670,6 +65860,18 @@
         },
         "unevaluatedProperties": false
       },
+      "AvatarState": {
+        "type": "object",
+        "required": ["avatar_version", "avatar_source"],
+        "additionalProperties": false,
+        "properties": {
+          "avatar_version": { "type": ["string", "null"], "description": "Names the picture; null without one." },
+          "avatar_source": {
+            "enum": ["", "upload", "admin", "provider", "directory"],
+            "description": "Where the picture came from; empty without one."
+          }
+        }
+      },
       "AvatarPage": {
         "allOf": [{ "$ref": "#/components/schemas/Page" }],
         "type": "object",
@@ -65677,12 +65879,17 @@
           "items": {
             "items": {
               "type": "object",
-              "required": ["id", "username", "avatar_version"],
+              "required": ["id", "username", "avatar_version", "extension_numbers"],
               "additionalProperties": false,
               "properties": {
                 "id": { "type": "string", "description": "An id: digits as text." },
                 "username": { "type": "string" },
-                "avatar_version": { "type": "string" }
+                "avatar_version": { "type": "string" },
+                "extension_numbers": {
+                  "type": "array",
+                  "items": { "type": "string" },
+                  "description": "The person's extensions in your presence directory, so a call screen that knows only a number finds the picture."
+                }
               }
             }
           }

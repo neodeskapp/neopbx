@@ -8,6 +8,7 @@ import '../../design/design.dart';
 import '../../l10n/l10n.dart';
 import '../dialpad/dial_contacts.dart';
 import '../dialpad/dial_controller.dart';
+import '../team/pictures.dart';
 import 'call_state.dart';
 
 /// Transfer: pick a colleague, then Send now or Ask first.
@@ -124,7 +125,7 @@ class _ColleagueSheetState extends ConsumerState<ColleagueSheet> {
           const Hairline(),
           for (final c in found)
             OptionRow(
-              leading: Avatar(name: c.name, size: AvatarSize.small),
+              leading: PersonAvatar(name: c.name, number: c.extension, size: AvatarSize.small),
               title: c.name,
               subtitleWidget: c.presence == null
                   ? null

@@ -3,6 +3,10 @@
 package contract_test
 
 import (
+	"bytes"
+	"image"
+	"image/color"
+	"image/png"
 	"net/url"
 
 	"github.com/neodeskapp/neopbx/neopbx-server/console/contract"
@@ -51,8 +55,32 @@ func init() {
 		},
 		contract.Case{Name: "avatars", Path: "/api/users/avatars"},
 		contract.Case{Name: "avatar-none", Path: "/api/users/{me}/avatar"},
+		contract.Case{Name: "avatar-set", Method: "PUT", Path: "/api/me/avatar", RawBody: picture, ContentType: "image/png",
+			Capture: map[string]string{"avatar": "data.avatar_version"}},
+		contract.Case{
+			Name: "avatar-svg", Method: "PUT", Path: "/api/me/avatar", ContentType: "image/svg+xml",
+			RawBody: `<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>`, Roles: contract.Roles("user"),
+		},
+		contract.Case{Name: "avatars-with-own", Path: "/api/users/avatars"},
+		// The picture's bytes are the server's encoding of the field above
+		contract.Case{Name: "avatar-own", Path: "/api/users/{me}/avatar", Query: url.Values{"v": {"{avatar}"}, "size": {"small"}},
+			Volatile: []string{"$"}},
+		contract.Case{Name: "avatar-set-by-admin", Method: "PUT", Path: "/api/users/{me}/avatar", RawBody: picture, ContentType: "image/png"},
+		contract.Case{Name: "avatar-removed-by-admin", Method: "DELETE", Path: "/api/users/{me}/avatar"},
+		contract.Case{Name: "avatar-remove", Method: "DELETE", Path: "/api/me/avatar"},
 		contract.Case{Name: "boot-script", Path: "/console-boot.js", Roles: contract.Roles("signed-out", "owner"), Volatile: []string{"$"}},
 		contract.Case{Name: "branding-css", Path: "/css/branding.css", Roles: contract.Roles("signed-out", "owner")},
 		contract.Case{Name: "favicon", Path: "/branding/favicon.svg", Roles: contract.Roles("signed-out", "owner")},
 	)
 }
+
+// picture is a plain colour field of 24 pixels, as an upload.
+var picture = func() string {
+	img := image.NewNRGBA(image.Rect(0, 0, 24, 24))
+	for i := 0; i < 24*24; i++ {
+		img.Set(i%24, i/24, color.NRGBA{R: 40, G: 110, B: 180, A: 255})
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	return buf.String()
+}()

@@ -9,7 +9,7 @@
 import * as v from 'valibot';
 import { Ok, api, wrapped } from './client.ts';
 import { PasskeyOptions, browserGet } from './passkeys.ts';
-import { Ended, SessionPage, User, type Session, type UserChange } from './users.ts';
+import { AvatarState, Ended, SessionPage, User, type Session, type UserChange } from './users.ts';
 
 export const Me = v.object({
 	...User.entries,
@@ -28,7 +28,11 @@ export const Me = v.object({
 	/** A new address that becomes the account's once the link mailed to it is opened; '' when none waits */
 	email_pending: v.string(),
 	/** When that link ends */
-	email_pending_until: v.nullable(v.string())
+	email_pending_until: v.nullable(v.string()),
+	/** Names the profile picture; null without one */
+	avatar_version: v.nullable(v.string()),
+	/** Where the picture came from; '' without one */
+	avatar_source: v.picklist(['', 'upload', 'admin', 'provider', 'directory'])
 });
 export type Me = v.InferOutput<typeof Me>;
 
@@ -40,6 +44,15 @@ export const RecoveryCodes = v.object({ recovery_codes: v.array(v.string()) });
 export const PasswordChanged = v.object({ sessions_ended: v.number() });
 
 export const StepUp = v.object({ step_up_until: v.string() });
+
+/** Sets your profile picture: the file is the body, the server checks and encodes it */
+export function setMyAvatar(file: Blob): Promise<AvatarState> {
+	return api(wrapped(AvatarState), '/api/me/avatar', { method: 'PUT', body: file });
+}
+
+export function removeMyAvatar(): Promise<AvatarState> {
+	return api(wrapped(AvatarState), '/api/me/avatar', { method: 'DELETE' });
+}
 
 export function getMe(signal?: AbortSignal): Promise<Me> {
 	return api(wrapped(Me), '/api/me', { signal });
