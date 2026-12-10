@@ -3646,10 +3646,14 @@ jobs:
           dart pub get
           dart test --reporter expanded
 
+      # Without the echo variants: macOS runners stall ordinary threads for
+      # up to 300 ms (SIPCORE_AEC_DEBUG shows it), so the test audio of the
+      # two parties drifts apart and no echo canceller could follow. The
+      # Linux and Windows jobs run them; real devices play on real-time
+      # threads.
       - name: Self-test, with the command line tool of that build
         env:
-          # The echo canceller's alignment, shown when a test fails
-          SIPCORE_AEC_DEBUG: '1'
+          SIPCORE_SELFTEST_NO_AEC: '1'
         run: |
           cli=$(find apps/mobile/packages/sip_core/.dart_tool -path '*sipcore-macos-*/prefix/bin/sipcore-cli' | head -1)
           $NATIVE/selftest.sh "$cli"
@@ -3789,8 +3793,12 @@ jobs:
           flutter build ios --debug --no-codesign
           find build/ios -maxdepth 6 -name 'sipcore*' | head
 
-      - name: The example app's call in the simulator
+      - name: Build the example app for the simulator
         working-directory: apps/mobile/packages/sip_core/example
+        run: flutter build ios --simulator --debug --no-codesign
+
+      - name: The simulator
+        id: sim
         run: |
           sim=$(xcrun simctl list devices available -j | python3 -c "
           import json, sys
@@ -3804,9 +3812,25 @@ jobs:
                       sys.exit(0)
           sys.exit(1)
           ")
-          xcrun simctl boot "$sim"
+          xcrun simctl boot "$sim" || true
           xcrun simctl bootstatus "$sim" -b > /dev/null
-          flutter test integration_test -d "$sim"
+          echo "id=$sim" >> "$GITHUB_OUTPUT"
+
+      # The command line tool of the hook's simulator build, run inside the
+      # simulator; without the echo variants (see the macOS job).
+      - name: Self-test in the simulator
+        env:
+          SIPCORE_SELFTEST_NO_AEC: '1'
+        run: |
+          cli=$(find apps/mobile/packages/sip_core/example/.dart_tool -path '*sipcore-ios-sim-*/prefix/bin/sipcore-cli' | head -1)
+          apps/mobile/packages/sip_core/native/selftest.sh xcrun simctl spawn "${{ steps.sim.outputs.id }}" "$PWD/$cli"
+
+      - name: The example app's call in the simulator
+        working-directory: apps/mobile/packages/sip_core/example
+        run: |
+          ../../../../../.github/emulator/bounded.sh 900 \
+            flutter drive --driver=test_driver/integration_test.dart \
+            --target=integration_test/loopback_test.dart -d "${{ steps.sim.outputs.id }}"
 
   passed:
     needs: [changes, checks, go, go-foundation, asterisk, web, calls, browser-calls, contract, e2e, install, native-install, vm-image, helm, meetings, apps, sbc, mobile-call-engine, desktop-calls, mobile-telecom-android, mobile-telecom-ios, mobile-car-android, mobile-car-ios, mobile, mobile-calling-android, mobile-car-e2e-android, mobile-push-android, desktop-app, mobile-ios, desktop-app-macos, apps-macos, sip-core-linux, sip-core-macos, sip-core-windows, sip-core-android, sip-core-ios]

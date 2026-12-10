@@ -78,7 +78,10 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
 - `native/selftest.sh`: two accounts of one engine call each other over the loopback with the
   audio checked by frequency both ways (the phone farm's tones and checks): UDP with G.711, TLS
   with SRTP and G.722, UDP with SRTP and Opus, TCP; and echo cancellation (the echo of a simulated
-  speaker must drop by 20 dB) and noise suppression (by 10 dB) at 8 and 48 kHz.
+  speaker must drop by 20 dB) and noise suppression (by 10 dB) at 8 and 48 kHz. The echo variants
+  run on Linux and Windows: macOS runners stall ordinary threads for up to 300 ms, which the test
+  audio cannot ride out (`SIPCORE_SELFTEST_NO_AEC=1` leaves them out). `SIPCORE_AEC_DEBUG=1` prints
+  the echo canceller's alignment every second.
 - `native/test/patches_test.c`: the baresip patch, failing without it.
 - `neopbx-server/calls/sipcore`: the engine as an ordinary SIP device of NeoPBX's Asterisk, with
   phones of the farm at the other end: registration over UDP and over TLS, the busy lamp and the
@@ -90,4 +93,4 @@ native/selftest.sh /tmp/sipcore/prefix/bin/sipcore-cli
 
 CI runs them in the jobs "sip core on Linux", "… on macOS", "… on Windows", "… on Android" (the
 example app built for arm, arm64 and x86_64, the call in the emulator) and "… on iOS" (built for
-devices, the call in the simulator).
+devices; the self-test and the example app's call in the simulator).

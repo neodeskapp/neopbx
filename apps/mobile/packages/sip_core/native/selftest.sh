@@ -6,12 +6,16 @@
 #
 #   native/selftest.sh <how to run sipcore-cli...>
 #
+# SIPCORE_SELFTEST_NO_AEC=1 leaves the echo cancellation variants out.
+#
 # For example: selftest.sh ./out/prefix/bin/sipcore-cli
 #              selftest.sh adb shell "cd /data/local/tmp/sc && LD_LIBRARY_PATH=. ./sipcore-cli"
 #              selftest.sh xcrun simctl spawn booted /path/to/sipcore-cli
 set -uo pipefail
 fail=0
-for variant in "udp PCMA" "tls G722 srtp" "udp opus srtp" "tcp PCMU" "aec PCMU" "aec opus"; do
+variants=("udp PCMA" "tls G722 srtp" "udp opus srtp" "tcp PCMU")
+[ "${SIPCORE_SELFTEST_NO_AEC:-0}" = 1 ] || variants+=("aec PCMU" "aec opus")
+for variant in "${variants[@]}"; do
 	out=$("$@" --selftest $variant 2>&1)
 	if printf '%s\n' "$out" | grep -q '^selftest: ok'; then
 		printf '%s\n' "$out" | grep '^selftest:' | head -1
