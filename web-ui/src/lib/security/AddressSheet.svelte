@@ -153,7 +153,7 @@
 	.choices legend {
 		margin-block-end: var(--space-2);
 		padding: 0;
-		font-weight: 600;
+		font-weight: var(--strong);
 	}
 	.note {
 		margin: 0;

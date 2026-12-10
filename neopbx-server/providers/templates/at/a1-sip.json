@@ -1,0 +1,156 @@
+{
+  "format": 1,
+  "id": "a1-sip",
+  "country": "AT",
+  "provider": "A1",
+  "product": "SIP-Anschluss (registering)",
+  "aliases": [
+    "A1 Telekom Austria"
+  ],
+  "sources": [
+    {
+      "url": "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf",
+      "read_date": "2026-12-10"
+    }
+  ],
+  "variants": [
+    {
+      "id": "registration",
+      "mode": "register",
+      "registrar": {
+        "host": "siptrunk.a1.net",
+        "dns": "srv"
+      },
+      "transports": [
+        {
+          "protocol": "udp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        },
+        {
+          "protocol": "tcp",
+          "port": 5060,
+          "srtp": {
+            "mode": "none"
+          }
+        }
+      ],
+      "recommended_transport": "udp",
+      "auth": {
+        "username": {
+          "input": "primary_number",
+          "format": "e164"
+        },
+        "from_domain": {
+          "literal": "siptrunk.a1.net"
+        }
+      },
+      "caller_id": [
+        {
+          "header": "from",
+          "formats": [
+            "e164"
+          ],
+          "use": "required"
+        },
+        {
+          "header": "ppi",
+          "formats": [
+            "e164"
+          ],
+          "use": "accepted"
+        }
+      ],
+      "dial_formats": [
+        "e164"
+      ],
+      "emergency": {
+        "notes": "Emergency numbers go out as dialled, such as 112, not in E.164; A1 routes them to the control centre of the line's local network."
+      },
+      "media": {
+        "codecs": [
+          "alaw"
+        ],
+        "codec_order": "listed",
+        "t38": false,
+        "dtmf": "rfc4733"
+      },
+      "limits": {
+        "multiple_registrations": false
+      },
+      "nat": {
+        "notes": [
+          "A1's session border controllers are reachable only inside A1's network: route 193.81.5.0/27 and 193.81.7.0/27 through the A1 router's LAN address, and switch STUN, TURN and SIP ALGs off."
+        ]
+      },
+      "quirks": [
+        "The SIP user name is the head number in E.164 (+43…), the password is on the customer data sheet. From and P-Preferred-Identity carry the head number without extension; an extension in From needs the paid feature CLIP no screening.",
+        "Called numbers go in E.164 in the Request-URI and To.",
+        "A1 finds its registrars by SRV (RFC 3263); registration works only from the A1 line it belongs to. Every request goes to the server the line registered at.",
+        "Messages over 1300 bytes go over TCP. A1 takes the realm from its 401 answer; do not set it by hand.",
+        "A1 refreshes sessions with re-INVITEs that change nothing; answer them with 200 OK. Each further head number needs its own registration. Fax goes as G.711 A-law."
+      ],
+      "fields": [
+        {
+          "id": "password",
+          "label_key": "providers.fields.sip_password",
+          "required": true
+        },
+        {
+          "id": "numbers",
+          "label_key": "providers.fields.numbers",
+          "required": true
+        }
+      ],
+      "citations": {
+        "/auth": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/caller_id": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/dial_formats": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/emergency": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/limits": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/media": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/mode": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/nat": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/quirks": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/recommended_transport": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/registrar": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ],
+        "/transports": [
+          "https://cdn12.a1.net/m/resources/media/pdf/A1-SIP-Guideline-v4.1.pdf"
+        ]
+      },
+      "unknown": [
+        "/clir",
+        "/inbound",
+        "/keep_alive",
+        "/media/g722",
+        "/media/opus",
+        "/registration",
+        "/session_timers"
+      ]
+    }
+  ]
+}

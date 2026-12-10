@@ -1,0 +1,6 @@
+Grandstream DP755 display language and tones are left to the device
+Grandstream DP755 firmware needs a server folder with the documented image name
+Grandstream DP755 has fewer time server settings than requested
+Grandstream DP755 phonebook and multicast groups are left to the device
+line 2: set auto answer on the handset
+pair the handsets on the base; NeoPBX gives each paired handset its account

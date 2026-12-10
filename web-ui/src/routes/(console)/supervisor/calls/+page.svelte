@@ -1065,21 +1065,21 @@
 		gap: 8px;
 	}
 
-	/* Rail button */
+	/* A text button like the kit's */
 	.rail-btn {
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
 		gap: 7px;
-		min-height: 36px;
-		padding: 0 14px;
+		min-height: var(--control-h);
+		padding: 0 var(--control-pad-x);
 		border: 1px solid transparent;
-		border-radius: 8px;
-		background: transparent;
-		color: var(--np-ink);
+		border-radius: var(--btn-radius);
+		background: var(--btn-bg);
+		color: var(--btn-ink);
 		font: inherit;
 		font-size: 13px;
-		font-weight: 500;
+		font-weight: var(--control-weight);
 		text-decoration: none;
 		cursor: pointer;
 		white-space: nowrap;
@@ -1088,15 +1088,20 @@
 			border-color 0.12s ease;
 	}
 	.rail-btn:hover:not(:disabled) {
-		background: var(--np-fill);
+		background: var(--btn-hover-bg);
+	}
+	@media (forced-colors: active) {
+		.rail-btn {
+			border-color: ButtonText;
+		}
 	}
 	.rail-btn:disabled {
 		opacity: 0.55;
 		cursor: default;
 	}
 	.rail-btn.sm {
-		min-height: 32px;
-		padding: 0 11px;
+		min-height: var(--control-h-sm);
+		padding: 0 var(--control-pad-x-sm);
 		font-size: 13px;
 	}
 
@@ -1124,18 +1129,19 @@
 	}
 	.calls-search input {
 		width: 100%;
-		height: 38px;
-		padding: 0 14px 0 36px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 10px;
-		background: var(--np-bg);
+		height: var(--control-h);
+		padding-block: 0;
+		padding-inline: 36px 14px;
+		border: var(--field-bw) solid var(--field-line);
+		border-radius: var(--field-radius);
+		background: var(--field-bg);
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 14px;
 	}
 	.calls-search input:focus-visible {
-		outline: 2px solid var(--np-focus);
-		outline-offset: 1px;
+		outline: var(--focus-ring);
+		outline-offset: var(--focus-offset);
 	}
 
 	.filter-chips,
@@ -1145,31 +1151,41 @@
 		flex-wrap: wrap;
 		gap: 4px;
 	}
+	/* Filters like the kit's segmented control: the chosen ones underlined
+	   in ink, hover darkens the ink */
 	.chip {
-		min-height: 34px;
-		padding: 0 12px;
-		border: 1px solid transparent;
-		border-radius: 999px;
+		min-height: var(--control-h);
+		padding: 0 var(--control-pad-x);
+		border: 0;
+		border-radius: var(--seg-radius);
 		background: transparent;
-		color: var(--np-ink-2);
+		color: var(--text-muted);
+		box-shadow: inset 0 calc(-1 * var(--tab-mark-h)) 0 transparent;
 		font: inherit;
 		font-size: 13px;
-		font-weight: 500;
+		font-weight: var(--control-weight);
 		cursor: pointer;
 		white-space: nowrap;
-		transition:
-			background 0.12s ease,
-			color 0.12s ease,
-			border-color 0.12s ease;
+		transition: color var(--motion);
 	}
 	.chip:hover {
-		color: var(--np-ink);
-		background: var(--np-fill);
+		color: var(--text);
 	}
 	.chip.is-active {
-		color: var(--np-ink);
-		background: var(--np-pressed);
-		font-weight: 600;
+		background: var(--seg-on-bg);
+		color: var(--seg-on-ink);
+		box-shadow: inset 0 calc(-1 * var(--tab-mark-h)) 0 var(--seg-on-mark);
+	}
+	@media (forced-colors: active) {
+		.chip {
+			border: 1px solid ButtonText;
+		}
+		.chip.is-active {
+			border-color: Highlight;
+			background: Highlight;
+			color: HighlightText;
+			forced-color-adjust: none;
+		}
 	}
 
 	/* Advanced filter disclosure */
@@ -1186,17 +1202,20 @@
 		color: var(--np-ink-2);
 		font-weight: 500;
 	}
+	/* The field frame of the kit; a select's chevron comes from its base styles */
 	.adv-field select,
 	.adv-field input {
-		height: 34px;
-		padding: 0 10px;
-		border: 1px solid var(--np-line-strong);
-		border-radius: 8px;
-		background: var(--np-bg);
+		height: var(--control-h);
+		border: var(--field-bw) solid var(--field-line);
+		border-radius: var(--field-radius);
+		background-color: var(--field-bg);
 		color: var(--np-ink);
 		font: inherit;
 		font-size: 13px;
 		min-width: 0;
+	}
+	.adv-field input {
+		padding: 0 var(--control-pad-x-sm);
 	}
 	.adv-actions {
 		display: flex;
@@ -1218,12 +1237,11 @@
 		padding: 0;
 		font: inherit;
 		font-size: 13px;
-		font-weight: 500;
-		color: var(--np-ink-2);
+		font-weight: var(--control-weight);
+		color: var(--btn-ink);
 		cursor: pointer;
 	}
 	.clear-link:hover {
-		color: var(--np-ink);
 		text-decoration: underline;
 	}
 
@@ -1260,7 +1278,7 @@
 	.list-row:focus-visible {
 		outline: 2px solid var(--np-focus);
 		outline-offset: -2px;
-		border-radius: 6px;
+		border-radius: var(--radius);
 	}
 	.dir-ic {
 		display: grid;
@@ -1285,7 +1303,7 @@
 	}
 	.row-name {
 		font-size: 14px;
-		font-weight: 600;
+		font-weight: var(--strong);
 		color: var(--np-ink);
 		overflow: hidden;
 		text-overflow: ellipsis;
@@ -1358,7 +1376,7 @@
 	.skel-bar {
 		display: block;
 		height: 12px;
-		border-radius: 6px;
+		border-radius: var(--radius);
 		background: var(--np-fill);
 	}
 	.skel-bar.w-main {
